@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
-import { SupplierTruthRepository } from '../../supplier-truth/supplier-truth.repository';
+import { SupplierTruthRepository } from '../../supplier-truth';
 import { fournisseurPose } from './order-line-supplier.service';
 import {
   classerEquivalents,
