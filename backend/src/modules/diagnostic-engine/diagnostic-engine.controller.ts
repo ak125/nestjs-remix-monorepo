@@ -29,6 +29,7 @@ import { IsAdminGuard } from '@auth/is-admin.guard';
 import { DiagnosticEngineOrchestrator } from './diagnostic-engine.orchestrator';
 import { DiagnosticEngineDataService } from './diagnostic-engine.data-service';
 import { MaintenanceCalculatorService } from './services/maintenance-calculator.service';
+import { loadDeclarableOperations } from './engines/maintenance-intelligence.engine';
 import { DiagnosticContentService } from './services/diagnostic-content.service';
 import {
   VEHICLE_CONTEXT_PORT,
@@ -139,18 +140,31 @@ export class DiagnosticEngineController {
    * ADR-032 D2/D3 — schedule fuel-aware par véhicule.
    */
   @Get('maintenance-operations')
-  async getMaintenanceOperations() {
+  async getMaintenanceOperations(@Query('type_id') typeId?: string) {
+    const parsed = MaintenanceCalendarQuerySchema.pick({
+      type_id: true,
+    }).safeParse({ type_id: typeId });
+    if (!parsed.success)
+      throw new BadRequestException('Motorisation (type_id) invalide.');
     try {
-      const operations = await this.dataService.getMaintenanceOperations();
+      // Même règle que le bilan : calendrier avec un type_id, sinon référentiel.
+      const { source, operations } = await loadDeclarableOperations(
+        parsed.data.type_id,
+        this.dataService,
+        this.maintenanceCalculator,
+      );
       return {
         success: true,
+        interval_source: source,
+        applicability: 'unverified' as const,
         operations: operations.map(({ slug, label, description }) => ({
           slug,
           label,
           description,
         })),
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException(
         'Liste des opérations d’entretien indisponible',
       );

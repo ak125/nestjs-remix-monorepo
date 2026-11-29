@@ -54,7 +54,7 @@ function fixture() {
     score as never,
     risk as never,
     catalog as never,
-    new MaintenanceIntelligenceEngine(data as never),
+    new MaintenanceIntelligenceEngine(data as never, {} as never),
     shadow as never,
     // Flags OFF: the reference ranking, as before the WIKI provenance.
     new DiagnosticProvenanceService(
