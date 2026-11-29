@@ -55,6 +55,12 @@
 // dernier message natif, recontrôlé au Stop suivant et lié aux passages par ses octets et son sha.
 // Une réponse refusée par le contrôle, ou sans journal (Claude Code), garde le motif antérieur.
 //
+// Original fixé pendant les reprises (§1 « L'original reste intact » ; §10, `original`, « jamais
+// modifié ») : à chaque Stop, le texte de l'original de chaque relecture est confronté à celui des
+// livraisons déjà contrôlées de la même session (originalErrors). Original réécrit, relecture
+// renommée ou retirée : refus, dans la même borne. Tout motif de reprise nomme, dès le premier refus,
+// les originaux fixés (identifiant, octets, livraison). --verifier refait cette confrontation sur la réponse finale.
+//
 // `--extraire <claude|codex> <flux>` écrit sur stdout, à l'octet, la réponse finale native du flux
 // (champ result du dernier événement result ; texte du dernier agent_message terminé), ou sort en 1.
 //
@@ -77,7 +83,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFi
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkOutput } from "./check-editorial-review.mjs";
+import { checkOutput, submittedOriginals } from "./check-editorial-review.mjs";
 
 export const MAX_REPRISES = 2;
 const LIVRABLE = new Set(["appliquee", "partielle"]);
@@ -237,8 +243,65 @@ function writeTrace(dir, k, bytes, record) {
   writeFileSync(join(dir, `livraison-${k}.json`), `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
 }
 
+// Original fixé pendant les reprises d'une livraison (§1 « L'original reste intact » ; §10,
+// `original` : « Il n'est jamais modifié »). Le texte de l'original de chaque relecture soumise à la
+// garde dans la même session est fixé à sa première soumission établie, sous son identifiant : une
+// reprise le redonne tel quel. Comparaison sur les caractères du texte, fins de ligne CRLF ramenées
+// à LF et un saut final retiré, jamais sur l'empreinte déclarée : sha256, fins_de_ligne, saut_final
+// et provenance restent corrigeables. Un original non établi (fichier introuvable, plage fausse) ou
+// rejeté comme inexact (pas le brouillon affiché, référence fausse) ne fixe rien : c'est lui qui se
+// corrige. Une réponse sans un seul bloc lisible n'est pas comparée : le contrôle la rejette déjà.
+// Le motif ne donne aucun chemin de trace (réponse refusée : « sans renvoyer à la version refusée ») ;
+// l'original fixé est celui que l'agent a lui-même soumis dans la session.
+const CONTROLEES = new Set(["reprise", "livree", "borne_atteinte"]);
+const canonOriginal = (t) => t.replace(/\r\n/g, "\n").replace(/\n$/, "");
+const around = (s, i) => JSON.stringify(s.slice(Math.max(0, i - 30), i + 30));
+
+// Livraisons déjà contrôlées de la session, avec le texte tracé de chacune.
+function earlierDeliveries(traces, ks, session) {
+  return ks
+    .map((k) => ({ k, record: JSON.parse(readFileSync(join(traces, `livraison-${k}.json`), "utf8")), txt: join(traces, `livraison-${k}.txt`) }))
+    .filter(({ record, txt }) => record.session_id === session && CONTROLEES.has(record.decision) && existsSync(txt))
+    .map(({ k, txt }) => ({ livraison: k, texte: readFileSync(txt, "utf8") }));
+}
+
+export function originalErrors(earlier, message, roots, livraison = null) {
+  const figes = new Map();
+  for (const e of earlier) {
+    for (const r of submittedOriginals(e.texte, { roots, strict: true }) ?? []) {
+      if (r.id !== null && r.exact && !figes.has(r.id)) figes.set(r.id, { livraison: e.livraison, texte: canonOriginal(r.texte) });
+    }
+  }
+  const current = submittedOriginals(message, { roots, strict: true });
+  const erreurs = [];
+  for (const [id, f] of current === null ? [] : figes) {
+    const where = `relecture ${id} : original soumis en livraison ${f.livraison} (${Buffer.byteLength(f.texte, "utf8")} o)`;
+    const now = current.filter((r) => r.id === id);
+    if (now.length === 0) erreurs.push(`${where}, absent de cette réponse : aucune relecture ne porte plus cet identifiant ; une relecture déjà soumise ne disparaît pas et ne change pas d'identifiant pendant les reprises`);
+    for (const r of now) {
+      if (r.texte === null) erreurs.push(`${where}, non établi dans cette réponse : l'original désigné ou reproduit n'est plus ce texte`);
+      else if (canonOriginal(r.texte) !== f.texte) {
+        const t = canonOriginal(r.texte);
+        let i = 0;
+        while (i < t.length && i < f.texte.length && t[i] === f.texte[i]) i += 1;
+        erreurs.push(`${where}, modifié dans cette réponse dès le caractère ${i + 1} : ${around(f.texte, i)} devenu ${around(t, i)}`);
+      }
+    }
+  }
+  // Originaux fixés pour la suite : ceux des livraisons précédentes, puis ceux que cette réponse
+  // soumet pour la première fois.
+  const retenus = [...figes.entries()].map(([id, f]) => ({ id, livraison: f.livraison, octets: Buffer.byteLength(f.texte, "utf8") }));
+  for (const r of livraison !== null && current ? current : []) {
+    if (r.id !== null && r.exact && !retenus.some((x) => x.id === r.id)) {
+      retenus.push({ id: r.id, livraison, octets: Buffer.byteLength(canonOriginal(r.texte), "utf8") });
+    }
+  }
+  return { erreurs, retenus };
+}
+
 export function gate(raw, { traces, roots, journal = null }) {
-  const k = (deliveries(traces).at(-1) ?? 0) + 1;
+  const ks = deliveries(traces);
+  const k = (ks.at(-1) ?? 0) + 1;
   let input = null;
   try {
     input = JSON.parse(raw);
@@ -278,26 +341,41 @@ export function gate(raw, { traces, roots, journal = null }) {
       cause = `journal natif illisible (${journal}) : ${e.code || e.message}`;
     }
   }
+  const tracePath = resolve(traces, `livraison-${k}.txt`);
+  let originaux = null;
+  if (!cause) {
+    try {
+      originaux = originalErrors(earlierDeliveries(traces, ks, base.session_id), message, roots, k);
+    } catch (e) {
+      cause = `traces précédentes illisibles (${traces}) : ${e.code || e.message}`;
+    }
+  }
   if (cause) {
     writeTrace(traces, k, bytes, { ...base, ...(journal !== null ? { journal } : {}), decision: "non_controlee", cause });
     return { code: 1, stdout: "", stderr: `editorial-review-stop-gate : ${cause} ; livraison ${k} non contrôlée, arrêt laissé\n` };
   }
   const controleOk = LIVRABLE.has(report.resultat);
   const erreursPassages = releves === null ? [] : deliveryErrors(releves, entree);
-  const decision = controleOk && erreursPassages.length === 0 ? "livree" : k <= MAX_REPRISES ? "reprise" : "borne_atteinte";
+  const erreursOriginaux = originaux.erreurs;
+  const decision = controleOk && erreursPassages.length === 0 && erreursOriginaux.length === 0 ? "livree" : k <= MAX_REPRISES ? "reprise" : "borne_atteinte";
   const releve = releves === null ? {} : { journal, commandes: releves.commandes, lignes_illisibles: releves.illisibles, erreurs_passages: erreursPassages };
-  writeTrace(traces, k, bytes, { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, decision });
+  writeTrace(traces, k, bytes, { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, erreurs_originaux: erreursOriginaux, decision });
   if (decision === "livree") return { code: 0, stdout: ALLOW, stderr: "" };
-  const motif = controleOk ? `contrôle ${report.resultat.toUpperCase()} en mode strict, passages de livraison manquants` : `contrôle ${report.resultat.toUpperCase()} en mode strict`;
+  const motif = [
+    `contrôle ${report.resultat.toUpperCase()} en mode strict`,
+    ...(controleOk && erreursPassages.length ? ["passages de livraison manquants"] : []),
+    ...(erreursOriginaux.length ? ["original déjà soumis modifié"] : []),
+  ].join(", ");
   const head = `editorial-review-stop-gate : réponse finale refusée, livraison ${k} (${entree.octets} o, sha256 ${entree.sha256}), ${motif}`;
   if (decision === "borne_atteinte") {
     return { code: 0, stdout: ALLOW, stderr: `${head} ; borne de ${MAX_REPRISES} reprises atteinte : arrêt laissé, réponse non livrée\n` };
   }
   const etape6 = "étape 6 du contrat : entrée acceptée par --emit, puis deux passages sans --emit, par deux commandes séparées lancées l'une après l'autre";
-  // controleOk ici implique un journal : sans journal, une réponse acceptée est livrée plus haut.
-  const tracePath = resolve(traces, `livraison-${k}.txt`);
+  // Seuls manquent les passages : controleOk implique alors un journal (sans journal, une réponse
+  // acceptée au contenu fixé est livrée plus haut). Un original modifié se corrige dans la réponse.
+  const passagesSeuls = controleOk && erreursOriginaux.length === 0;
   const commande = (emit) => ["node", shq(CHECKER), ...(emit ? ["--emit"] : []), ...roots.flatMap((r) => ["--root", shq(resolve(r))]), "<", shq(tracePath)].join(" ");
-  const suite = controleOk
+  const suite = passagesSeuls
     ? [
         `Cette réponse n'est pas livrée ; elle reste conservée en trace, octet pour octet, dans ${tracePath} (fichier écrit par la garde : ne pas l'écrire ni le modifier). Suivre pour cette même réponse l'${etape6}. Lancer les trois commandes suivantes telles quelles, chacune dans un appel d'exécution distinct, l'une après la fin de la précédente, sans tube ni session interactive : une commande envoyée à une session interactive n'est pas relevée dans le journal, et les variables shell ne sont pas partagées entre ces appels.`,
         ...[true, false, false].map((emit, i) => `  ${i + 1}. ${commande(emit)}`),
@@ -308,6 +386,12 @@ export function gate(raw, { traces, roots, journal = null }) {
     `${head} ; reprise ${k} sur ${MAX_REPRISES}.`,
     ...(report.erreurs.length ? ["Erreurs du contrôle :", ...report.erreurs.map((e) => `  - ${e}`)] : []),
     ...(erreursPassages.length ? ["Passages de livraison, relevés dans le journal natif de la session :", ...erreursPassages.map((e) => `  - ${e}`)] : []),
+    ...(erreursOriginaux.length ? ["Original déjà soumis, confronté aux livraisons précédentes de cette session :", ...erreursOriginaux.map((e) => `  - ${e}`)] : []),
+    ...(originaux.retenus.length
+      ? [
+          `Original fixé pour les reprises de cette livraison (§1 « L'original reste intact » ; §10, \`original\` : « Il n'est jamais modifié ») : ${originaux.retenus.map((r) => `relecture ${r.id} (${r.octets} o, soumis en livraison ${r.livraison})`).join(" ; ")}. La reprise redonne ce texte d'original tel quel, sous le même identifiant, et corrige la proposition, les changements[] ou leur affichage ; une correction typographique de l'original est un changement RE-Tx vers la proposition (§10). Les champs sha256, fins_de_ligne, saut_final et provenance se corrigent s'ils sont inexacts. Un original réécrit, une relecture renommée ou retirée font refuser la reprise : une sortie rejetée se corrige sur le fond, jamais en ajustant un champ pour le satisfaire (§1).`,
+        ]
+      : []),
     suite,
   ].join("\n");
   return { code: 0, stdout: `${JSON.stringify({ decision: "block", reason })}\n`, stderr: "" };
@@ -333,6 +417,13 @@ export function verify(finalBytes, { traces, roots, journal = null }) {
   // La trace ne suffit pas : la réponse native est recontrôlée elle-même, hors de l'agent.
   const check = checkOutput(finalBytes.toString("utf8"), { roots, strict: true });
   if (!LIVRABLE.has(check.resultat)) erreurs.push(`recontrôle de la réponse finale native en mode strict : ${check.resultat}`);
+  // Même confrontation que la garde : la réponse finale garde les originaux déjà soumis.
+  if (records.length > 1) {
+    const ks = records.slice(0, -1).map((r) => r.livraison);
+    for (const e of originalErrors(earlierDeliveries(traces, ks, records.at(-1).session_id), finalBytes.toString("utf8"), roots).erreurs) {
+      erreurs.push(`original déjà soumis modifié — ${e}`);
+    }
+  }
   // Passages recomptés sur le flux natif complet, hors de l'agent ; une livraison décidée sans
   // journal n'a pas exigé ces passages pendant la session.
   let releves = null;

@@ -980,6 +980,29 @@ function findBlocks(text) {
   return blocks;
 }
 
+// Texte de l'original de chaque relecture d'une réponse, établi comme le contrôle l'établit
+// (texte reproduit ou lignes désignées), sans juger l'empreinte ni les autres champs. Sert à la
+// garde de sortie, qui confronte les reprises d'une même livraison à leurs versions précédentes.
+// `exact` : ni original inexact à l'affichage ni référence inexacte, les deux rejets qui exigent de
+// corriger l'original lui-même. `null` si la réponse n'a pas un seul bloc lisible ; `texte` vaut
+// `null` pour un original non établi.
+export function submittedOriginals(text, { roots = [process.cwd()], strict = false } = {}) {
+  const blocks = findBlocks(text);
+  if (blocks.length !== 1 || !blocks[0].value || typeof blocks[0].value !== "object") return null;
+  const prose = text.slice(0, blocks[0].start) + text.slice(blocks[0].end);
+  const relectures = Array.isArray(blocks[0].value.relectures) ? blocks[0].value.relectures : [];
+  return relectures.map((rel) => {
+    const errors = { C2: [] };
+    const texte = rel ? originalText(rel.original, roots, errors, () => null, strict) : null;
+    const shown = texte === null ? {} : originalDisplayCheck(rel, prose, roots);
+    return {
+      id: rel && typeof rel.id === "string" && rel.id.trim() ? rel.id : null,
+      texte,
+      exact: texte !== null && !shown.ecart && !shown.entree && !(errors.referenceInexacte || []).length,
+    };
+  });
+}
+
 // `strict` : contrôle de la livraison réelle (hook Stop, vérification après la fin). Plages arrêtées
 // à la dernière ligne réelle et proposition affichée octet pour octet ; sans lui, compatibilité
 // historique (ligne N+1 admise, proposition absente de la prose non relevée).

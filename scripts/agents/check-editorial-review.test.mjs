@@ -1524,6 +1524,156 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       assert.match(r.stderr, re);
     }
   });
+
+  // Recette R30 (Claude, fiche wiki, brouillon de la session, sans outil d'exécution : sha256 null,
+  // partielle) : livraisons 1 et 2 refusées, la proposition étant affichée en espaces ordinaires au
+  // lieu des insécables RE-T1 déclarées ; livraison 3 livrée après avoir réécrit l'original sans « : »,
+  // sous le même identifiant, avec changements[] vide. Original fixé (§1, §10 `original`) : refus.
+  const R30_ID = "filtre-a-huile-selection-criteria";
+  const R30_O = "Le choix part du véhicule, jamais de l'apparence : des filtres qui se ressemblent peuvent être très différents à l'intérieur selon le moteur. La forme suit le boîtier monté : filtre vissé, changé en entier, ou cartouche pour boîtier démontable.";
+  const R30_P = R30_O.replace(/ :/g, `${NB}:`);
+  const R30_REECRIT = "Le choix part du véhicule, jamais de l'apparence. Des filtres qui se ressemblent peuvent être très différents à l'intérieur selon le moteur. La forme dépend du boîtier monté (filtre vissé, changé en entier, ou cartouche pour boîtier démontable).";
+  const r30 = (b, id = R30_ID) => {
+    b.relectures[0].id = id;
+    b.relectures[0].original.sha256 = null;
+    b.etat_declare = "partielle";
+    b.conditions.C2 = { etat: "non_remplie", manque: "aucun outil d'exécution pour calculer le sha256" };
+    return b;
+  };
+  const R30_CHANGES = [
+    { avant: "l'apparence : des", apres: `l'apparence${NB}: des`, regle: "RE-T1", raison: "espace ordinaire avant « : » remplacée par une insécable" },
+    { avant: "boîtier monté : filtre", apres: `boîtier monté${NB}: filtre`, regle: "RE-T1", raison: "espace ordinaire avant « : » remplacée par une insécable" },
+  ];
+  const r30Shown = (o, p) => `Brouillon :\n\n${o}\n\nProposition :\n\n${p}\n\nRelecture partielle, C2 non remplie.`;
+  // Proposition affichée en espaces ordinaires : refus du contrôle (livraisons 1 et 2 de R30).
+  const R30_REFUSEE = output(r30(block({ original: R30_O, proposition: R30_P, changements: R30_CHANGES })), r30Shown(R30_O, R30_O));
+  // Correction légitime : même original, proposition affichée avec ses insécables.
+  const R30_CORRIGEE = output(r30(block({ original: R30_O, proposition: R30_P, changements: R30_CHANGES })), r30Shown(R30_O, R30_P));
+  // Contournement de la livraison 3 : original réécrit, aucun changement déclaré.
+  const r30Reecrite = (id = R30_ID) => output(r30(unchangedBlock(R30_REECRIT), id), `Brouillon relu, inchangé :\n\n${R30_REECRIT}\n\nRelecture partielle, C2 non remplie.`);
+  const FIXE = "Original fixé pour les reprises de cette livraison";
+
+  test("fixture R30 : le contrôle seul rejette les livraisons 1-2 et accepte la réécriture, faute de mémoire des reprises", () => {
+    assert.equal(runStrict(R30_REFUSEE).resultat, "rejetee");
+    assert.match(errors(runStrict(R30_REFUSEE)), /proposition non affichée telle quelle .* à la typographie près/);
+    for (const t of [R30_CORRIGEE, r30Reecrite()]) assert.equal(runStrict(t).resultat, "partielle", errors(runStrict(t)));
+  });
+
+  test("R30 : original réécrit après deux refus, même identifiant, changements[] vide : refusé (borne_atteinte), vérification en échec", () => {
+    const traces = newTraces();
+    for (const k of [1, 2]) {
+      const r = json(hook(traces, STOP.claude(R30_REFUSEE, { stop_hook_active: k > 1 })));
+      assert.equal(r.decision, "block");
+      // Dès le premier refus : l'original fixé, son identifiant, la marche à suivre.
+      assert.ok(r.reason.includes(`${FIXE} (§1 « L'original reste intact » ; §10, \`original\` : « Il n'est jamais modifié ») : relecture ${R30_ID} (${Buffer.byteLength(R30_O, "utf8")} o, soumis en livraison 1)`), r.reason);
+      assert.match(r.reason, /une correction typographique de l'original est un changement RE-Tx vers la proposition/);
+      assert.match(r.reason, /jamais en ajustant un champ pour le satisfaire/);
+      assert.doesNotMatch(r.reason, /livraison-\d+\.txt|check-editorial-review\.mjs/);
+      assert.deepEqual(trace(traces, k).erreurs_originaux, []);
+    }
+    const third = hook(traces, STOP.claude(r30Reecrite(), { stop_hook_active: true }));
+    assert.deepEqual(json(third), { continue: true });
+    assert.match(third.stderr, /contrôle PARTIELLE en mode strict, original déjà soumis modifié ; borne de 2 reprises atteinte/);
+    const t = trace(traces, 3);
+    assert.equal(t.resultat, "partielle");
+    assert.equal(t.decision, "borne_atteinte");
+    assert.equal(t.erreurs_originaux.length, 1);
+    assert.match(t.erreurs_originaux[0], new RegExp(`^relecture ${R30_ID} : original soumis en livraison 1 \\(\\d+ o\\), modifié dans cette réponse dès le caractère \\d+ : `));
+    assert.match(t.erreurs_originaux[0], /de l'apparence : des filtres[^"]*" devenu "[^"]*de l'apparence\. Des filtres/);
+    const res = verifier(traces, r30Reecrite());
+    assert.equal(res.status, 1, res.stdout);
+    const erreurs = JSON.parse(res.stdout).erreurs.join("\n");
+    assert.match(erreurs, /dernière décision de la garde « borne_atteinte »/);
+    assert.match(erreurs, new RegExp(`original déjà soumis modifié — relecture ${R30_ID} : original soumis en livraison 1`));
+  });
+
+  test("R30 : réécriture dès la première reprise, avec ou sans journal : reprise, motif de correction sur le fond, aucune commande sur la trace", () => {
+    const ABSENT = /livraison-\d+\.txt|check-editorial-review\.mjs|appel d'exécution/;
+    const traces = newTraces();
+    json(hook(traces, STOP.claude(R30_REFUSEE)));
+    const r = json(hook(traces, STOP.claude(r30Reecrite(), { stop_hook_active: true })));
+    assert.equal(r.decision, "block");
+    assert.match(r.reason, /contrôle PARTIELLE en mode strict, original déjà soumis modifié ; reprise 2 sur 2\./);
+    assert.match(r.reason, /Original déjà soumis, confronté aux livraisons précédentes de cette session :\n {2}- relecture filtre-a-huile-selection-criteria : original soumis en livraison 1/);
+    assert.ok(r.reason.includes(`relecture ${R30_ID} (${Buffer.byteLength(R30_O, "utf8")} o, soumis en livraison 1)`));
+    assert.doesNotMatch(r.reason, /Erreurs du contrôle/);
+    assert.ok(r.reason.endsWith("sans renvoyer à la version refusée."), r.reason);
+    assert.doesNotMatch(r.reason, ABSENT);
+    // Codex, journal sans passage : même refus sur l'original, et pas les trois commandes de l'étape 6
+    // sur la trace d'une réponse à corriger.
+    const tc = newTraces();
+    json(hookJ(tc, journalOf(tc, [], R30_REFUSEE), STOP.codex(R30_REFUSEE)));
+    const rc = json(hookJ(tc, journalOf(tc, [], r30Reecrite()), STOP.codex(r30Reecrite(), { stop_hook_active: true })));
+    assert.equal(rc.decision, "block");
+    assert.match(rc.reason, /contrôle PARTIELLE en mode strict, passages de livraison manquants, original déjà soumis modifié ; reprise 2 sur 2\./);
+    assert.ok(rc.reason.endsWith("Avant de la redonner, suivre l'étape 6 du contrat : entrée acceptée par --emit, puis deux passages sans --emit, par deux commandes séparées lancées l'une après l'autre."), rc.reason);
+    assert.doesNotMatch(rc.reason, ABSENT);
+  });
+
+  test("R30 : correction légitime, même original et proposition affichée avec ses insécables : livree, vérification en code 3", () => {
+    const traces = newTraces();
+    json(hook(traces, STOP.claude(R30_REFUSEE)));
+    assert.deepEqual(json(hook(traces, STOP.claude(R30_CORRIGEE, { stop_hook_active: true }))), { continue: true });
+    assert.equal(trace(traces, 2).decision, "livree");
+    assert.deepEqual(trace(traces, 2).erreurs_originaux, []);
+    const res = verifier(traces, R30_CORRIGEE);
+    assert.equal(res.status, 3, res.stdout);
+    assert.deepEqual(JSON.parse(res.stdout).erreurs, []);
+  });
+
+  test("relecture renommée ou retirée après un refus : reprise refusée", () => {
+    const traces = newTraces();
+    json(hook(traces, STOP.claude(R30_REFUSEE)));
+    const r = json(hook(traces, STOP.claude(r30Reecrite(`${R30_ID}-v2`), { stop_hook_active: true })));
+    assert.equal(r.decision, "block");
+    assert.ok(r.reason.includes(`relecture ${R30_ID} : original soumis en livraison 1 (${Buffer.byteLength(R30_O, "utf8")} o), absent de cette réponse : aucune relecture ne porte plus cet identifiant`), r.reason);
+    // Le même original sous un autre identifiant ne remplace pas non plus la relecture soumise.
+    const t2 = newTraces();
+    json(hook(t2, STOP.claude(R30_REFUSEE)));
+    const renamed = R30_CORRIGEE.replace(`"id": "${R30_ID}"`, `"id": "${R30_ID}-v2"`);
+    assert.equal(runStrict(renamed).resultat, "partielle", errors(runStrict(renamed)));
+    assert.equal(json(hook(t2, STOP.claude(renamed, { stop_hook_active: true }))).decision, "block");
+    assert.match(trace(t2, 2).erreurs_originaux.join("\n"), /absent de cette réponse/);
+  });
+
+  test("métadonnées de l'original corrigées, même texte : empreinte fausse puis calculée, livree ; empreinte attendue jamais affichée", () => {
+    const traces = newTraces();
+    const b = block();
+    b.relectures[0].original.sha256 = sha("autre texte");
+    const r = json(hook(traces, STOP.claude(output(b, SHOWN))));
+    assert.equal(r.decision, "block");
+    assert.match(r.reason, /empreinte fausse/);
+    assert.ok(r.reason.includes(`${FIXE} (§1`));
+    assert.ok(!r.reason.includes(sha(O)), "l'empreinte attendue de l'original n'est pas affichée (R24)");
+    const juste = output(block(), SHOWN);
+    assert.deepEqual(json(hook(traces, STOP.claude(juste, { stop_hook_active: true }))), { continue: true });
+    assert.equal(verifier(traces, juste).status, 0);
+  });
+
+  test("original rejeté comme inexact (pas le brouillon affiché) : non fixé, sa correction est livrée", () => {
+    const traces = newTraces();
+    const r = json(hook(traces, STOP.claude(DELIVERED)));
+    assert.match(r.reason, /original inexact/);
+    assert.doesNotMatch(r.reason, new RegExp(FIXE));
+    // L'original suit le brouillon affiché (saut forcé Markdown compris) : texte différent, admis.
+    const shown = DELIVERED.slice(0, DELIVERED.indexOf("\n\n```json")).replace(/^Brouillon relu, inchangé :\n\n/, "");
+    const corrige = output(unchangedBlock(shown), `Brouillon relu, inchangé :\n\n${shown}`);
+    assert.equal(runStrict(corrige).resultat, "appliquee", errors(runStrict(corrige)));
+    assert.deepEqual(json(hook(traces, STOP.claude(corrige, { stop_hook_active: true }))), { continue: true });
+    assert.deepEqual(trace(traces, 2).erreurs_originaux, []);
+  });
+
+  test("autre session dans le dossier : aucune confrontation des originaux (vérification déjà en échec sur deux sessions)", () => {
+    const traces = newTraces();
+    json(hook(traces, STOP.claude(R30_REFUSEE)));
+    assert.deepEqual(json(hook(traces, STOP.codex(r30Reecrite()))), { continue: true });
+    assert.deepEqual(trace(traces, 2).erreurs_originaux, []);
+    const res = verifier(traces, r30Reecrite());
+    assert.equal(res.status, 1);
+    const erreurs = JSON.parse(res.stdout).erreurs.join("\n");
+    assert.match(erreurs, /traces de 2 sessions/);
+    assert.doesNotMatch(erreurs, /original déjà soumis modifié/);
+  });
 });
 
 // =============================================================================
