@@ -92,7 +92,7 @@ export interface EquivalentRetenu {
   dateTarif: string | null;
 }
 
-export type MotifSansRecherche =
+type MotifSansRecherche =
   /** La ligne n'est pas au statut 4 « Pièce non disponible ». */
   | 'LIGNE_NON_RUPTURE'
   /** Page d'ajout sans véhicule (recherche, autre forme d'URL) : rien n'est deviné. */

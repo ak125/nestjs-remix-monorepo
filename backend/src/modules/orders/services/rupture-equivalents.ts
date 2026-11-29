@@ -178,9 +178,9 @@ export interface DefinitionCritere {
   type: string | null;
 }
 
-export type VerdictCritere = 'IDENTIQUE' | 'PROCHE' | 'DIFFERENT';
+type VerdictCritere = 'IDENTIQUE' | 'PROCHE' | 'DIFFERENT';
 
-export interface CritereCompare {
+interface CritereCompare {
   criId: string;
   libelle: string;
   unite: string | null;
@@ -193,7 +193,7 @@ export interface CritereCompare {
   ecartMm: number | null;
 }
 
-export interface CritereNonCompare {
+interface CritereNonCompare {
   criId: string;
   libelle: string;
   /** Côté(s) où le critère est renseigné. */
@@ -389,7 +389,7 @@ export interface LigneRupture {
   totalPayeTtc: number | string | null;
 }
 
-export type StatutEquivalent =
+type StatutEquivalent =
   /** Retenable en un clic : la ligne garde le prix payé, sans perte. */
   | 'RETENABLE'
   /** À perte au prix payé : supplément obligatoire (formulaire « Supplément après rupture »). */
@@ -424,7 +424,7 @@ export interface Equivalent {
   venteSiteUnitTtc: number | null;
 }
 
-export type MotifCandidatEcarte =
+type MotifCandidatEcarte =
   | 'GAMME_DIFFERENTE'
   | 'NON_AFFICHEE'
   | 'TYPE_VEHICULE_NON_COUVERT'
