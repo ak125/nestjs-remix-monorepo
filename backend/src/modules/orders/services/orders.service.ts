@@ -589,8 +589,9 @@ export class OrdersService extends SupabaseBaseService {
    * Le contrôle porte sur chaque ligne (prix et consigne), puis sur le total,
    * port compris : le port se calcule sur le sous-total du tarif en vigueur, et
    * une baisse de prix peut faire repasser la commande sous le seuil du port
-   * offert. Le total annoncé est celui que le panier affichait pour ces lignes,
-   * recalculé avec la même règle de port.
+   * offert. Si ce port revenu ferait dépasser le total affiché, le port débité
+   * est le port affiché (décision 234). Le total annoncé est celui que le panier
+   * affichait pour ces lignes, recalculé avec la même règle de port.
    *
    * Ne relit pas le panier (invariant F2). Aucun prix de repli : un article
    * sans tarif vendable refuse la commande, une lecture en échec remonte.
@@ -675,7 +676,7 @@ export class OrdersService extends SupabaseBaseService {
     );
     const sousTotal = (ls: CreateOrderData['orderLines']) =>
       ls.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
-    const shippingCost = this.shippingCalculator.calculateByWeight(
+    let shippingCost = this.shippingCalculator.calculateByWeight(
       totalWeightG,
       sousTotal(lignes),
     );
@@ -684,18 +685,31 @@ export class OrdersService extends SupabaseBaseService {
       sousTotal(lines),
     );
 
-    const totalCentimes =
-      lignes.reduce(
-        (sum, l) =>
-          sum +
-          l.quantity * Math.round((l.unitPrice + (l.consigne_unit ?? 0)) * 100),
-        0,
-      ) + Math.round(shippingCost * 100);
+    const articlesCentimes = lignes.reduce(
+      (sum, l) =>
+        sum +
+        l.quantity * Math.round((l.unitPrice + (l.consigne_unit ?? 0)) * 100),
+      0,
+    );
     const totalAnnonceCentimes =
       demandes.reduce(
         (sum, d) => sum + d.line.quantity * d.annonceCentimes,
         0,
       ) + Math.round(portAnnonce * 100);
+    // Décision 234 : quand une baisse de prix fait repasser le sous-total sous le
+    // seuil du port offert et que le port revenu ferait payer plus que le total
+    // affiché, le port débité est celui que le panier affichait.
+    if (
+      shippingCost > portAnnonce &&
+      articlesCentimes + Math.round(shippingCost * 100) > totalAnnonceCentimes
+    ) {
+      this.logger.warn(
+        `Port annoncé maintenu : port au tarif en vigueur ${Math.round(shippingCost * 100)} c > port annoncé ${Math.round(portAnnonce * 100)} c ; total débité ${articlesCentimes + Math.round(portAnnonce * 100)} c, total annoncé ${totalAnnonceCentimes} c`,
+      );
+      shippingCost = portAnnonce;
+    }
+
+    const totalCentimes = articlesCentimes + Math.round(shippingCost * 100);
     if (totalCentimes > totalAnnonceCentimes) {
       this.logger.warn(
         `Commande refusée : total au tarif en vigueur ${totalCentimes} c > total annoncé ${totalAnnonceCentimes} c (port ${Math.round(shippingCost * 100)} c, annoncé ${Math.round(portAnnonce * 100)} c)`,

@@ -366,24 +366,32 @@ describe('OrdersService.createOrder — total débité plafonné par le total af
     pri_consigne_ttc_n: consigne,
   });
 
-  // [cas, lignes annoncées (prix du panier), tarifs en vigueur]
+  // [cas, lignes annoncées (prix du panier), tarifs en vigueur, issue attendue]
   const cas: Array<
-    [string, Array<ReturnType<typeof line>>, Array<[number, Tarif]>]
+    [
+      string,
+      Array<ReturnType<typeof line>>,
+      Array<[number, Tarif]>,
+      'créée' | 'refusée',
+    ]
   > = [
     [
       'prix inchangé, au seuil du port offert',
       [line({ quantity: 3, unitPrice: 50 })],
       [[PIECE, tarif(50)]],
+      'créée',
     ],
     [
       'prix inchangé, sous le seuil',
       [line({ quantity: 2, unitPrice: 50 })],
       [[PIECE, tarif(50)]],
+      'créée',
     ],
     [
       'baisse d’un centime qui passe sous le seuil du port offert',
       [line({ quantity: 3, unitPrice: 50 })],
       [[PIECE, tarif(49.99)]],
+      'créée',
     ],
     [
       'baisse sur une ligne parmi deux, qui passe sous le seuil',
@@ -395,37 +403,43 @@ describe('OrdersService.createOrder — total débité plafonné par le total af
         [PIECE, tarif(100)],
         [AUTRE_PIECE, tarif(45)],
       ],
+      'créée',
     ],
     [
       'baisse sous le seuil, plus forte que le port rétabli',
       [line({ quantity: 3, unitPrice: 50 })],
       [[PIECE, tarif(40)]],
+      'créée',
     ],
     [
       'baisse qui reste au-dessus du seuil',
       [line({ quantity: 4, unitPrice: 50 })],
       [[PIECE, tarif(49.99)]],
+      'créée',
     ],
     [
       'baisse sous le seuil des deux côtés',
       [line({ quantity: 2, unitPrice: 35 })],
       [[PIECE, tarif(31.24)]],
+      'créée',
     ],
     [
       'baisse sous le seuil avec consigne (hors seuil)',
       [line({ quantity: 3, unitPrice: 50, consigne_unit: 20 })],
       [[PIECE, tarif(49.99, 20)]],
+      'créée',
     ],
     [
       'hausse de prix',
       [line({ quantity: 3, unitPrice: 50 })],
       [[PIECE, tarif(50.01)]],
+      'refusée',
     ],
   ];
 
   it.each(cas)(
     'ne débite jamais plus que le total affiché — %s',
-    async (_cas, lines, tarifs) => {
+    async (_cas, lines, tarifs, attendue) => {
       const portReel = makePortReel();
       const { service, callRpc } = makeService({ tarifs, portReel });
       const affiche = await totalAffiche(portReel, lines);
@@ -435,6 +449,7 @@ describe('OrdersService.createOrder — total débité plafonné par le total af
         (e: unknown) => e,
       );
 
+      expect(issue === 'créée' ? 'créée' : 'refusée').toBe(attendue);
       if (issue === 'créée') {
         const { p_order } = rpcPayload(callRpc);
         expect(centimes(Number(p_order.ord_total_ttc))).toBeLessThanOrEqual(
@@ -448,35 +463,96 @@ describe('OrdersService.createOrder — total débité plafonné par le total af
     },
   );
 
-  it('refuse (409) une baisse de prix qui rétablit un port supérieur à la baisse', async () => {
+  it('garde le port offert affiché quand une baisse de prix repasse sous le seuil (décision 234)', async () => {
     const portReel = makePortReel();
     const { service, callRpc } = makeService({
       tarifs: [[PIECE, tarif(49.99)]],
       portReel,
     });
     const lines = [line({ quantity: 3, unitPrice: 50 })];
-    // Affiché : 150,00 € port offert. Au tarif : 149,97 € + port.
+    // Affiché : 150,00 € port offert. Au tarif : 149,97 €, port affiché maintenu.
     expect(await totalAffiche(portReel, lines)).toBe(150);
 
-    await expect(service.createOrder(orderData(lines))).rejects.toThrow(
-      new ConflictException(
-        "Le prix d'un article de votre panier a changé. Retirez-le du panier puis ajoutez-le de nouveau pour voir le prix à jour.",
-      ),
-    );
-    expect(callRpc).not.toHaveBeenCalled();
+    await service.createOrder(orderData(lines));
+
+    expect(rpcPayload(callRpc).p_order).toMatchObject({
+      ord_amount_ttc: '149.97',
+      ord_shipping_fee_ttc: '0.00',
+      ord_total_ttc: '149.97',
+    });
   });
 
-  it('refuse la même commande dès la vérification des lignes du parcours invité', async () => {
+  it('garde le port offert affiché avec consigne (consigne hors seuil)', async () => {
+    const portReel = makePortReel();
+    const { service, callRpc } = makeService({
+      tarifs: [[PIECE, tarif(49.99, 20)]],
+      portReel,
+    });
+    const lines = [line({ quantity: 3, unitPrice: 50, consigne_unit: 20 })];
+    // Affiché : 150,00 € + 60,00 € de consigne, port offert.
+    expect(await totalAffiche(portReel, lines)).toBe(210);
+
+    await service.createOrder(orderData(lines));
+
+    expect(rpcPayload(callRpc).p_order).toMatchObject({
+      ord_amount_ttc: '149.97',
+      ord_deposit_ttc: '60.00',
+      ord_shipping_fee_ttc: '0.00',
+      ord_total_ttc: '209.97',
+    });
+  });
+
+  it('garde le port offert affiché pour une baisse sur une ligne parmi deux', async () => {
+    const portReel = makePortReel();
+    const { service, callRpc } = makeService({
+      tarifs: [
+        [PIECE, tarif(100)],
+        [AUTRE_PIECE, tarif(45)],
+      ],
+      portReel,
+    });
+    const lines = [
+      line({ unitPrice: 100 }),
+      line({ productId: String(AUTRE_PIECE), unitPrice: 50 }),
+    ];
+    expect(await totalAffiche(portReel, lines)).toBe(150);
+
+    await service.createOrder(orderData(lines));
+
+    expect(rpcPayload(callRpc).p_order).toMatchObject({
+      ord_amount_ttc: '145.00',
+      ord_shipping_fee_ttc: '0.00',
+      ord_total_ttc: '145.00',
+    });
+  });
+
+  it('accepte la même ligne dès la vérification du parcours invité', async () => {
     const { service } = makeService({
       tarifs: [[PIECE, tarif(49.99)]],
       portReel: makePortReel(),
     });
 
+    const lignes = await service.lignesAuTarifEnVigueur([
+      line({ quantity: 3, unitPrice: 50 }),
+    ] as never);
+
+    expect(lignes).toMatchObject([{ quantity: 3, unitPrice: 49.99 }]);
+  });
+
+  it('refuse (409) une hausse de prix, comme avant, sans rien écrire', async () => {
+    const { service, callRpc } = makeService({
+      tarifs: [[PIECE, tarif(50.01)]],
+      portReel: makePortReel(),
+    });
+
     await expect(
-      service.lignesAuTarifEnVigueur([
-        line({ quantity: 3, unitPrice: 50 }),
-      ] as never),
-    ).rejects.toBeInstanceOf(ConflictException);
+      service.createOrder(orderData([line({ quantity: 3, unitPrice: 50 })])),
+    ).rejects.toThrow(
+      new ConflictException(
+        "Le prix d'un article de votre panier a changé. Retirez-le du panier puis ajoutez-le de nouveau pour voir le prix à jour.",
+      ),
+    );
+    expect(callRpc).not.toHaveBeenCalled();
   });
 
   it('crée la commande, port compris, quand la baisse dépasse le port rétabli', async () => {
