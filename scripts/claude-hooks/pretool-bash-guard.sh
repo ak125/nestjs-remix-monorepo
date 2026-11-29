@@ -190,34 +190,38 @@ fi
 #
 # Refuse (exit 2) :
 #   a. un client de PostgreSQL (psql, pgcli, pg_dump, pg_restore et les autres outils clients) ou
-#      la CLI supabase, quand la commande vise un hôte *.supabase.co ou *.supabase.com, porte
-#      l'utilisateur du pooler (postgres.<ref du projet>), passe une variable SUPABASE_* (les
-#      noms de connexion de backend/.env.example en font partie) ou lit sa cible dans un fichier
-#      .env. Pour la CLI : toute commande avec une option de projet hébergé (--linked, --remote,
-#      --project-ref, --project-id, --password, --db-url vers Supabase) et les sous-commandes
-#      qui visent le projet hébergé par défaut (db push, db pull, db dump, db remote, migration
+#      la CLI supabase, quand la commande vise un hôte *.supabase.co ou *.supabase.com (point final
+#      et encodage pourcent compris), porte l'utilisateur du pooler (postgres.<ref du projet>),
+#      passe une variable SUPABASE_* (les noms de connexion de backend/.env.example en font partie)
+#      ou lit sa cible dans un .env. Pour la CLI : toute commande avec une option de projet hébergé
+#      (--linked, --remote, --project-ref, --project-id, --password, --db-url vers Supabase) et les
+#      sous-commandes visant le projet hébergé par défaut (db push, pull, dump, remote, migration
 #      list, repair et fetch, gen types, inspect, link, pull, backups, branches, postgres-config) ;
 #   b. la lecture par le shell d'un fichier .env ou .env.<suffixe> : afficheurs, filtres, copie,
-#      déplacement, lien, archive, source et « . », redirection d'entrée, find -exec, xargs.
-#      Compter ou tester une ligne lit le fichier : refusé aussi. Les modèles (.env.example,
-#      .env.*.template) se lisent.
+#      déplacement, lien, archive, source et « . », redirection d'entrée, find -exec, xargs, option
+#      qui lit un fichier (grep -f, xargs -a, tar -X, --files-from…), URL file: de curl, script ou
+#      argument d'un shell ou de perl. Compter ou tester une ligne lit le fichier : refusé aussi.
 # Laisse passer : localhost, 127.0.0.1, socket Unix, docker exec <conteneur> psql, une commande
 # sans cible, la CLI sur la pile locale ; ls, stat, test, wc, sha256sum, chmod, find -name et les
-# chargeurs (--env-file, dotenv) sur un .env ; une commande qui ne fait que citer ces mots
-# (message de commit, recherche dans le code, texte écrit dans un fichier).
+# chargeurs (--env-file, dotenv) sur un .env ; les modèles (.env.example, .env.*.template) ; une
+# commande qui ne fait que citer ces mots (message de commit, recherche, texte dans un fichier).
 #
 # LIMITES. Lecture lexicale du texte de la commande : un garde-fou d'agent, pas une frontière
 # de sécurité. Ne voit pas :
 #   - un pilote ou un client HTTP (node, python, tsx, curl vers l'API REST ou l'API de gestion) ;
 #   - un fichier de script qui lit lui-même un .env ou appelle psql (forme sweep-psql.sh) ;
+#   - un interpréteur (python, node, ruby, php…) ou jq qui lit un .env, en argument ou dans son
+#     programme ; un programme de lecture absent des listes du programme ; un nom collé à une
+#     option courte (env -Sfichier, tar -Tfichier) ;
+#   - une adresse IP ou un alias de /etc/hosts à la place de l'hôte Supabase ;
 #   - une cible tenue par une variable définie hors de la commande (psql "$DATABASE_URL",
 #     psql -h "$HOTE"), PGSERVICE, ~/.pgpass ;
 #   - un nom reconstruit par le shell (${f%.example}, lettres coupées par des guillemets, glob
 #     qui n'écrit pas le nom, nom lu sur l'entrée standard), une recherche récursive sur un
 #     dossier qui contient un .env, l'outil Read, les fichiers nom.env.
 # Faux positifs connus : un texte SQL ou un message qui nomme une variable SUPABASE_* ou un hôte
-# Supabase dans une commande cliente ; .env.{example,template}. Écrire alors le texte dans un
-# fichier.
+# Supabase dans une commande cliente ; .env.{example,template} ; un .env donné en argument à un
+# shell ou à perl, même pour un ls. Écrire alors le texte dans un fichier.
 # Frontière réelle : le bac à sable natif de Claude Code (réseau, lecture des fichiers) ou une
 # identité des sessions séparée des secrets de l'application ; côté base, un rôle en lecture seule.
 # Échec fermé : python3 absent, analyseur en erreur ou commande illisible = refus.
@@ -237,12 +241,14 @@ guard8_scan() {
 import importlib.util
 import re
 import sys
+from urllib.parse import unquote
 
 ptc = None
 BT = chr(96)  # accent grave
-# Cibles : hôte *.supabase.co ou *.supabase.com, utilisateur du pooler postgres.<ref du projet>,
-# variable SUPABASE_* (les noms de connexion de backend/.env.example en font partie).
-HOST = re.compile(r"(^|[^A-Za-z0-9-])([A-Za-z0-9_${}-]+\.)+supabase\.(co|com)([^A-Za-z0-9.-]|$)", re.I)
+# Cibles : hôte *.supabase.co ou *.supabase.com (point final compris), utilisateur du pooler
+# postgres.<ref du projet>, variable SUPABASE_* (les noms de connexion de backend/.env.example en
+# font partie) ; signal() les cherche aussi dans le texte décodé de l'encodage pourcent (%2E).
+HOST = re.compile(r"(^|[^A-Za-z0-9-])([A-Za-z0-9_${}-]+\.)+supabase\.(co|com)\.?([^A-Za-z0-9.-]|$)", re.I)
 POOLER = re.compile(r"(^|[^A-Za-z0-9_.-])postgres\.[a-z0-9]{20}([^A-Za-z0-9]|$)")
 CONNVAR = re.compile(r"(^|[^A-Za-z0-9_])SUPABASE_[A-Z0-9_]+")
 # Cibles locales nommées (pour --db-url et --remote=<url> de la CLI).
@@ -276,25 +282,27 @@ PKG = {"npm", "pnpm", "yarn", "bun"}
 NPXVAL = {"-p", "--package", "-c", "--call", "-w", "--workspace", "--filter", "-F", "-C", "--dir", "--prefix"}
 DOCKER = {"docker", "podman", "docker-compose", "podman-compose", "nerdctl"}
 # Lecteurs dont chaque argument est un fichier ; puis lecteurs à motif et copieurs, avec leurs
-# options à valeur.
+# options à valeur ; pour un lecteur à motif, puis les options qui donnent le motif ou le
+# programme, et celles dont la valeur est un fichier lu (motifs, programme, bibliothèque).
 WHOLE = {"cat", "tac", "nl", "less", "more", "most", "head", "tail", "bat", "batcat", "strings", "xxd",
          "od", "hexdump", "base64", "base32", "rev", "fold", "fmt", "pr", "column", "paste", "cut",
          "sort", "uniq", "diff", "cmp", "comm", "sdiff", "source", ".", "tar", "zip", "gzip", "zcat",
          "iconv", "expand", "split", "shuf", "join"}
 GREP = ("efmABCdD", {"--regexp", "--file", "--max-count", "--after-context", "--before-context",
                      "--context", "--include", "--exclude", "--exclude-dir", "--exclude-from",
-                     "--label", "--binary-files", "--devices", "--directories"}, {"-e", "-f", "--regexp", "--file"})
+                     "--label", "--binary-files", "--devices", "--directories"}, {"-e", "-f", "--regexp", "--file"}, {"-f"})
 RG = ("efmABCgtTjMrEd", {"--regexp", "--file", "--glob", "--iglob", "--type", "--type-not", "--type-add",
                          "--type-clear", "--threads", "--max-columns", "--replace", "--encoding",
                          "--max-depth", "--max-count", "--max-filesize", "--after-context",
                          "--before-context", "--context", "--sort", "--sortr", "--pre", "--pre-glob",
                          "--ignore-file", "--colors", "--engine", "--path-separator",
                          "--context-separator", "--field-match-separator", "--field-context-separator"},
-      {"-e", "-f", "--regexp", "--file"})
-SED = ("efl", {"--expression", "--file", "--line-length"}, {"-e", "-f", "--expression", "--file"})
-AWK = ("Fvf", {"--field-separator", "--assign", "--file"}, {"-f", "--file"})
+      {"-e", "-f", "--regexp", "--file"}, {"-f"})
+SED = ("efl", {"--expression", "--file", "--line-length"}, {"-e", "-f", "--expression", "--file"}, {"-f"})
+AWK = ("FvfEi", {"--field-separator", "--assign", "--file", "--exec", "--include"}, {"-f", "--file", "-E", "--exec"},
+       {"-f", "-E", "-i", "--exec", "--include"})
 PATTERN = {"grep": GREP, "egrep": GREP, "fgrep": GREP, "rg": RG, "ag": RG, "ack": RG, "sed": SED,
-           "awk": AWK, "gawk": AWK, "mawk": AWK, "nawk": AWK, "perl": ("eEIMmF", set(), {"-e", "-E"})}
+           "awk": AWK, "gawk": AWK, "mawk": AWK, "nawk": AWK, "perl": ("eEIMmF", set(), {"-e", "-E"}, set())}
 GLOBOPT = {"--include", "-g", "--glob", "--iglob"}
 CPLV = {"--target-directory", "--suffix"}
 RSLV = {"--rsh", "--exclude", "--exclude-from", "--include", "--include-from", "--files-from",
@@ -304,10 +312,18 @@ RSLV = {"--rsh", "--exclude", "--exclude-from", "--include", "--include-from", "
 COPY = {"cp": ("tS", CPLV), "mv": ("tS", CPLV), "ln": ("tS", CPLV),
         "install": ("tSmog", CPLV | {"--mode", "--owner", "--group"}),
         "rsync": ("efTB", RSLV), "scp": ("PioFcSlJ", set())}
-EXCL = {"-x", "-X", "--exclude", "--exclude-from", "--exclude-dir", "--ignore", "--ignore-file"}
+# Options longues dont la valeur est un fichier que l'outil lit (liste de fichiers, de motifs ou
+# d'exclusions, message, mot de passe) : vérifiées pour toute commande, hors clients de base.
+FROMV = {"--file", "--files-from", "--files0-from", "--exclude-from", "--include-from", "--ignore-file",
+         "--arg-file", "--password-file", "--pathspec-from-file", "--from-file", "--to-file",
+         "--body-file"}
+# Options d'exclusion dont la valeur est un motif et non un fichier lu (zip : une liste de motifs).
+EXCLV = {"tar": {"--exclude"}, "diff": {"-x", "--exclude"}, "zip": {"-x", "--exclude"}}
+# curl : URL file: (hôte vide ou localhost).
+FILEURL = re.compile(r"(?i)file:(//[^/]*)?")
 # Ne rendent que taille ou empreinte : une redirection d'entrée vers eux n'est pas une lecture.
 META = {"wc", "sha256sum", "sha1sum", "sha512sum", "md5sum", "cksum", "b2sum"}
-READERS = WHOLE | set(PATTERN) | set(COPY) | {"dd", "git", "curl"}
+READERS = WHOLE | set(PATTERN) | set(COPY) | {"dd", "git", "curl", "xargs"}
 TARGETS = CLIENTS | READERS | SHELLS | {"supabase"}
 KNOWN = TARGETS | WRAP | NPX | PKG | DOCKER | {"find", "eval"}
 # CLI supabase : options à valeur, sous-commandes qui visent le projet hébergé par défaut
@@ -478,9 +494,11 @@ def reach(words, vars):
     return seen
 
 
-# Vrai si un mot ou une valeur atteinte porte une cible Supabase.
+# Vrai si un mot ou une valeur atteinte porte une cible Supabase, écrite telle quelle ou en
+# encodage pourcent (libpq décode une URI).
 def signal(words, vars):
-    return any(HOST.search(s) or POOLER.search(s) or CONNVAR.search(s) for s in reach(words, vars))
+    return any(HOST.search(t) or POOLER.search(t) or CONNVAR.search(t)
+               for s in reach(words, vars) for t in (s, unquote(s)))
 
 
 # Les mots d'un texte (valeur d'une variable qui tient une commande).
@@ -533,7 +551,14 @@ def resolve(words, vars, depth=0, found=False, piped=False):
                 break
         if name in ("flock", "chroot") and j < len(args) and base(args[j]) not in KNOWN:
             j += 1
-        return resolve(args[j:], vars, depth, found, piped or name == "xargs")
+        out = resolve(args[j:], vars, depth, found, piped or name == "xargs")
+        # Valeurs d'options de l'enveloppe : fichier lu par xargs -a, commande donnée à env -S.
+        for k, v in split(args[:j], "aS", {"--arg-file", "--split-string"})[2]:
+            if name == "xargs" and k in ("-a", "--arg-file"):
+                out.append(("xargs", [v], found, piped))
+            elif name == "env" and k in ("-S", "--split-string") and depth < 3:
+                out += resolve(lexwords(v) + args[j:], vars, depth + 1, found, piped)
+        return out
     if name in NPX or name in PKG:
         j, direct, call = 0, name in NPX, None
         while j < len(args):
@@ -621,15 +646,17 @@ def split(args, sv, lv):
 
 
 # Les arguments qu'une commande de lecture ouvre comme fichiers : ni le motif de grep, sed ou awk,
-# ni la destination de cp ou mv, ni les valeurs d'options.
+# ni la destination de cp ou mv, ni un motif d'exclusion ; mais le fichier de motifs ou de programme,
+# le script de perl, le fichier du message de git, et pour curl le fichier envoyé ou l'URL file:.
 def read_files(name, args):
     if name in PATTERN:
-        sv, lv, pat = PATTERN[name]
+        sv, lv, pat, fv = PATTERN[name]
         names, pos, vals = split(args, sv, lv)
-        if (name == "rg" and "--files" in names) or (name == "perl" and not names & pat):
-            return []
-        files = pos if names & pat else pos[1:]
-        return files + [v for k, v in vals if k in GLOBOPT and not v.startswith("!")]
+        opts = [v for k, v in vals if k in fv]
+        if name == "rg" and "--files" in names:
+            return opts
+        files = pos if names & pat or name == "perl" else pos[1:]
+        return files + opts + [v for k, v in vals if k in GLOBOPT and not v.startswith("!")]
     if name in COPY:
         names, pos, vals = split(args, COPY[name][0], COPY[name][1])
         if names & {"-t", "--target-directory"} or len(pos) < 2:
@@ -638,20 +665,43 @@ def read_files(name, args):
     if name == "dd":
         return [a[3:] for a in args if a.startswith("if=")]
     if name == "git":
+        sub = split(args, "Cc", {"--git-dir", "--work-tree", "--namespace"})[1][:1]
+        if sub in (["commit"], ["tag"], ["merge"], ["notes"]):
+            return [v for k, v in split(args, "CcFtm", {"--file", "--template", "--message"})[2]
+                    if k in ("-F", "--file", "-t", "--template")]
         if "--no-index" in args or "--untracked" in args:
             return [a for a in args if not a.startswith("-")]
         return []
     if name == "curl":
-        out = [a.rsplit("@", 1)[1] for a in args if "@" in a]
-        return out + [args[k + 1] for k in range(len(args) - 1) if args[k] in ("-T", "--upload-file", "-K", "--config")]
+        out = [args[k + 1] for k in range(len(args) - 1) if args[k] in ("-T", "--upload-file", "-K", "--config")]
+        for a in args:
+            v = a.partition("=")[2] if a.startswith("--") else a
+            m = FILEURL.match(v)
+            if m:
+                out.append(unquote(v[m.end():]))
+            out += [a.rsplit(s, 1)[1].split(";")[0].strip('"') for s in ("@", "=<") if s in a]
+        return out
     out, skip = [], False
     for a in args:
-        if skip:
-            skip = False
-        elif a in EXCL:
-            skip = True
-        elif not (a.startswith("-") and len(a) > 1):
+        if a.startswith("-") and len(a) > 1:
+            skip = a in EXCLV.get(name, ())
+        elif skip:
+            skip = name == "zip"
+        else:
             out.append(a)
+    return out
+
+
+# Valeurs des options longues de FROMV : --cle=fichier ou --cle fichier.
+def from_files(args):
+    out = []
+    for k, a in enumerate(args):
+        key, eq, val = a.partition("=")
+        if key in FROMV:
+            if eq:
+                out.append(val)
+            elif k + 1 < len(args):
+                out.append(args[k + 1])
     return out
 
 
@@ -724,6 +774,24 @@ def shell_texts(args, c, vars):
     return texts
 
 
+# Fichiers qu'un shell ouvre ou passe à son programme : script et ses arguments, arguments qui
+# suivent le texte de -c, fichier de --rcfile ou --init-file.
+def shell_files(args):
+    out, k = [], 0
+    while k < len(args):
+        a = args[k]
+        if a in ("--rcfile", "--init-file"):
+            out += args[k + 1:k + 2]
+            k += 2
+            continue
+        if SHELLC.fullmatch(a):
+            return out + args[k + 2:]
+        if not (a[:1] in ("-", "+") and len(a) > 1):
+            return out + args[k:]
+        k += 2 if SHELLO.fullmatch(a) else 1
+    return out
+
+
 # Vrai si une commande en amont du tube nomme un fichier .env (ls … | xargs cat).
 def upstream(c, vars):
     u, hops = c.up, 0
@@ -792,6 +860,11 @@ def judge(S):
     for c in S.cmds:
         res = resolve(c.w, S.vars)
         for name, args, found, piped in res:
+            # Option longue qui lit un fichier (FROMV), pour toute commande sauf un client de base
+            # (constat db) et un texte cité (echo, printf).
+            if (name not in CLIENTS and name not in ("supabase", "echo", "printf")
+                    and any(guarded(v) for f in from_files(args) for v in variants(f, S.vars))):
+                S.hits.append(("env", name, c))
             if name in CLIENTS:
                 S.clients.append((name, c))
                 if signal(c.w + c.sub + pg, S.vars) or any(guarded(v) for w in c.w for v in variants(w, S.vars)):
@@ -805,8 +878,12 @@ def judge(S):
                 if (any(guarded(v) for f in files for v in variants(f, S.vars))
                         or (found and "{}" in args) or (piped and upstream(c, S.vars))):
                     S.hits.append(("env", name, c))
-            elif name in SHELLS and found:
-                S.hits.append(("env", "find", c))
+            elif name in SHELLS:
+                if found:
+                    S.hits.append(("env", "find", c))
+                if (any(guarded(v) for f in shell_files(args) for v in variants(f, S.vars))
+                        or (piped and upstream(c, S.vars))):
+                    S.hits.append(("env", name, c))
         names = {r[0] for r in res}
         if names and names <= META:
             continue
