@@ -19,6 +19,8 @@ interface MaintenanceOperation {
 }
 
 interface Props {
+  /** Motorisation connue : la liste suit alors la règle du calendrier. */
+  typeId?: number;
   records: MaintenanceRecord[];
   onChange: (records: MaintenanceRecord[]) => void;
   onAvailabilityChange: (ready: boolean) => void;
@@ -40,6 +42,7 @@ function isOperation(value: unknown): value is MaintenanceOperation {
 }
 
 export function StepMaintenance({
+  typeId,
   records,
   onChange,
   onAvailabilityChange,
@@ -57,8 +60,10 @@ export function StepMaintenance({
     async function loadOperations() {
       setStatus("loading");
       try {
+        const query =
+          typeId === undefined ? "" : `?type_id=${encodeURIComponent(typeId)}`;
         const response = await fetch(
-          "/api/diagnostic-engine/maintenance-operations",
+          `/api/diagnostic-engine/maintenance-operations${query}`,
           { signal: controller.signal },
         );
         if (!response.ok) throw new Error("Operations unavailable");
@@ -89,7 +94,7 @@ export function StepMaintenance({
     }
     void loadOperations();
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, typeId]);
 
   useEffect(() => {
     onAvailabilityChange(
