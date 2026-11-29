@@ -2958,6 +2958,7 @@
         "runtime:backend/src/config/feature-flags.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
         "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
+        "runtime:backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/diagnostic-content.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
@@ -3052,7 +3053,8 @@
     },
     {
       "dependsOn": [
-        "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts"
+        "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
+        "runtime:backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
       ],
       "id": "runtime:backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
       "kind": "other",
