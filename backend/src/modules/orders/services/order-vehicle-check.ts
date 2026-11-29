@@ -71,7 +71,7 @@ export type OrderVehicleCheckInput = z.input<
 >;
 
 /** Provenance du véhicule d'une ligne (mandat CK). */
-export const LINE_VEHICLE_SOURCES = ['page', 'selected_vehicle'] as const;
+const LINE_VEHICLE_SOURCES = ['page', 'selected_vehicle'] as const;
 export type LineVehicleSource = (typeof LINE_VEHICLE_SOURCES)[number];
 
 /** Véhicule d'une ligne tel que transmis par le tunnel (contexte panier). */

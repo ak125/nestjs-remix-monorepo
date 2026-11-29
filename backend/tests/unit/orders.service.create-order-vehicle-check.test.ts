@@ -286,12 +286,23 @@ describe('OrdersService.createOrder — ord_vehicle_check (mandat BN)', () => {
 
   it('véhicule de chaque ligne transmis dans p_order, champ vide accepté (mandat CK)', async () => {
     const { service, callRpc } = makeService();
-    const data = orderData({ vehicleCheck: { customerReference: '' } });
-    data.orderLines = data.orderLines.map((l) => ({
-      ...l,
-      type_id: 9045,
-      vehicle_source: 'selected_vehicle',
-    }));
+    // orderData() est typé `never` : la ligne est passée par ses surcharges.
+    const data = orderData({
+      vehicleCheck: { customerReference: '' },
+      orderLines: [
+        {
+          productId: 'p1',
+          productName: 'Jeu de 4 plaquettes de frein',
+          productReference: 'REF-1',
+          quantity: 1,
+          unitPrice: 31.24,
+          vatRate: 0,
+          discount: 0,
+          type_id: 9045,
+          vehicle_source: 'selected_vehicle',
+        },
+      ],
+    });
     await runCreate(service, data);
     expect(callRpc).toHaveBeenCalledTimes(1);
     const [, payload] = callRpc.mock.calls[0];

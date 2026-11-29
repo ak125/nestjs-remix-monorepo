@@ -29,7 +29,7 @@ export interface CompatibilityCartItem {
   vehicle_source?: string | null;
 }
 
-export function vehicleDisplayLabel(
+function vehicleDisplayLabel(
   vehicle: CompatibilityVehicle | null | undefined,
 ): string | null {
   if (!vehicle) return null;
