@@ -16,6 +16,7 @@ import {
   UserStats,
   MarketingConsent,
   MarketingConsentSource,
+  CartReminderChoice,
 } from './dto/user.dto';
 
 export interface DashboardData {
@@ -184,6 +185,25 @@ export class UsersFinalService {
       `✅ Marketing consent ${consent.granted ? 'granted' : 'withdrawn'} for user: ${userId}`,
     );
     return consent;
+  }
+
+  /**
+   * Rappels de panier abandonné, indépendants du consentement marketing. Lu
+   * sans cache : la relance relit la même colonne avant chaque envoi.
+   */
+  async getCartReminder(userId: string): Promise<CartReminderChoice> {
+    return this.userDataService.getCartReminder(userId);
+  }
+
+  async setCartReminder(
+    userId: string,
+    enabled: boolean,
+  ): Promise<CartReminderChoice> {
+    const choice = await this.userDataService.setCartReminder(userId, enabled);
+    this.logger.log(
+      `✅ Cart reminders ${choice.enabled ? 'accepted' : 'refused'} for user: ${userId}`,
+    );
+    return choice;
   }
 
   /**

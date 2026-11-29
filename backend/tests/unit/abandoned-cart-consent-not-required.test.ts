@@ -57,6 +57,7 @@ function scanner(opts: { enabled?: boolean; unsubscribed?: boolean } = {}) {
   };
   // Client sans consentement marketing : la fiche n'en porte aucun.
   const data = strict({
+    isCartReminderOptedOut: jest.fn().mockResolvedValue(false), // aucun refus en base
     findRecentByCstId: jest.fn().mockResolvedValue(null),
     getCustomerEmail: jest
       .fn()
@@ -150,6 +151,7 @@ function sender(
       expires_at: '2999-01-01T00:00:00Z',
     }),
     isUnsubscribedByCstId: jest.fn().mockResolvedValue(dbUnsubscribed),
+    isCartReminderOptedOut: jest.fn().mockResolvedValue(false), // aucun refus en base
     updateEmailSent: jest.fn().mockResolvedValue(undefined),
   });
   const mail = {

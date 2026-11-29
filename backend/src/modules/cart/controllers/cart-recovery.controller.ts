@@ -165,6 +165,9 @@ export class CartRecoveryController {
         this.sendUnsubscribePage(res, 404, 'Lien inconnu', INVALID_LINK);
         return;
       }
+      // Le refus est gardé sur la fiche client (lu avant chaque envoi et dans
+      // les Paramètres) ; la clé Redis reste un raccourci.
+      await this.abandonedCartData.recordCartReminderOptOut(result.cst_id);
       await this.abandonedCartService.markUnsubscribed(result.cst_id);
       this.sendUnsubscribePage(
         res,

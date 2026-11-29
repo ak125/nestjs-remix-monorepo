@@ -166,3 +166,79 @@ export async function updateMarketingConsent(
   );
   return readMarketingConsent(res, "PUT");
 }
+
+// Rappels de panier abandonné — /api/users/profile/cart-reminder.
+// Indépendants du consentement marketing ci-dessus.
+const CartReminderSchema = z.object({
+  enabled: z.boolean(),
+  optedOutAt: z.string().nullable(),
+});
+
+export type CartReminder = z.infer<typeof CartReminderSchema>;
+
+export type CartReminderResult =
+  | { ok: true; cartReminder: CartReminder }
+  | { ok: false; status: number };
+
+async function readCartReminder(
+  res: Response,
+  method: "GET" | "PUT",
+): Promise<CartReminderResult> {
+  if (!res.ok) {
+    logger.error(
+      `[Profile] ${method} /api/users/profile/cart-reminder a échoué: ${res.status}`,
+    );
+    return { ok: false, status: res.status };
+  }
+  const body = await res.json();
+  const parsed = CartReminderSchema.safeParse(body?.data);
+  if (!parsed.success) {
+    // Réponse hors contrat : jamais lue comme « rappels acceptés ».
+    logger.error(
+      `[Profile] ${method} /api/users/profile/cart-reminder : réponse hors contrat`,
+    );
+    return { ok: false, status: 502 };
+  }
+  return { ok: true, cartReminder: parsed.data };
+}
+
+/**
+ * Choix du client connecté pour les rappels de panier. Un échec est renvoyé
+ * avec son statut : l'appelant ne doit pas afficher un état qu'il n'a pas lu.
+ */
+export async function getCartReminder(
+  request: Request,
+): Promise<CartReminderResult> {
+  const res = await fetch(
+    getInternalApiUrlFromRequest("/api/users/profile/cart-reminder", request),
+    {
+      headers: {
+        Accept: "application/json",
+        Cookie: request.headers.get("Cookie") || "",
+      },
+    },
+  );
+  return readCartReminder(res, "GET");
+}
+
+/**
+ * Accepte (enabled = true) ou refuse les rappels de panier du client connecté.
+ */
+export async function updateCartReminder(
+  request: Request,
+  enabled: boolean,
+): Promise<CartReminderResult> {
+  const res = await fetch(
+    getInternalApiUrlFromRequest("/api/users/profile/cart-reminder", request),
+    {
+      method: "PUT",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Cookie: request.headers.get("Cookie") || "",
+      },
+      body: JSON.stringify({ enabled }),
+    },
+  );
+  return readCartReminder(res, "PUT");
+}
