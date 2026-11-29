@@ -1,6 +1,8 @@
 # AGENTS.md — `workspaces/seo-batch/` ownership canon
 
 > **Phase 1 PR-C** du plan refondation R-stack. Définit **1 LIVE générateur par rôle R0-R8** + liste les 5 déviants à archiver. Implémente [[ADR-046-r-stack-single-generator-and-layers]] + [[ADR-047-seo-role-contracts-as-code]].
+>
+> Historique (décisions 72 et 73) : les ADR citées dans ce fichier sont des archives du vault ; elles expliquent une décision sans être normatives. Une règle est en vigueur si le journal des principes la reprend (`../../.claude/governance/journal-des-principes.md`) : ADR-046 et ADR-047 → P12 (un seul générateur par rôle, encore une cible) ; ADR-031 → P10 et P11. ADR-027 et ADR-050 n'y ont aucun principe : leurs règles restent écrites ici, écart à trancher par l'owner (issue #2232).
 
 ## Règle d'ownership
 
@@ -16,7 +18,7 @@ Référentiel comportemental : **`packages/seo-role-contracts/`**, présent dans
 |------|-----------------|------|---------|---------------------|
 | **R0_HOME** | _aucun enricher dédié_ (composé via R1+R6+R7, cf. `contracts/r0.ts`) | — | — | `packages/seo-role-contracts/src/contracts/r0.ts` |
 | **R1_ROUTER** | _aucun_ (retiré 2026-07) | — | — | `r1.ts` |
-| **R2_PRODUCT** | `R2EnricherService` | NestJS service | `backend/src/modules/admin/services/r2-enricher.service.ts` | `r2.ts` |
+| **R2_PRODUCT** | _aucun_ (retiré 2026-11) | — | — | `r2.ts` |
 | **R3_CONSEILS** | _aucun_ (retiré 2026-07) | — | — | `r3.ts` |
 | **R4_REFERENCE** | `R4ContentEnricherService` | NestJS service | `backend/src/modules/admin/services/r4-content-enricher.service.ts` | `r4.ts` |
 | **R6_GUIDE_ACHAT** | `BuyingGuideEnricherService` | NestJS service | `backend/src/modules/admin/services/buying-guide-enricher.service.ts` | `r6.ts` |
@@ -69,8 +71,10 @@ Aucun pour l'instant. Ce tableau sera peuplé par Phase 6 PR-V.
 
 ## Refs
 
+Les ADR ci-dessous sont des archives du vault (décision 73), non normatives.
+
 - [[ADR-046-r-stack-single-generator-and-layers]] — cadre L0-L5 + 1 générateur par rôle
 - [[ADR-047-seo-role-contracts-as-code]] — contract package SoT comportemental
 - [[ADR-050-quality-history-and-drift-detection]] — observabilité enrichers
 - Plan : `/home/deploy/.claude/plans/je-remarque-une-faiblesse-eventual-flamingo.md` Phase 1 PR-C
-- Memory : `feedback_no_bricolage_clean_layer.md`, `feedback_canon_rule_live_iff_adr_accepted.md`
+- Memory : `feedback_no_bricolage_clean_layer.md`, `feedback_canon_rule_live_iff_adr_accepted.md` (historique : contraire à la règle de vigueur du journal, décision 72)

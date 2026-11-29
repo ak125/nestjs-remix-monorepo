@@ -20,7 +20,6 @@ import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { getEffectiveSupabaseKey } from '@common/utils';
-import { R1KeywordPlanBatchService } from '../services/r1-keyword-plan-batch.service';
 
 interface CoverageRow {
   role: string;
@@ -42,7 +41,6 @@ export class AdminKeywordPlannerController {
 
   constructor(
     private readonly configService: ConfigService,
-    @Optional() private readonly r1BatchService?: R1KeywordPlanBatchService,
     @Optional() @Inject(CACHE_MANAGER) private readonly cacheManager?: Cache,
   ) {
     const url = this.configService.get<string>('SUPABASE_URL') || '';
@@ -390,7 +388,7 @@ export class AdminKeywordPlannerController {
   /**
    * GET /api/admin/keyword-planner/keywords-for-content
    * Returns prioritized keywords for content injection (H1, H2, meta, body).
-   * Used by content-gen skill to auto-integrate KW into generated content.
+   * Former consumer: the content-gen skill, neutralised on 2026-07-02.
    *
    * Query params: pg_id (required), role (optional, defaults to all)
    */
@@ -796,16 +794,14 @@ export class AdminKeywordPlannerController {
     }
 
     const alias = body.pg_alias || '';
-    const roleFlags = targetRoles.map((r) => `--${r.toLowerCase()}`).join(' ');
-
     return {
-      message: `${kwCount} KW disponibles pour ${targetRoles.length} role(s). Lancez : /content-gen ${alias} ${roleFlags}`,
+      message: `${kwCount} KW disponibles pour ${targetRoles.length} role(s). Contenu : boucle /seo-content-loop ${alias} (RAW → WIKI → projection)`,
       pg_id: pgId,
       pg_alias: alias,
       kw_total: kwCount,
       roles_ready: targetRoles,
       roles_detail: byRole,
-      command: `/content-gen ${alias} ${roleFlags}`,
+      command: `/seo-content-loop ${alias}`,
     };
   }
 
@@ -1248,29 +1244,6 @@ export class AdminKeywordPlannerController {
         reject_rate: Math.round((rejected.length / keywords.length) * 100),
       },
     };
-  }
-
-  /**
-   * POST /api/admin/keyword-planner/batch-r1
-   * 0-LLM batch generation of R1 keyword plans.
-   * Generates deterministic KP from RAG + R3 anti-cannib + vehicles DB.
-   */
-  @Post('batch-r1')
-  async batchR1(
-    @Body() body: { limit?: number; minR3Score?: number; dryRun?: boolean },
-  ) {
-    if (!this.r1BatchService) {
-      return { error: 'R1KeywordPlanBatchService not available' };
-    }
-    const limit = Math.min(body.limit ?? 50, 200);
-    this.logger.log(
-      `POST batch-r1 limit=${limit} minR3Score=${body.minR3Score ?? 70} dryRun=${body.dryRun ?? false}`,
-    );
-    return this.r1BatchService.batchGenerate({
-      limit,
-      minR3Score: body.minR3Score,
-      dryRun: body.dryRun,
-    });
   }
 
   // ── Private helpers ──

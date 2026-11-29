@@ -16,6 +16,12 @@ import { GammeResponseBuilderService } from './services';
 import { GammeRpcService } from './services/gamme-rpc.service';
 import { CacheService } from '@cache/cache.service';
 import { R6GuideLinkPolicyService } from '../seo/services/r6-guide-link-policy.service';
+import { R4ConsolidationPolicyService } from '../seo';
+
+/** Réponse construite d'une page gamme, telle qu'elle est mise en cache. */
+type GammePageResponse = Awaited<
+  ReturnType<GammeResponseBuilderService['buildRpcV2Response']>
+>;
 
 interface SupabaseRpcError {
   message?: string;
@@ -49,6 +55,7 @@ export class GammeRestRpcV2Controller {
     private readonly rpcService: GammeRpcService,
     private readonly cacheService: CacheService,
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
+    private readonly r4Consolidation: R4ConsolidationPolicyService,
   ) {}
 
   /**
@@ -64,9 +71,12 @@ export class GammeRestRpcV2Controller {
       // 🚀 LCP V9: Check response cache (skips ~300-500ms builder processing)
       const cacheKey = this.rpcService.getResponseCacheKey(
         pgId,
-        this.guideLinkPolicy.cacheKeySegment(),
+        // Segment R6, suffixé drapeau R4 allumé (mandat ER) : clé inchangée sinon.
+        this.r4Consolidation.cacheKeySegment(
+          this.guideLinkPolicy.cacheKeySegment(),
+        ),
       );
-      const cached = await this.cacheService.get<Record<string, any>>(cacheKey);
+      const cached = await this.cacheService.get<GammePageResponse>(cacheKey);
       if (cached) {
         this.logger.log(`RPC V2 RESPONSE CACHE HIT pour gamme ${pgIdNum}`);
         return {
@@ -77,10 +87,13 @@ export class GammeRestRpcV2Controller {
 
       const result = await this.responseBuilder.buildRpcV2Response(pgId);
 
-      // Cache the fully-built response
-      this.cacheService
-        .set(cacheKey, result, this.RESPONSE_CACHE_TTL)
-        .catch(() => {});
+      // Cache the fully-built response — sauf liens de gamme non vérifiés
+      // (repli de la résolution) : la requête suivante les résout à nouveau.
+      if (result.performance?.gamme_links_degraded !== 1) {
+        this.cacheService
+          .set(cacheKey, result, this.RESPONSE_CACHE_TTL)
+          .catch(() => {});
+      }
 
       const cacheInfo = '🔄 RPC';
       this.logger.log(
@@ -115,8 +128,12 @@ export class GammeRestRpcV2Controller {
   /**
    * 🔥 Warm Cache - Précharge les gammes populaires
    * Endpoint: POST /api/gamme-rest/cache/warm
+   *
+   * Admin uniquement. Le préchauffage du démarrage n'appelle pas cette
+   * route : il passe par `GammeCacheWarmingService`, dans le processus.
    */
   @Post('cache/warm')
+  @UseGuards(AuthenticatedGuard, IsAdminGuard)
   async warmCache(@Body() body: { pgIds?: string[] }) {
     const pgIds =
       body.pgIds?.length > 0
@@ -150,9 +167,9 @@ export class GammeRestRpcV2Controller {
    * Endpoint: POST /api/gamme-rest/:pgId/cache/invalidate
    *
    * Admin uniquement : la route était ouverte à toute requête anonyme
-   * (aucun appelant légitime non authentifié, le préchauffage passe par
-   * `cache/warm`). Clés effacées en un seul DEL : `gamme:rpc:v2:<pgId>`,
-   * `gamme:rpc:v2:stale:<pgId>` et `gamme:resp:v2:<r6c0|r6c1>:<pgId>`.
+   * (aucun appelant légitime non authentifié). Clés effacées en un seul DEL :
+   * `gamme:rpc:v2:<pgId>`, `gamme:rpc:v2:stale:<pgId>` et
+   * `gamme:resp:v2:<r6c0|r6c1>:<pgId>`.
    * Redis indisponible → 503 : aucune réponse de succès sans purge confirmée.
    */
   @Post(':pgId/cache/invalidate')

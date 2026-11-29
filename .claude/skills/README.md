@@ -67,7 +67,7 @@ metadata:
 ### `llm_safe`
 
 - `true` si les outputs sont dérivés déterministiquement de fichiers + tools (pas d'invention LLM de faits métier)
-- `false` si le skill génère du contenu métier potentiellement hallucinable (slug, prix, compatibilité véhicule) → DOIT s'appuyer sur RAG + vault (voir `feedback_rag_vault_always_first`)
+- `false` si le skill génère du contenu métier potentiellement hallucinable (slug, prix, compatibilité véhicule) → DOIT suivre RAW → WIKI → projections/DB → consommateurs : faits lus dans le WIKI validé, ses projections ou la base, jamais dans RAW ; le RAG n'a aucune autorité de production de contenu (CLAUDE.md, invariant 4 ; journal des principes, P10 et P11)
 
 ### `domain`
 
@@ -107,7 +107,7 @@ node scripts/governance/build-skills-registry.js --check
 |---|---|---|---|
 | **Phase 0** | PR-V2 (this) | warn-only (`continue-on-error: true`), summary visible | observation 7 jours sans régression |
 | **Phase 1** | PR-V2.5 | hard-fail sur **new skills** uniquement | 7+ jours stable |
-| **Phase 2** | PR-V3 | hard-fail sur **tous skills** + required check branch protection | promote ADR vault |
+| **Phase 2** | PR-V3 | hard-fail sur **tous skills** + required check branch protection | principe inscrit au journal (PR, circuit élevé) |
 
 Modèle de séquençage : ADR-058 PR-G (Repository Control Plane). Validé empiriquement, non spéculatif.
 

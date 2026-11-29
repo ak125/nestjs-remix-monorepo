@@ -1,0 +1,673 @@
+name: 🚀 Release PROD (tag v*)
+
+# Successor of deploy-prod.yml, retired. GitHub keys a workflow by its path, and
+# a run executes the copy found on its ref: tags and branches from before the
+# rename still carry a deploy-prod.yml. On 2026-11-13, all 305 v* tags do; one
+# has the release ref gate and 194 have no provenance check at all. The owner
+# disables that path; only a commit that contains this file can start a PROD
+# deploy.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      break_glass_no_rollback_point:
+        description: >-
+          BREAK-GLASS. Deploy even though no PROD container is running, i.e. with
+          NO rollback point. Only legitimate for a first deploy or a host rebuild.
+          On an existing PROD, a missing container means something is already
+          wrong — deploying blind would leave no way back.
+        type: boolean
+        default: false
+
+# A PROD deploy mutates shared, external state (the :production tag + the running
+# container). Two tags racing would interleave their rollback points: run B could
+# capture the image A just installed — or capture nothing — and "rollback" would
+# then restore the wrong build. Serialize them, and NEVER cancel a run mid-deploy:
+# a cancelled deploy can leave PROD stopped, or leave :production pushed with no
+# container behind it.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Read-only: the PREPROD evidence gate reads the ci.yml run of the tagged commit.
+  actions: read
+  # Read-only: the gate finds that run from the commit's check runs.
+  checks: read
+
+jobs:
+  deploy-prod:
+    name: 🚀 Deploy to PROD
+    runs-on: [self-hosted, Linux, X64]
+
+    steps:
+      # A run executes the release-prod.yml of the ref it was started on, and the
+      # dispatch form offers `main` by default. Started on a branch, this job
+      # would deploy a commit that no v* tag designates and publish its image
+      # under the branch name. The tag carries the owner's decision: refuse any
+      # other ref first, before the checkout, while nothing has touched the host.
+      # Same refs as the push trigger above (`v*`, where `*` does not match `/`).
+      # GITHUB_REF is set by the runner; no workflow input can change it.
+      - name: 🔖 Release ref gate — only a v* tag deploys PROD
+        run: |
+          set -euo pipefail
+          REF="${GITHUB_REF:-}"
+          if [[ ! "$REF" =~ ^refs/tags/v[^/]*$ ]]; then
+            echo "FATAL: PROD deploys only from a v* tag; this run was started on '${REF:-<unset>}'." >&2
+            echo "Start it again on the tag of the version to deploy." >&2
+            exit 1
+          fi
+          echo "Release ref: $REF"
+
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js for deployment verification
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Verify deployment probes before any PROD mutation
+        run: node --test scripts/ci/prod-client-ip-probe.test.mjs scripts/ci/prod-admin-guard-probe.test.mjs
+
+      - name: Verify SEO env writers (collector, projection flags) before any PROD mutation
+        run: node --test scripts/ci/prod-seo-collector-env.test.mjs scripts/ci/prod-seo-projection-env.test.mjs
+
+      - name: Verify PREPROD evidence gate before any PROD mutation
+        run: node --test scripts/ci/prod-preprod-evidence.test.mjs scripts/ci/prod-image-selection.test.mjs
+
+      - name: Verify Caddy config sync (Caddy stays up) before any PROD mutation
+        run: node --test scripts/ci/prod-caddy-config.test.mjs
+
+      - name: 🧪 PREPROD evidence gate — Deploy PREPROD + E2E Smoke + Lighthouse green for this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # The image gate below proves the selected image was BUILT from this commit,
+        # not that it passed PREPROD: build.yml publishes before the smokes
+        # (f54aa333f, 2026-09-28). Fail-closed, read-only, before any Docker step.
+        run: node scripts/ci/prod-preprod-evidence.mjs
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 💾 Capture rollback point — current PROD image ID (BEFORE any :production mutation)
+        env:
+          # Break-glass escape hatch. `inputs.*` is empty on a tag push, so the
+          # repo variable is the tag-push path. Read via env (never interpolated
+          # into the script body) so no expression value can be executed.
+          BREAK_GLASS: ${{ inputs.break_glass_no_rollback_point || vars.PROD_BREAK_GLASS_NO_ROLLBACK_POINT }}
+        run: |
+          # ⚠️ Ordering is load-bearing. This step MUST stay before any :production
+          # mutation (the Deploy step promotes it past its point of no return).
+          #
+          # The previous rollback was a proven NO-OP: the safety gate used to retag
+          # `:production` to the NEW image, and the deploy step then derived
+          # `production-previous` FROM `:production` — so `production-previous`
+          # WAS the new image, and "rolling back" re-deployed the broken build.
+          # (`CURRENT_IMAGE` was computed there, echoed, and never used.)
+          #
+          # Fix: capture the RUNNING container's IMMUTABLE image ID here, while
+          # `:production` still points at the live build, then pin it in the job
+          # env so every later step rolls back to a byte-exact known-good image.
+          # Retagging `:production` does not mutate a running container's image
+          # ID, but capturing before any mutation keeps the invariant obvious.
+          set -uo pipefail
+
+          CURRENT_IMAGE=$(docker inspect --format='{{.Image}}' nestjs-remix-monorepo-prod 2>/dev/null || echo "")
+
+          if [ -z "$CURRENT_IMAGE" ]; then
+            # No running container on an EXISTING PROD is itself an anomaly
+            # (crashed? half-deployed?). Deploying from here would mutate
+            # :production with NO way back — fail-closed BEFORE any mutation
+            # rather than discover it once the runtime is already broken.
+            if [ "${BREAK_GLASS:-}" != "true" ]; then
+              echo "❌ FATAL: no running nestjs-remix-monorepo-prod container — no rollback point can be captured."
+              echo ""
+              echo "  Deploying now would mutate :production with NO way back."
+              echo "  Nothing has been mutated yet; PROD is untouched."
+              echo ""
+              echo "  If this is a FIRST deploy or a host rebuild (i.e. there is legitimately"
+              echo "  nothing to roll back to), re-run deliberately in break-glass mode:"
+              echo "    - Actions → 'Release PROD (tag v*)' → Run workflow → break_glass_no_rollback_point = true"
+              echo "    - or set repo variable PROD_BREAK_GLASS_NO_ROLLBACK_POINT=true for a tag push"
+              echo ""
+              echo "  Otherwise investigate why PROD is not running before deploying over it."
+              exit 1
+            fi
+            echo "::warning::BREAK-GLASS: no PROD container and no rollback point — deploying blind on explicit operator request. Auto-rollback is DISABLED for this run."
+            echo "ROLLBACK_IMAGE_ID=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          echo "🔒 Current PROD container image ID : $CURRENT_IMAGE"
+          docker tag "$CURRENT_IMAGE" massdoc/nestjs-remix-monorepo:production-previous
+
+          # Push it as an off-box recovery point. Best-effort: the local tag and
+          # the pinned ID below are what the in-job rollback actually uses, so a
+          # registry hiccup must not abort a deploy.
+          if docker push massdoc/nestjs-remix-monorepo:production-previous; then
+            echo "📤 production-previous pushed (off-box recovery point)"
+          else
+            echo "::warning::Could not push production-previous — local tag + pinned ID remain available for in-job rollback"
+          fi
+
+          echo "ROLLBACK_IMAGE_ID=$CURRENT_IMAGE" >> "$GITHUB_ENV"
+
+      - name: 🔒 Safety gate — commit image provenance and promotion by immutable ID
+        run: |
+          # build.yml already publishes sha-<full commit> alongside :preprod.
+          # The shared :preprod alias can advance while this job starts, even
+          # after PREPROD evidence passed. Select the requested commit instead;
+          # never fall back to the shared alias or an unverified cached image.
+          set -euo pipefail
+          TAG_SHA="${GITHUB_SHA:-}"
+          RELEASE_TAG="${GITHUB_REF_NAME:-}"
+          if [[ ! "$TAG_SHA" =~ ^[a-f0-9]{40}$ ]] || \
+             [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "FATAL: invalid commit SHA or Docker release tag" >&2
+            exit 1
+          fi
+
+          IMAGE_REPO=massdoc/nestjs-remix-monorepo
+          CANDIDATE_IMAGE="$IMAGE_REPO:sha-$TAG_SHA"
+          echo "Pulling commit image: $CANDIDATE_IMAGE"
+          docker pull "$CANDIDATE_IMAGE"
+
+          # Capture ID and revision together. All later tags use this immutable
+          # ID, so moving even the commit alias after inspection cannot substitute
+          # another image. The PREPROD evidence gate above remains mandatory.
+          IMAGE_METADATA=$(docker inspect "$CANDIDATE_IMAGE" \
+            --format '{{.Id}} {{ index .Config.Labels "org.opencontainers.image.revision" }}')
+          read -r IMAGE_ID IMAGE_SHA <<< "$IMAGE_METADATA"
+          if [[ ! "$IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]] || [[ "$IMAGE_SHA" != "$TAG_SHA" ]]; then
+            echo "FATAL: commit image has an invalid ID or mismatched revision" >&2
+            echo "Expected revision: $TAG_SHA; actual: ${IMAGE_SHA:-<unset>}" >&2
+            exit 1
+          fi
+          echo "Verified commit: $IMAGE_SHA; immutable image: $IMAGE_ID"
+
+          # :production is NOT moved here: the Deploy step still refuses a bad
+          # .env or flag before its point of no return, and those refusals do not
+          # roll back. It moves :production right after DEPLOY_STARTED=1.
+          docker tag "$IMAGE_ID" "$IMAGE_REPO:$RELEASE_TAG"
+          docker push "$IMAGE_REPO:$RELEASE_TAG"
+          # The Deploy and Validate steps check the running container against
+          # this ID, not against the :production name it was started from.
+          echo "PROMOTED_IMAGE_ID=$IMAGE_ID" >> "$GITHUB_ENV"
+
+      - name: 🚀 Deploy to PROD
+        env:
+          NODE_ENV: production
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Optional override. If unset, the value already present in the PROD
+          # .env is used (REQUIRED_VARS below guarantees it exists).
+          JWT_SECRET_OVERRIDE: ${{ secrets.PROD_JWT_SECRET }}
+          # Optional. When set, activates the seo-control-plane synthetic-crawler
+          # rate-limit exemption on PROD (HMAC verifier side). Unset = stays OFF
+          # (probes throttled; in-app 429-rate alert fires). PR #1141 / #1142.
+          SEO_CP_SYNTHETIC_PROBE_SECRET_OVERRIDE: ${{ secrets.PROD_SEO_CP_SYNTHETIC_PROBE_SECRET }}
+          # Optional defense-in-depth FLOOR (synthetic-probe egress floor, 2026-06-26): comma-separated egress
+          # IP/CIDR(s) of the synthetic probe. cf-connecting-ip is always forwarded
+          # by Cloudflare (unlike the HMAC header, which the CDN can strip — root
+          # cause of the 2026-06-25 self-throttle), so this keeps the exemption
+          # working even if the header never reaches origin. Unset = floor stays
+          # OFF (fail-closed; HMAC path only). The value is a public egress IP, NOT a
+          # credential — so it lives as a GitHub Actions *variable* (vars), which is
+          # readable/verifiable (`gh variable list`), unlike the write-only HMAC secret
+          # above. cf-connecting-ip is anti-spoofed at origin, so exposing the IP is safe.
+          SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS_OVERRIDE: ${{ vars.PROD_SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS }}
+          # GSC/GA4 daily ingestion (Bull `seo-monitor`) — makes PROD its single
+          # collector instead of the DEV backend. Written by
+          # scripts/ci/prod-seo-collector-env.sh (contract + format in its header):
+          # GSC group complete → collector ON; GSC group unset → collector OFF,
+          # written explicitly; any partial group → deploy aborts before any
+          # PROD mutation. Keys and e-mails are secrets; the property identifiers
+          # are variables (not credentials, readable with `gh variable list`).
+          GSC_CLIENT_EMAIL_OVERRIDE: ${{ secrets.PROD_GSC_CLIENT_EMAIL }}
+          GSC_PRIVATE_KEY_OVERRIDE: ${{ secrets.PROD_GSC_PRIVATE_KEY }}
+          GSC_SITE_URL_OVERRIDE: ${{ vars.PROD_GSC_SITE_URL }}
+          GA4_CLIENT_EMAIL_OVERRIDE: ${{ secrets.PROD_GA4_CLIENT_EMAIL }}
+          GA4_PRIVATE_KEY_OVERRIDE: ${{ secrets.PROD_GA4_PRIVATE_KEY }}
+          GA4_PROPERTY_ID_OVERRIDE: ${{ vars.PROD_GA4_PROPERTY_ID }}
+          # SEO Projection rollout flags (ADR-059; ADR-099 D5, proposed). Written by
+          # scripts/ci/prod-seo-projection-env.sh (contract + canary token format in
+          # its header): unset → OFF / empty canary, written explicitly (deleting the
+          # variable and redeploying IS the rollback); a spelling the code would read
+          # as false, or a malformed canary token → deploy aborts before any PROD
+          # mutation. Variables, not secrets: none is a credential, and
+          # `gh variable list` shows what PROD runs with.
+          SEO_PROJECTION_R1_FEED_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_PROJECTION_R1_FEED_ENABLED }}
+          SEO_PROJECTION_READ_V1_OVERRIDE: ${{ vars.PROD_SEO_PROJECTION_READ_V1 }}
+          SEO_PROJECTION_READ_CANARY_OVERRIDE: ${{ vars.PROD_SEO_PROJECTION_READ_CANARY }}
+          # R6 consolidation (ADR-103 D6): buying guides 301 to their conseils
+          # article or answer noindex, and no internal link points to them. Same
+          # writer and contract as above; not in the admin override allowlist, so
+          # this variable is the flag's only PROD source. Rollback = variable unset
+          # or false, then a new tag.
+          SEO_R6_CONSOLIDATION_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R6_CONSOLIDATION_ENABLED }}
+          # R4 references (mandats ER and EW): SEO_R4_CONSOLIDATION_ENABLED answers
+          # 301 from the 43 listed /reference-auto/ pages to their conseils page, and
+          # SEO_R4_NOINDEX_ENABLED serves the 62 listed ones noindex, follow. Same
+          # writer and contract as above; neither is in the admin override
+          # allowlist, so these variables are the flags' only PROD source. Unset =
+          # false: PROD stays off until the owner sets them. Rollback = variable
+          # unset or false, then a new tag.
+          SEO_R4_CONSOLIDATION_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R4_CONSOLIDATION_ENABLED }}
+          SEO_R4_NOINDEX_ENABLED_OVERRIDE: ${{ vars.PROD_SEO_R4_NOINDEX_ENABLED }}
+          # Diagnostic projection (ADR-035 D5): nightly WIKI → DB projection of the
+          # diagnostic links, from the exports/diagnostic baked into the image. Same
+          # writer and contract as above; not in the admin override allowlist, so
+          # this variable is the flag's only PROD source. Rollback = variable unset
+          # or false, then a new tag.
+          DIAGNOSTIC_PROJECTION_ENABLED_OVERRIDE: ${{ vars.PROD_DIAGNOSTIC_PROJECTION_ENABLED }}
+          # Diagnostic provenance (ADR-035): EXPOSE adds what the WIKI documents
+          # behind each cause to the diagnostic answer; PRIMARY lets the documented
+          # causes lead, and is refused unless EXPOSE is true (the engine would
+          # ignore it). Same writer and contract as above. Both ARE in the admin
+          # override allowlist, which wins at runtime until the container restarts;
+          # these variables are what every new container starts with. Rollback =
+          # admin override false at once, then variable false and a new tag.
+          DIAGNOSTIC_PROVENANCE_EXPOSE_ENABLED_OVERRIDE: ${{ vars.PROD_DIAGNOSTIC_PROVENANCE_EXPOSE_ENABLED }}
+          DIAGNOSTIC_PROVENANCE_PRIMARY_ENABLED_OVERRIDE: ${{ vars.PROD_DIAGNOSTIC_PROVENANCE_PRIMARY_ENABLED }}
+        run: |
+          PROD_DIR=~/production
+          mkdir -p $PROD_DIR/config/caddy
+
+          # Sync configs
+          rm -f $PROD_DIR/docker-compose.prod.yml $PROD_DIR/docker-compose.caddy.yml $PROD_DIR/docker-compose.imgproxy.yml
+          cp $GITHUB_WORKSPACE/docker-compose.prod.yml $PROD_DIR/
+          cp $GITHUB_WORKSPACE/docker-compose.caddy.yml $PROD_DIR/
+          cp $GITHUB_WORKSPACE/docker-compose.imgproxy.yml $PROD_DIR/
+          # The Caddyfile is NOT copied here: Caddy reads it only when it starts,
+          # so it is loaded later by scripts/ci/prod-caddy-config.sh (validated,
+          # then Caddy recreated only if the file changed).
+
+          cd $PROD_DIR
+
+          # Valider .env
+          echo "🔍 Validating production .env file..."
+          if [ ! -f ".env" ]; then
+            echo "❌ FATAL: .env file missing at $PROD_DIR/.env"
+            exit 1
+          fi
+          source .env
+          # JWT_SECRET required since PR #606 (VehicleContextService does
+          # configService.getOrThrow('JWT_SECRET') at construction — missing
+          # value = crash boot, not a graceful skip). Listed here so a missing
+          # value fails fast with a readable message instead of an opaque
+          # container crash + failed auto-rollback (incident 2026-05-20).
+          REQUIRED_VARS="SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY SYSTEMPAY_SITE_ID PAYBOX_SITE PAYBOX_HMAC_KEY PAYBOX_CALLBACK_MODE SESSION_SECRET JWT_SECRET"
+          for var in $REQUIRED_VARS; do
+            if [ -z "${!var}" ]; then
+              echo "❌ FATAL: Missing required env var: $var"
+              exit 1
+            fi
+          done
+          echo "✅ All required environment variables present"
+
+          # Inject Supabase keys from GitHub Secrets (overrides .env values)
+          if [ -n "$SUPABASE_SECRET_KEY" ]; then
+            sed -i "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SECRET_KEY}|" .env
+            echo "✅ SUPABASE_SERVICE_ROLE_KEY updated from GitHub Secrets"
+          fi
+          if [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            sed -i "s|^SUPABASE_ANON_KEY=.*|SUPABASE_ANON_KEY=${SUPABASE_PUBLISHABLE_KEY}|" .env
+            echo "✅ SUPABASE_ANON_KEY updated from GitHub Secrets"
+          fi
+          # Inject JWT_SECRET from GitHub Secret if provided (parity with the
+          # PREPROD path in ci.yml, PR #630). Optional: when the secret is
+          # unset the .env value (guaranteed present by REQUIRED_VARS) is kept.
+          if [ -n "$JWT_SECRET_OVERRIDE" ]; then
+            if grep -q '^JWT_SECRET=' .env; then
+              sed -i "s|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET_OVERRIDE}|" .env
+            else
+              echo "JWT_SECRET=${JWT_SECRET_OVERRIDE}" >> .env
+            fi
+            echo "✅ JWT_SECRET updated from GitHub Secrets"
+          fi
+          # Inject the seo-control-plane synthetic-crawler probe HMAC secret and
+          # ATOMICALLY enable its rate-limit exemption (BotGuardMiddleware is the
+          # verifier — PR #1141). The enable flag is flipped to true ONLY when the
+          # secret is actually provided, so a half-config ("enabled but no secret")
+          # never reaches PROD; the app would fail-closed + log loudly anyway, but
+          # we avoid the state entirely. When PROD_SEO_CP_SYNTHETIC_PROBE_SECRET is
+          # unset the exemption stays OFF: probes get throttled and the in-app
+          # 429-rate alert fires (no silent degradation). Mirrors the JWT pattern.
+          # `|` sed delimiter is safe — the value is hex (openssl rand -hex 32).
+          if [ -n "$SEO_CP_SYNTHETIC_PROBE_SECRET_OVERRIDE" ]; then
+            if grep -q '^SEO_CP_SYNTHETIC_PROBE_SECRET=' .env; then
+              sed -i "s|^SEO_CP_SYNTHETIC_PROBE_SECRET=.*|SEO_CP_SYNTHETIC_PROBE_SECRET=${SEO_CP_SYNTHETIC_PROBE_SECRET_OVERRIDE}|" .env
+            else
+              echo "SEO_CP_SYNTHETIC_PROBE_SECRET=${SEO_CP_SYNTHETIC_PROBE_SECRET_OVERRIDE}" >> .env
+            fi
+            if grep -q '^SEO_CP_SYNTHETIC_PROBE_ENABLED=' .env; then
+              sed -i "s|^SEO_CP_SYNTHETIC_PROBE_ENABLED=.*|SEO_CP_SYNTHETIC_PROBE_ENABLED=true|" .env
+            else
+              echo "SEO_CP_SYNTHETIC_PROBE_ENABLED=true" >> .env
+            fi
+            echo "✅ SEO_CP synthetic-probe exemption secret injected + enabled from GitHub Secrets"
+          else
+            echo "ℹ️ PROD_SEO_CP_SYNTHETIC_PROBE_SECRET unset — synthetic-crawler exemption stays OFF (probes throttled; in-app 429 alert will fire)"
+          fi
+          # Inject the synthetic-probe egress allowlist (defense-in-depth FLOOR,
+          # synthetic-probe egress floor, 2026-06-26). Independent of the HMAC secret above: this floor recognizes
+          # the probe by its anti-spoofed cf-connecting-ip, so the exemption keeps
+          # working even when Cloudflare strips the x-synthetic-probe header (root
+          # cause of the 2026-06-25 self-throttle). Unset = floor OFF (fail-closed;
+          # HMAC path only). `|` sed delimiter is safe — IP/CIDR values use :, /, ,.
+          if [ -n "$SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS_OVERRIDE" ]; then
+            if grep -q '^SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS=' .env; then
+              sed -i "s|^SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS=.*|SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS=${SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS_OVERRIDE}|" .env
+            else
+              echo "SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS=${SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS_OVERRIDE}" >> .env
+            fi
+            echo "✅ SEO_CP synthetic-probe egress floor configured from GitHub Variables"
+          else
+            echo "ℹ️ PROD_SEO_CP_SYNTHETIC_PROBE_EGRESS_IPS unset — egress floor OFF (HMAC path only)"
+          fi
+          # GSC/GA4 collector config (see the env block above). Runs before the
+          # point of no return: a refused config fails the deploy with the
+          # running container and the .env both untouched.
+          bash "$GITHUB_WORKSPACE/scripts/ci/prod-seo-collector-env.sh" .env
+          # SEO Projection, R6 and R4 consolidation, R4 noindex and diagnostic flags (see the
+          # env block above). Same contract:
+          # every input is validated before any write, and a refusal fails the
+          # deploy before the point of no return, running container untouched.
+          bash "$GITHUB_WORKSPACE/scripts/ci/prod-seo-projection-env.sh" .env
+
+          docker network create automecanik-prod 2>/dev/null || true
+
+          # Rollback point already captured by the "💾 Capture rollback point"
+          # step as $ROLLBACK_IMAGE_ID — the running container's IMMUTABLE image
+          # ID, read BEFORE any :production mutation.
+          # Do NOT re-derive production-previous from :production: the old
+          # rollback did, after :production had moved to the NEW image, and
+          # restored the broken build.
+          echo "🔒 Rollback point pinned: ${ROLLBACK_IMAGE_ID:-<none — auto-rollback disabled>}"
+
+          if [[ ! "${PROMOTED_IMAGE_ID:-}" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "❌ FATAL: no verified image ID from the safety gate"
+            exit 1
+          fi
+
+          # POINT OF NO RETURN. Past this line the running container is destroyed,
+          # so ANY later failure — including in "Validate PROD" — must roll back.
+          # The dedicated `if: failure()` rollback step keys off this flag, which
+          # is why it is set BEFORE the stop/rm rather than after a successful up.
+          echo "DEPLOY_STARTED=1" >> "$GITHUB_ENV"
+
+          # Promote :production only now. compose starts the container from this
+          # name, and every refusal above (missing .env, required variable, SEO
+          # env writers) must leave the registry and the local tag on the build
+          # PROD is running: the rollback step only runs past this point. A
+          # failed push therefore rolls back too, to the pinned ID.
+          docker tag "$PROMOTED_IMAGE_ID" massdoc/nestjs-remix-monorepo:production
+          docker push massdoc/nestjs-remix-monorepo:production
+
+          # Caddy stays up while the app is replaced: its Caddyfile waits for a
+          # container being replaced (snippet `attente_remplacement`), instead of
+          # the ~20 s of errors of the deploy of 2026-11-05, when Caddy was
+          # stopped with the app. The script loads this commit's Caddyfile:
+          # validated in the running Caddy first, then Caddy alone is recreated,
+          # and only if the file changed. Here, BEFORE the app stops, so the
+          # current app serves while Caddy is recreated. Past the point of no
+          # return: a failure rolls back.
+          bash "$GITHUB_WORKSPACE/scripts/ci/prod-caddy-config.sh" "$GITHUB_WORKSPACE/config/caddy/Caddyfile"
+
+          docker stop nestjs-remix-monorepo-prod 2>/dev/null || true
+          docker rm nestjs-remix-monorepo-prod 2>/dev/null || true
+
+          # 🚨 Sentry secrets injection via SOPS exec-env wrapper (parity with
+          # ci.yml preprod deploy step). docker-compose.prod.yml declares
+          # `environment: - SENTRY_DSN` etc. which inherit from this shell's env.
+          # If sops/age unavailable on this runner, fall back to plain
+          # `docker compose up` — Sentry SDK no-ops, deploy still succeeds.
+          # Source ~/production/.env first so bare `environment: - VAR` refs
+          # for SUPABASE_*, INTERNAL_API_KEY, etc. inherit from the shell
+          # (not just env_file, which is overridden by `environment: -` listings).
+          set -a
+          # shellcheck disable=SC1091
+          . "$PROD_DIR/.env"
+          set +a
+
+          SOPS_FILE="$GITHUB_WORKSPACE/secrets/sentry.prod.sops.env"
+          AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
+          if command -v sops >/dev/null 2>&1 \
+             && [ -f "$SOPS_FILE" ] \
+             && [ -r "$AGE_KEY_FILE" ]; then
+            echo "✅ Injecting Sentry secrets via sops exec-env"
+            export SOPS_AGE_KEY_FILE="$AGE_KEY_FILE"
+            sops exec-env "$SOPS_FILE" \
+              'docker compose -f docker-compose.prod.yml -f docker-compose.caddy.yml up -d --no-deps monorepo_prod caddy redis_prod'
+          else
+            echo "::warning::sops binary, secrets file, or age key missing on runner — Sentry SDK will start in no-op mode for PROD"
+            echo "  sops:        $(command -v sops || echo 'NOT FOUND')"
+            echo "  SOPS_FILE:   $SOPS_FILE ($([ -f "$SOPS_FILE" ] && echo present || echo absent))"
+            echo "  age key:     $AGE_KEY_FILE ($([ -r "$AGE_KEY_FILE" ] && echo readable || echo unreadable))"
+            docker compose -f docker-compose.prod.yml -f docker-compose.caddy.yml up -d --no-deps monorepo_prod caddy redis_prod
+          fi
+          docker compose -f docker-compose.imgproxy.yml up -d --force-recreate
+
+          echo "Waiting for containers to start (60s)..."
+          sleep 60
+
+          if ! docker ps | grep -q nestjs-remix-monorepo-prod; then
+            echo "Container not running - checking logs..."
+            docker logs nestjs-remix-monorepo-prod --tail 50
+            exit 1
+          fi
+
+          # Image assertion: the container runs the image promoted by the safety
+          # gate. Its configured name is always :production, so compare IDs.
+          ACTUAL_IMAGE=$(docker inspect nestjs-remix-monorepo-prod --format='{{.Image}}')
+          if [ -z "${PROMOTED_IMAGE_ID:-}" ] || [ "$ACTUAL_IMAGE" != "$PROMOTED_IMAGE_ID" ]; then
+            echo "FATAL: Container running $ACTUAL_IMAGE instead of ${PROMOTED_IMAGE_ID:-<unset>}"
+            exit 1
+          fi
+          echo "Image verified: $ACTUAL_IMAGE"
+
+          # Health check with retry
+          echo "Running health check (inside container)..."
+          RETRIES=5
+          HEALTH=""
+          for i in $(seq 1 $RETRIES); do
+            HEALTH=$(docker exec nestjs-remix-monorepo-prod wget -qO- http://localhost:3000/health 2>/dev/null || echo "")
+            if echo "$HEALTH" | grep -q '"status":"ok"'; then
+              echo "/health -> OK (attempt $i/$RETRIES)"
+              break
+            fi
+            echo "Health check attempt $i/$RETRIES failed, waiting 10s..."
+            sleep 10
+          done
+
+          HEALTH_OK=0
+          if echo "$HEALTH" | grep -q '"status":"ok"'; then HEALTH_OK=1; fi
+
+          # Served version: /health reports the commit baked into the image.
+          SERVED_SHA=$(echo "$HEALTH" | grep -oE '"revision":"[0-9a-f]{40}"' | cut -d'"' -f4 || true)
+          REVISION_OK=0
+          if [ "$SERVED_SHA" = "$GITHUB_SHA" ]; then REVISION_OK=1; fi
+
+          # SSR gate (BLOCKING). Only meaningful once the process answers /health.
+          # See scripts/ci/prod-ssr-probe.sh for why /health alone is not enough
+          # and why `noindex` is the signal that catches the degraded fallback.
+          SSR_OK=0
+          if [ "$HEALTH_OK" = "1" ]; then
+            echo "🖥️ Running SSR gate (GET /)..."
+            for i in $(seq 1 3); do
+              if bash "$GITHUB_WORKSPACE/scripts/ci/prod-ssr-probe.sh" "post-deploy $i/3"; then
+                SSR_OK=1
+                break
+              fi
+              echo "  SSR gate attempt $i/3 failed, waiting 10s..."
+              sleep 10
+            done
+          fi
+
+          if [ "$HEALTH_OK" != "1" ] || [ "$REVISION_OK" != "1" ] || [ "$SSR_OK" != "1" ]; then
+            if [ "$HEALTH_OK" != "1" ]; then
+              echo "❌ Health check failed after $RETRIES attempts"
+            elif [ "$REVISION_OK" != "1" ]; then
+              echo "❌ /health serves revision ${SERVED_SHA:-<none>}, expected $GITHUB_SHA"
+            else
+              echo "❌ SSR gate failed — GET / is not a healthy, indexable, server-rendered document"
+            fi
+            docker logs nestjs-remix-monorepo-prod --tail 30
+            # Rollback is NOT done here: the dedicated `if: failure()` step owns it,
+            # so that a failure in "Validate PROD" rolls back through the SAME path.
+            exit 1
+          fi
+
+          echo "✅ PROD deployment successful — /health OK (revision $SERVED_SHA) and GET / is a healthy indexable SSR document"
+
+          docker image prune -f
+
+      - name: ✅ Validate PROD
+        run: |
+          sleep 30
+          FAILED=0
+
+          # All checks run INSIDE the container (host networking unreliable on self-hosted runner)
+          EXEC="docker exec nestjs-remix-monorepo-prod"
+
+          # Image assertion (double-check), by immutable ID as in the Deploy step
+          ACTUAL_IMAGE=$(docker inspect nestjs-remix-monorepo-prod --format='{{.Image}}')
+          if [ -z "${PROMOTED_IMAGE_ID:-}" ] || [ "$ACTUAL_IMAGE" != "$PROMOTED_IMAGE_ID" ]; then
+            echo "FATAL: Container image mismatch: $ACTUAL_IMAGE (expected ${PROMOTED_IMAGE_ID:-<unset>})"
+            FAILED=1
+          else
+            echo "Image OK: $ACTUAL_IMAGE"
+          fi
+
+          # Test health
+          echo "Testing health inside container..."
+          HEALTH=$($EXEC wget -qO- http://localhost:3000/health 2>/dev/null || echo "FAIL")
+          if echo "$HEALTH" | grep -q '"status":"ok"'; then
+            echo "✅ /health -> OK"
+          else
+            echo "❌ /health -> FAILED: $HEALTH"
+            docker logs nestjs-remix-monorepo-prod --tail 20
+            FAILED=1
+          fi
+          SERVED_SHA=$(echo "$HEALTH" | grep -oE '"revision":"[0-9a-f]{40}"' | cut -d'"' -f4 || true)
+          if [ "$SERVED_SHA" = "$GITHUB_SHA" ]; then
+            echo "✅ /health revision -> $SERVED_SHA"
+          else
+            echo "❌ /health revision -> ${SERVED_SHA:-<none>}, expected $GITHUB_SHA"
+            FAILED=1
+          fi
+
+          # SSR gate (BLOCKING) — /health and the API probes never render SSR, so
+          # this is the only gate here that sees an SSR regression. A failure of
+          # THIS step now rolls back, via the dedicated `if: failure()` step.
+          echo "🖥️ Testing SSR document (GET /)..."
+          if ! bash "$GITHUB_WORKSPACE/scripts/ci/prod-ssr-probe.sh" "validate"; then
+            FAILED=1
+          fi
+
+          # Test API endpoint
+          echo "🔌 Testing API endpoint..."
+          API=$($EXEC wget -qO- http://localhost:3000/api/catalog/families 2>/dev/null || echo "FAIL")
+          if echo "$API" | grep -q '"families"'; then
+            echo "✅ /api/catalog/families -> OK"
+          else
+            echo "⚠️ /api/catalog/families -> unexpected response (non-blocking)"
+          fi
+
+          # Verify the deployed edge configuration and the live application
+          # exemption boundary. Two read-only catalogue requests, no payment call.
+          if ! node "$GITHUB_WORKSPACE/scripts/ci/prod-client-ip-probe.mjs"; then
+            FAILED=1
+          fi
+
+          # Test Supabase connectivity (catches disabled/invalid keys)
+          echo "🔌 Testing Supabase RPC connectivity..."
+          SUPABASE_TEST=$($EXEC wget -qO- 'http://localhost:3000/api/gamme-rest/4/page-data-rpc-v2' 2>/dev/null || echo "FAIL")
+          if echo "$SUPABASE_TEST" | grep -q '"motorisations"'; then
+            echo "✅ Supabase RPC -> OK"
+          else
+            echo "❌ Supabase RPC -> FAILED (check SUPABASE_SERVICE_ROLE_KEY)"
+            echo "$SUPABASE_TEST" | head -c 200
+            FAILED=1
+          fi
+
+          # Admin guard verification (warning only, non-blocking)
+          # Read a numeric HTTP status, never wget's human-readable error output.
+          # Keep the existing warning-only policy; no admin credentials are sent.
+          if ! node "$GITHUB_WORKSPACE/scripts/ci/prod-admin-guard-probe.mjs"; then
+            echo "::warning::Admin guard verification failed; see the probe error above (non-blocking)."
+          fi
+
+          if [ "$FAILED" = "1" ]; then
+            echo "❌ Validation failed!"
+            exit 1
+          fi
+
+          echo "🎉 Version ${{ github.ref_name }} deployed to production!"
+
+      - name: ⏪ Rollback PROD (any failure past the point of no return)
+        # Owns the rollback for the WHOLE job, so that a failure in "Validate
+        # PROD" rolls back through the SAME verified path as a failed health/SSR
+        # gate — previously only the deploy step could roll back, and a Validate
+        # failure left the broken build live.
+        #
+        # Guards:
+        #   DEPLOY_STARTED=1 — only set once the running container is destroyed.
+        #     A failure BEFORE that (checkout, capture, safety gate) left PROD
+        #     untouched, so rolling back would be wrong.
+        #   ROLLBACK_IMAGE_ID — empty only in break-glass mode (no rollback
+        #     point existed); the script fails loudly rather than pretend.
+        if: ${{ failure() && env.DEPLOY_STARTED == '1' }}
+        env:
+          ROLLBACK_IMAGE_ID: ${{ env.ROLLBACK_IMAGE_ID }}
+        run: |
+          cd ~/production
+          bash "$GITHUB_WORKSPACE/scripts/ci/prod-rollback.sh"
+
+      - name: 🔔 Notify Slack on success
+        if: ${{ success() && env.SLACK_WEBHOOK_URL != '' }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -s -X POST "$SLACK_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "{
+              \"text\": \"✅ PROD deployed: ${{ github.ref_name }}\",
+              \"blocks\": [
+                {
+                  \"type\": \"section\",
+                  \"text\": {
+                    \"type\": \"mrkdwn\",
+                    \"text\": \"✅ *Production Deployed*\n*Version:* \`${{ github.ref_name }}\`\n*Author:* ${{ github.actor }}\n<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>\"
+                  }
+                }
+              ]
+            }"
+
+      - name: 🔔 Notify Slack on failure
+        if: ${{ failure() && env.SLACK_WEBHOOK_URL != '' }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -s -X POST "$SLACK_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "{
+              \"text\": \"❌ PROD deploy FAILED: ${{ github.ref_name }}\",
+              \"blocks\": [
+                {
+                  \"type\": \"section\",
+                  \"text\": {
+                    \"type\": \"mrkdwn\",
+                    \"text\": \"❌ *Production Deploy FAILED*\n*Version:* \`${{ github.ref_name }}\`\n*Author:* ${{ github.actor }}\n<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>\"
+                  }
+                }
+              ]
+            }"

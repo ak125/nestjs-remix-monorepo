@@ -69,6 +69,8 @@ describe('GammeResponseBuilderService — SEO chain shadow mode (PR-5)', () => {
       chainOrchestrator as never,
       chainFlags,
       dummy, // R6GuideLinkPolicyService
+      dummy, // InternalLinkingService
+      dummy, // R4ConsolidationPolicyService
     );
   }
 

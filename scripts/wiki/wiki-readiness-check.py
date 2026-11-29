@@ -31,12 +31,11 @@ Criteria (each is independent, returns PASS/FAIL with evidence) :
 
   C4 — fiches gamme migrées :
        - 0 hits for `entity_data.symptoms:` or `^symptoms:` in
-         automecanik-wiki/wiki/gammes/*.md
-       - if wiki/gammes/ is empty, C4 is N/A (returns PASS — no legacy
-         to migrate ; activates in real terms when sync-from-rag arrives
-         in Partie 3)
+         automecanik-wiki/wiki/gamme/*.md (singular path, ADR-125)
+       - wiki/gamme/ missing or without any fiche = FAIL : an absence is
+         never reported as a success (CLAUDE.md invariant 3)
 
-  C5 — quality gates green sur tout wiki/gammes/ :
+  C5 — quality gates green sur tout wiki/gamme/ :
        - python3 _scripts/quality-gates.py --all (côté wiki repo) exit 0
        - if running from monorepo, shells out to wiki repo's script
 
@@ -53,10 +52,16 @@ Usage :
   python3 scripts/wiki/wiki-readiness-check.py --json
   python3 scripts/wiki/wiki-readiness-check.py --wiki-path /path/to/wiki
 
+Wiki evaluated : without --wiki-path, a snapshot of the local clone's freshly
+fetched origin/main (same reading as cron/sync-rag-from-wiki.sh), so the verdict
+never depends on the branch the clone happens to be on. --wiki-path evaluates
+that directory as is (CI checkout, review of a branch). The output states which
+one was evaluated.
+
 Exit :
   0 — READY (all 6 PASS)
   1 — NOT_READY (≥ 1 FAIL)
-  2 — script error (missing critical path)
+  2 — script error (missing critical path, or origin/main unavailable)
 
 Refs :
   - ADR-033 plan rev 6 §9 — 6 criterion C1-C6
@@ -72,6 +77,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -264,14 +270,18 @@ def c3_export_diag_canon_slugs_fresh(
 
 
 def c4_fiches_migrated(wiki_path: Path) -> tuple[bool, str]:
-    """C4 — no entity_data.symptoms[] or top-level symptoms[] in wiki/gammes/."""
-    gammes_dir = wiki_path / "wiki" / "gammes"
-    if not gammes_dir.exists():
-        return True, "wiki/gammes/ does not exist yet (N/A — Partie 3 sync-from-rag pending) ✓"
+    """C4 — no entity_data.symptoms[] or top-level symptoms[] in wiki/gamme/.
 
-    md_files = list(gammes_dir.glob("*.md"))
+    Singular path (ADR-125). A missing or empty directory is a FAIL, never a
+    PASS: the criterion cannot be evaluated, so it is not met.
+    """
+    gamme_dir = wiki_path / "wiki" / "gamme"
+    if not gamme_dir.is_dir():
+        return False, "FAIL: wiki/gamme/ missing (no fiche to evaluate)"
+
+    md_files = sorted(gamme_dir.glob("*.md"))
     if not md_files:
-        return True, "wiki/gammes/ is empty (N/A — no legacy to migrate) ✓"
+        return False, "FAIL: wiki/gamme/ has no fiche (nothing to evaluate)"
 
     legacy_pattern = re.compile(r"^([\s]*)symptoms:|entity_data:\s*\n[\s\S]*?[\s]+symptoms:", re.MULTILINE)
     legacy_hits = []
@@ -290,7 +300,7 @@ def c4_fiches_migrated(wiki_path: Path) -> tuple[bool, str]:
 
     if legacy_hits:
         return False, f"FAIL: {len(legacy_hits)} fiches still legacy (e.g. {legacy_hits[:3]})"
-    return True, f"all {len(md_files)} wiki/gammes/ fiches migrated ✓"
+    return True, f"all {len(md_files)} wiki/gamme/ fiches migrated ✓"
 
 
 def c5_quality_gates_green(wiki_path: Path) -> tuple[bool, str]:
@@ -342,15 +352,50 @@ def c6_skill_proposal_writer_present(monorepo_path: Path) -> tuple[bool, str]:
 # ── Main ─────────────────────────────────────────────────────────────────────
 
 
+def snapshot_origin_main(clone: Path, dest: Path) -> str:
+    """Extract the clone's freshly fetched origin/main into dest and return its SHA.
+
+    Fetch then `git archive`, as scripts/cron/sync-rag-from-wiki.sh does: the
+    clone's branch and files are never touched.
+    """
+
+    def git(*cmd: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(clone), *cmd],
+            check=True, capture_output=True, text=True, timeout=120,
+        ).stdout.strip()
+
+    git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
+    sha = git("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
+    archive = dest / ".wiki-origin-main.tar"
+    git("archive", "--format=tar", "-o", str(archive), sha)
+    subprocess.run(["tar", "-xf", str(archive), "-C", str(dest)], check=True, capture_output=True, timeout=120)
+    archive.unlink()
+    return sha
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--wiki-path", default=str(DEFAULT_WIKI_PATH))
+    ap.add_argument("--wiki-path", default=None, help="Evaluate this directory as is (default: origin/main snapshot)")
     ap.add_argument("--rag-path", default=str(DEFAULT_RAG_PATH))
     ap.add_argument("--monorepo-path", default=str(DEFAULT_MONOREPO_PATH))
     ap.add_argument("--json", action="store_true", help="Output JSON instead of human-readable")
     args = ap.parse_args()
 
-    wiki_path = Path(args.wiki_path).resolve()
+    if args.wiki_path is not None:
+        wiki_path = Path(args.wiki_path).resolve()
+        return evaluate(args, wiki_path, f"directory {wiki_path}")
+
+    with tempfile.TemporaryDirectory(prefix="wiki-readiness-") as tmp:
+        try:
+            sha = snapshot_origin_main(DEFAULT_WIKI_PATH, Path(tmp))
+        except (OSError, subprocess.SubprocessError) as exc:
+            sys.stderr.write(f"FATAL: cannot snapshot origin/main of wiki clone {DEFAULT_WIKI_PATH}: {exc}\n")
+            return 2
+        return evaluate(args, Path(tmp).resolve(), f"origin/main {sha} of {DEFAULT_WIKI_PATH}")
+
+
+def evaluate(args: argparse.Namespace, wiki_path: Path, wiki_source: str) -> int:
     rag_path = Path(args.rag_path).resolve()
     monorepo_path = Path(args.monorepo_path).resolve()
 
@@ -379,9 +424,10 @@ def main() -> int:
     verdict = "READY" if all_pass else "NOT_READY"
 
     if args.json:
-        print(json.dumps({"verdict": verdict, "criteria": results}, indent=2))
+        print(json.dumps({"verdict": verdict, "wiki_source": wiki_source, "criteria": results}, indent=2))
     else:
         print(f"\n=== Wiki Readiness Check (ADR-033 plan rev 6 §9) ===\n")
+        print(f"Wiki evaluated: {wiki_source}\n")
         for r in results:
             status = "✓ PASS" if r["passed"] else "✗ FAIL"
             print(f"{r['code']} ({r['name']}): {status}")

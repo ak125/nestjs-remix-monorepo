@@ -249,6 +249,74 @@ assert_contains "sessionstart cron en warn → alerte AVERTISSEMENT" "cron disk 
 
 rm -rf "$D" "$H" "$W"
 
+# Crons de nettoyage Claude : chaque passage enregistre son issue, lue par le hook SessionStart.
+# Bac à sable : HOME, journal, état et fichier de réglages factices ; aucun processus visé
+# (motif sans correspondance).
+echo ""
+echo "=== clean-orphan-claude.sh + clean-settings-local.sh : issue enregistrée ==="
+
+CB=$(mktemp -d)
+mkdir -p "$CB/home/.claude/ide" "$CB/state"
+run_orphan() { # run_orphan <state_dir> <journal> [args…]
+  local dir="$1" log="$2"; shift 2
+  HOME="$CB/home" CRON_STATE_DIR="$dir" CLAUDE_ORPHAN_LOG="$log" \
+    CLAUDE_ORPHAN_PATTERN="zz-aucun-processus-$$" \
+    bash scripts/claude-hooks/clean-orphan-claude.sh "$@" >/dev/null 2>&1
+}
+
+run_orphan "$CB/state" "$CB/orphan.log"
+assert_exit "clean-orphan-claude nominal → exit 0" "0" "$?"
+assert_contains "clean-orphan-claude nominal → état ok" '^"ok"$' "$(state "$CB/state/clean-orphan-claude.json" '.status')"
+assert_contains "clean-orphan-claude nominal → cadence déclarée (30 min)" '^1800$' "$(state "$CB/state/clean-orphan-claude.json" '.max_age_s')"
+assert_contains "clean-orphan-claude nominal → métriques enregistrées" '^0$' "$(state "$CB/state/clean-orphan-claude.json" '.metrics.killed')"
+
+mkdir -p "$CB/state-dry"
+run_orphan "$CB/state-dry" "$CB/orphan.log" --dry-run
+assert_exit "clean-orphan-claude --dry-run → exit 0" "0" "$?"
+assert_exit "clean-orphan-claude --dry-run → aucun état enregistré" "absent" \
+  "$([ -e "$CB/state-dry/clean-orphan-claude.json" ] && echo present || echo absent)"
+
+# Arrêt en erreur : un verrou IDE périmé à retirer, journal dans un dossier inexistant.
+echo '{"pid": 4999999}' > "$CB/home/.claude/ide/perime.lock"
+run_orphan "$CB/state" "$CB/absent/orphan.log"
+assert_exit "clean-orphan-claude en erreur → code de sortie conservé" "1" "$?"
+assert_contains "clean-orphan-claude en erreur → état error" '^"error"$' "$(state "$CB/state/clean-orphan-claude.json" '.status')"
+OUT=$(run_hook "$CB/state")
+assert_contains "clean-orphan-claude en erreur → alerte SessionStart" "cron clean-orphan-claude : ÉCHEC depuis" "$OUT"
+rm -f "$CB/home/.claude/ide/perime.lock"
+
+run_settings() { # run_settings <fichier de réglages>
+  CRON_STATE_DIR="$CB/state" CLAUDE_SETTINGS_LOCAL_FILE="$1" \
+    bash scripts/claude-hooks/clean-settings-local.sh >/dev/null 2>&1
+}
+settings_state() { state "$CB/state/clean-settings-local.json" "$1"; }
+
+run_settings "$CB/absent.json"
+assert_exit "clean-settings-local fichier absent → exit 0" "0" "$?"
+assert_contains "clean-settings-local fichier absent → état ok" '^"ok"$' "$(settings_state '.status')"
+assert_contains "clean-settings-local → cadence déclarée (8 jours)" '^691200$' "$(settings_state '.max_age_s')"
+
+# Fichier long et valide : 150 permissions Bash du même préfixe, une clé à préserver.
+jq -n '{permissions: {allow: ([range(150)] | map("Bash(git log -\(.))") + ["WebFetch(domain:example.org)"]),
+        additionalDirectories: ["/tmp"]}}' > "$CB/long.json"
+run_settings "$CB/long.json"
+assert_exit "clean-settings-local fichier long → exit 0" "0" "$?"
+assert_contains "clean-settings-local fichier long → permissions regroupées" '^\["Bash(git:\*)","WebFetch(domain:example.org)"\]$' \
+  "$(state "$CB/long.json" '.permissions.allow')"
+assert_contains "clean-settings-local fichier long → autres clés préservées" '^\["/tmp"\]$' \
+  "$(state "$CB/long.json" '.permissions.additionalDirectories')"
+assert_contains "clean-settings-local fichier long → résumé enregistré" 'nettoyé' "$(settings_state '.summary')"
+
+# Fichier long et illisible : le nettoyage s'arrête, l'état passe en erreur.
+for i in $(seq 1 120); do echo "{pas du json"; done > "$CB/casse.json"
+run_settings "$CB/casse.json"
+assert_exit "clean-settings-local fichier illisible → exit non nul" "nonzero" "$([ "$?" -ne 0 ] && echo nonzero || echo zero)"
+assert_contains "clean-settings-local fichier illisible → état error" '^"error"$' "$(settings_state '.status')"
+OUT=$(run_hook "$CB/state")
+assert_contains "clean-settings-local en erreur → alerte SessionStart" "cron clean-settings-local : ÉCHEC depuis" "$OUT"
+
+rm -rf "$CB"
+
 # sync-dev-runtime.sh de bout en bout, dans un bac à sable : dépôt git local, aucun réseau,
 # `npm run build` factice, santé HTTP remplacée par une URL file:// qui répond.
 echo ""
@@ -275,8 +343,10 @@ git clone -q -b main "$SB/origin.git" "$SB/up" 2>/dev/null
 mkdir -p "$SB/tmp" "$SB/crash" "$SB/fake"
 # systemctl et journalctl factices : le faux systemctl rend $SB/unit-state (défaut : unit
 # non installée) ou échoue si $SB/unit-fail existe ; le faux journalctl rend $SB/unit-journal.
+# stop et start sont notés dans $SB/order (cas 23+) ; $SB/unit-stop-fail fait échouer stop.
 cat > "$SB/fake/systemctl" <<EOF
 #!/bin/sh
+case "\$2" in stop|start) echo "\$2" >> "$SB/order"; [ -e "$SB/unit-\$2-fail" ] && exit 1; exit 0 ;; esac
 [ -e "$SB/unit-fail" ] && { echo "Failed to connect to bus" >&2; exit 1; }
 [ -f "$SB/unit-state" ] && exec cat "$SB/unit-state"
 printf 'LoadState=not-found\nActiveState=inactive\nSubState=dead\nControlGroup=\n'
@@ -610,6 +680,60 @@ run_sync
 assert_contains "cache Hermes : script introuvable → warn" '"warn".*introuvable' "$(sync_state '[.status,.summary]')"
 unset SB_WARM SB_HCACHE
 
+# npm ci de la synchro et stack DEV (incident 2026-11-15 : `npm ci` dans le checkout servi,
+# stack en marche → recompilation sur un node_modules vide, 5 sorties sur stock_dto_1).
+# Vrai `npm ci`, hors ligne, sur un lockfile écrit à la main ; postinstall et build notent
+# leur passage dans $SB/order, à la suite des stop/start du faux systemctl.
+export npm_config_offline=true npm_config_audit=false npm_config_fund=false \
+  npm_config_update_notifier=false npm_config_cache="$SB/npm-cache"
+lock_commit() { # $1 version, [$2 fragment JSON de dépendances]
+  ( cd "$SB/up" \
+    && printf '{"name":"sandbox","version":"%s","private":true%s,"scripts":{"build":"echo build >> %s/order; :","postinstall":"echo ci >> %s/order"}}\n' "$1" "${2:-}" "$SB" "$SB" > package.json \
+    && printf '{"name":"sandbox","version":"%s","lockfileVersion":3,"requires":true,"packages":{"":{"name":"sandbox","version":"%s"}}}\n' "$1" "$1" > package-lock.json \
+    && git add -A && commit_sb "lockfile $1" && git push -q origin main )
+}
+order() { tr '\n' ' ' < "$SB/order" 2>/dev/null; }
+dist_mtime() { stat -c %Y "$SB/app/backend/dist/main.js" 2>/dev/null || echo 0; }
+
+# 23. Lockfile modifié, unit active → stack arrêté avant npm ci, relancé après le build
+unit_state active running "/user.slice/automecanik-dev.service"
+rm -f "$SB/order"; touch -d '1 hour ago' "$SB/app/backend/dist/main.js"; DIST_BEFORE=$(dist_mtime)
+lock_commit 1.0.1
+run_sync; EXIT=$?
+assert_exit "npm ci : unit active → tick au bout (exit 0)" "0" "$EXIT"
+assert_contains "npm ci : unit active → arrêt, npm ci, build, relance, dans cet ordre" "^stop ci build start $" "$(order)"
+assert_contains "npm ci : relance journalisée" "relancé après npm ci" "$(cat "$SB/out")"
+assert_contains "npm ci : unit relancée → issue ok" '"ok"' "$(sync_state '.status')"
+assert_contains "npm ci : unit relancée → backend/dist/main.js non touché" "^$DIST_BEFORE$" "$(dist_mtime)"
+
+# 24. npm ci en échec, unit active → abort, et l'unit est quand même relancée (piège EXIT)
+rm -f "$SB/order"
+lock_commit 1.0.2 ',"dependencies":{"absent-pkg-sandbox":"1.0.0"}'
+run_sync; EXIT=$?
+assert_exit "npm ci en échec : abort (exit 1)" "1" "$EXIT"
+assert_contains "npm ci en échec : unit relancée malgré l'abort, sans build" "^stop start $" "$(order)"
+assert_contains "npm ci en échec : issue error" '"error".*npm ci échoué' "$(sync_state '[.status,.summary]')"
+
+# 25. Arrêt de l'unit refusé → abort AVANT npm ci (le stack ne recompile pas sur un node_modules vide)
+rm -f "$SB/order"; touch "$SB/unit-stop-fail"
+lock_commit 1.0.3
+run_sync; EXIT=$?
+assert_exit "arrêt de l'unit refusé : abort (exit 1)" "1" "$EXIT"
+assert_contains "arrêt de l'unit refusé : ni npm ci ni build ni relance" "^stop $" "$(order)"
+assert_contains "arrêt de l'unit refusé : issue error" '"error".*npm ci non lancé' "$(sync_state '[.status,.summary]')"
+rm -f "$SB/unit-stop-fail"
+
+# 26. Lockfile modifié, unit non installée (stack de terminal) → npm ci sans stop ni start
+rm -f "$SB/order" "$SB/unit-state"
+lock_commit 1.0.4
+run_sync; EXIT=$?
+assert_exit "npm ci sans unit : tick au bout (exit 0)" "0" "$EXIT"
+assert_contains "npm ci sans unit : ni stop ni start" "^ci build $" "$(order)"
+assert_contains "npm ci sans unit : arrêt non tenté, journalisé" "inactif ou non installé" "$(cat "$SB/out")"
+assert_contains "npm ci sans unit : backend/dist/main.js touché (relance par nodemon)" "^1$" \
+  "$([ "$(dist_mtime)" -gt "$DIST_BEFORE" ] && echo 1 || echo 0)"
+unset npm_config_offline npm_config_audit npm_config_fund npm_config_update_notifier npm_config_cache
+
 rm -rf "$SB"
 
 # backend/wait-and-start.js (dev:watch du stack DEV) : une modification de backend/.env relance
@@ -859,6 +983,179 @@ assert_exit "bash-guard: git push --tags → BLOCK"          "2" "$(run_bash_gua
 assert_exit "bash-guard: git tag (list) → allow"           "0" "$(run_bash_guard 'git tag')"
 assert_exit "bash-guard: push feature branch → allow"      "0" "$(run_bash_guard 'git push origin feat/foo')"
 assert_exit "bash-guard: git status → allow"               "0" "$(run_bash_guard 'git status')"
+# BLOCK : autres moyens de créer un tag v* ou de lancer un déploiement PROD
+assert_exit "bash-guard: tag au format réel → BLOCK"             "2" "$(run_bash_guard 'git tag v2026.11.13-r1-conseil-links-ce3ab80 ce3ab80')"
+assert_exit "bash-guard: gh release create v* → BLOCK"           "2" "$(run_bash_guard 'gh release create v2026.11.13-x --target main')"
+assert_exit "bash-guard: gh api création de refs/tags/v* → BLOCK" "2" "$(run_bash_guard 'gh api repos/o/r/git/refs -f ref=refs/tags/v1.2.3 -f sha=abc')"
+assert_exit "bash-guard: gh workflow run release-prod.yml → BLOCK" "2" "$(run_bash_guard 'gh workflow run release-prod.yml --ref v1.2.3')"
+assert_exit "bash-guard: gh workflow run deploy-prod.yml → BLOCK"  "2" "$(run_bash_guard 'gh workflow run deploy-prod.yml --ref v1.2.3')"
+assert_exit "bash-guard: gh workflow enable deploy-prod.yml → BLOCK" "2" "$(run_bash_guard 'gh workflow enable deploy-prod.yml -R o/r')"
+assert_exit "bash-guard: gh workflow run par nom affiché → BLOCK" "2" "$(run_bash_guard 'gh workflow run Release PROD --ref v1.2.3')"
+assert_exit "bash-guard: gh api dispatches release-prod → BLOCK" "2" "$(run_bash_guard 'gh api -X POST repos/o/r/actions/workflows/release-prod.yml/dispatches -f ref=v1.2.3')"
+assert_exit "bash-guard: gh api enable deploy-prod → BLOCK"      "2" "$(run_bash_guard 'gh api -X PUT repos/o/r/actions/workflows/deploy-prod.yml/enable')"
+# BLOCK : le déclencheur est tags: v*, pas seulement vX.Y.Z
+assert_exit "bash-guard: git tag vX (sans chiffre) → BLOCK"      "2" "$(run_bash_guard 'git tag vfoo abc123')"
+assert_exit "bash-guard: git push origin vX → BLOCK"             "2" "$(run_bash_guard 'git push origin vfoo')"
+assert_exit "bash-guard: git push refspec refs/tags/ → BLOCK"    "2" "$(run_bash_guard 'git push origin HEAD:refs/tags/vfoo')"
+assert_exit "bash-guard: git push --follow-tags → BLOCK"         "2" "$(run_bash_guard 'git push --follow-tags origin fix/x')"
+assert_exit "bash-guard: gh release create (tout) → BLOCK"       "2" "$(run_bash_guard 'gh release create vfoo')"
+assert_exit "bash-guard: gh api releases en écriture → BLOCK"    "2" "$(run_bash_guard 'gh api repos/o/r/releases -f tag_name=vfoo')"
+assert_exit "bash-guard: gh api git/refs --input → BLOCK"        "2" "$(run_bash_guard 'gh api repos/o/r/git/refs --input ref.json')"
+assert_exit "bash-guard: gh workflow run casse libre → BLOCK"    "2" "$(run_bash_guard 'gh workflow run release-PROD.yml')"
+assert_exit "bash-guard: gh workflow run par id → BLOCK"         "2" "$(run_bash_guard 'gh workflow run 417610500 --ref vfoo')"
+assert_exit "bash-guard: gh api dispatches par id → BLOCK"       "2" "$(run_bash_guard 'gh api -X POST repos/o/r/actions/workflows/224452325/dispatches -f ref=vfoo')"
+# ALLOW : lectures des tags et refs, branches contenant « v »
+assert_exit "bash-guard: git tag -l 'v2026*' → allow"            "0" "$(run_bash_guard "git tag -l 'v2026*'")"
+assert_exit "bash-guard: git tag --contains sha → allow"         "0" "$(run_bash_guard 'git tag --contains abc123')"
+assert_exit "bash-guard: push branche fix/vlevel-x → allow"      "0" "$(run_bash_guard 'git push -u origin fix/vlevel-x')"
+assert_exit "bash-guard: gh api lecture git/refs/tags → allow"   "0" "$(run_bash_guard 'gh api repos/o/r/git/refs/tags --jq .[].ref')"
+assert_exit "bash-guard: gh release view → allow"                "0" "$(run_bash_guard 'gh release view v1.2.3')"
+assert_exit "bash-guard: push branche puis gh pr view → allow"   "0" "$(run_bash_guard 'git push -u origin fix/x && gh pr view 12')"
+assert_exit "bash-guard: git tag -l puis echo v → allow"         "0" "$(run_bash_guard 'git tag -l | grep -c v; echo vu')"
+assert_exit "bash-guard: push branche ; git tag vfoo → BLOCK"    "2" "$(run_bash_guard 'git push origin fix/x; git tag vfoo')"
+# ALLOW : lectures des workflows PROD
+assert_exit "bash-guard: gh run list --workflow release-prod.yml → allow" "0" "$(run_bash_guard 'gh run list --workflow release-prod.yml -L 1')"
+assert_exit "bash-guard: gh workflow view release-prod.yml → allow"      "0" "$(run_bash_guard 'gh workflow view release-prod.yml')"
+assert_exit "bash-guard: gh api .state deploy-prod → allow"              "0" "$(run_bash_guard 'gh api repos/o/r/actions/workflows/deploy-prod.yml --jq .state')"
+assert_exit "bash-guard: gh release list → allow"                        "0" "$(run_bash_guard 'gh release list')"
+# Mots shell (guillemets, séparateurs, sauts de ligne) : enveloppe construite par jq,
+# pour qu'un guillemet de la commande ne la rende pas illisible (BLOCK pour une autre raison).
+run_bash_guard_cmd() {
+  jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}' \
+    | bash scripts/claude-hooks/pretool-bash-guard.sh >/dev/null 2>&1
+  echo $?
+}
+assert_exit "bash-guard: --list dans un message → BLOCK"          "2" "$(run_bash_guard_cmd 'git tag -a vfoo -m "use --list here"')"
+assert_exit "bash-guard: ; entre guillemets → BLOCK"              "2" "$(run_bash_guard_cmd 'git tag -m "a;b" vfoo')"
+assert_exit "bash-guard: git -C dir tag vX → BLOCK"               "2" "$(run_bash_guard_cmd 'git -C /tmp/x tag vfoo')"
+assert_exit "bash-guard: git tag en sous-shell → BLOCK"           "2" "$(run_bash_guard_cmd '(git tag vfoo)')"
+assert_exit "bash-guard: push +vX → BLOCK"                        "2" "$(run_bash_guard_cmd 'git push origin +vfoo')"
+assert_exit "bash-guard: push \"vX\" → BLOCK"                     "2" "$(run_bash_guard_cmd 'git push origin "vfoo"')"
+assert_exit "bash-guard: push HEAD:vX → BLOCK"                    "2" "$(run_bash_guard_cmd 'git push origin HEAD:vfoo')"
+assert_exit "bash-guard: push tag vX → BLOCK"                     "2" "$(run_bash_guard_cmd 'git push origin tag vfoo')"
+assert_exit "bash-guard: push --mirror → BLOCK"                   "2" "$(run_bash_guard_cmd 'git push --mirror origin')"
+assert_exit "bash-guard: push branche, saut de ligne, tag → BLOCK" "2" "$(run_bash_guard_cmd $'git push origin fix/x\ngit tag vfoo')"
+assert_exit "bash-guard: gh api -fref= attaché → BLOCK"           "2" "$(run_bash_guard_cmd 'gh api repos/o/r/git/refs -fref=refs/tags/vfoo -fsha=abc')"
+assert_exit "bash-guard: gh api --method=POST releases → BLOCK"   "2" "$(run_bash_guard_cmd 'gh api --method=POST repos/o/r/releases')"
+assert_exit "bash-guard: gh api -XPOST git/refs → BLOCK"          "2" "$(run_bash_guard_cmd 'gh api -XPOST repos/o/r/git/refs')"
+assert_exit "bash-guard: gh api graphql createRef → BLOCK"        "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{createRef(input:{}){clientMutationId}}"')"
+assert_exit "bash-guard: gh release edit → BLOCK"                 "2" "$(run_bash_guard_cmd 'gh release edit vfoo --draft=false')"
+assert_exit "bash-guard: guillemet non fermé → BLOCK"             "2" "$(run_bash_guard_cmd 'git push origin "fix/x')"
+assert_exit "bash-guard: gh api -X GET avec -f → allow"           "0" "$(run_bash_guard_cmd 'gh api -X GET repos/o/r/git/refs/tags -f per_page=100')"
+assert_exit "bash-guard: git tag -n -l \"v2026*\" → allow"        "0" "$(run_bash_guard_cmd 'git tag -n -l "v2026*"')"
+assert_exit "bash-guard: heredoc de message (apostrophe) → allow" "0" "$(run_bash_guard_cmd $'git commit -F - <<\'EOF\'\nl\'owner relit gh api\nEOF')"
+# Analyseur prod-trigger-check.py : here-documents lus dans le flux des mots, valeurs
+# d'options, mots réanalysés, échec fermé.
+assert_exit "bash-guard: faux marqueur \"<<EOF\" puis tag → BLOCK"  "2" "$(run_bash_guard_cmd $'echo "<<EOF"\ngit tag vfoo')"
+assert_exit "bash-guard: here-document non terminé → BLOCK"        "2" "$(run_bash_guard_cmd $'git commit -F - <<EOF\nmsg push')"
+assert_exit "bash-guard: -m -l (valeur, pas un mode) → BLOCK"      "2" "$(run_bash_guard_cmd 'git tag -m -l vfoo')"
+assert_exit "bash-guard: bash -c 'git tag vX' → BLOCK"             "2" "$(run_bash_guard_cmd "bash -c 'git tag vfoo'")"
+assert_exit "bash-guard: \"\$(git tag vX)\" → BLOCK"               "2" "$(run_bash_guard_cmd 'echo "$(git tag vfoo)"')"
+assert_exit "bash-guard: bash <<< 'git tag vX' → BLOCK"            "2" "$(run_bash_guard_cmd "bash <<< 'git tag vfoo'")"
+assert_exit "bash-guard: tag après heredoc terminé → BLOCK"        "2" "$(run_bash_guard_cmd $'cat <<EOF\ntexte\nEOF\ngit tag vfoo')"
+assert_exit "bash-guard: commentaire # git tag vX → allow"         "0" "$(run_bash_guard_cmd $'git status # puis git tag vfoo')"
+assert_exit "bash-guard: push branche 2>&1 → allow"                "0" "$(run_bash_guard_cmd 'git push -u origin fix/x 2>&1 | tail -3')"
+assert_exit "bash-guard: git tag --contains vX → allow"            "0" "$(run_bash_guard_cmd 'git tag --contains vfoo')"
+assert_exit "bash-guard: git tag -n5 vX* (liste) → allow"          "0" "$(run_bash_guard_cmd 'git tag -n5 "vfoo*"')"
+assert_exit "bash-guard: bash -c, tag puis guillemet ouvert → BLOCK" "2" "$(run_bash_guard_cmd $'bash -c "git tag vfoo\necho \'x"')"
+assert_exit "bash-guard: << dans \$((…)) puis tag → BLOCK"        "2" "$(run_bash_guard_cmd $'echo $((1<<2))\ngit tag vfoo\n2')"
+assert_exit "bash-guard: here-document passé à bash → BLOCK"       "2" "$(run_bash_guard_cmd $'bash <<EOF\ngit tag vfoo\nEOF')"
+assert_exit "bash-guard: here-document passé à bash par un pipe → BLOCK" "2" "$(run_bash_guard_cmd $'cat <<EOF | bash\ngit tag vfoo\nEOF')"
+assert_exit "bash-guard: here-document de message puis push → allow" "0" "$(run_bash_guard_cmd $'cat <<EOF > m.txt\nle tag de release reste a l\'owner\nEOF\ngit push -u origin fix/x')"
+assert_exit "bash-guard: message avec apostrophe et gh api → allow" "0" "$(run_bash_guard_cmd 'git commit -m "l'"'"'owner relit gh api"')"
+# Fusion, armement de la fusion et approbation d'une PR par une session (mandat EZ) :
+# même analyseur que le Guard 6, verdicts « merge » et « approve ».
+run_bash_guard_err() {
+  jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}' \
+    | bash scripts/claude-hooks/pretool-bash-guard.sh 2>&1 >/dev/null
+}
+# BLOCK : gh pr merge sous toutes ses formes
+assert_exit "bash-guard: gh pr merge <n> → BLOCK"                  "2" "$(run_bash_guard_cmd 'gh pr merge 12')"
+assert_exit "bash-guard: gh pr merge --squash → BLOCK"             "2" "$(run_bash_guard_cmd 'gh pr merge 12 --squash')"
+assert_exit "bash-guard: gh pr merge --merge → BLOCK"              "2" "$(run_bash_guard_cmd 'gh pr merge 12 --merge')"
+assert_exit "bash-guard: gh pr merge --rebase → BLOCK"             "2" "$(run_bash_guard_cmd 'gh pr merge 12 --rebase')"
+assert_exit "bash-guard: gh pr merge --admin → BLOCK"              "2" "$(run_bash_guard_cmd 'gh pr merge 12 --admin --squash')"
+assert_exit "bash-guard: gh pr merge --auto → BLOCK"               "2" "$(run_bash_guard_cmd 'gh pr merge 12 --auto --squash')"
+assert_exit "bash-guard: gh pr merge -R o/r --auto → BLOCK"        "2" "$(run_bash_guard_cmd 'gh pr merge -R o/r 12 --auto')"
+assert_exit "bash-guard: gh pr merge sans numéro → BLOCK"          "2" "$(run_bash_guard_cmd 'gh pr merge --squash --delete-branch')"
+assert_exit "bash-guard: gh pr -R o/r merge → BLOCK"               "2" "$(run_bash_guard_cmd 'gh pr -R o/r merge 12')"
+assert_exit "bash-guard: --disable-auto en valeur de --body → BLOCK" "2" "$(run_bash_guard_cmd 'gh pr merge 12 --body "--disable-auto"')"
+assert_exit "bash-guard: --disable-auto avec --auto → BLOCK"       "2" "$(run_bash_guard_cmd 'gh pr merge 12 --disable-auto --auto')"
+assert_exit "bash-guard: push puis gh pr merge --auto → BLOCK"     "2" "$(run_bash_guard_cmd $'git push -u origin fix/x\ngh pr merge 12 --auto --squash')"
+assert_exit "bash-guard: bash -c 'gh pr merge' → BLOCK"            "2" "$(run_bash_guard_cmd "bash -c 'gh pr merge 12 --auto'")"
+assert_exit "bash-guard: \"\$(gh pr merge)\" → BLOCK"              "2" "$(run_bash_guard_cmd 'echo "$(gh pr merge 12 --squash)"')"
+assert_exit "bash-guard: GH_TOKEN=x gh pr merge → BLOCK"           "2" "$(run_bash_guard_cmd 'GH_TOKEN=x gh pr merge 12')"
+# BLOCK : écritures équivalentes par gh api (REST et GraphQL)
+assert_exit "bash-guard: gh api -X PUT pulls/<n>/merge → BLOCK"    "2" "$(run_bash_guard_cmd 'gh api -X PUT repos/o/r/pulls/12/merge')"
+assert_exit "bash-guard: gh api --method=PUT pulls/<n>/merge → BLOCK" "2" "$(run_bash_guard_cmd 'gh api --method=PUT repos/o/r/pulls/12/merge -f merge_method=squash')"
+assert_exit "bash-guard: gh api graphql mergePullRequest → BLOCK"  "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql enablePullRequestAutoMerge → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql enqueuePullRequest → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{enqueuePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql, mergePullRequest coupé par des guillemets → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{merge""PullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql, mergePullRequest en here-document → BLOCK" "2" "$(run_bash_guard_cmd $'gh api graphql --input - <<\'EOF\'\n{"query":"mutation{mergePullRequest(input:{pullRequestId:\\"x\\"}){clientMutationId}}"}\nEOF')"
+assert_exit "bash-guard: gh api graphql, enablePullRequestAutoMerge par un pipe → BLOCK" "2" "$(run_bash_guard_cmd 'jq -n "{query:\"mutation{enablePullRequestAutoMerge(input:{pullRequestId:\\\"x\\\"}){clientMutationId}}\"}" | gh api graphql --input -')"
+# BLOCK : approbation
+assert_exit "bash-guard: gh pr review --approve → BLOCK"           "2" "$(run_bash_guard_cmd 'gh pr review 12 --approve')"
+assert_exit "bash-guard: gh pr review -a → BLOCK"                  "2" "$(run_bash_guard_cmd 'gh pr review 12 -a')"
+assert_exit "bash-guard: gh pr review -ab (groupé) → BLOCK"        "2" "$(run_bash_guard_cmd 'gh pr review 12 -ab "ok"')"
+assert_exit "bash-guard: gh pr review -R o/r --approve → BLOCK"    "2" "$(run_bash_guard_cmd 'gh pr review -R o/r 12 --approve --body "ok"')"
+assert_exit "bash-guard: gh api reviews -f event=APPROVE → BLOCK"  "2" "$(run_bash_guard_cmd 'gh api repos/o/r/pulls/12/reviews -f event=APPROVE')"
+assert_exit "bash-guard: gh api reviews -fevent=APPROVE attaché → BLOCK" "2" "$(run_bash_guard_cmd 'gh api -XPOST repos/o/r/pulls/12/reviews -fevent=APPROVE')"
+assert_exit "bash-guard: gh api reviews/<id>/events APPROVE → BLOCK" "2" "$(run_bash_guard_cmd 'gh api -X POST repos/o/r/pulls/12/reviews/99/events -f event=APPROVE')"
+assert_exit "bash-guard: gh api reviews, APPROVE en here-document → BLOCK" "2" "$(run_bash_guard_cmd $'gh api repos/o/r/pulls/12/reviews --input - <<\'EOF\'\n{"event":"APPROVE"}\nEOF')"
+assert_exit "bash-guard: gh api reviews, APPROVE par un pipe → BLOCK" "2" "$(run_bash_guard_cmd 'jq -n "{event:\"APPROVE\"}" | gh api repos/o/r/pulls/12/reviews --input -')"
+assert_exit "bash-guard: gh api graphql addPullRequestReview APPROVE → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{addPullRequestReview(input:{pullRequestId:\"x\",event:APPROVE}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql submitPullRequestReview APPROVE → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{submitPullRequestReview(input:{pullRequestReviewId:\"x\",event:APPROVE}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql, addPullRequestReview et APPROVE coupés par des guillemets → BLOCK" "2" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{addPull""RequestReview(input:{pullRequestId:\"x\",event:APP""ROVE}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql, addPullRequestReview APPROVE en here-document → BLOCK" "2" "$(run_bash_guard_cmd $'gh api graphql --input - <<\'EOF\'\n{"query":"mutation{addPullRequestReview(input:{pullRequestId:\\"x\\",event:APPROVE}){clientMutationId}}"}\nEOF')"
+assert_exit "bash-guard: gh api reviews, champ event=COMMENT mais corps APPROVE par --input → BLOCK" "2" "$(run_bash_guard_cmd $'gh api repos/o/r/pulls/12/reviews -f event=COMMENT --input - <<\'EOF\'\n{"event":"APPROVE"}\nEOF')"
+# BLOCK : commande illisible (échec fermé)
+assert_exit "bash-guard: gh pr merge, guillemet non fermé → BLOCK" "2" "$(run_bash_guard_cmd 'gh pr merge "12')"
+assert_exit "bash-guard: gh pr review, guillemet non fermé → BLOCK" "2" "$(run_bash_guard_cmd 'gh pr review 12 --comment --body "x')"
+# Motifs de refus
+assert_contains "bash-guard: motif du refus de fusion"       "BLOCKED: fusion d'une PR ou armement de sa fusion" "$(run_bash_guard_err 'gh pr merge 12 --auto --squash')"
+assert_contains "bash-guard: motif du refus d'approbation"   "BLOCKED: approbation d'une PR"                     "$(run_bash_guard_err 'gh pr review 12 --approve')"
+assert_contains "bash-guard: motif d'une commande illisible" "BLOCKED: commande illisible"                       "$(run_bash_guard_err 'gh pr merge "12')"
+# ALLOW : lectures
+assert_exit "bash-guard: gh pr view → allow"                       "0" "$(run_bash_guard_cmd 'gh pr view 12 --json mergeable,reviewDecision')"
+assert_exit "bash-guard: gh pr list --search review → allow"       "0" "$(run_bash_guard_cmd 'gh pr list --search "review:approved"')"
+assert_exit "bash-guard: gh pr checks → allow"                     "0" "$(run_bash_guard_cmd 'gh pr checks 12')"
+assert_exit "bash-guard: gh pr diff → allow"                       "0" "$(run_bash_guard_cmd 'gh pr diff 12')"
+assert_exit "bash-guard: gh pr merge --help → allow"               "0" "$(run_bash_guard_cmd 'gh pr merge --help')"
+assert_exit "bash-guard: gh api lecture pulls/<n>/merge → allow"   "0" "$(run_bash_guard_cmd 'gh api repos/o/r/pulls/12/merge')"
+assert_exit "bash-guard: gh api lecture pulls/<n>/reviews → allow" "0" "$(run_bash_guard_cmd 'gh api repos/o/r/pulls/12/reviews --jq ".[] | select(.state==\"APPROVED\") | .commit_id"')"
+assert_exit "bash-guard: gh api graphql lecture des revues → allow" "0" "$(run_bash_guard_cmd 'gh api graphql -f query="query{repository(owner:\"o\",name:\"r\"){pullRequest(number:12){reviews(first:5){nodes{state}}}}}"')"
+# ALLOW : commentaires, revues non approuvantes
+assert_exit "bash-guard: gh pr comment → allow"                    "0" "$(run_bash_guard_cmd 'gh pr comment 12 --body "review faite, le merge reste a l owner"')"
+assert_exit "bash-guard: gh pr review --comment → allow"           "0" "$(run_bash_guard_cmd 'gh pr review 12 --comment --body "trois remarques"')"
+assert_exit "bash-guard: gh pr review --request-changes → allow"   "0" "$(run_bash_guard_cmd 'gh pr review 12 --request-changes -b "a corriger"')"
+assert_exit "bash-guard: -a en valeur de --body → allow"           "0" "$(run_bash_guard_cmd 'gh pr review 12 --comment --body "-a"')"
+assert_exit "bash-guard: gh api reviews event=COMMENT → allow"     "0" "$(run_bash_guard_cmd 'gh api repos/o/r/pulls/12/reviews -f event=COMMENT -f body="rien a APPROVE ici"')"
+assert_exit "bash-guard: gh api reviews, COMMENT en here-document → allow" "0" "$(run_bash_guard_cmd $'gh api repos/o/r/pulls/12/reviews --input - <<\'EOF\'\n{"event":"COMMENT","body":"x"}\nEOF')"
+assert_exit "bash-guard: gh api commentaire d'issue → allow"       "0" "$(run_bash_guard_cmd 'gh api repos/o/r/issues/12/comments -f body="merge et review a l owner"')"
+# ALLOW : ouverture et mise à jour de PR, push de branche, désarmement
+assert_exit "bash-guard: gh pr create → allow"                     "0" "$(run_bash_guard_cmd 'gh pr create --title "fix: x" --body "review et merge par l owner"')"
+assert_exit "bash-guard: gh pr edit → allow"                       "0" "$(run_bash_guard_cmd 'gh pr edit 12 --title "merge review"')"
+assert_exit "bash-guard: push de branche merge/review → allow"     "0" "$(run_bash_guard_cmd 'git push -u origin fix/gh-merge-review')"
+assert_exit "bash-guard: push puis gh pr create → allow"           "0" "$(run_bash_guard_cmd 'git push -u origin fix/x && gh pr create --fill')"
+assert_exit "bash-guard: gh pr merge --disable-auto → allow"       "0" "$(run_bash_guard_cmd 'gh pr merge 12 --disable-auto')"
+assert_exit "bash-guard: gh pr merge -R o/r --disable-auto → allow" "0" "$(run_bash_guard_cmd 'gh pr merge --disable-auto -R o/r 12')"
+assert_exit "bash-guard: gh api graphql disablePullRequestAutoMerge → allow" "0" "$(run_bash_guard_cmd 'gh api graphql -f query="mutation{disablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}"')"
+assert_exit "bash-guard: gh api graphql, lecture en here-document → allow" "0" "$(run_bash_guard_cmd $'gh api graphql --input - <<\'EOF\'\n{"query":"query{repository(owner:\\"o\\",name:\\"r\\"){pullRequest(number:12){mergeable autoMergeRequest{enabledAt}}}}"}\nEOF')"
+assert_exit "bash-guard: gh api graphql, revue COMMENT en here-document → allow" "0" "$(run_bash_guard_cmd $'gh api graphql --input - <<\'EOF\'\n{"query":"mutation{addPullRequestReview(input:{pullRequestId:\\"x\\",event:COMMENT,body:\\"vu\\"}){clientMutationId}}"}\nEOF')"
+assert_exit "bash-guard: message de commit (gh, review, apostrophe) → allow" "0" "$(run_bash_guard_cmd $'git commit -F - <<\'EOF\'\nla review et le merge restent a l\'owner (gh)\nEOF')"
+# Limite assumée : un texte qui cite la commande est lu comme la commande (comme pour git tag).
+assert_exit "bash-guard: corps qui cite « gh pr merge 12 » → BLOCK" "2" "$(run_bash_guard_cmd 'gh pr comment 12 --body "ne pas lancer gh pr merge 12"')"
+# Analyseur absent → BLOCK aussi pour ces formes, y compris une forme permise
+G6_TMP=$(mktemp -d)
+cp scripts/claude-hooks/pretool-bash-guard.sh "$G6_TMP/"
+assert_exit "bash-guard: analyseur absent, gh pr merge --disable-auto → BLOCK" "2" "$(jq -nc --arg c 'gh pr merge 12 --disable-auto' '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$G6_TMP/pretool-bash-guard.sh" >/dev/null 2>&1; echo $?)"
+rm -rf "$G6_TMP"
+# Analyseur absent ou en erreur → BLOCK (échec fermé, jamais exit 0)
+G6_TMP=$(mktemp -d)
+cp scripts/claude-hooks/pretool-bash-guard.sh "$G6_TMP/"
+assert_exit "bash-guard: analyseur absent → BLOCK" "2" "$(jq -nc --arg c 'git push -u origin fix/x' '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$G6_TMP/pretool-bash-guard.sh" >/dev/null 2>&1; echo $?)"
+rm -rf "$G6_TMP"
 # Sanity : guard existant (Guard 1) toujours actif
 assert_exit "bash-guard: git push origin main → BLOCK (G1)" "2" "$(run_bash_guard 'git push origin main')"
 
@@ -894,6 +1191,49 @@ assert_exit "bash-guard: git push --force + 1 Mo → BLOCK"      "2" "$(run_bash
 assert_exit "bash-guard: git reset --hard + 1 Mo → BLOCK"      "2" "$(run_bash_guard_long 'git reset --hard')"
 assert_exit "bash-guard: git tag v1.2.3 + 1 Mo → BLOCK"        "2" "$(run_bash_guard_long 'git tag v1.2.3')"
 assert_exit "bash-guard: git status + 1 Mo → allow"            "0" "$(run_bash_guard_long 'git status')"
+
+# Guard 5b : npm qui réécrit node_modules à travers un lien symbolique (incident DEV 2026-11-15).
+# Bac à sable : un « checkout partagé » au node_modules réel, des dépôts git dont un node_modules
+# est un lien vers lui, et un dossier hors git.
+echo ""
+echo "=== pretool-bash-guard.sh (Guard 5b npm + node_modules en lien) ==="
+G5=$(mktemp -d)
+mkdir -p "$G5/shared/node_modules/keep" "$G5/real/node_modules" "$G5/plain/sub"
+for r in real lroot lback lpkg; do git init -q "$G5/$r"; done
+mkdir -p "$G5/lback/backend" "$G5/lpkg/packages/x"
+ln -s "$G5/shared/node_modules" "$G5/lroot/node_modules"
+ln -s "$G5/shared/node_modules" "$G5/lback/backend/node_modules"
+ln -s "$G5/shared/node_modules" "$G5/lpkg/packages/x/node_modules"
+ln -s "$G5/shared/node_modules" "$G5/plain/sub/node_modules"
+run_npm_guard() { # $1 = cwd de l'enveloppe ("" = absent), $2 = commande
+  if [ -n "$1" ]; then
+    jq -nc --arg d "$1" --arg c "$2" '{cwd:$d,tool_name:"Bash",tool_input:{command:$c}}'
+  else
+    jq -nc --arg c "$2" '{tool_name:"Bash",tool_input:{command:$c}}'
+  fi | bash "$REPO_ROOT/scripts/claude-hooks/pretool-bash-guard.sh" >/dev/null 2>&1
+  echo $?
+}
+assert_exit "bash-guard 5b: npm ci, node_modules racine en lien → BLOCK"       "2" "$(run_npm_guard "$G5/lroot" 'npm ci')"
+assert_exit "bash-guard 5b: npm ci depuis backend/ (lien sur backend) → BLOCK" "2" "$(run_npm_guard "$G5/lback/backend" 'npm ci')"
+assert_exit "bash-guard 5b: npm ci, lien sur packages/x → BLOCK"               "2" "$(run_npm_guard "$G5/lpkg" 'npm ci')"
+assert_exit "bash-guard 5b: cd <lien> && npm ci depuis un checkout réel → BLOCK" "2" "$(run_npm_guard "$G5/real" "cd $G5/lroot && npm ci")"
+assert_exit "bash-guard 5b: cd relatif puis npm ci → BLOCK"                    "2" "$(run_npm_guard "$G5" 'cd lroot; npm ci')"
+assert_exit "bash-guard 5b: npm --prefix <lien> ci → BLOCK"                    "2" "$(run_npm_guard "$G5/real" "npm --prefix $G5/lroot ci")"
+assert_exit "bash-guard 5b: npm -C <lien> clean-install → BLOCK"                "2" "$(run_npm_guard "$G5/real" "npm -C $G5/lroot clean-install")"
+assert_exit "bash-guard 5b: npm i (alias), lien → BLOCK"                       "2" "$(run_npm_guard "$G5/lroot" 'npm i')"
+assert_exit "bash-guard 5b: npm prune, lien → BLOCK"                           "2" "$(run_npm_guard "$G5/lroot" 'npm prune')"
+assert_exit "bash-guard 5b: npm --silent ci, lien → BLOCK"                     "2" "$(run_npm_guard "$G5/lroot" 'npm --silent ci')"
+assert_exit "bash-guard 5b: npm ci sans cwd, lancé dans le lien → BLOCK"       "2" "$(cd "$G5/lroot" && run_npm_guard '' 'npm ci')"
+assert_contains "bash-guard 5b: motif du refus nomme le lien" "lien symbolique ($G5/lroot/node_modules" \
+  "$(jq -nc --arg d "$G5/lroot" '{cwd:$d,tool_name:"Bash",tool_input:{command:"npm ci"}}' | bash scripts/claude-hooks/pretool-bash-guard.sh 2>&1)"
+assert_exit "bash-guard 5b: npm ci, node_modules réel → allow"                 "0" "$(run_npm_guard "$G5/real" 'npm ci')"
+assert_exit "bash-guard 5b: npm run ci (script, pas une install), lien → allow" "0" "$(run_npm_guard "$G5/lroot" 'npm run ci')"
+assert_exit "bash-guard 5b: npm test, lien → allow"                            "0" "$(run_npm_guard "$G5/lroot" 'npm test')"
+assert_exit "bash-guard 5b: npm ls, lien → allow"                              "0" "$(run_npm_guard "$G5/lroot" 'npm ls')"
+assert_exit "bash-guard 5b: hors git, lien dans un sous-dossier voisin → allow" "0" "$(run_npm_guard "$G5/plain" 'npm ci')"
+assert_exit "bash-guard 5b: npm install, node_modules réel → BLOCK (Guard 5 inchangé)" "2" "$(run_npm_guard "$G5/real" 'npm install x')"
+assert_contains "bash-guard 5b: cible du lien intacte" "keep" "$(ls "$G5/shared/node_modules")"
+rm -rf "$G5"
 
 # ============================================================
 # Guard : pretool-supabase-guard.sh — Guard 6 (DML direct sur tables gouvernées)

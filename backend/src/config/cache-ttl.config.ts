@@ -240,6 +240,13 @@ export const CACHE_STRATEGIES = {
       description:
         'Guides d’achat publiés + gammes avec page conseils (règle des liens ADR-103 D5) — sans le drapeau, lu à chaque appel',
     },
+    R4_CONSOLIDATION: {
+      ttl: CacheTTL.TEN_MINUTES,
+      prefix: 'r4-consolidation:',
+      keyVersion: 'v1',
+      description:
+        'Pages R4 publiées de la liste close de consolidation R4 → R3 (slug, pg_id, alias de gamme) — lu seulement drapeau SEO_R4_CONSOLIDATION_ENABLED allumé',
+    },
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -454,18 +461,6 @@ export const CACHE_STRATEGIES = {
       generation: 'catalog',
       description:
         'get_soft_404_alternatives — échec RPC : indisponibilité explicite à TTL court, anti-poisoning (incident 2026-05-19)',
-    },
-  },
-
-  // ═══════════════════════════════════════════════════════════════
-  // KEYWORD PLAN (admin batch R1, 0-LLM)
-  // ═══════════════════════════════════════════════════════════════
-  KEYWORD_PLAN: {
-    R1_TOP_VEHICLES: {
-      ttl: CacheTTL.ONE_DAY,
-      prefix: 'r1kp:top-vehicles:',
-      description:
-        'Top véhicules par gamme (RPC get_alternative_vehicles_for_gamme, clé = pgId seul) — compatibilité TecDoc, stable entre imports',
     },
   },
 } as const;

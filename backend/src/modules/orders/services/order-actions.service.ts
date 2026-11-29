@@ -1,9 +1,19 @@
 import { randomUUID } from 'crypto';
 import { TABLES } from '@repo/database-types';
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { OrdersService } from './orders.service';
+import {
+  OrderLineSupplierService,
+  type PropositionLigne,
+} from './order-line-supplier.service';
+import { PROCEDURE_RUPTURE } from './order-line-supplier-proposal';
 import {
   ORDER_EVENTS,
   type OrderStatusChangedEvent,
@@ -11,6 +21,7 @@ import {
   type OrderDeliveredEvent,
   type OrderCancelledEvent,
   type OrderLineStatusChangedEvent,
+  type OrderLineSupplierConfirmedEvent,
 } from '../events/order.events';
 import type { OrderRecord, CustomerRecord } from '../types/order.types';
 
@@ -22,6 +33,15 @@ import type { OrderRecord, CustomerRecord } from '../types/order.types';
  * - Workflow équivalences (91-94)
  * - Commande fournisseur
  */
+/** Statut de ligne « Pièce non disponible » (`___xtr_order_line_status`). */
+export const STATUT_RUPTURE = '4';
+/** Statuts lus en texte ; NULL et '' = pas encore traité. */
+const statutTexte = (s: string | null): string => (s ?? '').trim();
+/** Non traitée, en attente (1), disponible (5) : fournisseur confirmable. */
+const STATUTS_CONFIRMABLES = new Set(['', '0', '1', '5']);
+/** + commandée chez le fournisseur (6) : la rupture peut être annoncée après. */
+const STATUTS_RUPTURE_POSSIBLE = new Set(['', '0', '1', '5', '6']);
+
 @Injectable()
 export class OrderActionsService extends SupabaseBaseService {
   protected readonly logger = new Logger(OrderActionsService.name);
@@ -29,8 +49,185 @@ export class OrderActionsService extends SupabaseBaseService {
   constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly ordersService: OrdersService,
+    private readonly lineSupplier: OrderLineSupplierService,
   ) {
     super();
+  }
+
+  /**
+   * Décision 50 — confirmation en un geste du fournisseur proposé.
+   *
+   * La proposition est RECALCULÉE au moment du clic : si elle a changé depuis
+   * l'affichage (tarif, dispo, annuaire), la confirmation est refusée (409) avec
+   * la nouvelle proposition, jamais appliquée sur une valeur périmée.
+   * N'écrit que les colonnes fournisseur de la ligne (`orl_spl_*`) ; aucun
+   * statut de ligne, aucun prix de vente, aucun tarif. TTC calculé sur le taux
+   * de l'offre retenue (`pri_tva_n`), laissé vide s'il est inconnu.
+   * Mise à jour conditionnelle sur l'état lu (fournisseur non posé, statut
+   * inchangé) : deux confirmations concurrentes n'écrivent qu'une fois.
+   */
+  async confirmLineSupplier(
+    orderId: string,
+    lineId: string,
+    attendu: { splId: string; prixAchatUnitHt: number },
+    confirmedBy?: string,
+  ): Promise<{
+    success: true;
+    orderId: string;
+    lineId: string;
+    splId: string;
+    supplierName: string;
+    unitPurchaseHt: number;
+    quantity: number;
+    purchaseHt: number;
+  }> {
+    const lue = await this.lineSupplier.getProposal(orderId, lineId);
+    const p = lue.proposition;
+    if (lue.fournisseurConfirme) {
+      throw new ConflictException({
+        message: 'Fournisseur déjà posé sur cette ligne',
+        current: lue,
+      });
+    }
+    if (!STATUTS_CONFIRMABLES.has(statutTexte(lue.statutLigne))) {
+      throw new ConflictException({
+        message: `Ligne au statut ${lue.statutLigne} : confirmation fournisseur fermée`,
+        current: lue,
+      });
+    }
+    if (
+      p.statut !== 'PROPOSE' ||
+      p.splId !== attendu.splId ||
+      p.prixAchatUnitHt !== attendu.prixAchatUnitHt
+    ) {
+      throw new ConflictException({
+        message: 'La proposition a changé depuis son affichage',
+        current: lue,
+      });
+    }
+
+    const ttc = (ht: number) =>
+      p.tauxTva == null
+        ? null
+        : (Math.round(ht * (1 + p.tauxTva) * 100) / 100).toString();
+    let maj = this.supabase
+      .from(TABLES.xtr_order_line)
+      .update({
+        orl_spl_id: p.splId,
+        orl_spl_name: p.nomFournisseur,
+        orl_spl_date: new Date().toISOString(),
+        orl_spl_price_buy_unit_ht: p.prixAchatUnitHt.toString(),
+        orl_spl_price_buy_ht: p.prixAchatHt.toString(),
+        orl_spl_price_buy_unit_ttc: ttc(p.prixAchatUnitHt),
+        orl_spl_price_buy_ttc: ttc(p.prixAchatHt),
+      })
+      .eq('orl_id', lue.lineId)
+      .eq('orl_ord_id', lue.orderId)
+      .or('orl_spl_id.is.null,orl_spl_id.in.("","0")');
+    maj =
+      lue.statutLigne == null
+        ? maj.is('orl_orls_id', null)
+        : maj.eq('orl_orls_id', lue.statutLigne);
+    const { data, error } = await maj.select('orl_id');
+    if (error) {
+      throw new BadRequestException(error.message);
+    }
+    if (!data || data.length !== 1) {
+      throw new ConflictException(
+        'Ligne modifiée pendant la confirmation : recharger la proposition',
+      );
+    }
+
+    this.eventEmitter.emit(ORDER_EVENTS.LINE_SUPPLIER_CONFIRMED, {
+      orderId: lue.orderId,
+      lineId: lue.lineId,
+      pieceId: lue.pieceId,
+      splId: p.splId,
+      supplierName: p.nomFournisseur,
+      unitPurchaseHt: p.prixAchatUnitHt,
+      quantity: p.quantite,
+      purchaseHt: p.prixAchatHt,
+      confirmedBy,
+      timestamp: new Date().toISOString(),
+    } satisfies OrderLineSupplierConfirmedEvent);
+    this.logger.log(
+      `Ligne ${lue.lineId} : fournisseur ${p.splId} confirmé (décision 50)`,
+    );
+    return {
+      success: true,
+      orderId: lue.orderId,
+      lineId: lue.lineId,
+      splId: p.splId,
+      supplierName: p.nomFournisseur,
+      unitPurchaseHt: p.prixAchatUnitHt,
+      quantity: p.quantite,
+      purchaseHt: p.prixAchatHt,
+    };
+  }
+
+  /**
+   * Décision 50 — marquage de rupture : statut de ligne 4 « Pièce non
+   * disponible ». Déclaration de l'administrateur (la rupture annoncée par le
+   * fournisseur n'est pas en base), possible que la proposition soit RUPTURE ou
+   * non. N'écrit que `orl_orls_id`, conditionnellement au statut lu. La suite
+   * (équivalent, supplément, annulation, mail client) suit la procédure
+   * `order-rupture-equivalence` ; rien n'est envoyé ni annulé ici.
+   */
+  async markLineRupture(
+    orderId: string,
+    lineId: string,
+    changedBy?: string,
+    comment?: string,
+  ): Promise<{
+    success: true;
+    lineId: string;
+    newStatus: string;
+    procedure: string;
+    proposition: PropositionLigne['proposition'];
+  }> {
+    const lue = await this.lineSupplier.getProposal(orderId, lineId);
+    if (!STATUTS_RUPTURE_POSSIBLE.has(statutTexte(lue.statutLigne))) {
+      throw new ConflictException({
+        message: `Ligne au statut ${lue.statutLigne} : marquage de rupture fermé`,
+        current: lue,
+      });
+    }
+    let maj = this.supabase
+      .from(TABLES.xtr_order_line)
+      .update({ orl_orls_id: STATUT_RUPTURE })
+      .eq('orl_id', lue.lineId)
+      .eq('orl_ord_id', lue.orderId);
+    maj =
+      lue.statutLigne == null
+        ? maj.is('orl_orls_id', null)
+        : maj.eq('orl_orls_id', lue.statutLigne);
+    const { data, error } = await maj.select('orl_id');
+    if (error) {
+      throw new BadRequestException(error.message);
+    }
+    if (!data || data.length !== 1) {
+      throw new ConflictException(
+        'Ligne modifiée pendant le marquage : recharger la ligne',
+      );
+    }
+
+    this.eventEmitter.emit(ORDER_EVENTS.LINE_STATUS_CHANGED, {
+      orderId: lue.orderId,
+      lineId: lue.lineId,
+      previousStatus: lue.statutLigne,
+      newStatus: Number(STATUT_RUPTURE),
+      changedBy,
+      comment:
+        comment ?? `rupture (décision 50) — procédure ${PROCEDURE_RUPTURE}`,
+      timestamp: new Date().toISOString(),
+    } satisfies OrderLineStatusChangedEvent);
+    return {
+      success: true,
+      lineId: lue.lineId,
+      newStatus: STATUT_RUPTURE,
+      procedure: PROCEDURE_RUPTURE,
+      proposition: lue.proposition,
+    };
   }
 
   /**
@@ -139,126 +336,6 @@ export class OrderActionsService extends SupabaseBaseService {
   }
 
   /**
-   * 🔄 Proposer équivalence (statut 91)
-   */
-  async proposeEquivalent(
-    orderId: number,
-    originalLineId: number,
-    equivalentProductId: number,
-    quantity: number,
-    userId: number,
-  ): Promise<{ success: boolean; equivalentLineId: number }> {
-    try {
-      this.logger.log(
-        `🔄 Proposer équiv ligne ${originalLineId} → produit ${equivalentProductId}`,
-      );
-
-      // 🚀 P7.2 PERF: Paralléliser product + order lookups (indépendants)
-      const [productResult, orderResult] = await Promise.all([
-        this.supabase
-          .from(TABLES.pieces)
-          .select(
-            `
-            piece_id,
-            piece_ref,
-            piece_ref_clean,
-            piece_pg_id,
-            piece_name,
-            piece_pm_id,
-            pieces_price!inner(
-              pri_vente_ttc_n,
-              pri_consigne_ttc_n,
-              pri_achat_ht_n,
-              pri_marge_n,
-              pri_remise
-            ),
-            pieces_marque!inner(pm_name)
-          `,
-          )
-          .eq('piece_id', equivalentProductId)
-          .eq('piece_display', 1)
-          .single(),
-        this.supabase
-          .from(TABLES.xtr_order)
-          .select('ord_cst_id')
-          .eq('ord_id', orderId)
-          .single(),
-      ]);
-
-      const { data: product, error: productError } = productResult;
-      const { data: order } = orderResult;
-
-      if (productError || !product) {
-        throw new BadRequestException('Produit équivalent introuvable');
-      }
-
-      const TVA = 1.2;
-      const price = product.pieces_price[0];
-
-      // 2. Créer nouvelle ligne avec statut 91
-      const newLine = {
-        orl_ord_id: orderId,
-        orl_pg_id: product.piece_pg_id,
-        orl_pg_name: product.piece_name,
-        orl_pm_id: product.piece_pm_id,
-        orl_pm_name: product.pieces_marque[0].pm_name,
-        orl_art_ref: product.piece_ref,
-        orl_art_ref_clean: product.piece_ref_clean,
-        orl_art_quantity: quantity,
-        orl_art_price_buy_unit_ht: price.pri_achat_ht_n,
-        orl_art_price_buy_unit_ttc: price.pri_achat_ht_n * TVA,
-        orl_art_price_sell_unit_ht: price.pri_vente_ttc_n / TVA,
-        orl_art_price_sell_unit_ttc: price.pri_vente_ttc_n,
-        orl_art_price_sell_ht: (price.pri_vente_ttc_n / TVA) * quantity,
-        orl_art_price_sell_ttc: price.pri_vente_ttc_n * quantity,
-        orl_art_deposit_unit_ht: price.pri_consigne_ttc_n / TVA,
-        orl_art_deposit_unit_ttc: price.pri_consigne_ttc_n,
-        orl_art_deposit_ht: (price.pri_consigne_ttc_n / TVA) * quantity,
-        orl_art_deposit_ttc: price.pri_consigne_ttc_n * quantity,
-        orl_orls_id: 91, // Statut "Proposition équivalence"
-        orl_website_url: 'System',
-      };
-
-      const { data: createdLine, error: insertError } = await this.supabase
-        .from(TABLES.xtr_order_line)
-        .insert(newLine)
-        .select()
-        .single();
-
-      if (insertError || !createdLine) {
-        throw new BadRequestException('Erreur création ligne équivalente');
-      }
-
-      // 🚀 P7.2 PERF: Paralléliser update ligne + insert message
-      const updatePromise = this.supabase
-        .from(TABLES.xtr_order_line)
-        .update({ orl_equiv_id: createdLine.orl_id })
-        .eq('orl_id', originalLineId);
-
-      const messagePromise = order
-        ? this.supabase.from(TABLES.xtr_msg).insert({
-            msg_cst_id: order.ord_cst_id,
-            msg_ord_id: orderId,
-            msg_cnfa_id: userId,
-            msg_date: new Date().toISOString(),
-            msg_subject: 'Support Technique : Proposition équivalence',
-            msg_content: "Une proposition d'équivalence a été envoyée",
-            msg_open: 0,
-          })
-        : Promise.resolve();
-
-      await Promise.all([updatePromise, messagePromise]);
-
-      this.logger.log(`✅ Équivalence proposée: ligne ${createdLine.orl_id}`);
-      return { success: true, equivalentLineId: createdLine.orl_id };
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`❌ Erreur proposeEquivalent:`, message);
-      throw error;
-    }
-  }
-
-  /**
    * ✅ Accepter équivalence (statut 92)
    */
   async acceptEquivalent(
@@ -322,73 +399,6 @@ export class OrderActionsService extends SupabaseBaseService {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`❌ Erreur rejectEquivalent:`, message);
-      throw error;
-    }
-  }
-
-  /**
-   * 💰 Valider équivalence (statut 94) + Ticket paiement
-   */
-  async validateEquivalent(
-    orderId: number,
-    equivalentLineId: number,
-  ): Promise<{ success: boolean; amountDiff: number }> {
-    try {
-      // 🚀 P7.2 PERF: Paralléliser les lectures
-      const [equivResult, origResult] = await Promise.all([
-        this.supabase
-          .from(TABLES.xtr_order_line)
-          .select('orl_id, orl_art_price_sell_ttc, orl_art_deposit_ttc')
-          .eq('orl_ord_id', orderId)
-          .eq('orl_equiv_id', equivalentLineId)
-          .single(),
-        this.supabase
-          .from(TABLES.xtr_order_line)
-          .select('orl_id, orl_art_price_sell_ttc, orl_art_deposit_ttc')
-          .eq('orl_id', equivalentLineId)
-          .single(),
-      ]);
-
-      const equivLine = equivResult.data;
-      const origLine = origResult.data;
-
-      if (!equivLine || !origLine) {
-        throw new BadRequestException('Lignes introuvables');
-      }
-
-      // Calculer différence
-      const totalNew =
-        equivLine.orl_art_price_sell_ttc + equivLine.orl_art_deposit_ttc;
-      const totalOld =
-        origLine.orl_art_price_sell_ttc + origLine.orl_art_deposit_ttc;
-      const amountDiff = totalNew - totalOld;
-
-      // 🚀 P7.2 PERF: Paralléliser les écritures indépendantes
-      await Promise.all([
-        // 1. Passer équiv en statut 5 (PD)
-        this.supabase
-          .from(TABLES.xtr_order_line)
-          .update({ orl_orls_id: 5 })
-          .eq('orl_id', equivalentLineId),
-        // 2. Passer originale en statut 2 (Annulée)
-        this.supabase
-          .from(TABLES.xtr_order_line)
-          .update({ orl_orls_id: 2 })
-          .eq('orl_id', equivLine.orl_id),
-        // 3. Créer ticket paiement/remboursement
-        this.supabase.from('___xtr_order_line_equiv_ticket').insert({
-          orlet_ord_id: orderId,
-          orlet_orl_id: equivLine.orl_id,
-          orlet_equiv_id: equivalentLineId,
-          orlet_amount_ttc: amountDiff,
-        }),
-      ]);
-
-      this.logger.log(`✅ Équivalence validée, ticket généré: ${amountDiff}€`);
-      return { success: true, amountDiff };
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`❌ Erreur validateEquivalent:`, message);
       throw error;
     }
   }

@@ -4,6 +4,7 @@ disable-model-invocation: true
 description: "[NEUTRALISÉ 2026-07-19 → seo-content-loop, ADR-031/046] Corps opératoire retiré. Cet agent lisait le RAG (/opt/automecanik/rag/knowledge/gammes/*.md) puis ÉCRIVAIT du contenu R6 Guide d'Achat (draft) dans __seo_gamme_purchase_guide via MCP Supabase — direction RAG→source-de-contenu interdite. La vérité contenu vient du WIKI (RAW→WIKI→projection). Méthode canon : skill seo-content-loop (NO-RAG)."
 tools:
   - Read
+  - REPL
 role: R6_GUIDE_ACHAT
 ---
 
@@ -12,7 +13,7 @@ role: R6_GUIDE_ACHAT
 > 🚫 **NEUTRALISÉ** — cet agent est **inerte**. Son corps opératoire (lecture du keyword
 > plan `__seo_r6_keyword_plan` + du corpus RAG `rag/knowledge/gammes/*.md`, pipeline 7 prompts,
 > écriture `UPDATE __seo_gamme_purchase_guide` via MCP Supabase) a été **retiré**. C'était la
-> direction **RAG→source-de-contenu interdite** (ADR-031 / ADR-046, vault) : le RAG est un
+> direction **RAG→source-de-contenu interdite** (P11 du journal des principes ; origine ADR-031 / ADR-046) : le RAG est un
 > retrieval **chatbot uniquement**, jamais une source de contenu / SEO indexé.
 
 ## Écriture désactivée (défense en profondeur)

@@ -394,6 +394,11 @@ export class CartDataService extends SupabaseBaseService {
 
         updatedItems[existingItemIndex].updated_at = new Date().toISOString();
         if (typeId) updatedItems[existingItemIndex].type_id = typeId;
+        // F1 attribution : la page du premier ajout est conservée ; elle n'est
+        // renseignée ici que si la ligne n'en porte pas encore.
+        if (sourceUrl && !updatedItems[existingItemIndex].website_url) {
+          updatedItems[existingItemIndex].website_url = sourceUrl;
+        }
         await this.saveCartToRedis(sessionId, updatedItems);
         return updatedItems[existingItemIndex];
       } else {
@@ -532,7 +537,7 @@ export class CartDataService extends SupabaseBaseService {
         // doit pouvoir distinguer les deux.
         if (!priceRow) {
           this.logger.warn(
-            `Article ${piece.piece_id} sans tarif vendable (aucune ligne pri_dispo='1' à prix positif) — affiché non vendable`,
+            `Article ${piece.piece_id} sans tarif vendable (aucune ligne vendable : pri_dispo 1, 2 ou 3, ni FROZEN ni masquée, prix positif) — affiché non vendable`,
           );
         }
         const priceTTC = Number(priceRow?.pri_vente_ttc_n) || 0;
@@ -674,7 +679,7 @@ export class CartDataService extends SupabaseBaseService {
 
       if (!tarif) {
         this.logger.warn(
-          `Pièce ${productId} sans tarif vendable (aucune ligne pri_dispo='1' à prix positif)`,
+          `Pièce ${productId} sans tarif vendable (aucune ligne vendable : pri_dispo 1, 2 ou 3, ni FROZEN ni masquée, prix positif)`,
         );
       }
 
@@ -970,6 +975,10 @@ export class CartDataService extends SupabaseBaseService {
           // Garder le prix le plus récent (celui du panier source)
           existingItem.price = sourceItem.price;
           existingItem.type_id = sourceItem.type_id || existingItem.type_id;
+          // F1 attribution : la page d'ajout déjà portée par le panier cible
+          // prime ; celle du panier source ne comble qu'un manque.
+          existingItem.website_url =
+            existingItem.website_url || sourceItem.website_url;
           this.logger.log(
             `➕ Fusion produit ${sourceItem.product_name}: ${existingItem.quantity} total`,
           );

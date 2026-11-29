@@ -1,8 +1,8 @@
 ---
 name: session-log
-description: Use when the current Claude Code session has produced commits or PRs and needs to be appended as a 3-4 line curated entry in log.md at the monorepo root. Format strict, no secrets, append-only. Triggers — "log session", "/log-session", "record this work", or auto-suggested by Stop hook when git activity is detected.
+description: 'Deprecated: log.md is frozen since 2026-10-26; do not use. Use when the current Claude Code session has produced commits or PRs and needs to be appended as a 3-4 line curated entry in log.md at the monorepo root. Format strict, no secrets, append-only. Triggers — "log session", "/log-session", "record this work", or auto-suggested by Stop hook when git activity is detected.'
 type: technique
-status: stable
+status: deprecated
 owners: ['@ak125']
 domain: D15
 runtime_class: mutating
@@ -12,9 +12,11 @@ license: Internal - Automecanik
 compatibility: Designed for Claude Code in the AutoMecanik monorepo. Append-only to log.md (no DDL, no infra).
 tags: [logging, session, audit-trail, stop-hook]
 metadata:
-  version: "1.0"
+  version: "1.1"
   spec: agentskills.io/specification v1
 ---
+
+Déprécié : log.md est figé depuis le 2026-10-26 (CLAUDE.md, Reprise) ; ne plus y ajouter d'entrée.
 
 # session-log
 
@@ -33,7 +35,7 @@ metadata:
 
 ## Strict format
 
-Append exactly this block at the END of `/opt/automecanik/app/log.md`:
+Append exactly this block at the END of `log.md` at the root of the checkout where the work happened (`git rev-parse --show-toplevel`), never another checkout's:
 
 ```markdown
 
@@ -65,6 +67,7 @@ Rules:
    - Get commits : `git log main..HEAD --pretty=format:'%h'` (short SHAs).
    - Get top-level files : look at the largest `git diff --stat` paths.
 6. Append the block to `log.md`.
+7. Bound the file : run `bash scripts/claude-hooks/rotate-log.sh` from the same checkout. It does nothing while `log.md` is at most 600 lines; above, it moves the oldest entries to `log-archive-<year>.md` and says so on stderr. Nothing else rotates `log.md` : the Stop hook only suggests. When it rotates, `log-archive-<year>.md` goes in the same commit as `log.md`.
 
 ## Anti-patterns
 

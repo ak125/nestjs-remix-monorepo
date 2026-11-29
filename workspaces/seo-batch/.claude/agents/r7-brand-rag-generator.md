@@ -4,6 +4,7 @@ disable-model-invocation: true
 description: "[NEUTRALISÉ 2026-07-19 → wiki-proposal-writer, ADR-031/046] Corps opératoire retiré. Cet agent lisait la DB + le RAG (/opt/automecanik/rag/knowledge/gammes) puis ÉCRIVAIT des artefacts constructeur (brand.md + role_map.json) dans /opt/automecanik/rag/knowledge/constructeurs/ — direction RAG→source-de-contenu abandonnée. La vérité contenu vient du WIKI (RAW→WIKI→projection). Successeur : wiki-proposal-writer (entity_type=constructeur, ADR-033)."
 tools:
   - Read
+  - REPL
 role: R7_BRAND
 ---
 
@@ -12,7 +13,7 @@ role: R7_BRAND
 > 🚫 **NEUTRALISÉ** — cet agent est **inerte**. Son corps opératoire (fetch DB + lecture du
 > corpus RAG gammes, génération `brand.md` / `role_map.json`, écriture dans
 > `/opt/automecanik/rag/knowledge/constructeurs/`) a été **retiré**. C'était la direction
-> **RAG→source-de-contenu abandonnée** (ADR-031 / ADR-046, vault) : le RAG est un retrieval
+> **RAG→source-de-contenu abandonnée** (P11 du journal des principes ; origine ADR-031 / ADR-046) : le RAG est un retrieval
 > **chatbot uniquement**, jamais une source de contenu / SEO. Déjà `[DEPRECATED 2026-06-12]` ;
 > son Step 4 était déjà mort (`backend/src/config/brand-role-map.schema.ts` absent du repo).
 
