@@ -8,8 +8,8 @@
 # Les cas « réel » reprennent, sans valeur, des formes relevées dans les traces de DEV du
 # 28 oct. au 27 nov. 2026. Le projet abcdefghijklmnopqrst, les conteneurs essai-* et les mots
 # de passe « essai » sont fictifs.
-# Les Guards 1 à 7 restent éprouvés par scripts/test-claude-hooks.sh ; ici, trois cas de
-# non-régression seulement.
+# Ici, trois cas de non-régression (Guards 1, 3, 4) ; scripts/test-claude-hooks.sh éprouve les
+# Guards 5b et 6 et l'enveloppe, les Guards 1, 3, 4 et 5 par un ou deux cas, ni le 2 ni le 7.
 # Usage : bash scripts/claude-hooks/pretool-bash-guard.test.sh
 #   HOOK_ROOT=<racine> : éprouver une autre version du hook (ex. le commit de base).
 set -uo pipefail
