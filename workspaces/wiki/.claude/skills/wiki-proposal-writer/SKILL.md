@@ -95,6 +95,18 @@ L'utilisateur fournit au minimum :
    - Pour gamme avec MaintenanceInterval matche : entity_data.maintenance.{educational_advice, related_pages}
    - Pour gamme avec diagnostic_relations[] souhaités : entrées avec defaults conservateurs ADR-033 §D4
      (reviewed: false, diagnostic_safe: false, confidence: medium par défaut)
+   - Pour gamme avec un bloc entity_data.editorial.<dimension>, écrit ou proposé dans la seule
+     réponse sous l'étape 2 : lire $defs.editorialBlock de _meta/schema/entity-data/gamme.schema.json
+     avant de fixer truth_level. Chaque affirmation de content_md est reliée, hors de content_md,
+     au passage précis qui la porte dans une source lue à l'étape 6, inscrite dans source_ids et
+     admise par la politique qui régit cette dimension : _meta/source-policy.md (§1, §2, §4 ;
+     §9.2 pour un identifiant du catalogue _meta/source-catalog.yaml). Une affirmation sans ce
+     passage sort de content_md et va, avec son statut, dans remaining_unknowns du manifeste.
+     Une déduction conservée fait passer le bloc entier à truth_level: inferred, jamais sourced.
+     truth_level suit l'énumération du schéma : ni le plafond de evidence.confidence
+     (source-policy.md §9.1, diagnostic_relations[]) ni la règle d'un autre pipeline ne le fixent.
+     Ce tri précède l'étape 13 : la relecture ne certifie pas truth_level, signale (F-2)
+     l'affirmation sans source de l'original reçu et ne réécrit pas cet original
 8. Rédiger le body markdown (Anthropic, sections obligatoires) :
    - Pour gamme : Définition / Fonctionnement / Symptômes système (mirror diagnostic_relations[]) /
                   Conseil pédagogique d'entretien (mirror entity_data.maintenance.educational_advice) /
