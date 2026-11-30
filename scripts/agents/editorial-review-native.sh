@@ -22,23 +22,41 @@
 #      (Codex : étape 6 recomptée sur le flux complet) ; rapport dans <traces>/verification.json.
 # Une trace ne remplace jamais la réponse : seule la réponse extraite du flux natif est vérifiée.
 #
+# Voie Claude Wiki (claude-wiki), explicite, distincte de la voie libre claude et codex : la réponse
+# est livrée dans le seul champ « markdown » de l'outil natif StructuredOutput, dont le schéma est
+# imposé par le lanceur (claude --json-schema, schéma donné par la garde --schema ; un --json-schema
+# de l'appelant est refusé). La garde est branchée en hook PreToolUse (matcher StructuredOutput),
+# pas en Stop : avec une livraison par outil, le Stop ne reçoit aucun last_assistant_message.
+# Même contrôle strict, mêmes originaux fixés, même borne ; une reprise est un refus natif de
+# l'appel, et l'agent rappelle l'outil dans la même session. Le flux natif n'est pas sur stdout :
+# il est écrit tel quel dans <traces>/claude-stream.jsonl (preuve). Après la fin, la garde
+# --extraire claude-wiki lit le champ markdown du terminal natif réussi (un seul result success,
+# en dernier, même session, structured_output = result = entrée du dernier appel à StructuredOutput),
+# puis --verifier --structure le confronte aux traces (une par appel, même ordre, mêmes octets).
+# Sur 0 ou 3, et seulement alors, stdout est exactement ce Markdown validé, à l'octet, fin
+# comprise ; sinon stdout reste vide. L'invite de l'appelant demande la livraison par
+# StructuredOutput et l'encodage JSON de la chaîne ; le lanceur ne la complète pas.
+#
 # Code : 0 relecture appliquée, 3 relecture partielle, toutes deux vérifiées. 1 sinon : CLI ou
 # copie du flux en échec, réponse finale non extraite, -o différent du dernier agent_message, ou
 # vérification en échec (hook absent ou sans trace, borne de reprises atteinte, réponse finale
-# différente de la dernière livraison contrôlée, étape 6 non prouvée…). 2 : usage refusé, CLI non
+# différente de la dernière livraison contrôlée, étape 6 non prouvée, terminal natif absent, en
+# erreur, d'une autre session ou en désaccord…). 2 : usage refusé, CLI non
 # lancée (option manquante, chemin à guillemet, barre oblique inverse ou caractère de contrôle,
-# racine à deux-points, dossier de traces existant, claude sans --output-format stream-json).
+# racine à deux-points, dossier de traces existant, claude sans --output-format stream-json,
+# claude-wiki avec --json-schema).
 #
 # Usage :
-#   editorial-review-native.sh claude --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
-#   editorial-review-native.sh codex  --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json>
+#   editorial-review-native.sh claude      --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
+#   editorial-review-native.sh claude-wiki --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json --verbose, sans --json-schema>
+#   editorial-review-native.sh codex       --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json>
 # Pour codex, donner -o en chemin absolu.
 # =============================================================================
 set -u
 
 usage() {
   printf 'editorial-review-native.sh : %s\n' "$1" >&2
-  printf 'usage : editorial-review-native.sh <claude|codex> --traces <dossier neuf> --root <dossier>... [--bin <cli>] -- <arguments>\n' >&2
+  printf 'usage : editorial-review-native.sh <claude|claude-wiki|codex> --traces <dossier neuf> --root <dossier>... [--bin <cli>] -- <arguments>\n' >&2
   exit 2
 }
 
@@ -51,12 +69,12 @@ safe() {
 
 cli=${1-}
 case "$cli" in
-  claude | codex) shift ;;
-  *) usage "CLI attendue : claude ou codex" ;;
+  claude | codex) shift; bin=$cli ;;
+  claude-wiki) shift; bin=claude ;;
+  *) usage "CLI attendue : claude, claude-wiki ou codex" ;;
 esac
 
 traces=""
-bin=$cli
 roots=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -74,6 +92,7 @@ done
 # Seuls le format du flux (claude) et le fichier -o (codex) sont relevés ; rien n'est réécrit.
 format=""
 out_file=""
+schema_arg=""
 args=("$@")
 for ((i = 0; i < ${#args[@]}; i++)); do
   case "${args[i]}" in
@@ -81,9 +100,11 @@ for ((i = 0; i < ${#args[@]}; i++)); do
     --output-format=*) format=${args[i]#*=} ;;
     -o | --output-last-message) out_file=${args[i + 1]-} ;;
     --output-last-message=*) out_file=${args[i]#*=} ;;
+    --json-schema | --json-schema=*) schema_arg=${args[i]} ;;
   esac
 done
-[ "$cli" = codex ] || [ "$format" = stream-json ] || usage "claude sans --output-format stream-json : réponse finale non extractible du flux"
+[ "$cli" = codex ] || [ "$format" = stream-json ] || usage "$cli sans --output-format stream-json : réponse finale non extractible du flux"
+[ "$cli" != claude-wiki ] || [ -z "$schema_arg" ] || usage "claude-wiki : $schema_arg refusé, le schéma de StructuredOutput est imposé par le lanceur"
 
 here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)
 gate=$here/editorial-review-stop-gate.mjs
@@ -102,6 +123,11 @@ for r in "${roots[@]}"; do
   root_args+=(--root "$abs")
 done
 
+schema=""
+if [ "$cli" = claude-wiki ]; then
+  schema=$("$node_bin" "$gate" --schema) || usage "schéma de StructuredOutput non obtenu de la garde"
+fi
+
 mkdir -p -- "$traces" || usage "dossier de traces non créé : $traces"
 traces=$(realpath -ms -- "$traces")
 hook="'$node_bin' '$gate' --env"
@@ -110,12 +136,21 @@ export EDITORIAL_REVIEW_ROOTS=$joined
 final=$traces/reponse-finale.txt
 report=$traces/verification.json
 
+unset EDITORIAL_REVIEW_TRANSPORT
 if [ "$cli" = claude ]; then
   unset EDITORIAL_REVIEW_JOURNAL
   flux=$traces/claude-stream.jsonl
   "$bin" --settings "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"$hook\"}]}]}}" "$@" | tee -- "$flux"
   status=("${PIPESTATUS[@]}")
   verify_args=()
+elif [ "$cli" = claude-wiki ]; then
+  unset EDITORIAL_REVIEW_JOURNAL
+  export EDITORIAL_REVIEW_TRANSPORT=structured_output
+  flux=$traces/claude-stream.jsonl
+  # Flux natif écrit tel quel en preuve, hors de stdout : stdout ne porte que le Markdown validé.
+  "$bin" --settings "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"StructuredOutput\",\"hooks\":[{\"type\":\"command\",\"command\":\"$hook\"}]}]}}" --json-schema "$schema" "$@" > "$flux"
+  status=("$?" 0)
+  verify_args=(--structure "$flux")
 else
   flux=$traces/codex-exec.jsonl
   export EDITORIAL_REVIEW_JOURNAL=$flux
@@ -142,6 +177,11 @@ fi
 
 if [ ${#fail[@]} -gt 0 ]; then
   printf 'editorial-review-native.sh : réponse non livrée (code 1) : %s\n' "${fail[@]}" >&2
+  exit 1
+fi
+# Voie Claude Wiki : stdout = le Markdown validé, exactement les octets vérifiés, rien d'autre.
+if [ "$cli" = claude-wiki ] && ! cat -- "$final"; then
+  printf 'editorial-review-native.sh : réponse non livrée (code 1) : écriture sur stdout en échec (%s)\n' "$final" >&2
   exit 1
 fi
 printf 'editorial-review-native.sh : réponse finale vérifiée, code %s ; réponse %s ; rapport %s\n' "$v" "$final" "$report" >&2

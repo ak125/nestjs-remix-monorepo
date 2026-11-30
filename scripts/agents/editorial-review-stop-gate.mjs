@@ -64,18 +64,36 @@
 // `--extraire <claude|codex> <flux>` écrit sur stdout, à l'octet, la réponse finale native du flux
 // (champ result du dernier événement result ; texte du dernier agent_message terminé), ou sort en 1.
 //
+// Voie Claude Wiki (`--transport structured_output`, lanceur `claude-wiki`). La réponse est livrée
+// dans le seul champ `markdown` (chaîne opaque) de l'outil natif StructuredOutput, imposé par
+// `claude --json-schema` (schéma : `--schema`). Le hook Stop ne reçoit alors pas de
+// last_assistant_message : la garde est un hook PreToolUse sur StructuredOutput, qui reçoit
+// `tool_input` décodé une fois par la CLI (constaté sur Claude Code 2.1.332). Même contrôle strict,
+// mêmes originaux fixés, même borne ; une reprise est un refus natif (permissionDecision « deny »,
+// motif renvoyé au modèle en tool_result is_error), et l'agent rappelle l'outil dans la même
+// session. Livrée : {"continue":true}, sans permissionDecision (aucune permission accordée). La
+// chaîne n'est jamais décodée de nouveau ni réparée : ses octets UTF-8 sont la livraison.
+// `--extraire claude-wiki <flux>` écrit le champ markdown du terminal natif réussi
+// (structuredFromStream) ; `--verifier … --structure <flux>` le confronte en plus aux traces.
+// Limite : la trace du hook, le tool_use du flux, structured_output et result viennent tous de la
+// même lecture par la CLI de l'appel du modèle ; leur accord prouve que le texte contrôlé est celui
+// que la CLI livre, pas que le modèle a encodé en JSON ce qu'il voulait écrire.
+//
 // Sortie du hook, identique pour les deux CLI : code 0 avec un objet JSON sur stdout, toujours
 // ({"decision":"block","reason":…} pour une reprise, {"continue":true} sinon) ; code 1, stdout
 // vide et cause sur stderr si l'entrée n'est pas contrôlable (arrêt laissé, trace « non_controlee ») ;
 // jamais 2, qu'un hook Stop lit comme un blocage.
 //
 // Usage :
-//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux>]   (hook)
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux>]   (hook Stop)
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... --transport structured_output   (hook PreToolUse)
 //   editorial-review-stop-gate.mjs --env                         (hook, paramètres du lanceur)
-//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux>] --verifier <fichier>
-//   editorial-review-stop-gate.mjs --extraire <claude|codex> <flux>
-// --env lit EDITORIAL_REVIEW_TRACES, EDITORIAL_REVIEW_ROOTS (dossiers séparés par « : ») et, s'il
-// est défini, EDITORIAL_REVIEW_JOURNAL : la commande du hook reste la même d'une session à l'autre.
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> | --structure <flux>] --verifier <fichier>
+//   editorial-review-stop-gate.mjs --extraire <claude|codex|claude-wiki> <flux>
+//   editorial-review-stop-gate.mjs --schema                      (schéma JSON de la voie Claude Wiki)
+// --env lit EDITORIAL_REVIEW_TRACES, EDITORIAL_REVIEW_ROOTS (dossiers séparés par « : ») et, s'ils
+// sont définis, EDITORIAL_REVIEW_JOURNAL et EDITORIAL_REVIEW_TRANSPORT (structured_output) : la
+// commande du hook reste la même d'une session à l'autre.
 // Un dossier de traces par exécution native. Vérification : 0 appliquee, 3 partielle, 1 sinon.
 // =============================================================================
 import { createHash } from "node:crypto";
@@ -86,6 +104,12 @@ import { fileURLToPath } from "node:url";
 import { checkOutput, submittedOriginals } from "./check-editorial-review.mjs";
 
 export const MAX_REPRISES = 2;
+// Voie Claude Wiki : un seul champ, chaîne opaque. Le schéma est donné à `claude --json-schema` par
+// le lanceur (`--schema`) ; la garde et l'extraction exigent la même forme.
+export const WIKI_FIELD = "markdown";
+export const WIKI_SCHEMA = { type: "object", properties: { [WIKI_FIELD]: { type: "string" } }, required: [WIKI_FIELD], additionalProperties: false };
+export const WIKI_TOOL = "StructuredOutput";
+const soleField = (v) => (v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v[WIKI_FIELD] === "string" ? v[WIKI_FIELD] : null);
 const LIVRABLE = new Set(["appliquee", "partielle"]);
 const ALLOW = `${JSON.stringify({ continue: true })}\n`;
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -227,6 +251,66 @@ export function finalFromStream(kind, text) {
   return last;
 }
 
+// Voie Claude Wiki : champ markdown du terminal natif réussi d'un flux `claude -p --output-format
+// stream-json --json-schema`. Chaque ligne n'est lue qu'une fois par JSON.parse ; la chaîne n'est
+// ensuite ni décodée ni réparée. Exigé, sinon échec (aucun choix d'un résultat ancien) :
+//   - un seul événement result, en dernière ligne, subtype success, is_error false, d'une session
+//     nommée ; aucun événement d'une autre session, un system init de cette session ;
+//   - structured_output à un seul champ markdown (chaîne), et result, sa sérialisation JSON, égal ;
+//   - les appels à StructuredOutput du flux (assistant/tool_use) ont chacun un seul tool_result
+//     après eux ; un seul réussi (is_error différent de true), le dernier appel, absent des
+//     permission_denials, d'entrée à un seul champ markdown égal à structured_output.
+// Rend { markdown, session_id, tool_use_id, appels } (appels : { id, markdown }, dans l'ordre du flux).
+export function structuredFromStream(text) {
+  const events = [];
+  text.split("\n").forEach((line, n) => {
+    if (!line.trim()) return;
+    try {
+      events.push({ ev: JSON.parse(line), ligne: n + 1 });
+    } catch {
+      throw new Error(`ligne ${n + 1} du flux illisible`);
+    }
+  });
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!events.every((e) => isObj(e.ev))) throw new Error("événement du flux qui n'est pas un objet JSON");
+  const results = events.filter((e) => e.ev.type === "result");
+  if (results.length !== 1) throw new Error(`${results.length} événement(s) result : un seul attendu, en dernière ligne`);
+  const [{ ev: r, ligne }] = results;
+  if (events.at(-1).ev !== r) throw new Error(`événement result en ligne ${ligne} suivi d'autres événements : flux non terminé par le résultat natif`);
+  if (r.subtype !== "success" || r.is_error !== false) throw new Error(`résultat natif en échec (subtype ${JSON.stringify(r.subtype)}, is_error ${JSON.stringify(r.is_error)})`);
+  const session = typeof r.session_id === "string" && r.session_id ? r.session_id : null;
+  if (session === null) throw new Error("résultat natif sans session_id");
+  const etrangers = events.filter((e) => "session_id" in e.ev && e.ev.session_id !== session).map((e) => e.ligne);
+  if (etrangers.length) throw new Error(`événement(s) d'une autre session que ${session}, ligne(s) ${etrangers.join(", ")}`);
+  if (!events.some((e) => e.ev.type === "system" && e.ev.subtype === "init" && e.ev.session_id === session)) throw new Error(`aucun system init de la session ${session}`);
+  const sortie = soleField(r.structured_output);
+  if (sortie === null) throw new Error(`structured_output absent ou invalide : objet à un seul champ ${WIKI_FIELD} (chaîne) attendu`);
+  let serialise = null;
+  try {
+    serialise = typeof r.result === "string" ? soleField(JSON.parse(r.result)) : null;
+  } catch {
+    serialise = null;
+  }
+  if (serialise !== sortie) throw new Error("champ result du résultat natif différent de la sérialisation JSON de structured_output");
+  const contents = (type) => events.filter((e) => e.ev.type === type && isObj(e.ev.message) && Array.isArray(e.ev.message.content)).flatMap((e) => e.ev.message.content.filter(isObj).map((c) => ({ c, ligne: e.ligne })));
+  const appels = contents("assistant").filter(({ c }) => c.type === "tool_use" && c.name === WIKI_TOOL).map(({ c, ligne }) => ({ id: c.id, input: c.input, ligne }));
+  if (appels.length === 0) throw new Error(`aucun appel à ${WIKI_TOOL} dans le flux`);
+  const ids = appels.map((a) => a.id);
+  if (ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw new Error(`appels à ${WIKI_TOOL} sans identifiant unique`);
+  const retours = contents("user").filter(({ c }) => c.type === "tool_result" && ids.includes(c.tool_use_id));
+  for (const a of appels) {
+    const own = retours.filter((t) => t.c.tool_use_id === a.id);
+    if (own.length !== 1 || own[0].ligne <= a.ligne) throw new Error(`appel ${a.id} (ligne ${a.ligne}) : ${own.length} tool_result, un seul attendu après lui`);
+    a.reussi = own[0].c.is_error !== true;
+  }
+  const reussis = appels.filter((a) => a.reussi);
+  const terminal = appels.at(-1);
+  if (reussis.length !== 1 || reussis[0] !== terminal) throw new Error(`${reussis.length} appel(s) à ${WIKI_TOOL} réussi(s) : un seul attendu, le dernier (${terminal.id})`);
+  if (Array.isArray(r.permission_denials) && r.permission_denials.some((d) => isObj(d) && d.tool_use_id === terminal.id)) throw new Error(`appel terminal ${terminal.id} listé dans permission_denials`);
+  if (soleField(terminal.input) !== sortie) throw new Error(`entrée de l'appel terminal ${terminal.id} différente de structured_output (comparées sans normalisation)`);
+  return { markdown: sortie, session_id: session, tool_use_id: terminal.id, appels: appels.map((a) => ({ id: a.id, markdown: soleField(a.input) })) };
+}
+
 function deliveries(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -299,7 +383,11 @@ export function originalErrors(earlier, message, roots, livraison = null) {
   return { erreurs, retenus };
 }
 
-export function gate(raw, { traces, roots, journal = null }) {
+export const TRANSPORTS = new Set(["stop", "structured_output"]);
+
+export function gate(raw, { traces, roots, journal = null, transport = "stop" }) {
+  if (!TRANSPORTS.has(transport)) throw new Error(`transport inconnu : ${transport}`);
+  const outil = transport === "structured_output";
   const ks = deliveries(traces);
   const k = (ks.at(-1) ?? 0) + 1;
   let input = null;
@@ -315,13 +403,19 @@ export function gate(raw, { traces, roots, journal = null }) {
     horodatage: new Date().toISOString(),
     session_id: field("session_id"),
     hook_event_name: field("hook_event_name"),
-    stop_hook_active: field("stop_hook_active"),
+    ...(outil ? { transport, tool_name: field("tool_name"), tool_use_id: field("tool_use_id") } : { stop_hook_active: field("stop_hook_active") }),
     transcript_path: field("transcript_path"),
   };
-  const message = typeof field("last_assistant_message") === "string" ? input.last_assistant_message : null;
+  // Voie Claude Wiki : la réponse est le seul champ markdown de l'entrée de StructuredOutput, telle
+  // que décodée par la CLI ; aucun autre décodage.
+  const message = outil ? soleField(field("tool_input")) : typeof field("last_assistant_message") === "string" ? input.last_assistant_message : null;
   let cause = null;
   if (!ok) cause = "entrée du hook illisible (objet JSON attendu)";
-  else if (input.hook_event_name !== "Stop") cause = `événement ${JSON.stringify(input.hook_event_name)} au lieu de Stop`;
+  else if (outil && input.hook_event_name !== "PreToolUse") cause = `événement ${JSON.stringify(input.hook_event_name)} au lieu de PreToolUse`;
+  else if (outil && input.tool_name !== WIKI_TOOL) cause = `outil ${JSON.stringify(input.tool_name)} au lieu de ${WIKI_TOOL}`;
+  else if (outil && (typeof input.tool_use_id !== "string" || !input.tool_use_id)) cause = "tool_use_id absent : l'appel n'est pas identifiable dans le flux natif";
+  else if (outil && message === null) cause = `tool_input invalide : objet à un seul champ ${WIKI_FIELD} (chaîne) attendu`;
+  else if (!outil && input.hook_event_name !== "Stop") cause = `événement ${JSON.stringify(input.hook_event_name)} au lieu de Stop`;
   else if (message === null) cause = "last_assistant_message absent : le dernier message n'est pas contrôlable";
   const bytes = message === null ? null : Buffer.from(message, "utf8");
   const entree = bytes === null ? null : { octets: bytes.length, sha256: sha256(bytes) };
@@ -375,13 +469,17 @@ export function gate(raw, { traces, roots, journal = null }) {
   // acceptée au contenu fixé est livrée plus haut). Un original modifié se corrige dans la réponse.
   const passagesSeuls = controleOk && erreursOriginaux.length === 0;
   const commande = (emit) => ["node", shq(CHECKER), ...(emit ? ["--emit"] : []), ...roots.flatMap((r) => ["--root", shq(resolve(r))]), "<", shq(tracePath)].join(" ");
+  // Canal de livraison : dernier message (Stop) ou nouvel appel à StructuredOutput (voie Claude Wiki).
+  const canal = outil
+    ? `dans le seul champ ${WIKI_FIELD} d'un nouvel appel à ${WIKI_TOOL}, en chaîne JSON qui porte le texte lui-même (caractères réels, échappés une seule fois comme JSON l'exige)`
+    : "comme dernier message";
   const suite = passagesSeuls
     ? [
         `Cette réponse n'est pas livrée ; elle reste conservée en trace, octet pour octet, dans ${tracePath} (fichier écrit par la garde : ne pas l'écrire ni le modifier). Suivre pour cette même réponse l'${etape6}. Lancer les trois commandes suivantes telles quelles, chacune dans un appel d'exécution distinct, l'une après la fin de la précédente, sans tube ni session interactive : une commande envoyée à une session interactive n'est pas relevée dans le journal, et les variables shell ne sont pas partagées entre ces appels.`,
         ...[true, false, false].map((emit, i) => `  ${i + 1}. ${commande(emit)}`),
-        "Puis redonner cette même réponse comme dernier message, à l'octet près.",
+        `Puis redonner cette même réponse ${canal}, à l'octet près.`,
       ].join("\n")
-    :`Cette réponse n'est pas livrée ; elle reste conservée en trace. Redonner comme dernier message la réponse entière corrigée, prose et bloc final compris, sans renvoyer à la version refusée.${releves === null ? "" : ` Avant de la redonner, suivre l'${etape6}.`}`;
+    :`Cette réponse n'est pas livrée ; elle reste conservée en trace. Redonner ${canal} la réponse entière corrigée, prose et bloc final compris, sans renvoyer à la version refusée.${releves === null ? "" : ` Avant de la redonner, suivre l'${etape6}.`}`;
   const reason = [
     `${head} ; reprise ${k} sur ${MAX_REPRISES}.`,
     ...(report.erreurs.length ? ["Erreurs du contrôle :", ...report.erreurs.map((e) => `  - ${e}`)] : []),
@@ -394,15 +492,52 @@ export function gate(raw, { traces, roots, journal = null }) {
       : []),
     suite,
   ].join("\n");
-  return { code: 0, stdout: `${JSON.stringify({ decision: "block", reason })}\n`, stderr: "" };
+  // Reprise : blocage du Stop, ou refus natif de l'appel à StructuredOutput (le motif revient au
+  // modèle en tool_result is_error, dans la même session).
+  const refus = outil ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } } : { decision: "block", reason };
+  return { code: 0, stdout: `${JSON.stringify(refus)}\n`, stderr: "" };
 }
 
-export function verify(finalBytes, { traces, roots, journal = null }) {
+// Voie Claude Wiki : la réponse finale et les traces confrontées au flux natif complet (`structure`,
+// texte du flux stream-json). Le terminal natif réussi est relu par structuredFromStream, jamais
+// choisi parmi les traces : réponse finale égale à son champ markdown, à l'octet ; une trace par
+// appel à StructuredOutput du flux, dans le même ordre, sous le même tool_use_id, aux octets de
+// l'entrée de cet appel ; dernière trace = terminal, de la même session.
+function structureErrors(finalBytes, records, structure, traces) {
+  let natif;
+  try {
+    natif = structuredFromStream(structure);
+  } catch (e) {
+    return { natif: null, erreurs: [`flux natif de la voie Claude Wiki : ${e.message}`] };
+  }
+  const erreurs = [];
+  const terminal = Buffer.from(natif.markdown, "utf8");
+  if (!terminal.equals(finalBytes)) erreurs.push(`réponse finale (${finalBytes.length} o, sha256 ${sha256(finalBytes)}) ≠ champ ${WIKI_FIELD} du terminal natif ${natif.tool_use_id} (${terminal.length} o, sha256 ${sha256(terminal)}) : octets différents, comparés sans normalisation`);
+  const autres = records.filter((r) => r.transport !== "structured_output").map((r) => r.livraison);
+  if (autres.length) erreurs.push(`livraison(s) ${autres.join(", ")} hors de la voie StructuredOutput dans le même dossier`);
+  const tracees = records.map((r) => r.tool_use_id ?? null);
+  const appels = natif.appels.map((a) => a.id);
+  if (JSON.stringify(tracees) !== JSON.stringify(appels)) erreurs.push(`traces de la garde (${tracees.join(", ") || "aucune"}) ≠ appels à ${WIKI_TOOL} du flux natif (${appels.join(", ")}) : chaque appel doit être contrôlé, dans le même ordre`);
+  else {
+    for (const [i, r] of records.entries()) {
+      const a = natif.appels[i];
+      const f = join(traces, `livraison-${r.livraison}.txt`);
+      if (a.markdown === null) erreurs.push(`appel ${a.id} : entrée sans champ ${WIKI_FIELD} unique dans le flux natif`);
+      else if (!existsSync(f) || !readFileSync(f).equals(Buffer.from(a.markdown, "utf8"))) erreurs.push(`livraison ${r.livraison} : trace ≠ entrée de l'appel ${a.id} dans le flux natif (octets différents ou trace absente)`);
+    }
+  }
+  const last = records.at(-1);
+  if (last && last.session_id !== natif.session_id) erreurs.push(`dernière trace de la session ${JSON.stringify(last.session_id)} ≠ session du flux natif ${natif.session_id}`);
+  return { natif, erreurs };
+}
+
+export function verify(finalBytes, { traces, roots, journal = null, structure = null }) {
   const erreurs = [];
   const records = deliveries(traces).map((k) => JSON.parse(readFileSync(join(traces, `livraison-${k}.json`), "utf8")));
   const reponse = { octets: finalBytes.length, sha256: sha256(finalBytes) };
   const livraisons = records.map((r) => ({ livraison: r.livraison, decision: r.decision, resultat: r.resultat ?? null, entree: r.entree ?? null }));
-  if (records.length === 0) erreurs.push("aucune trace de la garde : hook Stop non exécuté, réponse finale non contrôlée à la livraison");
+  const structurees = records.some((r) => r.transport === "structured_output");
+  if (records.length === 0) erreurs.push(`aucune trace de la garde : hook ${structure !== null ? `PreToolUse:${WIKI_TOOL}` : "Stop"} non exécuté, réponse finale non contrôlée à la livraison`);
   else {
     const sessions = new Set(records.map((r) => r.session_id));
     if (sessions.size > 1) erreurs.push(`traces de ${sessions.size} sessions dans le même dossier : une exécution par dossier`);
@@ -439,21 +574,41 @@ export function verify(finalBytes, { traces, roots, journal = null }) {
       erreurs.push(`journal natif illisible (${journal}) : ${e.code || e.message}`);
     }
   }
+  // Voie Claude Wiki : sans le flux natif, des traces StructuredOutput ne prouvent pas la livraison.
+  let natif = null;
+  if (structure !== null) {
+    const s = structureErrors(finalBytes, records, structure, traces);
+    natif = s.natif;
+    erreurs.push(...s.erreurs);
+  } else if (structurees) {
+    erreurs.push(`traces de la voie ${WIKI_TOOL} vérifiées sans le flux natif (--structure) : terminal natif non confronté`);
+  }
   const verdict = erreurs.length ? "non_livree" : check.resultat;
-  const report = { verdict, reponse_finale: reponse, livraisons, recontrole: { resultat: check.resultat, erreurs: check.erreurs }, ...(journal !== null ? { journal, commandes: releves && releves.commandes } : {}), erreurs };
+  const terminalNatif = natif && { session_id: natif.session_id, tool_use_id: natif.tool_use_id, appels: natif.appels.map((a) => a.id) };
+  const report = { verdict, reponse_finale: reponse, livraisons, recontrole: { resultat: check.resultat, erreurs: check.erreurs }, ...(journal !== null ? { journal, commandes: releves && releves.commandes } : {}), ...(structure !== null ? { terminal_natif: terminalNatif } : {}), erreurs };
   return { code: erreurs.length ? 1 : check.resultat === "appliquee" ? 0 : 3, report };
 }
 
-const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif>] [--verifier <réponse finale>] | --env | --extraire <claude|codex> <flux>)\n";
+const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> | --transport structured_output] | --traces <dossier> --root <dossier>... [--journal <flux natif> | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
 
 function main(argv) {
+  if (argv[0] === "--schema") {
+    if (argv.length !== 1) {
+      process.stderr.write(USAGE);
+      return 1;
+    }
+    process.stdout.write(JSON.stringify(WIKI_SCHEMA));
+    return 0;
+  }
   if (argv[0] === "--extraire") {
-    if (argv.length !== 3 || !["claude", "codex"].includes(argv[1])) {
+    if (argv.length !== 3 || !["claude", "codex", "claude-wiki"].includes(argv[1])) {
       process.stderr.write(USAGE);
       return 1;
     }
     try {
-      process.stdout.write(Buffer.from(finalFromStream(argv[1], readFileSync(argv[2], "utf8")), "utf8"));
+      const text = readFileSync(argv[2], "utf8");
+      const final = argv[1] === "claude-wiki" ? structuredFromStream(text).markdown : finalFromStream(argv[1], text);
+      process.stdout.write(Buffer.from(final, "utf8"));
       return 0;
     } catch (e) {
       process.stderr.write(`editorial-review-stop-gate : réponse finale non extraite de ${argv[2]} : ${e.code || e.message}\n`);
@@ -463,6 +618,8 @@ function main(argv) {
   let roots = [];
   let traces = null;
   let journal = null;
+  let structure = null;
+  let transport = null;
   let final = null;
   let env = false;
   let usage = false;
@@ -471,33 +628,46 @@ function main(argv) {
     if (a === "--root" && argv[i + 1]) roots.push(resolve(argv[(i += 1)]));
     else if (a === "--traces" && argv[i + 1] && traces === null) traces = resolve(argv[(i += 1)]);
     else if (a === "--journal" && argv[i + 1] && journal === null) journal = resolve(argv[(i += 1)]);
+    else if (a === "--structure" && argv[i + 1] && structure === null) structure = resolve(argv[(i += 1)]);
+    else if (a === "--transport" && argv[i + 1] === "structured_output" && transport === null) transport = argv[(i += 1)];
     else if (a === "--verifier" && argv[i + 1] && final === null) final = resolve(argv[(i += 1)]);
     else if (a === "--env" && !env) env = true;
     else usage = true;
   }
-  if (env && (usage || traces || roots.length || journal || final)) usage = true;
+  if (env && (usage || traces || roots.length || journal || structure || transport || final)) usage = true;
   else if (env) {
     // Paramètres exportés par editorial-review-native.sh ; sans eux, aucune trace possible : la
     // vérification après la fin constate l'absence de garde.
-    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j } = process.env;
+    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j, EDITORIAL_REVIEW_TRANSPORT: tr } = process.env;
     roots = (r || "").split(":").filter(Boolean).map((p) => resolve(p));
-    if (!t || roots.length === 0) {
-      process.stderr.write("editorial-review-stop-gate : --env sans EDITORIAL_REVIEW_TRACES ou EDITORIAL_REVIEW_ROOTS (lanceur editorial-review-native.sh) ; aucune trace, arrêt laissé\n");
+    if (!t || roots.length === 0 || (tr && tr !== "structured_output")) {
+      process.stderr.write("editorial-review-stop-gate : --env sans EDITORIAL_REVIEW_TRACES ou EDITORIAL_REVIEW_ROOTS, ou EDITORIAL_REVIEW_TRANSPORT inconnu (lanceur editorial-review-native.sh) ; aucune trace, arrêt laissé\n");
       return 1;
     }
     traces = resolve(t);
     journal = j ? resolve(j) : null;
+    transport = tr || null;
   }
+  // Voie Claude Wiki : pas de journal Codex ; le flux structuré ne sert qu'à --verifier.
+  if (journal !== null && (structure !== null || transport !== null)) usage = true;
+  if (final === null ? structure !== null : transport !== null) usage = true;
   if (usage || !traces || roots.length === 0) {
     process.stderr.write(USAGE);
     return 1;
   }
   if (final !== null) {
-    const { code, report } = verify(readFileSync(final), { traces, roots, journal });
+    let flux = null;
+    try {
+      flux = structure === null ? null : readFileSync(structure, "utf8");
+    } catch (e) {
+      flux = "";
+      process.stderr.write(`editorial-review-stop-gate : flux natif illisible (${structure}) : ${e.code || e.message}\n`);
+    }
+    const { code, report } = verify(readFileSync(final), { traces, roots, journal, structure: flux });
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return code;
   }
-  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal });
+  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal, transport: transport ?? "stop" });
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
   return code;
