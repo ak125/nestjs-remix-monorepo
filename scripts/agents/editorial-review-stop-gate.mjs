@@ -150,8 +150,10 @@ export const WIKI_TOOL = "StructuredOutput";
 // Consigne de transport générique, portée par le schéma natif (description lue par le modèle avec
 // l'outil) et reprise dans les motifs de refus : l'appelant ne donne que sa tâche. Aucune barre
 // oblique inverse n'y figure, pour qu'elle se lise de même dans le schéma sérialisé.
+// La valeur décodée est le document, pas sa sérialisation JSON (recette R33, livraison 3 : document
+// entier mis entre guillemets, sauts de ligne écrits en séquences, aucun saut réel).
 export const WIKI_ENCODAGE =
-  "la valeur est une chaîne JSON qui porte le texte lui-même, caractère pour caractère : échapper une seule fois ce que JSON exige (guillemet, barre oblique inverse, saut de ligne, tabulation et autres caractères de contrôle), écrire tout caractère d'espacement ou invisible non ASCII par sa séquence d'échappement Unicode JSON (barre oblique inverse, lettre u, quatre chiffres hexadécimaux), et ne jamais échapper deux fois : une séquence d'échappement écrite en clair dans le texte reste écrite en clair";
+  "la valeur de ce champ est le document lui-même, caractère pour caractère, pas une représentation JSON du document : elle commence par le premier caractère affiché, ses sauts de ligne sont de vrais sauts de ligne, elle n'est ni mise entre guillemets ni sérialisée une seconde fois. Seul l'appel l'encode, une fois : ce que JSON exige (guillemet, barre oblique inverse, saut de ligne, tabulation et autres caractères de contrôle) et tout caractère d'espacement ou invisible non ASCII voulu s'y écrivent par leur séquence d'échappement JSON (pour un caractère non ASCII : barre oblique inverse, lettre u, quatre chiffres hexadécimaux), que le décodage de l'appel rend en ce caractère même. Exemple : le document de deux lignes « Titre » puis « Texte » a pour valeur décodée 11 caractères, Titre, un saut de ligne, Texte ; la valeur guillemet, Titre, barre oblique inverse, lettre n, Texte, guillemet afficherait ces signes en clair sur une seule ligne. Une séquence voulue en clair dans le document (dans un bloc de code, par exemple) y reste en clair : sa barre oblique inverse est échappée une seule fois dans l'appel";
 export const WIKI_SCHEMA = {
   type: "object",
   description: `Seul canal de livraison de la réponse finale : un appel à ${WIKI_TOOL}, un seul champ ${WIKI_FIELD}. Rien d'autre n'est affiché. Un appel refusé n'est pas livré ; son motif dit quoi corriger : redonner alors la réponse entière corrigée par un nouvel appel. Un arrêt de session met fin à la livraison.`,
@@ -540,12 +542,24 @@ const CONTROLEES = new Set(["reprise", "livree", "borne_atteinte"]);
 const canonOriginal = (t) => t.replace(/\r\n/g, "\n").replace(/\n$/, "");
 const around = (s, i) => JSON.stringify(s.slice(Math.max(0, i - 30), i + 30));
 
-// Livraisons déjà contrôlées de la session, avec le texte tracé de chacune.
+// Livraisons déjà contrôlées de la session, avec le texte tracé et l'empreinte tracée de chacune.
 function earlierDeliveries(traces, ks, session) {
   return ks
     .map((k) => ({ k, record: JSON.parse(readFileSync(join(traces, `livraison-${k}.json`), "utf8")), txt: join(traces, `livraison-${k}.txt`) }))
     .filter(({ record, txt }) => record.session_id === session && CONTROLEES.has(record.decision) && existsSync(txt))
-    .map(({ k, txt }) => ({ livraison: k, texte: readFileSync(txt, "utf8") }));
+    .map(({ k, record, txt }) => ({ livraison: k, decision: record.decision, sha256: record.entree?.sha256 ?? null, texte: readFileSync(txt, "utf8") }));
+}
+
+// Voie Claude Wiki : valeur de markdown qui est elle-même un littéral de chaîne JSON (guillemets en
+// tête et en fin, aucun saut de ligne réel, JSON.parse rend une chaîne) : le document a été sérialisé
+// une seconde fois. Constat seulement : la valeur décodée n'est ni utilisée ni livrée.
+function doublyEncoded(message) {
+  if (message.length < 2 || !message.startsWith('"') || !message.endsWith('"') || message.includes("\n")) return false;
+  try {
+    return typeof JSON.parse(message) === "string";
+  } catch {
+    return false;
+  }
 }
 
 export function originalErrors(earlier, message, roots, livraison = null) {
@@ -671,9 +685,11 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   }
   const tracePath = resolve(traces, `livraison-${k}.txt`);
   let originaux = null;
+  let earlier = [];
   if (!cause) {
     try {
-      originaux = originalErrors(earlierDeliveries(traces, ks, base.session_id), message, roots, k);
+      earlier = earlierDeliveries(traces, ks, base.session_id);
+      originaux = originalErrors(earlier, message, roots, k);
     } catch (e) {
       cause = `traces précédentes illisibles (${traces}) : ${e.code || e.message}`;
     }
@@ -735,8 +751,15 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
         `Puis redonner cette même réponse ${canal}, à l'octet près.`,
       ].join("\n")
     :`Cette réponse n'est pas livrée ; elle reste conservée en trace. Redonner ${canal} la réponse entière corrigée, prose et bloc final compris, sans renvoyer à la version refusée.${releves === null ? "" : ` Avant de la redonner, suivre l'${etape6}.`}`;
+  // Même candidat redonné : signalé depuis l'empreinte tracée, sauf quand la reprise demande justement
+  // de redonner la même réponse après ses passages.
+  const meme = passagesSeuls ? null : earlier.find((e) => e.sha256 === entree.sha256 && e.decision === "reprise");
   const reason = [
     `${head} ; reprise ${k} sur ${MAX_REPRISES}.`,
+    ...(meme ? [`Réponse identique octet pour octet (même sha256) à la livraison ${meme.livraison} de cette session, déjà refusée : les écarts relevés ci-dessous n'ont pas été corrigés.`] : []),
+    ...(outil && doublyEncoded(message)
+      ? [`Valeur de ${WIKI_FIELD} reçue sous forme de littéral de chaîne JSON (${entree.octets} o, guillemet en tête et en fin, aucun saut de ligne réel) : le document a été sérialisé une seconde fois. La valeur de ${WIKI_FIELD} est le document lui-même, pas le résultat de JSON.stringify du document ; elle n'a été ni décodée ni réparée.`]
+      : []),
     ...(report.erreurs.length ? ["Erreurs du contrôle :", ...report.erreurs.map((e) => `  - ${e}`)] : []),
     ...(erreursPassages.length ? ["Passages de livraison, relevés dans le journal natif de la session :", ...erreursPassages.map((e) => `  - ${e}`)] : []),
     ...(erreursOriginaux.length ? ["Original déjà soumis, confronté aux livraisons précédentes de cette session :", ...erreursOriginaux.map((e) => `  - ${e}`)] : []),

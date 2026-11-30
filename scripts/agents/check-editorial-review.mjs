@@ -179,6 +179,107 @@ function typoShape(s) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Écarts d'une forme affichée à la typographie près
+// ---------------------------------------------------------------------------------------------
+
+// Bornes du diagnostic : au-delà, l'écart reste signalé sans être localisé.
+const DIAG_MAX_CHARS = 200_000;
+const DIAG_MAX_PASSAGES = 3;
+const DIAG_MAX_ECARTS = 5;
+
+const codePoint = (c) => (c === undefined ? "rien" : `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+// Extrait en chaîne JSON non ambiguë : tout caractère non ASCII autre qu'une lettre, une marque ou un
+// chiffre (espaces non ASCII, guillemets et apostrophes typographiques…) y est écrit en séquence \uXXXX.
+const escaped = (chars) =>
+  JSON.stringify(chars.join("")).replace(/[^\x00-\x7f\p{L}\p{M}\p{N}]/gu, (c) =>
+    Array.from({ length: c.length }, (_, k) => `\\u${c.charCodeAt(k).toString(16).padStart(4, "0")}`).join(""),
+  );
+// Ligne et colonne (en caractères, à partir de 1) d'un indice UTF-16 de s.
+function lineCol(s, i) {
+  const before = s.slice(0, i);
+  const nl = before.lastIndexOf("\n");
+  return { ligne: before.split("\n").length, colonne: [...before.slice(nl + 1)].length + 1 };
+}
+
+// Alignement d'un texte attendu et d'un passage affiché dont typoShape(norm()) est la même : caractères
+// égaux, puis, à chaque écart, une substitution (deux blancs, ou deux caractères que typoShape confond)
+// ou un blanc présent d'un seul côté. Autre écart (« n·m » / « nm »…) : null, rien n'est attribué.
+function typoAlign(expected, shown) {
+  const a = [...expected];
+  const b = [...shown];
+  const ecarts = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    const x = a[i];
+    const y = b[j];
+    if (x === y) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    const sx = x !== undefined && /\s/u.test(x);
+    const sy = y !== undefined && /\s/u.test(y);
+    if (x !== undefined && y !== undefined && (sx ? sy : !sy && typoShape(x) === typoShape(y))) ecarts.push({ i: i++, j: j++, x, y });
+    else if (sx) ecarts.push({ i: i++, j, x });
+    else if (sy) ecarts.push({ i, j: j++, y });
+    else return null;
+  }
+  return { a, b, ecarts };
+}
+
+// Le ou les vrais écarts d'un texte du bloc que la prose n'affiche qu'à la typographie près, sans
+// rien corriger : chaque passage équivalent (typoShape(norm()) égal) est retrouvé par recherche
+// dichotomique sur les mêmes primitives que le contrôle, vérifié, puis aligné caractère par
+// caractère. Plus de DIAG_MAX_PASSAGES passages, une prose trop longue ou un passage non aligné :
+// écarts non localisés, aucun emplacement attribué. `view` situe la prose dans la réponse entière
+// (bloc final retiré) ; `other` signale un passage identique à l'autre texte du bloc.
+function typoDiagnostic(label, expected, prose, view, other = null) {
+  if (prose.length > DIAG_MAX_CHARS) return ` Écarts non localisés : prose de ${prose.length} caractères, au-delà de la borne du diagnostic (${DIAG_MAX_CHARS}).`;
+  const shapeOf = (s) => typoShape(norm(s));
+  const target = shapeOf(expected);
+  const total = occurrences(shapeOf(prose), target);
+  if (total === 0) return "";
+  if (total > DIAG_MAX_PASSAGES) return ` Écarts non localisés : ${total} passages de la réponse sont équivalents à ${label} à la typographie près ; aucun emplacement n'est attribué.`;
+  const passages = [];
+  for (let k = 1; k <= total; k += 1) {
+    let lo = 1;
+    let hi = prose.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (occurrences(shapeOf(prose.slice(0, mid)), target) >= k) hi = mid;
+      else lo = mid + 1;
+    }
+    let start = 0;
+    let last = lo - 1;
+    while (start < last) {
+      const mid = (start + last + 1) >> 1;
+      if (shapeOf(prose.slice(mid, lo)).includes(target)) start = mid;
+      else last = mid - 1;
+    }
+    const shown = prose.slice(start, lo);
+    const aligned = shapeOf(shown) === target ? typoAlign(expected, shown) : null;
+    if (!aligned) return ` Écarts non localisés : un passage équivalent à ${label} à la typographie près n'a pas pu être aligné caractère par caractère ; aucun emplacement n'est attribué.`;
+    passages.push({ start, shown, ...aligned });
+  }
+  const where = (i) => lineCol(view.text, view.at(i));
+  const parts = passages.map((p, n) => {
+    const head = where(p.start);
+    const offset = (chars, k) => chars.slice(0, k).join("").length;
+    const same = other && p.shown === other.text ? `, identique octet pour octet à ${other.label} du bloc` : "";
+    const ecarts = p.ecarts.slice(0, DIAG_MAX_ECARTS).map((e) => {
+      const inText = lineCol(expected, offset(p.a, e.i));
+      const at = where(p.start + offset(p.b, e.j));
+      const ctx = (chars, k) => escaped(chars.slice(Math.max(0, k - 12), k + 13));
+      return `caractère ${e.i + 1} de ${label} (ligne ${inText.ligne}, colonne ${inText.colonne}) : attendu ${codePoint(e.x)}, reçu ${codePoint(e.y)} en ligne ${at.ligne}, colonne ${at.colonne} de la réponse ; extrait attendu ${ctx(p.a, e.i)}, affiché ${ctx(p.b, e.j)}`;
+    });
+    const more = p.ecarts.length > DIAG_MAX_ECARTS ? ` ; et ${p.ecarts.length - DIAG_MAX_ECARTS} autre(s) écart(s)` : "";
+    return `Passage ${n + 1} sur ${total}, ligne ${head.ligne}, colonne ${head.colonne} de la réponse${same} : ${ecarts.join(" ; ")}${more}`;
+  });
+  return ` Écarts relevés, rien n'est corrigé (positions en caractères, à partir de 1 ; extraits en chaînes JSON) — ${parts.join(". ")}.`;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Faits protégés (§3), par catégorie de controle_fidelite
 // ---------------------------------------------------------------------------------------------
 
@@ -861,7 +962,7 @@ function checkRelecture(rel, ctx) {
 // brouillon livré tel qu'il est affiché (§10). Sans aucun écart trouvé, l'original reste à
 // vérifier sur le contenu. Un chemin de provenance qui ne désigne aucun fichier laisse l'original
 // dans ce cas.
-function originalDisplayCheck(rel, prose, roots) {
+function originalDisplayCheck(rel, prose, roots, view = { text: prose, at: (i) => i }) {
   const o = rel.original;
   if (!o || typeof o !== "object" || typeof o.texte !== "string" || !o.texte.trim()) return {};
   if (o.provenance && resolvePath(o.provenance.chemin, roots)) return {};
@@ -883,7 +984,7 @@ function originalDisplayCheck(rel, prose, roots) {
   const shownTypo = typoShape(shown);
   const match = texts.find(([, t]) => shownTypo.includes(typoShape(norm(t))));
   if (match) {
-    return { ecart: `relecture ${id} : la réponse affiche ${match[0]} du bloc à la typographie près seulement (espaces insécables, guillemets ou apostrophes) : changement RE-Tx non déclaré, ou original qui n'est pas le texte livré` };
+    return { ecart: `relecture ${id} : la réponse affiche ${match[0]} du bloc à la typographie près seulement (espaces insécables, guillemets ou apostrophes) : changement RE-Tx non déclaré, ou original qui n'est pas le texte livré.${typoDiagnostic(match[0], match[1], prose, view)}` };
   }
   // D'un seul tenant : chaque ligne d'une version en texte brut peut être courte ou figurer telle
   // quelle dans le brouillon affiché, seul le texte entier montre le balisage retiré.
@@ -932,7 +1033,8 @@ function originalDisplayCheck(rel, prose, roots) {
 // admis, et une proposition introuvable dans la prose n'est pas relevée. En mode strict (contrôle
 // de la livraison), la prose contient la proposition décodée octet pour octet ; toute autre forme,
 // ou son absence, est rejetée, y compris d'une entrée réduite au bloc final (prose vide, QA R27).
-function propositionDisplayCheck(rel, prose, strict = false) {
+// Une forme à la typographie près porte ses vrais écarts (typoDiagnostic), sans changer la décision.
+function propositionDisplayCheck(rel, prose, strict = false, view = { text: prose, at: (i) => i }) {
   const p = rel.proposition;
   if (typeof p !== "string" || !p.trim() || (!strict && !prose.trim())) return null;
   if (strict ? prose.includes(p) : keepBreaks(prose).includes(keepBreaks(p))) return null;
@@ -944,19 +1046,20 @@ function propositionDisplayCheck(rel, prose, strict = false) {
   if (shown.includes(norm(p))) {
     return `relecture ${id} : la réponse n'affiche la proposition du bloc qu'aux espaces de fin de ligne près (saut forcé Markdown) : la prose l'affiche en entier telle que JSON.parse la décode (§10)`;
   }
+  const o = rel.original && typeof rel.original.texte === "string" && rel.original.texte.trim() ? rel.original.texte : null;
   if (typoShape(shown).includes(typoShape(norm(p)))) {
-    return `relecture ${id} : la réponse n'affiche de la proposition du bloc qu'une forme à la typographie près (espaces insécables, guillemets ou apostrophes) : la prose l'affiche en entier telle que JSON.parse la décode, insécables en caractères (§10)`;
+    const other = o !== null && o !== p ? { label: "l'original", text: o } : null;
+    return `relecture ${id} : la réponse n'affiche de la proposition du bloc qu'une forme à la typographie près (espaces insécables, guillemets ou apostrophes) : la prose l'affiche en entier telle que JSON.parse la décode, insécables en caractères (§10).${typoDiagnostic("la proposition", p, prose, view, other)}`;
   }
   if (!strict) return null;
-  const o = rel.original && typeof rel.original.texte === "string" && rel.original.texte.trim() ? rel.original.texte : null;
   const onlyOriginal = o !== null && o !== p && keepBreaks(prose).includes(keepBreaks(o));
   return `relecture ${id} : la réponse n'affiche pas la proposition du bloc${onlyOriginal ? " (elle affiche l'original, pas la proposition)" : ""} : en mode strict, la prose l'affiche en entier, hors du bloc, octet pour octet telle que JSON.parse la décode (§10)`;
 }
 
-function displayCheck(rel, prose, roots, strict) {
-  const shown = originalDisplayCheck(rel, prose, roots);
+function displayCheck(rel, prose, roots, strict, view) {
+  const shown = originalDisplayCheck(rel, prose, roots, view);
   if (shown.ecart || shown.entree) return shown;
-  const proposition = propositionDisplayCheck(rel, prose, strict);
+  const proposition = propositionDisplayCheck(rel, prose, strict, view);
   return proposition ? { ...shown, proposition } : shown;
 }
 
@@ -1082,7 +1185,11 @@ export function checkOutput(text, { roots = [process.cwd()], contractText, stric
     report.a_verifier.push(...r.soft);
   }
   const allBlocked = results.length > 0 && results.every((r) => r.blocked);
-  const displays = relectures.map((rel) => displayCheck(rel || {}, prose, roots, strict));
+  // Positions des écarts dans la réponse entière : un indice de la prose qui suit le bloc final retiré
+  // est décalé de sa longueur.
+  const [{ start: bStart, end: bEnd }] = blocks;
+  const view = { text, at: (i) => (i < bStart ? i : i + bEnd - bStart) };
+  const displays = relectures.map((rel) => displayCheck(rel || {}, prose, roots, strict, view));
   const displayEcarts = displays.map((d) => d.ecart).filter(Boolean);
   const entreesIncompletes = displays.map((d) => d.entree).filter(Boolean);
   const propositionsInexactes = displays.map((d) => d.proposition).filter(Boolean);

@@ -1051,6 +1051,94 @@ describe("proposition affichée telle que JSON.parse la décode", () => {
     assert.equal(d.resultat, "rejetee");
     assert.doesNotMatch(errors(d), /proposition non affichée/);
   });
+
+  // Écarts d'une forme à la typographie près : localisés, jamais corrigés, décision inchangée.
+  const NNB = " ";
+  const lineOf = (text, s) => text.slice(0, text.indexOf(s)).split("\n").length;
+  const propositionError = (r) => r.erreurs.find((e) => e.startsWith("proposition non affichée telle quelle")) || "";
+
+  test("écart localisé : U+00A0 affiché en U+0020 dans une proposition de plusieurs lignes affichée après le bloc final ; position dans la proposition et dans la réponse entière", () => {
+    const oMd = MD.replace("retient les impuretés", "est une pièce essentielle qui retient les impuretés");
+    const b = block({ original: oMd, proposition: MD });
+    const shownMd = MD.replace(`**Précaution**${NB}:`, "**Précaution** :");
+    const text = `${output(b, `Brouillon :\n\n${oMd}`)}\nProposition :\n\n${shownMd}\n`;
+    const r = runStrict(text);
+    assert.equal(r.resultat, "rejetee");
+    const e = propositionError(r);
+    assert.match(e, /à la typographie près .*\(§10\)\. Écarts relevés, rien n'est corrigé/);
+    const ch = [...MD.slice(0, MD.indexOf(`${NB}: ne le`))].length + 1;
+    const line = lineOf(text, shownMd) + 3;
+    // Lettres accentuées laissées telles quelles, espaces et ponctuation non ASCII en \uXXXX.
+    assert.ok(
+      e.includes(`Passage 1 sur 1, ligne ${line - 3}, colonne 1 de la réponse : caractère ${ch} de la proposition (ligne 4, colonne 17) : attendu U+00A0, reçu U+0020 en ligne ${line}, colonne 17 de la réponse ; extrait attendu "Précaution**\\u00a0: ne le remp", affiché "Précaution** : ne le remp"`),
+      e,
+    );
+    assert.ok(line > lineOf(text, "```json"), "ligne comptée après le bloc final retiré de la prose");
+    assert.doesNotMatch(e, /identique octet pour octet/);
+    // Rien n'est corrigé : le même texte affiché à l'octet est accepté, après le bloc final aussi.
+    const exact = runStrict(`${output(b, `Brouillon :\n\n${oMd}`)}\nProposition :\n\n${MD}\n`);
+    assert.equal(exact.erreurs.some((x) => /Écarts/.test(x)), false, errors(exact));
+    assert.equal(propositionError(exact), "");
+  });
+
+  test("écart localisé : U+202F affiché en U+0020 après un caractère hors BMP et des lettres accentuées ; positions en caractères, extrait JSON non ambigu", () => {
+    const p = `Écrou \u{1F527} «${NNB}M12${NNB}» serré à 25${NB}Nm.`;
+    const o = `Écrou \u{1F527} M12 serré à 25 Nm, sans graisse.`;
+    const shownP = p.replace(`M12${NNB}»`, "M12 »");
+    const prose = `Brouillon :\n\n${o}\n\nProposition :\n\n${shownP}`;
+    const r = runStrict(output(block({ original: o, proposition: p }), prose));
+    const e = propositionError(r);
+    // 🔧 compte pour un caractère (deux unités UTF-16) : la seconde U+202F est le caractère 14.
+    assert.ok(e.includes(`caractère 14 de la proposition (ligne 1, colonne 14) : attendu U+202F, reçu U+0020 en ligne ${lineOf(prose, shownP)}, colonne 14 de la réponse`), e);
+    assert.ok(e.includes(`extrait attendu "crou \\ud83d\\udd27 \\u00ab\\u202fM12\\u202f\\u00bb serré à 25", affiché "crou \\ud83d\\udd27 \\u00ab\\u202fM12 \\u00bb serré à 25"`), e);
+    // L'extrait est une chaîne JSON valide qui se décode en ce passage même.
+    const extrait = e.match(/extrait attendu ("(?:[^"\\]|\\.)*")/)[1];
+    assert.equal(JSON.parse(extrait), [...p].slice(1, 26).join(""));
+  });
+
+  test("écart localisé : insécable devant « : » absente de l'affichage (reçu rien)", () => {
+    const shownP = P.replace(`${NB}:`, ":");
+    const r = runStrict(output(block(), `Brouillon :\n\n${O}\n\nProposition :\n\n${shownP}`));
+    const e = propositionError(r);
+    const ch = [...P.slice(0, P.indexOf(`${NB}:`))].length + 1;
+    assert.ok(e.includes(`caractère ${ch} de la proposition (ligne 1, colonne ${ch}) : attendu U+00A0, reçu rien en ligne 7, colonne ${ch} de la réponse`), e);
+  });
+
+  test("passages équivalents multiples : chacun localisé sans être désigné comme la proposition, identité à l'original signalée ; au-delà de 3, aucun emplacement attribué", () => {
+    const o = O.replace(`${NB}:`, " :");
+    const b = block({ original: o, proposition: O, changements: [{ avant: "chaud : selon", apres: `chaud${NB}: selon`, regle: "RE-T1", raison: "espace insécable avant les deux-points" }] });
+    const two = runStrict(output(b, `Brouillon :\n\n${o}\n\nProposition :\n\n${o}`));
+    const e2 = propositionError(two);
+    const ch = [...O.slice(0, O.indexOf(`${NB}:`))].length + 1;
+    for (const [n, line] of [[1, 3], [2, 7]]) {
+      assert.ok(e2.includes(`Passage ${n} sur 2, ligne ${line}, colonne 1 de la réponse, identique octet pour octet à l'original du bloc : caractère ${ch} de la proposition (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne ${line}, colonne ${ch} de la réponse`), e2);
+    }
+    const four = runStrict(output(b, [o, o, o, o].join("\n\n")));
+    const e4 = propositionError(four);
+    assert.match(e4, /Écarts non localisés : 4 passages de la réponse sont équivalents à la proposition à la typographie près ; aucun emplacement n'est attribué\./);
+    assert.doesNotMatch(e4, /caractère \d|Passage \d/);
+    assert.equal(four.resultat, "rejetee");
+  });
+
+  test("écart non alignable caractère par caractère (« n·m » affiché « nm ») ou prose au-delà de la borne : signalé sans emplacement, décision inchangée", () => {
+    const p = `Serrer au couple de 25${NB}n·m, moteur froid.`;
+    const o = "Serrer au couple prescrit, moteur froid.";
+    const r = runStrict(output(block({ original: o, proposition: p }), `Brouillon :\n\n${o}\n\nProposition :\n\nSerrer au couple de 25 nm, moteur froid.`));
+    assert.equal(r.resultat, "rejetee");
+    assert.match(propositionError(r), /Écarts non localisés : un passage équivalent à la proposition à la typographie près n'a pas pu être aligné caractère par caractère ; aucun emplacement n'est attribué\./);
+    const long = runStrict(output(block(), `${"x".repeat(200_001)}\n\nBrouillon :\n\n${O}\n\nProposition :\n\n${P.replace(/ /g, " ")}`));
+    assert.equal(long.resultat, "rejetee");
+    assert.match(propositionError(long), /Écarts non localisés : prose de \d+ caractères, au-delà de la borne du diagnostic \(200000\)\./);
+  });
+
+  test("original affiché à la typographie près seulement : ses écarts localisés aussi, sous « original inexact »", () => {
+    const r = runStrict(output(block(), `Brouillon :\n\n${O_PLAIN}`));
+    const e = r.erreurs.find((x) => x.startsWith("original inexact")) || "";
+    assert.match(e, /la réponse affiche l'original du bloc à la typographie près seulement .*\. Écarts relevés, rien n'est corrigé/);
+    const ch = [...O.slice(0, O.indexOf(`${NB}:`))].length + 1;
+    assert.ok(e.includes(`caractère ${ch} de l'original (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne 3, colonne ${ch} de la réponse`), e);
+    assert.match(e, /attendu U\+00A0, reçu U\+0020 en ligne 3, colonne \d+ de la réponse ; extrait attendu "[^"]*100\\u00a0\\u00b0C\."/);
+  });
 });
 
 // Flux natif `codex exec --json` des tests : chaque commande a un item.started puis un
@@ -1182,7 +1270,11 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
 
   test("borne : le troisième refus laisse finir (JSON continue), réponse non livrée", () => {
     const traces = newTraces();
-    for (const k of [1, 2]) assert.equal(json(hook(traces, STOP.codex(DELIVERED, { stop_hook_active: k > 1 }))).decision, "block");
+    for (const k of [1, 2]) {
+      const r = json(hook(traces, STOP.codex(DELIVERED, { stop_hook_active: k > 1 })));
+      assert.equal(r.decision, "block");
+      assert.equal(r.reason.includes("Réponse identique octet pour octet (même sha256) à la livraison 1"), k === 2, r.reason);
+    }
     const third = hook(traces, STOP.codex(DELIVERED, { stop_hook_active: true }));
     assert.deepEqual(json(third), { continue: true });
     assert.match(third.stderr, /borne de 2 reprises atteinte/);
@@ -1268,7 +1360,10 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.equal(t.decision, "reprise");
     assert.equal(t.resultat, "appliquee");
     assert.deepEqual(t.commandes.map((c) => [c.commande, c.emit, c.aide, c.accepte, c.recu]), [["item_43", false, true, false, false], ["item_45", true, false, true, false]]);
-    assert.equal(json(hookJ(traces, j, STOP.codex(ACCEPTED, { stop_hook_active: true }))).decision, "block");
+    const second = json(hookJ(traces, j, STOP.codex(ACCEPTED, { stop_hook_active: true })));
+    assert.equal(second.decision, "block");
+    // Étape 6 : resoumettre les mêmes octets est la consigne, pas un écart à signaler.
+    assert.doesNotMatch(second.reason, /Réponse identique/);
     const third = hookJ(traces, j, STOP.codex(ACCEPTED, { stop_hook_active: true }));
     assert.deepEqual(json(third), { continue: true });
     assert.match(third.stderr, /passages de livraison manquants ; borne de 2 reprises atteinte/);
@@ -2105,6 +2200,41 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const ko = verifierW(t3, r30Reecrite(), wikiEvents([R30_REFUSEE, r30Reecrite()]));
     assert.equal(ko.status, 1);
     assert.match(JSON.parse(ko.stdout).erreurs.join("\n"), /original déjà soumis modifié — relecture/);
+  });
+
+  // Recette R33 : livraisons 1 et 2 identiques (insécable de la proposition affichée en espace,
+  // original affiché deux fois), puis le document sérialisé en littéral de chaîne JSON.
+  test("claude-wiki (R33) : écarts localisés dans le motif, même candidat signalé à la reprise, littéral JSON signalé sans décodage ; décisions inchangées", () => {
+    const traces = newTraces();
+    const r1 = deny(hookW(traces, PRE(R30_REFUSEE, "toolu_1")));
+    assert.match(r1, /reprise 1 sur 2/);
+    assert.match(r1, /Passage 1 sur 2, ligne 3, colonne 1 de la réponse, identique octet pour octet à l'original du bloc : caractère \d+ de la proposition \(ligne 1, colonne \d+\) : attendu U\+00A0, reçu U\+0020 en ligne 3, colonne \d+ de la réponse ; extrait attendu "[^"]*\\u00a0: [^"]*", affiché "[^"]* : [^"]*"/);
+    assert.match(r1, /Passage 2 sur 2, ligne 7, colonne 1 de la réponse/);
+    assert.doesNotMatch(r1, /Réponse identique|littéral de chaîne JSON/);
+    const r2 = deny(hookW(traces, PRE(R30_REFUSEE, "toolu_2")));
+    assert.match(r2, /reprise 2 sur 2/);
+    assert.ok(r2.includes("Réponse identique octet pour octet (même sha256) à la livraison 1 de cette session, déjà refusée : les écarts relevés ci-dessous n'ont pas été corrigés."), r2);
+    assert.deepEqual([trace(traces, 1).resultat, trace(traces, 2).resultat], ["rejetee", "rejetee"]);
+    const literal = JSON.stringify(R30_REFUSEE);
+    const r3 = stopped(hookW(traces, PRE(literal, "toolu_3")));
+    assert.match(r3, /borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.$/);
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).resultat], ["borne_atteinte", "absente"]);
+    assert.ok(readFileSync(join(traces, "livraison-3.txt")).equals(Buffer.from(literal, "utf8")));
+  });
+
+  test("claude-wiki : valeur reçue en littéral de chaîne JSON : refusée, signalée, tracée telle quelle, jamais décodée ; le document lui-même livré ensuite", () => {
+    const traces = newTraces();
+    const literal = JSON.stringify(ACCEPTED);
+    const r1 = deny(hookW(traces, PRE(literal, "toolu_1")));
+    assert.ok(r1.includes(`Valeur de markdown reçue sous forme de littéral de chaîne JSON (${Buffer.byteLength(literal, "utf8")} o, guillemet en tête et en fin, aucun saut de ligne réel) : le document a été sérialisé une seconde fois.`), r1);
+    assert.match(r1, /elle n'a été ni décodée ni réparée\./);
+    assert.equal(trace(traces, 1).resultat, "absente");
+    assert.ok(readFileSync(join(traces, "livraison-1.txt")).equals(Buffer.from(literal, "utf8")));
+    assert.deepEqual(json(hookW(traces, PRE(ACCEPTED, "toolu_2"))), { continue: true });
+    // Document réel, séquences d'échappement écrites en clair dans sa prose : aucun signalement.
+    const clair = `${DELIVERED}\n\nSéquences en clair : \\n, \\u00a0, "guillemets".`;
+    const r = deny(hookW(newTraces(), PRE(clair, "toolu_1")));
+    assert.doesNotMatch(r, /littéral de chaîne JSON|Réponse identique/);
   });
 
   test("claude-wiki --extraire : octets du champ markdown, caractères réels et échappements littéraux intacts, aucun second décodage, fin comprise", () => {
