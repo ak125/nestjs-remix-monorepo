@@ -47,8 +47,9 @@
 # s'applique jamais) et passe --exiger appliquee à --verifier. La garde refuse alors une PARTIELLE
 # comme une reprise, dans la même borne de deux reprises : son motif reprend le diagnostic du
 # contrôle condition par condition (C1, C2…) et demande les relectures réelles des éléments
-# manquants par lignes numérotées (nl -ba <fichier> | sed -n 'a,bp') ; chaque ligne déclarée lue
-# doit figurer, numérotée et égale au fichier, dans une sortie de commande du journal natif. Codes :
+# manquants par la lecture officielle, seule dans sa commande : nl -ba <chemin absolu> | sed -n 'a,bp'.
+# Chaque ligne déclarée lue doit être rendue par une telle commande du journal natif, terminée en
+# code 0, sur le même fichier physique, sortie égale au fichier ; une autre forme ne prouve rien. Codes :
 # 0 (relecture appliquée vérifiée) ou 1 (non livrée : borne atteinte sur une partielle, lecture non
 # prouvée…) ; jamais 3. Sans --exiger, rien ne change (voies claude, claude-wiki et codex : une
 # partielle honnête est livrée en code 3).
@@ -89,8 +90,9 @@ Garde de sortie editorial-review, branchée pour une seule session.
   editorial-review-native.sh codex       [--exiger appliquee] --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json, -o absolu>
 codex --exiger appliquee : relecture appliquée exigée par l'appelant ; une partielle est reprise
   (même borne : deux reprises), motif = diagnostic C1…C7 du contrôle et relectures réelles par
-  lignes numérotées (nl -ba <fichier> | sed -n 'a,bp'), chaque ligne déclarée lue confrontée au
-  journal natif. Codes : 0 ou 1, jamais 3. Recette racine :
+  la lecture officielle, seule dans sa commande : nl -ba <chemin absolu> | sed -n 'a,bp' ; chaque
+  ligne déclarée lue doit être rendue par une telle lecture du journal natif (code 0, même fichier
+  physique, sortie égale au fichier). Codes : 0 ou 1, jamais 3. Recette racine :
   editorial-review-native.sh codex --exiger appliquee --traces <dossier neuf> --root <dépôt> [--root <instantané>...] --bin <codex> -- -m <modèle> -s read-only --ephemeral -C <dépôt> -o <absolu>.last.txt "<invite>"
   Sans --exiger : inchangé, une partielle honnête est livrée en code 3.
 claude-wiki : l'invite ne porte que la tâche ; la réponse est livrée dans le champ markdown de

@@ -33,7 +33,7 @@ import {
   renderedSections,
   sectionRange,
 } from "./check-editorial-review.mjs";
-import { MAX_REPRISES, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA } from "./editorial-review-stop-gate.mjs";
+import { LECTURE_OFFICIELLE, MAX_REPRISES, readingCommand, readingErrors, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA } from "./editorial-review-stop-gate.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 const REPO = resolve(dirname(SCRIPT), "..", "..");
@@ -1072,7 +1072,8 @@ const helpCmd = (id) => cmd(id, "/bin/bash -lc 'node scripts/agents/check-editor
 const agentMessage = (id, text) => JSON.stringify({ type: "item.completed", item: { id, type: "agent_message", text } });
 // Lectures relevées dans le flux natif (niveau « appliquee » exigé) : sorties réelles des outils.
 const sh = (script, ...args) => spawnSync("bash", ["-c", script, "_", ...args.map(String)], { encoding: "utf8" });
-// `nl -ba <fichier> | sed -n 'a,bp'` : numéros absolus ; `alter` modifie la sortie relevée.
+// Lecture officielle `nl -ba <chemin absolu> | sed -n 'a,bp'`, dans l'enveloppe native de Codex :
+// numéros absolus ; `alter` modifie la sortie relevée.
 const nlRead = (id, file, a, b, alter = (s) => s) => {
   const res = sh('nl -ba "$1" | sed -n "$2,$3p"', file, a, b);
   return cmd(id, `/bin/bash -lc "nl -ba ${file} | sed -n '${a},${b}p'"`, { ...res, stdout: alter(res.stdout) });
@@ -1536,8 +1537,10 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.match(first.reason, /contrôle PARTIELLE en mode strict, niveau « appliquee » exigé par l'appelant ; reprise 1 sur 2/);
     assert.match(first.reason, /Conditions non remplies, dernier rapport du contrôle sur cette réponse :\n {2}- C1 : lectures\[0\] \.claude\/prompts\/_shared\/editorial-review\.md : aucune plage déclarée/);
     assert.match(first.reason, /contrat, section « [^»]+ » \(\d+-\d+\) : lignes non rendues \d+-\d+/);
-    assert.ok(first.reason.includes("nl -ba <fichier> | sed -n 'a,bp'"), first.reason);
-    assert.match(first.reason, /Ne jamais reconstruire une plage après coup/);
+    assert.ok(first.reason.includes("nl -ba <chemin absolu> | sed -n 'a,bp'"), first.reason);
+    assert.ok(first.reason.includes(LECTURE_OFFICIELLE), first.reason);
+    assert.match(first.reason, /d'un chemin relatif ou d'un autre fichier, même identique, n'en prouve aucune/);
+    assert.match(first.reason, /ne jamais reconstruire une plage après coup ni déclarer une condition remplie sans l'avoir remplie/);
     assert.doesNotMatch(first.reason, /Erreurs du contrôle/);
     assert.ok(!first.reason.includes(join(traces, "livraison-1.txt")), "réponse à corriger : aucune commande sur la trace");
     const t1 = trace(traces, 1);
@@ -1553,23 +1556,31 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     }
   });
 
-  test("exige appliquee : lignes déclarées sans sortie numérotée (sed, renumérotée par sed | nl, sortie altérée, deux fichiers en une commande) : refus nommant les lignes ; tranches numérotées : livree ; sans exigence : livree", () => {
+  test("exige appliquee : lignes déclarées sans lecture native prouvée (sed, renumérotée par sed | nl, sortie altérée, deux fichiers enchaînés, copie identique du contrat, lecture en échec) : refus nommant les lignes ; tranches officielles : livree ; sans exigence : livree", () => {
     const n = CONTRACT.nLines;
     const autres = [nlRead("item_v", VOICE_ABS, 1, lineCount(VOICE_ABS)), nlRead("item_s", source, 1, lineCount(source)), ...fullSteps("a", ACCEPTED)];
     const debut = nlRead("item_c1", CONTRACT_PATH, 1, 100);
+    // Vrai fichier distinct, octet pour octet identique au contrat : même texte, autre fichier lu.
+    const copie = join(mkdtempSync(join(dir, "copie-")), "editorial-review.md");
+    writeFileSync(copie, readFileSync(CONTRACT_PATH));
+    const echec = nlRead("item_c2", CONTRACT_PATH, 101, n);
+    const ev = JSON.parse(echec[1]);
+    echec[1] = JSON.stringify({ ...ev, item: { ...ev.item, exit_code: 1, status: "failed" } });
     const cases = [
       [[cmd("item_c", `sed -n '1,$p' ${CONTRACT_PATH}`, sh('sed -n "1,\\$p" "$1"', CONTRACT_PATH))], `1-${n}`],
       [[debut, cmd("item_c2", `sed -n '101,${n}p' ${CONTRACT_PATH} | nl -ba`, sh('sed -n "$2,$3p" "$1" | nl -ba', CONTRACT_PATH, 101, n))], `101-${n}`],
       [[debut, nlRead("item_c2", CONTRACT_PATH, 101, n, (s) => s.replace(/\n$/, " \n"))], `101-${n}`],
-      [[debut, cmd("item_c2", "deux fichiers", sh('nl -ba "$1" | sed -n "$3,$4p"; nl -ba "$2" | sed -n "1,5p"', CONTRACT_PATH, VOICE_ABS, 101, n))], `101-${n}`],
+      [[debut, cmd("item_c2", `/bin/bash -lc "nl -ba ${CONTRACT_PATH} | sed -n '101,${n}p'; nl -ba ${VOICE_ABS} | sed -n '1,5p'"`, sh('nl -ba "$1" | sed -n "$3,$4p"; nl -ba "$2" | sed -n "1,5p"', CONTRACT_PATH, VOICE_ABS, 101, n))], `101-${n}`],
+      [[debut, nlRead("item_c2", copie, 101, n)], `101-${n}`],
+      [[debut, echec], `101-${n}`],
     ];
     for (const [lues, manque] of cases) {
       const traces = newTraces();
       const j = journalOf(traces, [...lues, ...autres]);
       const res = json(hookX(traces, j, STOP.codex(ACCEPTED)));
       assert.equal(res.decision, "block", manque);
-      assert.match(res.reason, /contrôle APPLIQUEE en mode strict, lignes déclarées lues sans sortie numérotée au journal ; reprise 1 sur 2/);
-      assert.ok(res.reason.includes(`lectures[0] .claude/prompts/_shared/editorial-review.md : ligne(s) ${manque} déclarée(s) lue(s) sans sortie numérotée de ce fichier dans le journal natif`), res.reason);
+      assert.match(res.reason, /contrôle APPLIQUEE en mode strict, lignes déclarées lues sans lecture native prouvée ; reprise 1 sur 2/);
+      assert.ok(res.reason.includes(`lectures[0] .claude/prompts/_shared/editorial-review.md : ligne(s) ${manque} déclarée(s) lue(s) sans lecture native prouvée de ce fichier (commande seule « ${LECTURE_OFFICIELLE} » sur ${CONTRACT_PATH}, code 0`), res.reason);
       assert.doesNotMatch(res.reason, /Conditions non remplies/);
       assert.equal(trace(traces, 1).erreurs_lecture.length, 1);
       // Sans exigence, le même journal livre : rien ne change pour les autres appelants.
@@ -1581,6 +1592,58 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const j = journalOf(traces, [debut, nlRead("item_c2", CONTRACT_PATH, 101, n), ...autres]);
     assert.deepEqual(json(hookX(traces, j, STOP.codex(ACCEPTED))), { continue: true });
     assert.equal(verifier(traces, ACCEPTED, ["--journal", j]).status, 0);
+  });
+
+  test("preuve de lecture : forme officielle, code 0, même fichier physique, sortie exacte ; tranches, fichier entier, enveloppes, espaces, alias résolus admis ; autre fichier identique, échec, statut seul, chemin relatif, enchaînement, sortie incomplète ou surnuméraire refusés", () => {
+    const base = mkdtempSync(join(dir, "lecture-"));
+    const texte = "un\ndeux\n\ntrois\n";
+    const a = join(base, "a.md");
+    const b = join(base, "b.md");
+    const c = join(mkdtempSync(join(base, "avec espace-")), "c.md");
+    const alias = join(base, "alias.md");
+    for (const f of [a, b, c]) writeFileSync(f, texte);
+    symlinkSync(a, alias);
+    const bloc = (chemin) => `\`\`\`json\n${JSON.stringify({ contrat: "editorial-review", lectures: [{ chemin, plages: ["1-4"] }] })}\n\`\`\``;
+    const erreurs = (chemin, ...items) => readingErrors(bloc(chemin), `${items.flat().join("\n")}\n`, [base]);
+    const lu = (f, script) => sh(script, f);
+    const item = (fields) => JSON.stringify({ type: "item.completed", item: { id: "item_x", type: "command_execution", ...fields } });
+    const sortie = lu(a, 'nl -ba "$1"').stdout;
+    // Admis : forme officielle dans l'enveloppe Codex, par tranches ou entière ; chemin à espace entre
+    // apostrophes ; alias physique réellement résolu, dans un sens comme dans l'autre.
+    for (const [chemin, items] of [
+      [a, [nlRead("i1", a, 1, 4)]],
+      [a, [nlRead("i1", a, 1, 2), nlRead("i2", a, 3, 9)]],
+      [a, [cmd("i1", `/bin/bash -lc 'nl -ba ${a}'`, lu(a, 'nl -ba "$1"'))]],
+      [a, [cmd("i1", `/bin/bash -lc 'nl -ba ${a} | sed -n 1,4p'`, lu(a, 'nl -ba "$1" | sed -n 1,4p'))]],
+      [c, [cmd("i1", `/bin/bash -lc "nl -ba '${c}' | sed -n '1,4p'"`, lu(c, 'nl -ba "$1" | sed -n 1,4p'))]],
+      [a, [nlRead("i1", alias, 1, 4)]],
+      [alias, [nlRead("i1", a, 1, 4)]],
+    ]) assert.deepEqual(erreurs(chemin, ...items), [], `${chemin} ${items.flat()[0]}`);
+    // Refusés, même sortie : autre fichier au contenu identique, commande échouée, statut textuel
+    // seul ou code seul, chemin relatif, enchaînement, redirection, sortie incomplète ou surnuméraire.
+    const refus = [
+      ["autre fichier identique", [nlRead("i1", b, 1, 4)]],
+      ["code 1", [item({ command: `/bin/bash -lc "nl -ba ${a} | sed -n '1,4p'"`, aggregated_output: sortie, exit_code: 1, status: "failed" })]],
+      ["statut seul", [item({ command: `/bin/bash -lc "nl -ba ${a} | sed -n '1,4p'"`, aggregated_output: sortie, status: "completed" })]],
+      ["code seul", [item({ command: `/bin/bash -lc "nl -ba ${a} | sed -n '1,4p'"`, aggregated_output: sortie, exit_code: 0, status: "in_progress" })]],
+      ["chemin relatif", [cmd("i1", `/bin/bash -lc "nl -ba a.md | sed -n '1,4p'"`, lu(a, 'nl -ba "$1"'))]],
+      ["enchaînement", [cmd("i1", `/bin/bash -lc "cd ${base} && nl -ba ${a} | sed -n '1,4p'"`, lu(a, 'nl -ba "$1"'))]],
+      ["redirection", [cmd("i1", `/bin/bash -lc "nl -ba ${a} | sed -n '1,4p' 2>&1"`, lu(a, 'nl -ba "$1"'))]],
+      ["sortie incomplète", [nlRead("i1", a, 1, 4, (s) => s.split("\n").slice(0, 3).join("\n"))]],
+      ["sortie surnuméraire", [nlRead("i1", a, 1, 4, (s) => `${s}[sortie tronquée]\n`)]],
+      ["printf", [cmd("i1", `/bin/bash -lc "printf '     1\\tun\\n'"`, lu(a, 'nl -ba "$1"'))]],
+    ];
+    for (const [cas, items] of refus) {
+      const e = erreurs(a, ...items);
+      assert.equal(e.length, 1, cas);
+      assert.ok(e[0].startsWith(`lectures[0] ${a} : ligne(s) 1-4 déclarée(s) lue(s) sans lecture native prouvée de ce fichier`), `${cas} : ${e[0]}`);
+    }
+    // Une tranche refusée laisse ses seules lignes non prouvées.
+    assert.match(erreurs(a, nlRead("i1", a, 1, 2), nlRead("i2", b, 3, 4))[0], /ligne\(s\) 3-4 déclarée\(s\)/);
+    // Forme reconnue sur la chaîne entière ; plage inversée ou nulle : aucune lecture.
+    assert.deepEqual(readingCommand(`/bin/bash -lc "nl -ba '/x y/z.md' | sed -n '3,7p'"`), { chemin: "/x y/z.md", debut: 3, fin: 7 });
+    assert.deepEqual(readingCommand("nl -ba /x.md"), { chemin: "/x.md", debut: 1, fin: Infinity });
+    for (const bad of ["nl -ba /x.md | sed -n '7,3p'", "nl -ba /x.md | sed -n '0,3p'", "nl -ba /x.md /y.md", "cat -n /x.md", `/bin/bash -lc "nl -ba $HOME/x.md"`, "nl -ba /x.md | sed -n '1,3p' | head"]) assert.equal(readingCommand(bad), null, bad);
   });
 
   test("exige appliquee, partielle maintenue (limite nommée) : reprise, reprise, borne_atteinte, vérification en échec même sans --exiger ; sans exigence : livree, code 3", () => {

@@ -35,10 +35,11 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 - Un fichier d'instructions se lit seul dans sa commande. Une sortie coupée se
   relit par plages jusqu'à la dernière ligne du fichier avant de compter comme lue.
 - Relecture française : dès la première lecture, lire chaque fichier exigé (contrat,
-  références, persona, fiche, sources) par lignes numérotées, un fichier par commande,
-  en plages contiguës assez courtes pour ne pas être coupées, jusqu'à sa dernière
-  ligne : `nl -ba <fichier> | sed -n 'a,bp'`. Ne déclarer dans `lectures` que les
-  plages ainsi rendues ; `sed`, `cat` ou `jq` sans numéros n'en rendent aucune.
+  références, persona, fiche, sources) par lignes numérotées, en plages contiguës assez
+  courtes pour ne pas être coupées, jusqu'à sa dernière ligne, une commande par plage,
+  seule (sans `cd`, `;`, `&&` ni redirection), chemin absolu :
+  `nl -ba <chemin absolu> | sed -n 'a,bp'`. Ne déclarer dans `lectures` que les plages
+  ainsi rendues ; `sed`, `cat` ou `jq` sans numéros n'en rendent aucune.
   Ne jamais reconstruire une plage après coup ni cocher une condition sur simple
   déclaration. Si la garde refuse une réponse parce que l'appelant exige « appliquee »,
   faire les relectures réelles qu'elle nomme ; une limite réelle reste nommée.

@@ -67,18 +67,23 @@
 //   - ne livre qu'un contrôle strict APPLIQUEE : une PARTIELLE est une reprise, dans la même borne ;
 //     son motif reprend, condition par condition, les raisons du dernier rapport du contrôle
 //     (C1 : « lignes non rendues 84-272 », « aucune plage déclarée »…) et demande les relectures
-//     réelles des éléments manquants, par lignes numérotées (`nl -ba <fichier> | sed -n 'a,bp'`) ;
+//     réelles des éléments manquants, par la lecture officielle (`nl -ba <chemin absolu> | sed -n 'a,bp'`) ;
 //   - confronte chaque ligne déclarée lue (plages moins masquées, établies par le contrôle :
-//     declaredReadings) aux sorties numérotées du journal natif (readingErrors) : une plage
-//     reconstruite après coup, ou lue par une sortie sans numéros (sed, cat, jq), n'est pas lue ;
+//     declaredReadings) aux lectures natives du journal (readingErrors) : commande de forme
+//     officielle reconnue sur la chaîne entière (readingCommand, aucun shell interprété ni exécuté),
+//     exit_code 0 et status « completed », chemin commandé = même fichier physique que la lecture
+//     déclarée (realpath), sortie rendant exactement les lignes de la plage, égales au fichier. Une
+//     plage reconstruite, une sortie sans numéros, une commande échouée ou un autre fichier au
+//     contenu identique ne prouvent rien ;
 //   - trace l'exigence (`exige`) : --verifier l'applique ensuite, même sans --exiger, refuse une
 //     réponse finale en deçà et recompte la preuve de lecture sur le flux complet.
 // Une lecture réellement impossible reste nommée par l'agent : la réponse reste partielle, la borne
 // arrête la session (borne_atteinte) et la vérification échoue (code 1), sans boucle.
-// Limites déclarées : la preuve porte sur l'aggregated_output du journal, pas sur la vue du modèle
-// (une sortie tronquée pour le modèle mais complète au journal reste comptée) ; une commande qui
-// imprime des lignes numérotées égales au fichier sans le lire (printf) n'est pas exclue ; une ligne
-// numérotée qui diffère du fichier écarte toute la sortie de cette commande pour ce fichier.
+// Limites déclarées : la preuve repose sur les champs command, exit_code, status et
+// aggregated_output écrits par la CLI dans son journal, pas sur la vue du modèle (une sortie tronquée
+// pour le modèle mais complète au journal reste comptée) ; le fichier est confronté dans son état au
+// moment du contrôle, pas à celui de la lecture ; une ligne-délimiteur de `nl` (`\:`) fait refuser
+// la sortie ; toute autre forme de lecture, même exacte, n'est pas reconnue.
 //
 // `--extraire <claude|codex> <flux>` écrit sur stdout, à l'octet, la réponse finale native du flux
 // (champ result du dernier événement result ; texte du dernier agent_message terminé), ou sort en 1.
@@ -283,11 +288,33 @@ export function deliveryErrors({ commandes, illisibles }, entree) {
   return erreurs;
 }
 
-// Sorties numérotées des commandes du flux natif (`nl -ba`, `cat -n` : espaces, numéro, tabulation,
-// puis la ligne telle quelle), relevées dans l'aggregated_output de chaque item.completed. Une ligne
-// illisible du flux n'apporte aucune preuve (deliveryErrors la relève déjà).
-export function numberedOutputs(journal) {
-  const sorties = [];
+// Forme officielle d'une lecture prouvable, reconnue sur la chaîne entière de la commande native,
+// sans interpréter de shell : `nl -ba <chemin absolu>`, éventuellement suivi de `| sed -n 'a,bp'`
+// (plage entre apostrophes ou nue), rien d'autre. Chemin absolu : mot sûr (`/[\w@%+=:,./-]*`) ou
+// entre apostrophes (espaces admises). L'enveloppe native de Codex (`<shell> -lc '<script>'`, ou
+// `"<script>"` sans `"`, `$`, `` ` `` ni `\`, dont le contenu reste littéral) est retirée ; tout autre
+// forme (chemin relatif, enchaînement, redirection, plusieurs fichiers, autre outil) ne prouve rien.
+const ENVELOPPE_RE = /^(?:\/[\w./-]*\/)?(?:bash|zsh|sh) +-lc +(?:'([^']*)'|"([^"$`\\]*)")$/;
+const LECTURE_RE = /^nl +-ba +(\/[\w@%+=:,./-]*|'\/[^']*') *(?:\| *sed +-n +(?:'(\d+),(\d+)p'|(\d+),(\d+)p))?$/;
+export function readingCommand(command) {
+  if (typeof command !== "string") return null;
+  const env = command.match(ENVELOPPE_RE);
+  const m = (env ? (env[1] ?? env[2]) : command).match(LECTURE_RE);
+  if (!m) return null;
+  const chemin = m[1].startsWith("'") ? m[1].slice(1, -1) : m[1];
+  const debut = Number(m[2] ?? m[4] ?? 1);
+  const fin = m[3] ?? m[5];
+  if (debut < 1 || (fin !== undefined && Number(fin) < debut)) return null;
+  return { chemin, debut, fin: fin === undefined ? Infinity : Number(fin) };
+}
+
+// Lectures natives du flux : item.completed de type command_execution, de forme officielle
+// (readingCommand), terminé par la CLI avec exit_code 0 (entier) et status « completed » ; un statut
+// textuel seul ne prouve rien. Sortie relevée ligne à ligne (`nl -ba` : espaces, numéro, tabulation,
+// ligne telle quelle) ; une ligne non numérotée rend la sortie non conforme (`conforme: false`).
+// Une ligne illisible du flux n'apporte aucune preuve (deliveryErrors la relève déjà).
+export function nativeReadings(journal) {
+  const lectures = [];
   for (const line of journal.split("\n")) {
     if (!line.trim()) continue;
     let ev = null;
@@ -297,15 +324,35 @@ export function numberedOutputs(journal) {
       continue;
     }
     const item = ev && ev.type === "item.completed" && ev.item && ev.item.type === "command_execution" ? ev.item : null;
-    if (!item || typeof item.aggregated_output !== "string") continue;
+    const forme = item && readingCommand(item.command);
+    if (!forme || item.exit_code !== 0 || item.status !== "completed" || typeof item.aggregated_output !== "string") continue;
+    const brut = item.aggregated_output.endsWith("\n") ? item.aggregated_output.slice(0, -1) : item.aggregated_output;
     const lignes = [];
-    for (const l of item.aggregated_output.split("\n")) {
-      const m = l.match(/^ *(\d+)\t/);
-      if (m) lignes.push({ n: Number(m[1]), texte: l.slice(m[0].length) });
+    let conforme = true;
+    for (const l of brut === "" ? [] : brut.split("\n")) {
+      const n = l.match(/^ *(\d+)\t/);
+      if (n) lignes.push({ n: Number(n[1]), texte: l.slice(n[0].length) });
+      else conforme = false;
     }
-    if (lignes.length) sorties.push({ commande: typeof item.id === "string" ? item.id : null, lignes });
+    lectures.push({ commande: typeof item.id === "string" ? item.id : null, ...forme, lignes, conforme });
   }
-  return sorties;
+  return lectures;
+}
+
+// Lignes prouvées d'un fichier lu par une lecture native : le chemin commandé désigne le même
+// fichier physique (realpath, alias réellement résolus) ; la sortie, conforme, rend exactement les
+// lignes debut…min(fin, N) dans l'ordre, chacune égale, à l'octet, à celle du fichier. Sinon : aucune.
+function provenLines(r, l, fichier) {
+  let reel = null;
+  try {
+    reel = realpathSync(r.chemin);
+  } catch {
+    return [];
+  }
+  if (reel !== l.real || !r.conforme) return [];
+  const attendues = Math.max(0, Math.min(r.fin, l.lignes) - r.debut + 1);
+  if (r.lignes.length !== attendues) return [];
+  return r.lignes.every(({ n, texte }, i) => n === r.debut + i && fichier[n - 1] === texte) ? r.lignes.map(({ n }) => n) : [];
 }
 
 const plagesDe = (nums) => {
@@ -324,35 +371,25 @@ const plagesDe = (nums) => {
   return out;
 };
 
+export const LECTURE_OFFICIELLE = "nl -ba <chemin absolu> | sed -n 'a,bp'";
+
 // Preuve de lecture, exigée seulement quand l'appelant exige « appliquee » : chaque ligne déclarée
-// lue (plages moins masquées, établies par le contrôle) doit figurer dans une sortie numérotée du
-// journal attribuée à ce fichier. Une sortie est attribuée à un fichier si chacune de ses lignes
-// numérotées est égale, à l'octet, à la ligne de même numéro de ce fichier : un fichier par
-// commande, numéros absolus (`nl -ba <fichier> | sed -n 'a,bp'`, pas `sed … | nl`). Preuve = union
-// des sorties attribuées. Rien n'est reconstruit : une ligne absente du journal n'est pas lue.
+// lue (plages moins masquées, établies par le contrôle) doit être rendue par une lecture native de
+// ce fichier (nativeReadings, provenLines). Preuve = union des lectures prouvées. Un autre fichier
+// au contenu identique, une commande échouée ou d'une autre forme ne prouvent rien ; rien n'est
+// reconstruit, aucune commande du journal n'est exécutée.
 export function readingErrors(message, journal, roots) {
   const lectures = declaredReadings(message, { roots, strict: true });
   if (lectures === null) return ["lectures : aucun bloc final lisible, lignes déclarées lues non confrontées au journal natif"];
-  const sorties = numberedOutputs(journal);
-  const preuves = new Map();
-  const vues = (l) => {
-    if (!preuves.has(l.real)) {
-      const lignes = l.texte.split("\n");
-      const set = new Set();
-      for (const s of sorties) {
-        if (s.lignes.every(({ n, texte }) => n >= 1 && n <= l.lignes && lignes[n - 1] === texte)) for (const { n } of s.lignes) set.add(n);
-      }
-      preuves.set(l.real, set);
-    }
-    return preuves.get(l.real);
-  };
+  const natives = nativeReadings(journal);
   const erreurs = [];
   // Fichier introuvable : le contrôle le relève déjà (C1).
   for (const l of lectures.filter((x) => x.abs !== null)) {
-    const prouvees = vues(l);
+    const fichier = l.texte.split("\n");
+    const prouvees = new Set(natives.flatMap((r) => provenLines(r, l, fichier)));
     const manque = [...l.couvertes].filter((n) => !prouvees.has(n));
     if (manque.length) {
-      erreurs.push(`lectures[${l.index}] ${l.chemin} : ligne(s) ${plagesDe(manque).join(", ")} déclarée(s) lue(s) sans sortie numérotée de ce fichier dans le journal natif (nl -ba ou cat -n, un fichier par commande, chaque ligne égale à celle du fichier)`);
+      erreurs.push(`lectures[${l.index}] ${l.chemin} : ligne(s) ${plagesDe(manque).join(", ")} déclarée(s) lue(s) sans lecture native prouvée de ce fichier (commande seule « ${LECTURE_OFFICIELLE} » sur ${l.abs}, code 0, sortie complète égale au fichier)`);
     }
   }
   return erreurs;
@@ -368,8 +405,8 @@ function exigenceMotif(report, erreursLecture, exige) {
   });
   return [
     ...(conditions.length ? ["Conditions non remplies, dernier rapport du contrôle sur cette réponse :", ...conditions] : []),
-    ...(erreursLecture.length ? ["Lignes déclarées lues, confrontées aux sorties numérotées du journal natif de la session :", ...erreursLecture.map((e) => `  - ${e}`)] : []),
-    `Niveau « ${exige} » exigé par l'appelant (editorial-review-native.sh --exiger ${exige}) : une relecture partielle n'est pas livrée à cet appelant. Pour chaque élément manquant, relire réellement le fichier concerné par lignes numérotées, un fichier par commande, en plages contiguës assez courtes pour ne pas être tronquées, jusqu'à sa dernière ligne : nl -ba <fichier> | sed -n 'a,bp'. Ne déclarer dans lectures que les plages ainsi rendues : une sortie sans numéros (sed, cat, jq) n'en rend aucune. Ne jamais reconstruire une plage après coup ni déclarer une condition remplie sans l'avoir remplie : la garde confronte chaque ligne déclarée aux sorties numérotées du journal. Corriger ensuite la réponse et la repasser au contrôle. Une lecture ou une condition réellement impossible (outil absent, commande interdite, échec de l'outil) se nomme comme limite réelle : la réponse reste alors partielle et n'est pas livrée à cet appelant.`,
+    ...(erreursLecture.length ? ["Lignes déclarées lues, confrontées aux lectures natives de la session (commande, code de sortie, fichier, lignes sorties) :", ...erreursLecture.map((e) => `  - ${e}`)] : []),
+    `Niveau « ${exige} » exigé par l'appelant (editorial-review-native.sh --exiger ${exige}) : une relecture partielle n'est pas livrée à cet appelant. Pour chaque élément manquant, relire réellement le fichier concerné, une commande par plage, cette commande seule (sans cd, ;, &&, redirection ni autre fichier), chemin absolu (entre apostrophes s'il contient une espace), en plages contiguës assez courtes pour ne pas être tronquées, jusqu'à sa dernière ligne : ${LECTURE_OFFICIELLE}. Seule une telle lecture terminée en code 0, dont la sortie rend toutes les lignes de la plage, prouve ces lignes ; une sortie sans numéros (sed, cat, jq), renumérotée (sed | nl), d'un chemin relatif ou d'un autre fichier, même identique, n'en prouve aucune. Ne déclarer dans lectures que les plages ainsi rendues ; ne jamais reconstruire une plage après coup ni déclarer une condition remplie sans l'avoir remplie. Corriger ensuite la réponse et la repasser au contrôle. Une lecture ou une condition réellement impossible (outil absent, commande interdite, échec de l'outil) se nomme comme limite réelle : la réponse reste alors partielle et n'est pas livrée à cet appelant.`,
   ];
 }
 
@@ -668,7 +705,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   const motif = [
     `contrôle ${report.resultat.toUpperCase()} en mode strict`,
     ...(niveauManque ? [`niveau « ${exige} » exigé par l'appelant`] : []),
-    ...(erreursLecture.length ? ["lignes déclarées lues sans sortie numérotée au journal"] : []),
+    ...(erreursLecture.length ? ["lignes déclarées lues sans lecture native prouvée"] : []),
     ...(controleOk && erreursPassages.length ? ["passages de livraison manquants"] : []),
     ...(erreursOriginaux.length ? ["original déjà soumis modifié"] : []),
   ].join(", ");
