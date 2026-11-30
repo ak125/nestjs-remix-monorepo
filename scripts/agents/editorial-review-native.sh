@@ -41,19 +41,35 @@
 # appel non contrôlable ou appel après une décision terminale, la garde refuse l'appel et arrête
 # la session ({"continue":false}) ; aucun structured_output n'est produit, code 1.
 #
+# Niveau exigé (codex seulement) : --exiger appliquee. Pour un appelant qui a choisi la relecture
+# appliquée (recette racine), une relecture partielle n'est pas livrée. Le lanceur exporte
+# EDITORIAL_REVIEW_EXIGE=appliquee pour la garde (sinon il l'efface : une valeur héritée ne
+# s'applique jamais) et passe --exiger appliquee à --verifier. La garde refuse alors une PARTIELLE
+# comme une reprise, dans la même borne de deux reprises : son motif reprend le diagnostic du
+# contrôle condition par condition (C1, C2…) et demande les relectures réelles des éléments
+# manquants par lignes numérotées (nl -ba <fichier> | sed -n 'a,bp') ; chaque ligne déclarée lue
+# doit figurer, numérotée et égale au fichier, dans une sortie de commande du journal natif. Codes :
+# 0 (relecture appliquée vérifiée) ou 1 (non livrée : borne atteinte sur une partielle, lecture non
+# prouvée…) ; jamais 3. Sans --exiger, rien ne change (voies claude, claude-wiki et codex : une
+# partielle honnête est livrée en code 3).
+# Recette racine Codex, relecture appliquée exigée (invite métier inchangée) :
+#   editorial-review-native.sh codex --exiger appliquee --traces <dossier neuf> --root <dépôt> \
+#     [--root <instantané>...] --bin <codex> -- -m <modèle> -s read-only --ephemeral -C <dépôt> \
+#     -o <dossier>/<nom>.last.txt "<invite>"
+#
 # Code : 0 relecture appliquée, 3 relecture partielle, toutes deux vérifiées. 1 sinon : CLI ou
 # copie du flux en échec, réponse finale non extraite, -o différent du dernier agent_message, ou
 # vérification en échec (hook absent ou sans trace, borne de reprises atteinte, réponse finale
 # différente de la dernière livraison contrôlée, étape 6 non prouvée, terminal natif absent, en
-# erreur, d'une autre session ou en désaccord…). 2 : usage refusé, CLI non
+# erreur, d'une autre session ou en désaccord, niveau exigé non atteint…). 2 : usage refusé, CLI non
 # lancée (option manquante, chemin à guillemet, barre oblique inverse ou caractère de contrôle,
 # racine à deux-points, dossier de traces existant, claude sans --output-format stream-json,
-# claude-wiki avec --json-schema).
+# claude-wiki avec --json-schema, --exiger autre que appliquee ou hors de la voie codex).
 #
 # Usage :
 #   editorial-review-native.sh claude      --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
 #   editorial-review-native.sh claude-wiki --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json --verbose, sans --json-schema>
-#   editorial-review-native.sh codex       --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json>
+#   editorial-review-native.sh codex       [--exiger appliquee] --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json>
 #   editorial-review-native.sh --help
 # Pour codex, donner -o en chemin absolu.
 # =============================================================================
@@ -61,7 +77,7 @@ set -u
 
 usage() {
   printf 'editorial-review-native.sh : %s\n' "$1" >&2
-  printf 'usage : editorial-review-native.sh <claude|claude-wiki|codex> --traces <dossier neuf> --root <dossier>... [--bin <cli>] -- <arguments>\n' >&2
+  printf 'usage : editorial-review-native.sh <claude|claude-wiki|codex> [--exiger appliquee (codex)] --traces <dossier neuf> --root <dossier>... [--bin <cli>] -- <arguments>\n' >&2
   exit 2
 }
 
@@ -70,7 +86,13 @@ if [ $# -eq 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
 Garde de sortie editorial-review, branchée pour une seule session.
   editorial-review-native.sh claude      --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
   editorial-review-native.sh claude-wiki --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- -p '<tâche>' --output-format stream-json --verbose
-  editorial-review-native.sh codex       --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json, -o absolu>
+  editorial-review-native.sh codex       [--exiger appliquee] --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json, -o absolu>
+codex --exiger appliquee : relecture appliquée exigée par l'appelant ; une partielle est reprise
+  (même borne : deux reprises), motif = diagnostic C1…C7 du contrôle et relectures réelles par
+  lignes numérotées (nl -ba <fichier> | sed -n 'a,bp'), chaque ligne déclarée lue confrontée au
+  journal natif. Codes : 0 ou 1, jamais 3. Recette racine :
+  editorial-review-native.sh codex --exiger appliquee --traces <dossier neuf> --root <dépôt> [--root <instantané>...] --bin <codex> -- -m <modèle> -s read-only --ephemeral -C <dépôt> -o <absolu>.last.txt "<invite>"
+  Sans --exiger : inchangé, une partielle honnête est livrée en code 3.
 claude-wiki : l'invite ne porte que la tâche ; la réponse est livrée dans le champ markdown de
   StructuredOutput, schéma et consigne de transport imposés par le lanceur (--json-schema refusé).
   stdout = le seul Markdown validé, à l'octet ; flux natif dans <traces>/claude-stream.jsonl.
@@ -96,10 +118,12 @@ case "$cli" in
 esac
 
 traces=""
+exige=""
 roots=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --traces) [ $# -ge 2 ] || usage "--traces sans dossier"; traces=$2; shift 2 ;;
+    --exiger) [ $# -ge 2 ] && [ -n "$2" ] || usage "--exiger sans niveau"; exige=$2; shift 2 ;;
     --root) [ $# -ge 2 ] || usage "--root sans dossier"; roots+=("$2"); shift 2 ;;
     --bin) [ $# -ge 2 ] || usage "--bin sans exécutable"; bin=$2; shift 2 ;;
     --) shift; break ;;
@@ -109,6 +133,9 @@ done
 [ -n "$traces" ] || usage "--traces manquant"
 [ ${#roots[@]} -gt 0 ] || usage "--root manquant"
 [ -e "$traces" ] && usage "dossier de traces existant : $traces (un dossier neuf par session)"
+# Niveau exigé : voie codex seulement, dont le journal porte la preuve de lecture.
+[ -z "$exige" ] || [ "$exige" = appliquee ] || usage "--exiger $exige refusé : seul niveau admis, appliquee"
+[ -z "$exige" ] || [ "$cli" = codex ] || usage "--exiger refusé pour $cli : voie codex seulement (preuve de lecture relevée dans son journal natif)"
 
 # Seuls le format du flux (claude) et le fichier -o (codex) sont relevés ; rien n'est réécrit.
 format=""
@@ -158,6 +185,8 @@ final=$traces/reponse-finale.txt
 report=$traces/verification.json
 
 unset EDITORIAL_REVIEW_TRANSPORT
+# Une exigence héritée de l'environnement ne s'applique jamais : seule --exiger la pose.
+unset EDITORIAL_REVIEW_EXIGE
 if [ "$cli" = claude ]; then
   unset EDITORIAL_REVIEW_JOURNAL
   flux=$traces/claude-stream.jsonl
@@ -175,9 +204,13 @@ elif [ "$cli" = claude-wiki ]; then
 else
   flux=$traces/codex-exec.jsonl
   export EDITORIAL_REVIEW_JOURNAL=$flux
+  verify_args=(--journal "$flux")
+  if [ -n "$exige" ]; then
+    export EDITORIAL_REVIEW_EXIGE=$exige
+    verify_args+=(--exiger "$exige")
+  fi
   "$bin" exec --json -c "hooks.Stop=[{ hooks = [{ type = \"command\", command = \"$hook\" }] }]" "$@" | tee -- "$flux"
   status=("${PIPESTATUS[@]}")
-  verify_args=(--journal "$flux")
 fi
 
 fail=()

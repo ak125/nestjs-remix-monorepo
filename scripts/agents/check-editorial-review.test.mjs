@@ -35,7 +35,7 @@ import {
 } from "./check-editorial-review.mjs";
 import { MAX_REPRISES, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA } from "./editorial-review-stop-gate.mjs";
 
-const SCRIPT =fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 const REPO = resolve(dirname(SCRIPT), "..", "..");
 const CONTRACT = parseContract(readFileSync(CONTRACT_PATH, "utf8"));
 const VOICE = ".claude/canon-mirrors/marketing-voice.md";
@@ -1070,6 +1070,30 @@ const emitted = (id, text) => cmd(id, heredoc(text, "--emit"), checker(["--emit"
 const passage = (id, text) => cmd(id, heredoc(text, ""), checker([], text));
 const helpCmd = (id) => cmd(id, "/bin/bash -lc 'node scripts/agents/check-editorial-review.mjs --help'", checker(["--help"], ""));
 const agentMessage = (id, text) => JSON.stringify({ type: "item.completed", item: { id, type: "agent_message", text } });
+// Lectures relevées dans le flux natif (niveau « appliquee » exigé) : sorties réelles des outils.
+const sh = (script, ...args) => spawnSync("bash", ["-c", script, "_", ...args.map(String)], { encoding: "utf8" });
+// `nl -ba <fichier> | sed -n 'a,bp'` : numéros absolus ; `alter` modifie la sortie relevée.
+const nlRead = (id, file, a, b, alter = (s) => s) => {
+  const res = sh('nl -ba "$1" | sed -n "$2,$3p"', file, a, b);
+  return cmd(id, `/bin/bash -lc "nl -ba ${file} | sed -n '${a},${b}p'"`, { ...res, stdout: alter(res.stdout) });
+};
+// Chaque fichier lu en entier, par tranches contiguës de `pas` lignes, une commande par tranche.
+const nlReads = (prefix, files, pas = 150) =>
+  files.flatMap((f, i) => {
+    const out = [];
+    for (let a = 1, k = 0; a <= lineCount(f); a += pas, k += 1) out.push(...nlRead(`${prefix}_${i}_${k}`, f, a, Math.min(lineCount(f), a + pas - 1)));
+    return out;
+  });
+// Fichiers lus par block() : contrat, marketing-voice, source.
+const readFiles = () => [CONTRACT_PATH, join(REPO, VOICE), source];
+// Recette R32 (Codex racine) : contrat lu par `sed -n`, sans numéros, aucune plage rendue, déclaré
+// honnêtement : C1 non remplie, relecture partielle.
+const r32Of = (scenes) => {
+  const b = unchangedBlock(scenes, "partielle");
+  b.lectures[0] = { ...b.lectures[0], plages: [], sections: [] };
+  b.conditions.C1 = { etat: "non_remplie", manque: "contrat lu par sed -n, sans numéros : aucune plage rendue" };
+  return output(b, `Brouillon relu, inchangé :\n\n${scenes}\n\nRelecture partielle, C1 non remplie.`);
+};
 
 describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
   const GATE = fileURLToPath(new URL("./editorial-review-stop-gate.mjs", import.meta.url));
@@ -1490,6 +1514,128 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.equal(mixed.status, 1);
     assert.equal(mixed.stdout, "");
     assert.deepEqual(readdirSync(traces).sort(), ["livraison-1.json", "livraison-1.txt"]);
+  });
+
+  // Niveau « appliquee » exigé par l'appelant (recette racine Codex, R32).
+  const exiger = ["--exiger", "appliquee"];
+  const hookX = (traces, journal, payload) => spawnNode(GATE, ["--traces", traces, ...roots, "--journal", journal, ...exiger], JSON.stringify(payload));
+  const fullSteps = (prefix, text) => [emitted(`${prefix}_e`, text), passage(`${prefix}_p1`, text), passage(`${prefix}_p2`, text)];
+  const VOICE_ABS = join(REPO, VOICE);
+
+  test("exige appliquee, forme R32 : partielle refusée (diagnostic C1, relectures nl -ba demandées) ; corrigée, lue par lignes numérotées, passages faits : livree ; vérification 0", () => {
+    const partial32 = r32Of(SCENES);
+    const r = runStrict(partial32);
+    assert.equal(r.resultat, "partielle", errors(r));
+    assert.equal(r.conditions.C1.calculee, "non_remplie");
+    const traces = newTraces();
+    // Première réponse : contrat lu par sed -n (sans numéros), les autres par nl -ba ; étape 6 faite.
+    const lues = [cmd("item_1", `sed -n '1,$p' ${CONTRACT_PATH}`, sh('sed -n "1,\\$p" "$1"', CONTRACT_PATH)), nlRead("item_2", VOICE_ABS, 1, lineCount(VOICE_ABS)), nlRead("item_3", source, 1, lineCount(source))];
+    const j1 = journalOf(traces, [...lues, ...fullSteps("a", partial32)], partial32);
+    const first = json(hookX(traces, j1, STOP.codex(partial32)));
+    assert.equal(first.decision, "block");
+    assert.match(first.reason, /contrôle PARTIELLE en mode strict, niveau « appliquee » exigé par l'appelant ; reprise 1 sur 2/);
+    assert.match(first.reason, /Conditions non remplies, dernier rapport du contrôle sur cette réponse :\n {2}- C1 : lectures\[0\] \.claude\/prompts\/_shared\/editorial-review\.md : aucune plage déclarée/);
+    assert.match(first.reason, /contrat, section « [^»]+ » \(\d+-\d+\) : lignes non rendues \d+-\d+/);
+    assert.ok(first.reason.includes("nl -ba <fichier> | sed -n 'a,bp'"), first.reason);
+    assert.match(first.reason, /Ne jamais reconstruire une plage après coup/);
+    assert.doesNotMatch(first.reason, /Erreurs du contrôle/);
+    assert.ok(!first.reason.includes(join(traces, "livraison-1.txt")), "réponse à corriger : aucune commande sur la trace");
+    const t1 = trace(traces, 1);
+    assert.deepEqual([t1.exige, t1.resultat, t1.decision, t1.erreurs_lecture], ["appliquee", "partielle", "reprise", []]);
+    // Reprise : contrat relu par tranches numérotées, réponse corrigée, étape 6 refaite.
+    const j2 = journalOf(traces, [...lues, ...fullSteps("a", partial32), nlReads("item_c", [CONTRACT_PATH]), ...fullSteps("b", ACCEPTED)]);
+    assert.deepEqual(json(hookX(traces, j2, STOP.codex(ACCEPTED, { stop_hook_active: true }))), { continue: true });
+    assert.deepEqual([trace(traces, 2).decision, trace(traces, 2).erreurs_lecture], ["livree", []]);
+    for (const extra of [[], exiger]) {
+      const v = verifier(traces, ACCEPTED, ["--journal", j2, ...extra]);
+      assert.equal(v.status, 0, v.stdout);
+      assert.deepEqual([JSON.parse(v.stdout).verdict, JSON.parse(v.stdout).exige], ["appliquee", "appliquee"]);
+    }
+  });
+
+  test("exige appliquee : lignes déclarées sans sortie numérotée (sed, renumérotée par sed | nl, sortie altérée, deux fichiers en une commande) : refus nommant les lignes ; tranches numérotées : livree ; sans exigence : livree", () => {
+    const n = CONTRACT.nLines;
+    const autres = [nlRead("item_v", VOICE_ABS, 1, lineCount(VOICE_ABS)), nlRead("item_s", source, 1, lineCount(source)), ...fullSteps("a", ACCEPTED)];
+    const debut = nlRead("item_c1", CONTRACT_PATH, 1, 100);
+    const cases = [
+      [[cmd("item_c", `sed -n '1,$p' ${CONTRACT_PATH}`, sh('sed -n "1,\\$p" "$1"', CONTRACT_PATH))], `1-${n}`],
+      [[debut, cmd("item_c2", `sed -n '101,${n}p' ${CONTRACT_PATH} | nl -ba`, sh('sed -n "$2,$3p" "$1" | nl -ba', CONTRACT_PATH, 101, n))], `101-${n}`],
+      [[debut, nlRead("item_c2", CONTRACT_PATH, 101, n, (s) => s.replace(/\n$/, " \n"))], `101-${n}`],
+      [[debut, cmd("item_c2", "deux fichiers", sh('nl -ba "$1" | sed -n "$3,$4p"; nl -ba "$2" | sed -n "1,5p"', CONTRACT_PATH, VOICE_ABS, 101, n))], `101-${n}`],
+    ];
+    for (const [lues, manque] of cases) {
+      const traces = newTraces();
+      const j = journalOf(traces, [...lues, ...autres]);
+      const res = json(hookX(traces, j, STOP.codex(ACCEPTED)));
+      assert.equal(res.decision, "block", manque);
+      assert.match(res.reason, /contrôle APPLIQUEE en mode strict, lignes déclarées lues sans sortie numérotée au journal ; reprise 1 sur 2/);
+      assert.ok(res.reason.includes(`lectures[0] .claude/prompts/_shared/editorial-review.md : ligne(s) ${manque} déclarée(s) lue(s) sans sortie numérotée de ce fichier dans le journal natif`), res.reason);
+      assert.doesNotMatch(res.reason, /Conditions non remplies/);
+      assert.equal(trace(traces, 1).erreurs_lecture.length, 1);
+      // Sans exigence, le même journal livre : rien ne change pour les autres appelants.
+      const plain = newTraces();
+      assert.deepEqual(json(hookJ(plain, j, STOP.codex(ACCEPTED))), { continue: true });
+      assert.equal(trace(plain, 1).erreurs_lecture, undefined);
+    }
+    const traces = newTraces();
+    const j = journalOf(traces, [debut, nlRead("item_c2", CONTRACT_PATH, 101, n), ...autres]);
+    assert.deepEqual(json(hookX(traces, j, STOP.codex(ACCEPTED))), { continue: true });
+    assert.equal(verifier(traces, ACCEPTED, ["--journal", j]).status, 0);
+  });
+
+  test("exige appliquee, partielle maintenue (limite nommée) : reprise, reprise, borne_atteinte, vérification en échec même sans --exiger ; sans exigence : livree, code 3", () => {
+    const text = r32Of(SCENES);
+    const traces = newTraces();
+    // Lectures déclarées réellement rendues par nl -ba : seul le niveau manque.
+    const j = journalOf(traces, [nlReads("item_r", readFiles()), ...fullSteps("a", text)], text);
+    for (const k of [1, 2]) assert.equal(json(hookX(traces, j, STOP.codex(text, { stop_hook_active: k > 1 }))).decision, "block");
+    assert.deepEqual(trace(traces, 1).erreurs_lecture, []);
+    const third = hookX(traces, j, STOP.codex(text, { stop_hook_active: true }));
+    assert.deepEqual(json(third), { continue: true });
+    assert.match(third.stderr, /contrôle PARTIELLE en mode strict, niveau « appliquee » exigé par l'appelant ; borne de 2 reprises atteinte : arrêt laissé, réponse non livrée/);
+    assert.deepEqual([1, 2, 3].map((k) => trace(traces, k).decision), ["reprise", "reprise", "borne_atteinte"]);
+    assert.equal(readdirSync(traces).filter((f) => f.endsWith(".json")).length, 3);
+    for (const extra of [[], exiger]) {
+      const v = verifier(traces, text, ["--journal", j, ...extra]);
+      assert.equal(v.status, 1, v.stdout);
+      const e = JSON.parse(v.stdout).erreurs.join("\n");
+      assert.match(e, /dernière décision de la garde « borne_atteinte »/);
+      assert.match(e, /niveau « appliquee » exigé par l'appelant.* : recontrôle de la réponse finale native partielle, réponse non livrée à cet appelant/);
+    }
+    const plain = newTraces();
+    const jp = journalOf(plain, fullSteps("a", text), text);
+    assert.deepEqual(json(hookJ(plain, jp, STOP.codex(text))), { continue: true });
+    assert.equal(trace(plain, 1).exige, undefined);
+    const ok = verifier(plain, text, ["--journal", jp]);
+    assert.equal(ok.status, 3, ok.stdout);
+    assert.equal(JSON.parse(ok.stdout).exige, undefined);
+    // Exigence posée seulement à la vérification : refus, la session ne l'a pas exigée.
+    const late = verifier(plain, text, ["--journal", jp, ...exiger]);
+    assert.equal(late.status, 1);
+    assert.match(JSON.parse(late.stdout).erreurs.join("\n"), /livraison 1 décidée sans l'exigence « appliquee » : niveau non exigé pendant la session/);
+  });
+
+  test("--exiger : sans journal, valeur inconnue ou absente, mêlé à --env ; EDITORIAL_REVIEW_EXIGE inconnue ou sans journal : code 1, aucune trace ; --env avec EDITORIAL_REVIEW_EXIGE=appliquee : exigence tracée", () => {
+    const traces = newTraces();
+    const j = journalOf(traces, [nlReads("item_r", readFiles()), ...fullSteps("a", ACCEPTED)]);
+    for (const args of [["--traces", traces, ...roots, ...exiger], ["--traces", traces, ...roots, "--journal", j, "--exiger", "partielle"], ["--traces", traces, ...roots, "--journal", j, "--exiger"], ["--env", ...exiger]]) {
+      const res = spawnNode(GATE, args, JSON.stringify(STOP.codex(ACCEPTED)));
+      assert.equal(res.status, 1, args.join(" "));
+      assert.equal(res.stdout, "");
+      assert.match(res.stderr, /^usage : /);
+    }
+    const env = { ...process.env, EDITORIAL_REVIEW_TRACES: traces, EDITORIAL_REVIEW_ROOTS: `${REPO}:${dir}`, EDITORIAL_REVIEW_JOURNAL: j };
+    const run1 = (e) => spawnSync(process.execPath, [GATE, "--env"], { input: JSON.stringify(STOP.codex(ACCEPTED)), encoding: "utf8", env: e });
+    for (const e of [{ ...env, EDITORIAL_REVIEW_EXIGE: "partielle" }, { ...env, EDITORIAL_REVIEW_EXIGE: "appliquee", EDITORIAL_REVIEW_JOURNAL: "" }]) {
+      const res = run1(e);
+      assert.equal(res.status, 1);
+      assert.equal(res.stdout, "");
+      assert.match(res.stderr, /--env avec EDITORIAL_REVIEW_EXIGE/);
+    }
+    assert.equal(existsSync(traces), false);
+    assert.deepEqual(json(run1({ ...env, EDITORIAL_REVIEW_EXIGE: "appliquee" })), { continue: true });
+    assert.equal(trace(traces, 1).exige, "appliquee");
+    assert.equal(verifier(traces, ACCEPTED, ["--journal", j]).status, 0);
   });
 
   test("--extraire : réponse finale native à l'octet (dernier result, dernier agent_message) ; flux sans réponse ou illisible : code 1, stdout vide", () => {
@@ -2011,6 +2157,8 @@ const codex = argv[0] === "exec";
 let written = 0;
 const line = (s) => { const b = Buffer.from(s + "\\n"); writeSync(1, b); written += b.length; };
 const out = (o) => line(JSON.stringify(o));
+// Exigence vue par le hook : relevée seulement si elle est définie.
+const exige = () => (process.env.EDITORIAL_REVIEW_EXIGE === undefined ? {} : { exige: process.env.EDITORIAL_REVIEW_EXIGE });
 // Voie Claude Wiki (--json-schema) : hook PreToolUse sur StructuredOutput, comme Claude Code 2.1.332.
 const wiki = !codex && argv.includes("--json-schema");
 const command = codex ? /command = "([^"]*)"/.exec(argv[3])[1] : wiki ? JSON.parse(argv[1]).hooks.PreToolUse[0].hooks[0].command : JSON.parse(argv[1]).hooks.Stop[0].hooks[0].command;
@@ -2029,7 +2177,7 @@ if (wiki) {
     if (!cfg.noHook) {
       const payload = { session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: { markdown: last }, tool_use_id: id };
       const h = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(payload), encoding: "utf8" });
-      const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null };
+      const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null, ...exige() };
       // Événement de diagnostic du banc ; comme tout événement du flux natif, il porte la session.
       out({ type: "fake.hook", argv, command, env, status: h.status, stdout: h.stdout, stderr: h.stderr, session_id: sid });
       // Comme 2.1.332 : JSON lu sur code 0 seulement ; deny refuse l'appel, continue false arrête.
@@ -2069,7 +2217,7 @@ for (let turn = 0; turn < 6; turn += 1) {
   caughtUp();
   const payload = { session_id: codex ? "fake-codex" : "fake-claude", transcript_path: null, cwd: process.cwd(), hook_event_name: "Stop", stop_hook_active: turn > 0, last_assistant_message: last };
   const h = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(payload), encoding: "utf8" });
-  const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null };
+  const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, ...exige() };
   out({ type: "fake.hook", argv, command, env, status: h.status, stdout: h.stdout, stderr: h.stderr });
   let decision = null;
   try { decision = JSON.parse(h.stdout).decision; } catch {}
@@ -2349,5 +2497,64 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     const rx = newRun();
     const x = launch("codex", codexArgs(rx), { items: steps(accepted), messages: [accepted] }, { EDITORIAL_REVIEW_TRANSPORT: "structured_output" });
     assert.equal(x.status, 0, x.stderr);
+  });
+
+  // Recette racine Codex qui exige la relecture appliquée (R32) : --exiger appliquee.
+  const exiger = ["--exiger", "appliquee"];
+
+  test("codex --exiger appliquee : partielle R32 refusée puis corrigée dans la même session, lectures numérotées au journal : code 0 ; exigence exportée au hook et passée à --verifier", () => {
+    const r = newRun();
+    const res = launch("codex", [...exiger, ...codexArgs(r)], { items: [...nlReads("item_r", readFiles()), ...steps(accepted)], messages: [r32Of(SCENES), accepted] });
+    assert.equal(res.status, 0, res.stderr);
+    assert.deepEqual(decisions(res.stdout), ["block", "continue"]);
+    const [h1] = hooks(res.stdout);
+    assert.deepEqual(h1.env, { traces: r.traces, roots: `${REPO}:${dir}`, journal: join(r.traces, "codex-exec.jsonl"), exige: "appliquee" });
+    const motif = JSON.parse(h1.stdout).reason;
+    assert.match(motif, /niveau « appliquee » exigé par l'appelant ; reprise 1 sur 2/);
+    assert.match(motif, /- C1 : lectures\[0\] \.claude\/prompts\/_shared\/editorial-review\.md : aucune plage déclarée/);
+    assert.deepEqual([report(r).verdict, report(r).exige], ["appliquee", "appliquee"]);
+    assert.equal(readFileSync(join(r.traces, "reponse-finale.txt"), "utf8"), accepted);
+    assert.match(res.stderr, /réponse finale vérifiée, code 0/);
+  });
+
+  test("codex --exiger appliquee, partielle maintenue : deux reprises, borne, code 1 ; sans --exiger : code 3 inchangé, EDITORIAL_REVIEW_EXIGE hérité sans effet", () => {
+    const text = partialText();
+    const r = newRun();
+    const res = launch("codex", [...exiger, ...codexArgs(r)], { items: [...nlReads("item_r", readFiles()), ...steps(text)], messages: [text] });
+    assert.equal(res.status, 1);
+    assert.deepEqual(decisions(res.stdout), ["block", "block", "continue"]);
+    assert.match(JSON.parse(hooks(res.stdout)[0].stdout).reason, /- C2 : /);
+    const e = report(r).erreurs.join("\n");
+    assert.match(e, /« borne_atteinte »/);
+    assert.match(e, /niveau « appliquee » exigé par l'appelant : recontrôle de la réponse finale native partielle/);
+    assert.match(res.stderr, /réponse non livrée \(code 1\) : vérification : code 1/);
+    for (const env of [{}, { EDITORIAL_REVIEW_EXIGE: "appliquee" }]) {
+      const rp = newRun();
+      const p = launch("codex", codexArgs(rp), { items: steps(text), messages: [text] }, env);
+      assert.equal(p.status, 3, p.stderr);
+      assert.deepEqual(decisions(p.stdout), ["continue"]);
+      assert.equal(hooks(p.stdout)[0].env.exige, undefined);
+      assert.equal(report(rp).exige, undefined);
+    }
+  });
+
+  test("--exiger refusé avant lancement (code 2, CLI non lancée) : niveau autre que appliquee ou vide, voies claude et claude-wiki", () => {
+    const cases = [
+      ["codex", (r) => ["--exiger", "partielle", ...codexArgs(r)], /--exiger partielle refusé : seul niveau admis, appliquee/],
+      ["codex", (r) => ["--exiger", "", ...codexArgs(r)], /--exiger sans niveau/],
+      ["claude", (r) => [...exiger, ...claudeArgs(r)], /--exiger refusé pour claude : voie codex seulement/],
+      ["claude-wiki", (r) => [...exiger, ...wikiArgs(r)], /--exiger refusé pour claude-wiki : voie codex seulement/],
+    ];
+    for (const [cli, args, motif] of cases) {
+      const r = newRun();
+      const res = launch(cli, args(r), { messages: ["x"] });
+      assert.equal(res.status, 2, `${cli}\n${res.stderr}`);
+      assert.equal(res.stdout, "");
+      assert.match(res.stderr, motif);
+      assert.equal(existsSync(r.traces), false);
+    }
+    const aide = spawnSync("bash", [LAUNCHER, "--help"], { encoding: "utf8" });
+    assert.equal(aide.status, 0);
+    assert.ok(aide.stdout.includes("editorial-review-native.sh codex --exiger appliquee --traces <dossier neuf> --root <dépôt>"), aide.stdout);
   });
 });

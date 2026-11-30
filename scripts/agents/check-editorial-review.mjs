@@ -1003,6 +1003,24 @@ export function submittedOriginals(text, { roots = [process.cwd()], strict = fal
   });
 }
 
+// Lectures déclarées d'une réponse, établies comme le contrôle les établit (chemin résolu sous les
+// racines, plages moins les plages masquées, troncature sans masquées : rien), sans les juger : le
+// contrôle relève déjà leurs erreurs. Sert à la garde de sortie, qui confronte, quand l'appelant
+// exige « appliquee », chaque ligne déclarée aux sorties numérotées du journal natif. `null` si la
+// réponse n'a pas un seul bloc lisible ; `abs` et `texte` valent `null` pour un fichier introuvable.
+export function declaredReadings(text, { roots = [process.cwd()], strict = false } = {}) {
+  const blocks = findBlocks(text);
+  if (blocks.length !== 1 || !blocks[0].value || typeof blocks[0].value !== "object") return null;
+  const lectures = Array.isArray(blocks[0].value.lectures) ? blocks[0].value.lectures : [];
+  return lectures.map((entry, i) => {
+    const chemin = entry && entry.chemin;
+    const abs = resolvePath(chemin, roots);
+    if (!abs) return { index: i, chemin, abs: null, real: null, texte: null, lignes: 0, couvertes: new Set() };
+    const texte = readFileSync(abs, "utf8");
+    return { index: i, chemin, abs, real: realpathSync(abs), texte, lignes: countLines(texte), couvertes: coveredLines(entry, texte, [], "", strict) };
+  });
+}
+
 // `strict` : contrôle de la livraison réelle (hook Stop, vérification après la fin). Plages arrêtées
 // à la dernière ligne réelle et proposition affichée octet pour octet ; sans lui, compatibilité
 // historique (ligne N+1 admise, proposition absente de la prose non relevée).

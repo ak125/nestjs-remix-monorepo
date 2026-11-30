@@ -61,6 +61,25 @@
 // renommée ou retirée : refus, dans la même borne. Tout motif de reprise nomme, dès le premier refus,
 // les originaux fixés (identifiant, octets, livraison). --verifier refait cette confrontation sur la réponse finale.
 //
+// Niveau exigé par l'appelant (`--exiger appliquee`, avec `--journal` ; lanceur `codex --exiger
+// appliquee`, variable EDITORIAL_REVIEW_EXIGE). Sans lui, rien ne change : une relecture partielle
+// honnête reste livrée (vérification en code 3). Avec lui, la garde :
+//   - ne livre qu'un contrôle strict APPLIQUEE : une PARTIELLE est une reprise, dans la même borne ;
+//     son motif reprend, condition par condition, les raisons du dernier rapport du contrôle
+//     (C1 : « lignes non rendues 84-272 », « aucune plage déclarée »…) et demande les relectures
+//     réelles des éléments manquants, par lignes numérotées (`nl -ba <fichier> | sed -n 'a,bp'`) ;
+//   - confronte chaque ligne déclarée lue (plages moins masquées, établies par le contrôle :
+//     declaredReadings) aux sorties numérotées du journal natif (readingErrors) : une plage
+//     reconstruite après coup, ou lue par une sortie sans numéros (sed, cat, jq), n'est pas lue ;
+//   - trace l'exigence (`exige`) : --verifier l'applique ensuite, même sans --exiger, refuse une
+//     réponse finale en deçà et recompte la preuve de lecture sur le flux complet.
+// Une lecture réellement impossible reste nommée par l'agent : la réponse reste partielle, la borne
+// arrête la session (borne_atteinte) et la vérification échoue (code 1), sans boucle.
+// Limites déclarées : la preuve porte sur l'aggregated_output du journal, pas sur la vue du modèle
+// (une sortie tronquée pour le modèle mais complète au journal reste comptée) ; une commande qui
+// imprime des lignes numérotées égales au fichier sans le lire (printf) n'est pas exclue ; une ligne
+// numérotée qui diffère du fichier écarte toute la sortie de cette commande pour ce fichier.
+//
 // `--extraire <claude|codex> <flux>` écrit sur stdout, à l'octet, la réponse finale native du flux
 // (champ result du dernier événement result ; texte du dernier agent_message terminé), ou sort en 1.
 //
@@ -95,25 +114,30 @@
 // jamais 2, qu'un hook Stop lit comme un blocage. Voie Claude Wiki : refus et arrêt décrits plus haut.
 //
 // Usage :
-//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux>]   (hook Stop)
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> [--exiger appliquee]]   (hook Stop)
 //   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... --transport structured_output   (hook PreToolUse)
 //   editorial-review-stop-gate.mjs --env                         (hook, paramètres du lanceur)
-//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> | --structure <flux>] --verifier <fichier>
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> [--exiger appliquee] | --structure <flux>] --verifier <fichier>
 //   editorial-review-stop-gate.mjs --extraire <claude|codex|claude-wiki> <flux>
 //   editorial-review-stop-gate.mjs --schema                      (schéma JSON de la voie Claude Wiki)
 // --env lit EDITORIAL_REVIEW_TRACES, EDITORIAL_REVIEW_ROOTS (dossiers séparés par « : ») et, s'ils
-// sont définis, EDITORIAL_REVIEW_JOURNAL et EDITORIAL_REVIEW_TRANSPORT (structured_output) : la
-// commande du hook reste la même d'une session à l'autre.
-// Un dossier de traces par exécution native. Vérification : 0 appliquee, 3 partielle, 1 sinon.
+// sont définis, EDITORIAL_REVIEW_JOURNAL, EDITORIAL_REVIEW_TRANSPORT (structured_output) et
+// EDITORIAL_REVIEW_EXIGE (appliquee, avec le journal seulement ; autre valeur : code 1, aucune
+// trace) : la commande du hook reste la même d'une session à l'autre.
+// Un dossier de traces par exécution native. Vérification : 0 appliquee, 3 partielle (jamais sous
+// --exiger appliquee), 1 sinon.
 // =============================================================================
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkOutput, submittedOriginals } from "./check-editorial-review.mjs";
+import { checkOutput, declaredReadings, submittedOriginals } from "./check-editorial-review.mjs";
 
 export const MAX_REPRISES = 2;
+// Niveau qu'un appelant peut exiger (`--exiger`, lanceur `codex --exiger appliquee`). Sans
+// exigence, une relecture partielle reste livrable, comme avant.
+export const NIVEAUX = new Set(["appliquee"]);
 // Voie Claude Wiki : un seul champ, chaîne opaque. Le schéma est donné à `claude --json-schema` par
 // le lanceur (`--schema`) ; la garde et l'extraction exigent la même forme.
 export const WIKI_FIELD = "markdown";
@@ -257,6 +281,96 @@ export function deliveryErrors({ commandes, illisibles }, entree) {
     erreurs.push(`étape 6 : aucun passage reçu pour ${cible} parmi ${apres.map((c) => c.commande).join(", ")} (refus plus conservateur que le contrat, qui livrerait en relecture partielle) ; commandes du contrôle relevées : ${vus}`);
   }
   return erreurs;
+}
+
+// Sorties numérotées des commandes du flux natif (`nl -ba`, `cat -n` : espaces, numéro, tabulation,
+// puis la ligne telle quelle), relevées dans l'aggregated_output de chaque item.completed. Une ligne
+// illisible du flux n'apporte aucune preuve (deliveryErrors la relève déjà).
+export function numberedOutputs(journal) {
+  const sorties = [];
+  for (const line of journal.split("\n")) {
+    if (!line.trim()) continue;
+    let ev = null;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const item = ev && ev.type === "item.completed" && ev.item && ev.item.type === "command_execution" ? ev.item : null;
+    if (!item || typeof item.aggregated_output !== "string") continue;
+    const lignes = [];
+    for (const l of item.aggregated_output.split("\n")) {
+      const m = l.match(/^ *(\d+)\t/);
+      if (m) lignes.push({ n: Number(m[1]), texte: l.slice(m[0].length) });
+    }
+    if (lignes.length) sorties.push({ commande: typeof item.id === "string" ? item.id : null, lignes });
+  }
+  return sorties;
+}
+
+const plagesDe = (nums) => {
+  const out = [];
+  let a = null;
+  let prev = null;
+  for (const n of [...nums].sort((x, y) => x - y)) {
+    if (a !== null && n === prev + 1) {
+      prev = n;
+      continue;
+    }
+    if (a !== null) out.push(a === prev ? `${a}` : `${a}-${prev}`);
+    a = prev = n;
+  }
+  if (a !== null) out.push(a === prev ? `${a}` : `${a}-${prev}`);
+  return out;
+};
+
+// Preuve de lecture, exigée seulement quand l'appelant exige « appliquee » : chaque ligne déclarée
+// lue (plages moins masquées, établies par le contrôle) doit figurer dans une sortie numérotée du
+// journal attribuée à ce fichier. Une sortie est attribuée à un fichier si chacune de ses lignes
+// numérotées est égale, à l'octet, à la ligne de même numéro de ce fichier : un fichier par
+// commande, numéros absolus (`nl -ba <fichier> | sed -n 'a,bp'`, pas `sed … | nl`). Preuve = union
+// des sorties attribuées. Rien n'est reconstruit : une ligne absente du journal n'est pas lue.
+export function readingErrors(message, journal, roots) {
+  const lectures = declaredReadings(message, { roots, strict: true });
+  if (lectures === null) return ["lectures : aucun bloc final lisible, lignes déclarées lues non confrontées au journal natif"];
+  const sorties = numberedOutputs(journal);
+  const preuves = new Map();
+  const vues = (l) => {
+    if (!preuves.has(l.real)) {
+      const lignes = l.texte.split("\n");
+      const set = new Set();
+      for (const s of sorties) {
+        if (s.lignes.every(({ n, texte }) => n >= 1 && n <= l.lignes && lignes[n - 1] === texte)) for (const { n } of s.lignes) set.add(n);
+      }
+      preuves.set(l.real, set);
+    }
+    return preuves.get(l.real);
+  };
+  const erreurs = [];
+  // Fichier introuvable : le contrôle le relève déjà (C1).
+  for (const l of lectures.filter((x) => x.abs !== null)) {
+    const prouvees = vues(l);
+    const manque = [...l.couvertes].filter((n) => !prouvees.has(n));
+    if (manque.length) {
+      erreurs.push(`lectures[${l.index}] ${l.chemin} : ligne(s) ${plagesDe(manque).join(", ")} déclarée(s) lue(s) sans sortie numérotée de ce fichier dans le journal natif (nl -ba ou cat -n, un fichier par commande, chaque ligne égale à celle du fichier)`);
+    }
+  }
+  return erreurs;
+}
+
+// Motif de reprise quand l'appelant exige un niveau que la réponse n'atteint pas : diagnostic du
+// dernier rapport du contrôle, condition par condition, puis lectures réelles à faire.
+function exigenceMotif(report, erreursLecture, exige) {
+  const conditions = Object.entries(report.conditions || {}).flatMap(([c, e]) => {
+    if (e.calculee === "non_remplie") return [`  - ${c} : ${e.raisons.length ? e.raisons.join(" ; ") : "non remplie"}`];
+    if (e.declaree === "non_remplie") return [`  - ${c} : déclarée non remplie dans la réponse, calculée ${e.calculee} par le contrôle : la remplir réellement, ou garder la limite réelle nommée`];
+    return [];
+  });
+  return [
+    ...(conditions.length ? ["Conditions non remplies, dernier rapport du contrôle sur cette réponse :", ...conditions] : []),
+    ...(erreursLecture.length ? ["Lignes déclarées lues, confrontées aux sorties numérotées du journal natif de la session :", ...erreursLecture.map((e) => `  - ${e}`)] : []),
+    `Niveau « ${exige} » exigé par l'appelant (editorial-review-native.sh --exiger ${exige}) : une relecture partielle n'est pas livrée à cet appelant. Pour chaque élément manquant, relire réellement le fichier concerné par lignes numérotées, un fichier par commande, en plages contiguës assez courtes pour ne pas être tronquées, jusqu'à sa dernière ligne : nl -ba <fichier> | sed -n 'a,bp'. Ne déclarer dans lectures que les plages ainsi rendues : une sortie sans numéros (sed, cat, jq) n'en rend aucune. Ne jamais reconstruire une plage après coup ni déclarer une condition remplie sans l'avoir remplie : la garde confronte chaque ligne déclarée aux sorties numérotées du journal. Corriger ensuite la réponse et la repasser au contrôle. Une lecture ou une condition réellement impossible (outil absent, commande interdite, échec de l'outil) se nomme comme limite réelle : la réponse reste alors partielle et n'est pas livrée à cet appelant.`,
+  ];
 }
 
 // Réponse finale native d'un flux : `result` du dernier événement result (Claude Code
@@ -433,8 +547,10 @@ export function originalErrors(earlier, message, roots, livraison = null) {
 
 export const TRANSPORTS = new Set(["stop", "structured_output"]);
 
-export function gate(raw, { traces, roots, journal = null, transport = "stop" }) {
+export function gate(raw, { traces, roots, journal = null, transport = "stop", exige = null }) {
   if (!TRANSPORTS.has(transport)) throw new Error(`transport inconnu : ${transport}`);
+  // La preuve de lecture se relève dans le journal Codex : pas d'exigence sans lui.
+  if (exige !== null && (!NIVEAUX.has(exige) || journal === null)) throw new Error(`niveau exigé ${JSON.stringify(exige)} : « appliquee » avec un journal natif attendu`);
   const outil = transport === "structured_output";
   const ks = deliveries(traces);
   const k = (ks.at(-1) ?? 0) + 1;
@@ -453,6 +569,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
     hook_event_name: field("hook_event_name"),
     ...(outil ? { transport, tool_name: field("tool_name"), tool_use_id: field("tool_use_id") } : { stop_hook_active: field("stop_hook_active") }),
     transcript_path: field("transcript_path"),
+    ...(exige !== null ? { exige } : {}),
   };
   // Voie Claude Wiki : la réponse est le seul champ markdown de l'entrée de StructuredOutput, telle
   // que décodée par la CLI ; aucun autre décodage.
@@ -498,11 +615,21 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
     }
   }
   let releves = null;
+  let flux = null;
   if (!cause && journal !== null) {
     try {
-      releves = controlCommands(readFileSync(journal, "utf8"), entree, report.version);
+      flux = readFileSync(journal, "utf8");
+      releves = controlCommands(flux, entree, report.version);
     } catch (e) {
       cause = `journal natif illisible (${journal}) : ${e.code || e.message}`;
+    }
+  }
+  let erreursLecture = [];
+  if (!cause && exige !== null) {
+    try {
+      erreursLecture = readingErrors(message, flux, roots);
+    } catch (e) {
+      cause = `preuve de lecture non établie : ${e.code || e.message}`;
     }
   }
   const tracePath = resolve(traces, `livraison-${k}.txt`);
@@ -525,18 +652,23 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
     writeTrace(traces, k, bytes, { ...base, ...(journal !== null ? { journal } : {}), decision: "non_controlee", cause });
     return { code: 1, stdout: "", stderr: `editorial-review-stop-gate : ${cause} ; livraison ${k} non contrôlée, arrêt laissé\n` };
   }
-  const controleOk = LIVRABLE.has(report.resultat);
+  // Niveau exigé par l'appelant : une partielle n'est pas livrable, et les lignes déclarées lues
+  // doivent figurer au journal. Sans exigence : inchangé (appliquee ou partielle livrables).
+  const niveauManque = exige !== null && LIVRABLE.has(report.resultat) && report.resultat !== exige;
+  const controleOk = LIVRABLE.has(report.resultat) && !niveauManque && erreursLecture.length === 0;
   const erreursPassages = releves === null ? [] : deliveryErrors(releves, entree);
   const erreursOriginaux = originaux.erreurs;
   const decision = controleOk && erreursPassages.length === 0 && erreursOriginaux.length === 0 ? "livree" : k <= MAX_REPRISES ? "reprise" : "borne_atteinte";
   const releve = releves === null ? {} : { journal, commandes: releves.commandes, lignes_illisibles: releves.illisibles, erreurs_passages: erreursPassages };
-  const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, erreurs_originaux: erreursOriginaux, decision };
+  const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, ...(exige !== null ? { erreurs_lecture: erreursLecture } : {}), erreurs_originaux: erreursOriginaux, decision };
   if (decision === "livree") {
     writeTrace(traces, k, bytes, record);
     return { code: 0, stdout: ALLOW, stderr: "" };
   }
   const motif = [
     `contrôle ${report.resultat.toUpperCase()} en mode strict`,
+    ...(niveauManque ? [`niveau « ${exige} » exigé par l'appelant`] : []),
+    ...(erreursLecture.length ? ["lignes déclarées lues sans sortie numérotée au journal"] : []),
     ...(controleOk && erreursPassages.length ? ["passages de livraison manquants"] : []),
     ...(erreursOriginaux.length ? ["original déjà soumis modifié"] : []),
   ].join(", ");
@@ -576,6 +708,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
           `Original fixé pour les reprises de cette livraison (§1 « L'original reste intact » ; §10, \`original\` : « Il n'est jamais modifié ») : ${originaux.retenus.map((r) => `relecture ${r.id} (${r.octets} o, soumis en livraison ${r.livraison})`).join(" ; ")}. La reprise redonne ce texte d'original tel quel, sous le même identifiant, et corrige la proposition, les changements[] ou leur affichage ; une correction typographique de l'original est un changement RE-Tx vers la proposition (§10). Les champs sha256, fins_de_ligne, saut_final et provenance se corrigent s'ils sont inexacts. Un original réécrit, une relecture renommée ou retirée font refuser la reprise : une sortie rejetée se corrige sur le fond, jamais en ajustant un champ pour le satisfaire (§1).`,
         ]
       : []),
+    ...(exige !== null && (report.resultat !== exige || erreursLecture.length) ? exigenceMotif(report, erreursLecture, exige) : []),
     suite,
   ].join("\n");
   // Reprise : blocage du Stop, ou refus natif de l'appel à StructuredOutput (le motif revient au
@@ -635,7 +768,7 @@ function structureErrors(finalBytes, records, structure, traces) {
   return { natif, erreurs };
 }
 
-export function verify(finalBytes, { traces, roots, journal = null, structure = null }) {
+export function verify(finalBytes, { traces, roots, journal = null, structure = null, exige = null }) {
   const erreurs = [];
   const records = deliveries(traces).map((k) => JSON.parse(readFileSync(join(traces, `livraison-${k}.json`), "utf8")));
   const reponse = { octets: finalBytes.length, sha256: sha256(finalBytes) };
@@ -666,16 +799,34 @@ export function verify(finalBytes, { traces, roots, journal = null, structure = 
   // Passages recomptés sur le flux natif complet, hors de l'agent ; une livraison décidée sans
   // journal n'a pas exigé ces passages pendant la session.
   let releves = null;
+  let flux = null;
   if (journal !== null) {
     const last = records.at(-1);
     if (last && last.decision === "livree" && !Array.isArray(last.commandes)) {
       erreurs.push(`livraison ${last.livraison} décidée sans journal natif : passages de livraison non exigés pendant la session`);
     }
     try {
-      releves = controlCommands(readFileSync(journal, "utf8"), reponse, check.version);
+      flux = readFileSync(journal, "utf8");
+      releves = controlCommands(flux, reponse, check.version);
       erreurs.push(...deliveryErrors(releves, reponse));
     } catch (e) {
       erreurs.push(`journal natif illisible (${journal}) : ${e.code || e.message}`);
+    }
+  }
+  // Niveau exigé par l'appelant (--exiger) ou relevé dans une trace : il tient jusqu'à la
+  // vérification ; une réponse en deçà n'est pas livrée à cet appelant, quel que soit l'historique.
+  const niveau = exige ?? records.map((r) => r.exige).find((x) => typeof x === "string") ?? null;
+  if (niveau !== null) {
+    if (check.resultat !== niveau) erreurs.push(`niveau « ${niveau} » exigé par l'appelant${exige === null ? " (relevé dans les traces de la garde)" : ""} : recontrôle de la réponse finale native ${check.resultat}, réponse non livrée à cet appelant`);
+    const last = records.at(-1);
+    if (exige !== null && last && last.decision === "livree" && last.exige !== exige) erreurs.push(`livraison ${last.livraison} décidée sans l'exigence « ${exige} » : niveau non exigé pendant la session`);
+    if (journal === null) erreurs.push(`niveau « ${niveau} » exigé, vérifié sans journal natif (--journal) : lignes déclarées lues non confrontées aux sorties numérotées`);
+    else if (flux !== null) {
+      try {
+        erreurs.push(...readingErrors(finalBytes.toString("utf8"), flux, roots));
+      } catch (e) {
+        erreurs.push(`preuve de lecture non établie : ${e.code || e.message}`);
+      }
     }
   }
   // Voie Claude Wiki : sans le flux natif, des traces StructuredOutput ne prouvent pas la livraison.
@@ -689,11 +840,11 @@ export function verify(finalBytes, { traces, roots, journal = null, structure = 
   }
   const verdict = erreurs.length ? "non_livree" : check.resultat;
   const terminalNatif = natif && { session_id: natif.session_id, tool_use_id: natif.tool_use_id, appels: natif.appels.map((a) => a.id) };
-  const report = { verdict, reponse_finale: reponse, livraisons, recontrole: { resultat: check.resultat, erreurs: check.erreurs }, ...(journal !== null ? { journal, commandes: releves && releves.commandes } : {}), ...(structure !== null ? { terminal_natif: terminalNatif } : {}), erreurs };
+  const report = { verdict, reponse_finale: reponse, livraisons, recontrole: { resultat: check.resultat, erreurs: check.erreurs }, ...(journal !== null ? { journal, commandes: releves && releves.commandes } : {}), ...(structure !== null ? { terminal_natif: terminalNatif } : {}), ...(niveau !== null ? { exige: niveau } : {}), erreurs };
   return { code: erreurs.length ? 1 : check.resultat === "appliquee" ? 0 : 3, report };
 }
 
-const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> | --transport structured_output] | --traces <dossier> --root <dossier>... [--journal <flux natif> | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
+const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --transport structured_output] | --traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
 
 function main(argv) {
   if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
@@ -729,11 +880,13 @@ function main(argv) {
   let structure = null;
   let transport = null;
   let final = null;
+  let exige = null;
   let env = false;
   let usage = false;
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--root" && argv[i + 1]) roots.push(resolve(argv[(i += 1)]));
+    else if (a === "--exiger" && NIVEAUX.has(argv[i + 1]) && exige === null) exige = argv[(i += 1)];
     else if (a === "--traces" && argv[i + 1] && traces === null) traces = resolve(argv[(i += 1)]);
     else if (a === "--journal" && argv[i + 1] && journal === null) journal = resolve(argv[(i += 1)]);
     else if (a === "--structure" && argv[i + 1] && structure === null) structure = resolve(argv[(i += 1)]);
@@ -742,22 +895,30 @@ function main(argv) {
     else if (a === "--env" && !env) env = true;
     else usage = true;
   }
-  if (env && (usage || traces || roots.length || journal || structure || transport || final)) usage = true;
+  if (env && (usage || traces || roots.length || journal || structure || transport || final || exige)) usage = true;
   else if (env) {
     // Paramètres exportés par editorial-review-native.sh ; sans eux, aucune trace possible : la
     // vérification après la fin constate l'absence de garde.
-    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j, EDITORIAL_REVIEW_TRANSPORT: tr } = process.env;
+    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j, EDITORIAL_REVIEW_TRANSPORT: tr, EDITORIAL_REVIEW_EXIGE: x } = process.env;
     roots = (r || "").split(":").filter(Boolean).map((p) => resolve(p));
     if (!t || roots.length === 0 || (tr && tr !== "structured_output")) {
       process.stderr.write("editorial-review-stop-gate : --env sans EDITORIAL_REVIEW_TRACES ou EDITORIAL_REVIEW_ROOTS, ou EDITORIAL_REVIEW_TRANSPORT inconnu (lanceur editorial-review-native.sh) ; aucune trace, arrêt laissé\n");
       return 1;
     }
+    // Un niveau exigé inconnu, ou sans journal pour en prouver les lectures, n'est jamais abaissé.
+    if (x && (!NIVEAUX.has(x) || !j || tr)) {
+      process.stderr.write(`editorial-review-stop-gate : --env avec EDITORIAL_REVIEW_EXIGE ${JSON.stringify(x)} : « appliquee » avec EDITORIAL_REVIEW_JOURNAL attendu (voie codex du lanceur) ; aucune trace, arrêt laissé\n`);
+      return 1;
+    }
     traces = resolve(t);
     journal = j ? resolve(j) : null;
     transport = tr || null;
+    exige = x || null;
   }
   // Voie Claude Wiki : pas de journal Codex ; le flux structuré ne sert qu'à --verifier.
   if (journal !== null && (structure !== null || transport !== null)) usage = true;
+  // Niveau exigé : preuve de lecture relevée dans le journal Codex, donc exigé avec lui.
+  if (exige !== null && journal === null) usage = true;
   if (final === null ? structure !== null : transport !== null) usage = true;
   if (usage || !traces || roots.length === 0) {
     process.stderr.write(USAGE);
@@ -771,11 +932,11 @@ function main(argv) {
       flux = "";
       process.stderr.write(`editorial-review-stop-gate : flux natif illisible (${structure}) : ${e.code || e.message}\n`);
     }
-    const { code, report } = verify(readFileSync(final), { traces, roots, journal, structure: flux });
+    const { code, report } = verify(readFileSync(final), { traces, roots, journal, structure: flux, exige });
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return code;
   }
-  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal, transport: transport ?? "stop" });
+  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal, transport: transport ?? "stop", exige });
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
   return code;
