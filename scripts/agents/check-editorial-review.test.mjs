@@ -33,8 +33,9 @@ import {
   renderedSections,
   sectionRange,
 } from "./check-editorial-review.mjs";
+import { MAX_REPRISES, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA } from "./editorial-review-stop-gate.mjs";
 
-const SCRIPT = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
+const SCRIPT =fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 const REPO = resolve(dirname(SCRIPT), "..", "..");
 const CONTRACT = parseContract(readFileSync(CONTRACT_PATH, "utf8"));
 const VOICE = ".claude/canon-mirrors/marketing-voice.md";
@@ -1688,19 +1689,40 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.equal(v.hookSpecificOutput.permissionDecision, "deny");
     return v.hookSpecificOutput.permissionDecisionReason;
   };
-  // Flux stream-json d'une session : un appel à StructuredOutput par candidat, tous refusés sauf le
-  // dernier, puis le result (structured_output et sa sérialisation dans result).
-  const wikiEvents = (candidates, { session = WIKI_SID, structured, result, terminalError = false } = {}) => {
+  // Décision terminale sans livraison (borne, non contrôlable, hors borne) : deny et arrêt natif.
+  const stopped = (res) => {
+    const v = json(res);
+    assert.deepEqual(Object.keys(v), ["continue", "stopReason", "hookSpecificOutput"]);
+    assert.equal(v.continue, false);
+    assert.match(v.stopReason, /^editorial-review : livraison \d+ non livrée, session arrêtée par la garde$/);
+    assert.equal(v.hookSpecificOutput.hookEventName, "PreToolUse");
+    assert.equal(v.hookSpecificOutput.permissionDecision, "deny");
+    assert.ok(res.stderr.includes(v.hookSpecificOutput.permissionDecisionReason));
+    return v.hookSpecificOutput.permissionDecisionReason;
+  };
+  // Flux stream-json d'une session (forme relevée par les sondes A et B) : un appel à
+  // StructuredOutput par candidat, tous refusés sauf le dernier, puis le result (structured_output
+  // et sa sérialisation dans result). `traces` : chaque refus porte le motif tracé par la garde.
+  const wikiEvents = (candidates, { session = WIKI_SID, structured, result, terminalError = false, traces = null } = {}) => {
     const ev = [{ type: "system", subtype: "init", session_id: session }];
+    const denials = [];
     candidates.forEach((m, i) => {
       const id = `toolu_${i + 1}`;
       const ok = i === candidates.length - 1 && !terminalError;
+      const motif = traces === null ? "refus" : trace(traces, i + 1).motif;
       ev.push({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input: { markdown: m } }] }, session_id: session });
-      ev.push({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(ok ? {} : { is_error: true }), content: ok ? "Structured output provided successfully" : "PreToolUse:StructuredOutput hook error: refus" }] }, session_id: session });
+      ev.push({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(ok ? {} : { is_error: true }), content: ok ? "Structured output provided successfully" : `${WIKI_DENY_PREFIX}${motif}` }] }, session_id: session });
+      if (!ok) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: { markdown: m } });
     });
     const so = structured === undefined ? { markdown: candidates.at(-1) } : structured;
-    const denials = candidates.slice(0, -1).map((m, i) => ({ tool_name: "StructuredOutput", tool_use_id: `toolu_${i + 1}`, tool_input: { markdown: m } }));
-    ev.push({ type: "result", subtype: "success", is_error: false, session_id: session, result: result ?? JSON.stringify(so), structured_output: so, permission_denials: denials });
+    ev.push({ type: "result", subtype: "success", is_error: false, session_id: session, result: result ?? JSON.stringify(so), structured_output: so, permission_denials: denials, terminal_reason: "completed" });
+    return ev;
+  };
+  // Résultat natif d'un arrêt par hook (sonde B) : aucun structured_output, result vide.
+  const hookStopped = (ev) => {
+    const r = ev.at(-1);
+    delete r.structured_output;
+    Object.assign(r, { result: "", terminal_reason: "hook_stopped" });
     return ev;
   };
   const jsonl = (events) => `${events.map((e) => JSON.stringify(e)).join("\n")}\n`;
@@ -1717,15 +1739,18 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const reason = deny(hookW(traces, PRE(DELIVERED, "toolu_1")));
     assert.match(reason, /contrôle REJETEE en mode strict ; reprise 1 sur 2/);
     assert.ok(reason.includes(sha(DELIVERED)));
-    assert.match(reason, /Redonner dans le seul champ markdown d'un nouvel appel à StructuredOutput, en chaîne JSON qui porte le texte lui-même .* la réponse entière corrigée/);
+    assert.ok(reason.includes(`Redonner dans le seul champ markdown d'un nouvel appel à StructuredOutput (${WIKI_ENCODAGE}) la réponse entière corrigée`), reason);
     assert.doesNotMatch(reason, /comme dernier message/);
     const t1 = trace(traces, 1);
     assert.deepEqual([t1.transport, t1.tool_name, t1.tool_use_id, t1.hook_event_name, t1.decision], ["structured_output", "StructuredOutput", "toolu_1", "PreToolUse", "reprise"]);
     assert.equal("stop_hook_active" in t1, false);
+    // Motif tracé à l'octet : --verifier le confronte au tool_result natif de l'appel.
+    assert.equal(t1.motif, reason);
     assert.ok(readFileSync(join(traces, "livraison-1.txt")).equals(Buffer.from(DELIVERED, "utf8")));
     assert.deepEqual(json(hookW(traces, PRE(ACCEPTED, "toolu_2"))), { continue: true });
     assert.equal(trace(traces, 2).decision, "livree");
-    const events = wikiEvents([DELIVERED, ACCEPTED]);
+    assert.equal("motif" in trace(traces, 2), false);
+    const events = wikiEvents([DELIVERED, ACCEPTED], { traces });
     const ok = verifierW(traces, ACCEPTED, events);
     assert.equal(ok.status, 0, ok.stdout);
     const rep = JSON.parse(ok.stdout);
@@ -1740,7 +1765,7 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.match(JSON.parse(sans.stdout).erreurs.join("\n"), /vérifiées sans le flux natif \(--structure\)/);
   });
 
-  test("claude-wiki : entrée non contrôlable (autre événement, autre outil, sans tool_use_id, champ manquant, en trop, non-chaîne, tool_input en chaîne JSON) : code 1, stdout vide, non_controlee ; voie Stop inchangée", () => {
+  test("claude-wiki : entrée non contrôlable (autre événement, autre outil, sans tool_use_id, champ manquant, en trop, non-chaîne, tool_input en chaîne JSON) : refus et arrêt natif (continue false), non_controlee ; voie Stop inchangée (code 1)", () => {
     const cases = [
       [STOP.claude(ACCEPTED), /événement "Stop" au lieu de PreToolUse/],
       [PRE(ACCEPTED, "t1", { tool_name: "Bash" }), /outil "Bash" au lieu de StructuredOutput/],
@@ -1754,11 +1779,16 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     ];
     for (const [payload, re] of cases) {
       const traces = newTraces();
-      const res = hookW(traces, payload);
-      assert.equal(res.status, 1, res.stderr);
-      assert.equal(res.stdout, "");
-      assert.match(res.stderr, re);
-      assert.equal(trace(traces, 1).decision, "non_controlee");
+      const reason = stopped(hookW(traces, payload));
+      assert.match(reason, re);
+      assert.match(reason, /livraison 1 non contrôlée, réponse non livrée, session arrêtée\.$/);
+      const t = trace(traces, 1);
+      assert.equal(t.decision, "non_controlee");
+      assert.equal(t.motif, reason);
+      // Une fois l'arrêt décidé, aucun appel suivant n'est contrôlé, même valide.
+      const apres = stopped(hookW(traces, PRE(ACCEPTED, "t2")));
+      assert.match(apres, /décision terminale « non_controlee » de la livraison 1/);
+      assert.equal(trace(traces, 2).decision, "hors_borne");
     }
     // La voie Stop ne lit pas un appel d'outil, et --transport n'accepte que structured_output.
     const stop = hook(newTraces(), PRE(ACCEPTED, "t1"));
@@ -1772,16 +1802,78 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     }
   });
 
-  test("claude-wiki : borne : le troisième refus laisse l'appel aboutir (continue), réponse non livrée", () => {
+  test("claude-wiki : borne : le troisième refus arrête la session (deny, continue false) ; une quatrième tentative, même valide, est refusée sans contrôle ; vérification en échec", () => {
+    assert.equal(MAX_REPRISES, 2);
     const traces = newTraces();
     for (const k of [1, 2]) assert.match(deny(hookW(traces, PRE(DELIVERED, `toolu_${k}`))), new RegExp(`reprise ${k} sur 2`));
-    const third = hookW(traces, PRE(DELIVERED, "toolu_3"));
-    assert.deepEqual(json(third), { continue: true });
-    assert.match(third.stderr, /borne de 2 reprises atteinte/);
-    assert.equal(trace(traces, 3).decision, "borne_atteinte");
-    const res = verifierW(traces, DELIVERED, wikiEvents([DELIVERED, DELIVERED, DELIVERED]));
+    const third = stopped(hookW(traces, PRE(DELIVERED, "toolu_3")));
+    assert.match(third, /livraison 3 .* ; borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.$/);
+    assert.doesNotMatch(third, /Redonner/);
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).motif], ["borne_atteinte", third]);
+    // Quatrième tentative (CLI qui n'honore pas l'arrêt), réponse pourtant valide : budget non rouvert.
+    const fourth = stopped(hookW(traces, PRE(ACCEPTED, "toolu_4")));
+    assert.match(fourth, /livraison 4 refusée sans contrôle, appel après la décision terminale « borne_atteinte » de la livraison 3/);
+    const t4 = trace(traces, 4);
+    assert.deepEqual([t4.decision, t4.tool_use_id, "resultat" in t4], ["hors_borne", "toolu_4", false]);
+    assert.ok(readFileSync(join(traces, "livraison-4.txt")).equals(Buffer.from(ACCEPTED, "utf8")));
+    stopped(hookW(traces, PRE(ACCEPTED, "toolu_5")));
+    assert.equal(trace(traces, 5).decision, "hors_borne");
+    // Flux d'un arrêt natif (sonde B) : aucun terminal réussi, rien à extraire.
+    const arrete = jsonl(hookStopped(wikiEvents([DELIVERED, DELIVERED, DELIVERED], { traces, terminalError: true })));
+    const x = extraireW(arrete);
+    assert.equal(x.status, 1);
+    assert.equal(x.stdout.length, 0);
+    assert.match(String(x.stderr), /terminé par "hook_stopped"/);
+    // Flux où la quatrième aurait abouti : historique et refus discordants, non livrée.
+    const t = newTraces();
+    for (const k of [1, 2, 3]) hookW(t, PRE(DELIVERED, `toolu_${k}`));
+    hookW(t, PRE(ACCEPTED, "toolu_4"));
+    const res = verifierW(t, ACCEPTED, wikiEvents([DELIVERED, DELIVERED, DELIVERED, ACCEPTED], { traces: t }));
     assert.equal(res.status, 1);
-    assert.match(JSON.parse(res.stdout).erreurs.join("\n"), /dernière décision de la garde « borne_atteinte »/);
+    const e = JSON.parse(res.stdout).erreurs.join("\n");
+    assert.match(e, /historique de la garde \(1 reprise, 2 reprise, 3 borne_atteinte, 4 hors_borne\) : zéro à 2 refus suivis d'une seule acceptation attendus/);
+    assert.match(e, /livraison 4 refusée par la garde \(hors_borne\), mais l'appel toolu_4 a abouti dans le flux natif/);
+    assert.match(e, /dernière décision de la garde « hors_borne »/);
+  });
+
+  test("claude-wiki : décision terminale puis nouvel appel ; ancien historique livree+erreur ; refus antérieur discordant : refusés, vérification en échec", () => {
+    // Livrée, puis nouvel appel valide : refusé sans contrôle et session arrêtée.
+    const traces = newTraces();
+    assert.deepEqual(json(hookW(traces, PRE(ACCEPTED, "toolu_1"))), { continue: true });
+    assert.match(stopped(hookW(traces, PRE(ACCEPTED, "toolu_2"))), /appel après la décision terminale « livree » de la livraison 1/);
+    // Le flux d'une CLI qui aurait fait échouer le premier appel puis abouti le second : non livrée.
+    const e1 = JSON.parse(verifierW(traces, ACCEPTED, wikiEvents([ACCEPTED, ACCEPTED], { traces })).stdout).erreurs.join("\n");
+    assert.match(e1, /historique de la garde \(1 livree, 2 hors_borne\)/);
+    assert.match(e1, /livraison 1 acceptée par la garde, mais l'appel toolu_1 est en erreur dans le flux natif/);
+    // Ancien historique (deux livree, écrit sans cette borne) : refusé à la vérification.
+    const old = newTraces();
+    json(hookW(old, PRE(ACCEPTED, "toolu_1")));
+    writeFileSync(join(old, "livraison-2.txt"), ACCEPTED);
+    writeFileSync(join(old, "livraison-2.json"), JSON.stringify({ ...trace(old, 1), livraison: 2, tool_use_id: "toolu_2" }));
+    const e2 = verifierW(old, ACCEPTED, wikiEvents([ACCEPTED, ACCEPTED], { traces: old }));
+    assert.equal(e2.status, 1);
+    assert.match(JSON.parse(e2.stdout).erreurs.join("\n"), /historique de la garde \(1 livree, 2 livree\)/);
+    // Une autre session reprend le dossier : refusée sans contrôle.
+    const s = newTraces();
+    deny(hookW(s, PRE(DELIVERED, "toolu_1")));
+    assert.match(stopped(hookW(s, PRE(ACCEPTED, "toolu_2", { session_id: "autre-session" }))), /appel après la trace 1, d'une autre session ou d'un autre transport/);
+    // Refus antérieur discordant : motif natif différent, ou motif de trace absent.
+    const d = newTraces();
+    deny(hookW(d, PRE(DELIVERED, "toolu_1")));
+    json(hookW(d, PRE(ACCEPTED, "toolu_2")));
+    const ok = wikiEvents([DELIVERED, ACCEPTED], { traces: d });
+    assert.equal(verifierW(d, ACCEPTED, ok).status, 0);
+    const autre = wikiEvents([DELIVERED, ACCEPTED], { traces: d });
+    autre[2].message.content[0].content += " ";
+    const e3 = verifierW(d, ACCEPTED, autre);
+    assert.equal(e3.status, 1);
+    assert.match(JSON.parse(e3.stdout).erreurs.join("\n"), /livraison 1 : refus natif de l'appel toolu_1 ≠ motif tracé par la garde/);
+    const sansMotif = { ...trace(d, 1) };
+    delete sansMotif.motif;
+    writeFileSync(join(d, "livraison-1.json"), JSON.stringify(sansMotif));
+    const e4 = verifierW(d, ACCEPTED, ok);
+    assert.equal(e4.status, 1);
+    assert.match(JSON.parse(e4.stdout).erreurs.join("\n"), /≠ motif tracé par la garde \(texte comparé sans normalisation, ou motif absent\)/);
   });
 
   test("claude-wiki : originaux fixés (R30) : réécriture refusée dès la reprise ; correction légitime livrée en partielle (code 3)", () => {
@@ -1794,7 +1886,7 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const t2 = newTraces();
     deny(hookW(t2, PRE(R30_REFUSEE, "toolu_1")));
     assert.deepEqual(json(hookW(t2, PRE(R30_CORRIGEE, "toolu_2"))), { continue: true });
-    const res = verifierW(t2, R30_CORRIGEE, wikiEvents([R30_REFUSEE, R30_CORRIGEE]));
+    const res = verifierW(t2, R30_CORRIGEE, wikiEvents([R30_REFUSEE, R30_CORRIGEE], { traces: t2 }));
     assert.equal(res.status, 3, res.stdout);
     assert.equal(JSON.parse(res.stdout).verdict, "partielle");
     // Réponse finale réécrite après une livraison contrôlée : refusée par la confrontation des originaux.
@@ -1854,9 +1946,21 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       [jsonl(wikiEvents(["refusé", ESC], { structured: { markdown: M } })), /entrée de l'appel terminal toolu_2 différente de structured_output/],
       [jsonl(wikiEvents(["refusé", M], { structured: { markdown: ESC } })), /entrée de l'appel terminal toolu_2 différente de structured_output/],
       [jsonl(wikiEvents(["refusé", M], { terminalError: true })), /0 appel\(s\) à StructuredOutput réussi\(s\)/],
-      [edit((ev) => delete ev[2].message.content[0].is_error), /2 appel\(s\) à StructuredOutput réussi\(s\)/],
+      [edit((ev) => delete ev[2].message.content[0].is_error), /appel toolu_1 : tool_result réussi listé dans permission_denials/],
+      [edit((ev) => res(ev).permission_denials.splice(0, 1)), /appel toolu_1 : tool_result en erreur absent de permission_denials/],
       [edit((ev) => ev.splice(4, 1)), /appel toolu_2 \(ligne 4\) : 0 tool_result/],
-      [edit((ev) => res(ev).permission_denials.push({ tool_name: "StructuredOutput", tool_use_id: "toolu_2" })), /appel terminal toolu_2 listé dans permission_denials/],
+      [edit((ev) => res(ev).permission_denials.push({ tool_name: "StructuredOutput", tool_use_id: "toolu_2" })), /appel toolu_2 : tool_result réussi listé dans permission_denials/],
+      [edit((ev) => res(ev).permission_denials.push({ tool_name: "StructuredOutput", tool_use_id: "toolu_99" })), /refus de StructuredOutput sans appel dans le flux \(toolu_99\)/],
+      [edit((ev) => delete res(ev).permission_denials), /permission_denials absent ou invalide/],
+      [edit((ev) => res(ev).permission_denials.push("toolu_1")), /permission_denials absent ou invalide/],
+      // is_error mal typé : jamais lu comme vrai ou faux par coercition.
+      ...["true", 1, null].map((v) => [edit((ev) => (ev[2].message.content[0].is_error = v)), /appel toolu_1 : is_error du tool_result mal typé/]),
+      [edit((ev) => (ev[4].message.content[0].is_error = "false")), /appel toolu_2 : is_error du tool_result mal typé/],
+      // Session attestée sur chaque événement, appels et retours compris.
+      ...[1, 2, 3, 4].map((i) => [edit((ev) => delete ev[i].session_id), new RegExp(`sans session attestée ou d'une autre session que ${WIKI_SID}, ligne\\(s\\) ${i + 1}\\n`)]),
+      [edit((ev) => (ev[3].session_id = "autre-session")), /ligne\(s\) 4\n/],
+      [jsonl(hookStopped(wikiEvents(["refusé", M], { terminalError: true }))), /terminé par "hook_stopped" au lieu de "completed"/],
+      [edit((ev) => (res(ev).terminal_reason = "max_turns")), /terminé par "max_turns"/],
       [edit((ev) => ev.splice(1, 4)), /aucun appel à StructuredOutput/],
       [`${jsonl(base())}{"type":"res`, /ligne 7 du flux illisible/],
     ];
@@ -1879,9 +1983,9 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     };
     const other = wikiEvents([DELIVERED, ACCEPTED]).map((e) => JSON.parse(JSON.stringify(e).replace(/toolu_/g, "toolu_9")));
     assert.match(erreurs(ACCEPTED, other), /traces de la garde \(toolu_1, toolu_2\) ≠ appels à StructuredOutput du flux natif \(toolu_91, toolu_92\)/);
-    assert.match(erreurs(ACCEPTED, wikiEvents([DELIVERED, ACCEPTED], { session: "autre-session" })), /≠ session du flux natif autre-session/);
+    assert.match(erreurs(ACCEPTED, wikiEvents([DELIVERED, ACCEPTED], { session: "autre-session", traces })), /trace\(s\) 1 \("5f0c9a2e-[^)]*\), 2 \("5f0c9a2e-[^)]*\) d'une autre session que celle du flux natif autre-session/);
     assert.match(erreurs(ACCEPTED, wikiEvents(["x", DELIVERED, ACCEPTED])), /chaque appel doit être contrôlé/);
-    const fin = erreurs(ACCEPTED, wikiEvents([DELIVERED, `${ACCEPTED}\n`]));
+    const fin = erreurs(ACCEPTED, wikiEvents([DELIVERED, `${ACCEPTED}\n`], { traces }));
     assert.match(fin, /réponse finale .* ≠ champ markdown du terminal natif toolu_2/);
     assert.match(fin, /livraison 2 : trace ≠ entrée de l'appel toolu_2/);
     assert.match(erreurs(ACCEPTED, "pas un flux\n"), /flux natif de la voie Claude Wiki : ligne 1 du flux illisible/);
@@ -1914,25 +2018,38 @@ if (wiki) {
   const sid = cfg.session ?? "fake-claude-wiki";
   const denials = [];
   let last = null;
+  let halted = false;
   out({ type: "system", subtype: "init", session_id: sid });
   for (let turn = 0; turn < 6; turn += 1) {
     last = cfg.messages[Math.min(turn, cfg.messages.length - 1)];
     const id = "toolu_fake_" + turn;
     out({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input: { markdown: last } }] }, session_id: sid });
     let denied = null;
+    let stop = false;
     if (!cfg.noHook) {
       const payload = { session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: { markdown: last }, tool_use_id: id };
       const h = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(payload), encoding: "utf8" });
       const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null };
-      out({ type: "fake.hook", argv, command, env, status: h.status, stdout: h.stdout, stderr: h.stderr });
-      try { const o = JSON.parse(h.stdout).hookSpecificOutput; if (o && o.permissionDecision === "deny") denied = o.permissionDecisionReason; } catch {}
+      // Événement de diagnostic du banc ; comme tout événement du flux natif, il porte la session.
+      out({ type: "fake.hook", argv, command, env, status: h.status, stdout: h.stdout, stderr: h.stderr, session_id: sid });
+      // Comme 2.1.332 : JSON lu sur code 0 seulement ; deny refuse l'appel, continue false arrête.
+      try {
+        const o = h.status === 0 ? JSON.parse(h.stdout) : {};
+        const s = o.hookSpecificOutput;
+        if (s && s.permissionDecision === "deny") denied = s.permissionDecisionReason;
+        stop = o.continue === false && !cfg.ignoreStop;
+      } catch {}
+      // CLI factice qui n'honore pas la décision du hook pour ces tours (preuve de la vérification).
+      if ((cfg.ignoreHook || []).includes(turn)) { denied = null; stop = false; }
     }
-    out({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(denied === null ? {} : { is_error: true }), content: denied ?? "Structured output provided successfully" }] }, session_id: sid });
+    out({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(denied === null ? {} : { is_error: true }), content: denied === null ? "Structured output provided successfully" : "PreToolUse:StructuredOutput hook error: " + denied }] }, session_id: sid });
+    if (denied !== null) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: { markdown: last } });
+    if (stop) { halted = true; break; }
     if (denied === null) break;
-    denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: { markdown: last } });
   }
   const so = cfg.structured ?? { markdown: last };
-  out({ type: "result", subtype: cfg.subtype ?? "success", is_error: cfg.isError ?? false, session_id: sid, result: JSON.stringify(so), structured_output: so, permission_denials: denials });
+  if (halted) out({ type: "result", subtype: "success", is_error: false, session_id: sid, result: "", permission_denials: denials, terminal_reason: "hook_stopped" });
+  else out({ type: "result", subtype: cfg.subtype ?? "success", is_error: cfg.isError ?? false, session_id: sid, result: JSON.stringify(so), structured_output: so, permission_denials: denials, terminal_reason: "completed" });
   process.exitCode = cfg.exit ?? 0;
   return;
 }
@@ -2113,7 +2230,13 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
   // Markdown validé (ou rien).
   const wikiArgs = (r, extra = []) => ["--traces", r.traces, "--root", REPO, "--root", dir, "--bin", fake, "--", "-p", "invite figée", "--output-format", "stream-json", "--verbose", ...extra];
   const wikiFlux = (r) => readFileSync(join(r.traces, "claude-stream.jsonl"), "utf8");
-  const wikiDecisions = (r) => hooks(wikiFlux(r)).map((h) => (h.stdout ? JSON.parse(h.stdout).hookSpecificOutput?.permissionDecision ?? "continue" : `code ${h.status}`));
+  const wikiDecisions = (r) =>
+    hooks(wikiFlux(r)).map((h) => {
+      if (!h.stdout) return `code ${h.status}`;
+      const o = JSON.parse(h.stdout);
+      return o.continue === false ? `${o.hookSpecificOutput.permissionDecision}+arret` : (o.hookSpecificOutput?.permissionDecision ?? "continue");
+    });
+  const lastResult = (r) => wikiFlux(r).trimEnd().split("\n").map((l) => JSON.parse(l)).at(-1);
 
   test("claude-wiki : hook PreToolUse de session, schéma imposé, flux natif hors stdout ; stdout = Markdown validé à l'octet : code 0 ; partielle : code 3", () => {
     const r = newRun();
@@ -2124,7 +2247,15 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     assert.equal(h.argv[0], "--settings");
     assert.deepEqual(JSON.parse(h.argv[1]), { hooks: { PreToolUse: [{ matcher: "StructuredOutput", hooks: [{ type: "command", command: `'${node}' '${GATE}' --env` }] }] } });
     assert.equal(h.argv[2], "--json-schema");
-    assert.deepEqual(JSON.parse(h.argv[3]), { type: "object", properties: { markdown: { type: "string" } }, required: ["markdown"], additionalProperties: false });
+    // Schéma natif imposé : un seul champ chaîne, consigne de transport générique dans ses
+    // descriptions ; l'invite de l'appelant passe telle quelle, rien n'y est ajouté.
+    const schema = JSON.parse(h.argv[3]);
+    assert.deepEqual(schema, WIKI_SCHEMA);
+    assert.deepEqual([schema.type, Object.keys(schema.properties), schema.properties.markdown.type, schema.required, schema.additionalProperties], ["object", ["markdown"], "string", ["markdown"], false]);
+    assert.ok(schema.properties.markdown.description.endsWith(`Chaîne opaque : ${WIKI_ENCODAGE}.`));
+    assert.match(schema.description, /^Seul canal de livraison de la réponse finale : un appel à StructuredOutput, un seul champ markdown\./);
+    // Générique : aucune barre oblique inverse, aucun texte de fixture ni caractère particulier.
+    assert.doesNotMatch(JSON.stringify(schema), /\\\\|Scène|filtre|insécable|u00a0|u202f|[  ]/i);
     assert.deepEqual(h.argv.slice(4), ["-p", "invite figée", "--output-format", "stream-json", "--verbose"]);
     assert.deepEqual(h.env, { traces: r.traces, roots: `${REPO}:${dir}`, journal: null, transport: "structured_output" });
     assert.deepEqual(wikiDecisions(r), ["continue"]);
@@ -2149,10 +2280,23 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     assert.deepEqual(report(r).terminal_natif, { session_id: "fake-claude-wiki", tool_use_id: "toolu_fake_1", appels: ["toolu_fake_0", "toolu_fake_1"] });
   });
 
-  test("claude-wiki : refus jusqu'à la borne, désaccord structured_output, résultat en erreur, hook absent, CLI en échec : code 1, stdout vide", () => {
+  test("claude-wiki : refus jusqu'à la borne (arrêt natif), CLI qui n'honore pas l'arrêt, désaccord structured_output, résultat en erreur, hook absent, CLI en échec : code 1, stdout vide", () => {
     const refused = accepted.replace(/(\*\*Scène \d — [^*\n]+\*\*)\n/g, "$1  \n");
+    // Borne : le troisième appel est refusé et la session arrêtée ; aucun structured_output.
+    const rb = newRun();
+    const b = launch("claude-wiki", wikiArgs(rb), { messages: [refused] });
+    assert.equal(b.status, 1, b.stderr);
+    assert.equal(b.stdout, "");
+    assert.match(b.stderr, /réponse finale non extraite/);
+    assert.deepEqual(wikiDecisions(rb), ["deny", "deny", "deny+arret"]);
+    const fin = lastResult(rb);
+    assert.deepEqual([fin.terminal_reason, "structured_output" in fin, fin.permission_denials.length], ["hook_stopped", false, 3]);
+    assert.equal(existsSync(join(rb.traces, "reponse-finale.txt")), false);
     const cases = [
-      [{ messages: [refused] }, /« borne_atteinte »/, ["deny", "deny", "continue"]],
+      // CLI qui laisse aboutir l'appel arrêté à la borne : historique et refus discordants.
+      [{ messages: [refused], ignoreHook: [2] }, /historique de la garde \(1 reprise, 2 reprise, 3 borne_atteinte\)[\s\S]*livraison 3 refusée par la garde \(borne_atteinte\), mais l'appel toolu_fake_2 a abouti/, ["deny", "deny", "deny+arret"]],
+      // CLI qui ignore l'arrêt : quatrième tentative, valide, refusée sans contrôle puis laissée aboutir.
+      [{ messages: [refused, refused, refused, accepted], ignoreStop: true, ignoreHook: [3] }, /4 hors_borne[\s\S]*livraison 4 refusée par la garde \(hors_borne\), mais l'appel toolu_fake_3 a abouti/, ["deny", "deny", "deny+arret", "deny+arret"]],
       [{ messages: [accepted], structured: { markdown: `${accepted}\n` } }, null, ["continue"], /réponse finale non extraite/],
       [{ messages: [accepted], subtype: "error_during_execution", isError: true }, null, ["continue"], /réponse finale non extraite/],
       [{ messages: [accepted], noHook: true }, /aucune trace de la garde : hook PreToolUse:StructuredOutput non exécuté/, []],
@@ -2168,6 +2312,20 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
       if (reportRe) assert.match(report(r).erreurs.join("\n"), reportRe);
       assert.deepEqual(wikiDecisions(r), decided);
     }
+  });
+
+  test("claude-wiki --help : aide d'usage sur stdout, code 0, sans lancer de CLI ni créer de trace ; garde --help", () => {
+    for (const a of ["--help", "-h"]) {
+      const res = spawnSync("bash", [LAUNCHER, a], { encoding: "utf8" });
+      assert.equal(res.status, 0, res.stderr);
+      assert.equal(res.stderr, "");
+      assert.match(res.stdout, /editorial-review-native\.sh claude-wiki --traces <dossier neuf> --root <dossier>\.\.\./);
+      assert.match(res.stdout, /claude-wiki : l'invite ne porte que la tâche/);
+      assert.match(res.stdout, /Codes : 0 /);
+    }
+    const g = spawnSync(process.execPath, [GATE, "--help"], { encoding: "utf8" });
+    assert.equal(g.status, 0);
+    assert.match(g.stdout, /^usage : editorial-review-stop-gate\.mjs .*--transport structured_output.*--schema/);
   });
 
   test("claude-wiki : refus avant lancement (code 2) : --json-schema de l'appelant, sans stream-json ; voies claude et codex inchangées malgré EDITORIAL_REVIEW_TRANSPORT hérité", () => {

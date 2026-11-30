@@ -34,8 +34,12 @@
 # en dernier, même session, structured_output = result = entrée du dernier appel à StructuredOutput),
 # puis --verifier --structure le confronte aux traces (une par appel, même ordre, mêmes octets).
 # Sur 0 ou 3, et seulement alors, stdout est exactement ce Markdown validé, à l'octet, fin
-# comprise ; sinon stdout reste vide. L'invite de l'appelant demande la livraison par
-# StructuredOutput et l'encodage JSON de la chaîne ; le lanceur ne la complète pas.
+# comprise ; sinon stdout reste vide. L'invite de l'appelant ne porte que sa tâche métier : la
+# consigne de transport (seul canal de livraison, champ opaque, échappement JSON unique) est dans
+# la description du schéma natif, lue par le modèle avec l'outil ; le lanceur ne modifie pas
+# l'invite. Au plus trois appels contrôlés (essai initial et deux reprises) : borne atteinte,
+# appel non contrôlable ou appel après une décision terminale, la garde refuse l'appel et arrête
+# la session ({"continue":false}) ; aucun structured_output n'est produit, code 1.
 #
 # Code : 0 relecture appliquée, 3 relecture partielle, toutes deux vérifiées. 1 sinon : CLI ou
 # copie du flux en échec, réponse finale non extraite, -o différent du dernier agent_message, ou
@@ -50,6 +54,7 @@
 #   editorial-review-native.sh claude      --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
 #   editorial-review-native.sh claude-wiki --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json --verbose, sans --json-schema>
 #   editorial-review-native.sh codex       --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json>
+#   editorial-review-native.sh --help
 # Pour codex, donner -o en chemin absolu.
 # =============================================================================
 set -u
@@ -59,6 +64,22 @@ usage() {
   printf 'usage : editorial-review-native.sh <claude|claude-wiki|codex> --traces <dossier neuf> --root <dossier>... [--bin <cli>] -- <arguments>\n' >&2
   exit 2
 }
+
+if [ $# -eq 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
+  cat <<'AIDE'
+Garde de sortie editorial-review, branchée pour une seule session.
+  editorial-review-native.sh claude      --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- <arguments, dont --output-format stream-json>
+  editorial-review-native.sh claude-wiki --traces <dossier neuf> --root <dossier>... [--bin <claude>] -- -p '<tâche>' --output-format stream-json --verbose
+  editorial-review-native.sh codex       --traces <dossier neuf> --root <dossier>... [--bin <codex>]  -- <arguments de codex exec, sans --json, -o absolu>
+claude-wiki : l'invite ne porte que la tâche ; la réponse est livrée dans le champ markdown de
+  StructuredOutput, schéma et consigne de transport imposés par le lanceur (--json-schema refusé).
+  stdout = le seul Markdown validé, à l'octet ; flux natif dans <traces>/claude-stream.jsonl.
+  Au plus trois appels contrôlés ; au-delà ou après une décision terminale, session arrêtée.
+Codes : 0 relecture appliquée, 3 partielle (toutes deux vérifiées) ; 1 non livrée ; 2 usage refusé.
+Rapport : <traces>/verification.json ; réponse : <traces>/reponse-finale.txt.
+AIDE
+  exit 0
+fi
 
 # Chemins insérés tels quels dans une chaîne JSON, une chaîne TOML et une commande shell.
 safe() {

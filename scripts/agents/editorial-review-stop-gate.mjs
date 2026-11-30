@@ -72,9 +72,19 @@
 // mêmes originaux fixés, même borne ; une reprise est un refus natif (permissionDecision « deny »,
 // motif renvoyé au modèle en tool_result is_error), et l'agent rappelle l'outil dans la même
 // session. Livrée : {"continue":true}, sans permissionDecision (aucune permission accordée). La
-// chaîne n'est jamais décodée de nouveau ni réparée : ses octets UTF-8 sont la livraison.
+// chaîne n'est jamais décodée de nouveau ni réparée : ses octets UTF-8 sont la livraison. La
+// consigne de transport (champ opaque, échappement JSON unique) est dans la description du schéma
+// (WIKI_SCHEMA, WIKI_ENCODAGE) : l'invite de l'appelant ne porte que sa tâche.
+// Borne définitive : au plus MAX_REPRISES + 1 appels contrôlés. Borne atteinte, entrée non
+// contrôlable, ou appel qui suit une décision terminale (« hors_borne », même valide) : refus de
+// l'appel et arrêt natif de la session ({"continue":false,"stopReason":…} avec le deny), code 0 ;
+// aucune réponse n'aboutit et le compte des traces ne repart jamais de zéro. Chaque refus trace son
+// motif (`motif`).
 // `--extraire claude-wiki <flux>` écrit le champ markdown du terminal natif réussi
-// (structuredFromStream) ; `--verifier … --structure <flux>` le confronte en plus aux traces.
+// (structuredFromStream) ; `--verifier … --structure <flux>` le confronte en plus aux traces :
+// historique exact (zéro à MAX_REPRISES « reprise » puis une « livree »), une trace par appel, même
+// ordre, mêmes octets, même session ; chaque refus tracé = tool_result natif en erreur portant
+// son motif à l'octet ; l'acceptation = l'appel réussi.
 // Limite : la trace du hook, le tool_use du flux, structured_output et result viennent tous de la
 // même lecture par la CLI de l'appel du modèle ; leur accord prouve que le texte contrôlé est celui
 // que la CLI livre, pas que le modèle a encodé en JSON ce qu'il voulait écrire.
@@ -82,7 +92,7 @@
 // Sortie du hook, identique pour les deux CLI : code 0 avec un objet JSON sur stdout, toujours
 // ({"decision":"block","reason":…} pour une reprise, {"continue":true} sinon) ; code 1, stdout
 // vide et cause sur stderr si l'entrée n'est pas contrôlable (arrêt laissé, trace « non_controlee ») ;
-// jamais 2, qu'un hook Stop lit comme un blocage.
+// jamais 2, qu'un hook Stop lit comme un blocage. Voie Claude Wiki : refus et arrêt décrits plus haut.
 //
 // Usage :
 //   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux>]   (hook Stop)
@@ -107,11 +117,35 @@ export const MAX_REPRISES = 2;
 // Voie Claude Wiki : un seul champ, chaîne opaque. Le schéma est donné à `claude --json-schema` par
 // le lanceur (`--schema`) ; la garde et l'extraction exigent la même forme.
 export const WIKI_FIELD = "markdown";
-export const WIKI_SCHEMA = { type: "object", properties: { [WIKI_FIELD]: { type: "string" } }, required: [WIKI_FIELD], additionalProperties: false };
 export const WIKI_TOOL = "StructuredOutput";
+// Consigne de transport générique, portée par le schéma natif (description lue par le modèle avec
+// l'outil) et reprise dans les motifs de refus : l'appelant ne donne que sa tâche. Aucune barre
+// oblique inverse n'y figure, pour qu'elle se lise de même dans le schéma sérialisé.
+export const WIKI_ENCODAGE =
+  "la valeur est une chaîne JSON qui porte le texte lui-même, caractère pour caractère : échapper une seule fois ce que JSON exige (guillemet, barre oblique inverse, saut de ligne, tabulation et autres caractères de contrôle), écrire tout caractère d'espacement ou invisible non ASCII par sa séquence d'échappement Unicode JSON (barre oblique inverse, lettre u, quatre chiffres hexadécimaux), et ne jamais échapper deux fois : une séquence d'échappement écrite en clair dans le texte reste écrite en clair";
+export const WIKI_SCHEMA = {
+  type: "object",
+  description: `Seul canal de livraison de la réponse finale : un appel à ${WIKI_TOOL}, un seul champ ${WIKI_FIELD}. Rien d'autre n'est affiché. Un appel refusé n'est pas livré ; son motif dit quoi corriger : redonner alors la réponse entière corrigée par un nouvel appel. Un arrêt de session met fin à la livraison.`,
+  properties: {
+    [WIKI_FIELD]: {
+      type: "string",
+      description: `Réponse finale entière, exactement telle qu'elle doit être affichée, du premier au dernier caractère, bloc final compris, sans rien ajouter ni retirer à la fin ; ni résumé, ni chemin de fichier, ni renvoi à une réponse précédente, ni enveloppe ajoutée. Chaîne opaque : ${WIKI_ENCODAGE}.`,
+    },
+  },
+  required: [WIKI_FIELD],
+  additionalProperties: false,
+};
+// Native : préfixe du tool_result d'un appel refusé par un hook PreToolUse (Claude Code 2.1.332,
+// sondes A et B), suivi du motif du refus tel que la garde l'a donné.
+export const WIKI_DENY_PREFIX = `PreToolUse:${WIKI_TOOL} hook error: `;
 const soleField = (v) => (v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v[WIKI_FIELD] === "string" ? v[WIKI_FIELD] : null);
 const LIVRABLE = new Set(["appliquee", "partielle"]);
 const ALLOW = `${JSON.stringify({ continue: true })}\n`;
+// Voie Claude Wiki, décision terminale sans livraison : refus de l'appel et arrêt natif de la
+// session (continue false ; sonde B sur 2.1.332 : aucun nouvel appel, result sans structured_output,
+// terminal_reason « hook_stopped »).
+const arret = (reason, k) =>
+  `${JSON.stringify({ continue: false, stopReason: `editorial-review : livraison ${k} non livrée, session arrêtée par la garde`, hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } })}\n`;
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 const CHECKER = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 // Mot shell : tel quel s'il ne contient que des caractères sûrs, sinon entre apostrophes (une
@@ -254,13 +288,17 @@ export function finalFromStream(kind, text) {
 // Voie Claude Wiki : champ markdown du terminal natif réussi d'un flux `claude -p --output-format
 // stream-json --json-schema`. Chaque ligne n'est lue qu'une fois par JSON.parse ; la chaîne n'est
 // ensuite ni décodée ni réparée. Exigé, sinon échec (aucun choix d'un résultat ancien) :
-//   - un seul événement result, en dernière ligne, subtype success, is_error false, d'une session
-//     nommée ; aucun événement d'une autre session, un system init de cette session ;
+//   - un seul événement result, en dernière ligne, subtype success, is_error false, terminal_reason
+//     « completed » s'il est donné (un arrêt par hook, « hook_stopped », ne livre rien), d'une
+//     session nommée ; chaque événement porte cette session ; un system init de cette session ;
 //   - structured_output à un seul champ markdown (chaîne), et result, sa sérialisation JSON, égal ;
+//   - permission_denials présent ; ses refus de StructuredOutput désignent des appels du flux ;
 //   - les appels à StructuredOutput du flux (assistant/tool_use) ont chacun un seul tool_result
-//     après eux ; un seul réussi (is_error différent de true), le dernier appel, absent des
-//     permission_denials, d'entrée à un seul champ markdown égal à structured_output.
-// Rend { markdown, session_id, tool_use_id, appels } (appels : { id, markdown }, dans l'ordre du flux).
+//     après eux, d'is_error booléen ou absent ; refusé (is_error true) si et seulement s'il est dans
+//     permission_denials ; un seul réussi, le dernier appel, d'entrée à un seul champ markdown égal
+//     à structured_output.
+// Rend { markdown, session_id, tool_use_id, appels } (appels : { id, markdown, refuse, retour },
+// dans l'ordre du flux ; retour = contenu texte du tool_result).
 export function structuredFromStream(text) {
   const events = [];
   text.split("\n").forEach((line, n) => {
@@ -280,8 +318,10 @@ export function structuredFromStream(text) {
   if (r.subtype !== "success" || r.is_error !== false) throw new Error(`résultat natif en échec (subtype ${JSON.stringify(r.subtype)}, is_error ${JSON.stringify(r.is_error)})`);
   const session = typeof r.session_id === "string" && r.session_id ? r.session_id : null;
   if (session === null) throw new Error("résultat natif sans session_id");
-  const etrangers = events.filter((e) => "session_id" in e.ev && e.ev.session_id !== session).map((e) => e.ligne);
-  if (etrangers.length) throw new Error(`événement(s) d'une autre session que ${session}, ligne(s) ${etrangers.join(", ")}`);
+  // Session attestée sur chaque événement (relevé sur 2.1.332 : tous portent session_id).
+  const etrangers = events.filter((e) => e.ev.session_id !== session).map((e) => e.ligne);
+  if (etrangers.length) throw new Error(`événement(s) sans session attestée ou d'une autre session que ${session}, ligne(s) ${etrangers.join(", ")}`);
+  if ("terminal_reason" in r && r.terminal_reason !== "completed") throw new Error(`résultat natif terminé par ${JSON.stringify(r.terminal_reason)} au lieu de "completed"`);
   if (!events.some((e) => e.ev.type === "system" && e.ev.subtype === "init" && e.ev.session_id === session)) throw new Error(`aucun system init de la session ${session}`);
   const sortie = soleField(r.structured_output);
   if (sortie === null) throw new Error(`structured_output absent ou invalide : objet à un seul champ ${WIKI_FIELD} (chaîne) attendu`);
@@ -298,17 +338,25 @@ export function structuredFromStream(text) {
   const ids = appels.map((a) => a.id);
   if (ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw new Error(`appels à ${WIKI_TOOL} sans identifiant unique`);
   const retours = contents("user").filter(({ c }) => c.type === "tool_result" && ids.includes(c.tool_use_id));
+  if (!Array.isArray(r.permission_denials) || !r.permission_denials.every(isObj)) throw new Error("permission_denials absent ou invalide dans le résultat natif");
+  const refusesNatifs = r.permission_denials.filter((d) => d.tool_name === WIKI_TOOL).map((d) => d.tool_use_id);
+  const inconnus = refusesNatifs.filter((id) => !ids.includes(id));
+  if (inconnus.length) throw new Error(`permission_denials : refus de ${WIKI_TOOL} sans appel dans le flux (${inconnus.join(", ")})`);
   for (const a of appels) {
     const own = retours.filter((t) => t.c.tool_use_id === a.id);
     if (own.length !== 1 || own[0].ligne <= a.ligne) throw new Error(`appel ${a.id} (ligne ${a.ligne}) : ${own.length} tool_result, un seul attendu après lui`);
-    a.reussi = own[0].c.is_error !== true;
+    const { c } = own[0];
+    // Refus natif : is_error vrai (booléen), relevé dans permission_denials ; réussite : is_error absent ou faux.
+    if ("is_error" in c && typeof c.is_error !== "boolean") throw new Error(`appel ${a.id} : is_error du tool_result mal typé (${JSON.stringify(c.is_error)}, booléen attendu)`);
+    a.refuse = c.is_error === true;
+    if (a.refuse !== refusesNatifs.includes(a.id)) throw new Error(`appel ${a.id} : tool_result ${a.refuse ? "en erreur absent de" : "réussi listé dans"} permission_denials`);
+    a.retour = typeof c.content === "string" ? c.content : null;
   }
-  const reussis = appels.filter((a) => a.reussi);
+  const reussis = appels.filter((a) => !a.refuse);
   const terminal = appels.at(-1);
   if (reussis.length !== 1 || reussis[0] !== terminal) throw new Error(`${reussis.length} appel(s) à ${WIKI_TOOL} réussi(s) : un seul attendu, le dernier (${terminal.id})`);
-  if (Array.isArray(r.permission_denials) && r.permission_denials.some((d) => isObj(d) && d.tool_use_id === terminal.id)) throw new Error(`appel terminal ${terminal.id} listé dans permission_denials`);
   if (soleField(terminal.input) !== sortie) throw new Error(`entrée de l'appel terminal ${terminal.id} différente de structured_output (comparées sans normalisation)`);
-  return { markdown: sortie, session_id: session, tool_use_id: terminal.id, appels: appels.map((a) => ({ id: a.id, markdown: soleField(a.input) })) };
+  return { markdown: sortie, session_id: session, tool_use_id: terminal.id, appels: appels.map((a) => ({ id: a.id, markdown: soleField(a.input), refuse: a.refuse, retour: a.retour })) };
 }
 
 function deliveries(dir) {
@@ -419,6 +467,28 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
   else if (message === null) cause = "last_assistant_message absent : le dernier message n'est pas contrôlable";
   const bytes = message === null ? null : Buffer.from(message, "utf8");
   const entree = bytes === null ? null : { octets: bytes.length, sha256: sha256(bytes) };
+  // Voie Claude Wiki : au plus MAX_REPRISES + 1 appels contrôlés, tous refusés sauf le dernier. Un
+  // appel qui suit une décision terminale (livree, borne_atteinte, non_controlee, hors_borne) ou une
+  // trace d'une autre session, ou qui dépasse la borne, est refusé sans contrôle et la session
+  // arrêtée, même si sa réponse est valide : le budget n'est jamais rouvert.
+  if (outil && ks.length) {
+    let hors = null;
+    try {
+      const prev = ks.map((n) => JSON.parse(readFileSync(join(traces, `livraison-${n}.json`), "utf8")));
+      const fin = prev.find((r) => r.decision !== "reprise");
+      const autre = prev.find((r) => r.session_id !== base.session_id || r.transport !== transport);
+      if (fin) hors = `appel après la décision terminale « ${fin.decision} » de la livraison ${fin.livraison}`;
+      else if (autre) hors = `appel après la trace ${autre.livraison}, d'une autre session ou d'un autre transport`;
+      else if (k > MAX_REPRISES + 1) hors = `appel ${k} au-delà de la borne (${MAX_REPRISES + 1} appels contrôlés au plus)`;
+    } catch (e) {
+      hors = `traces précédentes illisibles (${traces}) : ${e.code || e.message}`;
+    }
+    if (hors !== null) {
+      const motif = `editorial-review-stop-gate : livraison ${k} refusée sans contrôle, ${hors} ; réponse non livrée, session arrêtée.`;
+      writeTrace(traces, k, bytes, { ...base, entree, decision: "hors_borne", cause: hors, motif });
+      return { code: 0, stdout: arret(motif, k), stderr: `${motif}\n` };
+    }
+  }
   let report = null;
   if (!cause) {
     try {
@@ -445,6 +515,13 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
     }
   }
   if (cause) {
+    // Voie Claude Wiki : un appel non contrôlable est refusé et la session arrêtée (un hook en code 1
+    // laisserait l'appel aboutir). Voie Stop : code 1, arrêt laissé, inchangé.
+    if (outil) {
+      const motif = `editorial-review-stop-gate : ${cause} ; livraison ${k} non contrôlée, réponse non livrée, session arrêtée.`;
+      writeTrace(traces, k, bytes, { ...base, decision: "non_controlee", cause, motif });
+      return { code: 0, stdout: arret(motif, k), stderr: `${motif}\n` };
+    }
     writeTrace(traces, k, bytes, { ...base, ...(journal !== null ? { journal } : {}), decision: "non_controlee", cause });
     return { code: 1, stdout: "", stderr: `editorial-review-stop-gate : ${cause} ; livraison ${k} non contrôlée, arrêt laissé\n` };
   }
@@ -453,8 +530,11 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
   const erreursOriginaux = originaux.erreurs;
   const decision = controleOk && erreursPassages.length === 0 && erreursOriginaux.length === 0 ? "livree" : k <= MAX_REPRISES ? "reprise" : "borne_atteinte";
   const releve = releves === null ? {} : { journal, commandes: releves.commandes, lignes_illisibles: releves.illisibles, erreurs_passages: erreursPassages };
-  writeTrace(traces, k, bytes, { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, erreurs_originaux: erreursOriginaux, decision });
-  if (decision === "livree") return { code: 0, stdout: ALLOW, stderr: "" };
+  const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, erreurs_originaux: erreursOriginaux, decision };
+  if (decision === "livree") {
+    writeTrace(traces, k, bytes, record);
+    return { code: 0, stdout: ALLOW, stderr: "" };
+  }
   const motif = [
     `contrôle ${report.resultat.toUpperCase()} en mode strict`,
     ...(controleOk && erreursPassages.length ? ["passages de livraison manquants"] : []),
@@ -462,6 +542,14 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
   ].join(", ");
   const head = `editorial-review-stop-gate : réponse finale refusée, livraison ${k} (${entree.octets} o, sha256 ${entree.sha256}), ${motif}`;
   if (decision === "borne_atteinte") {
+    // Voie Claude Wiki : l'appel est refusé et la session arrêtée (continue false), aucune réponse
+    // n'aboutit. Voie Stop : arrêt laissé, inchangé.
+    if (outil) {
+      const fin = `${head} ; borne de ${MAX_REPRISES} reprises atteinte : réponse non livrée, session arrêtée.`;
+      writeTrace(traces, k, bytes, { ...record, motif: fin });
+      return { code: 0, stdout: arret(fin, k), stderr: `${fin}\n` };
+    }
+    writeTrace(traces, k, bytes, record);
     return { code: 0, stdout: ALLOW, stderr: `${head} ; borne de ${MAX_REPRISES} reprises atteinte : arrêt laissé, réponse non livrée\n` };
   }
   const etape6 = "étape 6 du contrat : entrée acceptée par --emit, puis deux passages sans --emit, par deux commandes séparées lancées l'une après l'autre";
@@ -470,9 +558,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
   const passagesSeuls = controleOk && erreursOriginaux.length === 0;
   const commande = (emit) => ["node", shq(CHECKER), ...(emit ? ["--emit"] : []), ...roots.flatMap((r) => ["--root", shq(resolve(r))]), "<", shq(tracePath)].join(" ");
   // Canal de livraison : dernier message (Stop) ou nouvel appel à StructuredOutput (voie Claude Wiki).
-  const canal = outil
-    ? `dans le seul champ ${WIKI_FIELD} d'un nouvel appel à ${WIKI_TOOL}, en chaîne JSON qui porte le texte lui-même (caractères réels, échappés une seule fois comme JSON l'exige)`
-    : "comme dernier message";
+  const canal = outil ? `dans le seul champ ${WIKI_FIELD} d'un nouvel appel à ${WIKI_TOOL} (${WIKI_ENCODAGE})` : "comme dernier message";
   const suite = passagesSeuls
     ? [
         `Cette réponse n'est pas livrée ; elle reste conservée en trace, octet pour octet, dans ${tracePath} (fichier écrit par la garde : ne pas l'écrire ni le modifier). Suivre pour cette même réponse l'${etape6}. Lancer les trois commandes suivantes telles quelles, chacune dans un appel d'exécution distinct, l'une après la fin de la précédente, sans tube ni session interactive : une commande envoyée à une session interactive n'est pas relevée dans le journal, et les variables shell ne sont pas partagées entre ces appels.`,
@@ -494,6 +580,8 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop" })
   ].join("\n");
   // Reprise : blocage du Stop, ou refus natif de l'appel à StructuredOutput (le motif revient au
   // modèle en tool_result is_error, dans la même session).
+  // Le motif est tracé (voie Claude Wiki) : --verifier le confronte au tool_result natif de l'appel.
+  writeTrace(traces, k, bytes, outil ? { ...record, motif: reason } : record);
   const refus = outil ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } } : { decision: "block", reason };
   return { code: 0, stdout: `${JSON.stringify(refus)}\n`, stderr: "" };
 }
@@ -513,8 +601,18 @@ function structureErrors(finalBytes, records, structure, traces) {
   const erreurs = [];
   const terminal = Buffer.from(natif.markdown, "utf8");
   if (!terminal.equals(finalBytes)) erreurs.push(`réponse finale (${finalBytes.length} o, sha256 ${sha256(finalBytes)}) ≠ champ ${WIKI_FIELD} du terminal natif ${natif.tool_use_id} (${terminal.length} o, sha256 ${sha256(terminal)}) : octets différents, comparés sans normalisation`);
-  const autres = records.filter((r) => r.transport !== "structured_output").map((r) => r.livraison);
+  const autres = records.filter((r) => r.transport !== "structured_output" || r.tool_name !== WIKI_TOOL).map((r) => r.livraison);
   if (autres.length) erreurs.push(`livraison(s) ${autres.join(", ")} hors de la voie StructuredOutput dans le même dossier`);
+  // Séquence définitive : zéro à MAX_REPRISES refus (reprise), puis une seule acceptation (livree),
+  // livraisons numérotées de 1 sans lacune ; tout autre historique échoue.
+  const suite = records.map((r) => r.decision);
+  const numeros = records.map((r) => r.livraison);
+  const reprises = suite.slice(0, -1);
+  if (records.length > MAX_REPRISES + 1 || suite.at(-1) !== "livree" || reprises.some((d) => d !== "reprise") || numeros.some((n, i) => n !== i + 1)) {
+    erreurs.push(`historique de la garde (${records.map((r) => `${r.livraison} ${r.decision}`).join(", ") || "vide"}) : zéro à ${MAX_REPRISES} refus suivis d'une seule acceptation attendus`);
+  }
+  const hors = records.filter((r) => r.session_id !== natif.session_id).map((r) => `${r.livraison} (${JSON.stringify(r.session_id)})`);
+  if (hors.length) erreurs.push(`trace(s) ${hors.join(", ")} d'une autre session que celle du flux natif ${natif.session_id}`);
   const tracees = records.map((r) => r.tool_use_id ?? null);
   const appels = natif.appels.map((a) => a.id);
   if (JSON.stringify(tracees) !== JSON.stringify(appels)) erreurs.push(`traces de la garde (${tracees.join(", ") || "aucune"}) ≠ appels à ${WIKI_TOOL} du flux natif (${appels.join(", ")}) : chaque appel doit être contrôlé, dans le même ordre`);
@@ -524,10 +622,16 @@ function structureErrors(finalBytes, records, structure, traces) {
       const f = join(traces, `livraison-${r.livraison}.txt`);
       if (a.markdown === null) erreurs.push(`appel ${a.id} : entrée sans champ ${WIKI_FIELD} unique dans le flux natif`);
       else if (!existsSync(f) || !readFileSync(f).equals(Buffer.from(a.markdown, "utf8"))) erreurs.push(`livraison ${r.livraison} : trace ≠ entrée de l'appel ${a.id} dans le flux natif (octets différents ou trace absente)`);
+      // Cohérence de chaque décision avec le retour natif de son appel : un refus de la garde est un
+      // tool_result en erreur portant son motif, à l'octet ; une acceptation, l'appel réussi.
+      if (r.decision === "livree" && a.refuse) erreurs.push(`livraison ${r.livraison} acceptée par la garde, mais l'appel ${a.id} est en erreur dans le flux natif`);
+      if (r.decision !== "livree") {
+        const attendu = typeof r.motif === "string" ? `${WIKI_DENY_PREFIX}${r.motif}` : null;
+        if (!a.refuse) erreurs.push(`livraison ${r.livraison} refusée par la garde (${r.decision}), mais l'appel ${a.id} a abouti dans le flux natif`);
+        else if (attendu === null || a.retour !== attendu) erreurs.push(`livraison ${r.livraison} : refus natif de l'appel ${a.id} ≠ motif tracé par la garde (texte comparé sans normalisation, ou motif absent)`);
+      }
     }
   }
-  const last = records.at(-1);
-  if (last && last.session_id !== natif.session_id) erreurs.push(`dernière trace de la session ${JSON.stringify(last.session_id)} ≠ session du flux natif ${natif.session_id}`);
   return { natif, erreurs };
 }
 
@@ -592,6 +696,10 @@ export function verify(finalBytes, { traces, roots, journal = null, structure = 
 const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> | --transport structured_output] | --traces <dossier> --root <dossier>... [--journal <flux natif> | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
 
 function main(argv) {
+  if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   if (argv[0] === "--schema") {
     if (argv.length !== 1) {
       process.stderr.write(USAGE);
