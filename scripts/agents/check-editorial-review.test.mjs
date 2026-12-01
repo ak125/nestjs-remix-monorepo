@@ -2935,7 +2935,10 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       ],
     );
     const R = [REPO, dir];
-    assert.deepEqual(omittedReads(ACCEPTED, releve, R), [`a.md (aussi ouvert comme ${lien}, ${a}) : 3 lecture(s) Read réussie(s) (r1, r2, r3), lignes rendues 1-5`, `${b} : 1 lecture(s) Read réussie(s) (r4), lignes rendues 1-3`]);
+    // Premier chemin relatif : le chemin absolu physique est indiqué malgré les alias absolus, une seule fois.
+    const aliasA = [lien, a].filter((c) => c !== A).join(", ");
+    assert.deepEqual(omittedReads(ACCEPTED, releve, R), [`a.md (aussi ouvert comme ${aliasA} ; chemin absolu physique lu : ${A}) : 3 lecture(s) Read réussie(s) (r1, r2, r3), lignes rendues 1-5`, `${b} : 1 lecture(s) Read réussie(s) (r4), lignes rendues 1-3`]);
+    assert.deepEqual(omittedReads(avecLectures(entree(A, ["1-5"]), entree(b, ["1-3"])), releve, R), []);
     // Entrée par le lien (identité physique) ; entrée relative au cwd de session, hors racines.
     assert.deepEqual(omittedReads(avecLectures(entree(lien, ["1-5"]), entree(b, ["1-3"])), releve, R), []);
     assert.deepEqual(omittedReads(avecLectures(entree("a.md", ["1-5"])), releve, R), [`${b} : 1 lecture(s) Read réussie(s) (r4), lignes rendues 1-3`]);
@@ -2966,6 +2969,19 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     // Lien vers le fichier du cwd : couvre celui-ci, pas l'homonyme de la racine.
     assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"])), releve, R), [`${haut} : 1 lecture(s) Read réussie(s) (h1), lignes rendues 1-5`]);
     assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"]), entree(haut, ["1-5"])), releve, R), []);
+    // Premier chemin lu relatif, alias absolu observé ensuite (lien), puis le chemin physique lui-même :
+    // le chemin à reporter reste le chemin absolu physique, nommé tel et une seule fois ; alias, plages
+    // et comptes conservés. Recopier « H.md » ne le couvre pas ; recopier le chemin indiqué, si.
+    const releve2 = claudeReads(jsonl(fluxW(cwd, [...readW("h2", "H.md", { cwd }), ...readW("h3", alias, { offset: 2, limit: 2 }), ...readW("h4", BAS, { offset: 4, limit: 1 })], [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
+    const diagnostic = `H.md (aussi ouvert comme ${alias} ; chemin absolu physique lu : ${BAS}) : 3 lecture(s) Read réussie(s) (h2, h3, h4), lignes rendues 1-5`;
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"])), releve2, R), [diagnostic]);
+    const indique = diagnostic.match(/chemin absolu physique lu : ([^)]+)\)/)[1];
+    assert.equal(indique, BAS);
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"]), entree(indique, ["1-5"])), releve2, R), []);
+    // Premier chemin absolu (le lien) : il désigne déjà le fichier, rien n'est ajouté.
+    const releve3 = claudeReads(jsonl(fluxW(cwd, [...readW("h3", alias), ...readW("h2", "H.md", { cwd })], [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"])), releve3, R), [`${alias} (aussi ouvert comme H.md) : 2 lecture(s) Read réussie(s) (h3, h2), lignes rendues 1-5`]);
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"]), entree(alias, ["1-5"])), releve3, R), []);
   });
 
   test("claude-wiki --structure (R33) : homonyme du cwd lu par chemin relatif : la reprise donne le chemin absolu physique, l'entrée qui le recopie est livrée ; la recopie du relatif reste refusée ; chemin ouvert absolu non doublé", () => {
@@ -2992,6 +3008,17 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.ok(deny(hookS(traces, flux, PRE(relatif, "toolu_2"))).includes(ligne));
     assert.deepEqual(json(hookS(traces, flux, PRE(physique, "toolu_3"))), { continue: true });
     assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).lectures_omises], ["livree", []]);
+    // Même relatif lu d'abord, puis un alias absolu (lien) : la reprise indique toujours le chemin
+    // absolu physique ; l'entrée qui le reprend est livrée.
+    const lien = join(racine, "lien-bas.md");
+    symlinkSync(BAS, lien);
+    const fluxAlias = fluxFile(jsonl(fluxW(cwd, [...ouvert, ...readW("toolu_r2", lien)], [relatif, physique])));
+    const tracesAlias = newTraces();
+    const ligneAlias = `  - ${rel} (aussi ouvert comme ${lien} ; chemin absolu physique lu : ${BAS}) : 2 lecture(s) Read réussie(s) (toolu_r1, toolu_r2), lignes rendues 1-5\n`;
+    const rAlias = deny(hookS(tracesAlias, fluxAlias, PRE(relatif, "toolu_1")));
+    assert.ok(rAlias.includes(ligneAlias), rAlias);
+    assert.deepEqual(json(hookS(tracesAlias, fluxAlias, PRE(physique, "toolu_2"))), { continue: true });
+    assert.deepEqual([trace(tracesAlias, 2).decision, trace(tracesAlias, 2).lectures_omises], ["livree", []]);
     // Ouvert par un chemin absolu : rien n'est ajouté au chemin déjà utilisable.
     const abs = claudeReads(jsonl(fluxW(cwd, readW("a1", BAS), [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
     assert.deepEqual(omittedReads(relatif, abs, [REPO, dir]), [`${BAS} : 1 lecture(s) Read réussie(s) (a1), lignes rendues 1-5`]);
@@ -3041,11 +3068,12 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.deepEqual(tri(claudeReads(flux, { session: S, jusqua: "toolu_2" })).at(-1), ["x1", apres, { debut: 1, fin: 3 }]);
   });
 
-  test("claudeReads (R33), résultats groupés sans métadonnées propres : rendu explicitement non textuel (image, document) seul non exigible, quel que soit le nom ; texte, mixte, indéterminé, rejoué exigibles ; erreurs, id étrangers et session tenus", () => {
+  test("claudeReads (R33), résultats groupés ou seuls sans métadonnées propres : rendu explicitement non textuel (image, document) seul non exigible, quel que soit le nom ; texte, mixte, indéterminé, rejoué exigibles ; erreurs, id étrangers et session tenus", () => {
     const d = lus();
     const S = WIKI_SID;
     const noms = ["photo.md", "fiche.md", "texte.png", "blocs.md", "mixte.md", "inconnu.md", "vide.md", "erreur.md", "apres-compaction.md"];
     const [photo, fiche, texte, blocs, mixte, inconnu, vide, erreur, rejoue] = noms.map((n) => fichierLu(d, n, "l1\nl2\nl3\n"));
+    const [seuleImage, seulDocument, seulMixte, seulVide, seulInconnu, seulMeta] = ["seule-image.md", "seul-document.md", "seul-mixte.md", "seul-vide.md", "seul-inconnu.md", "seul-meta.png"].map((n) => fichierLu(d, n, "l1\nl2\nl3\n"));
     const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
     const document = { type: "document", source: { type: "base64", media_type: "application/pdf", data: "AAAA" } };
     const groupe = (resultats, extra = {}) => ({ type: "user", message: { role: "user", content: resultats }, session_id: S, ...extra });
@@ -3063,6 +3091,11 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       readUse(S, "c1", rejoue),
       readUse(S, "c1", rejoue),
       groupe([res("c1", "1\tl1"), res("g1", "rejoué")]),
+      // Un seul tool_result, sans tool_use_result : image seule et document seul non exigibles ; mixte,
+      // vide et indéterminé exigibles ; métadonnées propres « text » prioritaires sur des blocs image.
+      ...[["s1", seuleImage, [image]], ["s2", seulDocument, [document]], ["s3", seulMixte, [document, { type: "text", text: "1\tl1" }]], ["s4", seulVide, []], ["s5", seulInconnu, [{ type: "autre" }]]].flatMap(([id, p, content]) => [readUse(S, id, p), groupe([res(id, content)])]),
+      readUse(S, "s6", seulMeta),
+      groupe([res("s6", [image])], { tool_use_result: readText(seulMeta) }),
     ];
     const releve = claudeReads(jsonl(fluxW(d, ev, [ACCEPTED])), { session: S, jusqua: "toolu_1" });
     assert.deepEqual(
@@ -3074,11 +3107,18 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
         ["m2", inconnu, null],
         ["m3", vide, null],
         ["c1", rejoue, null],
+        ["s3", seulMixte, null],
+        ["s4", seulVide, null],
+        ["s5", seulInconnu, null],
+        ["s6", seulMeta, { debut: 1, fin: 3 }],
       ],
     );
     // Seuls les rendus texte, mixtes ou indéterminés restent à déclarer ; aucun contenu dans le motif.
     const omis = omittedReads(ACCEPTED, releve, [REPO, dir]);
-    assert.deepEqual(omis, [texte, blocs, mixte, inconnu, vide, rejoue].map((p, i) => `${p} : 1 lecture(s) Read réussie(s) (${["g3", "g4", "m1", "m2", "m3", "c1"][i]}), lignes rendues non relevées dans le flux`));
+    assert.deepEqual(omis, [
+      ...[texte, blocs, mixte, inconnu, vide, rejoue, seulMixte, seulVide, seulInconnu].map((p, i) => `${p} : 1 lecture(s) Read réussie(s) (${["g3", "g4", "m1", "m2", "m3", "c1", "s3", "s4", "s5"][i]}), lignes rendues non relevées dans le flux`),
+      `${seulMeta} : 1 lecture(s) Read réussie(s) (s6), lignes rendues 1-3`,
+    ]);
     assert.doesNotMatch(omis.join("\n"), /AAAA|\tl1|rejoué/);
     // Session tenue sur un événement groupé.
     const etranger = [readUse(S, "s1", texte), groupe([res("s1", [image]), res("s2", "x")], { session_id: "autre-session" })];

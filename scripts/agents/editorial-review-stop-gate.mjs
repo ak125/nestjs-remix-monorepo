@@ -132,7 +132,10 @@
 // cet appel : non contrôlée, session arrêtée. Sans --structure, le hook garde l'ancien comportement
 // (aucun relevé) et seule la vérification le fait. Limites : seule l'existence de l'entrée est
 // exigée (plages et sections restent au contrôle) ; un rendu non textuel (image, PDF, notebook) ou
-// vide n'est pas exigible ; une lecture avant compaction reste une lecture de la session.
+// vide n'est pas exigible quand les métadonnées propres au résultat (tool_use_result d'un événement à
+// un seul tool_result) le disent ; sans elles, seul un contenu fait uniquement de blocs image ou
+// document ne l'est pas, et tout autre rendu (texte, mixte, indéterminé, vide, notebook) reste
+// exigible ; une lecture avant compaction reste une lecture de la session.
 //
 // Sortie du hook, identique pour les deux CLI : code 0 avec un objet JSON sur stdout, toujours
 // ({"decision":"block","reason":…} pour une reprise, {"continue":true} sinon) ; code 1, stdout
@@ -622,8 +625,9 @@ export function claudeReads(text, { session, jusqua }) {
 // la résout (racines), ou, seulement si aucune racine ne la résout, relative au cwd de la session :
 // une entrée désigne un seul fichier, celui de declaredReadings. Seule l'existence de l'entrée est
 // exigée ici ; plages et sections restent jugées par le contrôle. Le diagnostic donne chemins, appels et
-// lignes rendues, jamais le contenu lu ; si aucun chemin ouvert n'est absolu, il ajoute le chemin
-// absolu physique lu (identité), seul à désigner ce fichier quelles que soient racines et cwd.
+// lignes rendues, jamais le contenu lu ; si le premier chemin ouvert est relatif, même suivi d'un alias
+// absolu, il ajoute le chemin absolu physique lu (identité), seul à désigner ce fichier quelles que
+// soient racines et cwd, et ne le répète pas parmi les alias.
 export function omittedReads(message, { cwd, lectures }, roots) {
   const declarees = declaredReadings(message, { roots, strict: true });
   if (declarees === null) return lectures.length ? ["aucun bloc final lisible : lectures de la session non confrontées à lectures[]"] : [];
@@ -642,10 +646,11 @@ export function omittedReads(message, { cwd, lectures }, roots) {
     else for (let i = l.plage.debut; i <= l.plage.fin; i += 1) o.lignes.add(i);
   }
   return [...omis].map(([physique, o]) => {
-    const precisions = [
-      ...(o.chemins.length > 1 ? [`aussi ouvert comme ${o.chemins.slice(1).join(", ")}`] : []),
-      ...(o.chemins.some((c) => isAbsolute(c)) ? [] : [`chemin absolu physique lu : ${physique}`]),
-    ];
+    // Premier chemin relatif : le chemin à reporter est le chemin absolu physique, nommé tel, même si
+    // un alias absolu suit ; il n'est pas répété parmi les alias.
+    const physiqueIndique = !isAbsolute(o.chemins[0]);
+    const alias = o.chemins.slice(1).filter((c) => !physiqueIndique || c !== physique);
+    const precisions = [...(alias.length ? [`aussi ouvert comme ${alias.join(", ")}`] : []), ...(physiqueIndique ? [`chemin absolu physique lu : ${physique}`] : [])];
     const autres = precisions.length ? ` (${precisions.join(" ; ")})` : "";
     const lignes = o.lignes.size ? `lignes rendues ${plagesDe(o.lignes).join(", ")}${o.inconnue ? ", plus une lecture aux lignes non relevées" : ""}` : "lignes rendues non relevées dans le flux";
     return `${o.chemins[0]}${autres} : ${o.appels.length} lecture(s) Read réussie(s) (${o.appels.join(", ")}), ${lignes}`;
