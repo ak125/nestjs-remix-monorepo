@@ -2955,13 +2955,46 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const releve = claudeReads(jsonl(fluxW(cwd, [...readW("h1", haut), ...readW("h2", "H.md", { cwd })], [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
     assert.deepEqual(releve.lectures.map((l) => [l.tool_use_id, l.identite]), [["h1", realpathSync(haut)], ["h2", realpathSync(bas)]]);
     const R = [racine];
-    // « H.md » se résout sur la racine (declaredReadings) : le fichier homonyme du cwd reste omis.
-    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"])), releve, R), [`H.md : 1 lecture(s) Read réussie(s) (h2), lignes rendues 1-5`]);
+    // « H.md » se résout sur la racine (declaredReadings) : le fichier homonyme du cwd reste omis. Le
+    // diagnostic donne son chemin absolu physique : recopier « H.md » ne le désignerait jamais.
+    const BAS = realpathSync(bas);
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"])), releve, R), [`H.md (chemin absolu physique lu : ${BAS}) : 1 lecture(s) Read réussie(s) (h2), lignes rendues 1-5`]);
+    // Le chemin physique indiqué, recopié tel quel dans le manifeste, couvre ce fichier.
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"]), entree(BAS, ["1-5"])), releve, R), []);
     // Les deux déclarés, chacun par son chemin sous la racine : rien d'omis.
     assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"]), entree("wiki/H.md", ["1-5"])), releve, R), []);
     // Lien vers le fichier du cwd : couvre celui-ci, pas l'homonyme de la racine.
     assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"])), releve, R), [`${haut} : 1 lecture(s) Read réussie(s) (h1), lignes rendues 1-5`]);
     assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"]), entree(haut, ["1-5"])), releve, R), []);
+  });
+
+  test("claude-wiki --structure (R33) : homonyme du cwd lu par chemin relatif : la reprise donne le chemin absolu physique, l'entrée qui le recopie est livrée ; la recopie du relatif reste refusée ; chemin ouvert absolu non doublé", () => {
+    // Racine de la garde (dir) / lus-x / H.md, et cwd de session / lus-x / H.md : même relatif,
+    // résolu par la racine vers le premier, ouvert par Read vers le second.
+    const racine = lus();
+    const rel = join(racine.slice(dir.length + 1), "H.md");
+    const cwd = join(racine, "wiki");
+    mkdirSync(join(cwd, racine.slice(dir.length + 1)), { recursive: true });
+    fichierLu(racine, "H.md");
+    const BAS = realpathSync(fichierLu(cwd, rel));
+    const ouvert = readW("toolu_r1", rel, { cwd });
+    const relatif = avecLectures(entree(rel, ["1-5"]));
+    const physique = avecLectures(entree(rel, ["1-5"]), entree(BAS, ["1-5"]));
+    assert.equal(runStrict(physique).resultat, "appliquee", errors(runStrict(physique)));
+    const flux = fluxFile(jsonl(fluxW(cwd, ouvert, [relatif, relatif, physique])));
+    const traces = newTraces();
+    const ligne = `  - ${rel} (chemin absolu physique lu : ${BAS}) : 1 lecture(s) Read réussie(s) (toolu_r1), lignes rendues 1-5\n`;
+    const r1 = deny(hookS(traces, flux, PRE(relatif, "toolu_1")));
+    assert.ok(r1.includes(ligne), r1);
+    assert.match(r1, /chemin absolu physique lu s'il est indiqué, sinon chemin tel que l'outil l'a ouvert/);
+    assert.doesNotMatch(r1, /témoin/);
+    // Recopier le relatif (ancienne consigne) ne couvre pas ce fichier : la reprise persiste.
+    assert.ok(deny(hookS(traces, flux, PRE(relatif, "toolu_2"))).includes(ligne));
+    assert.deepEqual(json(hookS(traces, flux, PRE(physique, "toolu_3"))), { continue: true });
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).lectures_omises], ["livree", []]);
+    // Ouvert par un chemin absolu : rien n'est ajouté au chemin déjà utilisable.
+    const abs = claudeReads(jsonl(fluxW(cwd, readW("a1", BAS), [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
+    assert.deepEqual(omittedReads(relatif, abs, [REPO, dir]), [`${BAS} : 1 lecture(s) Read réussie(s) (a1), lignes rendues 1-5`]);
   });
 
   test("claudeReads (R33) : ne comptent pas échec ou refus (is_error), Glob, Grep, Skill, rendu non texte ou vide, lecture postérieure à l'appel ; intercalées comptées ; résultats groupés sans plage attribuée", () => {
@@ -3006,6 +3039,73 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.deepEqual(omittedReads(ACCEPTED, au1, [REPO, dir]).slice(2), [`${p3} : 1 lecture(s) Read réussie(s) (b1), lignes rendues non relevées dans le flux`, `${p4} : 1 lecture(s) Read réussie(s) (b2), lignes rendues non relevées dans le flux`]);
     // L'appel suivant voit la lecture faite entre les deux ; le premier ne la voit jamais.
     assert.deepEqual(tri(claudeReads(flux, { session: S, jusqua: "toolu_2" })).at(-1), ["x1", apres, { debut: 1, fin: 3 }]);
+  });
+
+  test("claudeReads (R33), résultats groupés sans métadonnées propres : rendu explicitement non textuel (image, document) seul non exigible, quel que soit le nom ; texte, mixte, indéterminé, rejoué exigibles ; erreurs, id étrangers et session tenus", () => {
+    const d = lus();
+    const S = WIKI_SID;
+    const noms = ["photo.md", "fiche.md", "texte.png", "blocs.md", "mixte.md", "inconnu.md", "vide.md", "erreur.md", "apres-compaction.md"];
+    const [photo, fiche, texte, blocs, mixte, inconnu, vide, erreur, rejoue] = noms.map((n) => fichierLu(d, n, "l1\nl2\nl3\n"));
+    const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+    const document = { type: "document", source: { type: "base64", media_type: "application/pdf", data: "AAAA" } };
+    const groupe = (resultats, extra = {}) => ({ type: "user", message: { role: "user", content: resultats }, session_id: S, ...extra });
+    const res = (id, content, is_error) => ({ type: "tool_result", tool_use_id: id, content, ...(is_error === undefined ? {} : { is_error }) });
+    const ev = [
+      ...[["g1", photo], ["g2", fiche], ["g3", texte], ["g4", blocs]].map(([id, p]) => readUse(S, id, p)),
+      // Sans tool_use_result : seuls les blocs de chaque résultat en disent le type. Le nom du
+      // fichier n'en dit rien (photo.md rendu en image, texte.png rendu en texte).
+      groupe([res("g1", [image]), res("g2", [document, image]), res("g3", "1\tl1\n2\tl2"), res("g4", [{ type: "text", text: "1\tl1" }]), res("zz", [image])]),
+      ...[["m1", mixte], ["m2", inconnu], ["m3", vide], ["m4", erreur]].map(([id, p]) => readUse(S, id, p)),
+      // Avec un tool_use_result commun : il n'est attribué à aucun des deux résultats.
+      groupe([res("m1", [{ type: "text", text: "1\tl1" }, image]), res("m2", [{ type: "autre" }])], { tool_use_result: { type: "image", file: { type: "image/png" } } }),
+      groupe([res("m3", []), res("m4", [image], true)]),
+      { type: "system", subtype: "compact_boundary", session_id: S, compact_metadata: { trigger: "auto" } },
+      readUse(S, "c1", rejoue),
+      readUse(S, "c1", rejoue),
+      groupe([res("c1", "1\tl1"), res("g1", "rejoué")]),
+    ];
+    const releve = claudeReads(jsonl(fluxW(d, ev, [ACCEPTED])), { session: S, jusqua: "toolu_1" });
+    assert.deepEqual(
+      releve.lectures.map((l) => [l.tool_use_id, l.chemin, l.plage]),
+      [
+        ["g3", texte, null],
+        ["g4", blocs, null],
+        ["m1", mixte, null],
+        ["m2", inconnu, null],
+        ["m3", vide, null],
+        ["c1", rejoue, null],
+      ],
+    );
+    // Seuls les rendus texte, mixtes ou indéterminés restent à déclarer ; aucun contenu dans le motif.
+    const omis = omittedReads(ACCEPTED, releve, [REPO, dir]);
+    assert.deepEqual(omis, [texte, blocs, mixte, inconnu, vide, rejoue].map((p, i) => `${p} : 1 lecture(s) Read réussie(s) (${["g3", "g4", "m1", "m2", "m3", "c1"][i]}), lignes rendues non relevées dans le flux`));
+    assert.doesNotMatch(omis.join("\n"), /AAAA|\tl1|rejoué/);
+    // Session tenue sur un événement groupé.
+    const etranger = [readUse(S, "s1", texte), groupe([res("s1", [image]), res("s2", "x")], { session_id: "autre-session" })];
+    assert.throws(() => claudeReads(jsonl(fluxW(d, etranger, [ACCEPTED])), { session: S, jusqua: "toolu_1" }), /autre session/);
+    // is_error mal typé dans un groupe : refus, même sur un rendu image.
+    const malType = [readUse(S, "t1", photo), groupe([res("t1", [image], "true"), res("t2", "x")])];
+    assert.throws(() => claudeReads(jsonl(fluxW(d, malType, [ACCEPTED])), { session: S, jusqua: "toolu_1" }), /is_error mal typé/);
+  });
+
+  test("claude-wiki --structure (R33) : résultats groupés : l'image omise de lectures[] est livrée ; le fichier texte du même groupe omis reste en reprise", () => {
+    const d = lus();
+    const img = fichierLu(d, "schema.md");
+    const lu = fichierLu(d, "annexe.md");
+    const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+    const ev = [
+      readUse(WIKI_SID, "toolu_r1", img),
+      readUse(WIKI_SID, "toolu_r2", lu),
+      { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_r1", content: [image] }, { type: "tool_result", tool_use_id: "toolu_r2", content: "1\t# Annexe" }] }, session_id: WIKI_SID },
+    ];
+    const complet = avecLectures(entree(lu, ["1-5"]));
+    const flux = fluxFile(jsonl(fluxW(REPO, ev, [ACCEPTED, complet])));
+    const traces = newTraces();
+    const reason = deny(hookS(traces, flux, PRE(ACCEPTED, "toolu_1")));
+    assert.ok(reason.includes(`  - ${lu} : 1 lecture(s) Read réussie(s) (toolu_r2), lignes rendues non relevées dans le flux\n`), reason);
+    assert.doesNotMatch(reason, /toolu_r1|schema\.md|AAAA/);
+    assert.deepEqual(json(hookS(traces, flux, PRE(complet, "toolu_2"))), { continue: true });
+    assert.deepEqual([trace(traces, 2).decision, trace(traces, 2).lectures_omises], ["livree", []]);
   });
 
   test("claude-wiki --structure : flux non établi (absent, ligne illisible, autre session, appel absent, relatif sans cwd, is_error mal typé) : refus et arrêt natif, non_controlee ; ligne en cours d'écriture après l'appel : sans effet", () => {

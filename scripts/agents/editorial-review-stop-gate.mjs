@@ -542,7 +542,11 @@ export function readingErrors(message, journal, roots) {
 // session, de chemin identifié, a un tool_result après lui, d'is_error absent ou faux : refus et
 // échecs (is_error vrai) ne comptent pas, ni Glob, Grep, Skill ou un autre outil ; un tool_use_id
 // rejoué (compaction) ne compte qu'une fois. Ne sont pas exigibles non plus : un rendu natif d'un
-// autre type que texte (image, PDF, notebook, inchangé) et un rendu de zéro ligne. Chemin = celui de
+// autre type que texte (image, PDF, notebook, inchangé) et un rendu de zéro ligne. Sans métadonnées
+// propres au résultat (plusieurs tool_result dans l'événement, ou tool_use_result absent), le type se
+// lit sur le seul contenu de ce tool_result : non textuel seulement si chacun de ses blocs est d'un
+// type explicitement non textuel (image, document) ; texte, mixte ou indéterminé reste exigible
+// (contrôle fermé). Aucune déduction par l'extension du chemin. Chemin = celui de
 // l'entrée du tool_use (sinon file.filePath du rendu), relatif résolu sur le cwd du dernier system
 // init qui le précède ; identité = realpath, à défaut le chemin résolu ; aucun fichier n'est lu.
 // Plage = lignes rendues (tool_use_result.file : startLine, numLines), connue seulement si l'événement
@@ -556,6 +560,8 @@ const identite = (p) => {
     return resolve(p);
   }
 };
+const RENDUS_NON_TEXTE = new Set(["image", "document"]);
+const rendNonTexte = (content) => Array.isArray(content) && content.length > 0 && content.every((b) => isPlain(b) && RENDUS_NON_TEXTE.has(b.type));
 export function claudeReads(text, { session, jusqua }) {
   const appels = new Map();
   const vus = new Set();
@@ -592,6 +598,7 @@ export function claudeReads(text, { session, jusqua }) {
       if (c.is_error === true) continue;
       const meta = resultats.length === 1 && isPlain(ev.tool_use_result) ? ev.tool_use_result : null;
       if (meta && typeof meta.type === "string" && meta.type !== "text") continue;
+      if (meta === null && rendNonTexte(c.content)) continue;
       const file = meta && isPlain(meta.file) ? meta.file : null;
       const chemin = isPlain(a.input) && typeof a.input.file_path === "string" && a.input.file_path ? a.input.file_path : file && typeof file.filePath === "string" && file.filePath ? file.filePath : null;
       if (chemin === null) throw new Error(`ligne ${n + 1} : lecture ${c.tool_use_id} réussie sans chemin identifiable`);
@@ -615,7 +622,8 @@ export function claudeReads(text, { session, jusqua }) {
 // la résout (racines), ou, seulement si aucune racine ne la résout, relative au cwd de la session :
 // une entrée désigne un seul fichier, celui de declaredReadings. Seule l'existence de l'entrée est
 // exigée ici ; plages et sections restent jugées par le contrôle. Le diagnostic donne chemins, appels et
-// lignes rendues, jamais le contenu lu.
+// lignes rendues, jamais le contenu lu ; si aucun chemin ouvert n'est absolu, il ajoute le chemin
+// absolu physique lu (identité), seul à désigner ce fichier quelles que soient racines et cwd.
 export function omittedReads(message, { cwd, lectures }, roots) {
   const declarees = declaredReadings(message, { roots, strict: true });
   if (declarees === null) return lectures.length ? ["aucun bloc final lisible : lectures de la session non confrontées à lectures[]"] : [];
@@ -633,8 +641,12 @@ export function omittedReads(message, { cwd, lectures }, roots) {
     if (l.plage === null) o.inconnue = true;
     else for (let i = l.plage.debut; i <= l.plage.fin; i += 1) o.lignes.add(i);
   }
-  return [...omis.values()].map((o) => {
-    const autres = o.chemins.length > 1 ? ` (aussi ouvert comme ${o.chemins.slice(1).join(", ")})` : "";
+  return [...omis].map(([physique, o]) => {
+    const precisions = [
+      ...(o.chemins.length > 1 ? [`aussi ouvert comme ${o.chemins.slice(1).join(", ")}`] : []),
+      ...(o.chemins.some((c) => isAbsolute(c)) ? [] : [`chemin absolu physique lu : ${physique}`]),
+    ];
+    const autres = precisions.length ? ` (${precisions.join(" ; ")})` : "";
     const lignes = o.lignes.size ? `lignes rendues ${plagesDe(o.lignes).join(", ")}${o.inconnue ? ", plus une lecture aux lignes non relevées" : ""}` : "lignes rendues non relevées dans le flux";
     return `${o.chemins[0]}${autres} : ${o.appels.length} lecture(s) Read réussie(s) (${o.appels.join(", ")}), ${lignes}`;
   });
@@ -1051,7 +1063,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
       ? [
           "Fichiers rendus par l'outil Read dans cette session, avant cet appel, sans entrée dans lectures[] (§10, `lectures` : une entrée par fichier lu ; relevé du flux natif, appels réussis seulement) :",
           ...lecturesOmises.map((e) => `  - ${e}`),
-          "Ajouter pour chacun une entrée aux cinq clés : chemin tel que l'outil l'a ouvert, plages des seules lignes rendues, sections selon §10. Cette exigence porte sur l'existence de l'entrée : elle n'impose pas de lecture intégrale, et une entrée ne vaut pas preuve d'usage.",
+          "Ajouter pour chacun une entrée aux cinq clés : chemin absolu physique lu s'il est indiqué, sinon chemin tel que l'outil l'a ouvert, plages des seules lignes rendues, sections selon §10. Cette exigence porte sur l'existence de l'entrée : elle n'impose pas de lecture intégrale, et une entrée ne vaut pas preuve d'usage.",
         ]
       : []),
     ...(erreursOriginaux.length ? ["Original déjà soumis, confronté aux livraisons précédentes de cette session :", ...erreursOriginaux.map((e) => `  - ${e}`)] : []),
