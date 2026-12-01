@@ -23,16 +23,19 @@
 # Une trace ne remplace jamais la réponse : seule la réponse extraite du flux natif est vérifiée.
 #
 # Voie Claude Wiki (claude-wiki), explicite, distincte de la voie libre claude et codex : la réponse
-# est livrée dans le seul champ « markdown » de l'outil natif StructuredOutput, dont le schéma est
-# imposé par le lanceur (claude --json-schema, schéma donné par la garde --schema ; un --json-schema
-# de l'appelant est refusé). La garde est branchée en hook PreToolUse (matcher StructuredOutput),
-# pas en Stop : avec une livraison par outil, le Stop ne reçoit aucun last_assistant_message.
-# Même contrôle strict, mêmes originaux fixés, même borne ; une reprise est un refus natif de
-# l'appel, et l'agent rappelle l'outil dans la même session. Le flux natif n'est pas sur stdout :
-# il est écrit tel quel dans <traces>/claude-stream.jsonl (preuve). Après la fin, la garde
-# --extraire claude-wiki lit le champ markdown du terminal natif réussi (un seul result success,
-# en dernier, même session, structured_output = result = entrée du dernier appel à StructuredOutput),
-# puis --verifier --structure le confronte aux traces (une par appel, même ordre, mêmes octets).
+# est livrée par l'outil natif StructuredOutput, dont le schéma est imposé par le lanceur (claude
+# --json-schema, schéma donné par la garde --schema ; un --json-schema de l'appelant est refusé) :
+# champs « segments » et « manifeste » (la garde compose le document : prose, puis le bloc final
+# sérialisé depuis le manifeste ; le document contrôlé devient l'entrée effective de l'appel), ou
+# forme historique, le seul champ « markdown ». La garde est branchée en hook PreToolUse (matcher
+# StructuredOutput), pas en Stop : avec une livraison par outil, le Stop ne reçoit aucun
+# last_assistant_message. Même contrôle strict, mêmes originaux fixés, même borne ; une reprise est
+# un refus natif de l'appel, et l'agent rappelle l'outil dans la même session. Le flux natif n'est
+# pas sur stdout : il est écrit tel quel dans <traces>/claude-stream.jsonl (preuve). Après la fin,
+# la garde --extraire claude-wiki lit le champ markdown du terminal natif réussi (un seul result
+# success, en dernier, même session, structured_output = result = document rejoué de l'entrée brute
+# du dernier appel à StructuredOutput), puis --verifier --structure le confronte aux traces (une
+# par appel, même ordre, mêmes octets, même forme).
 # Sur 0 ou 3, et seulement alors, stdout est exactement ce Markdown validé, à l'octet, fin
 # comprise ; sinon stdout reste vide. L'invite de l'appelant ne porte que sa tâche métier : la
 # consigne de transport (seul canal de livraison, champ opaque, échappement JSON unique) est dans
@@ -95,8 +98,9 @@ codex --exiger appliquee : relecture appliquée exigée par l'appelant ; une par
   physique, sortie égale au fichier). Codes : 0 ou 1, jamais 3. Recette racine :
   editorial-review-native.sh codex --exiger appliquee --traces <dossier neuf> --root <dépôt> [--root <instantané>...] --bin <codex> -- -m <modèle> -s read-only --ephemeral -C <dépôt> -o <absolu>.last.txt "<invite>"
   Sans --exiger : inchangé, une partielle honnête est livrée en code 3.
-claude-wiki : l'invite ne porte que la tâche ; la réponse est livrée dans le champ markdown de
-  StructuredOutput, schéma et consigne de transport imposés par le lanceur (--json-schema refusé).
+claude-wiki : l'invite ne porte que la tâche ; la réponse est livrée par StructuredOutput
+  (segments et manifeste, document composé par la garde, ou le seul champ markdown), schéma et
+  consigne de transport imposés par le lanceur (--json-schema refusé).
   stdout = le seul Markdown validé, à l'octet ; flux natif dans <traces>/claude-stream.jsonl.
   Au plus trois appels contrôlés ; au-delà ou après une décision terminale, session arrêtée.
 Codes : 0 relecture appliquée, 3 partielle (toutes deux vérifiées) ; 1 non livrée ; 2 usage refusé.

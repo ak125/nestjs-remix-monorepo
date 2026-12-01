@@ -188,10 +188,11 @@ const DIAG_MAX_PASSAGES = 3;
 const DIAG_MAX_ECARTS = 5;
 
 const codePoint = (c) => (c === undefined ? "rien" : `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
-// Extrait en chaîne JSON non ambiguë : tout caractère non ASCII autre qu'une lettre, une marque ou un
-// chiffre (espaces non ASCII, guillemets et apostrophes typographiques…) y est écrit en séquence \uXXXX.
+// Extrait en chaîne JSON non ambiguë : tout caractère non ASCII autre qu'une lettre ou un chiffre
+// (espaces non ASCII, guillemets et apostrophes typographiques, marques combinantes ou invisibles
+// comme U+FE0F…) y est écrit en séquence \uXXXX.
 const escaped = (chars) =>
-  JSON.stringify(chars.join("")).replace(/[^\x00-\x7f\p{L}\p{M}\p{N}]/gu, (c) =>
+  JSON.stringify(chars.join("")).replace(/[^\x00-\x7f\p{L}\p{N}]/gu, (c) =>
     Array.from({ length: c.length }, (_, k) => `\\u${c.charCodeAt(k).toString(16).padStart(4, "0")}`).join(""),
   );
 // Ligne et colonne (en caractères, à partir de 1) d'un indice UTF-16 de s.
@@ -228,13 +229,44 @@ function typoAlign(expected, shown) {
   return { a, b, ecarts };
 }
 
+// Blancs ordinaires que keepBreaks() ramène à un seul caractère.
+const ORDINARY_BLANK = /^[ \t\r\n]$/;
+// Pour chaque indice k de 0 à chars.length, la suite de blancs ordinaires de chars qui contient k ou
+// le borde (k juste après sa fin), ramenée comme keepBreaks() la ramène : « \n » pour un saut forcé
+// Markdown, « » en tête ou en fin du texte (retirée) ou sans suite, sinon « ». Un seul parcours :
+// chaque suite est lue une fois, quel que soit le nombre d'écarts qu'elle porte.
+function blankClasses(chars) {
+  const classes = new Array(chars.length + 1).fill("");
+  let s = 0;
+  while (s < chars.length) {
+    if (!ORDINARY_BLANK.test(chars[s])) {
+      s += 1;
+      continue;
+    }
+    let e = s;
+    while (e < chars.length && ORDINARY_BLANK.test(chars[e])) e += 1;
+    const c = s === 0 || e === chars.length ? "" : / {2}\r?\n/.test(chars.slice(s, e).join("")) ? "\n" : " ";
+    for (let k = s; k <= e; k += 1) classes[k] = c;
+    s = e;
+  }
+  return classes;
+}
+
+// Écart que le mode de comparaison tolérant admet (keepBreaks) : blancs ordinaires des deux côtés,
+// dans deux suites ramenées au même caractère (classes de blankClasses pour a et b). Une insécable,
+// un saut forcé contre une espace, ou tout autre caractère, reste un écart.
+const admittedBlank = ({ i, j, x, y }, ca, cb) =>
+  (x === undefined || ORDINARY_BLANK.test(x)) && (y === undefined || ORDINARY_BLANK.test(y)) && ca[i] === cb[j];
+
 // Le ou les vrais écarts d'un texte du bloc que la prose n'affiche qu'à la typographie près, sans
 // rien corriger : chaque passage équivalent (typoShape(norm()) égal) est retrouvé par recherche
 // dichotomique sur les mêmes primitives que le contrôle, vérifié, puis aligné caractère par
 // caractère. Plus de DIAG_MAX_PASSAGES passages, une prose trop longue ou un passage non aligné :
 // écarts non localisés, aucun emplacement attribué. `view` situe la prose dans la réponse entière
-// (bloc final retiré) ; `other` signale un passage identique à l'autre texte du bloc.
-function typoDiagnostic(label, expected, prose, view, other = null) {
+// (bloc final retiré) ; `other` signale un passage identique à l'autre texte du bloc. `tolerant` :
+// la comparaison admet les blancs que keepBreaks() ramène au même caractère (original, proposition
+// hors mode strict) ; ces écarts admis ne sont pas listés, les autres gardent leur position physique.
+function typoDiagnostic(label, expected, prose, view, { other = null, tolerant = false } = {}) {
   if (prose.length > DIAG_MAX_CHARS) return ` Écarts non localisés : prose de ${prose.length} caractères, au-delà de la borne du diagnostic (${DIAG_MAX_CHARS}).`;
   const shapeOf = (s) => typoShape(norm(s));
   const target = shapeOf(expected);
@@ -260,6 +292,11 @@ function typoDiagnostic(label, expected, prose, view, other = null) {
     const shown = prose.slice(start, lo);
     const aligned = shapeOf(shown) === target ? typoAlign(expected, shown) : null;
     if (!aligned) return ` Écarts non localisés : un passage équivalent à ${label} à la typographie près n'a pas pu être aligné caractère par caractère ; aucun emplacement n'est attribué.`;
+    if (tolerant) {
+      const ca = blankClasses(aligned.a);
+      const cb = blankClasses(aligned.b);
+      aligned.ecarts = aligned.ecarts.filter((e) => !admittedBlank(e, ca, cb));
+    }
     passages.push({ start, shown, ...aligned });
   }
   const where = (i) => lineCol(view.text, view.at(i));
@@ -274,7 +311,8 @@ function typoDiagnostic(label, expected, prose, view, other = null) {
       return `caractère ${e.i + 1} de ${label} (ligne ${inText.ligne}, colonne ${inText.colonne}) : attendu ${codePoint(e.x)}, reçu ${codePoint(e.y)} en ligne ${at.ligne}, colonne ${at.colonne} de la réponse ; extrait attendu ${ctx(p.a, e.i)}, affiché ${ctx(p.b, e.j)}`;
     });
     const more = p.ecarts.length > DIAG_MAX_ECARTS ? ` ; et ${p.ecarts.length - DIAG_MAX_ECARTS} autre(s) écart(s)` : "";
-    return `Passage ${n + 1} sur ${total}, ligne ${head.ligne}, colonne ${head.colonne} de la réponse${same} : ${ecarts.join(" ; ")}${more}`;
+    const list = ecarts.length ? ecarts.join(" ; ") : "aucun écart hors des blancs que ce mode de comparaison admet";
+    return `Passage ${n + 1} sur ${total}, ligne ${head.ligne}, colonne ${head.colonne} de la réponse${same} : ${list}${more}`;
   });
   return ` Écarts relevés, rien n'est corrigé (positions en caractères, à partir de 1 ; extraits en chaînes JSON) — ${parts.join(". ")}.`;
 }
@@ -962,7 +1000,8 @@ function checkRelecture(rel, ctx) {
 // brouillon livré tel qu'il est affiché (§10). Sans aucun écart trouvé, l'original reste à
 // vérifier sur le contenu. Un chemin de provenance qui ne désigne aucun fichier laisse l'original
 // dans ce cas.
-function originalDisplayCheck(rel, prose, roots, view = { text: prose, at: (i) => i }) {
+// `diagnose` : false quand seul compte le constat (submittedOriginals), sans localiser les écarts.
+function originalDisplayCheck(rel, prose, roots, view = { text: prose, at: (i) => i }, diagnose = true) {
   const o = rel.original;
   if (!o || typeof o !== "object" || typeof o.texte !== "string" || !o.texte.trim()) return {};
   if (o.provenance && resolvePath(o.provenance.chemin, roots)) return {};
@@ -984,7 +1023,7 @@ function originalDisplayCheck(rel, prose, roots, view = { text: prose, at: (i) =
   const shownTypo = typoShape(shown);
   const match = texts.find(([, t]) => shownTypo.includes(typoShape(norm(t))));
   if (match) {
-    return { ecart: `relecture ${id} : la réponse affiche ${match[0]} du bloc à la typographie près seulement (espaces insécables, guillemets ou apostrophes) : changement RE-Tx non déclaré, ou original qui n'est pas le texte livré.${typoDiagnostic(match[0], match[1], prose, view)}` };
+    return { ecart: `relecture ${id} : la réponse affiche ${match[0]} du bloc à la typographie près seulement (espaces insécables, guillemets ou apostrophes) : changement RE-Tx non déclaré, ou original qui n'est pas le texte livré.${diagnose ? typoDiagnostic(match[0], match[1], prose, view, { tolerant: true }) : ""}` };
   }
   // D'un seul tenant : chaque ligne d'une version en texte brut peut être courte ou figurer telle
   // quelle dans le brouillon affiché, seul le texte entier montre le balisage retiré.
@@ -1049,7 +1088,7 @@ function propositionDisplayCheck(rel, prose, strict = false, view = { text: pros
   const o = rel.original && typeof rel.original.texte === "string" && rel.original.texte.trim() ? rel.original.texte : null;
   if (typoShape(shown).includes(typoShape(norm(p)))) {
     const other = o !== null && o !== p ? { label: "l'original", text: o } : null;
-    return `relecture ${id} : la réponse n'affiche de la proposition du bloc qu'une forme à la typographie près (espaces insécables, guillemets ou apostrophes) : la prose l'affiche en entier telle que JSON.parse la décode, insécables en caractères (§10).${typoDiagnostic("la proposition", p, prose, view, other)}`;
+    return `relecture ${id} : la réponse n'affiche de la proposition du bloc qu'une forme à la typographie près (espaces insécables, guillemets ou apostrophes) : la prose l'affiche en entier telle que JSON.parse la décode, insécables en caractères (§10).${typoDiagnostic("la proposition", p, prose, view, { other, tolerant: !strict })}`;
   }
   if (!strict) return null;
   const onlyOriginal = o !== null && o !== p && keepBreaks(prose).includes(keepBreaks(o));
@@ -1097,7 +1136,7 @@ export function submittedOriginals(text, { roots = [process.cwd()], strict = fal
   return relectures.map((rel) => {
     const errors = { C2: [] };
     const texte = rel ? originalText(rel.original, roots, errors, () => null, strict) : null;
-    const shown = texte === null ? {} : originalDisplayCheck(rel, prose, roots);
+    const shown = texte === null ? {} : originalDisplayCheck(rel, prose, roots, undefined, false);
     return {
       id: rel && typeof rel.id === "string" && rel.id.trim() ? rel.id : null,
       texte,

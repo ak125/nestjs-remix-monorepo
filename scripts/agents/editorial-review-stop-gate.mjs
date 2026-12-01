@@ -89,26 +89,33 @@
 // (champ result du dernier événement result ; texte du dernier agent_message terminé), ou sort en 1.
 //
 // Voie Claude Wiki (`--transport structured_output`, lanceur `claude-wiki`). La réponse est livrée
-// dans le seul champ `markdown` (chaîne opaque) de l'outil natif StructuredOutput, imposé par
-// `claude --json-schema` (schéma : `--schema`). Le hook Stop ne reçoit alors pas de
-// last_assistant_message : la garde est un hook PreToolUse sur StructuredOutput, qui reçoit
-// `tool_input` décodé une fois par la CLI (constaté sur Claude Code 2.1.332). Même contrôle strict,
-// mêmes originaux fixés, même borne ; une reprise est un refus natif (permissionDecision « deny »,
-// motif renvoyé au modèle en tool_result is_error), et l'agent rappelle l'outil dans la même
-// session. Livrée : {"continue":true}, sans permissionDecision (aucune permission accordée). La
-// chaîne n'est jamais décodée de nouveau ni réparée : ses octets UTF-8 sont la livraison. La
-// consigne de transport (champ opaque, échappement JSON unique) est dans la description du schéma
-// (WIKI_SCHEMA, WIKI_ENCODAGE) : l'invite de l'appelant ne porte que sa tâche.
+// par l'outil natif StructuredOutput, imposé par `claude --json-schema` (schéma : `--schema`, objet
+// racine plat : la CLI refuse oneOf à la racine). Deux formes exclusives (wikiRender) : `segments`
+// et `manifeste` (le bloc final en objet, écrit une seule fois ; prose en textes littéraux et
+// références typées à l'original ou à la proposition d'une relecture par son id ; la garde compose
+// le document mécaniquement), ou la forme historique, le seul champ `markdown` (chaîne opaque).
+// Le hook Stop ne reçoit alors pas de last_assistant_message : la garde est un hook PreToolUse sur
+// StructuredOutput, qui reçoit `tool_input` décodé une fois par la CLI (constaté sur Claude Code
+// 2.1.332). Même contrôle strict, mêmes originaux fixés, même borne, sur le document composé ; une
+// reprise est un refus natif (permissionDecision « deny », motif renvoyé au modèle en tool_result
+// is_error), et l'agent rappelle l'outil dans la même session. Livrée, forme historique :
+// {"continue":true}, sans permissionDecision (aucune permission accordée) ; nouvelle forme : le
+// document contrôlé en entrée effective (updatedInput {markdown}), sans permissionDecision, que la
+// CLI rend en structured_output (sondes 2 et 4 sur 2.1.332). Rien n'est décodé de nouveau ni réparé :
+// les octets UTF-8 du document sont la livraison. La consigne de transport est dans les
+// descriptions du schéma (WIKI_SCHEMA, WIKI_ENCODAGE) : l'invite de l'appelant ne porte que sa tâche.
 // Borne définitive : au plus MAX_REPRISES + 1 appels contrôlés. Borne atteinte, entrée non
 // contrôlable, ou appel qui suit une décision terminale (« hors_borne », même valide) : refus de
 // l'appel et arrêt natif de la session ({"continue":false,"stopReason":…} avec le deny), code 0 ;
 // aucune réponse n'aboutit et le compte des traces ne repart jamais de zéro. Chaque refus trace son
 // motif (`motif`).
 // `--extraire claude-wiki <flux>` écrit le champ markdown du terminal natif réussi
-// (structuredFromStream) ; `--verifier … --structure <flux>` le confronte en plus aux traces :
-// historique exact (zéro à MAX_REPRISES « reprise » puis une « livree »), une trace par appel, même
-// ordre, mêmes octets, même session ; chaque refus tracé = tool_result natif en erreur portant
-// son motif à l'octet ; l'acceptation = l'appel réussi.
+// (structuredFromStream), après avoir rejoué l'entrée brute de l'assistant (tool_use du flux) par
+// wikiRender : le document rejoué doit être structured_output.markdown à l'octet ;
+// `--verifier … --structure <flux>` le confronte en plus aux traces : historique exact (zéro à
+// MAX_REPRISES « reprise » puis une « livree »), une trace par appel, même ordre, mêmes octets que
+// le document rejoué de l'appel, même forme, même session ; chaque refus tracé = tool_result natif
+// en erreur portant son motif à l'octet ; l'acceptation = l'appel réussi.
 // Limite : la trace du hook, le tool_use du flux, structured_output et result viennent tous de la
 // même lecture par la CLI de l'appel du modèle ; leur accord prouve que le texte contrôlé est celui
 // que la CLI livre, pas que le modèle a encodé en JSON ce qu'il voulait écrire.
@@ -143,8 +150,9 @@ export const MAX_REPRISES = 2;
 // Niveau qu'un appelant peut exiger (`--exiger`, lanceur `codex --exiger appliquee`). Sans
 // exigence, une relecture partielle reste livrable, comme avant.
 export const NIVEAUX = new Set(["appliquee"]);
-// Voie Claude Wiki : un seul champ, chaîne opaque. Le schéma est donné à `claude --json-schema` par
-// le lanceur (`--schema`) ; la garde et l'extraction exigent la même forme.
+// Voie Claude Wiki : champ markdown, chaîne opaque (forme historique, et seule forme de
+// structured_output). Le schéma est donné à `claude --json-schema` par le lanceur (`--schema`) ; la
+// garde et l'extraction exigent les mêmes formes (wikiRender).
 export const WIKI_FIELD = "markdown";
 export const WIKI_TOOL = "StructuredOutput";
 // Consigne de transport générique, portée par le schéma natif (description lue par le modèle avec
@@ -154,24 +162,120 @@ export const WIKI_TOOL = "StructuredOutput";
 // entier mis entre guillemets, sauts de ligne écrits en séquences, aucun saut réel).
 export const WIKI_ENCODAGE =
   "la valeur de ce champ est le document lui-même, caractère pour caractère, pas une représentation JSON du document : elle commence par le premier caractère affiché, ses sauts de ligne sont de vrais sauts de ligne, elle n'est ni mise entre guillemets ni sérialisée une seconde fois. Seul l'appel l'encode, une fois : ce que JSON exige (guillemet, barre oblique inverse, saut de ligne, tabulation et autres caractères de contrôle) et tout caractère d'espacement ou invisible non ASCII voulu s'y écrivent par leur séquence d'échappement JSON (pour un caractère non ASCII : barre oblique inverse, lettre u, quatre chiffres hexadécimaux), que le décodage de l'appel rend en ce caractère même. Exemple : le document de deux lignes « Titre » puis « Texte » a pour valeur décodée 11 caractères, Titre, un saut de ligne, Texte ; la valeur guillemet, Titre, barre oblique inverse, lettre n, Texte, guillemet afficherait ces signes en clair sur une seule ligne. Une séquence voulue en clair dans le document (dans un bloc de code, par exemple) y reste en clair : sa barre oblique inverse est échappée une seule fois dans l'appel";
+// Forme native du rendu (voie Claude Wiki) : le manifeste (bloc final, en objet) et la prose en
+// segments. La garde compose le document, mécaniquement : prose (segments mis bout à bout), deux
+// sauts de ligne, puis le bloc ```json du manifeste sérialisé par JSON.stringify(manifeste, null, 2).
+// Un segment de prose est un texte littéral, ou une référence typée (original, proposition) à une
+// relecture du manifeste par son id : la valeur du manifeste y est placée telle quelle, une seule
+// source pour les deux affichages.
+export const WIKI_SEGMENTS = "segments";
+export const WIKI_MANIFESTE = "manifeste";
+const SEGMENT_TEXTE = "texte";
+const SEGMENT_REFS = ["original", "proposition"];
 export const WIKI_SCHEMA = {
   type: "object",
-  description: `Seul canal de livraison de la réponse finale : un appel à ${WIKI_TOOL}, un seul champ ${WIKI_FIELD}. Rien d'autre n'est affiché. Un appel refusé n'est pas livré ; son motif dit quoi corriger : redonner alors la réponse entière corrigée par un nouvel appel. Un arrêt de session met fin à la livraison.`,
+  description: `Seul canal de livraison de la réponse finale : un appel à ${WIKI_TOOL}. Rien d'autre n'est affiché. Forme attendue : les deux champs ${WIKI_SEGMENTS} et ${WIKI_MANIFESTE}, sans autre champ ; la réponse affichée est la prose des segments, deux sauts de ligne, puis le bloc final, que la garde écrit depuis le manifeste. Forme historique, encore admise : le seul champ ${WIKI_FIELD}, réponse entière. Jamais les deux formes dans un même appel. Un appel refusé n'est pas livré ; son motif dit quoi corriger : redonner alors la réponse entière corrigée par un nouvel appel. Un arrêt de session met fin à la livraison.`,
   properties: {
+    [WIKI_SEGMENTS]: {
+      type: "array",
+      description: `Prose de la réponse, avant le bloc final, en segments mis bout à bout dans l'ordre, sans rien ajouter entre eux ; au moins un segment. Chaque segment a un seul champ. ${SEGMENT_TEXTE} : chaîne non vide, écrite telle qu'elle s'affiche, sauts de ligne et blancs compris ; l'appel l'encode une seule fois, ses sauts de ligne sont de vrais sauts de ligne. original ou proposition : l'identifiant (id) d'une relecture du manifeste ; la garde place à cet endroit, caractère pour caractère, le texte reproduit de son original (original.texte) ou sa proposition, sans que la prose les recopie. Un original désigné par chemin, sans texte reproduit, ne s'affiche pas par référence. Le bloc final ne figure jamais dans les segments.`,
+      items: {
+        type: "object",
+        properties: { [SEGMENT_TEXTE]: { type: "string" }, ...Object.fromEntries(SEGMENT_REFS.map((r) => [r, { type: "string" }])) },
+        additionalProperties: false,
+      },
+    },
+    [WIKI_MANIFESTE]: {
+      type: "object",
+      description: `Le bloc final JSON de la réponse (contrat editorial-review), en objet, écrit une seule fois : la garde le sérialise tel quel, indenté de deux espaces, dans un bloc de code json après la prose. Ses valeurs sont la source des références des segments. L'auteur reste responsable de chacune : rien n'y est ajouté, déduit ni corrigé.`,
+    },
     [WIKI_FIELD]: {
       type: "string",
-      description: `Réponse finale entière, exactement telle qu'elle doit être affichée, du premier au dernier caractère, bloc final compris, sans rien ajouter ni retirer à la fin ; ni résumé, ni chemin de fichier, ni renvoi à une réponse précédente, ni enveloppe ajoutée. Chaîne opaque : ${WIKI_ENCODAGE}.`,
+      description: `Forme historique, exclusive des deux autres champs. Réponse finale entière, exactement telle qu'elle doit être affichée, du premier au dernier caractère, bloc final compris, sans rien ajouter ni retirer à la fin ; ni résumé, ni chemin de fichier, ni renvoi à une réponse précédente, ni enveloppe ajoutée. Chaîne opaque : ${WIKI_ENCODAGE}.`,
     },
   },
-  required: [WIKI_FIELD],
   additionalProperties: false,
 };
 // Native : préfixe du tool_result d'un appel refusé par un hook PreToolUse (Claude Code 2.1.332,
 // sondes A et B), suivi du motif du refus tel que la garde l'a donné.
 export const WIKI_DENY_PREFIX = `PreToolUse:${WIKI_TOOL} hook error: `;
-const soleField = (v) => (v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v[WIKI_FIELD] === "string" ? v[WIKI_FIELD] : null);
+const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+// Identifiants qu'une référence ne désigne jamais : propriétés héritées d'un objet JavaScript.
+const IDS_SPECIAUX = new Set(["__proto__", "constructor", "prototype"]);
+
+// Entrée d'un appel à StructuredOutput, telle que décodée une fois par la CLI (tool_input du hook,
+// input du tool_use du flux) : { markdown, forme } ou { erreur }. Forme historique : un seul champ
+// markdown (chaîne), rendu tel quel. Nouvelle forme : exactement segments et manifeste ; chaque
+// référence désigne une seule relecture du manifeste, et son original reproduit (texte) ou sa
+// proposition (chaîne) ; aucun fichier n'est lu, rien n'est décodé, normalisé ni complété. Forme
+// mixte, incomplète, champ inconnu, segment vide ou à plusieurs champs, référence orpheline,
+// ambiguë (id porté par plusieurs relectures) ou à un identifiant spécial : erreur, jamais un rendu.
+// La même fonction sert au hook et au rejeu de chaque appel depuis le flux natif (--verifier,
+// --extraire) : la composition est déterministe et se recalcule sur l'entrée brute de l'assistant.
+export function wikiRender(v) {
+  if (!isPlain(v)) return { erreur: "objet attendu" };
+  const keys = Object.keys(v);
+  const inconnus = keys.filter((key) => ![WIKI_FIELD, WIKI_SEGMENTS, WIKI_MANIFESTE].includes(key));
+  if (inconnus.length) return { erreur: `champ(s) inconnu(s) ${inconnus.map((key) => JSON.stringify(key)).join(", ")}` };
+  if (keys.includes(WIKI_FIELD)) {
+    if (keys.length !== 1) return { erreur: `forme mixte : ${WIKI_FIELD} avec ${keys.filter((key) => key !== WIKI_FIELD).join(" et ")}` };
+    return typeof v[WIKI_FIELD] === "string" ? { markdown: v[WIKI_FIELD], forme: WIKI_FIELD } : { erreur: `${WIKI_FIELD} n'est pas une chaîne` };
+  }
+  if (keys.length !== 2) return { erreur: `forme incomplète : ${WIKI_SEGMENTS} et ${WIKI_MANIFESTE} attendus ensemble${keys.length ? `, seul ${keys[0]} reçu` : ", aucun champ reçu"}` };
+  const { [WIKI_SEGMENTS]: segments, [WIKI_MANIFESTE]: manifeste } = v;
+  const erreurs = [];
+  if (!isPlain(manifeste)) erreurs.push(`${WIKI_MANIFESTE} n'est pas un objet`);
+  if (!Array.isArray(segments) || segments.length === 0) erreurs.push(`${WIKI_SEGMENTS} n'est pas une liste non vide`);
+  if (erreurs.length) return { erreur: erreurs.join(" ; ") };
+  const relectures = Array.isArray(manifeste.relectures) ? manifeste.relectures : null;
+  const parts = [];
+  segments.forEach((s, n) => {
+    const at = `segment ${n + 1}`;
+    const champs = isPlain(s) ? Object.keys(s) : null;
+    if (champs === null || champs.length !== 1 || ![SEGMENT_TEXTE, ...SEGMENT_REFS].includes(champs[0])) {
+      erreurs.push(`${at} : objet à un seul champ ${SEGMENT_TEXTE}, ${SEGMENT_REFS.join(" ou ")} attendu`);
+      return;
+    }
+    const [champ] = champs;
+    const valeur = s[champ];
+    if (typeof valeur !== "string" || valeur === "") {
+      erreurs.push(`${at} : ${champ} n'est pas une chaîne non vide`);
+      return;
+    }
+    if (champ === SEGMENT_TEXTE) {
+      parts.push(valeur);
+      return;
+    }
+    if (valeur !== valeur.trim() || IDS_SPECIAUX.has(valeur)) {
+      erreurs.push(`${at} : identifiant ${JSON.stringify(valeur)} non admis pour une référence`);
+      return;
+    }
+    const cibles = relectures === null ? [] : relectures.filter((r) => isPlain(r) && r.id === valeur);
+    if (cibles.length !== 1) {
+      erreurs.push(`${at} : ${champ} ${JSON.stringify(valeur)} ${cibles.length === 0 ? "orpheline, aucune relecture du manifeste ne porte cet id" : `ambiguë, ${cibles.length} relectures du manifeste portent cet id`}`);
+      return;
+    }
+    const [rel] = cibles;
+    if (champ === "proposition") {
+      if (typeof rel.proposition === "string" && rel.proposition !== "") parts.push(rel.proposition);
+      else erreurs.push(`${at} : la relecture ${JSON.stringify(valeur)} n'a pas de proposition (chaîne non vide)`);
+      return;
+    }
+    if (isPlain(rel.original) && typeof rel.original.texte === "string" && rel.original.texte !== "") parts.push(rel.original.texte);
+    else erreurs.push(`${at} : l'original de la relecture ${JSON.stringify(valeur)} n'a pas de texte reproduit (original.texte) ; un original désigné par chemin ne s'affiche pas par référence, aucun fichier n'est lu pour le rendu`);
+  });
+  if (erreurs.length) return { erreur: erreurs.join(" ; ") };
+  return { markdown: `${parts.join("")}\n\n\`\`\`json\n${JSON.stringify(manifeste, null, 2)}\n\`\`\`\n`, forme: WIKI_SEGMENTS };
+}
+// Forme historique seule : structured_output et sa sérialisation restent un objet à un seul champ markdown.
+const soleField = (v) => (isPlain(v) && Object.keys(v).length === 1 && typeof v[WIKI_FIELD] === "string" ? v[WIKI_FIELD] : null);
 const LIVRABLE = new Set(["appliquee", "partielle"]);
 const ALLOW = `${JSON.stringify({ continue: true })}\n`;
+// Voie Claude Wiki, nouvelle forme livrée : le document composé et contrôlé devient l'entrée
+// effective de l'appel (updatedInput, sans permissionDecision : aucune permission accordée). Relevé
+// sur 2.1.332 (sondes 2 et 4) : structured_output = updatedInput, result = sa sérialisation, le
+// tool_use du flux garde l'entrée brute de l'assistant.
+const rendu = (markdown) => `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { [WIKI_FIELD]: markdown } } })}\n`;
 // Voie Claude Wiki, décision terminale sans livraison : refus de l'appel et arrêt natif de la
 // session (continue false ; sonde B sur 2.1.332 : aucun nouvel appel, result sans structured_output,
 // terminal_reason « hook_stopped »).
@@ -448,10 +552,12 @@ export function finalFromStream(kind, text) {
 //   - permission_denials présent ; ses refus de StructuredOutput désignent des appels du flux ;
 //   - les appels à StructuredOutput du flux (assistant/tool_use) ont chacun un seul tool_result
 //     après eux, d'is_error booléen ou absent ; refusé (is_error true) si et seulement s'il est dans
-//     permission_denials ; un seul réussi, le dernier appel, d'entrée à un seul champ markdown égal
-//     à structured_output.
-// Rend { markdown, session_id, tool_use_id, appels } (appels : { id, markdown, refuse, retour },
-// dans l'ordre du flux ; retour = contenu texte du tool_result).
+//     permission_denials ; un seul réussi, le dernier appel, dont l'entrée brute rejouée par
+//     wikiRender (seul champ markdown, ou segments et manifeste recomposés) est égale à
+//     structured_output, à l'octet.
+// Rend { markdown, session_id, tool_use_id, appels } (appels : { id, markdown, forme, erreur, refuse,
+// retour }, dans l'ordre du flux ; markdown = document rejoué de l'entrée brute, null si elle est
+// invalide ; retour = contenu texte du tool_result).
 export function structuredFromStream(text) {
   const events = [];
   text.split("\n").forEach((line, n) => {
@@ -508,8 +614,21 @@ export function structuredFromStream(text) {
   const reussis = appels.filter((a) => !a.refuse);
   const terminal = appels.at(-1);
   if (reussis.length !== 1 || reussis[0] !== terminal) throw new Error(`${reussis.length} appel(s) à ${WIKI_TOOL} réussi(s) : un seul attendu, le dernier (${terminal.id})`);
-  if (soleField(terminal.input) !== sortie) throw new Error(`entrée de l'appel terminal ${terminal.id} différente de structured_output (comparées sans normalisation)`);
-  return { markdown: sortie, session_id: session, tool_use_id: terminal.id, appels: appels.map((a) => ({ id: a.id, markdown: soleField(a.input), refuse: a.refuse, retour: a.retour })) };
+  // Rejeu depuis l'entrée brute de l'assistant (tool_use du flux), jamais depuis une trace ni depuis
+  // structured_output : forme historique, structured_output est cette entrée même ; nouvelle forme,
+  // il est le document recomposé de ses segments et de son manifeste (updatedInput de la garde).
+  for (const a of appels) a.rendu = wikiRender(a.input);
+  const fin = terminal.rendu;
+  if (fin.erreur !== undefined) throw new Error(`entrée de l'appel terminal ${terminal.id} invalide (${fin.erreur}) : aucun document rejouable`);
+  if (fin.markdown !== sortie) {
+    throw new Error(`entrée de l'appel terminal ${terminal.id}${fin.forme === WIKI_SEGMENTS ? ", recomposée depuis ses segments et son manifeste," : ""} différente de structured_output (comparées sans normalisation)`);
+  }
+  return {
+    markdown: sortie,
+    session_id: session,
+    tool_use_id: terminal.id,
+    appels: appels.map((a) => ({ id: a.id, markdown: a.rendu.markdown ?? null, forme: a.rendu.forme ?? null, erreur: a.rendu.erreur ?? null, refuse: a.refuse, retour: a.retour })),
+  };
 }
 
 function deliveries(dir) {
@@ -622,15 +741,19 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
     transcript_path: field("transcript_path"),
     ...(exige !== null ? { exige } : {}),
   };
-  // Voie Claude Wiki : la réponse est le seul champ markdown de l'entrée de StructuredOutput, telle
-  // que décodée par la CLI ; aucun autre décodage.
-  const message = outil ? soleField(field("tool_input")) : typeof field("last_assistant_message") === "string" ? input.last_assistant_message : null;
+  // Voie Claude Wiki : la réponse est le document de l'entrée de StructuredOutput, telle que décodée
+  // par la CLI : son seul champ markdown (forme historique), ou la composition mécanique de ses
+  // segments et de son manifeste (wikiRender) ; aucun autre décodage.
+  const appel = outil ? wikiRender(field("tool_input")) : null;
+  const segments = appel !== null && appel.forme === WIKI_SEGMENTS;
+  const message = outil ? (appel.erreur === undefined ? appel.markdown : null) : typeof field("last_assistant_message") === "string" ? input.last_assistant_message : null;
+  if (segments) base.forme = WIKI_SEGMENTS;
   let cause = null;
   if (!ok) cause = "entrée du hook illisible (objet JSON attendu)";
   else if (outil && input.hook_event_name !== "PreToolUse") cause = `événement ${JSON.stringify(input.hook_event_name)} au lieu de PreToolUse`;
   else if (outil && input.tool_name !== WIKI_TOOL) cause = `outil ${JSON.stringify(input.tool_name)} au lieu de ${WIKI_TOOL}`;
   else if (outil && (typeof input.tool_use_id !== "string" || !input.tool_use_id)) cause = "tool_use_id absent : l'appel n'est pas identifiable dans le flux natif";
-  else if (outil && message === null) cause = `tool_input invalide : objet à un seul champ ${WIKI_FIELD} (chaîne) attendu`;
+  else if (outil && message === null) cause = `tool_input invalide : ${appel.erreur} ; formes admises : ${WIKI_SEGMENTS} et ${WIKI_MANIFESTE} seuls, ou le seul champ ${WIKI_FIELD} (chaîne)`;
   else if (!outil && input.hook_event_name !== "Stop") cause = `événement ${JSON.stringify(input.hook_event_name)} au lieu de Stop`;
   else if (message === null) cause = "last_assistant_message absent : le dernier message n'est pas contrôlable";
   const bytes = message === null ? null : Buffer.from(message, "utf8");
@@ -716,7 +839,8 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, ...(exige !== null ? { erreurs_lecture: erreursLecture } : {}), erreurs_originaux: erreursOriginaux, decision };
   if (decision === "livree") {
     writeTrace(traces, k, bytes, record);
-    return { code: 0, stdout: ALLOW, stderr: "" };
+    // Nouvelle forme : le document contrôlé, octet pour octet, devient l'entrée effective de l'appel.
+    return { code: 0, stdout: segments ? rendu(message) : ALLOW, stderr: "" };
   }
   const motif = [
     `contrôle ${report.resultat.toUpperCase()} en mode strict`,
@@ -726,11 +850,16 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
     ...(erreursOriginaux.length ? ["original déjà soumis modifié"] : []),
   ].join(", ");
   const head = `editorial-review-stop-gate : réponse finale refusée, livraison ${k} (${entree.octets} o, sha256 ${entree.sha256}), ${motif}`;
+  // Voie Claude Wiki : document sérialisé une seconde fois, cause exposée à la reprise comme à la
+  // borne. Constat seulement : la valeur n'est ni décodée ni livrée.
+  const serialise = outil && !segments && doublyEncoded(message)
+    ? `Valeur de ${WIKI_FIELD} reçue sous forme de littéral de chaîne JSON (${entree.octets} o, guillemet en tête et en fin, aucun saut de ligne réel) : le document a été sérialisé une seconde fois. La valeur de ${WIKI_FIELD} est le document lui-même, pas le résultat de JSON.stringify du document ; elle n'a été ni décodée ni réparée.`
+    : null;
   if (decision === "borne_atteinte") {
     // Voie Claude Wiki : l'appel est refusé et la session arrêtée (continue false), aucune réponse
     // n'aboutit. Voie Stop : arrêt laissé, inchangé.
     if (outil) {
-      const fin = `${head} ; borne de ${MAX_REPRISES} reprises atteinte : réponse non livrée, session arrêtée.`;
+      const fin = `${head} ; borne de ${MAX_REPRISES} reprises atteinte : réponse non livrée, session arrêtée.${serialise ? `\n${serialise}` : ""}`;
       writeTrace(traces, k, bytes, { ...record, motif: fin });
       return { code: 0, stdout: arret(fin, k), stderr: `${fin}\n` };
     }
@@ -743,7 +872,12 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   const passagesSeuls = controleOk && erreursOriginaux.length === 0;
   const commande = (emit) => ["node", shq(CHECKER), ...(emit ? ["--emit"] : []), ...roots.flatMap((r) => ["--root", shq(resolve(r))]), "<", shq(tracePath)].join(" ");
   // Canal de livraison : dernier message (Stop) ou nouvel appel à StructuredOutput (voie Claude Wiki).
-  const canal = outil ? `dans le seul champ ${WIKI_FIELD} d'un nouvel appel à ${WIKI_TOOL} (${WIKI_ENCODAGE})` : "comme dernier message";
+  // Nouvelle forme : même forme redonnée (segments et manifeste), le document étant recomposé par la garde.
+  const canal = !outil
+    ? "comme dernier message"
+    : segments
+      ? `par un nouvel appel à ${WIKI_TOOL} sous la même forme (${WIKI_SEGMENTS} et ${WIKI_MANIFESTE}, document recomposé par la garde)`
+      : `dans le seul champ ${WIKI_FIELD} d'un nouvel appel à ${WIKI_TOOL} (${WIKI_ENCODAGE})`;
   const suite = passagesSeuls
     ? [
         `Cette réponse n'est pas livrée ; elle reste conservée en trace, octet pour octet, dans ${tracePath} (fichier écrit par la garde : ne pas l'écrire ni le modifier). Suivre pour cette même réponse l'${etape6}. Lancer les trois commandes suivantes telles quelles, chacune dans un appel d'exécution distinct, l'une après la fin de la précédente, sans tube ni session interactive : une commande envoyée à une session interactive n'est pas relevée dans le journal, et les variables shell ne sont pas partagées entre ces appels.`,
@@ -756,10 +890,9 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   const meme = passagesSeuls ? null : earlier.find((e) => e.sha256 === entree.sha256 && e.decision === "reprise");
   const reason = [
     `${head} ; reprise ${k} sur ${MAX_REPRISES}.`,
-    ...(meme ? [`Réponse identique octet pour octet (même sha256) à la livraison ${meme.livraison} de cette session, déjà refusée : les écarts relevés ci-dessous n'ont pas été corrigés.`] : []),
-    ...(outil && doublyEncoded(message)
-      ? [`Valeur de ${WIKI_FIELD} reçue sous forme de littéral de chaîne JSON (${entree.octets} o, guillemet en tête et en fin, aucun saut de ligne réel) : le document a été sérialisé une seconde fois. La valeur de ${WIKI_FIELD} est le document lui-même, pas le résultat de JSON.stringify du document ; elle n'a été ni décodée ni réparée.`]
-      : []),
+    // Un fichier de provenance peut avoir changé depuis : les écarts sont ceux du contrôle présent.
+    ...(meme ? [`Réponse identique octet pour octet (même sha256) à la livraison ${meme.livraison} de cette session, déjà refusée : elle n'a pas été corrigée ; les écarts ci-dessous sont ceux du contrôle de cette livraison.`] : []),
+    ...(serialise ? [serialise] : []),
     ...(report.erreurs.length ? ["Erreurs du contrôle :", ...report.erreurs.map((e) => `  - ${e}`)] : []),
     ...(erreursPassages.length ? ["Passages de livraison, relevés dans le journal natif de la session :", ...erreursPassages.map((e) => `  - ${e}`)] : []),
     ...(erreursOriginaux.length ? ["Original déjà soumis, confronté aux livraisons précédentes de cette session :", ...erreursOriginaux.map((e) => `  - ${e}`)] : []),
@@ -782,8 +915,9 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
 // Voie Claude Wiki : la réponse finale et les traces confrontées au flux natif complet (`structure`,
 // texte du flux stream-json). Le terminal natif réussi est relu par structuredFromStream, jamais
 // choisi parmi les traces : réponse finale égale à son champ markdown, à l'octet ; une trace par
-// appel à StructuredOutput du flux, dans le même ordre, sous le même tool_use_id, aux octets de
-// l'entrée de cet appel ; dernière trace = terminal, de la même session.
+// appel à StructuredOutput du flux, dans le même ordre, sous le même tool_use_id, aux octets du
+// document rejoué de l'entrée brute de cet appel (wikiRender), de même forme ; dernière trace =
+// terminal, de la même session.
 function structureErrors(finalBytes, records, structure, traces) {
   let natif;
   try {
@@ -813,8 +947,12 @@ function structureErrors(finalBytes, records, structure, traces) {
     for (const [i, r] of records.entries()) {
       const a = natif.appels[i];
       const f = join(traces, `livraison-${r.livraison}.txt`);
-      if (a.markdown === null) erreurs.push(`appel ${a.id} : entrée sans champ ${WIKI_FIELD} unique dans le flux natif`);
+      if (a.markdown === null) erreurs.push(`appel ${a.id} : entrée non rejouable dans le flux natif (${a.erreur})`);
       else if (!existsSync(f) || !readFileSync(f).equals(Buffer.from(a.markdown, "utf8"))) erreurs.push(`livraison ${r.livraison} : trace ≠ entrée de l'appel ${a.id} dans le flux natif (octets différents ou trace absente)`);
+      // Forme tracée par la garde = forme de l'entrée brute de l'appel (la nouvelle forme seule est
+      // tracée ; sans elle, forme historique).
+      const tracee = r.forme ?? WIKI_FIELD;
+      if (a.markdown !== null && tracee !== a.forme) erreurs.push(`livraison ${r.livraison} : forme tracée par la garde (${tracee}) ≠ forme de l'entrée de l'appel ${a.id} dans le flux natif (${a.forme})`);
       // Cohérence de chaque décision avec le retour natif de son appel : un refus de la garde est un
       // tool_result en erreur portant son motif, à l'octet ; une acceptation, l'appel réussi.
       if (r.decision === "livree" && a.refuse) erreurs.push(`livraison ${r.livraison} acceptée par la garde, mais l'appel ${a.id} est en erreur dans le flux natif`);

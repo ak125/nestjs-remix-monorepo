@@ -33,7 +33,7 @@ import {
   renderedSections,
   sectionRange,
 } from "./check-editorial-review.mjs";
-import { LECTURE_OFFICIELLE, MAX_REPRISES, readingCommand, readingErrors, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA } from "./editorial-review-stop-gate.mjs";
+import { LECTURE_OFFICIELLE, MAX_REPRISES, readingCommand, readingErrors, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA, wikiRender } from "./editorial-review-stop-gate.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 const REPO = resolve(dirname(SCRIPT), "..", "..");
@@ -1139,6 +1139,102 @@ describe("proposition affichée telle que JSON.parse la décode", () => {
     assert.ok(e.includes(`caractère ${ch} de l'original (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne 3, colonne ${ch} de la réponse`), e);
     assert.match(e, /attendu U\+00A0, reçu U\+0020 en ligne 3, colonne \d+ de la réponse ; extrait attendu "[^"]*100\\u00a0\\u00b0C\."/);
   });
+
+  // Revue native-4, défaut 1 : le diagnostic ne liste pas les blancs que le mode de comparaison
+  // admet (retours à la ligne, espaces répétées) ; au-delà de DIAG_MAX_ECARTS, ils masquaient
+  // l'insécable fautive. Positions physiques réelles, strict et sauts forcés inchangés.
+  const wrap = (s, n) => {
+    let k = 0;
+    return s.replace(/ /g, (m) => (k++ < n ? "\n" : m));
+  };
+  // Ligne et colonne (en caractères) de l'indice UTF-16 `i` de `text`.
+  const physical = (text, i) => {
+    const before = text.slice(0, i);
+    return { ligne: before.split("\n").length, colonne: [...before.slice(before.lastIndexOf("\n") + 1)].length + 1 };
+  };
+  const nbspIndices = (s) => [...s.matchAll(/ /g)].map((m) => m.index);
+
+  test("mode tolérant (original) : six retours à la ligne admis exclus du diagnostic, les deux insécables fautives localisées à leur position physique", () => {
+    const shownO = wrap(O_PLAIN, 6);
+    const text = output(block(), `Brouillon :\n\n${shownO}`);
+    for (const r of [run(text), runStrict(text)]) {
+      assert.equal(r.resultat, "rejetee");
+      const e = r.erreurs.find((x) => x.startsWith("original inexact")) || "";
+      assert.match(e, /Écarts relevés, rien n'est corrigé/);
+      for (const at of nbspIndices(O)) {
+        const ch = [...O.slice(0, at)].length + 1;
+        const p = physical(text, text.indexOf(shownO) + at);
+        assert.ok(p.ligne > 3, "insécable située après les retours à la ligne");
+        assert.ok(e.includes(`caractère ${ch} de l'original (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne ${p.ligne}, colonne ${p.colonne} de la réponse`), e);
+      }
+      assert.doesNotMatch(e, /U\+000A|autre\(s\) écart/);
+    }
+  });
+
+  test("mode tolérant (proposition hors strict) : retours à la ligne et espaces répétées admis exclus ; en strict, chaque blanc différent reste un écart", () => {
+    const shownP = wrap(P.replace(/ /g, " "), 6).replace("moteur chaud", "moteur  chaud");
+    const text = output(block(), `Brouillon :\n\n${O}\n\nProposition :\n\n${shownP}`);
+    const tolerant = propositionError(run(text));
+    assert.match(tolerant, /Écarts relevés, rien n'est corrigé/);
+    for (const at of nbspIndices(P)) {
+      const ch = [...P.slice(0, at)].length + 1;
+      const shownAt = text.indexOf(shownP) + at + 1; // une espace de plus avant, « moteur  chaud »
+      const p = physical(text, shownAt);
+      assert.ok(tolerant.includes(`caractère ${ch} de la proposition (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne ${p.ligne}, colonne ${p.colonne} de la réponse`), tolerant);
+    }
+    assert.doesNotMatch(tolerant, /U\+000A|attendu rien|autre\(s\) écart/);
+    assert.equal((tolerant.match(/caractère \d+ de la proposition/g) || []).length, 2, tolerant);
+    // Strict : chaque octet compte, les blancs différents restent des écarts (premier listé : le retour à la ligne).
+    const strict = propositionError(runStrict(text));
+    assert.match(strict, /attendu U\+0020, reçu U\+000A en ligne \d+, colonne \d+ de la réponse/);
+    assert.match(strict, /et \d+ autre\(s\) écart\(s\)/);
+  });
+
+  test("mode tolérant : un saut forcé Markdown affiché en simple espace reste un écart significatif, localisé physiquement", () => {
+    const p = P.replace("circuit. Ne", "circuit.  \nNe");
+    const shownP = P.replace("circuit. Ne", "circuit. Ne").replace(/ /g, " ");
+    const text = output(block({ proposition: p }), `Brouillon :\n\n${O}\n\nProposition :\n\n${shownP}`);
+    const e = propositionError(run(text));
+    assert.match(e, /Écarts relevés, rien n'est corrigé/);
+    const at = p.indexOf("  \n") + 1;
+    assert.ok(e.includes(`caractère ${at + 1} de la proposition (ligne 1, colonne ${at + 1}) : attendu U+0020, reçu rien`), e);
+    assert.ok(e.includes(`caractère ${at + 2} de la proposition (ligne 1, colonne ${at + 2}) : attendu U+000A, reçu rien`), e);
+    const nb = nbspIndices(p)[0];
+    const q = physical(text, text.indexOf(shownP) + nb - 2);
+    assert.ok(e.includes(`caractère ${[...p.slice(0, nb)].length + 1} de la proposition (ligne 2, colonne ${nb - p.indexOf("\n")}) : attendu U+00A0, reçu U+0020 en ligne ${q.ligne}, colonne ${q.colonne} de la réponse`), e);
+  });
+
+  // Revue native-4, note 5 : une marque invisible (\p{M}, ici U+FE0F) de l'extrait est échappée.
+  test("extrait sans ambiguïté : une marque invisible (U+FE0F) y est écrite en séquence \\uXXXX", () => {
+    const p = `Attention ⚠️${NB}: moteur chaud, ne pas ouvrir.`;
+    const o = "Attention, moteur chaud, ne pas ouvrir.";
+    const shownP = p.replace(NB, " ");
+    const e = propositionError(runStrict(output(block({ original: o, proposition: p }), `Brouillon :\n\n${o}\n\nProposition :\n\n${shownP}`)));
+    assert.ok(e.includes(`extrait attendu "Attention \\u26a0\\ufe0f\\u00a0: moteur cha", affiché "Attention \\u26a0\\ufe0f : moteur cha"`), e);
+    assert.doesNotMatch(e, /️/u);
+    const k = [...p.slice(0, p.indexOf(NB))].length;
+    const extrait = e.match(/extrait attendu ("(?:[^"\\]|\\.)*")/)[1];
+    assert.equal(JSON.parse(extrait), [...p].slice(Math.max(0, k - 12), k + 13).join(""));
+  });
+
+  // Une longue suite de blancs porte un écart par blanc : chaque suite n'est lue qu'une fois
+  // (40 000 écarts dans une même suite : plusieurs dizaines de secondes avec une relecture par écart).
+  test("mode tolérant : 40 000 retours à la ligne admis dans une seule suite, exclus en un parcours ; insécables localisées à leur position physique", () => {
+    const run40k = "\n".repeat(40_000);
+    const shownP = P.replace(/ /g, " ").replace("circuit. Ne", `circuit.${run40k}Ne`);
+    const text = output(block(), `Brouillon :\n\n${O}\n\nProposition :\n\n${shownP}`);
+    const t0 = Date.now();
+    const e = propositionError(run(text));
+    const ms = Date.now() - t0;
+    assert.match(e, /Écarts relevés, rien n'est corrigé/);
+    assert.doesNotMatch(e, /U\+000A|attendu rien|autre\(s\) écart/);
+    for (const at of nbspIndices(P)) {
+      const ch = [...P.slice(0, at)].length + 1;
+      const p = physical(text, text.indexOf(shownP) + at + run40k.length - 1);
+      assert.ok(e.includes(`caractère ${ch} de la proposition (ligne 1, colonne ${ch}) : attendu U+00A0, reçu U+0020 en ligne ${p.ligne}, colonne ${p.colonne} de la réponse`), e.slice(0, 2000));
+    }
+    assert.ok(ms < 10_000, `diagnostic en ${ms} ms`);
+  });
 });
 
 // Flux natif `codex exec --json` des tests : chaque commande a un item.started puis un
@@ -2007,18 +2103,22 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
   // Flux stream-json d'une session (forme relevée par les sondes A et B) : un appel à
   // StructuredOutput par candidat, tous refusés sauf le dernier, puis le result (structured_output
   // et sa sérialisation dans result). `traces` : chaque refus porte le motif tracé par la garde.
+  // Candidat : chaîne (forme historique, seul champ markdown) ou entrée brute de l'appel (objet,
+  // gardée telle quelle dans le tool_use) ; sans `structured`, structured_output = cette entrée.
   const wikiEvents = (candidates, { session = WIKI_SID, structured, result, terminalError = false, traces = null } = {}) => {
     const ev = [{ type: "system", subtype: "init", session_id: session }];
     const denials = [];
     candidates.forEach((m, i) => {
+      const input = typeof m === "string" ? { markdown: m } : m;
       const id = `toolu_${i + 1}`;
       const ok = i === candidates.length - 1 && !terminalError;
       const motif = traces === null ? "refus" : trace(traces, i + 1).motif;
-      ev.push({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input: { markdown: m } }] }, session_id: session });
+      ev.push({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input }] }, session_id: session });
       ev.push({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(ok ? {} : { is_error: true }), content: ok ? "Structured output provided successfully" : `${WIKI_DENY_PREFIX}${motif}` }] }, session_id: session });
-      if (!ok) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: { markdown: m } });
+      if (!ok) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: input });
     });
-    const so = structured === undefined ? { markdown: candidates.at(-1) } : structured;
+    const last = candidates.at(-1);
+    const so = structured === undefined ? (typeof last === "string" ? { markdown: last } : last) : structured;
     ev.push({ type: "result", subtype: "success", is_error: false, session_id: session, result: result ?? JSON.stringify(so), structured_output: so, permission_denials: denials, terminal_reason: "completed" });
     return ev;
   };
@@ -2213,12 +2313,19 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.doesNotMatch(r1, /Réponse identique|littéral de chaîne JSON/);
     const r2 = deny(hookW(traces, PRE(R30_REFUSEE, "toolu_2")));
     assert.match(r2, /reprise 2 sur 2/);
-    assert.ok(r2.includes("Réponse identique octet pour octet (même sha256) à la livraison 1 de cette session, déjà refusée : les écarts relevés ci-dessous n'ont pas été corrigés."), r2);
+    // Revue native-4, note 3 : aucune affirmation sur l'identité des écarts (un fichier de provenance peut avoir changé).
+    assert.ok(r2.includes("Réponse identique octet pour octet (même sha256) à la livraison 1 de cette session, déjà refusée : elle n'a pas été corrigée ; les écarts ci-dessous sont ceux du contrôle de cette livraison."), r2);
+    assert.doesNotMatch(r2, /n'ont pas été corrigés/);
     assert.deepEqual([trace(traces, 1).resultat, trace(traces, 2).resultat], ["rejetee", "rejetee"]);
     const literal = JSON.stringify(R30_REFUSEE);
     const r3 = stopped(hookW(traces, PRE(literal, "toolu_3")));
-    assert.match(r3, /borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.$/);
-    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).resultat], ["borne_atteinte", "absente"]);
+    // Revue native-4, défaut 2 : le motif terminal expose la cause comme à la reprise, sans rien décoder ni livrer.
+    assert.match(r3, /borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.\nValeur de markdown reçue sous forme de littéral de chaîne JSON/);
+    assert.ok(r3.includes(`Valeur de markdown reçue sous forme de littéral de chaîne JSON (${Buffer.byteLength(literal, "utf8")} o, guillemet en tête et en fin, aucun saut de ligne réel) : le document a été sérialisé une seconde fois.`), r3);
+    assert.match(r3, /elle n'a été ni décodée ni réparée\.$/);
+    assert.doesNotMatch(r3, /Redonner|Erreurs du contrôle/);
+    assert.ok(!r3.includes(R30_REFUSEE.slice(0, 40)), "aucun extrait du document dans le motif");
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).resultat, trace(traces, 3).motif], ["borne_atteinte", "absente", r3]);
     assert.ok(readFileSync(join(traces, "livraison-3.txt")).equals(Buffer.from(literal, "utf8")));
   });
 
@@ -2334,6 +2441,303 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.equal(r.status, 1);
     assert.match(JSON.parse(r.stdout).erreurs.join("\n"), /hors de la voie StructuredOutput/);
   });
+
+  // ---------------------------------------------------------------------------
+  // Voie Claude Wiki, nouvelle forme : segments et manifeste, document composé par la garde.
+  // Oracle indépendant de wikiRender : output(manifeste, prose) du banc, prose écrite à la main.
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const PRE_S = (input, id, extra = {}) => PRE(null, id, { tool_input: input, ...extra });
+  // Nouvelle forme livrée : seul updatedInput {markdown}, sans continue ni permissionDecision.
+  const updated = (res) => {
+    const v = json(res);
+    assert.deepEqual(Object.keys(v), ["hookSpecificOutput"]);
+    assert.deepEqual(Object.keys(v.hookSpecificOutput), ["hookEventName", "updatedInput"]);
+    assert.equal(v.hookSpecificOutput.hookEventName, "PreToolUse");
+    assert.deepEqual(Object.keys(v.hookSpecificOutput.updatedInput), ["markdown"]);
+    assert.equal(res.stdout, `${JSON.stringify(v)}\n`);
+    return v.hookSpecificOutput.updatedInput.markdown;
+  };
+  const accS = () => ({ segments: [{ texte: "Brouillon relu, inchangé :\n\n" }, { original: "r1" }], manifeste: unchangedBlock(SCENES) });
+  // R30 en nouvelle forme : seconde référence à l'original (RE-T1 non affichées, refus) ou à la proposition.
+  const r30S = (second) => ({
+    segments: [{ texte: "Brouillon :\n\n" }, { original: R30_ID }, { texte: "\n\nProposition :\n\n" }, { [second]: R30_ID }, { texte: "\n\nRelecture partielle, C2 non remplie." }],
+    manifeste: r30(block({ original: R30_O, proposition: R30_P, changements: R30_CHANGES })),
+  });
+  const R30_S_REFUSEE = r30S("original");
+  const R30_S_CORRIGEE = r30S("proposition");
+  const r30SReecrite = () => ({ segments: [{ texte: "Brouillon relu, inchangé :\n\n" }, { original: R30_ID }, { texte: "\n\nRelecture partielle, C2 non remplie." }], manifeste: r30(unchangedBlock(R30_REECRIT)) });
+
+  test("wikiRender : document = oracle du banc (prose, deux sauts, bloc final JSON.stringify(manifeste, null, 2)), valeurs placées à l'octet, entrée non modifiée ; forme historique telle quelle", () => {
+    assert.deepEqual(wikiRender(accS()), { markdown: ACCEPTED, forme: "segments" });
+    assert.equal(wikiRender(R30_S_REFUSEE).markdown, R30_REFUSEE);
+    assert.equal(wikiRender(R30_S_CORRIGEE).markdown, R30_CORRIGEE);
+    assert.equal(wikiRender(r30SReecrite()).markdown, r30Reecrite());
+    // Insécables, fines, guillemets, barre oblique et séquence en clair, CRLF, sauts finaux.
+    const o = `Il dit "vissé"${NB}: 100${NB}°C ; \\n en clair.\r\nFin\n\n`;
+    const p = `Il dit «${NB}vissé${NB}»${NB}: 100${NB}°C ; \\n en clair.\r\nFin\n\n`;
+    const m = block({ original: o, proposition: p });
+    m.relectures[0].original.saut_final = true;
+    const input = { segments: [{ texte: "A :\n\n" }, { original: "r1" }, { texte: "\n" }, { proposition: "r1" }, { texte: "\n\n\n" }], manifeste: m };
+    const copie = clone(input);
+    assert.equal(wikiRender(input).markdown, output(m, `A :\n\n${o}\n${p}\n\n\n`));
+    assert.deepEqual(input, copie);
+    for (const s of ["", "x\n", JSON.stringify(ACCEPTED), `a${NB}b\n\n`]) assert.deepEqual(wikiRender({ markdown: s }), { markdown: s, forme: "markdown" });
+    // Original désigné par chemin : admis tant qu'aucune référence ne l'affiche ; aucun fichier lu.
+    const parChemin = block();
+    const { texte, ...reste } = parChemin.relectures[0].original;
+    assert.equal(typeof texte, "string");
+    parChemin.relectures[0].original = { ...reste, chemin: join(dir, "absent-jamais-lu.md") };
+    assert.equal(wikiRender({ segments: [{ texte: "Relecture : voir le bloc final." }], manifeste: parChemin }).markdown, output(parChemin));
+  });
+
+  test("nouvelle forme invalide (mixte, incomplète, inconnue, segment vide ou multiple, référence orpheline, ambiguë, spéciale, original par chemin, chaîne JSON) : erreur, jamais un rendu ; garde : refus et arrêt, non_controlee, rien de tracé en octets", () => {
+    const M = unchangedBlock(SCENES);
+    const doublon = unchangedBlock(SCENES);
+    doublon.relectures.push(clone(doublon.relectures[0]));
+    const sansProposition = unchangedBlock(SCENES);
+    sansProposition.relectures[0].proposition = null;
+    const parChemin = unchangedBlock(SCENES);
+    const { texte, ...reste } = parChemin.relectures[0].original;
+    assert.equal(texte, SCENES);
+    parChemin.relectures[0].original = { ...reste, chemin: source };
+    const relNonListe = unchangedBlock(SCENES);
+    relNonListe.relectures = { r1: relNonListe.relectures[0] };
+    const seg = (s, m = M) => ({ segments: [{ texte: "Prose :\n\n" }, s], manifeste: m });
+    const cases = [
+      [{ markdown: ACCEPTED, ...accS() }, /^forme mixte : markdown avec segments et manifeste$/],
+      [{ markdown: ACCEPTED, segments: [{ texte: "x" }] }, /^forme mixte : markdown avec segments$/],
+      [{ segments: accS().segments }, /^forme incomplète : segments et manifeste attendus ensemble, seul segments reçu$/],
+      [{ manifeste: M }, /seul manifeste reçu$/],
+      [{}, /aucun champ reçu$/],
+      [{ ...accS(), markdown_final: "x" }, /^champ\(s\) inconnu\(s\) "markdown_final"$/],
+      [{ segments: [], manifeste: M }, /^segments n'est pas une liste non vide$/],
+      [{ segments: "Prose", manifeste: M }, /^segments n'est pas une liste non vide$/],
+      // Jamais de décodage caché : un manifeste en chaîne JSON n'est pas un objet.
+      [{ segments: accS().segments, manifeste: JSON.stringify(M) }, /^manifeste n'est pas un objet$/],
+      [{ segments: accS().segments, manifeste: [M] }, /^manifeste n'est pas un objet$/],
+      [seg({}), /^segment 2 : objet à un seul champ texte, original ou proposition attendu$/],
+      [seg({ texte: "a", original: "r1" }), /^segment 2 : objet à un seul champ/],
+      [seg({ titre: "a" }), /^segment 2 : objet à un seul champ/],
+      [seg("texte brut"), /^segment 2 : objet à un seul champ/],
+      [seg({ texte: "" }), /^segment 2 : texte n'est pas une chaîne non vide$/],
+      [seg({ texte: 42 }), /^segment 2 : texte n'est pas une chaîne non vide$/],
+      [seg({ original: "" }), /^segment 2 : original n'est pas une chaîne non vide$/],
+      [seg({ original: "r9" }), /^segment 2 : original "r9" orpheline, aucune relecture du manifeste ne porte cet id$/],
+      [seg({ proposition: "R1" }), /orpheline/],
+      [seg({ original: "r1" }, doublon), /^segment 2 : original "r1" ambiguë, 2 relectures du manifeste portent cet id$/],
+      [seg({ original: "r1" }, relNonListe), /orpheline/],
+      ...["__proto__", "constructor", "prototype", " r1", "r1 ", "r1\n"].map((id) => [seg({ original: id }), /^segment 2 : identifiant .* non admis pour une référence$/]),
+      [seg({ proposition: "r1" }, sansProposition), /^segment 2 : la relecture "r1" n'a pas de proposition \(chaîne non vide\)$/],
+      [seg({ original: "r1" }, parChemin), /désigné par chemin ne s'affiche pas par référence, aucun fichier n'est lu pour le rendu$/],
+      // Toutes les erreurs de l'appel, dans l'ordre des segments.
+      [{ segments: [{ original: "r9" }, { texte: "" }], manifeste: M }, /^segment 1 : original "r9" orpheline.* ; segment 2 : texte n'est pas une chaîne non vide$/],
+      [JSON.stringify(accS()), /^objet attendu$/],
+      [null, /^objet attendu$/],
+    ];
+    for (const [input, re] of cases) {
+      const r = wikiRender(input);
+      assert.deepEqual(Object.keys(r), ["erreur"], String(re));
+      assert.match(r.erreur, re);
+      const traces = newTraces();
+      const reason = stopped(hookW(traces, PRE_S(input, "toolu_1")));
+      assert.ok(reason.includes(`tool_input invalide : ${r.erreur} ; formes admises : segments et manifeste seuls, ou le seul champ markdown (chaîne) ; livraison 1 non contrôlée, réponse non livrée, session arrêtée.`), reason);
+      const t = trace(traces, 1);
+      assert.deepEqual([t.decision, "forme" in t, "entree" in t, t.motif], ["non_controlee", false, false, reason]);
+      assert.equal(existsSync(join(traces, "livraison-1.txt")), false);
+    }
+  });
+
+  test("nouvelle forme livrée : updatedInput {markdown} = document composé (oracle), trace = document, forme tracée ; --extraire et --verifier rejouent l'entrée brute du flux ; updatedInput ignoré : rien d'extrait", () => {
+    const traces = newTraces();
+    const input = accS();
+    assert.equal(updated(hookW(traces, PRE_S(input, "toolu_1"))), ACCEPTED);
+    const t = trace(traces, 1);
+    assert.deepEqual([t.decision, t.forme, t.resultat, t.entree.sha256, t.tool_use_id], ["livree", "segments", "appliquee", sha(ACCEPTED), "toolu_1"]);
+    assert.ok(readFileSync(join(traces, "livraison-1.txt")).equals(Buffer.from(ACCEPTED, "utf8")));
+    // Flux comme 2.1.332 (sonde 4) : tool_use = entrée brute, structured_output = entrée effective.
+    const events = wikiEvents([input], { structured: { markdown: ACCEPTED } });
+    assert.deepEqual(events[1].message.content[0].input, input);
+    const x = extraireW(jsonl(events));
+    assert.equal(x.status, 0, String(x.stderr));
+    assert.ok(x.stdout.equals(Buffer.from(ACCEPTED, "utf8")));
+    const ok = verifierW(traces, ACCEPTED, events);
+    assert.equal(ok.status, 0, ok.stdout);
+    assert.equal(JSON.parse(ok.stdout).verdict, "appliquee");
+    // CLI qui ignorerait updatedInput : structured_output = entrée brute, rien n'est extrait ni livré.
+    const brut = jsonl(wikiEvents([input]));
+    const k = extraireW(brut);
+    assert.equal(k.status, 1);
+    assert.equal(k.stdout.length, 0);
+    assert.match(String(k.stderr), /structured_output absent ou invalide/);
+    assert.equal(verifierW(traces, ACCEPTED, brut).status, 1);
+  });
+
+  test("nouvelle forme : reprise sous la même forme (RE-T1 non affichée refusée, jamais corrigée par la garde), original fixé quelle que soit la forme, partielle vérifiée (code 3)", () => {
+    const traces = newTraces();
+    const r1 = deny(hookW(traces, PRE_S(R30_S_REFUSEE, "toolu_1")));
+    assert.match(r1, /contrôle REJETEE en mode strict ; reprise 1 sur 2/);
+    assert.ok(r1.includes(sha(R30_REFUSEE)), r1);
+    assert.ok(r1.includes("Redonner par un nouvel appel à StructuredOutput sous la même forme (segments et manifeste, document recomposé par la garde) la réponse entière corrigée"), r1);
+    assert.ok(r1.includes(`${FIXE} (§1`), r1);
+    assert.deepEqual([trace(traces, 1).forme, trace(traces, 1).motif], ["segments", r1]);
+    assert.ok(readFileSync(join(traces, "livraison-1.txt")).equals(Buffer.from(R30_REFUSEE, "utf8")));
+    assert.equal(updated(hookW(traces, PRE_S(R30_S_CORRIGEE, "toolu_2"))), R30_CORRIGEE);
+    const res = verifierW(traces, R30_CORRIGEE, wikiEvents([R30_S_REFUSEE, R30_S_CORRIGEE], { traces, structured: { markdown: R30_CORRIGEE } }));
+    assert.equal(res.status, 3, res.stdout);
+    assert.equal(JSON.parse(res.stdout).verdict, "partielle");
+    // Original réécrit à la reprise, en nouvelle forme : refusé comme en forme historique.
+    const t3 = newTraces();
+    deny(hookW(t3, PRE_S(R30_S_REFUSEE, "toolu_1")));
+    assert.match(deny(hookW(t3, PRE_S(r30SReecrite(), "toolu_2"))), /original déjà soumis modifié ; reprise 2 sur 2\./);
+    // Formes successives différentes dans une session : même historique, mêmes originaux fixés.
+    const mix = newTraces();
+    deny(hookW(mix, PRE(R30_REFUSEE, "toolu_1")));
+    assert.match(deny(hookW(mix, PRE_S(r30SReecrite(), "toolu_2"))), /original déjà soumis modifié/);
+    assert.equal(updated(hookW(mix, PRE_S(R30_S_CORRIGEE, "toolu_3"))), R30_CORRIGEE);
+    assert.deepEqual([1, 2, 3].map((k) => trace(mix, k).forme), [undefined, "segments", "segments"]);
+    const okMix = verifierW(mix, R30_CORRIGEE, wikiEvents([R30_REFUSEE, r30SReecrite(), R30_S_CORRIGEE], { traces: mix, structured: { markdown: R30_CORRIGEE } }));
+    assert.equal(okMix.status, 3, okMix.stdout);
+    // Forme historique livrée après une reprise en nouvelle forme : {"continue":true}, inchangé.
+    const inv = newTraces();
+    deny(hookW(inv, PRE_S(R30_S_REFUSEE, "toolu_1")));
+    assert.deepEqual(json(hookW(inv, PRE(R30_CORRIGEE, "toolu_2"))), { continue: true });
+    assert.equal(verifierW(inv, R30_CORRIGEE, wikiEvents([R30_S_REFUSEE, R30_CORRIGEE], { traces: inv })).status, 3);
+  });
+
+  test("nouvelle forme : borne inchangée (deux reprises puis refus et arrêt), appel suivant hors borne ; après livraison, nouvel appel refusé sans contrôle", () => {
+    assert.equal(MAX_REPRISES, 2);
+    const traces = newTraces();
+    for (const k of [1, 2]) assert.match(deny(hookW(traces, PRE_S(R30_S_REFUSEE, `toolu_${k}`))), new RegExp(`reprise ${k} sur 2`));
+    const third = stopped(hookW(traces, PRE_S(R30_S_REFUSEE, "toolu_3")));
+    assert.match(third, /borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.$/);
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).forme], ["borne_atteinte", "segments"]);
+    assert.match(stopped(hookW(traces, PRE_S(R30_S_CORRIGEE, "toolu_4"))), /appel après la décision terminale « borne_atteinte » de la livraison 3/);
+    assert.equal(trace(traces, 4).decision, "hors_borne");
+    const t = newTraces();
+    updated(hookW(t, PRE_S(accS(), "toolu_1")));
+    assert.match(stopped(hookW(t, PRE_S(accS(), "toolu_2"))), /appel après la décision terminale « livree » de la livraison 1/);
+  });
+
+  test("nouvelle forme, rejeu : structured_output, result, entrée brute ou traces (octets, forme) altérés, entrée terminale invalide ou d'une autre forme : non livrée, aucune trace substituée", () => {
+    const traces = newTraces();
+    deny(hookW(traces, PRE_S(R30_S_REFUSEE, "toolu_1")));
+    updated(hookW(traces, PRE_S(R30_S_CORRIGEE, "toolu_2")));
+    const ok = (structured = { markdown: R30_CORRIGEE }, extra = {}) => wikiEvents([clone(R30_S_REFUSEE), clone(R30_S_CORRIGEE)], { traces, structured, ...extra });
+    assert.equal(verifierW(traces, R30_CORRIGEE, ok()).status, 3);
+    const extraction = (ev, re) => {
+      const x = extraireW(jsonl(ev));
+      assert.equal(x.status, 1, String(re));
+      assert.equal(x.stdout.length, 0);
+      assert.match(String(x.stderr), re);
+    };
+    const erreurs = (ev) => {
+      const r = verifierW(traces, R30_CORRIGEE, ev);
+      assert.equal(r.status, 1, r.stdout);
+      return JSON.parse(r.stdout).erreurs.join("\n");
+    };
+    const recomp = /entrée de l'appel terminal toolu_2, recomposée depuis ses segments et son manifeste, différente de structured_output \(comparées sans normalisation\)/;
+    // structured_output (result cohérent) altéré : saut final ajouté, insécable devenue espace, autre livraison.
+    for (const md of [`${R30_CORRIGEE}\n`, R30_CORRIGEE.replace(NB, " "), R30_REFUSEE]) {
+      extraction(ok({ markdown: md }), recomp);
+      assert.match(erreurs(ok({ markdown: md })), /flux natif de la voie Claude Wiki : entrée de l'appel terminal toolu_2, recomposée/);
+    }
+    extraction(ok(undefined, { result: JSON.stringify({ markdown: `${R30_CORRIGEE} ` }) }), /result du résultat natif différent/);
+    // Entrée brute terminale altérée (segment, manifeste) : le rejeu ne rend plus structured_output.
+    const alt = (f) => {
+      const ev = ok();
+      f(ev[3].message.content[0].input);
+      return ev;
+    };
+    extraction(alt((i) => (i.segments[2].texte = "\n\nProposition :\n")), recomp);
+    extraction(alt((i) => (i.manifeste.relectures[0].proposition = R30_O)), recomp);
+    extraction(alt((i) => (i.manifeste.etat_declare = "appliquée")), recomp);
+    extraction(alt((i) => (i.markdown = R30_CORRIGEE)), /entrée de l'appel terminal toolu_2 invalide \(forme mixte : markdown avec segments et manifeste\) : aucun document rejouable/);
+    extraction(alt((i) => i.segments.push({ proposition: "r9" })), /invalide \(segment 6 : proposition "r9" orpheline/);
+    // Entrée brute d'un refus altérée : trace ≠ document rejoué, ou entrée non rejouable.
+    const ev1 = ok();
+    ev1[1].message.content[0].input.segments[3] = { proposition: R30_ID };
+    assert.match(erreurs(ev1), /livraison 1 : trace ≠ entrée de l'appel toolu_1 dans le flux natif/);
+    const ev2 = ok();
+    ev2[1].message.content[0].input.segments[1] = { original: "r9" };
+    assert.match(erreurs(ev2), /appel toolu_1 : entrée non rejouable dans le flux natif \(segment 2 : original "r9" orpheline/);
+    // Entrée terminale en forme historique, mêmes octets : extraite, mais forme tracée ≠ forme de l'appel.
+    const hist = wikiEvents([clone(R30_S_REFUSEE), R30_CORRIGEE], { traces });
+    assert.equal(extraireW(jsonl(hist)).status, 0);
+    assert.match(erreurs(hist), /livraison 2 : forme tracée par la garde \(segments\) ≠ forme de l'entrée de l'appel toolu_2 dans le flux natif \(markdown\)/);
+    // Traces altérées : octets du document contrôlé, puis forme effacée.
+    const t2 = join(traces, "livraison-2.txt");
+    writeFileSync(t2, `${R30_CORRIGEE}\n`);
+    const e = erreurs(ok());
+    assert.match(e, /livraison 2 : trace ≠ entrée de l'appel toolu_2/);
+    assert.match(e, /réponse finale native .* ≠ dernière livraison contrôlée/);
+    writeFileSync(t2, R30_CORRIGEE);
+    assert.equal(verifierW(traces, R30_CORRIGEE, ok()).status, 3);
+    const j2 = trace(traces, 2);
+    delete j2.forme;
+    writeFileSync(join(traces, "livraison-2.json"), JSON.stringify(j2));
+    assert.match(erreurs(ok()), /livraison 2 : forme tracée par la garde \(markdown\) ≠ forme de l'entrée de l'appel toolu_2 dans le flux natif \(segments\)/);
+  });
+
+  // Flux réels de Claude Code 2.1.332 (sondes 2 et 4, hors dépôt, lus seulement) : faits de
+  // transport relevés, puis un rejeu partiellement synthétique (entrée brute remplacée par la
+  // nouvelle forme, hook réel de la garde, sortie du hook appliquée comme la CLI l'a fait).
+  const PREUVES = process.env.EDITORIAL_REVIEW_PREUVES_NATIVES ?? "/tmp/pr1924-native-rendu-TbLo52";
+  const reel = (n) => join(PREUVES, `stream${n}.jsonl`);
+  const lire = (n) => readFileSync(reel(n), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const sansPreuves = [2, 4].some((n) => !existsSync(reel(n))) ? `flux natifs de preuve absents (${PREUVES})` : false;
+  const hookReel = (ev) => ev.filter((e) => e.type === "system" && e.subtype === "hook_response" && e.hook_name === "PreToolUse:StructuredOutput");
+
+  test("flux réels 2.1.332 : updatedInput devient structured_output, result = sa sérialisation, tool_use = entrée brute ; --extraire refuse ces flux (entrée brute ≠ document livré)", { skip: sansPreuves }, () => {
+    for (const n of [2, 4]) {
+      const ev = lire(n);
+      const r = ev.at(-1);
+      const uses = ev.filter((e) => e.type === "assistant").flatMap((e) => e.message.content).filter((c) => c.type === "tool_use" && c.name === "StructuredOutput");
+      assert.equal(uses.length, 1);
+      const [h] = hookReel(ev);
+      assert.equal(h.exit_code, 0);
+      const sortie = JSON.parse(h.stdout);
+      assert.deepEqual(Object.keys(sortie), ["hookSpecificOutput"]);
+      assert.deepEqual(Object.keys(sortie.hookSpecificOutput), ["hookEventName", "updatedInput"]);
+      assert.deepEqual(r.structured_output, sortie.hookSpecificOutput.updatedInput);
+      assert.notDeepEqual(uses[0].input, r.structured_output);
+      assert.equal(r.result, JSON.stringify(r.structured_output));
+      assert.deepEqual([r.type, r.subtype, r.is_error, r.terminal_reason, r.permission_denials], ["result", "success", false, "completed", []]);
+      const retour = ev.filter((e) => e.type === "user").flatMap((e) => e.message.content).find((c) => c.tool_use_id === uses[0].id);
+      assert.deepEqual([retour.content, "is_error" in retour], ["Structured output provided successfully", false]);
+      const x = extraireW(readFileSync(reel(n), "utf8"));
+      assert.equal(x.status, 1);
+      assert.equal(x.stdout.length, 0);
+      assert.match(String(x.stderr), n === 2 ? /entrée de l'appel terminal \S+ différente de structured_output/ : /entrée de l'appel terminal \S+ invalide \(champ\(s\) inconnu\(s\) "original", "proposition"\)/);
+    }
+    // Sonde 2 : insécable et saut final de l'entrée effective conservés à l'octet.
+    assert.equal(lire(2).at(-1).structured_output.markdown, `Un texte${NB}: exemple\n`);
+  });
+
+  test("rejeu d'un flux réel 2.1.332 (sonde 4) : entrée brute en nouvelle forme, hook réel de la garde sous la session et l'appel réels, sortie du hook appliquée ; extrait et vérifié ; sans cette application, refusé", { skip: sansPreuves }, () => {
+    const ev = lire(4);
+    const sid = ev.at(-1).session_id;
+    const use = ev.find((e) => e.type === "assistant").message.content.find((c) => c.type === "tool_use");
+    const input = accS();
+    use.input = input;
+    const traces = newTraces();
+    const res = hookW(traces, { session_id: sid, transcript_path: "/dev/null", cwd: REPO, permission_mode: "default", hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: input, tool_use_id: use.id });
+    assert.equal(updated(res), ACCEPTED);
+    const [h] = hookReel(ev);
+    Object.assign(h, { stdout: res.stdout, output: res.stdout });
+    const sonde = jsonl(ev);
+    const effective = JSON.parse(res.stdout).hookSpecificOutput.updatedInput;
+    Object.assign(ev.at(-1), { structured_output: effective, result: JSON.stringify(effective) });
+    const flux = jsonl(ev);
+    const x = extraireW(flux);
+    assert.equal(x.status, 0, String(x.stderr));
+    assert.ok(x.stdout.equals(Buffer.from(ACCEPTED, "utf8")));
+    const ok = verifierW(traces, ACCEPTED, flux);
+    assert.equal(ok.status, 0, ok.stdout);
+    assert.deepEqual(JSON.parse(ok.stdout).terminal_natif, { session_id: sid, tool_use_id: use.id, appels: [use.id] });
+    // structured_output resté celui de la sonde (hook non appliqué) : rien n'est extrait ni livré.
+    assert.equal(extraireW(sonde).status, 1);
+    assert.equal(verifierW(traces, ACCEPTED, sonde).status, 1);
+  });
 });
 
 // =============================================================================
@@ -2362,13 +2766,18 @@ if (wiki) {
   let halted = false;
   out({ type: "system", subtype: "init", session_id: sid });
   for (let turn = 0; turn < 6; turn += 1) {
-    last = cfg.messages[Math.min(turn, cfg.messages.length - 1)];
+    // Message : chaîne (forme historique, seul champ markdown) ou entrée brute de l'appel (objet).
+    const m = cfg.messages[Math.min(turn, cfg.messages.length - 1)];
+    const input = typeof m === "string" ? { markdown: m } : m;
+    // Entrée effective : l'entrée brute, ou updatedInput du hook (2.1.332 : structured_output =
+    // entrée effective ; le tool_use du flux garde l'entrée brute).
+    last = input;
     const id = "toolu_fake_" + turn;
-    out({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input: { markdown: last } }] }, session_id: sid });
+    out({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "StructuredOutput", input }] }, session_id: sid });
     let denied = null;
     let stop = false;
     if (!cfg.noHook) {
-      const payload = { session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: { markdown: last }, tool_use_id: id };
+      const payload = { session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: input, tool_use_id: id };
       const h = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(payload), encoding: "utf8" });
       const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null, ...exige() };
       // Événement de diagnostic du banc ; comme tout événement du flux natif, il porte la session.
@@ -2378,17 +2787,18 @@ if (wiki) {
         const o = h.status === 0 ? JSON.parse(h.stdout) : {};
         const s = o.hookSpecificOutput;
         if (s && s.permissionDecision === "deny") denied = s.permissionDecisionReason;
+        else if (s && s.updatedInput && !cfg.ignoreUpdate) last = s.updatedInput;
         stop = o.continue === false && !cfg.ignoreStop;
       } catch {}
       // CLI factice qui n'honore pas la décision du hook pour ces tours (preuve de la vérification).
       if ((cfg.ignoreHook || []).includes(turn)) { denied = null; stop = false; }
     }
     out({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, ...(denied === null ? {} : { is_error: true }), content: denied === null ? "Structured output provided successfully" : "PreToolUse:StructuredOutput hook error: " + denied }] }, session_id: sid });
-    if (denied !== null) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: { markdown: last } });
+    if (denied !== null) denials.push({ tool_name: "StructuredOutput", tool_use_id: id, tool_input: input });
     if (stop) { halted = true; break; }
     if (denied === null) break;
   }
-  const so = cfg.structured ?? { markdown: last };
+  const so = cfg.structured ?? last;
   if (halted) out({ type: "result", subtype: "success", is_error: false, session_id: sid, result: "", permission_denials: denials, terminal_reason: "hook_stopped" });
   else out({ type: "result", subtype: cfg.subtype ?? "success", is_error: cfg.isError ?? false, session_id: sid, result: JSON.stringify(so), structured_output: so, permission_denials: denials, terminal_reason: "completed" });
   process.exitCode = cfg.exit ?? 0;
@@ -2575,7 +2985,9 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     hooks(wikiFlux(r)).map((h) => {
       if (!h.stdout) return `code ${h.status}`;
       const o = JSON.parse(h.stdout);
-      return o.continue === false ? `${o.hookSpecificOutput.permissionDecision}+arret` : (o.hookSpecificOutput?.permissionDecision ?? "continue");
+      if (o.continue === false) return `${o.hookSpecificOutput.permissionDecision}+arret`;
+      // Nouvelle forme livrée : document contrôlé en entrée effective (updatedInput).
+      return o.hookSpecificOutput?.permissionDecision ?? (o.hookSpecificOutput?.updatedInput ? "updatedInput" : "continue");
     });
   const lastResult = (r) => wikiFlux(r).trimEnd().split("\n").map((l) => JSON.parse(l)).at(-1);
 
@@ -2588,13 +3000,17 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     assert.equal(h.argv[0], "--settings");
     assert.deepEqual(JSON.parse(h.argv[1]), { hooks: { PreToolUse: [{ matcher: "StructuredOutput", hooks: [{ type: "command", command: `'${node}' '${GATE}' --env` }] }] } });
     assert.equal(h.argv[2], "--json-schema");
-    // Schéma natif imposé : un seul champ chaîne, consigne de transport générique dans ses
-    // descriptions ; l'invite de l'appelant passe telle quelle, rien n'y est ajouté.
+    // Schéma natif imposé : objet racine plat (la CLI refuse oneOf à la racine), segments et
+    // manifeste, ou la forme historique markdown (chaîne) ; exclusivité contrôlée par la garde.
+    // Consigne de transport générique dans ses descriptions ; l'invite de l'appelant passe telle
+    // quelle, rien n'y est ajouté.
     const schema = JSON.parse(h.argv[3]);
     assert.deepEqual(schema, WIKI_SCHEMA);
-    assert.deepEqual([schema.type, Object.keys(schema.properties), schema.properties.markdown.type, schema.required, schema.additionalProperties], ["object", ["markdown"], "string", ["markdown"], false]);
+    assert.deepEqual([schema.type, Object.keys(schema.properties), schema.properties.markdown.type, "required" in schema, schema.additionalProperties], ["object", ["segments", "manifeste", "markdown"], "string", false, false]);
+    assert.deepEqual([schema.properties.segments.type, schema.properties.segments.items.additionalProperties, Object.keys(schema.properties.segments.items.properties), schema.properties.manifeste.type], ["array", false, ["texte", "original", "proposition"], "object"]);
+    assert.equal(["oneOf", "anyOf", "allOf"].some((k) => k in schema), false);
     assert.ok(schema.properties.markdown.description.endsWith(`Chaîne opaque : ${WIKI_ENCODAGE}.`));
-    assert.match(schema.description, /^Seul canal de livraison de la réponse finale : un appel à StructuredOutput, un seul champ markdown\./);
+    assert.match(schema.description, /^Seul canal de livraison de la réponse finale : un appel à StructuredOutput\. .*Forme attendue : les deux champs segments et manifeste, sans autre champ .*Forme historique, encore admise : le seul champ markdown, réponse entière\. Jamais les deux formes dans un même appel\./);
     // Générique : aucune barre oblique inverse, aucun texte de fixture ni caractère particulier.
     assert.doesNotMatch(JSON.stringify(schema), /\\\\|Scène|filtre|insécable|u00a0|u202f|[  ]/i);
     assert.deepEqual(h.argv.slice(4), ["-p", "invite figée", "--output-format", "stream-json", "--verbose"]);
@@ -2619,6 +3035,69 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     assert.equal(res.stdout, accepted);
     assert.deepEqual(wikiDecisions(r), ["deny", "continue"]);
     assert.deepEqual(report(r).terminal_natif, { session_id: "fake-claude-wiki", tool_use_id: "toolu_fake_1", appels: ["toolu_fake_0", "toolu_fake_1"] });
+  });
+
+  // Nouvelle forme : entrée brute de l'appel (segments et manifeste) ; la CLI factice applique
+  // updatedInput comme 2.1.332 (structured_output = entrée effective, tool_use = entrée brute).
+  const accS = () => ({ segments: [{ texte: "Brouillon relu, inchangé :\n\n" }, { original: "r1" }], manifeste: unchangedBlock(SCENES) });
+  const brk = (s) => s.replace(/(\*\*Scène \d — [^*\n]+\*\*)\n/g, "$1  \n");
+  const refusedS = () => ({ segments: [{ texte: `Brouillon relu, inchangé :\n\n${brk(SCENES)}` }], manifeste: unchangedBlock(SCENES) });
+
+  test("claude-wiki, nouvelle forme : document composé par la garde en entrée effective (updatedInput) ; stdout = document à l'octet : code 0 ; partielle par références : code 3 ; reprise puis livraison, formes successives", () => {
+    const r = newRun();
+    const res = launch("claude-wiki", wikiArgs(r), { messages: [accS()] });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(res.stdout, accepted);
+    assert.deepEqual(wikiDecisions(r), ["updatedInput"]);
+    const ev = wikiFlux(r).trimEnd().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(ev.find((e) => e.type === "assistant").message.content[0].input, accS());
+    assert.deepEqual(hooks(wikiFlux(r))[0].argv.slice(4), ["-p", "invite figée", "--output-format", "stream-json", "--verbose"]);
+    assert.deepEqual([lastResult(r).structured_output, lastResult(r).result], [{ markdown: accepted }, JSON.stringify({ markdown: accepted })]);
+    assert.equal(readFileSync(join(r.traces, "reponse-finale.txt"), "utf8"), accepted);
+    assert.equal(report(r).verdict, "appliquee");
+    assert.match(res.stderr, /réponse finale vérifiée, code 0/);
+    // Partielle : original et proposition affichés par référence, insécables comprises.
+    const pb = block({ etat: "partielle" });
+    pb.relectures[0].original.sha256 = null;
+    pb.conditions.C2 = { etat: "non_remplie", manque: "aucun outil d'exécution pour calculer le sha256" };
+    const partS = { segments: [{ texte: "Brouillon :\n\n" }, { original: "r1" }, { texte: "\n\nProposition :\n\n" }, { proposition: "r1" }, { texte: "\n\nRelecture partielle, C2 non remplie." }], manifeste: pb };
+    const r3 = newRun();
+    const p = launch("claude-wiki", wikiArgs(r3), { messages: [partS] });
+    assert.equal(p.status, 3, p.stderr);
+    assert.equal(p.stdout, partialText());
+    // Reprise puis livraison : nouvelle forme, puis formes successives différentes.
+    const refused = brk(accepted);
+    assert.equal(wikiRender(refusedS()).markdown, refused);
+    for (const [messages, decided] of [
+      [[refusedS(), accS()], ["deny", "updatedInput"]],
+      [[refused, accS()], ["deny", "updatedInput"]],
+      [[refusedS(), accepted], ["deny", "continue"]],
+    ]) {
+      const q = newRun();
+      const out = launch("claude-wiki", wikiArgs(q), { messages });
+      assert.equal(out.status, 0, out.stderr);
+      assert.equal(out.stdout, accepted);
+      assert.deepEqual(wikiDecisions(q), decided);
+      assert.deepEqual(report(q).terminal_natif, { session_id: "fake-claude-wiki", tool_use_id: "toolu_fake_1", appels: ["toolu_fake_0", "toolu_fake_1"] });
+    }
+  });
+
+  test("claude-wiki, nouvelle forme : borne (arrêt natif), forme invalide ou mixte (arrêt), CLI qui ignore updatedInput : code 1, stdout vide", () => {
+    const cases = [
+      [{ messages: [refusedS()] }, ["deny", "deny", "deny+arret"]],
+      [{ messages: [{ segments: [{ original: "r9" }], manifeste: unchangedBlock(SCENES) }] }, ["deny+arret"]],
+      [{ messages: [{ markdown: accepted, ...accS() }] }, ["deny+arret"]],
+      [{ messages: [accS()], ignoreUpdate: true }, ["updatedInput"]],
+    ];
+    for (const [cfg, decided] of cases) {
+      const r = newRun();
+      const res = launch("claude-wiki", wikiArgs(r), cfg);
+      assert.equal(res.status, 1, res.stderr);
+      assert.equal(res.stdout, "");
+      assert.match(res.stderr, /réponse finale non extraite/);
+      assert.deepEqual(wikiDecisions(r), decided);
+      assert.equal(existsSync(join(r.traces, "reponse-finale.txt")), false);
+    }
   });
 
   test("claude-wiki : refus jusqu'à la borne (arrêt natif), CLI qui n'honore pas l'arrêt, désaccord structured_output, résultat en erreur, hook absent, CLI en échec : code 1, stdout vide", () => {
