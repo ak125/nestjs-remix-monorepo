@@ -106266,7 +106266,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 3804,
+      "loc": 3788,
       "owner": "@ak125",
       "path": "scripts/agents/check-editorial-review.test.mjs",
       "risk": "medium",
@@ -111907,11 +111907,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "4bd8407a831a3385f4c3e8845dd213a18f13ec99e6a3528a63160c01e78749ae",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "4851c8c9c2b9ab5dc2eb51acf25a3b034d6c2563e03a033cfef474c8d56f03d4",
+      "audit/registry/files.json": "022259074ac8995dbcd546792b2b712148d44689ba31a4a95d045ecda3102304",
       "audit/registry/rpc.json": "d2adfc5c28fa116a45b81fc8f46b8714110c5db624a7c495f90de474f7c6b314",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "7d91c6d7afa0"
+    "sotFingerprint": "7c5138a3b81b"
   },
   "runtime": [
     {
