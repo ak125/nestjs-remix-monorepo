@@ -23,6 +23,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import Ajv from "ajv";
+
 import {
   CONTRACT_PATH,
   REQUIRED_SECTIONS,
@@ -2618,6 +2620,8 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       [{ segments: accS().segments, manifeste: [M] }, /^manifeste n'est pas un objet$/],
       [seg({}), /^segment 2 : objet à un seul champ texte, original ou proposition attendu$/],
       [seg({ texte: "a", original: "r1" }), /^segment 2 : objet à un seul champ/],
+      // Clé en trop à null (recette du 2026-12-01, livraison 1) : refusée, jamais retirée en silence.
+      [seg({ texte: "a", original: null }), /^segment 2 : objet à un seul champ texte, original ou proposition attendu$/],
       [seg({ titre: "a" }), /^segment 2 : objet à un seul champ/],
       [seg("texte brut"), /^segment 2 : objet à un seul champ/],
       [seg({ texte: "" }), /^segment 2 : texte n'est pas une chaîne non vide$/],
@@ -2646,6 +2650,57 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
       assert.deepEqual([t.decision, "forme" in t, "entree" in t, t.motif], ["non_controlee", false, false, reason]);
       assert.equal(existsSync(join(traces, "livraison-1.txt")), false);
     }
+  });
+
+  test("schéma des segments : union anyOf imbriquée de trois formes à un seul champ chaîne requis, autres clés omises même null ; Ajv aux options de la CLI : trois formes admises, deux valeurs et null en trop refusés, comme par la garde ; cas de la recette reproduit", () => {
+    const { segments } = WIKI_SCHEMA.properties;
+    const formes = ["texte", "original", "proposition"];
+    // Racine plate inchangée ; union imbriquée seulement, sans oneOf (hors de la dérivation stricte
+    // de Claude Code 2.1.332, dont les mots-clés comprennent anyOf).
+    assert.equal(["oneOf", "anyOf", "allOf"].some((k) => k in WIKI_SCHEMA), false);
+    assert.equal(JSON.stringify(WIKI_SCHEMA).includes('"oneOf"'), false);
+    assert.deepEqual(Object.keys(segments.items), ["description", "anyOf"]);
+    assert.deepEqual(
+      segments.items.anyOf.map((f) => [f.type, f.properties, f.required, f.additionalProperties]),
+      formes.map((c) => ["object", { [c]: { type: "string" } }, [c], false]),
+    );
+    // Consigne explicite : les autres clés sont omises, même null.
+    assert.match(segments.description, /Chaque segment est un objet à un seul champ, l'une des trois formes texte, original ou proposition : les deux autres clés sont omises, jamais écrites, pas même avec la valeur null ; une clé en trop, même null, fait refuser l'appel\./);
+    assert.equal(segments.items.description, "Un segment : exactement un des trois champs texte, original, proposition ; les autres clés omises, jamais null.");
+    assert.deepEqual(segments.items.anyOf.map((f) => f.description), [
+      "Segment texte : le seul champ texte, chaîne ; original et proposition omis, pas même null.",
+      "Segment original : le seul champ original, chaîne ; texte et proposition omis, pas même null.",
+      "Segment proposition : le seul champ proposition, chaîne ; texte et original omis, pas même null.",
+    ]);
+    // Validateur déjà disponible (ajv, hoisté) aux options relevées dans Claude Code 2.1.332.
+    const ajv = new Ajv({ allErrors: true, validateFormats: false, multipleOfPrecision: 6 });
+    assert.equal(ajv.validateSchema(WIKI_SCHEMA), true, ajv.errorsText(ajv.errors));
+    const valide = ajv.compile(WIKI_SCHEMA);
+    const M = unchangedBlock(SCENES);
+    const un = (s) => ({ segments: [s, { texte: "\n" }], manifeste: M });
+    for (const s of [{ texte: "Prose :\n\n" }, { original: "r1" }, { proposition: "r1" }]) {
+      assert.equal(valide(un(s)), true, `${JSON.stringify(s)} : ${ajv.errorsText(valide.errors)}`);
+      assert.equal(typeof wikiRender(un(s)).markdown, "string", JSON.stringify(s));
+    }
+    for (const s of [{ texte: "a", original: "r1" }, { texte: "a", original: null }]) {
+      assert.equal(valide(un(s)), false, JSON.stringify(s));
+      assert.ok(valide.errors.some((e) => e.keyword === "anyOf" && e.instancePath === "/segments/0"), ajv.errorsText(valide.errors));
+      assert.deepEqual(wikiRender(un(s)), { erreur: "segment 1 : objet à un seul champ texte, original ou proposition attendu" });
+    }
+    // Recette du 2026-12-01, livraison 1 : formes des cinq segments relevées dans le flux natif,
+    // segment 1 {texte, original: null}. Schéma et garde la refusent ; la garde arrête la session,
+    // avec la cause tracée alors, et rien n'est livré.
+    const recette = { segments: [{ texte: "Prose :\n\n", original: null }, { original: "r1" }, { texte: "\n" }, { proposition: "r1" }, { texte: "\n" }], manifeste: M };
+    assert.equal(valide(recette), false);
+    assert.ok(valide.errors.some((e) => e.keyword === "anyOf" && e.instancePath === "/segments/0"), ajv.errorsText(valide.errors));
+    assert.ok(valide.errors.every((e) => /^\/segments\/0(\/|$)/.test(e.instancePath)), ajv.errorsText(valide.errors));
+    const traces = newTraces();
+    const reason = stopped(hookW(traces, PRE_S(recette, "toolu_1")));
+    const cause = "tool_input invalide : segment 1 : objet à un seul champ texte, original ou proposition attendu ; formes admises : segments et manifeste seuls, ou le seul champ markdown (chaîne)";
+    assert.equal(reason, `editorial-review-stop-gate : ${cause} ; livraison 1 non contrôlée, réponse non livrée, session arrêtée.`);
+    const t = trace(traces, 1);
+    assert.deepEqual([t.decision, t.cause, t.motif], ["non_controlee", cause, reason]);
+    assert.equal(existsSync(join(traces, "livraison-1.txt")), false);
   });
 
   test("nouvelle forme livrée : updatedInput {markdown} = document composé (oracle), trace = document, forme tracée ; --extraire et --verifier rejouent l'entrée brute du flux ; updatedInput ignoré : rien d'extrait", () => {
@@ -3498,7 +3553,8 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     const schema = JSON.parse(h.argv[3]);
     assert.deepEqual(schema, WIKI_SCHEMA);
     assert.deepEqual([schema.type, Object.keys(schema.properties), schema.properties.markdown.type, "required" in schema, schema.additionalProperties], ["object", ["segments", "manifeste", "markdown"], "string", false, false]);
-    assert.deepEqual([schema.properties.segments.type, schema.properties.segments.items.additionalProperties, Object.keys(schema.properties.segments.items.properties), schema.properties.manifeste.type], ["array", false, ["texte", "original", "proposition"], "object"]);
+    // Chaque segment : union de trois formes fermées, un seul champ chaîne requis chacune.
+    assert.deepEqual([schema.properties.segments.type, schema.properties.segments.items.anyOf.map((f) => [f.additionalProperties, ...Object.keys(f.properties), ...f.required]), schema.properties.manifeste.type], ["array", [[false, "texte", "texte"], [false, "original", "original"], [false, "proposition", "proposition"]], "object"]);
     assert.equal(["oneOf", "anyOf", "allOf"].some((k) => k in schema), false);
     assert.ok(schema.properties.markdown.description.endsWith(`Chaîne opaque : ${WIKI_ENCODAGE}.`));
     assert.match(schema.description, /^Seul canal de livraison de la réponse finale : un appel à StructuredOutput\. .*Forme attendue : les deux champs segments et manifeste, sans autre champ .*Forme historique, encore admise : le seul champ markdown, réponse entière\. Jamais les deux formes dans un même appel\./);

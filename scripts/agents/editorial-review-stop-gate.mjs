@@ -92,7 +92,8 @@
 //
 // Voie Claude Wiki (`--transport structured_output`, lanceur `claude-wiki`). La réponse est livrée
 // par l'outil natif StructuredOutput, imposé par `claude --json-schema` (schéma : `--schema`, objet
-// racine plat : la CLI refuse oneOf à la racine). Deux formes exclusives (wikiRender) : `segments`
+// racine plat : la CLI refuse oneOf à la racine ; chaque segment, union anyOf imbriquée de trois
+// objets à un seul champ requis). Deux formes exclusives (wikiRender) : `segments`
 // et `manifeste` (le bloc final en objet, écrit une seule fois ; prose en textes littéraux et
 // références typées à l'original ou à la proposition d'une relecture par son id ; la garde compose
 // le document mécaniquement), ou la forme historique, le seul champ `markdown` (chaîne opaque).
@@ -196,11 +197,21 @@ export const WIKI_SCHEMA = {
   properties: {
     [WIKI_SEGMENTS]: {
       type: "array",
-      description: `Prose de la réponse, avant le bloc final, en segments mis bout à bout dans l'ordre, sans rien ajouter entre eux ; au moins un segment. Chaque segment a un seul champ. ${SEGMENT_TEXTE} : chaîne non vide, écrite telle qu'elle s'affiche, sauts de ligne et blancs compris ; l'appel l'encode une seule fois, ses sauts de ligne sont de vrais sauts de ligne. original ou proposition : l'identifiant (id) d'une relecture du manifeste ; la garde place à cet endroit, caractère pour caractère, le texte reproduit de son original (original.texte) ou sa proposition, sans que la prose les recopie. Un original désigné par chemin, sans texte reproduit, ne s'affiche pas par référence. Le bloc final ne figure jamais dans les segments.`,
+      description: `Prose de la réponse, avant le bloc final, en segments mis bout à bout dans l'ordre, sans rien ajouter entre eux ; au moins un segment. Chaque segment est un objet à un seul champ, l'une des trois formes ${SEGMENT_TEXTE}, ${SEGMENT_REFS.join(" ou ")} : les deux autres clés sont omises, jamais écrites, pas même avec la valeur null ; une clé en trop, même null, fait refuser l'appel. ${SEGMENT_TEXTE} : chaîne non vide, écrite telle qu'elle s'affiche, sauts de ligne et blancs compris ; l'appel l'encode une seule fois, ses sauts de ligne sont de vrais sauts de ligne. original ou proposition : l'identifiant (id) d'une relecture du manifeste ; la garde place à cet endroit, caractère pour caractère, le texte reproduit de son original (original.texte) ou sa proposition, sans que la prose les recopie. Un original désigné par chemin, sans texte reproduit, ne s'affiche pas par référence. Le bloc final ne figure jamais dans les segments.`,
+      // Union imbriquée de trois formes exclusives : chacune a un seul champ chaîne, requis, et
+      // aucun autre (additionalProperties false) ; aucune valeur n'en satisfait deux. anyOf, et non
+      // oneOf : seul anyOf figure parmi les mots-clés de la dérivation stricte de la CLI (constaté
+      // sur Claude Code 2.1.332) ; la validation Ajv de la CLI l'applique de même. La garde reste
+      // seule juge (wikiRender) : chaîne non vide, référence résolue.
       items: {
-        type: "object",
-        properties: { [SEGMENT_TEXTE]: { type: "string" }, ...Object.fromEntries(SEGMENT_REFS.map((r) => [r, { type: "string" }])) },
-        additionalProperties: false,
+        description: `Un segment : exactement un des trois champs ${SEGMENT_TEXTE}, ${SEGMENT_REFS.join(", ")} ; les autres clés omises, jamais null.`,
+        anyOf: [SEGMENT_TEXTE, ...SEGMENT_REFS].map((champ) => ({
+          type: "object",
+          description: `Segment ${champ} : le seul champ ${champ}, chaîne ; ${[SEGMENT_TEXTE, ...SEGMENT_REFS].filter((c) => c !== champ).join(" et ")} omis, pas même null.`,
+          properties: { [champ]: { type: "string" } },
+          required: [champ],
+          additionalProperties: false,
+        })),
       },
     },
     [WIKI_MANIFESTE]: {
