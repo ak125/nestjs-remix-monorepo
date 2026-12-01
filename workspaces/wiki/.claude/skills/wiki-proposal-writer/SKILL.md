@@ -96,17 +96,24 @@ L'utilisateur fournit au minimum :
    - Pour gamme avec diagnostic_relations[] souhaités : entrées avec defaults conservateurs ADR-033 §D4
      (reviewed: false, diagnostic_safe: false, confidence: medium par défaut)
    - Pour gamme avec un bloc entity_data.editorial.<dimension>, écrit ou proposé dans la seule
-     réponse sous l'étape 2 : lire $defs.editorialBlock de _meta/schema/entity-data/gamme.schema.json
-     avant de fixer truth_level. Chaque affirmation de content_md est reliée, hors de content_md,
-     au passage précis qui la porte dans une source lue à l'étape 6, inscrite dans source_ids et
-     admise par la politique qui régit cette dimension : _meta/source-policy.md (§1, §2, §4 ;
-     §9.2 pour un identifiant du catalogue _meta/source-catalog.yaml). Une affirmation sans ce
-     passage sort de content_md et va, avec son statut, dans remaining_unknowns du manifeste.
-     Une déduction conservée fait passer le bloc entier à truth_level: inferred, jamais sourced.
-     truth_level suit l'énumération du schéma : ni le plafond de evidence.confidence
-     (source-policy.md §9.1, diagnostic_relations[]) ni la règle d'un autre pipeline ne le fixent.
-     Ce tri précède l'étape 13 : la relecture ne certifie pas truth_level, signale (F-2)
-     l'affirmation sans source de l'original reçu et ne réécrit pas cet original
+     réponse sous l'étape 2 (consigne due même si l'étape 7 n'écrit rien) : schéma et politique
+     sont ceux du checkout Wiki ciblé. Sans $defs.editorialBlock dans son
+     _meta/schema/entity-data/gamme.schema.json, truth_level reste inconnu et final_status vaut
+     REVIEW_REQUIRED ; sinon, lire ce bloc avant de le fixer. Chaque affirmation de content_md
+     est reliée, dans le dossier interne (editorial-review.md §4.1 : source, passage utilisé,
+     portée, date, statut d'admission ; aucun champ ajouté au schéma), au passage précis qui la
+     porte dans une source lue à l'étape 6, inscrite dans source_ids et admise par
+     _meta/source-policy.md et _meta/source-catalog.yaml de ce checkout, y compris le rôle de
+     preuve ou de corroboration et la qualification de l'usage et du passage que cette politique
+     définit, distincts du plafond de evidence.confidence et de l'énumération truth_level. Un
+     document qui ne fait que corroborer ne fonde pas seul une affirmation sourced.
+     Dans la proposition, une affirmation sans fondement sort de content_md et va, avec son
+     statut, dans remaining_unknowns ; une déduction conservée fait passer le bloc entier à
+     inferred, jamais sourced. Une précaution, une condition, une négation ou un avertissement
+     déjà présent sans appui admissible reste dans l'original et dans le dossier interne, sans
+     suppression proposée dans une fiche existante : signalé F-2, son bloc n'est jamais sourced
+     et final_status vaut REVIEW_REQUIRED. À l'étape 13, la restitution garde l'original reçu
+     intact, ne certifie pas truth_level et signale chaque F-2 sans retirer l'affirmation
 8. Rédiger le body markdown (Anthropic, sections obligatoires) :
    - Pour gamme : Définition / Fonctionnement / Symptômes système (mirror diagnostic_relations[]) /
                   Conseil pédagogique d'entretien (mirror entity_data.maintenance.educational_advice) /
