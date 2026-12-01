@@ -612,8 +612,9 @@ export function claudeReads(text, { session, jusqua }) {
 
 // §10, `lectures` : « une entrée par fichier lu ». Fichiers rendus par Read (claudeReads) qu'aucune
 // entrée de lectures[] ne désigne, comparés par identité physique : entrée résolue comme le contrôle
-// la résout (racines), ou relative au cwd de la session. Seule l'existence de l'entrée est exigée
-// ici ; plages et sections restent jugées par le contrôle. Le diagnostic donne chemins, appels et
+// la résout (racines), ou, seulement si aucune racine ne la résout, relative au cwd de la session :
+// une entrée désigne un seul fichier, celui de declaredReadings. Seule l'existence de l'entrée est
+// exigée ici ; plages et sections restent jugées par le contrôle. Le diagnostic donne chemins, appels et
 // lignes rendues, jamais le contenu lu.
 export function omittedReads(message, { cwd, lectures }, roots) {
   const declarees = declaredReadings(message, { roots, strict: true });
@@ -621,7 +622,7 @@ export function omittedReads(message, { cwd, lectures }, roots) {
   const connues = new Set();
   for (const d of declarees) {
     if (d.real) connues.add(d.real);
-    if (typeof d.chemin === "string" && d.chemin && (isAbsolute(d.chemin) || cwd)) connues.add(identite(resolve(cwd ?? "/", d.chemin)));
+    else if (typeof d.chemin === "string" && d.chemin && (isAbsolute(d.chemin) || cwd)) connues.add(identite(resolve(cwd ?? "/", d.chemin)));
   }
   const omis = new Map();
   for (const l of lectures.filter((x) => !connues.has(x.identite))) {

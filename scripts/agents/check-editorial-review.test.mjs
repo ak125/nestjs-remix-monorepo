@@ -17,7 +17,7 @@
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -2942,6 +2942,26 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     // Sans bloc final lisible : rien n'est confronté, et cela se dit.
     assert.deepEqual(omittedReads("pas de bloc", releve, R), ["aucun bloc final lisible : lectures de la session non confrontées à lectures[]"]);
     assert.deepEqual(omittedReads("pas de bloc", { cwd: d, lectures: [] }, R), []);
+  });
+
+  test("omittedReads (R33) : homonymes sous la racine et sous le cwd de session : une entrée relative résolue par la racine ne couvre que ce fichier ; l'autre reste à déclarer ; alias par lien", () => {
+    const racine = lus();
+    const cwd = join(racine, "wiki");
+    mkdirSync(cwd);
+    const haut = fichierLu(racine, "H.md");
+    const bas = fichierLu(cwd, "H.md");
+    const alias = join(racine, "alias.md");
+    symlinkSync(bas, alias);
+    const releve = claudeReads(jsonl(fluxW(cwd, [...readW("h1", haut), ...readW("h2", "H.md", { cwd })], [ACCEPTED])), { session: WIKI_SID, jusqua: "toolu_1" });
+    assert.deepEqual(releve.lectures.map((l) => [l.tool_use_id, l.identite]), [["h1", realpathSync(haut)], ["h2", realpathSync(bas)]]);
+    const R = [racine];
+    // « H.md » se résout sur la racine (declaredReadings) : le fichier homonyme du cwd reste omis.
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"])), releve, R), [`H.md : 1 lecture(s) Read réussie(s) (h2), lignes rendues 1-5`]);
+    // Les deux déclarés, chacun par son chemin sous la racine : rien d'omis.
+    assert.deepEqual(omittedReads(avecLectures(entree("H.md", ["1-5"]), entree("wiki/H.md", ["1-5"])), releve, R), []);
+    // Lien vers le fichier du cwd : couvre celui-ci, pas l'homonyme de la racine.
+    assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"])), releve, R), [`${haut} : 1 lecture(s) Read réussie(s) (h1), lignes rendues 1-5`]);
+    assert.deepEqual(omittedReads(avecLectures(entree("alias.md", ["1-5"]), entree(haut, ["1-5"])), releve, R), []);
   });
 
   test("claudeReads (R33) : ne comptent pas échec ou refus (is_error), Glob, Grep, Skill, rendu non texte ou vide, lecture postérieure à l'appel ; intercalées comptées ; résultats groupés sans plage attribuée", () => {
