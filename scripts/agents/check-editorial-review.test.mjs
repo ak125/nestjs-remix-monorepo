@@ -33,7 +33,7 @@ import {
   renderedSections,
   sectionRange,
 } from "./check-editorial-review.mjs";
-import { LECTURE_OFFICIELLE, MAX_REPRISES, readingCommand, readingErrors, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA, wikiRender } from "./editorial-review-stop-gate.mjs";
+import { claudeReads, LECTURE_OFFICIELLE, MAX_REPRISES, omittedReads, readingCommand, readingErrors, WIKI_DENY_PREFIX, WIKI_ENCODAGE, WIKI_SCHEMA, wikiRender } from "./editorial-review-stop-gate.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-editorial-review.mjs", import.meta.url));
 const REPO = resolve(dirname(SCRIPT), "..", "..");
@@ -1280,6 +1280,32 @@ const r32Of = (scenes) => {
   return output(b, `Brouillon relu, inchangé :\n\n${scenes}\n\nRelecture partielle, C1 non remplie.`);
 };
 
+// Lecture Read d'une session Claude Code, forme relevée sur 2.1.332 (recette R33, flux stream-json) :
+// tool_use (file_path, offset, limit), puis un événement user à un seul tool_result, rendu en
+// tool_use_result.file découpé sur « \n » (la ligne vide après le saut final comptée dans numLines et
+// totalLines). Seule la forme est reprise du flux réel, pas son contenu.
+const readUse = (session, id, file_path, extra = {}) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name: "Read", input: { file_path, ...extra } }] }, parent_tool_use_id: null, session_id: session });
+const readDone = (session, id, tool_use_result, is_error) => ({
+  type: "user",
+  message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content: "(rendu numéroté de l'outil)", ...(is_error === undefined ? {} : { is_error }) }] },
+  parent_tool_use_id: null,
+  session_id: session,
+  tool_use_result,
+  tool_result_meta: [{ id, permission_decision: { decision: "accept", source: "config", reason_type: "rule" } }],
+});
+const readText = (fichier, offset = 1, limit = undefined) => {
+  const all = readFileSync(fichier, "utf8").split("\n");
+  const rendu = all.slice(offset - 1, limit === undefined ? undefined : offset - 1 + limit);
+  return { type: "text", file: { filePath: fichier, content: rendu.join("\n"), numLines: rendu.length, startLine: offset, totalLines: all.length } };
+};
+// `cwd` : répertoire de la session, pour un file_path relatif (le rendu porte le chemin résolu).
+const readOf = (session, id, file_path, { cwd = "/", offset, limit } = {}) => {
+  const extra = { ...(offset === undefined ? {} : { offset }), ...(limit === undefined ? {} : { limit }) };
+  return [readUse(session, id, file_path, extra), readDone(session, id, readText(resolve(cwd, file_path), offset, limit))];
+};
+// Fichier lu, cinq lignes avec saut final ; la ligne témoin ne doit jamais paraître dans un motif.
+const LU = "# Annexe\n\nLigne témoin jamais citée.\nQuatrième ligne.\nCinquième ligne.\n";
+
 describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
   const GATE = fileURLToPath(new URL("./editorial-review-stop-gate.mjs", import.meta.url));
   // Recette R26, Codex racine : le contrôle accepte une réponse, puis la réponse finale ajoute deux
@@ -1659,6 +1685,81 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     const j = journalOf(traces, [emitted("item_1", text), passage("item_2", text), passage("item_3", text)], text);
     assert.deepEqual(json(hookJ(traces, j, STOP.codex(text))), { continue: true });
     assert.deepEqual(trace(traces, 1).commandes.map((c) => [c.commande, c.emit, c.recu]), [["item_1", true, false], ["item_2", false, true], ["item_3", false, true]]);
+  });
+
+  // Recette du 1er décembre 2026 (Codex racine, item_31) : aggregated_output d'un --emit = réponse émise
+  // (stdout) puis rapport (stderr), collés à l'octet quand la réponse n'a pas de saut final. Sorties
+  // réelles du contrôle, ordre des flux reconstruit ; `doc` et `rapport` altèrent chacun leur part.
+  const docFirst = (id, text, { doc = (s) => s, rapport = (s) => s, status } = {}) => {
+    const r = checker(["--emit"], text);
+    // cmdEvent agrège stderr puis stdout : flux échangés pour obtenir réponse puis rapport.
+    return cmd(id, heredoc(text, "--emit"), { stderr: doc(r.stdout), stdout: rapport(r.stderr), status: status ?? r.status });
+  };
+  const SANS_LF = ACCEPTED.slice(0, -1);
+  const octetsDe = (t) => Buffer.byteLength(t, "utf8");
+  const LIE = [`${CONTRACT.version} APPLIQUEE`];
+
+  test("--emit, réponse émise puis rapport collé (sans saut final, multioctets) : frontière prouvée, acceptation ; avec saut final et rapport d'abord : inchangés", () => {
+    assert.ok(!SANS_LF.endsWith("\n") && octetsDe(SANS_LF) > [...SANS_LF].length);
+    assert.equal(runStrict(SANS_LF).resultat, "appliquee", errors(runStrict(SANS_LF)));
+    const agg = JSON.parse(docFirst("item_31", SANS_LF)[1]).item.aggregated_output;
+    // Forme de la recette : rapport collé à la clôture, aucune ligne de la sortie ne commence par lui.
+    assert.ok(agg.startsWith(`${SANS_LF}editorial-review ${CONTRACT.version} — APPLIQUEE\nentrée : ${octetsDe(SANS_LF)} o, sha256 ${sha(SANS_LF)}\n`));
+    assert.ok(!agg.split("\n").some((l) => l.startsWith("editorial-review ")));
+    for (const [text, emit, frontiere] of [
+      [SANS_LF, docFirst("item_31", SANS_LF), octetsDe(SANS_LF)],
+      [ACCEPTED, docFirst("item_31", ACCEPTED), octetsDe(ACCEPTED)],
+      [ACCEPTED, emitted("item_31", ACCEPTED), null],
+    ]) {
+      const traces = newTraces();
+      const j = journalOf(traces, [emit, passage("item_32", text), passage("item_33", text)], text);
+      assert.deepEqual(json(hookJ(traces, j, STOP.codex(text))), { continue: true });
+      assert.deepEqual(
+        trace(traces, 1).commandes.map((c) => [c.commande, c.emit, c.frontiere_emise, c.rapports_lies, c.accepte, c.recu]),
+        [["item_31", true, frontiere, LIE, true, false], ["item_32", false, null, LIE, false, true], ["item_33", false, null, LIE, false, true]],
+      );
+      const v = verifier(traces, text, ["--journal", j]);
+      assert.equal(v.status, 0, v.stdout);
+    }
+  });
+
+  test("--emit, réponse émise puis rapport : préfixe altéré ou tronqué, mauvais hash, rapport non ancré, échec, commande étrangère : aucune acceptation", () => {
+    const report = checker(["--emit"], SANS_LF).stderr;
+    for (const [nom, emit] of [
+      ["altéré, même longueur", docFirst("item_31", SANS_LF, { doc: (s) => s.replace("Ouverture", "Ouvertura") })],
+      ["altéré, multioctet de même longueur", docFirst("item_31", SANS_LF, { doc: (s) => s.replace("—", "–") })],
+      ["tronqué en fin", docFirst("item_31", SANS_LF, { doc: (s) => s.slice(0, -1) })],
+      ["tronqué en tête", docFirst("item_31", SANS_LF, { doc: (s) => s.slice(1) })],
+      ["mauvais hash au rapport", docFirst("item_31", SANS_LF, { rapport: (s) => s.replace(sha(SANS_LF), sha(ACCEPTED)) })],
+      ["rapport non ancré après la frontière", docFirst("item_31", SANS_LF, { doc: (s) => `${s}x` })],
+      ["code 1", docFirst("item_31", SANS_LF, { status: 1 })],
+      ["commande étrangère", cmd("item_31", "/bin/bash -lc 'cat /tmp/reponse.txt /tmp/rapport.txt'", { stderr: SANS_LF, stdout: report, status: 0 })],
+    ]) {
+      const reason = firstRefusal([emit, passage("item_32", SANS_LF), passage("item_33", SANS_LF)], SANS_LF);
+      assert.match(reason, /étape 6 : aucune acceptation par --emit de cette réponse/, nom);
+    }
+  });
+
+  test("--emit, rapport cité dans la réponse émise : jamais lu comme rapport ; seul le rapport après la frontière compte", () => {
+    const n = octetsDe(DELIVERED);
+    const text = output(unchangedBlock(SCENES), `Brouillon relu, inchangé :\n\n${SCENES}\n\nRapport d'une version antérieure :\n\neditorial-review ${CONTRACT.version} — REJETEE\nentrée : ${n} o, sha256 ${sha(DELIVERED)}\n\nFin.`).slice(0, -1);
+    assert.equal(runStrict(text).resultat, "appliquee", errors(runStrict(text)));
+    // Rapport perdu (réponse seule) : aucune acceptation.
+    assert.match(firstRefusal([docFirst("item_1", text, { rapport: () => "" }), passage("item_2", text), passage("item_3", text)], text), /étape 6 : aucune acceptation par --emit de cette réponse/);
+    const traces = newTraces();
+    const j = journalOf(traces, [docFirst("item_1", text), passage("item_2", text), passage("item_3", text)], text);
+    assert.deepEqual(json(hookJ(traces, j, STOP.codex(text))), { continue: true });
+    const [acc] = trace(traces, 1).commandes;
+    assert.deepEqual([acc.frontiere_emise, acc.rapports_lies, acc.rejete, acc.accepte], [octetsDe(text), LIE, false, true]);
+  });
+
+  test("--emit, réponse émise puis rapport : les deux passages distincts restent exigés, après l'acceptation, l'un après l'autre", () => {
+    assert.match(firstRefusal([docFirst("item_1", SANS_LF), passage("item_2", SANS_LF)], SANS_LF), /étape 6 : 1 commande\(s\) du contrôle sans --emit terminée\(s\) en code 0 ou 3 après l'acceptation .* par item_1/);
+    assert.match(firstRefusal([passage("item_1", SANS_LF), passage("item_2", SANS_LF), docFirst("item_3", SANS_LF)], SANS_LF), /étape 6 : 0 commande\(s\) .* par item_3/);
+    const c = heredoc(SANS_LF, "");
+    const res = checker([], SANS_LF);
+    const parallele = firstRefusal([docFirst("item_1", SANS_LF), cmdEvent("item.started", "item_2", c), cmdEvent("item.started", "item_3", c), cmdEvent("item.completed", "item_2", c, res), cmdEvent("item.completed", "item_3", c, res)], SANS_LF);
+    assert.match(parallele, /étape 6 : item_3 démarre avant la fin d'une commande précédente du contrôle/);
   });
 
   test("partielle : acceptation puis deux passages PARTIELLE : livree, vérification --journal en code 3", () => {
@@ -2738,6 +2839,234 @@ describe("garde de sortie : hook Stop, Claude Code et Codex", () => {
     assert.equal(extraireW(sonde).status, 1);
     assert.equal(verifierW(traces, ACCEPTED, sonde).status, 1);
   });
+
+  // ---------------------------------------------------------------------------
+  // Voie Claude Wiki (R33) : exhaustivité de lectures[] (§10, `lectures` : « une entrée par fichier
+  // lu »), relevée dans le flux natif (--structure) au hook comme à la vérification.
+  const initW = (cwd, session = WIKI_SID) => ({ type: "system", subtype: "init", cwd, session_id: session, tools: ["Read", "Glob", "Grep", "Skill", "StructuredOutput"] });
+  const readW = (id, file_path, opts = {}) => readOf(opts.session ?? WIKI_SID, id, file_path, opts);
+  // init (cwd réel), lectures, puis les appels à StructuredOutput de wikiEvents ; `entre[k]` :
+  // événements insérés après le résultat de l'appel k (postérieurs à cet appel).
+  const fluxW = (cwd, lectures, candidates, { traces = null, entre = {} } = {}) => {
+    const out = [initW(cwd), ...lectures];
+    wikiEvents(candidates, { traces }).slice(1).forEach((e, i) => {
+      out.push(e);
+      if (i % 2 === 1) out.push(...(entre[(i + 1) / 2] ?? []));
+    });
+    return out;
+  };
+  const hookS = (traces, flux, payload) => spawnNode(GATE, ["--traces", traces, ...roots, "--transport", "structured_output", "--structure", flux], typeof payload === "string" ? payload : JSON.stringify(payload));
+  const entree = (chemin, plages) => ({ chemin, plages, masquees: [], sections: ["toutes"], tronque: false });
+  const avecLectures = (...entrees) => {
+    const b = unchangedBlock(SCENES);
+    b.lectures.push(...entrees);
+    return output(b, `Brouillon relu, inchangé :\n\n${SCENES}`);
+  };
+  const lus = () => mkdtempSync(join(dir, "lus-"));
+  const fichierLu = (d, nom, texte = LU) => {
+    const p = join(d, nom);
+    writeFileSync(p, texte);
+    return p;
+  };
+
+  test("claude-wiki --structure (R33) : fichier rendu par Read sans entrée dans lectures[] : reprise motivée (chemin, appel, lignes rendues sans N+1, aucun contenu) ; entrée ajoutée : livrée ; vérifiée sur le flux complet", () => {
+    const lu = fichierLu(lus(), "annexe.md");
+    const complet = avecLectures(entree(lu, ["1-5"]));
+    assert.equal(runStrict(complet).resultat, "appliquee", errors(runStrict(complet)));
+    // Contrat lu et déclaré (chemin absolu ici, relatif aux racines dans lectures[]), annexe omise.
+    const lectures = [...readW("toolu_r1", CONTRACT_PATH), ...readW("toolu_r2", lu)];
+    const flux = fluxFile(jsonl(fluxW(REPO, lectures, [ACCEPTED, complet])));
+    const traces = newTraces();
+    const reason = deny(hookS(traces, flux, PRE(ACCEPTED, "toolu_1")));
+    assert.match(reason, /^editorial-review-stop-gate : réponse finale refusée, livraison 1 \([^)]*\), contrôle APPLIQUEE en mode strict, fichier\(s\) lu\(s\) sans entrée dans lectures\[\] ; reprise 1 sur 2\.\n/);
+    assert.ok(reason.includes(`sans entrée dans lectures[] (§10, \`lectures\` : une entrée par fichier lu ; relevé du flux natif, appels réussis seulement) :\n  - ${lu} : 1 lecture(s) Read réussie(s) (toolu_r2), lignes rendues 1-5\nAjouter pour chacun une entrée`), reason);
+    assert.match(reason, /elle n'impose pas de lecture intégrale, et une entrée ne vaut pas preuve d'usage/);
+    assert.doesNotMatch(reason, /témoin|toolu_r1|editorial-review\.md :/);
+    const t1 = trace(traces, 1);
+    assert.deepEqual([t1.decision, t1.resultat, t1.structure, t1.lectures_omises.length, t1.motif], ["reprise", "appliquee", flux, 1, reason]);
+    // Le document refusé est tracé tel quel ; rien n'y est ajouté par la garde.
+    assert.ok(readFileSync(join(traces, "livraison-1.txt")).equals(Buffer.from(ACCEPTED, "utf8")));
+    assert.deepEqual(json(hookS(traces, flux, PRE(complet, "toolu_2"))), { continue: true });
+    assert.deepEqual([trace(traces, 2).decision, trace(traces, 2).lectures_omises], ["livree", []]);
+    const ok = verifierW(traces, complet, fluxW(REPO, lectures, [ACCEPTED, complet], { traces }));
+    assert.equal(ok.status, 0, ok.stdout);
+    assert.equal(JSON.parse(ok.stdout).verdict, "appliquee");
+  });
+
+  test("claude-wiki --structure (R33), nouvelle forme : document composé par la garde à l'octet (manifeste repris tel quel, rien substitué) ; omission relevée de même", () => {
+    const lu = fichierLu(lus(), "annexe.md");
+    const manifeste = unchangedBlock(SCENES);
+    const input = () => ({ segments: [{ texte: "Brouillon relu, inchangé :\n\n" }, { original: "r1" }], manifeste: clone(manifeste) });
+    const flux = fluxFile(jsonl(fluxW(REPO, readW("toolu_r1", lu), [input(), input()])));
+    const traces = newTraces();
+    assert.ok(deny(hookS(traces, flux, PRE_S(input(), "toolu_1"))).includes(`  - ${lu} : 1 lecture(s) Read réussie(s) (toolu_r1), lignes rendues 1-5\n`));
+    manifeste.lectures.push(entree(lu, ["1-5"]));
+    const doc = updated(hookS(traces, flux, PRE_S(input(), "toolu_2")));
+    assert.equal(doc, wikiRender(input()).markdown);
+    assert.deepEqual(JSON.parse(doc.slice(doc.indexOf("```json\n") + 8, doc.lastIndexOf("\n```"))), manifeste);
+  });
+
+  test("claudeReads (R33) : identité physique (relatif au cwd de session, lien, répété), compaction et appel rejoué comptés une fois, plages rendues (N+1 exclue, offset/limit, sans saut final) ; omittedReads groupe par fichier", () => {
+    const d = lus();
+    const a = fichierLu(d, "a.md");
+    const b = fichierLu(d, "b.txt", "x\ny\nz");
+    const lien = join(d, "lien.md");
+    symlinkSync(a, lien);
+    const ev = [
+      ...readW("r1", "a.md", { cwd: d }),
+      ...readW("r2", lien),
+      { type: "system", subtype: "compact_boundary", session_id: WIKI_SID, compact_metadata: { trigger: "auto" } },
+      { type: "user", message: { role: "user", content: [{ type: "text", text: "Résumé de la session compactée." }] }, isSynthetic: true, session_id: WIKI_SID },
+      ...readW("r3", a, { offset: 2, limit: 2 }),
+      ...readW("r1", "a.md", { cwd: d }),
+      ...readW("r4", b),
+    ];
+    const flux = jsonl(fluxW(d, ev, [ACCEPTED]));
+    const releve = claudeReads(flux, { session: WIKI_SID, jusqua: "toolu_1" });
+    assert.equal(releve.cwd, d);
+    const A = realpathSync(a);
+    assert.deepEqual(
+      releve.lectures.map((l) => [l.tool_use_id, l.chemin, l.identite, l.plage]),
+      [
+        ["r1", "a.md", A, { debut: 1, fin: 5 }],
+        ["r2", lien, A, { debut: 1, fin: 5 }],
+        ["r3", a, A, { debut: 2, fin: 3 }],
+        ["r4", b, realpathSync(b), { debut: 1, fin: 3 }],
+      ],
+    );
+    const R = [REPO, dir];
+    assert.deepEqual(omittedReads(ACCEPTED, releve, R), [`a.md (aussi ouvert comme ${lien}, ${a}) : 3 lecture(s) Read réussie(s) (r1, r2, r3), lignes rendues 1-5`, `${b} : 1 lecture(s) Read réussie(s) (r4), lignes rendues 1-3`]);
+    // Entrée par le lien (identité physique) ; entrée relative au cwd de session, hors racines.
+    assert.deepEqual(omittedReads(avecLectures(entree(lien, ["1-5"]), entree(b, ["1-3"])), releve, R), []);
+    assert.deepEqual(omittedReads(avecLectures(entree("a.md", ["1-5"])), releve, R), [`${b} : 1 lecture(s) Read réussie(s) (r4), lignes rendues 1-3`]);
+    // Sans bloc final lisible : rien n'est confronté, et cela se dit.
+    assert.deepEqual(omittedReads("pas de bloc", releve, R), ["aucun bloc final lisible : lectures de la session non confrontées à lectures[]"]);
+    assert.deepEqual(omittedReads("pas de bloc", { cwd: d, lectures: [] }, R), []);
+  });
+
+  test("claudeReads (R33) : ne comptent pas échec ou refus (is_error), Glob, Grep, Skill, rendu non texte ou vide, lecture postérieure à l'appel ; intercalées comptées ; résultats groupés sans plage attribuée", () => {
+    const d = lus();
+    const [p1, p2, p3, p4, refus, img, court, apres] = ["un.md", "deux.md", "trois.md", "quatre.md", "refus.md", "image.png", "court.md", "apres.md"].map((n) => fichierLu(d, n, "l1\nl2\nl3\n"));
+    const S = WIKI_SID;
+    const outil = (id, name, input) => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] }, session_id: S });
+    const ev = [
+      readUse(S, "e1", join(d, "absent.md")),
+      readDone(S, "e1", "Error: File does not exist.", true),
+      readUse(S, "e2", refus),
+      readDone(S, "e2", "Permission to use Read has been denied.", true),
+      outil("g1", "Glob", { pattern: "*.md" }),
+      readDone(S, "g1", { filenames: [p4] }),
+      outil("g2", "Grep", { pattern: "l1", path: d }),
+      readDone(S, "g2", { filenames: [p4] }),
+      outil("s1", "Skill", { skill: "wiki" }),
+      readDone(S, "s1", { success: true }),
+      readUse(S, "i1", img),
+      readDone(S, "i1", { type: "image", file: { type: "image/png" } }),
+      readUse(S, "v1", court, { offset: 10 }),
+      readDone(S, "v1", readText(court, 10)),
+      // Intercalées : deux appels, résultats en ordre inverse, chacun dans son événement.
+      readUse(S, "a1", p1),
+      readUse(S, "a2", p2),
+      readDone(S, "a2", readText(p2)),
+      readDone(S, "a1", readText(p1)),
+      // Groupés : deux tool_result dans un événement, un seul rendu : aucune plage attribuée.
+      readUse(S, "b1", p3),
+      readUse(S, "b2", p4),
+      { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "b1", content: "…" }, { type: "tool_result", tool_use_id: "b2", content: "…" }] }, session_id: S, tool_use_result: readText(p3) },
+    ];
+    const flux = jsonl(fluxW(d, ev, [ACCEPTED, ACCEPTED], { entre: { 1: readW("x1", apres) } }));
+    const au1 = claudeReads(flux, { session: S, jusqua: "toolu_1" });
+    const tri = (r) => r.lectures.map((l) => [l.tool_use_id, l.chemin, l.plage]);
+    assert.deepEqual(tri(au1), [
+      ["a2", p2, { debut: 1, fin: 3 }],
+      ["a1", p1, { debut: 1, fin: 3 }],
+      ["b1", p3, null],
+      ["b2", p4, null],
+    ]);
+    assert.deepEqual(omittedReads(ACCEPTED, au1, [REPO, dir]).slice(2), [`${p3} : 1 lecture(s) Read réussie(s) (b1), lignes rendues non relevées dans le flux`, `${p4} : 1 lecture(s) Read réussie(s) (b2), lignes rendues non relevées dans le flux`]);
+    // L'appel suivant voit la lecture faite entre les deux ; le premier ne la voit jamais.
+    assert.deepEqual(tri(claudeReads(flux, { session: S, jusqua: "toolu_2" })).at(-1), ["x1", apres, { debut: 1, fin: 3 }]);
+  });
+
+  test("claude-wiki --structure : flux non établi (absent, ligne illisible, autre session, appel absent, relatif sans cwd, is_error mal typé) : refus et arrêt natif, non_controlee ; ligne en cours d'écriture après l'appel : sans effet", () => {
+    const d = lus();
+    const lu = fichierLu(d, "lu.md");
+    const tail = jsonl(wikiEvents([ACCEPTED]).slice(1));
+    const cases = [
+      [join(d, "absent.jsonl"), /lectures natives non établies \(\S+absent\.jsonl\) : ENOENT/],
+      [fluxFile(`${jsonl([initW(d)])}{"type":"assistant",\n${tail}`), /ligne 2 du flux illisible/],
+      [fluxFile(jsonl([initW(d), ...readW("r1", lu, { session: "autre-session" })]) + tail), /ligne 2 : événement sans session attestée ou d'une autre session que 5f0c9a2e/],
+      [fluxFile(jsonl(fluxW(d, readW("r1", lu), ["x"])).replace(/toolu_1/g, "toolu_9")), /appel toolu_1 à StructuredOutput absent du flux natif : lectures antérieures non établies/],
+      [fluxFile(jsonl([{ type: "system", subtype: "init", session_id: WIKI_SID }, ...readW("r1", "lu.md", { cwd: d })]) + tail), /ligne 2 : lecture r1 de chemin relatif sans cwd de session/],
+      [fluxFile(jsonl([initW(d), readUse(WIKI_SID, "r1", lu), readDone(WIKI_SID, "r1", readText(lu), "false")]) + tail), /ligne 3 : tool_result de r1 à is_error mal typé/],
+    ];
+    for (const [flux, re] of cases) {
+      const traces = newTraces();
+      const reason = stopped(hookS(traces, flux, PRE(ACCEPTED, "toolu_1")));
+      assert.match(reason, re);
+      assert.match(reason, /livraison 1 non contrôlée, réponse non livrée, session arrêtée\.$/);
+      assert.deepEqual([trace(traces, 1).decision, trace(traces, 1).motif], ["non_controlee", reason]);
+    }
+    // Course : la ligne suivant l'appel contrôlé peut être en cours d'écriture ; elle n'est pas lue.
+    const ok = fluxFile(`${jsonl(fluxW(d, readW("r1", CONTRACT_PATH), [ACCEPTED]).slice(0, -2))}{"type":"us`);
+    assert.deepEqual(json(hookS(newTraces(), ok, PRE(ACCEPTED, "toolu_1"))), { continue: true });
+  });
+
+  test("claude-wiki --verifier --structure (R33) : hook sans --structure (ancien mode) livré, recompté sur le flux complet : non livrée (code 1) ; réponse finale altérée : code 1 ; document conforme : code 0", () => {
+    const d = lus();
+    const lu = fichierLu(d, "annexe.md");
+    const complet = avecLectures(entree(lu, ["1-5"]));
+    const lectures = readW("r1", lu);
+    const omis = `fichier lu sans entrée dans lectures[] (§10) — ${lu} : 1 lecture(s) Read réussie(s) (r1), lignes rendues 1-5`;
+    const ancien = newTraces();
+    assert.deepEqual(json(hookW(ancien, PRE(ACCEPTED, "toolu_1"))), { continue: true });
+    assert.equal("lectures_omises" in trace(ancien, 1), false);
+    const r = verifierW(ancien, ACCEPTED, fluxW(d, lectures, [ACCEPTED]));
+    assert.equal(r.status, 1, r.stdout);
+    assert.deepEqual([JSON.parse(r.stdout).verdict, JSON.parse(r.stdout).erreurs], ["non_livree", [omis]]);
+    const traces = newTraces();
+    const flux = fluxW(d, lectures, [complet]);
+    assert.deepEqual(json(hookS(traces, fluxFile(jsonl(flux)), PRE(complet, "toolu_1"))), { continue: true });
+    const ok = verifierW(traces, complet, flux);
+    assert.equal(ok.status, 0, ok.stdout);
+    // Réponse finale altérée après la garde (entrée retirée) : terminal ≠, et l'omission est relevée.
+    const altere = verifierW(traces, ACCEPTED, flux);
+    assert.equal(altere.status, 1);
+    const erreurs = JSON.parse(altere.stdout).erreurs.join("\n");
+    assert.match(erreurs, /≠ champ markdown du terminal natif toolu_1/);
+    assert.ok(erreurs.includes(omis), erreurs);
+    // Lectures d'une autre session dans le flux : jamais comptées, flux refusé (relu avant le relevé).
+    const etranger = [...flux.slice(0, 1), ...readW("r9", lu, { session: "autre-session" }), ...flux.slice(1)];
+    const e = verifierW(traces, complet, etranger);
+    assert.equal(e.status, 1);
+    assert.match(JSON.parse(e.stdout).erreurs.join("\n"), /flux natif de la voie Claude Wiki : événement\(s\) sans session attestée ou d'une autre session que 5f0c9a2e-[^,]*, ligne\(s\) 2, 3$/);
+  });
+
+  test("claude-wiki --structure (R33) : omission maintenue : deux reprises, puis borne (arrêt natif) ; borne et arrêt inchangés", () => {
+    assert.equal(MAX_REPRISES, 2);
+    const lu = fichierLu(lus(), "annexe.md");
+    const flux = fluxFile(jsonl(fluxW(REPO, readW("r1", lu), [ACCEPTED, ACCEPTED, ACCEPTED])));
+    const traces = newTraces();
+    for (const k of [1, 2]) assert.match(deny(hookS(traces, flux, PRE(ACCEPTED, `toolu_${k}`))), new RegExp(`reprise ${k} sur 2`));
+    const third = stopped(hookS(traces, flux, PRE(ACCEPTED, "toolu_3")));
+    assert.match(third, /borne de 2 reprises atteinte : réponse non livrée, session arrêtée\.$/);
+    assert.deepEqual([trace(traces, 3).decision, trace(traces, 3).lectures_omises.length], ["borne_atteinte", 1]);
+  });
+
+  test("--env (R33) : EDITORIAL_REVIEW_STRUCTURE sans EDITORIAL_REVIEW_TRANSPORT refusé (code 1, aucune trace) ; avec le transport : relevé au hook", () => {
+    const lu = fichierLu(lus(), "annexe.md");
+    const flux = fluxFile(jsonl(fluxW(REPO, readW("r1", lu), [ACCEPTED])));
+    const envOf = (traces, extra) => ({ ...process.env, EDITORIAL_REVIEW_TRACES: traces, EDITORIAL_REVIEW_ROOTS: `${REPO}:${dir}`, EDITORIAL_REVIEW_TRANSPORT: "", EDITORIAL_REVIEW_JOURNAL: "", EDITORIAL_REVIEW_EXIGE: "", ...extra });
+    const sans = newTraces();
+    const r = spawnSync(process.execPath, [GATE, "--env"], { input: JSON.stringify(PRE(ACCEPTED, "toolu_1")), encoding: "utf8", env: envOf(sans, { EDITORIAL_REVIEW_STRUCTURE: flux }) });
+    assert.deepEqual([r.status, r.stdout], [1, ""]);
+    assert.match(r.stderr, /EDITORIAL_REVIEW_STRUCTURE hors de la voie structured_output/);
+    assert.equal(existsSync(sans), false);
+    const avec = newTraces();
+    const v = spawnSync(process.execPath, [GATE, "--env"], { input: JSON.stringify(PRE(ACCEPTED, "toolu_1")), encoding: "utf8", env: envOf(avec, { EDITORIAL_REVIEW_TRANSPORT: "structured_output", EDITORIAL_REVIEW_STRUCTURE: flux }) });
+    assert.ok(deny(v).includes(`  - ${lu} : 1 lecture(s) Read réussie(s) (r1), lignes rendues 1-5\n`));
+    assert.equal(trace(avec, 1).structure, flux);
+  });
 });
 
 // =============================================================================
@@ -2764,7 +3093,9 @@ if (wiki) {
   const denials = [];
   let last = null;
   let halted = false;
-  out({ type: "system", subtype: "init", session_id: sid });
+  out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sid });
+  // Événements bruts du flux avant le premier appel (lectures Read de la session, par exemple).
+  for (const l of cfg.items || []) line(l);
   for (let turn = 0; turn < 6; turn += 1) {
     // Message : chaîne (forme historique, seul champ markdown) ou entrée brute de l'appel (objet).
     const m = cfg.messages[Math.min(turn, cfg.messages.length - 1)];
@@ -2779,7 +3110,7 @@ if (wiki) {
     if (!cfg.noHook) {
       const payload = { session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: "PreToolUse", tool_name: "StructuredOutput", tool_input: input, tool_use_id: id };
       const h = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(payload), encoding: "utf8" });
-      const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null, ...exige() };
+      const env = { traces: process.env.EDITORIAL_REVIEW_TRACES ?? null, roots: process.env.EDITORIAL_REVIEW_ROOTS ?? null, journal: process.env.EDITORIAL_REVIEW_JOURNAL ?? null, transport: process.env.EDITORIAL_REVIEW_TRANSPORT ?? null, structure: process.env.EDITORIAL_REVIEW_STRUCTURE ?? null, ...exige() };
       // Événement de diagnostic du banc ; comme tout événement du flux natif, il porte la session.
       out({ type: "fake.hook", argv, command, env, status: h.status, stdout: h.stdout, stderr: h.stderr, session_id: sid });
       // Comme 2.1.332 : JSON lu sur code 0 seulement ; deny refuse l'appel, continue false arrête.
@@ -3014,7 +3345,7 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     // Générique : aucune barre oblique inverse, aucun texte de fixture ni caractère particulier.
     assert.doesNotMatch(JSON.stringify(schema), /\\\\|Scène|filtre|insécable|u00a0|u202f|[  ]/i);
     assert.deepEqual(h.argv.slice(4), ["-p", "invite figée", "--output-format", "stream-json", "--verbose"]);
-    assert.deepEqual(h.env, { traces: r.traces, roots: `${REPO}:${dir}`, journal: null, transport: "structured_output" });
+    assert.deepEqual(h.env, { traces: r.traces, roots: `${REPO}:${dir}`, journal: null, transport: "structured_output", structure: join(r.traces, "claude-stream.jsonl") });
     assert.deepEqual(wikiDecisions(r), ["continue"]);
     assert.equal(readFileSync(join(r.traces, "reponse-finale.txt"), "utf8"), accepted);
     assert.equal(report(r).verdict, "appliquee");
@@ -3035,6 +3366,30 @@ describe("lanceur editorial-review-native.sh : extraction, vérification et code
     assert.equal(res.stdout, accepted);
     assert.deepEqual(wikiDecisions(r), ["deny", "continue"]);
     assert.deepEqual(report(r).terminal_natif, { session_id: "fake-claude-wiki", tool_use_id: "toolu_fake_1", appels: ["toolu_fake_0", "toolu_fake_1"] });
+  });
+
+  test("claude-wiki (R33) : fichier rendu par Read sans entrée dans lectures[] : deny motivé, entrée ajoutée, livrée et vérifiée : code 0 ; omission maintenue : borne, code 1, stdout vide", () => {
+    const lu = join(mkdtempSync(join(base, "lus-")), "annexe.md");
+    writeFileSync(lu, LU);
+    const items = readOf("fake-claude-wiki", "toolu_read_1", lu).map((e) => JSON.stringify(e));
+    const b = unchangedBlock(SCENES);
+    b.lectures.push({ chemin: lu, plages: ["1-5"], masquees: [], sections: ["toutes"], tronque: false });
+    const complet = output(b, `Brouillon relu, inchangé :\n\n${SCENES}`);
+    const r = newRun();
+    const res = launch("claude-wiki", wikiArgs(r), { items, messages: [accepted, complet] });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(res.stdout, complet);
+    assert.deepEqual(wikiDecisions(r), ["deny", "continue"]);
+    const [h] = hooks(wikiFlux(r));
+    assert.equal(h.env.structure, join(r.traces, "claude-stream.jsonl"));
+    const reason = JSON.parse(h.stdout).hookSpecificOutput.permissionDecisionReason;
+    assert.ok(reason.includes(`  - ${lu} : 1 lecture(s) Read réussie(s) (toolu_read_1), lignes rendues 1-5\n`), reason);
+    assert.doesNotMatch(reason, /témoin/);
+    assert.equal(report(r).verdict, "appliquee");
+    const rb = newRun();
+    const bloque = launch("claude-wiki", wikiArgs(rb), { items, messages: [accepted] });
+    assert.deepEqual([bloque.status, bloque.stdout], [1, ""]);
+    assert.deepEqual(wikiDecisions(rb), ["deny", "deny", "deny+arret"]);
   });
 
   // Nouvelle forme : entrée brute de l'appel (segments et manifeste) ; la CLI factice applique

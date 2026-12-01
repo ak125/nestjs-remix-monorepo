@@ -35,7 +35,9 @@
 # la garde --extraire claude-wiki lit le champ markdown du terminal natif réussi (un seul result
 # success, en dernier, même session, structured_output = result = document rejoué de l'entrée brute
 # du dernier appel à StructuredOutput), puis --verifier --structure le confronte aux traces (une
-# par appel, même ordre, mêmes octets, même forme).
+# par appel, même ordre, mêmes octets, même forme). Le hook lit aussi ce flux (EDITORIAL_REVIEW_STRUCTURE)
+# et la vérification le recompte : chaque fichier rendu par un Read réussi avant l'appel a son entrée
+# dans lectures[] (§10), sinon reprise.
 # Sur 0 ou 3, et seulement alors, stdout est exactement ce Markdown validé, à l'octet, fin
 # comprise ; sinon stdout reste vide. L'invite de l'appelant ne porte que sa tâche métier : la
 # consigne de transport (seul canal de livraison, champ opaque, échappement JSON unique) est dans
@@ -191,6 +193,7 @@ final=$traces/reponse-finale.txt
 report=$traces/verification.json
 
 unset EDITORIAL_REVIEW_TRANSPORT
+unset EDITORIAL_REVIEW_STRUCTURE
 # Une exigence héritée de l'environnement ne s'applique jamais : seule --exiger la pose.
 unset EDITORIAL_REVIEW_EXIGE
 if [ "$cli" = claude ]; then
@@ -203,6 +206,9 @@ elif [ "$cli" = claude-wiki ]; then
   unset EDITORIAL_REVIEW_JOURNAL
   export EDITORIAL_REVIEW_TRANSPORT=structured_output
   flux=$traces/claude-stream.jsonl
+  # Le hook relève dans ce flux les fichiers rendus par Read avant l'appel (une entrée lectures[] par
+  # fichier lu, §10) ; une session sans persistance n'a pas de transcript lisible.
+  export EDITORIAL_REVIEW_STRUCTURE=$flux
   # Flux natif écrit tel quel en preuve, hors de stdout : stdout ne porte que le Markdown validé.
   "$bin" --settings "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"StructuredOutput\",\"hooks\":[{\"type\":\"command\",\"command\":\"$hook\"}]}]}}" --json-schema "$schema" "$@" > "$flux"
   status=("$?" 0)

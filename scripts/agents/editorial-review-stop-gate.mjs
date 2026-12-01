@@ -27,7 +27,9 @@
 // aggregated_output). Un rapport est lié à la réponse si sa sortie montre « editorial-review
 // <version> — <ÉTAT> » puis « entrée : <n> o, sha256 <empreinte> » égales à la réponse ; il compte
 // pour l'acceptation ou un passage reçu seulement si la commande rend le code du contrôle pour cet
-// état (0 APPLIQUEE, 3 PARTIELLE). La garde exige, dans cet ordre relevé (jamais déduit) :
+// état (0 APPLIQUEE, 3 PARTIELLE). Avec --emit, si la sortie commence par la réponse émise, prouvée
+// par sa longueur et son sha256 exacts, le rapport se lit après cette frontière seulement, même collé
+// à une réponse sans saut final (reportZone). La garde exige, dans cet ordre relevé (jamais déduit) :
 //   1. l'acceptation : la première commande du contrôle avec --emit et un tel rapport de la version
 //      courante, démarrée après la fin du dernier REJETEE lié à ces octets (un REJETEE se corrige
 //      et se repasse en entier, puis les passages reprennent : il n'est pas définitif) ;
@@ -119,6 +121,18 @@
 // Limite : la trace du hook, le tool_use du flux, structured_output et result viennent tous de la
 // même lecture par la CLI de l'appel du modèle ; leur accord prouve que le texte contrôlé est celui
 // que la CLI livre, pas que le modèle a encodé en JSON ce qu'il voulait écrire.
+// Exhaustivité des lectures (§10, `lectures` : une entrée par fichier lu). Avec `--structure <flux>`
+// (hook ; lanceur : EDITORIAL_REVIEW_STRUCTURE, le flux stream-json écrit au fil de l'eau, la session
+// pouvant être sans transcript persistant), la garde relève dans le flux les fichiers rendus par un
+// appel Read réussi de la session avant l'appel contrôlé (claudeReads) et exige une entrée de
+// lectures[] pour chacun, par identité physique (omittedReads) ; sinon reprise, dans la même borne,
+// motif = chemins, appels et lignes rendues, sans contenu. --verifier --structure recompte de même
+// jusqu'à l'appel terminal. Le relevé s'appuie sur l'ordre constaté sur 2.1.332 : le tool_use de
+// l'appel est écrit au flux avant le lancement du hook ; flux illisible, d'une autre session ou sans
+// cet appel : non contrôlée, session arrêtée. Sans --structure, le hook garde l'ancien comportement
+// (aucun relevé) et seule la vérification le fait. Limites : seule l'existence de l'entrée est
+// exigée (plages et sections restent au contrôle) ; un rendu non textuel (image, PDF, notebook) ou
+// vide n'est pas exigible ; une lecture avant compaction reste une lecture de la session.
 //
 // Sortie du hook, identique pour les deux CLI : code 0 avec un objet JSON sur stdout, toujours
 // ({"decision":"block","reason":…} pour une reprise, {"continue":true} sinon) ; code 1, stdout
@@ -127,13 +141,14 @@
 //
 // Usage :
 //   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> [--exiger appliquee]]   (hook Stop)
-//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... --transport structured_output   (hook PreToolUse)
+//   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... --transport structured_output [--structure <flux>]   (hook PreToolUse)
 //   editorial-review-stop-gate.mjs --env                         (hook, paramètres du lanceur)
 //   editorial-review-stop-gate.mjs --traces <dossier> --root <dossier>... [--journal <flux> [--exiger appliquee] | --structure <flux>] --verifier <fichier>
 //   editorial-review-stop-gate.mjs --extraire <claude|codex|claude-wiki> <flux>
 //   editorial-review-stop-gate.mjs --schema                      (schéma JSON de la voie Claude Wiki)
 // --env lit EDITORIAL_REVIEW_TRACES, EDITORIAL_REVIEW_ROOTS (dossiers séparés par « : ») et, s'ils
-// sont définis, EDITORIAL_REVIEW_JOURNAL, EDITORIAL_REVIEW_TRANSPORT (structured_output) et
+// sont définis, EDITORIAL_REVIEW_JOURNAL, EDITORIAL_REVIEW_TRANSPORT (structured_output),
+// EDITORIAL_REVIEW_STRUCTURE (avec ce transport seulement) et
 // EDITORIAL_REVIEW_EXIGE (appliquee, avec le journal seulement ; autre valeur : code 1, aucune
 // trace) : la commande du hook reste la même d'une session à l'autre.
 // Un dossier de traces par exécution native. Vérification : 0 appliquee, 3 partielle (jamais sous
@@ -141,7 +156,7 @@
 // =============================================================================
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkOutput, declaredReadings, submittedOriginals } from "./check-editorial-review.mjs";
@@ -288,6 +303,22 @@ const CHECKER = fileURLToPath(new URL("./check-editorial-review.mjs", import.met
 const shq = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 const REPORT_RE = /^editorial-review (\S+) — ([A-Z]+)\r?\nentrée : (\d+) o, sha256 ([0-9a-f]{64})$/gm;
 
+// Zone de la sortie où lire le rapport d'une commande du contrôle. Avec --emit, le contrôle écrit la
+// réponse acceptée inchangée sur stdout et son rapport sur stderr ; aggregated_output les agrège dans
+// l'ordre d'arrivée, sans séparateur : une réponse sans saut final colle le rapport à son dernier
+// caractère (recette du 1er décembre 2026, item_31), et REPORT_RE, ancré en début de ligne, ne l'y voit
+// pas. Frontière prouvée : les `octets` premiers octets UTF-8 de la sortie ont exactement le sha256 de
+// l'entrée ; le rapport se lit alors dans le suffixe seul, à partir de cette frontière (le texte de la
+// réponse émise n'est jamais lu comme un rapport). Sinon (rapport d'abord, sortie séparée, réponse
+// tronquée ou altérée, commande sans --emit) : sortie entière, comme avant. Rend { zone, frontiere }
+// (frontiere : octet où commence la zone, ou null).
+function reportZone(out, emit, { octets, sha256: empreinte }) {
+  if (!emit || !Number.isInteger(octets) || octets <= 0) return { zone: out, frontiere: null };
+  const b = Buffer.from(out, "utf8");
+  if (b.length < octets || sha256(b.subarray(0, octets)) !== empreinte) return { zone: out, frontiere: null };
+  return { zone: b.subarray(octets).toString("utf8"), frontiere: octets };
+}
+
 // Arguments de chaque invocation du contrôle dans une commande. Le corps d'un here-document (la
 // réponse passée au contrôle) n'est pas une commande : une réponse qui cite « --emit » ne change pas
 // la nature du passage. Le chemin du contrôle peut être entre apostrophes ou guillemets.
@@ -336,10 +367,11 @@ export function controlCommands(journal, entree, version) {
     const args = invocations(c.command);
     const code = c.item && Number.isInteger(c.item.exit_code) ? c.item.exit_code : null;
     const out = c.item && typeof c.item.aggregated_output === "string" ? c.item.aggregated_output : "";
-    const lies = [...out.matchAll(REPORT_RE)]
+    const emit = flag(args, "--emit");
+    const { zone, frontiere } = reportZone(out, emit, entree);
+    const lies = [...zone.matchAll(REPORT_RE)]
       .map(([, v, resultat, octets, empreinte]) => ({ version: v, resultat, octets: Number(octets), sha256: empreinte }))
       .filter((r) => r.octets === entree.octets && r.sha256 === entree.sha256);
-    const emit = flag(args, "--emit");
     // Code rendu par le contrôle pour l'état lu : un rapport capturé ne suffit pas si la commande
     // s'est terminée autrement (échec, interruption, tube ou enchaînement après le contrôle).
     const livrable = lies.some((r) => r.version === version && ((r.resultat === "APPLIQUEE" && code === 0) || (r.resultat === "PARTIELLE" && code === 3)));
@@ -349,6 +381,8 @@ export function controlCommands(journal, entree, version) {
       fin: c.fin,
       ordre_prouve: c.id !== null && c.debut !== null && c.fin !== null && c.debut < c.fin && !c.doublon,
       emit,
+      // --emit : octet où le rapport suit la réponse émise, frontière prouvée (reportZone) ; sinon null.
+      frontiere_emise: frontiere,
       aide: flag(args, "--help|-h") || code === 2,
       code,
       echec: code !== 0 && code !== 3,
@@ -499,6 +533,110 @@ export function readingErrors(message, journal, roots) {
     }
   }
   return erreurs;
+}
+
+// Voie Claude Wiki : lectures natives de l'outil Read relevées dans le flux stream-json de la
+// session, avant l'appel `jusqua` à StructuredOutput (tool_use_id de l'appel contrôlé) ; rien de ce
+// qui le suit n'est lu. Chaque ligne relevée est un objet JSON de la session `session`, sinon échec
+// (flux illisible ou étranger : aucune preuve). Une lecture compte si un tool_use Read de cette
+// session, de chemin identifié, a un tool_result après lui, d'is_error absent ou faux : refus et
+// échecs (is_error vrai) ne comptent pas, ni Glob, Grep, Skill ou un autre outil ; un tool_use_id
+// rejoué (compaction) ne compte qu'une fois. Ne sont pas exigibles non plus : un rendu natif d'un
+// autre type que texte (image, PDF, notebook, inchangé) et un rendu de zéro ligne. Chemin = celui de
+// l'entrée du tool_use (sinon file.filePath du rendu), relatif résolu sur le cwd du dernier system
+// init qui le précède ; identité = realpath, à défaut le chemin résolu ; aucun fichier n'est lu.
+// Plage = lignes rendues (tool_use_result.file : startLine, numLines), connue seulement si l'événement
+// ne porte que ce tool_result ; la ligne vide que Read numérote après le saut final n'en fait pas
+// partie (contenu fini par un saut, plage close sur totalLines). Rend { cwd, lectures }.
+export const READ_TOOL = "Read";
+const identite = (p) => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return resolve(p);
+  }
+};
+export function claudeReads(text, { session, jusqua }) {
+  const appels = new Map();
+  const vus = new Set();
+  const lectures = [];
+  let cwd = null;
+  let ancre = false;
+  const lignes = text.split("\n");
+  for (let n = 0; n < lignes.length && !ancre; n += 1) {
+    if (!lignes[n].trim()) continue;
+    let ev;
+    try {
+      ev = JSON.parse(lignes[n]);
+    } catch {
+      throw new Error(`ligne ${n + 1} du flux illisible`);
+    }
+    if (!isPlain(ev) || ev.session_id !== session) throw new Error(`ligne ${n + 1} : événement sans session attestée ou d'une autre session que ${session}`);
+    if (ev.type === "system" && ev.subtype === "init") cwd = typeof ev.cwd === "string" && isAbsolute(ev.cwd) ? ev.cwd : null;
+    const contenu = isPlain(ev.message) && Array.isArray(ev.message.content) ? ev.message.content.filter(isPlain) : [];
+    if (ev.type === "assistant") {
+      for (const c of contenu.filter((x) => x.type === "tool_use")) {
+        if (c.name === WIKI_TOOL && c.id === jusqua) ancre = true;
+        else if (c.name === READ_TOOL && typeof c.id === "string" && !vus.has(c.id)) {
+          vus.add(c.id);
+          appels.set(c.id, { input: c.input, cwd, ligne: n + 1 });
+        }
+      }
+    }
+    if (ev.type !== "user") continue;
+    const resultats = contenu.filter((x) => x.type === "tool_result");
+    for (const c of resultats.filter((x) => appels.has(x.tool_use_id))) {
+      const a = appels.get(c.tool_use_id);
+      appels.delete(c.tool_use_id);
+      if ("is_error" in c && typeof c.is_error !== "boolean") throw new Error(`ligne ${n + 1} : tool_result de ${c.tool_use_id} à is_error mal typé`);
+      if (c.is_error === true) continue;
+      const meta = resultats.length === 1 && isPlain(ev.tool_use_result) ? ev.tool_use_result : null;
+      if (meta && typeof meta.type === "string" && meta.type !== "text") continue;
+      const file = meta && isPlain(meta.file) ? meta.file : null;
+      const chemin = isPlain(a.input) && typeof a.input.file_path === "string" && a.input.file_path ? a.input.file_path : file && typeof file.filePath === "string" && file.filePath ? file.filePath : null;
+      if (chemin === null) throw new Error(`ligne ${n + 1} : lecture ${c.tool_use_id} réussie sans chemin identifiable`);
+      if (!isAbsolute(chemin) && a.cwd === null) throw new Error(`ligne ${a.ligne} : lecture ${c.tool_use_id} de chemin relatif sans cwd de session (system init)`);
+      let plage = null;
+      if (file && Number.isInteger(file.startLine) && Number.isInteger(file.numLines) && file.startLine >= 1) {
+        let fin = file.startLine + file.numLines - 1;
+        if (typeof file.content === "string" && file.content.endsWith("\n") && fin === file.totalLines) fin -= 1;
+        if (fin < file.startLine) continue;
+        plage = { debut: file.startLine, fin };
+      }
+      lectures.push({ tool_use_id: c.tool_use_id, chemin, identite: identite(isAbsolute(chemin) ? chemin : resolve(a.cwd, chemin)), plage });
+    }
+  }
+  if (!ancre) throw new Error(`appel ${jusqua} à ${WIKI_TOOL} absent du flux natif : lectures antérieures non établies`);
+  return { cwd, lectures };
+}
+
+// §10, `lectures` : « une entrée par fichier lu ». Fichiers rendus par Read (claudeReads) qu'aucune
+// entrée de lectures[] ne désigne, comparés par identité physique : entrée résolue comme le contrôle
+// la résout (racines), ou relative au cwd de la session. Seule l'existence de l'entrée est exigée
+// ici ; plages et sections restent jugées par le contrôle. Le diagnostic donne chemins, appels et
+// lignes rendues, jamais le contenu lu.
+export function omittedReads(message, { cwd, lectures }, roots) {
+  const declarees = declaredReadings(message, { roots, strict: true });
+  if (declarees === null) return lectures.length ? ["aucun bloc final lisible : lectures de la session non confrontées à lectures[]"] : [];
+  const connues = new Set();
+  for (const d of declarees) {
+    if (d.real) connues.add(d.real);
+    if (typeof d.chemin === "string" && d.chemin && (isAbsolute(d.chemin) || cwd)) connues.add(identite(resolve(cwd ?? "/", d.chemin)));
+  }
+  const omis = new Map();
+  for (const l of lectures.filter((x) => !connues.has(x.identite))) {
+    if (!omis.has(l.identite)) omis.set(l.identite, { chemins: [], appels: [], lignes: new Set(), inconnue: false });
+    const o = omis.get(l.identite);
+    if (!o.chemins.includes(l.chemin)) o.chemins.push(l.chemin);
+    o.appels.push(l.tool_use_id);
+    if (l.plage === null) o.inconnue = true;
+    else for (let i = l.plage.debut; i <= l.plage.fin; i += 1) o.lignes.add(i);
+  }
+  return [...omis.values()].map((o) => {
+    const autres = o.chemins.length > 1 ? ` (aussi ouvert comme ${o.chemins.slice(1).join(", ")})` : "";
+    const lignes = o.lignes.size ? `lignes rendues ${plagesDe(o.lignes).join(", ")}${o.inconnue ? ", plus une lecture aux lignes non relevées" : ""}` : "lignes rendues non relevées dans le flux";
+    return `${o.chemins[0]}${autres} : ${o.appels.length} lecture(s) Read réussie(s) (${o.appels.join(", ")}), ${lignes}`;
+  });
 }
 
 // Motif de reprise quand l'appelant exige un niveau que la réponse n'atteint pas : diagnostic du
@@ -717,8 +855,10 @@ export function originalErrors(earlier, message, roots, livraison = null) {
 
 export const TRANSPORTS = new Set(["stop", "structured_output"]);
 
-export function gate(raw, { traces, roots, journal = null, transport = "stop", exige = null }) {
+export function gate(raw, { traces, roots, journal = null, transport = "stop", exige = null, structure = null }) {
   if (!TRANSPORTS.has(transport)) throw new Error(`transport inconnu : ${transport}`);
+  // Flux stream-json de la session (lecture des Read) : voie Claude Wiki seulement.
+  if (structure !== null && transport !== "structured_output") throw new Error("flux structuré (--structure) hors de la voie structured_output");
   // La preuve de lecture se relève dans le journal Codex : pas d'exigence sans lui.
   if (exige !== null && (!NIVEAUX.has(exige) || journal === null)) throw new Error(`niveau exigé ${JSON.stringify(exige)} : « appliquee » avec un journal natif attendu`);
   const outil = transport === "structured_output";
@@ -806,6 +946,16 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
       cause = `preuve de lecture non établie : ${e.code || e.message}`;
     }
   }
+  // Voie Claude Wiki : chaque fichier rendu par Read avant cet appel a son entrée dans lectures[].
+  // Flux absent, illisible ou sans cet appel : non contrôlée (aucune preuve inventée).
+  let lecturesOmises = [];
+  if (!cause && outil && structure !== null) {
+    try {
+      lecturesOmises = omittedReads(message, claudeReads(readFileSync(structure, "utf8"), { session: base.session_id, jusqua: input.tool_use_id }), roots);
+    } catch (e) {
+      cause = `lectures natives non établies (${structure}) : ${e.code || e.message}`;
+    }
+  }
   const tracePath = resolve(traces, `livraison-${k}.txt`);
   let originaux = null;
   let earlier = [];
@@ -831,12 +981,12 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
   // Niveau exigé par l'appelant : une partielle n'est pas livrable, et les lignes déclarées lues
   // doivent figurer au journal. Sans exigence : inchangé (appliquee ou partielle livrables).
   const niveauManque = exige !== null && LIVRABLE.has(report.resultat) && report.resultat !== exige;
-  const controleOk = LIVRABLE.has(report.resultat) && !niveauManque && erreursLecture.length === 0;
+  const controleOk = LIVRABLE.has(report.resultat) && !niveauManque && erreursLecture.length === 0 && lecturesOmises.length === 0;
   const erreursPassages = releves === null ? [] : deliveryErrors(releves, entree);
   const erreursOriginaux = originaux.erreurs;
   const decision = controleOk && erreursPassages.length === 0 && erreursOriginaux.length === 0 ? "livree" : k <= MAX_REPRISES ? "reprise" : "borne_atteinte";
   const releve = releves === null ? {} : { journal, commandes: releves.commandes, lignes_illisibles: releves.illisibles, erreurs_passages: erreursPassages };
-  const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, ...(exige !== null ? { erreurs_lecture: erreursLecture } : {}), erreurs_originaux: erreursOriginaux, decision };
+  const record = { ...base, entree, resultat: report.resultat, erreurs: report.erreurs, ...releve, ...(exige !== null ? { erreurs_lecture: erreursLecture } : {}), ...(structure !== null ? { structure, lectures_omises: lecturesOmises } : {}), erreurs_originaux: erreursOriginaux, decision };
   if (decision === "livree") {
     writeTrace(traces, k, bytes, record);
     // Nouvelle forme : le document contrôlé, octet pour octet, devient l'entrée effective de l'appel.
@@ -846,6 +996,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
     `contrôle ${report.resultat.toUpperCase()} en mode strict`,
     ...(niveauManque ? [`niveau « ${exige} » exigé par l'appelant`] : []),
     ...(erreursLecture.length ? ["lignes déclarées lues sans lecture native prouvée"] : []),
+    ...(lecturesOmises.length ? ["fichier(s) lu(s) sans entrée dans lectures[]"] : []),
     ...(controleOk && erreursPassages.length ? ["passages de livraison manquants"] : []),
     ...(erreursOriginaux.length ? ["original déjà soumis modifié"] : []),
   ].join(", ");
@@ -895,6 +1046,13 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
     ...(serialise ? [serialise] : []),
     ...(report.erreurs.length ? ["Erreurs du contrôle :", ...report.erreurs.map((e) => `  - ${e}`)] : []),
     ...(erreursPassages.length ? ["Passages de livraison, relevés dans le journal natif de la session :", ...erreursPassages.map((e) => `  - ${e}`)] : []),
+    ...(lecturesOmises.length
+      ? [
+          "Fichiers rendus par l'outil Read dans cette session, avant cet appel, sans entrée dans lectures[] (§10, `lectures` : une entrée par fichier lu ; relevé du flux natif, appels réussis seulement) :",
+          ...lecturesOmises.map((e) => `  - ${e}`),
+          "Ajouter pour chacun une entrée aux cinq clés : chemin tel que l'outil l'a ouvert, plages des seules lignes rendues, sections selon §10. Cette exigence porte sur l'existence de l'entrée : elle n'impose pas de lecture intégrale, et une entrée ne vaut pas preuve d'usage.",
+        ]
+      : []),
     ...(erreursOriginaux.length ? ["Original déjà soumis, confronté aux livraisons précédentes de cette session :", ...erreursOriginaux.map((e) => `  - ${e}`)] : []),
     ...(originaux.retenus.length
       ? [
@@ -918,7 +1076,7 @@ export function gate(raw, { traces, roots, journal = null, transport = "stop", e
 // appel à StructuredOutput du flux, dans le même ordre, sous le même tool_use_id, aux octets du
 // document rejoué de l'entrée brute de cet appel (wikiRender), de même forme ; dernière trace =
 // terminal, de la même session.
-function structureErrors(finalBytes, records, structure, traces) {
+function structureErrors(finalBytes, records, structure, traces, roots) {
   let natif;
   try {
     natif = structuredFromStream(structure);
@@ -928,6 +1086,15 @@ function structureErrors(finalBytes, records, structure, traces) {
   const erreurs = [];
   const terminal = Buffer.from(natif.markdown, "utf8");
   if (!terminal.equals(finalBytes)) erreurs.push(`réponse finale (${finalBytes.length} o, sha256 ${sha256(finalBytes)}) ≠ champ ${WIKI_FIELD} du terminal natif ${natif.tool_use_id} (${terminal.length} o, sha256 ${sha256(terminal)}) : octets différents, comparés sans normalisation`);
+  // Même relevé que la garde, recompté sur le flux complet jusqu'à l'appel terminal : la réponse
+  // finale a une entrée lectures[] par fichier rendu par Read avant lui.
+  try {
+    for (const e of omittedReads(finalBytes.toString("utf8"), claudeReads(structure, { session: natif.session_id, jusqua: natif.tool_use_id }), roots)) {
+      erreurs.push(`fichier lu sans entrée dans lectures[] (§10) — ${e}`);
+    }
+  } catch (e) {
+    erreurs.push(`lectures natives non établies : ${e.message}`);
+  }
   const autres = records.filter((r) => r.transport !== "structured_output" || r.tool_name !== WIKI_TOOL).map((r) => r.livraison);
   if (autres.length) erreurs.push(`livraison(s) ${autres.join(", ")} hors de la voie StructuredOutput dans le même dossier`);
   // Séquence définitive : zéro à MAX_REPRISES refus (reprise), puis une seule acceptation (livree),
@@ -1030,7 +1197,7 @@ export function verify(finalBytes, { traces, roots, journal = null, structure = 
   // Voie Claude Wiki : sans le flux natif, des traces StructuredOutput ne prouvent pas la livraison.
   let natif = null;
   if (structure !== null) {
-    const s = structureErrors(finalBytes, records, structure, traces);
+    const s = structureErrors(finalBytes, records, structure, traces, roots);
     natif = s.natif;
     erreurs.push(...s.erreurs);
   } else if (structurees) {
@@ -1042,7 +1209,7 @@ export function verify(finalBytes, { traces, roots, journal = null, structure = 
   return { code: erreurs.length ? 1 : check.resultat === "appliquee" ? 0 : 3, report };
 }
 
-const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --transport structured_output] | --traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
+const USAGE = "usage : editorial-review-stop-gate.mjs (--traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --transport structured_output [--structure <flux natif>]] | --traces <dossier> --root <dossier>... [--journal <flux natif> [--exiger appliquee] | --structure <flux natif>] --verifier <réponse finale> | --env | --extraire <claude|codex|claude-wiki> <flux> | --schema)\n";
 
 function main(argv) {
   if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
@@ -1097,12 +1264,13 @@ function main(argv) {
   else if (env) {
     // Paramètres exportés par editorial-review-native.sh ; sans eux, aucune trace possible : la
     // vérification après la fin constate l'absence de garde.
-    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j, EDITORIAL_REVIEW_TRANSPORT: tr, EDITORIAL_REVIEW_EXIGE: x } = process.env;
+    const { EDITORIAL_REVIEW_TRACES: t, EDITORIAL_REVIEW_ROOTS: r, EDITORIAL_REVIEW_JOURNAL: j, EDITORIAL_REVIEW_TRANSPORT: tr, EDITORIAL_REVIEW_EXIGE: x, EDITORIAL_REVIEW_STRUCTURE: st } = process.env;
     roots = (r || "").split(":").filter(Boolean).map((p) => resolve(p));
-    if (!t || roots.length === 0 || (tr && tr !== "structured_output")) {
-      process.stderr.write("editorial-review-stop-gate : --env sans EDITORIAL_REVIEW_TRACES ou EDITORIAL_REVIEW_ROOTS, ou EDITORIAL_REVIEW_TRANSPORT inconnu (lanceur editorial-review-native.sh) ; aucune trace, arrêt laissé\n");
+    if (!t || roots.length === 0 || (tr && tr !== "structured_output") || (st && !tr)) {
+      process.stderr.write("editorial-review-stop-gate : --env sans EDITORIAL_REVIEW_TRACES ou EDITORIAL_REVIEW_ROOTS, EDITORIAL_REVIEW_TRANSPORT inconnu, ou EDITORIAL_REVIEW_STRUCTURE hors de la voie structured_output (lanceur editorial-review-native.sh) ; aucune trace, arrêt laissé\n");
       return 1;
     }
+    structure = st ? resolve(st) : null;
     // Un niveau exigé inconnu, ou sans journal pour en prouver les lectures, n'est jamais abaissé.
     if (x && (!NIVEAUX.has(x) || !j || tr)) {
       process.stderr.write(`editorial-review-stop-gate : --env avec EDITORIAL_REVIEW_EXIGE ${JSON.stringify(x)} : « appliquee » avec EDITORIAL_REVIEW_JOURNAL attendu (voie codex du lanceur) ; aucune trace, arrêt laissé\n`);
@@ -1113,11 +1281,13 @@ function main(argv) {
     transport = tr || null;
     exige = x || null;
   }
-  // Voie Claude Wiki : pas de journal Codex ; le flux structuré ne sert qu'à --verifier.
+  // Voie Claude Wiki : pas de journal Codex ; le flux structuré sert à --verifier et, au hook, au
+  // relevé des lectures Read antérieures à l'appel.
   if (journal !== null && (structure !== null || transport !== null)) usage = true;
   // Niveau exigé : preuve de lecture relevée dans le journal Codex, donc exigé avec lui.
   if (exige !== null && journal === null) usage = true;
-  if (final === null ? structure !== null : transport !== null) usage = true;
+  // Hook : --structure (flux de la session, lectures Read) avec --transport structured_output seulement.
+  if (final === null ? structure !== null && transport === null : transport !== null) usage = true;
   if (usage || !traces || roots.length === 0) {
     process.stderr.write(USAGE);
     return 1;
@@ -1134,7 +1304,7 @@ function main(argv) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return code;
   }
-  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal, transport: transport ?? "stop", exige });
+  const { code, stdout, stderr } = gate(readFileSync(0, "utf8"), { traces, roots, journal, transport: transport ?? "stop", exige, structure });
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
   return code;
