@@ -23,7 +23,7 @@ Tout agent / skill invoqué sous le scope de ce workspace **doit** figurer ci-de
 |-------|------|------------------|-----------------|
 | **wiki-proposal-writer** | Production de fiches `automecanik-wiki/proposals/<slug>.md` au format frontmatter v2.0.0 (schema ADR-033 + ADR-039) | Fichiers `proposals/*.md` (FLAT, `_index.md` + `_manifest.json`) | `automecanik-wiki/wiki/<entity_type>/*` direct |
 
-Fichier source : `.claude/skills/wiki-proposal-writer/`.
+Fichier source : `workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md` (chemin depuis la racine du dépôt). Aucune copie n'existe sous `.claude/skills/` à la racine.
 
 ## Outputs autorisés (conformité ADR-033 + ADR-031 + ADR-060 + ADR-061)
 

@@ -678,6 +678,7 @@
         "backend/scripts/seo/audit",
         "backend/scripts/seo/audit/__tests__",
         "scripts",
+        "scripts/agents",
         "scripts/audit",
         "scripts/audit/__fixtures__/repo-broken",
         "scripts/audit/__fixtures__/repo-ok",
@@ -705,8 +706,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 232,
-      "loc_total": 57580,
+      "files_count": 235,
+      "loc_total": 64061,
       "has_barrel": true
     },
     "search": {
