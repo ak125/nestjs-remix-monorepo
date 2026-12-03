@@ -43552,7 +43552,7 @@
         "backend/src/modules/catalog/services/seo-template.service.ts"
       ],
       "kind": "test",
-      "loc": 379,
+      "loc": 380,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/__tests__/seo-template-r2-title-trial.test.ts",
       "risk": "high",
@@ -44078,7 +44078,7 @@
         "backend/src/modules/seo/services/seo-placeholder-events.service.ts"
       ],
       "kind": "service",
-      "loc": 770,
+      "loc": 772,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/seo-template.service.ts",
       "risk": "high",
@@ -44136,7 +44136,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 166,
+      "loc": 167,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/vehicle-aware-description.composer.ts",
       "risk": "high",
@@ -75547,7 +75547,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 305,
+      "loc": 313,
       "owner": "@ak125",
       "path": "backend/tests/unit/seo-template-interpolation.test.ts",
       "risk": "medium",
@@ -84338,10 +84338,11 @@
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/image-optimizer.ts",
         "~/hooks/useNativeDialog",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 635,
+      "loc": 677,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PieceDetailModal.tsx",
       "risk": "low",
@@ -84407,10 +84408,11 @@
       "importedBy": [],
       "imports": [
         "frontend/app/types/pieces-route.types.ts",
-        "~/components/ui/badge"
+        "~/components/ui/badge",
+        "~/utils/format"
       ],
       "kind": "config",
-      "loc": 309,
+      "loc": 316,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesComparisonView.tsx",
       "risk": "low",
@@ -84543,10 +84545,11 @@
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/stock.utils.ts",
         "~/hooks/useCartSidebar",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 581,
+      "loc": 579,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesGridView.tsx",
       "risk": "low",
@@ -84627,10 +84630,11 @@
         "frontend/app/types/pieces-route.types.ts",
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/stock.utils.ts",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 383,
+      "loc": 384,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesListView.tsx",
       "risk": "low",
@@ -88134,7 +88138,7 @@
         "frontend/app/utils/pieces-filters.utils.ts"
       ],
       "kind": "config",
-      "loc": 397,
+      "loc": 399,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/use-pieces-filters.ts",
       "risk": "low",
@@ -95470,13 +95474,14 @@
         "frontend/app/components/ui/PublicBreadcrumb.tsx",
         "frontend/app/hooks/use-pieces-filters.ts",
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/pieces-filters.utils.ts",
         "frontend/app/utils/search-mappers.ts",
         "~/components/errors/ErrorGeneric",
         "~/components/ui/badge",
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 1111,
+      "loc": 1118,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/search.tsx",
       "risk": "medium",
@@ -97372,7 +97377,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 37,
+      "loc": 50,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/format.ts",
       "risk": "medium",
@@ -97843,13 +97848,14 @@
       "id": "frontend/app/utils/pieces-filters.utils.ts",
       "importedBy": [
         "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
-        "frontend/app/hooks/use-pieces-filters.ts"
+        "frontend/app/hooks/use-pieces-filters.ts",
+        "frontend/app/routes/search.tsx"
       ],
       "imports": [
         "frontend/app/types/pieces-route.types.ts"
       ],
       "kind": "service",
-      "loc": 83,
+      "loc": 101,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-filters.utils.ts",
       "risk": "medium",
@@ -97926,10 +97932,11 @@
       "imports": [
         "@repo/seo-url-contract",
         "frontend/app/types/pieces-route.types.ts",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 345,
+      "loc": 349,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-route.utils.ts",
       "risk": "medium",
@@ -101693,6 +101700,26 @@
       "loc": 197,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-vehicle-meta.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/prix-centimes-tri.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 196,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/prix-centimes-tri.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -111863,15 +111890,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "9dc191271ca039805d22255e8dc42afdbb8e0519dfa68b4889f714d79edd1a2a",
+      ".spec/00-canon/repository-registry/ownership.yaml": "8af962bbf9f6d48162b834e243a25c103aa9a308c3b38eb06ab16fa821664653",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "4bd8407a831a3385f4c3e8845dd213a18f13ec99e6a3528a63160c01e78749ae",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "942beb99e65d3a5ecda02dce9ae4826ac589bc7260086663c5877d3b8800c3e8",
+      "audit/registry/files.json": "0017d121a6bac310faac932ab4213c00befe45f0df8343539a33a364f161449b",
       "audit/registry/rpc.json": "d2adfc5c28fa116a45b81fc8f46b8714110c5db624a7c495f90de474f7c6b314",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "d2d64f421680"
+    "sotFingerprint": "1d016ff1de7c"
   },
   "runtime": [
     {

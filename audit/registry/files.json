@@ -14209,7 +14209,7 @@
         "backend/src/modules/catalog/services/seo-template.service.ts"
       ],
       "kind": "test",
-      "loc": 379,
+      "loc": 380,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/__tests__/seo-template-r2-title-trial.test.ts",
       "risk": "low",
@@ -14715,7 +14715,7 @@
         "backend/src/modules/seo/services/seo-placeholder-events.service.ts"
       ],
       "kind": "service",
-      "loc": 770,
+      "loc": 772,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/seo-template.service.ts",
       "risk": "low",
@@ -14771,7 +14771,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 166,
+      "loc": 167,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/vehicle-aware-description.composer.ts",
       "risk": "low",
@@ -45092,7 +45092,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 305,
+      "loc": 313,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/seo-template-interpolation.test.ts",
       "risk": "low",
@@ -53520,10 +53520,11 @@
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/image-optimizer.ts",
         "~/hooks/useNativeDialog",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 635,
+      "loc": 677,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PieceDetailModal.tsx",
       "risk": "low",
@@ -53586,10 +53587,11 @@
       "importedBy": [],
       "imports": [
         "frontend/app/types/pieces-route.types.ts",
-        "~/components/ui/badge"
+        "~/components/ui/badge",
+        "~/utils/format"
       ],
       "kind": "config",
-      "loc": 309,
+      "loc": 316,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PiecesComparisonView.tsx",
       "risk": "low",
@@ -53717,10 +53719,11 @@
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/stock.utils.ts",
         "~/hooks/useCartSidebar",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 581,
+      "loc": 579,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PiecesGridView.tsx",
       "risk": "low",
@@ -53798,10 +53801,11 @@
         "frontend/app/types/pieces-route.types.ts",
         "frontend/app/utils/analytics.ts",
         "frontend/app/utils/stock.utils.ts",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 383,
+      "loc": 384,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PiecesListView.tsx",
       "risk": "low",
@@ -57179,7 +57183,7 @@
         "frontend/app/utils/pieces-filters.utils.ts"
       ],
       "kind": "config",
-      "loc": 397,
+      "loc": 399,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/use-pieces-filters.ts",
       "risk": "low",
@@ -64251,13 +64255,14 @@
         "frontend/app/components/ui/PublicBreadcrumb.tsx",
         "frontend/app/hooks/use-pieces-filters.ts",
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/pieces-filters.utils.ts",
         "frontend/app/utils/search-mappers.ts",
         "~/components/errors/ErrorGeneric",
         "~/components/ui/badge",
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 1111,
+      "loc": 1118,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/search.tsx",
       "risk": "low",
@@ -66125,7 +66130,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 37,
+      "loc": 50,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/format.ts",
       "risk": "low",
@@ -66576,13 +66581,14 @@
       "id": "frontend/app/utils/pieces-filters.utils.ts",
       "importedBy": [
         "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
-        "frontend/app/hooks/use-pieces-filters.ts"
+        "frontend/app/hooks/use-pieces-filters.ts",
+        "frontend/app/routes/search.tsx"
       ],
       "imports": [
         "frontend/app/types/pieces-route.types.ts"
       ],
       "kind": "service",
-      "loc": 83,
+      "loc": 101,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/pieces-filters.utils.ts",
       "risk": "low",
@@ -66656,10 +66662,11 @@
       "imports": [
         "@repo/seo-url-contract",
         "frontend/app/types/pieces-route.types.ts",
+        "~/utils/format",
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 345,
+      "loc": 349,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/pieces-route.utils.ts",
       "risk": "low",
@@ -70245,6 +70252,25 @@
       "loc": 197,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/pieces-vehicle-meta.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/prix-centimes-tri.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 196,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/prix-centimes-tri.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
