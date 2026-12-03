@@ -49,6 +49,7 @@ describe('AbandonedCartService — cadence 1 h puis 24 h, puis plus rien', () =>
       }),
     };
     const data = {
+      isCartReminderOptedOut: jest.fn().mockResolvedValue(false), // aucun refus en base
       findRecentByCstId: jest.fn().mockResolvedValue(null),
       getCustomerEmail: jest
         .fn()
@@ -120,6 +121,7 @@ describe('AbandonedCartService.sendSequenceEmail — drapeau et étapes', () => 
         expires_at: '2999-01-01T00:00:00Z',
       }),
       isUnsubscribedByCstId: jest.fn().mockResolvedValue(false),
+      isCartReminderOptedOut: jest.fn().mockResolvedValue(false), // aucun refus en base
       updateEmailSent: jest.fn().mockResolvedValue(undefined),
     };
     const mail = {

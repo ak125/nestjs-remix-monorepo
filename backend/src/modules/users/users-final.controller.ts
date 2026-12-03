@@ -35,6 +35,7 @@ import {
   UpdateUserSchema,
   UpdateOwnProfileSchema,
   UpdateMarketingConsentSchema,
+  UpdateCartReminderSchema,
   UserFiltersSchema,
 } from './dto/user.dto';
 
@@ -208,6 +209,64 @@ export class UsersFinalController {
       this.logger.error('Erreur updateMarketingConsent:', error);
       throw new OperationFailedException({
         message: 'Enregistrement du consentement impossible',
+      });
+    }
+  }
+
+  /**
+   * GET /api/users/profile/cart-reminder - Choix du client connecté pour les
+   * rappels de panier abandonné. Une lecture impossible répond 500, jamais
+   * « rappels acceptés ».
+   */
+  @Get('profile/cart-reminder')
+  @UseGuards(AuthenticatedGuard)
+  async getCartReminder(@Req() req: RequestWithUser) {
+    const user = req.user;
+    if (!user?.id) {
+      throw new AuthenticationException({ message: 'Non authentifié' });
+    }
+
+    try {
+      const choice = await this.usersService.getCartReminder(user.id as string);
+      return { success: true, data: choice };
+    } catch (error: unknown) {
+      this.logger.error('Erreur getCartReminder:', error);
+      throw new OperationFailedException({
+        message: 'Lecture du choix des rappels de panier impossible',
+      });
+    }
+  }
+
+  /**
+   * PUT /api/users/profile/cart-reminder - Accepter ou refuser les rappels de
+   * panier depuis les paramètres du compte. Corps : `{ enabled: boolean }`.
+   * Le consentement marketing n'est pas modifié.
+   */
+  @Put('profile/cart-reminder')
+  @UseGuards(AuthenticatedGuard)
+  async updateCartReminder(@Req() req: RequestWithUser, @Body() body: unknown) {
+    const user = req.user;
+    if (!user?.id) {
+      throw new AuthenticationException({ message: 'Non authentifié' });
+    }
+
+    const parsed = UpdateCartReminderSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new DomainValidationException({
+        message: 'Corps attendu : { "enabled": true | false }',
+      });
+    }
+
+    try {
+      const choice = await this.usersService.setCartReminder(
+        user.id as string,
+        parsed.data.enabled,
+      );
+      return { success: true, data: choice };
+    } catch (error: unknown) {
+      this.logger.error('Erreur updateCartReminder:', error);
+      throw new OperationFailedException({
+        message: 'Enregistrement du choix des rappels de panier impossible',
       });
     }
   }

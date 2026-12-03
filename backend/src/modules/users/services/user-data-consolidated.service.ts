@@ -15,6 +15,7 @@ import {
   MarketingConsent,
   MarketingConsentSource,
   MarketingConsentSourceSchema,
+  CartReminderChoice,
   mapSupabaseToUser,
   mapUserToSupabase,
 } from '../dto/user.dto';
@@ -25,6 +26,17 @@ import { ilikeContains } from '@common/utils/postgrest-filter.util';
 
 const MARKETING_CONSENT_SELECT =
   'cst_marketing_consent_at, cst_marketing_consent_source';
+
+const CART_REMINDER_SELECT = 'cst_cart_reminder_optout_at';
+
+function toCartReminderChoice(row: {
+  cst_cart_reminder_optout_at: string | null;
+}): CartReminderChoice {
+  return {
+    enabled: row.cst_cart_reminder_optout_at === null,
+    optedOutAt: row.cst_cart_reminder_optout_at,
+  };
+}
 
 function marketingConsentColumns(source: MarketingConsentSource) {
   return {
@@ -280,6 +292,58 @@ export class UserDataConsolidatedService extends SupabaseBaseService {
     }
     if (!data) throw new Error(`Utilisateur ${userId} introuvable`);
     return toMarketingConsent(data);
+  }
+
+  /**
+   * Rappels de panier abandonné : NULL = le client les reçoit. Une erreur de
+   * lecture est levée : l'appelant ne doit jamais la confondre avec « pas de
+   * refus ».
+   */
+  async getCartReminder(userId: string): Promise<CartReminderChoice> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_customer)
+      .select(CART_REMINDER_SELECT)
+      .eq('cst_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        `Lecture du choix des rappels de panier impossible: ${error.message}`,
+      );
+    }
+    if (!data) throw new Error(`Utilisateur ${userId} introuvable`);
+    return toCartReminderChoice(data);
+  }
+
+  /**
+   * Accepter ou refuser les rappels de panier. Le refus écrit la date du
+   * jour, l'accord remet NULL. Sans changement d'état, rien n'est écrit : un
+   * refus garde sa date d'origine. Le consentement marketing n'est jamais lu
+   * ni écrit ici.
+   */
+  async setCartReminder(
+    userId: string,
+    enabled: boolean,
+  ): Promise<CartReminderChoice> {
+    const current = await this.getCartReminder(userId);
+    if (current.enabled === enabled) return current;
+
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_customer)
+      .update({
+        cst_cart_reminder_optout_at: enabled ? null : new Date().toISOString(),
+      })
+      .eq('cst_id', userId)
+      .select(CART_REMINDER_SELECT)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        `Enregistrement du choix des rappels de panier impossible: ${error.message}`,
+      );
+    }
+    if (!data) throw new Error(`Utilisateur ${userId} introuvable`);
+    return toCartReminderChoice(data);
   }
 
   /**

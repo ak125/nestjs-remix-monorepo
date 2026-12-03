@@ -195,6 +195,44 @@ export class AbandonedCartDataService extends SupabaseBaseService {
     return !!data;
   }
 
+  /**
+   * Refus des rappels de panier (___xtr_customer.cst_cart_reminder_optout_at),
+   * donné par le lien du mail ou dans les Paramètres. Une erreur de lecture est
+   * levée, jamais lue comme « pas de refus ». Une fiche client absente compte
+   * comme un refus : rien n'est envoyé à un compte qui n'existe plus.
+   */
+  async isCartReminderOptedOut(cstId: number): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('___xtr_customer')
+      .select('cst_cart_reminder_optout_at')
+      .eq('cst_id', String(cstId)) // cst_id est TEXT dans ___xtr_customer
+      .maybeSingle();
+
+    if (error) {
+      this.logger.error(`Cart reminder opt-out check failed: ${error.message}`);
+      throw new Error(`Cart reminder opt-out check failed: ${error.message}`);
+    }
+    if (!data) return true;
+    return data.cst_cart_reminder_optout_at !== null;
+  }
+
+  /**
+   * Écrit le refus des rappels de panier. Un refus déjà enregistré garde sa
+   * date d'origine. Une erreur d'écriture est levée.
+   */
+  async recordCartReminderOptOut(cstId: number): Promise<void> {
+    const { error } = await this.supabase
+      .from('___xtr_customer')
+      .update({ cst_cart_reminder_optout_at: new Date().toISOString() })
+      .eq('cst_id', String(cstId))
+      .is('cst_cart_reminder_optout_at', null);
+
+    if (error) {
+      this.logger.error(`Cart reminder opt-out write failed: ${error.message}`);
+      throw new Error(`Cart reminder opt-out write failed: ${error.message}`);
+    }
+  }
+
   async getCustomerEmail(
     cstId: number,
   ): Promise<{ cst_mail: string; cst_fname: string | null } | null> {

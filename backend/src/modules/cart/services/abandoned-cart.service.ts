@@ -153,7 +153,13 @@ export class AbandonedCartService implements OnModuleInit {
         if (isUnsubscribed) continue;
 
         // Pas de consentement marketing exigé (décision 61 précisée le
-        // 27-11-2026) : seul un refus enregistré écarte le client.
+        // 27-11-2026) : seul un refus enregistré écarte le client. Le refus
+        // gardé en base (lien du mail ou Paramètres) est relu ici ; une
+        // erreur de lecture part dans le catch : rien n'est programmé.
+        if (
+          await this.abandonedCartData.isCartReminderOptedOut(candidate.userId)
+        )
+          continue;
 
         // Check if already captured recently
         const existing = await this.abandonedCartData.findRecentByCstId(
@@ -274,6 +280,15 @@ export class AbandonedCartService implements OnModuleInit {
     }
     if (isUnsubscribed) {
       this.logger.log(`User ${record.cst_id} unsubscribed — skipping`);
+      return false;
+    }
+
+    // Refus gardé en base (lien du mail ou Paramètres), relu à chaque étape.
+    // Une erreur de lecture est levée : le job échoue, rien n'est envoyé.
+    if (await this.abandonedCartData.isCartReminderOptedOut(record.cst_id)) {
+      this.logger.log(
+        `User ${record.cst_id} refused cart reminders — skipping ${step} email`,
+      );
       return false;
     }
 

@@ -120,10 +120,11 @@ describe("loader — lecture du consentement enregistré", () => {
 
     const result = await runLoader();
 
-    expect(calls).toHaveLength(1);
-    expect(calls[0].method).toBe("GET");
-    expect(calls[0].url).toBe(ENDPOINT);
-    expect(calls[0].headers.get("Cookie")).toBe(COOKIE);
+    // La page lit aussi le choix des rappels de panier (autre adresse).
+    const consentCalls = calls.filter((call) => call.url === ENDPOINT);
+    expect(consentCalls).toHaveLength(1);
+    expect(consentCalls[0].method).toBe("GET");
+    expect(consentCalls[0].headers.get("Cookie")).toBe(COOKIE);
     expect(result.marketingConsent).toEqual(GRANTED);
   });
 

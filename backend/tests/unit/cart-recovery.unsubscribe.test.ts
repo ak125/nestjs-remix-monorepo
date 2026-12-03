@@ -59,7 +59,10 @@ function response() {
 function controller(
   updateUnsubscribed: jest.Mock = jest.fn().mockResolvedValue({ cst_id: 42 }),
 ) {
-  const data = { updateUnsubscribed };
+  const data = {
+    updateUnsubscribed,
+    recordCartReminderOptOut: jest.fn().mockResolvedValue(undefined),
+  };
   const service = { markUnsubscribed: jest.fn().mockResolvedValue(undefined) };
   const ctrl = new CartRecoveryController(
     data as never,
@@ -171,7 +174,13 @@ describe('HTTP — requête one-click telle qu’un fournisseur de messagerie l�
     const module = await Test.createTestingModule({
       controllers: [CartRecoveryController],
       providers: [
-        { provide: AbandonedCartDataService, useValue: { updateUnsubscribed } },
+        {
+          provide: AbandonedCartDataService,
+          useValue: {
+            updateUnsubscribed,
+            recordCartReminderOptOut: jest.fn().mockResolvedValue(undefined),
+          },
+        },
         {
           provide: AbandonedCartService,
           useValue: {

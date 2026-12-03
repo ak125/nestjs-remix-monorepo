@@ -96,6 +96,19 @@ export const UpdateMarketingConsentSchema = z
   .object({ granted: z.boolean() })
   .strict();
 
+// Cart reminders (abandoned cart) — ___xtr_customer.cst_cart_reminder_optout_at,
+// migration 20261129_customer_cart_reminder_optout. NULL = reminders on.
+// Independent of the marketing consent above.
+export interface CartReminderChoice {
+  enabled: boolean;
+  optedOutAt: string | null;
+}
+
+// Self-service change (PUT /api/users/profile/cart-reminder).
+export const UpdateCartReminderSchema = z
+  .object({ enabled: z.boolean() })
+  .strict();
+
 export const UserFiltersSchema = z.object({
   search: z.string().optional(),
   status: z.enum(['active', 'inactive', '']).optional(),

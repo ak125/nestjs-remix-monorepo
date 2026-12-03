@@ -1712,6 +1712,15 @@ entries:
     owner: '@ak125/auth-team'
     sourceConfidence: high
     risk: medium
+  # Refus des rappels de panier abandonné : colonne cst_cart_reminder_optout_at
+  # sur ___xtr_customer (mandat GC, complément 3, décision 226). Même table et
+  # même propriétaire que le consentement marketing ci-dessus. Couvre .sql +
+  # .down.sql. Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261129_customer_cart_reminder_optout*.sql
+    domain: D11
+    owner: '@ak125/auth-team'
+    sourceConfidence: high
+    risk: medium
   # Lectures SECURITY DEFINER de l'API véhicules (marques, modèles, types) : le
   # container PREPROD READ_ONLY (anon) ne peut pas lire en direct auto_marque,
   # auto_modele et auto_type sous RLS ; consommateurs VehicleBrandsService,

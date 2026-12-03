@@ -1,4 +1,4 @@
-import { Bell, Eye, Trash2, Download } from "lucide-react";
+import { Bell, Eye, Trash2, Download, ShoppingCart } from "lucide-react";
 import {
   redirect,
   type ActionFunctionArgs,
@@ -15,8 +15,11 @@ import {
 
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
+  getCartReminder,
   getMarketingConsent,
+  updateCartReminder,
   updateMarketingConsent,
+  type CartReminder,
   type MarketingConsent,
 } from "~/services/profile.server";
 import { formatDate } from "~/utils/date";
@@ -50,20 +53,43 @@ export const meta: MetaFunction = () => [
 const MARKETING_CONSENT_LABEL =
   "Je souhaite recevoir les offres et actualités AutoMecanik";
 
+// Rappels de panier : choix distinct du consentement marketing, accepté tant
+// que le client ne l'a pas refusé (colonne cst_cart_reminder_optout_at NULL).
+const CART_REMINDER_LABEL =
+  "Recevoir un rappel quand je laisse des articles dans mon panier";
+
+const SAVE_FAILED =
+  "Votre choix n'a pas pu être enregistré. Réessayez dans quelques instants.";
+
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {
   const user = await requireUser({ context });
 
-  // Consentement enregistré (ADR-036). Sans lecture, pas de case affichée :
-  // un état par défaut pourrait être renvoyé tel quel et retirer un accord.
-  let marketingConsent: MarketingConsent | null = null;
-  try {
-    const result = await getMarketingConsent(request);
-    if (result.ok) marketingConsent = result.consent;
-  } catch (error) {
-    logger.error("[Settings] Lecture du consentement impossible:", error);
-  }
+  // Consentement enregistré (ADR-036) et choix des rappels de panier, lus
+  // séparément. Sans lecture, pas de case affichée : un état par défaut
+  // pourrait être renvoyé tel quel et retirer un accord ou un refus.
+  const [marketingConsent, cartReminder] = await Promise.all([
+    getMarketingConsent(request)
+      .then((result): MarketingConsent | null =>
+        result.ok ? result.consent : null,
+      )
+      .catch((error) => {
+        logger.error("[Settings] Lecture du consentement impossible:", error);
+        return null;
+      }),
+    getCartReminder(request)
+      .then((result): CartReminder | null =>
+        result.ok ? result.cartReminder : null,
+      )
+      .catch((error) => {
+        logger.error(
+          "[Settings] Lecture du choix des rappels de panier impossible:",
+          error,
+        );
+        return null;
+      }),
+  ]);
 
-  return { user, marketingConsent };
+  return { user, marketingConsent, cartReminder };
 };
 
 export const action = async ({ request, context }: ActionFunctionArgs) => {
@@ -91,14 +117,30 @@ export const action = async ({ request, context }: ActionFunctionArgs) => {
         error,
       );
     }
-    return data(
-      {
-        success: false,
-        error:
-          "Votre choix n'a pas pu être enregistré. Réessayez dans quelques instants.",
-      },
-      { status: 500 },
-    );
+    return data({ success: false, error: SAVE_FAILED }, { status: 500 });
+  }
+
+  if (action === "updateCartReminder") {
+    // Case non cochée = absente du formulaire = refus des rappels.
+    const enabled = formData.get("cartReminder") === "on";
+    try {
+      const result = await updateCartReminder(request, enabled);
+      if (result.ok) {
+        return {
+          success: true,
+          message: result.cartReminder.enabled
+            ? "C'est noté : vous acceptez les rappels de panier."
+            : "C'est noté : vous ne recevrez plus de rappel de panier.",
+        };
+      }
+      if (result.status === 401) return redirect("/login");
+    } catch (error) {
+      logger.error(
+        "[Settings] Enregistrement du choix des rappels de panier impossible:",
+        error,
+      );
+    }
+    return data({ success: false, error: SAVE_FAILED }, { status: 500 });
   }
 
   if (action === "exportData") {
@@ -130,7 +172,7 @@ export const action = async ({ request, context }: ActionFunctionArgs) => {
 };
 
 export default function AccountSettings() {
-  const { marketingConsent } = useLoaderData<typeof loader>();
+  const { marketingConsent, cartReminder } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>() as
     | { success?: boolean; message?: string; error?: string }
     | undefined;
@@ -221,6 +263,58 @@ export default function AccountSettings() {
               <AlertDescription className="text-red-800">
                 Votre choix actuel n'a pas pu être chargé. Réessayez dans
                 quelques instants.
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Rappels de panier (distincts du consentement marketing) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShoppingCart className="h-5 w-5" />
+            Rappels de panier
+          </CardTitle>
+          <CardDescription>
+            Un e-mail peut vous rappeler les articles laissés dans votre panier.
+            Ce choix ne change pas celui des offres et actualités.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {cartReminder ? (
+            <Form method="post" className="space-y-4">
+              <input type="hidden" name="_action" value="updateCartReminder" />
+
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="cartReminder"
+                  name="cartReminder"
+                  defaultChecked={cartReminder.enabled}
+                  className="mt-1 h-4 w-4"
+                />
+                <div className="flex-1">
+                  <Label htmlFor="cartReminder" className="text-base">
+                    {CART_REMINDER_LABEL}
+                  </Label>
+                  {cartReminder.optedOutAt && (
+                    <p className="text-sm text-gray-600">
+                      Rappels refusés le {formatDate(cartReminder.optedOutAt)}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Enregistrement..." : "Enregistrer mon choix"}
+              </Button>
+            </Form>
+          ) : (
+            <Alert className="border-destructive bg-destructive/10">
+              <AlertDescription className="text-red-800">
+                Votre choix pour les rappels de panier n'a pas pu être chargé.
+                Réessayez dans quelques instants.
               </AlertDescription>
             </Alert>
           )}
