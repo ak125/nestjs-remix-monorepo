@@ -509,5 +509,5 @@ Vos design tokens sont un **système professionnel** qui vous permettent de :
 ---
 
 **Questions fréquentes** : Voir [FAQ.md](./FAQ.md)  
-**Changelog** : Voir [CHANGELOG.md](./CHANGELOG.md)  
-**Contribuer** : Voir [CONTRIBUTING.md](./CONTRIBUTING.md)
+**Changelog** : aucun `CHANGELOG.md` ; l'historique est celui de Git (`git log -- packages/design-tokens`)  
+**Contribuer** : aucun guide `CONTRIBUTING.md` n'existe dans le dépôt
