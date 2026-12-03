@@ -132,7 +132,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 22,
-      "loc_total": 4241,
+      "loc_total": 4297,
       "has_barrel": false
     },
     "catalog": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116068,
+      "loc_total": 116162,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 590,
-      "loc_total": 112254,
+      "loc_total": 112330,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 445,
-      "loc_total": 88617,
+      "files_count": 447,
+      "loc_total": 89554,
       "has_barrel": true
     },
     "upload": {
@@ -993,7 +993,7 @@
         "backend/src/modules/users/services"
       ],
       "files_count": 27,
-      "loc_total": 5420,
+      "loc_total": 5576,
       "has_barrel": true
     },
     "vehicle-context": {
