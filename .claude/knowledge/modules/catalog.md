@@ -2,7 +2,7 @@
 module: catalog
 sources:
 - backend/src/modules/catalog
-last_scan: '2026-10-11'
+last_scan: '2026-12-03'
 primary_files:
 - backend/src/modules/catalog/catalog.controller.ts
 - backend/src/modules/catalog/catalog.module.ts
@@ -53,9 +53,9 @@ _Section à rédiger._
 - `OemPlatformMappingService`
 - `SeoTemplateService`
 - `SeoPlaceholderEventsService`
+- `R2TitleCollisionService`
 - `UnifiedPageDataService`
 - `HomepageRpcService`
-- `CatalogHierarchyService`
 
 ### Fichiers primaires
 - [backend/src/modules/catalog/catalog.controller.ts](../../../backend/src/modules/catalog/catalog.controller.ts)

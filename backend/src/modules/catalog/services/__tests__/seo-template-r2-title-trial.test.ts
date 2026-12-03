@@ -259,8 +259,9 @@ describe('SeoTemplateService — #VTypeCarburantPuissance# (mandat DW)', () => {
   it('ancien gabarit inchangé (groupe témoin) : prix et accroche conservés', async () => {
     const { svc } = build();
     const r = await svc.processTemplates(templates(OLD_TITLE), ctx());
+    // PR #2177 (efe99bfc) : #MinPrice# en euros entiers (Math.floor), 10.00€ → 10€.
     expect(r.title).toMatch(
-      /^Courroie d'accessoire DACIA LOGAN I 1\.4 75 ch à partir de 10\.00€ .+\.$/,
+      /^Courroie d'accessoire DACIA LOGAN I 1\.4 75 ch à partir de 10€ .+\.$/,
     );
   });
 
