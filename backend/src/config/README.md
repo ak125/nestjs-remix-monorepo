@@ -175,7 +175,7 @@ export class MyFeatureModule {}
 ## 📚 Ressources
 
 - [NestJS Configuration](https://docs.nestjs.com/techniques/configuration)
-- [Guide de Sécurité Paiement](../../PAYMENT-SECURITY-GUIDE.md)
+- Règle de sécurité paiement en vigueur : [`.claude/rules/payments.md`](../../../.claude/rules/payments.md) (l'ancien `PAYMENT-SECURITY-GUIDE.md` a été retiré du dépôt le 2025-11-02)
 - [12-Factor App Configuration](https://12factor.net/config)
 
 ---

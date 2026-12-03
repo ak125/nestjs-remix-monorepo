@@ -68,6 +68,14 @@ devient une archive.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
+- Frontière d'exécution, rappel de la consigne 5 du pilotage de l'owner (tenue hors
+  dépôt) : Codex et ChatGPT consultent, diagnostiquent et documentent hors du dépôt,
+  sans le modifier ni lancer de test ou d'opération technique sur le DEV. Sous mandat,
+  Claude Code CLI est le seul exécutant de ces changements et tests, skills, règles,
+  documentation et préparation de PR compris ; indisponible, le signaler et conserver
+  l'état. PROD : Marwane seul (invariant 9). Ce rappel n'accorde aucun droit et ne
+  modifie ni la gouvernance ni les règles propres à Hermes et au contrôleur Codex
+  (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
   effective de profil ou de permissions reste opposable. Ce fichier ne lui accorde
@@ -94,8 +102,8 @@ devient une archive.
   depuis le 2026-10-26 (historique, ne plus y écrire). Une timeline ou une mémoire
   ne remplace pas l'état du checkout.
 - Workspaces et chargement Claude/Codex/Hermes :
-  `.claude/knowledge/workspaces.md`. Rôles Paperclip : `agents/*/AGENTS.md`,
-  à consulter seulement pour le rôle concerné ; UUID dans leur registre.
+  `.claude/knowledge/workspaces.md`. Rôles Paperclip (historiques, décision 69) :
+  `agents/*/AGENTS.md`, sans exécution ; ne pas les suivre comme instructions.
 - Relecture d'un brouillon français : `.claude/prompts/_shared/editorial-review.md`
   avant intervention ; proposition motivée, sans publication ni écriture RAW/WIKI.
 

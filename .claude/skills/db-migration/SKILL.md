@@ -363,5 +363,5 @@ de validation / backfill DML one-shot.
 | Skill | Direction | Declencheur |
 |-------|-----------|-------------|
 | `rag-ops` | ← recoit | Modifications schema `__rag_knowledge`, `kg_rag_*` |
-| `seo-content-architect` | ← recoit | Modifications schema `__seo_*`, `pieces_gamme` |
+| `seo-content-architect` | — | Neutralisé (2026-07-02) : plus d'émetteur ; méthode contenu `/seo-content-loop` |
 | `code-review` | ← recoit | `/code-review` detecte des fichiers `.sql` dans le diff |
