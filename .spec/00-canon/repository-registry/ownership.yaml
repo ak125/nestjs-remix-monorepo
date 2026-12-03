@@ -1991,3 +1991,12 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Mandat CI (PR #2177, 18/11/2026) : get_listing_products_extended_filtered
+  # (liste R2) sert prix_unitaire et prix_consigne au centime. Même fonction et
+  # même domaine que 20261118_r2_images_bmp_extension*.sql (D1, catalogue).
+  # Couvre .sql + .down.sql. Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261118_listing_prix_exact_centimes*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
