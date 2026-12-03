@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { TABLES } from '@repo/database-types';
 import {
   Injectable,
@@ -730,23 +731,10 @@ export class ContactService extends SupabaseBaseService {
       // Créer le message de support
       const messageContent = this.buildMessageContent(contactData);
 
-      // Trouver le prochain ID disponible
-      const { data: allTickets } = await this.supabase
-        .from(TABLES.xtr_msg)
-        .select('msg_id');
-
-      let nextId = '1';
-      if (allTickets && allTickets.length > 0) {
-        // Convertir tous les IDs en nombres, filtrer les NaN, et trouver le maximum
-        const numericIds = allTickets
-          .map((ticket) => parseInt(ticket.msg_id))
-          .filter((id) => !isNaN(id));
-
-        if (numericIds.length > 0) {
-          const maxId = Math.max(...numericIds);
-          nextId = (maxId + 1).toString();
-        }
-      }
+      // Identifiant opaque généré sans relire la table : relire ___xtr_msg pour
+      // en déduire un max+1 retombait sur une clé existante (23505), la lecture
+      // étant plafonnée par PostgREST et non atomique.
+      const msgId = `msg_${randomUUID()}`;
 
       const trimmedSourcePage =
         typeof contactData.source_page === 'string'
@@ -754,7 +742,7 @@ export class ContactService extends SupabaseBaseService {
           : '';
 
       const ticketData = {
-        msg_id: nextId,
+        msg_id: msgId,
         msg_cst_id: customerId,
         msg_ord_id: contactData.order_number || null,
         msg_date: new Date().toISOString(),
