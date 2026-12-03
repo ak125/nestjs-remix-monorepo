@@ -146,7 +146,7 @@ describe("PieceDetailModal — <dialog> natif", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("Impossible de charger les details de la piece"),
+        screen.getByText("Impossible de charger les détails de la pièce"),
       ).toBeTruthy(),
     );
 

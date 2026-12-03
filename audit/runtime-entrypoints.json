@@ -2884,6 +2884,8 @@
       "backend/supabase/migrations/20261117_pricing_commit_chunk_frs_date_from.sql",
       "backend/supabase/migrations/20261118_archive_dead_tables_lot_f1.down.sql",
       "backend/supabase/migrations/20261118_archive_dead_tables_lot_f1.sql",
+      "backend/supabase/migrations/20261118_listing_prix_exact_centimes.down.sql",
+      "backend/supabase/migrations/20261118_listing_prix_exact_centimes.sql",
       "backend/supabase/migrations/20261118_r2_images_bmp_extension.down.sql",
       "backend/supabase/migrations/20261118_r2_images_bmp_extension.sql",
       "backend/supabase/migrations/20261118_supplier_price_profiles_default_pct.down.sql",
@@ -3100,7 +3102,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1682,
+  "runtime_files_count": 1684,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4421,6 +4423,8 @@
     "backend/supabase/migrations/20261117_pricing_commit_chunk_frs_date_from.sql",
     "backend/supabase/migrations/20261118_archive_dead_tables_lot_f1.down.sql",
     "backend/supabase/migrations/20261118_archive_dead_tables_lot_f1.sql",
+    "backend/supabase/migrations/20261118_listing_prix_exact_centimes.down.sql",
+    "backend/supabase/migrations/20261118_listing_prix_exact_centimes.sql",
     "backend/supabase/migrations/20261118_r2_images_bmp_extension.down.sql",
     "backend/supabase/migrations/20261118_r2_images_bmp_extension.sql",
     "backend/supabase/migrations/20261118_supplier_price_profiles_default_pct.down.sql",

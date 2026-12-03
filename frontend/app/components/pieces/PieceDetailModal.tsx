@@ -13,10 +13,11 @@
  */
 
 import { ShoppingCart, ClipboardList, Shield, X } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { useNativeDialog } from "~/hooks/useNativeDialog";
 
+import { formatPriceNumber } from "~/utils/format";
 import { logger } from "~/utils/logger";
 import { useCart } from "../../hooks/useCart";
 import { trackViewItem, trackAddToCart } from "../../utils/analytics";
@@ -91,10 +92,18 @@ export const PieceDetailModal = memo(function PieceDetailModal({
   const [error, setError] = useState<string | null>(null);
   const { addToCart } = useCart();
   const [addingToCart, setAddingToCart] = useState(false);
+  // Incrémenté par « Réessayer » pour relancer la lecture de la même pièce.
+  const [reloadKey, setReloadKey] = useState(0);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Charger les details de la piece
   useEffect(() => {
     if (!pieceId) return;
+
+    // Fermeture, autre pièce ou nouvelle tentative : la lecture en cours est annulée,
+    // pour qu'une réponse tardive ne remplace pas la fiche de la sélection active.
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const fetchPieceDetail = async () => {
       setLoading(true);
@@ -106,6 +115,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
       try {
         const response = await fetch(`/api/catalog/pieces/${pieceId}`, {
           credentials: "include",
+          signal,
         });
 
         if (!response.ok) {
@@ -113,6 +123,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
         }
 
         const data = await response.json();
+        if (signal.aborted) return;
 
         // La reponse backend a la structure { success: true, data: {...} }
         const pieceData = data.data || data.piece || data;
@@ -132,15 +143,23 @@ export const PieceDetailModal = memo(function PieceDetailModal({
         });
         setSelectedImage(pieceData.image || "");
       } catch (err) {
+        if (signal.aborted) return;
         logger.error("Erreur chargement piece:", err);
-        setError("Impossible de charger les details de la piece");
+        setError("Impossible de charger les détails de la pièce");
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     };
 
     fetchPieceDetail();
-  }, [pieceId]);
+    return () => controller.abort();
+  }, [pieceId, reloadKey]);
+
+  const handleRetry = () => {
+    // Le bouton disparaît pendant le rechargement : garder le focus dans le dialogue.
+    closeButtonRef.current?.focus();
+    setReloadKey((key) => key + 1);
+  };
 
   const isOpen = !!pieceId;
 
@@ -184,17 +203,18 @@ export const PieceDetailModal = memo(function PieceDetailModal({
       aria-label={
         piece
           ? `${piece.nom} - ${piece.marque} ${piece.reference}`
-          : "Detail piece"
+          : "Détail pièce"
       }
       className="modal-pop fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-4 backdrop:bg-neutral-900/60 open:flex items-center justify-center"
     >
       {/* Contenu pré-rendu (display:none fermé) → showModal() instantané.
           Clic sur le gutter p-4 ou le backdrop = cible <dialog> → fermeture
           via dialogProps (remplace l'ancien overlay onClick). */}
-      <div className="relative z-10 w-full max-w-6xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative z-10 flex w-full max-w-6xl max-h-[90vh] flex-col bg-white rounded-2xl shadow-2xl overflow-hidden">
         {/* Header avec bouton fermer */}
         <div className="absolute top-4 right-4 z-20">
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={close}
             className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-xs shadow-lg hover:bg-gray-100 transition-colors flex items-center justify-center group"
@@ -204,21 +224,41 @@ export const PieceDetailModal = memo(function PieceDetailModal({
           </button>
         </div>
 
+        {/* Région permanente : annonce le chargement aux technologies d'assistance */}
+        <p role="status" className="sr-only">
+          {loading ? "Chargement de la pièce…" : ""}
+        </p>
+
         {/* Contenu scrollable */}
-        <div className="overflow-y-auto max-h-[90vh] custom-scrollbar">
+        <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
+              <div
+                aria-hidden="true"
+                className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"
+              ></div>
             </div>
           ) : error ? (
             <div className="p-8 text-center">
-              <p className="text-red-600 mb-4">{error}</p>
-              <button
-                onClick={close}
-                className="text-blue-600 hover:text-blue-700 font-medium"
-              >
-                Fermer
-              </button>
+              <p role="alert" className="text-red-600 mb-4">
+                {error}
+              </p>
+              <div className="flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="inline-flex min-h-11 items-center px-3 text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Réessayer
+                </button>
+                <button
+                  type="button"
+                  onClick={close}
+                  className="inline-flex min-h-11 items-center px-3 text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Fermer
+                </button>
+              </div>
             </div>
           ) : piece ? (
             <div className="p-8">
@@ -249,7 +289,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
               <div className="flex items-center gap-3 mb-6">
                 {piece.qualite === "OES" && (
                   <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-sm">
-                    Qualite OES
+                    Qualité OES
                   </span>
                 )}
                 {piece.nb_stars && piece.nb_stars > 0 && (
@@ -273,7 +313,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                             ? getRackImageUrl(selectedImage)
                             : piece.image
                               ? getRackImageUrl(piece.image)
-                              : "/images/no.png"
+                              : "/images/default-piece.svg"
                         }
                         alt={piece.nom}
                         width={400}
@@ -284,8 +324,9 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                         // Defense-in-depth (INC-2026-015 / ADR-078) — see PiecesGrid.tsx
                         onError={(e) => {
                           const img = e.currentTarget;
-                          if (img.src.endsWith("/images/no.png")) return;
-                          img.src = "/images/no.png";
+                          if (img.src.endsWith("/images/default-piece.svg"))
+                            return;
+                          img.src = "/images/default-piece.svg";
                         }}
                       />
                     </div>
@@ -314,8 +355,9 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                             // Defense-in-depth (INC-2026-015 / ADR-078)
                             onError={(e) => {
                               const t = e.currentTarget;
-                              if (t.src.endsWith("/images/no.png")) return;
-                              t.src = "/images/no.png";
+                              if (t.src.endsWith("/images/default-piece.svg"))
+                                return;
+                              t.src = "/images/default-piece.svg";
                             }}
                           />
                         </button>
@@ -337,7 +379,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                         <div className="flex items-center gap-2">
                           <ClipboardList className="w-5 h-5 text-blue-600" />
                           <span className="text-lg font-bold text-gray-900">
-                            Donnees techniques
+                            Données techniques
                             {piece.criteresTechniques &&
                               piece.criteresTechniques.length > 0 && (
                                 <span className="ml-2 text-sm font-normal text-gray-500">
@@ -371,7 +413,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                           </div>
                         ) : (
                           <p className="text-gray-500 text-sm">
-                            Aucune donnee technique disponible
+                            Aucune donnée technique disponible
                           </p>
                         )}
                       </AccordionContent>
@@ -383,7 +425,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                 <div className="hidden md:block bg-gray-50 rounded-xl p-5">
                   <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                     <ClipboardList className="w-5 h-5 text-blue-600" />
-                    Donnees techniques
+                    Données techniques
                   </h3>
 
                   {piece.criteresTechniques &&
@@ -409,7 +451,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                     </div>
                   ) : (
                     <p className="text-gray-500 text-sm">
-                      Aucune donnee technique disponible
+                      Aucune donnée technique disponible
                     </p>
                   )}
                 </div>
@@ -421,7 +463,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                   <div className="text-sm text-gray-600 mb-2">Prix TTC</div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-black text-blue-600">
-                      {piece.prix_ttc.toFixed(2)}
+                      {formatPriceNumber(piece.prix_ttc)}
                     </span>
                     <span className="text-2xl font-bold text-gray-500">€</span>
                   </div>
@@ -436,15 +478,18 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                   ) : (
                     <div className="flex items-center gap-2 text-orange-600 font-medium text-base">
                       <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-                      <span>Sur commande - Delai 2-5 jours</span>
+                      <span>Sur commande - Délai 2-5 jours</span>
                     </div>
                   )}
                 </div>
 
+                {/* CTA du contenu : md et plus seulement. Sous md, le rail
+                    (md:hidden) porte l'unique action d'achat ; display:none
+                    retire aussi ce bouton de la navigation clavier. */}
                 <button
                   onClick={handleAddToCart}
                   disabled={addingToCart}
-                  className="bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2"
+                  className="hidden md:flex bg-primary hover:bg-primary/90 disabled:bg-gray-400 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 items-center justify-center gap-2"
                 >
                   {addingToCart ? (
                     <>
@@ -467,15 +512,12 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                         ></path>
                       </svg>
-                      <span className="hidden sm:inline">Ajout...</span>
+                      <span>Ajout...</span>
                     </>
                   ) : (
                     <>
                       <ShoppingCart className="w-5 h-5" />
-                      <span className="hidden sm:inline">
-                        Ajouter au panier
-                      </span>
-                      <span className="sm:hidden">Panier</span>
+                      <span>Ajouter au panier</span>
                     </>
                   )}
                 </button>
@@ -514,7 +556,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                               <div className="flex items-center gap-2">
                                 <Shield className="w-5 h-5 text-green-600" />
                                 <span className="text-lg font-bold text-gray-900">
-                                  Ref. OEM {vehicleMarque || "Constructeurs"}
+                                  Réf. OEM {vehicleMarque || "Constructeurs"}
                                   <span className="ml-2 text-sm font-normal text-gray-500">
                                     ({totalRefs})
                                   </span>
@@ -553,7 +595,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                       <div className="hidden md:block bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 mb-6 border border-green-200">
                         <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                           <Shield className="w-5 h-5 text-green-600" />
-                          Ref. OEM {vehicleMarque || "Constructeurs"}
+                          Réf. OEM {vehicleMarque || "Constructeurs"}
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {filteredOemEntries.map(([marque, refs]) => (
@@ -587,11 +629,11 @@ export const PieceDetailModal = memo(function PieceDetailModal({
 
         {/* Mobile Sticky CTA with Price */}
         {piece && (
-          <div className="md:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+          <div className="md:hidden shrink-0 bg-white border-t border-gray-200 p-4 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
             <button
               onClick={handleAddToCart}
               disabled={addingToCart}
-              className="w-full bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-4 px-6 rounded-xl shadow-lg flex items-center justify-center gap-3 touch-target-lg"
+              className="w-full bg-primary hover:bg-primary/90 disabled:bg-gray-400 text-white font-bold py-4 px-6 rounded-xl shadow-lg flex items-center justify-center gap-3 touch-target-lg"
             >
               {addingToCart ? (
                 <>
@@ -621,7 +663,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                   <ShoppingCart className="w-5 h-5" />
                   <span>Ajouter au panier</span>
                   <span className="font-bold">
-                    · {piece.prix_ttc.toFixed(2)}€
+                    · {formatPriceNumber(piece.prix_ttc)}€
                   </span>
                 </>
               )}
