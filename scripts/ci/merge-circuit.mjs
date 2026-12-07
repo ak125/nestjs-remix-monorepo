@@ -106,13 +106,14 @@ export function classifyCircuit(paths, ownershipEntries, codeownerGlobs) {
 // ouvre la PR (un compte App n'est pas une provenance) ni une mention du commit : il faut une
 // attestation d'un producteur déclaré par la base ; sans elle, moyen et élevé restent HOLD.
 // Une PR qui touche le mécanisme ou une zone STOP n'est jamais admise ici : ces contextes restent
-// réservés à l'owner. Ce code ne fusionne et n'arme rien.
+// réservés à l'owner. Ce code ne fusionne, n'arme et ne désarme rien ; dans le candidat
+// « simulation seule », aucun workflow ne consomme sa décision pour agir (rapport du mandat).
 const CI_WORKFLOW = ".github/workflows/ci.yml";
 const CIRCUIT_WORKFLOW = ".github/workflows/merge-circuits.yml";
 const RELAY_WORKFLOW = ".github/workflows/merge-circuits-relais.yml";
 
 export const ADMISSION_POLICY = {
-  version: "2026-12-07.2",
+  version: "2026-12-07.3",
   owner: "ak125",
   baseRef: "main",
   maxFiles: 3000, // au-delà, l'API des fichiers d'une PR est tronquée
@@ -149,9 +150,10 @@ export const ADMISSION_POLICY = {
   // Étiquettes qui lèvent une garde de la CI (échappatoire humaine) : jamais d'admission automatique.
   overrideLabels: ["r-seo-09-override", "dependabot-hold"],
   // Contrôles du mécanisme lui-même : hors de la règle « toute autre exécution ».
+  // Candidat « simulation seule » : aucun job d'App, d'armement ni de désarmement n'existe.
   selfChecks: {
-    [CIRCUIT_WORKFLOW]: ["Calcul du circuit", "🔐 Armement de la fusion automatique (App)"],
-    [RELAY_WORKFLOW]: ["Décision du relais (code de main)", "🔐 Relais — fusion automatique (App)"],
+    [CIRCUIT_WORKFLOW]: ["Calcul du circuit"],
+    [RELAY_WORKFLOW]: ["Décision du relais (code de main)"],
   },
   // Une PR ne change ni sa propre admission ni les producteurs de ses preuves.
   mechanismGlobs: [
@@ -260,8 +262,10 @@ export function evaluateAdmission(evidence, ctx) {
   }
   const paths = [...new Set(evidence.files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)))];
   const { circuit } = classifyCircuit(paths, ctx.ownershipEntries, ctx.codeownerGlobs);
+  // Le circuit est recalculé ici, sans étiquette (aucun workflow n'en pose plus) ; une étiquette
+  // `circuit:*` présente qui contredit ce calcul, ou plusieurs, est une donnée falsifiée : HOLD.
   const labels = pr.labels.filter((l) => typeof l === "string" && l.startsWith("circuit:")).map((l) => l.slice(8));
-  if (labels.length !== 1 || labels[0] !== circuit) hold("CLASSIFICATION_MISMATCH", `étiquette ${labels.join(",") || "absente"}, calcul ${circuit}`);
+  if (labels.length > 1 || (labels.length === 1 && labels[0] !== circuit)) hold("CLASSIFICATION_MISMATCH", `étiquette ${labels.join(",")}, calcul ${circuit}`);
   const match = (globs) => paths.filter((p) => micromatch.isMatch(p, globs, { dot: true }));
   for (const p of match(policy.mechanismGlobs)) hold("MECHANISM_CHANGE", p);
   for (const p of match(policy.stopGlobs)) hold("STOP_ZONE", p);

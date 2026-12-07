@@ -632,9 +632,13 @@ test("admission 4 — faux verdict : producteur non fiable, homonyme contradicto
   assert.ok(skipped.ignored.some((i) => i.code === "UNTRUSTED_PRODUCER"));
 });
 
-test("admission 5 — changement de classification : étiquette absente, double ou différente du calcul de la base", () => {
+test("admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD", () => {
   const ev = aEvidence("moyen");
-  for (const labels of [[], ["circuit:faible"], ["circuit:moyen", "circuit:faible"]]) {
+  // Aucune étiquette n'est exigée : le circuit est recalculé avec la classification de la base.
+  const sans = admit({ ...ev, pr: { ...ev.pr, labels: [] } });
+  assert.equal(sans.decision, "GO", JSON.stringify(sans.holds));
+  assert.equal(sans.circuit, "moyen");
+  for (const labels of [["circuit:faible"], ["circuit:eleve"], ["circuit:autre"], ["circuit:moyen", "circuit:faible"], ["circuit:moyen", "circuit:moyen"]]) {
     assertHold(admit({ ...ev, pr: { ...ev.pr, labels } }), "CLASSIFICATION_MISMATCH");
   }
   // Même tête, classification de la base devenue plus stricte : l'étiquette moyen ne suffit plus.
