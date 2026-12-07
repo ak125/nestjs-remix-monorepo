@@ -1,0 +1,53 @@
+# Observation réelle, lecture seule (GET), 2026-12-07T19:56:04Z
+## runs merge-circuits.yml : head_sha du run vs pull_requests[] (état courant de la PR)
+{"conclusion":"failure","event":"pull_request_target","head_sha":"a457a24f7033054c6957b4d3d1a4648b7147d1be","id":47788169243,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"a457a24f7033054c6957b4d3d1a4648b7147d1be","number":2233}]}
+{"conclusion":"failure","event":"pull_request_target","head_sha":"0927ff3f277dac0e59c983255bd202facf5392b0","id":47222073486,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"0927ff3f277dac0e59c983255bd202facf5392b0","number":2303}]}
+{"conclusion":"failure","event":"pull_request_target","head_sha":"79c14fefd34f3d4324a4c4ea2979473cd3bd0a28","id":47221684528,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"79c14fefd34f3d4324a4c4ea2979473cd3bd0a28","number":2311}]}
+{"conclusion":"failure","event":"pull_request_target","head_sha":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","id":47216663532,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","number":2177}]}
+{"conclusion":"failure","event":"pull_request_target","head_sha":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","id":47212262230,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","number":2177}]}
+{"conclusion":"failure","event":"pull_request_target","head_sha":"5f144ebd8a5e9bdef220cb4103185be62efac488","id":47211778532,"prs":[{"base":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","number":2177}]}
+## pulls/2177 et 2233 : base.sha, head.sha, mergeable_state
+{"base_sha":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head_sha":"eb9f1adce4ed05a74cd723b0846e8bf8498c6b07","mergeable_state":"blocked","number":2177}
+{"base_sha":"e74cf8f2495a4642ae9cd36601e65b03c00c8402","head_sha":"a457a24f7033054c6957b4d3d1a4648b7147d1be","mergeable_state":"blocked","number":2233}
+## tête de main
+e74cf8f2495a4642ae9cd36601e65b03c00c8402
+## check-runs de la tête a457a24 (PR 2233)
+🔔 Notify on Failure	github-actions	completed	skipped	47788177817
+🔦 Lighthouse Performance Audit	github-actions	completed	skipped	47788177817
+🎭 E2E Smoke Tests	github-actions	completed	skipped	47788177817
+🧪 Deploy PREPROD	github-actions	completed	skipped	47788177817
+CodeQL	github-advanced-security	completed	success	-
+🔐 Armement de la fusion automatique (App)	github-actions	completed	success	47788169243
+🤖 Revue Claude (circuit moyen)	github-actions	completed	skipped	47788169243
+🚦 Circuit de fusion	github-actions	completed	failure	47788169243
+🧾 DoD self-evaluation present	github-actions	completed	success	47788178009
+🐳 build / 🐳 Build	github-actions	completed	skipped	47788177817
+🔍 Docker Image Scan	github-actions	completed	skipped	47788177817
+🚦 Gate check (snapshots ≥ auto_types)	github-actions	completed	skipped	47788177777
+🗄️ Migration Safety	github-actions	completed	success	47788177817
+🧪 Backend Tests	github-actions	completed	success	47788177817
+🛡️ ADR-010 Governance	github-actions	completed	success	47788177817
+Dependency Modernization Inventory determinism (BLOCKING)	github-actions	completed	failure	47788177881
+🔐 Secrets Detection	github-actions	completed	success	47788177817
+ʦ TypeScript	github-actions	completed	success	47788177817
+⬣ ESLint	github-actions	completed	success	47788177817
+🛡️ RPC Safety Gate	github-actions	completed	success	47788177817
+🔒 Security Audit	github-actions	completed	success	47788177817
+🛡️ Import Firewall	github-actions	completed	success	47788177817
+🔒 Core Build Only	github-actions	completed	success	47788177817
+🛡️ Contract Gate	github-actions	completed	success	47788177887
+🔍 DEV Safety (Observe)	github-actions	completed	success	47788178043
+Block-new (owner + domain required)	github-actions	completed	success	47788177955
+🔍 CWV Performance Check	github-actions	completed	success	47788177820
+Impeccable count ≤ committed baseline	github-actions	completed	success	47788177839
+🛡️ Deterministic gates	github-actions	completed	success	47788177935
+🧪 Frontend Tests	github-actions	completed	success	47788177817
+🕸️ No new deep PR-stacks	github-actions	completed	success	47788177757
+🔒 DEV Safety (Blocking)	github-actions	completed	success	47788178043
+🔬 CodeQL Scan (javascript-typescript)	github-actions	completed	success	47788177958
+Refuser SEO_CHAIN_R*_MODE=on dans la config	github-actions	completed	success	47788177928
+Block forbidden DEV/PREPROD/PROD formulations in .md	github-actions	completed	success	47788177774
+deps.json == fresh(manifests)	github-actions	completed	failure	47788177770
+review	github-actions	completed	skipped	47788169537
+Calcul du circuit	github-actions	completed	success	47788169243
+auto-merge	github-actions	completed	success	47788169217

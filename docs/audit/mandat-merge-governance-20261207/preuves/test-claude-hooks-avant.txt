@@ -1,0 +1,446 @@
+
+=== posttool-lint-check.sh ===
+  PASS: posttool CLAUDE.md edit → exit 0 (warn-only)
+  PASS: posttool empty input → exit 0
+  PASS: posttool CLAUDE_HOOKS_DISABLE=1 → exit 0 silent
+  PASS: posttool non-matching file → exit 0
+  PASS: posttool SKILL.md edit → exit 0 (warn-only)
+  PASS: posttool SKILL.md edit → validateur lancé sur 1 skill
+
+=== sessionstart-workspace-context.sh ===
+  PASS: sessionstart nominal → exit 0
+  PASS: sessionstart contient ## Workspace
+  PASS: sessionstart contient ## TOP
+  PASS: sessionstart contient ## DO NOT start
+  PASS: sessionstart output bounded (839 < 2000)
+  PASS: sessionstart racine → surface = 19 skills sur disque
+  PASS: sessionstart workspaces/seo-batch → workspace détecté
+  PASS: sessionstart workspaces/seo-batch → surface = 16 skills sur disque
+  PASS: sessionstart CLAUDE_HOOKS_DISABLE=1 → exit 0
+  PASS: sessionstart CLAUDE_HOOKS_DISABLE=1 → output vide
+
+=== cron_report + alertes cron SessionStart ===
+  PASS: cron_report ok → exit 0
+  PASS: cron_report ok → status, streak 1, métriques fournies CONSERVÉES (bug ${4:-{}}), max_age null
+  PASS: cron_report error×2 → streak 2
+  PASS: cron_report error×2 → since du 1er échec conservé
+  PASS: cron_report → max_age_s déclaré enregistré
+  PASS: cron_report error→ok → streak remis à 1
+  PASS: cron_report metrics invalides → {}
+  PASS: cron_report statut invalide → exit 0
+  PASS: cron_report statut invalide → signalé sur stderr
+  PASS: cron_report statut invalide → aucun fichier
+  PASS: cron_report dossier non inscriptible → exit 0
+  PASS: cron_report dossier non inscriptible → signalé sur stderr
+  PASS: sessionstart état cron sain → exit 0
+  PASS: sessionstart état cron sain → aucune alerte
+  PASS: sessionstart cron en error → alerte ÉCHEC
+  PASS: sessionstart cron en error → raison citée
+  PASS: sessionstart manifest toujours émis malgré l'alerte
+  PASS: sessionstart cron muet → alerte MUET
+  PASS: sessionstart état corrompu → exit 0
+  PASS: sessionstart état corrompu → signalé
+  PASS: sessionstart >3 alertes → résumé +N
+  PASS: sessionstart cron en warn → alerte AVERTISSEMENT
+
+=== clean-orphan-claude.sh + clean-settings-local.sh : issue enregistrée ===
+  PASS: clean-orphan-claude nominal → exit 0
+  PASS: clean-orphan-claude nominal → état ok
+  PASS: clean-orphan-claude nominal → cadence déclarée (30 min)
+  PASS: clean-orphan-claude nominal → métriques enregistrées
+  PASS: clean-orphan-claude --dry-run → exit 0
+  PASS: clean-orphan-claude --dry-run → aucun état enregistré
+  PASS: clean-orphan-claude en erreur → code de sortie conservé
+  PASS: clean-orphan-claude en erreur → état error
+  PASS: clean-orphan-claude en erreur → alerte SessionStart
+  PASS: clean-settings-local fichier absent → exit 0
+  PASS: clean-settings-local fichier absent → état ok
+  PASS: clean-settings-local → cadence déclarée (8 jours)
+  PASS: clean-settings-local fichier long → exit 0
+  PASS: clean-settings-local fichier long → permissions regroupées
+  PASS: clean-settings-local fichier long → autres clés préservées
+  PASS: clean-settings-local fichier long → résumé enregistré
+  PASS: clean-settings-local fichier illisible → exit non nul
+  PASS: clean-settings-local fichier illisible → état error
+  PASS: clean-settings-local en erreur → alerte SessionStart
+
+=== sync-dev-runtime.sh : issue enregistrée (bac à sable) ===
+  PASS: sync bac à sable : collision untracked → tick au bout (exit 0)
+  PASS: sync bac à sable : alerte sans abort → issue warn (plus ok)
+  PASS: sync bac à sable : l'alerte est dans l'état enregistré
+  PASS: sync bac à sable : build lancé sans le backend (backend/dist appartient au stack dev)
+  PASS: sync bac à sable : tick no-op → exit 0
+  PASS: sync bac à sable : tick sans alerte → issue ok, série 1
+  PASS: sync bac à sable : build cassé → abort (exit 1)
+  PASS: sync bac à sable : abort → issue error + alerte précédente
+  PASS: sonde : tick de référence (git synchronisé, rien à signaler) → ok
+  PASS: sonde : runtime à terre → tick au bout (alert-only, exit 0)
+  PASS: sonde : runtime à terre → issue warn « runtime DOWN »
+  PASS: sonde : le faux stack porte le titre exact de npm
+  PASS: sonde : le faux stack complète son titre d'octets nuls, comme npm
+  PASS: sonde : stack sain (1 racine + sa tâche) → ok
+  PASS: sonde : 2 racines supervisées → warn CONCURRENTS
+  PASS: sonde : précondition — le processus détaché est reparenté à PID 1
+  PASS: sonde : racine orpheline → warn superviseur MORT
+  PASS: sonde : orpheline seule → pas de CONCURRENTS
+  PASS: sonde : orpheline + stack relancé → CONCURRENTS (1 supervisée, 1 orpheline)
+  PASS: sonde : faux stacks arrêtés → ok
+  PASS: sonde : dump node frais → warn crash dump
+  PASS: sonde : dump hors stack (python) ignoré
+  PASS: sonde : dump encore frais au tick suivant → toujours warn (série 2, pas effacé)
+  PASS: sonde : dump de plus de 24 h → ok
+  PASS: sonde : dumps d'un worktree imbriqué et d'un autre checkout → ok
+  PASS: sonde : dumps hors checkout journalisés, pas tus
+  PASS: sonde : dump dont ProcCwd est le backend du checkout → warn
+  PASS: sonde : seul le dump du checkout est imputé
+  PASS: sonde : stack d'un worktree imbriqué à côté du stack servi → ok (pas CONCURRENTS)
+  PASS: sonde : stack dans le cgroup du service actif → ok
+  PASS: sonde : unit installée, stack lancé hors du service → warn
+  PASS: sonde : service en échec → warn
+  PASS: sonde : service en attente de redémarrage → warn
+  PASS: sonde : crashs récupérés dans le journal → warn (relancés mais pas tus)
+  PASS: sonde : état du service illisible → warn, pas un ok
+  PASS: sonde : unit non installée, rien qui tourne → ok
+  PASS: sous-module : introduit en amont → tick au bout (exit 0)
+  PASS: sous-module : introduit en amont → initialisé sur le pin
+  PASS: sous-module : initialisation sans alerte → ok
+From /tmp/tmp.2myJcaEBPS/wiki
+   a91aa7c..2bef4e3  main       -> origin/main
+  PASS: sous-module : pin déplacé → tick au bout (exit 0)
+  PASS: sous-module : pin déplacé → aligné au même tick
+  PASS: sous-module : le contenu lu est celui du pin
+  PASS: sous-module : alignement journalisé
+  PASS: sous-module : alignement sans alerte → ok
+  PASS: sous-module en retard sur le pin → pas d'abort working tree sale (exit 0)
+  PASS: sous-module en retard → rattrapé au tick no-op
+From /tmp/tmp.2myJcaEBPS/wiki
+   2bef4e3..4bf5fe3  main       -> origin/main
+  PASS: sous-module modifié localement → le tick va au bout (exit 0)
+  PASS: sous-module modifié localement → le code est quand même synchronisé
+  PASS: sous-module modifié localement → warn « contenu modifié localement »
+  PASS: sous-module modifié localement → modification conservée
+  PASS: sous-module rendu propre → aligné au tick suivant
+  PASS: sous-module rendu propre → ok
+  PASS: sous-module sur un commit non publié → warn « non publié »
+  PASS: sous-module sur un commit non publié → HEAD conservé
+From /tmp/tmp.2myJcaEBPS/wiki
+   4bf5fe3..cb67aca  main       -> origin/main
+  PASS: dépôt wiki injoignable → le tick va au bout (exit 0)
+  PASS: dépôt wiki injoignable → warn « fetch échoué »
+  PASS: dépôt wiki injoignable → sous-module inchangé
+  PASS: dépôt wiki de retour → aligné au tick suivant
+  PASS: dépôt wiki de retour → ok
+  PASS: cache Hermes : machine sans Hermes (cas 1 à 15) → aucune empreinte
+  PASS: cache Hermes : premier tick → tick au bout (exit 0)
+  PASS: cache Hermes : rechargé sur le commit exact de HEAD
+  PASS: cache Hermes : empreinte du lockfile posée
+  PASS: cache Hermes : rechargement réussi → ok
+  PASS: cache Hermes : lockfile déjà chargé → pas de rechargement
+  PASS: cache Hermes : chemin de synchro → rechargé sur le nouveau HEAD
+  PASS: cache Hermes : chemin de synchro → rechargé après la santé de DEV
+  PASS: cache Hermes : rechargement en échec → tick au bout (alert-only, exit 0)
+  PASS: cache Hermes : rechargement en échec → warn
+  PASS: cache Hermes : sortie du script remontée dans le log
+  PASS: cache Hermes : échec il y a moins d'1 h → pas de nouvel essai
+  PASS: cache Hermes : échec il y a moins d'1 h → toujours signalé
+  PASS: cache Hermes : mission en cours → ok, pas d'alerte
+  PASS: cache Hermes : mission en cours → rechargement reporté
+  PASS: cache Hermes : mission terminée → rechargé au tick suivant
+  PASS: cache Hermes : succès → marque d'échec effacée
+  PASS: cache Hermes : cache effacé → rechargé
+  PASS: cache Hermes : script introuvable → warn
+  PASS: npm ci : unit active → tick au bout (exit 0)
+  PASS: npm ci : unit active → arrêt, npm ci, build, relance, dans cet ordre
+  PASS: npm ci : relance journalisée
+  PASS: npm ci : unit relancée → issue ok
+  PASS: npm ci : unit relancée → backend/dist/main.js non touché
+  PASS: npm ci en échec : abort (exit 1)
+  PASS: npm ci en échec : unit relancée malgré l'abort, sans build
+  PASS: npm ci en échec : issue error
+  PASS: arrêt de l'unit refusé : abort (exit 1)
+  PASS: arrêt de l'unit refusé : ni npm ci ni build ni relance
+  PASS: arrêt de l'unit refusé : issue error
+  PASS: npm ci sans unit : tick au bout (exit 0)
+  PASS: npm ci sans unit : ni stop ni start
+  PASS: npm ci sans unit : arrêt non tenté, journalisé
+  PASS: npm ci sans unit : backend/dist/main.js touché (relance par nodemon)
+  PASS: wait-and-start hors du service actif sur ce backend/ → refus
+  PASS: wait-and-start : motif du refus
+  PASS: wait-and-start : refus sans tuer le stack du service
+scripts/test-claude-hooks.sh: line 758: 174217 Killed                  ( cd "$WS/backend" && exec node -e 'setTimeout(() => {}, 120000)' )
+  PASS: wait-and-start : l'app démarre sous nodemon (bac à sable)
+  PASS: wait-and-start : vieux watcher de CE backend/ tué au démarrage
+  PASS: wait-and-start : watcher d'un autre checkout laissé en place
+  PASS: wait-and-start : watcher épargné journalisé
+  PASS: wait-and-start : backend/.env modifié → l'app redémarre
+  PASS: wait-and-start : backend/.env modifié → le script reste vivant (la chaîne dev survit)
+  PASS: wait-and-start : app tuée (kill -9) → relancée sans intervention
+  PASS: wait-and-start : crash journalisé DEV_APP_CRASH (compté par sync-dev-runtime)
+  PASS: wait-and-start : après le crash, le script reste vivant
+  PASS: install-dev-service install hors du checkout servi → refus
+  PASS: install-dev-service install : motif du refus
+  PASS: install-dev-service switch hors du checkout servi → refus
+  PASS: install-dev-service switch : motif du refus
+  PASS: install-dev-service : refus sans écriture d'unit
+  PASS: install-dev-service status : lecture seule, exit 0
+  PASS: dev-compile-watch : premier cycle, alias réécrit en relatif
+  PASS: dev-compile-watch : aucun second processus lancé (pas de watcher séparé)
+  PASS: dev-compile-watch : module ajouté en cours de session, alias résolu
+  PASS: dev-compile-watch : aucun @alias résiduel dans dist
+  PASS: dev-compile-watch : le processus unique survit aux cycles
+  PASS: dev-compile-watch : backend incrémental, un changement ne réécrit pas les fichiers non concernés
+
+=== stop-claude-md-suggest.sh ===
+  PASS: stop-claude-md-suggest nominal → exit 0
+  PASS: stop-claude-md-suggest CLAUDE_HOOKS_DISABLE=1 → exit 0
+  PASS: stop-claude-md-suggest CLAUDE_HOOKS_DISABLE=1 → silent
+  PASS: stop-claude-md-suggest detached HEAD → exit 0 skip
+
+=== validate-top-priorities.sh ===
+  PASS: validate-top-priorities nominal → exit 0
+  PASS: validate-top-priorities missing file → exit 1
+  PASS: validate-top-priorities TOP>5 → exit 1
+  PASS: validate-top-priorities flags TOP overflow
+
+=== pretool-bash-guard.sh (Guard 6 tag PROD) ===
+  PASS: bash-guard: git tag v1.2.3 → BLOCK
+  PASS: bash-guard: git tag -a v1.2.3 -m rel → BLOCK
+  PASS: bash-guard: git tag -s v2.0.0 → BLOCK
+  PASS: bash-guard: git push origin v1.2.3 → BLOCK
+  PASS: bash-guard: git push --tags → BLOCK
+  PASS: bash-guard: git tag (list) → allow
+  PASS: bash-guard: push feature branch → allow
+  PASS: bash-guard: git status → allow
+  PASS: bash-guard: tag au format réel → BLOCK
+  PASS: bash-guard: gh release create v* → BLOCK
+  PASS: bash-guard: gh api création de refs/tags/v* → BLOCK
+  PASS: bash-guard: gh workflow run release-prod.yml → BLOCK
+  PASS: bash-guard: gh workflow run deploy-prod.yml → BLOCK
+  PASS: bash-guard: gh workflow enable deploy-prod.yml → BLOCK
+  PASS: bash-guard: gh workflow run par nom affiché → BLOCK
+  PASS: bash-guard: gh api dispatches release-prod → BLOCK
+  PASS: bash-guard: gh api enable deploy-prod → BLOCK
+  PASS: bash-guard: git tag vX (sans chiffre) → BLOCK
+  PASS: bash-guard: git push origin vX → BLOCK
+  PASS: bash-guard: git push refspec refs/tags/ → BLOCK
+  PASS: bash-guard: git push --follow-tags → BLOCK
+  PASS: bash-guard: gh release create (tout) → BLOCK
+  PASS: bash-guard: gh api releases en écriture → BLOCK
+  PASS: bash-guard: gh api git/refs --input → BLOCK
+  PASS: bash-guard: gh workflow run casse libre → BLOCK
+  PASS: bash-guard: gh workflow run par id → BLOCK
+  PASS: bash-guard: gh api dispatches par id → BLOCK
+  PASS: bash-guard: git tag -l 'v2026*' → allow
+  PASS: bash-guard: git tag --contains sha → allow
+  PASS: bash-guard: push branche fix/vlevel-x → allow
+  PASS: bash-guard: gh api lecture git/refs/tags → allow
+  PASS: bash-guard: gh release view → allow
+  PASS: bash-guard: push branche puis gh pr view → allow
+  PASS: bash-guard: git tag -l puis echo v → allow
+  PASS: bash-guard: push branche ; git tag vfoo → BLOCK
+  PASS: bash-guard: gh run list --workflow release-prod.yml → allow
+  PASS: bash-guard: gh workflow view release-prod.yml → allow
+  PASS: bash-guard: gh api .state deploy-prod → allow
+  PASS: bash-guard: gh release list → allow
+  PASS: bash-guard: --list dans un message → BLOCK
+  PASS: bash-guard: ; entre guillemets → BLOCK
+  PASS: bash-guard: git -C dir tag vX → BLOCK
+  PASS: bash-guard: git tag en sous-shell → BLOCK
+  PASS: bash-guard: push +vX → BLOCK
+  PASS: bash-guard: push "vX" → BLOCK
+  PASS: bash-guard: push HEAD:vX → BLOCK
+  PASS: bash-guard: push tag vX → BLOCK
+  PASS: bash-guard: push --mirror → BLOCK
+  PASS: bash-guard: push branche, saut de ligne, tag → BLOCK
+  PASS: bash-guard: gh api -fref= attaché → BLOCK
+  PASS: bash-guard: gh api --method=POST releases → BLOCK
+  PASS: bash-guard: gh api -XPOST git/refs → BLOCK
+  PASS: bash-guard: gh api graphql createRef → BLOCK
+  PASS: bash-guard: gh release edit → BLOCK
+  PASS: bash-guard: guillemet non fermé → BLOCK
+  PASS: bash-guard: gh api -X GET avec -f → allow
+  PASS: bash-guard: git tag -n -l "v2026*" → allow
+  PASS: bash-guard: heredoc de message (apostrophe) → allow
+  PASS: bash-guard: faux marqueur "<<EOF" puis tag → BLOCK
+  PASS: bash-guard: here-document non terminé → BLOCK
+  PASS: bash-guard: -m -l (valeur, pas un mode) → BLOCK
+  PASS: bash-guard: bash -c 'git tag vX' → BLOCK
+  PASS: bash-guard: "$(git tag vX)" → BLOCK
+  PASS: bash-guard: bash <<< 'git tag vX' → BLOCK
+  PASS: bash-guard: tag après heredoc terminé → BLOCK
+  PASS: bash-guard: commentaire # git tag vX → allow
+  PASS: bash-guard: push branche 2>&1 → allow
+  PASS: bash-guard: git tag --contains vX → allow
+  PASS: bash-guard: git tag -n5 vX* (liste) → allow
+  PASS: bash-guard: bash -c, tag puis guillemet ouvert → BLOCK
+  PASS: bash-guard: << dans $((…)) puis tag → BLOCK
+  PASS: bash-guard: here-document passé à bash → BLOCK
+  PASS: bash-guard: here-document passé à bash par un pipe → BLOCK
+  PASS: bash-guard: here-document de message puis push → allow
+  PASS: bash-guard: message avec apostrophe et gh api → allow
+  PASS: bash-guard: gh pr merge <n> → BLOCK
+  PASS: bash-guard: gh pr merge --squash → BLOCK
+  PASS: bash-guard: gh pr merge --merge → BLOCK
+  PASS: bash-guard: gh pr merge --rebase → BLOCK
+  PASS: bash-guard: gh pr merge --admin → BLOCK
+  PASS: bash-guard: gh pr merge --auto → BLOCK
+  PASS: bash-guard: gh pr merge -R o/r --auto → BLOCK
+  PASS: bash-guard: gh pr merge sans numéro → BLOCK
+  PASS: bash-guard: gh pr -R o/r merge → BLOCK
+  PASS: bash-guard: --disable-auto en valeur de --body → BLOCK
+  PASS: bash-guard: --disable-auto avec --auto → BLOCK
+  PASS: bash-guard: push puis gh pr merge --auto → BLOCK
+  PASS: bash-guard: bash -c 'gh pr merge' → BLOCK
+  PASS: bash-guard: "$(gh pr merge)" → BLOCK
+  PASS: bash-guard: GH_TOKEN=x gh pr merge → BLOCK
+  PASS: bash-guard: gh api -X PUT pulls/<n>/merge → BLOCK
+  PASS: bash-guard: gh api --method=PUT pulls/<n>/merge → BLOCK
+  PASS: bash-guard: gh api graphql mergePullRequest → BLOCK
+  PASS: bash-guard: gh api graphql enablePullRequestAutoMerge → BLOCK
+  PASS: bash-guard: gh api graphql enqueuePullRequest → BLOCK
+  PASS: bash-guard: gh api graphql, mergePullRequest coupé par des guillemets → BLOCK
+  PASS: bash-guard: gh api graphql, mergePullRequest en here-document → BLOCK
+  PASS: bash-guard: gh api graphql, enablePullRequestAutoMerge par un pipe → BLOCK
+  PASS: bash-guard: gh pr review --approve → BLOCK
+  PASS: bash-guard: gh pr review -a → BLOCK
+  PASS: bash-guard: gh pr review -ab (groupé) → BLOCK
+  PASS: bash-guard: gh pr review -R o/r --approve → BLOCK
+  PASS: bash-guard: gh api reviews -f event=APPROVE → BLOCK
+  PASS: bash-guard: gh api reviews -fevent=APPROVE attaché → BLOCK
+  PASS: bash-guard: gh api reviews/<id>/events APPROVE → BLOCK
+  PASS: bash-guard: gh api reviews, APPROVE en here-document → BLOCK
+  PASS: bash-guard: gh api reviews, APPROVE par un pipe → BLOCK
+  PASS: bash-guard: gh api graphql addPullRequestReview APPROVE → BLOCK
+  PASS: bash-guard: gh api graphql submitPullRequestReview APPROVE → BLOCK
+  PASS: bash-guard: gh api graphql, addPullRequestReview et APPROVE coupés par des guillemets → BLOCK
+  PASS: bash-guard: gh api graphql, addPullRequestReview APPROVE en here-document → BLOCK
+  PASS: bash-guard: gh api reviews, champ event=COMMENT mais corps APPROVE par --input → BLOCK
+  PASS: bash-guard: gh pr merge, guillemet non fermé → BLOCK
+  PASS: bash-guard: gh pr review, guillemet non fermé → BLOCK
+  PASS: bash-guard: motif du refus de fusion
+  PASS: bash-guard: motif du refus d'approbation
+  PASS: bash-guard: motif d'une commande illisible
+  PASS: bash-guard: gh pr view → allow
+  PASS: bash-guard: gh pr list --search review → allow
+  PASS: bash-guard: gh pr checks → allow
+  PASS: bash-guard: gh pr diff → allow
+  PASS: bash-guard: gh pr merge --help → allow
+  PASS: bash-guard: gh api lecture pulls/<n>/merge → allow
+  PASS: bash-guard: gh api lecture pulls/<n>/reviews → allow
+  PASS: bash-guard: gh api graphql lecture des revues → allow
+  PASS: bash-guard: gh pr comment → allow
+  PASS: bash-guard: gh pr review --comment → allow
+  PASS: bash-guard: gh pr review --request-changes → allow
+  PASS: bash-guard: -a en valeur de --body → allow
+  PASS: bash-guard: gh api reviews event=COMMENT → allow
+  PASS: bash-guard: gh api reviews, COMMENT en here-document → allow
+  PASS: bash-guard: gh api commentaire d'issue → allow
+  PASS: bash-guard: gh pr create → allow
+  PASS: bash-guard: gh pr edit → allow
+  PASS: bash-guard: push de branche merge/review → allow
+  PASS: bash-guard: push puis gh pr create → allow
+  PASS: bash-guard: gh pr merge --disable-auto → allow
+  PASS: bash-guard: gh pr merge -R o/r --disable-auto → allow
+  PASS: bash-guard: gh api graphql disablePullRequestAutoMerge → allow
+  PASS: bash-guard: gh api graphql, lecture en here-document → allow
+  PASS: bash-guard: gh api graphql, revue COMMENT en here-document → allow
+  PASS: bash-guard: message de commit (gh, review, apostrophe) → allow
+  PASS: bash-guard: corps qui cite « gh pr merge 12 » → BLOCK
+  PASS: bash-guard: analyseur absent, gh pr merge --disable-auto → BLOCK
+  PASS: bash-guard: analyseur absent → BLOCK
+  PASS: bash-guard: git push origin main → BLOCK (G1)
+  PASS: bash-guard: stdin vide → BLOCK
+  PASS: bash-guard: JSON invalide → BLOCK
+  PASS: bash-guard: JSON non objet → BLOCK
+  PASS: bash-guard: command à la racine (hors tool_input) → BLOCK
+  PASS: bash-guard: tool_input non objet → BLOCK
+  PASS: bash-guard: tool_input.command absent → BLOCK
+  PASS: bash-guard: tool_input.command non chaîne → BLOCK
+  PASS: bash-guard: tool_input.command blanc → BLOCK
+  PASS: bash-guard: deux enveloppes concaténées → BLOCK
+  PASS: bash-guard: motif de refus explicite
+  PASS: bash-guard: enveloppe complète documentée → allow
+  PASS: bash-guard: git push origin main + 1 Mo → BLOCK
+  PASS: bash-guard: git push --force + 1 Mo → BLOCK
+  PASS: bash-guard: git reset --hard + 1 Mo → BLOCK
+  PASS: bash-guard: git tag v1.2.3 + 1 Mo → BLOCK
+  PASS: bash-guard: git status + 1 Mo → allow
+
+=== pretool-bash-guard.sh (Guard 5b npm + node_modules en lien) ===
+  PASS: bash-guard 5b: npm ci, node_modules racine en lien → BLOCK
+  PASS: bash-guard 5b: npm ci depuis backend/ (lien sur backend) → BLOCK
+  PASS: bash-guard 5b: npm ci, lien sur packages/x → BLOCK
+  PASS: bash-guard 5b: cd <lien> && npm ci depuis un checkout réel → BLOCK
+  PASS: bash-guard 5b: cd relatif puis npm ci → BLOCK
+  PASS: bash-guard 5b: npm --prefix <lien> ci → BLOCK
+  PASS: bash-guard 5b: npm -C <lien> clean-install → BLOCK
+  PASS: bash-guard 5b: npm i (alias), lien → BLOCK
+  PASS: bash-guard 5b: npm prune, lien → BLOCK
+  PASS: bash-guard 5b: npm --silent ci, lien → BLOCK
+  PASS: bash-guard 5b: npm ci sans cwd, lancé dans le lien → BLOCK
+  PASS: bash-guard 5b: motif du refus nomme le lien
+  PASS: bash-guard 5b: npm ci, node_modules réel → allow
+  PASS: bash-guard 5b: npm run ci (script, pas une install), lien → allow
+  PASS: bash-guard 5b: npm test, lien → allow
+  PASS: bash-guard 5b: npm ls, lien → allow
+  PASS: bash-guard 5b: hors git, lien dans un sous-dossier voisin → allow
+  PASS: bash-guard 5b: npm install, node_modules réel → BLOCK (Guard 5 inchangé)
+  PASS: bash-guard 5b: cible du lien intacte
+
+=== pretool-supabase-guard.sh (Guard 6 DML) ===
+  PASS: sql-guard: UPDATE pieces_price → BLOCK
+  PASS: sql-guard: UPDATE pieces → BLOCK
+  PASS: sql-guard: DELETE FROM __seo_keywords → BLOCK
+  PASS: sql-guard: lowercase update public.pieces_price → BLOCK
+  FAIL: sql-guard: UPDATE pieces_relation_type → allow (expected exit=0, got 2)
+  PASS: sql-guard: SELECT FROM pieces → allow
+  FAIL: sql-guard: INSERT pieces_price → allow (scope=UPDATE/DELETE) (expected exit=0, got 2)
+  PASS: sql-guard: DROP TABLE foo (no IF EXISTS) → BLOCK (G1)
+  PASS: sql-guard: stdin vide → BLOCK
+  PASS: sql-guard: JSON invalide → BLOCK
+  PASS: sql-guard: JSON non objet → BLOCK
+  PASS: sql-guard: query à la racine (hors tool_input) → BLOCK
+  PASS: sql-guard: tool_input non objet → BLOCK
+  PASS: sql-guard: tool_input.query absent → BLOCK
+  PASS: sql-guard: tool_input.query non chaîne → BLOCK
+  PASS: sql-guard: tool_input.query blanc → BLOCK
+  PASS: sql-guard: deux enveloppes concaténées → BLOCK
+  PASS: sql-guard: motif de refus explicite
+  PASS: sql-guard: enveloppe execute_sql complète → allow
+  FAIL: sql-guard: enveloppe apply_migration complète → allow (expected exit=0, got 2)
+  PASS: sql-guard: DROP TABLE foo + 1 Mo → BLOCK
+  PASS: sql-guard: TRUNCATE foo + 1 Mo → BLOCK
+  PASS: sql-guard: DISABLE RLS + 1 Mo → BLOCK
+  PASS: sql-guard: UPDATE pieces_price + 1 Mo → BLOCK
+  FAIL: sql-guard: DROP TABLE IF EXISTS + 1 Mo → allow (expected exit=0, got 2)
+  FAIL: sql-guard: SELECT 1 + 1 Mo → allow (expected exit=0, got 2)
+
+=== pretool-file-guard.sh ===
+  PASS: file-guard: .github/workflows/ci.yml → BLOCK
+  PASS: file-guard: package-lock.json → BLOCK
+  PASS: file-guard: backend/tsconfig.json → BLOCK
+  PASS: file-guard: backend/src/app.module.ts → allow
+  PASS: file-guard: modules/payments/ → allow (warn)
+  PASS: file-guard: stdin vide → BLOCK
+  PASS: file-guard: JSON invalide → BLOCK
+  PASS: file-guard: JSON non objet → BLOCK
+  PASS: file-guard: file_path à la racine (hors tool_input) → BLOCK
+  PASS: file-guard: tool_input.file_path absent → BLOCK
+  PASS: file-guard: tool_input.file_path non chaîne → BLOCK
+  PASS: file-guard: deux enveloppes concaténées → BLOCK
+  PASS: file-guard: motif de refus explicite
+  PASS: file-guard: enveloppe complète documentée → allow
+=== pretool-agent-guard.sh ===
+  PASS: agent-guard: 1er subagent de la session (limite 1) → allow
+  PASS: agent-guard: 2e subagent, même session, autre parent → BLOCK
+
+======================================
+Tests : 400 passed / 5 failed
+======================================
+
+Échecs :
+  - sql-guard: UPDATE pieces_relation_type → allow (expected exit=0, got 2)
+  - sql-guard: INSERT pieces_price → allow (scope=UPDATE/DELETE) (expected exit=0, got 2)
+  - sql-guard: enveloppe apply_migration complète → allow (expected exit=0, got 2)
+  - sql-guard: DROP TABLE IF EXISTS + 1 Mo → allow (expected exit=0, got 2)
+  - sql-guard: SELECT 1 + 1 Mo → allow (expected exit=0, got 2)

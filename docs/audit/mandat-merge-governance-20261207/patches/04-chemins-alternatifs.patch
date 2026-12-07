@@ -1,0 +1,259 @@
+diff --git a/.github/workflows/dependabot-auto-merge.yml b/.github/workflows/dependabot-auto-merge.yml
+--- a/.github/workflows/dependabot-auto-merge.yml
++++ b/.github/workflows/dependabot-auto-merge.yml
+@@ -1,10 +1,17 @@
+ name: Dependabot Auto-merge
++
++# Décision du 2026-12-07 (mandat merge-governance, candidat « simulation seule ») : ce workflow
++# n'arme plus la fusion automatique, dans aucun mode (variable MERGE_ADMISSION_MODE absente,
++# observation, simulation, invalide ou `enforce`). Ce chemin parallèle ignorait les preuves
++# exigées par l'admission (scripts/ci/merge-circuit.mjs). Il ne fait plus que relire les
++# métadonnées et écrire au résumé du run la classe déterministe du bump, à titre d'information.
++# La PR Dependabot suit le circuit de fusion commun (merge-circuits.yml).
+ 
+ on: pull_request_target
+ 
+ permissions:
+-  contents: write
+-  pull-requests: write
++  contents: read
++  pull-requests: read
+ 
+ jobs:
+   auto-merge:
+@@ -17,22 +24,21 @@
+         with:
+           github-token: ${{ secrets.GITHUB_TOKEN }}
+ 
+-      # Auto-merge minor pour groupes ecosystem coordonnés : ces groupes
+-      # (tiptap/storybook/vite, cf. .github/dependabot.yml) garantissent
+-      # l'alignement major intra-famille (sinon incompat runtime, cf.
+-      # storybook 9 vs addon-onboarding@10 le 2026-05-04). Une minor
+-      # groupée a donc un profil de risque ≈ patch isolée. Whitelist
+-      # explicite : ajouter un groupe = décision consciente. Retirer un
+-      # groupe si une régression silencieuse est observée en post-deploy.
+-      - name: Enable auto-merge for safe updates
+-        if: |
+-          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+-          (steps.meta.outputs.update-type == 'version-update:semver-minor'
+-           && steps.meta.outputs.dependency-type == 'direct:development') ||
+-          steps.meta.outputs.package-ecosystem == 'github_actions' ||
+-          (steps.meta.outputs.update-type == 'version-update:semver-minor'
+-           && contains(fromJSON('["tiptap-ecosystem","storybook-ecosystem","vite-ecosystem"]'), steps.meta.outputs.dependency-group))
+-        run: gh pr merge --auto --squash "$PR_URL"
++      # Classes autrefois armées (patch ; minor de développement ; github_actions ; minor des
++      # groupes tiptap/storybook/vite) : écrites au résumé, aucune action sur la PR.
++      - name: Classe déterministe (résumé seul, aucun armement)
+         env:
+-          PR_URL: ${{ github.event.pull_request.html_url }}
+-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
++          DEPENDENCY_TYPE: ${{ steps.meta.outputs.dependency-type }}
++          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
++          GROUP: ${{ steps.meta.outputs.dependency-group }}
++        run: |
++          set -euo pipefail
++          classe=hors-classe
++          case "$UPDATE_TYPE" in version-update:semver-patch) classe=patch ;; esac
++          if [ "$UPDATE_TYPE" = "version-update:semver-minor" ] && [ "$DEPENDENCY_TYPE" = "direct:development" ]; then classe=minor-dev; fi
++          if [ "$ECOSYSTEM" = "github_actions" ]; then classe=github-actions; fi
++          case "$UPDATE_TYPE:$GROUP" in
++            version-update:semver-minor:tiptap-ecosystem | version-update:semver-minor:storybook-ecosystem | version-update:semver-minor:vite-ecosystem) classe=minor-groupe ;;
++          esac
++          echo "Dependabot : classe $classe ($UPDATE_TYPE, $DEPENDENCY_TYPE, $ECOSYSTEM, groupe ${GROUP:-aucun}). Aucun armement : circuit de fusion commun." | tee -a "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/registry-deps-self-heal.yml b/.github/workflows/registry-deps-self-heal.yml
+--- a/.github/workflows/registry-deps-self-heal.yml
++++ b/.github/workflows/registry-deps-self-heal.yml
+@@ -12,7 +12,12 @@
+ # The freshness gates DETECT the resulting drift but don't repair it, and neither
+ # is a REQUIRED status check, so drift can reach main ("green but wrong"). This
+ # workflow closes the source->projection loop by regenerating the two projections
+-# and landing them via an auto-merged PR. Ref audit §3.1.
++# and proposing them in a PR. Ref audit §3.1.
++#
++# NO AUTO-MERGE (decision of 2026-12-07, merge-governance mandate, "simulation only"
++# candidate): this workflow never arms auto-merge, whatever MERGE_ADMISSION_MODE holds
++# (absent, observation, simulation, invalid or `enforce`). Its PR follows the common merge
++# circuit (merge-circuits.yml); arming is not delegated to any workflow.
+ #
+ # PUSH MODEL — WHY A GITHUB APP (not a direct push, not GITHUB_TOKEN)
+ # ------------------------------------------------------------------
+@@ -22,9 +27,8 @@
+ # GITHUB_TOKEN does NOT trigger CI (GitHub anti-recursion rule), so its required
+ # checks never run and it can never merge. The fix is a GitHub App identity: a PR
+ # opened with an App installation token DOES trigger CI, its freshness gates go
+-# GREEN (the PR carries the fresh projections), the 13 required checks pass
+-# (JSON-only diff), and native auto-merge lands it — no branch-protection bypass
+-# needed, least privilege.
++# GREEN (the PR carries the fresh projections) and the 13 required checks pass
++# (JSON-only diff) — no branch-protection bypass needed, least privilege.
+ #
+ # BOT IDENTITY — explicit preference chain (never silent)
+ # --------------------------------------------------------
+@@ -41,7 +45,6 @@
+ #
+ # OWNER SETUP for the App (one time): docs/audit/mandat-ar-20261116/commandes-owner.md §15
+ # (one App for the three workflows, one key, one place: the `app-actions` environment).
+-# "Allow auto-merge" must stay enabled in repo settings (already used here).
+ #
+ # SCOPE: the two L1 projections + the L3 reprojection they invalidate (4 files).
+ #
+@@ -90,8 +93,8 @@
+     - cron: "30 2 * * *"
+   workflow_dispatch:
+ 
+-# Least privilege: the workflow's own token only reads (checkout). All writes
+-# (open PR, enable auto-merge) use the short-lived GitHub App installation token.
++# Least privilege: the workflow's own token only reads (checkout). The only write
++# (open/update the PR) uses the short-lived GitHub App installation token.
+ permissions:
+   contents: read
+ 
+@@ -101,7 +104,7 @@
+ 
+ jobs:
+   self-heal:
+-    name: Regenerate deps.json + modernization inventory, open auto-merge PR
++    name: Regenerate deps.json + modernization inventory, open self-heal PR
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     # App key lives only in this environment (deployment branch: main).
+@@ -180,7 +183,7 @@
+             echo "mode=none" >> "$GITHUB_OUTPUT"
+           fi
+ 
+-      # ---- Identity available: open (or update) an auto-merged self-heal PR ----
++      # ---- Identity available: open (or update) the self-heal PR (never armed) ----
+       - name: Mint GitHub App installation token
+         id: app-token
+         if: steps.stage.outputs.status == 'changed' && steps.identity.outputs.mode == 'app'
+@@ -222,20 +225,13 @@
+             without reprojecting leaves canonical stale by construction.
+ 
+             Deterministic, scope-guarded (4 files), derived from `package.json`
+-            (ADR-058/062) — safe to auto-merge.
++            (ADR-058/062). Not armed for auto-merge: it follows the common merge circuit.
+ 
+             Scope note: a green run means "the projection matches its inputs on
+             main", NOT "the registry matches the live source tree" — that is
+             `registry-fresh.yml`'s job.
+ 
+             DO NOT EDIT manually.
+-
+-      - name: Enable auto-merge on the self-heal PR
+-        if: steps.cpr.outputs.pull-request-number != '' && steps.identity.outputs.mode != 'none'
+-        env:
+-          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.SELF_HEAL_TOKEN }}
+-          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+-        run: gh pr merge "$PR_NUMBER" --auto --squash
+ 
+       # ---- No identity configured: report drift loudly, do not fail ----
+       - name: Notice — drift detected but no self-heal identity configured
+diff --git a/.github/workflows/dependabot-claude-review.yml b/.github/workflows/dependabot-claude-review.yml
+--- a/.github/workflows/dependabot-claude-review.yml
++++ b/.github/workflows/dependabot-claude-review.yml
+@@ -2,12 +2,16 @@
+ 
+ # Review automatique des PRs Dependabot que les règles déterministes de
+ # `dependabot-auto-merge.yml` ne couvrent pas (= dev-majors et runtime-bumps).
+-# Pour les patches / dev-minors / GitHub Actions, le job se skip et laisse
+-# l'auto-merge déterministe faire son travail.
++# Pour les patches / dev-minors / GitHub Actions, le job se skip : ces classes n'arment plus
++# rien (dependabot-auto-merge.yml, décision du 2026-12-07) et suivent le circuit de fusion commun.
+ #
+ # Activation contrôlée par deux variables repo (à créer côté Settings) :
+ #   - vars.CLAUDE_REVIEW_ENABLED  : kill-switch global (true|false)
+-#   - vars.CLAUDE_REVIEW_DRY_RUN  : commenter sans merger (true|false)
++# Décision du 2026-12-07 (mandat merge-governance, candidat « simulation seule ») : cette revue
++# est en lecture seule. Elle n'approuve, ne fusionne, n'arme, ne commente ni n'étiquette rien ;
++# son verdict est écrit au résumé du run. Jeton du workflow en lecture, passé explicitement à
++# l'action (aucune permission id-token : pas d'autre jeton). vars.CLAUDE_REVIEW_DRY_RUN n'est plus
++# lue. Une approbation par un bot n'est pas une preuve d'admission.
+ # Et le secret repo `CLAUDE_CODE_OAUTH_TOKEN` (mandat AR-5 : `ANTHROPIC_API_KEY` n'existe pas).
+ #
+ # Voir plan rev 1 : /home/deploy/.claude/plans/aller-au-contenu-utiliser-dapper-rose.md
+@@ -18,7 +22,7 @@
+ 
+ permissions:
+   contents: read
+-  pull-requests: write
++  pull-requests: read
+ 
+ concurrency:
+   group: claude-review-${{ github.event.pull_request.number }}
+@@ -59,7 +63,7 @@
+              { [ "$ut" = "version-update:semver-minor" ] && [ "$dt" = "direct:development" ]; } || \
+              [ "$eco" = "github_actions" ]; then
+             echo "skip=true" >> "$GITHUB_OUTPUT"
+-            echo "✅ Bump couvert par dependabot-auto-merge.yml — Claude review skipped."
++            echo "✅ Classe déterministe (dependabot-auto-merge.yml, résumé seul) — Claude review skipped."
+           else
+             echo "skip=false" >> "$GITHUB_OUTPUT"
+             echo "🔎 Bump non couvert par les règles déterministes — Claude review nécessaire."
+@@ -67,12 +71,19 @@
+           fi
+ 
+       - name: Claude review
++        id: review
+         if: steps.skip-check.outputs.skip == 'false'
++        continue-on-error: true # panne = verdict HOLD au résumé, jamais une action
+         uses: anthropics/claude-code-action@v1
+         with:
+           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
++          github_token: ${{ github.token }}
+           allowed_bots: "dependabot[bot]"
+-          claude_args: "--model claude-opus-5-5"
++          claude_args: >-
++            --model claude-opus-5-5
++            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(grep:*)"
++            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh api:*)"
++            --json-schema '{"type":"object","additionalProperties":false,"required":["verdict","reason"],"properties":{"verdict":{"enum":["GO","HOLD"]},"reason":{"type":"string","minLength":10,"maxLength":600}}}'
+           prompt: |
+             You are reviewing a Dependabot PR on ak125/nestjs-remix-monorepo
+             (NestJS backend + Remix frontend). Bias toward HOLD on any doubt.
+@@ -100,26 +111,24 @@
+                (b) ecosystem peers compatible (no major mismatch),
+                (c) changelog reports no runtime behavior change OR change is opt-in.
+ 
+-            ACTIONS
+-            - GO + (update-type ≠ semver-major OR dependency-type ≠ direct:production):
+-              run
+-              `gh pr review ${{ github.event.pull_request.number }} --approve --body "Auto-approved by Claude review (model: claude-opus-5-5)."`
+-              then
+-              `gh pr merge ${{ github.event.pull_request.number }} --auto --squash`.
+-            - GO + (update-type == semver-major AND dependency-type == direct:production):
+-              post comment via
+-              `gh pr comment ${{ github.event.pull_request.number }} --body "VERDICT: GO (manual approval required for runtime-major bump)\n\nReason: <your reason>"` —
+-              DO NOT run `gh pr merge`.
+-            - HOLD: post comment via
+-              `gh pr comment ${{ github.event.pull_request.number }} --body "VERDICT: HOLD\n\nReason: <your reason>"`
+-              then run
+-              `gh pr edit ${{ github.event.pull_request.number }} --add-label dependabot-hold`.
++            OUTPUT (read-only review: never approve, merge, arm auto-merge, comment or label)
++            Return the structured verdict only: `verdict` GO or HOLD, `reason` in one or two
++            sentences. The verdict is written to the run summary, never to the PR.
++        env:
++          GH_TOKEN: ${{ github.token }}
+ 
+-            DRY-RUN MODE
+-            If `${{ vars.CLAUDE_REVIEW_DRY_RUN }}` == "true": post the verdict
+-            as a comment ONLY (with prefix "[DRY-RUN] "), never run
+-            `gh pr merge` or add the label.
+-
+-            End your reply with one line: `VERDICT: GO|HOLD - <reason ≤200 chars>`.
++      - name: Verdict au résumé (aucune écriture sur la PR)
++        if: always() && steps.skip-check.outputs.skip == 'false'
+         env:
+-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          CONCLUSION: ${{ steps.review.outputs.conclusion }}
++          STRUCTURED: ${{ steps.review.outputs.structured_output }}
++        run: |
++          set -euo pipefail
++          verdict=HOLD
++          reason="Revue Claude sans verdict exploitable (conclusion=${CONCLUSION:-absente})."
++          if [ "$CONCLUSION" = "success" ] && jq -e . >/dev/null 2>&1 <<<"${STRUCTURED:-null}"; then
++            v=$(jq -r '.verdict // ""' <<<"$STRUCTURED")
++            r=$(jq -r '.reason // ""' <<<"$STRUCTURED" | tr '\r\n' '  ' | sed 's/@/(at)/g' | cut -c1-600)
++            if [ "$v" = "GO" ] || [ "$v" = "HOLD" ]; then verdict="$v"; reason="$r"; fi
++          fi
++          echo "Revue Claude Dependabot : $verdict — $reason (aucune action sur la PR)." | tee -a "$GITHUB_STEP_SUMMARY"
