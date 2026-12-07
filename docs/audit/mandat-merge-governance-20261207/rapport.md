@@ -145,8 +145,12 @@ absent ou vide), y copie `recette/` et `patches/` (référence), puis :
 Méthode officielle des chemins gardés : candidats hors chemin gardé, patch, `git apply --check`
 sur index temporaire, application dans un dépôt jetable sans remote ni hook.
 
-Rejeu réalisé depuis une copie du dossier extraite du commit (`git archive`), dans un
-répertoire temporaire neuf : `preuves/rejeu-depuis-dossier.txt`.
+Rejeu réalisé depuis une copie du dossier extraite du commit `b9f73da12` (`git archive`), dans
+un répertoire temporaire neuf, sans aucune source de `/tmp/mg-20261207` :
+`preuves/rejeu-depuis-dossier.txt` — 0 écart (07 identique hors `generatedAt`), apply-check
+01-08 rc=0, 33/33, contre-épreuves A 11 ✖, B 12 ✖, C 1 ✖, validateurs rc=0. Un premier rejeu
+(sur `90d239e5b`) avait révélé deux écarts, corrigés par `b9f73da12` : journal des refus ignoré
+par `.gitignore`, ligne `index` de 07 non neutralisée.
 
 ## 6. Preuves numériques (simulation)
 
