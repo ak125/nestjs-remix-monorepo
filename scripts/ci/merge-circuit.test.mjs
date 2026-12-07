@@ -555,6 +555,15 @@ test("admission 1c — élevé : refus si un fournisseur manque, si seul l'owner
   assertHold(admit({ ...without(ev, SIM_B.check.name), reviews: ownerOnly.reviews }), "REVIEWS_INSUFFICIENT");
   // Une demande de changements de l'owner sur la tête reste un refus, même avec deux revues GO.
   assertHold(admit({ ...ev, reviews: [{ user: "ak125", state: "CHANGES_REQUESTED", commit_id: A_HEAD }] }), "OWNER_CHANGES_REQUESTED");
+  // Le veto survit à un nouveau commit : seule une approbation ou un rejet ultérieur de l'owner le lève.
+  const old = "9".repeat(40);
+  assertHold(admit({ ...ev, reviews: [{ user: "ak125", state: "CHANGES_REQUESTED", commit_id: old }] }), "OWNER_CHANGES_REQUESTED");
+  assert.equal(admit({ ...ev, reviews: [{ user: "ak125", state: "CHANGES_REQUESTED", commit_id: old },
+    { user: "ak125", state: "COMMENTED", commit_id: A_HEAD }] }).holds.some((h) => h.code === "OWNER_CHANGES_REQUESTED"), true);
+  for (const lift of ["APPROVED", "DISMISSED"]) {
+    assert.equal(admit({ ...ev, reviews: [{ user: "ak125", state: "CHANGES_REQUESTED", commit_id: old },
+      { user: "ak125", state: lift, commit_id: A_HEAD }] }).decision, "GO", lift);
+  }
 });
 
 test("admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus", () => {
@@ -709,7 +718,11 @@ test("admission 9 — contrôle de risque absent, substitut de matrice ou autre 
 
 test("admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise", () => {
   for (const f of [".github/workflows/merge-circuits.yml", "scripts/ci/merge-circuit.mjs", ".spec/00-canon/repository-registry/ownership.yaml",
-    ".claude/governance/journal-des-principes.md", ".claude/settings.json", "scripts/claude-hooks/x.sh", ".github/workflows/dependabot-auto-merge.yml"]) {
+    ".claude/governance/journal-des-principes.md", ".claude/settings.json", "scripts/claude-hooks/x.sh", ".github/workflows/dependabot-auto-merge.yml",
+    // Définition des contrôles requis : un « success » obtenu en affaiblissant la garde ne vaut rien.
+    "scripts/lint/check-definer-anon-surface.sh", "scripts/audit/check-revoked-secrets-ratchet.ts", "scripts/governance/validate-agent-operating-map.js",
+    ".gitleaks.toml", ".ast-grep/rules/x.yml", "package.json", "backend/package.json", "frontend/eslint.config.js",
+    "backend/jest.config.js", "frontend/vitest.config.ts", "backend/tsconfig.json", "turbo.json"]) {
     const ev = aEvidence("eleve", { files: [f] });
     assertHold(admit(ev), "MECHANISM_CHANGE");
   }
@@ -748,26 +761,35 @@ test("points d'entrée --collect puis --admit : zéro appel en écriture, GO fai
     const run = (args, env = {}) => spawnSync(process.execPath, [script, ...args], {
       encoding: "utf8", env: { ...process.env, PATH: `${dir}:${dirname(process.execPath)}:${process.env.PATH}`, GH_LOG: join(dir, "gh.log"), ...env },
     });
-    const scenario = (file, circuit) => {
+    // `foreign` : nom d'un contrôle dont `details_url` désigne le run d'un autre contrôle.
+    const scenario = (file, circuit, foreign) => {
       const ev = aEvidence(circuit, { policy: ADMISSION_POLICY, files: [file] });
-      const runOf = new Map(ev.check_runs.map((c) => [c.id, c.run]));
+      const other = ev.check_runs.find((c) => c.name !== foreign).run.id;
       const fixture = {
         [`repos/${A_REPO}/pulls/${A_PR}`]: [ev.pr],
         [`repos/${A_REPO}/git/ref/heads/main`]: [{ sha: A_BASE }],
         [`repos/${A_REPO}/pulls/${A_PR}/files`]: ev.files,
-        [`repos/${A_REPO}/commits/${A_HEAD}/check-runs`]: ev.check_runs.map(({ run, attestation, ...c }) => ({ ...c, details_url: `https://x/actions/runs/${run.id}/job/1` })),
+        [`repos/${A_REPO}/commits/${A_HEAD}/check-runs`]: ev.check_runs.map(({ run, attestation, ...c }) => ({ ...c,
+          details_url: `https://x/actions/runs/${c.name === foreign ? other : run.id}/job/${c.id}` })),
         [`repos/${A_REPO}/pulls/${A_PR}/reviews`]: [],
       };
-      for (const r of runOf.values()) fixture[`repos/${A_REPO}/actions/runs/${r.id}`] = [r];
-      writeFileSync(join(dir, `fx-${circuit}.json`), JSON.stringify(fixture));
-      const col = run(["--collect", "--repo", A_REPO, "--pr", String(A_PR), "--head", A_HEAD], { GH_FIXTURE: join(dir, `fx-${circuit}.json`) });
+      // Chaque run ne compte que les jobs de son propre contrôle (identifiant de job = identifiant de contrôle).
+      for (const c of ev.check_runs) {
+        fixture[`repos/${A_REPO}/actions/runs/${c.run.id}`] = [c.run];
+        fixture[`repos/${A_REPO}/actions/runs/${c.run.id}/jobs`] = [{ id: c.id }];
+      }
+      const tag = `${circuit}-${foreign ? "etranger" : "lie"}`;
+      writeFileSync(join(dir, `fx-${tag}.json`), JSON.stringify(fixture));
+      const col = run(["--collect", "--repo", A_REPO, "--pr", String(A_PR), "--head", A_HEAD], { GH_FIXTURE: join(dir, `fx-${tag}.json`) });
       assert.equal(col.status, 0, col.stderr);
       const collected = JSON.parse(col.stdout);
+      // Un contrôle dont l'identifiant n'est pas un job du run désigné n'y est pas rattaché.
+      for (const c of collected.check_runs) assert.equal(c.run === null, c.name === foreign, c.name);
       // Aucune attestation n'est lue par le collecteur, même si l'API en portait.
       assert.ok(collected.check_runs.every((c) => c.attestation === undefined));
       // Une politique glissée dans le fichier de preuves est sans effet.
-      writeFileSync(join(dir, `ev-${circuit}.json`), JSON.stringify({ ...collected, policy: SIM }));
-      const adm = run(["--admit", join(dir, `ev-${circuit}.json`)]);
+      writeFileSync(join(dir, `ev-${tag}.json`), JSON.stringify({ ...collected, policy: SIM }));
+      const adm = run(["--admit", join(dir, `ev-${tag}.json`)]);
       assert.equal(adm.status, 0, adm.stderr);
       return JSON.parse(adm.stdout);
     };
@@ -778,6 +800,9 @@ test("points d'entrée --collect puis --admit : zéro appel en écriture, GO fai
     const eleve = scenario("docs/x.md", "eleve");
     assertHold(eleve, "AUTHOR_PROVENANCE_UNATTESTED", "REVIEWS_INSUFFICIENT", "PROVIDER_UNAVAILABLE");
     assert.equal(eleve.circuit, "eleve");
+    // `details_url` d'un contrôle requis désigne le run d'un autre contrôle : preuve non rattachée, HOLD.
+    const etranger = scenario("docs/audit/x.md", "faible", "🔒 DEV Safety (Blocking)");
+    assertHold(etranger, "CI_MISSING");
     // Preuves illisibles : HOLD, statut 0.
     writeFileSync(join(dir, "vide.json"), "{");
     const vide = JSON.parse(run(["--admit", join(dir, "vide.json")]).stdout);

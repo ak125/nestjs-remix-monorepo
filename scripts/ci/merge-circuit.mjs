@@ -158,6 +158,11 @@ export const ADMISSION_POLICY = {
     ".github/**", "scripts/ci/**", "scripts/registry/check-new-files.js",
     ".spec/00-canon/repository-registry/ownership.yaml", ".claude/governance/**",
     ".claude/settings.json", "workspaces/*/.claude/settings.json", "scripts/claude-hooks/**", ".husky/**",
+    // Définition des contrôles requis hors code produit : scripts et configurations qu'ils
+    // exécutent, manifestes dont `npm run lint|typecheck|test|build` lit les commandes.
+    "scripts/lint/**", "scripts/audit/**", "scripts/governance/**", ".gitleaks.toml", ".gitleaksignore",
+    ".ast-grep/**", "sgconfig.yml", "turbo.json", ".npmrc", "package.json", "**/package.json",
+    "**/eslint.config.*", "**/.eslintrc*", "**/jest.config.*", "**/vitest.config.*", "**/tsconfig*.json",
   ],
   // Zones STOP de CLAUDE.md (invariant 9) : accord nominatif, donc jamais d'admission automatique.
   // Les migrations y sont toutes : RLS et irréversibilité ne se lisent pas au chemin.
@@ -327,12 +332,13 @@ export function evaluateAdmission(evidence, ctx) {
     else if (!policy.otherOkConclusions.includes(c.conclusion)) hold("CHECK_FAILED", `${k} = ${c.conclusion}`);
   }
 
-  // ─── Revues humaines : jamais comptées comme revue automatique ; une demande de changements de
-  // l'owner sur la tête reste un refus.
+  // ─── Revues humaines : jamais comptées comme revue automatique. La dernière revue décisive de
+  // l'owner, quel que soit son commit, reste un refus si elle demande des changements : un push
+  // ne lève pas le veto, seule une approbation ou un rejet de cette revue le lève.
   for (const r of evidence.reviews) ignored.push({ code: "HUMAN_REVIEW_NOT_COUNTED", detail: `${r.user} (${r.state})` });
-  const ownerLast = evidence.reviews.filter((r) => r.user === policy.owner && r.commit_id === head
+  const ownerLast = evidence.reviews.filter((r) => r.user === policy.owner
     && ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state)).at(-1);
-  if (ownerLast?.state === "CHANGES_REQUESTED") hold("OWNER_CHANGES_REQUESTED", head);
+  if (ownerLast?.state === "CHANGES_REQUESTED") hold("OWNER_CHANGES_REQUESTED", ownerLast.commit_id ?? head);
   // Toute attestation portée par un contrôle qui n'est pas le producteur déclaré est ignorée.
   const da = policy.developmentAttestation;
   for (const c of runs.filter((x) => x.attestation !== undefined && !(da && fromProducer(x, da.check)))) {
@@ -413,10 +419,16 @@ export function collectEvidence(repo, number, head) {
   const runIds = [...new Set(checks.map((c) => /\/actions\/runs\/(\d+)\//.exec(c.details_url ?? "")?.[1]).filter(Boolean))];
   // Liaison : seul le numéro de PR est repris de `pull_requests[]` (état courant de la PR) ; la tête
   // de l'événement est `head_sha` du run. Aucune attestation n'est lue : aucun producteur n'existe.
-  const runs = new Map(runIds.map((id) => [id, ghJsonLines(`repos/${repo}/actions/runs/${id}`, "{id, path, event, head_sha, pull_requests: [.pull_requests[] | {number}]}")[0]]));
+  // `details_url` ne fait que désigner un run candidat : le contrôle n'y est rattaché que si son
+  // identifiant est celui d'un job de ce run (un job Actions et son contrôle partagent l'identifiant).
+  const runs = new Map(runIds.map((id) => [id, {
+    run: ghJsonLines(`repos/${repo}/actions/runs/${id}`, "{id, path, event, head_sha, pull_requests: [.pull_requests[] | {number}]}")[0],
+    jobs: new Set(ghJsonLines(`repos/${repo}/actions/runs/${id}/jobs?per_page=100&filter=all`, ".jobs[] | {id}").map((j) => j.id)),
+  }]));
   const check_runs = checks.map(({ details_url, ...c }) => {
     const id = /\/actions\/runs\/(\d+)\//.exec(details_url ?? "")?.[1];
-    return { ...c, run: c.app === "github-actions" && id ? runs.get(id) ?? null : null };
+    const r = c.app === "github-actions" && id ? runs.get(id) : undefined;
+    return { ...c, run: r?.run && r.jobs.has(c.id) ? r.run : null };
   });
   const reviews = ghJsonLines(`repos/${repo}/pulls/${number}/reviews?per_page=100`, ".[] | {user: (.user.login // \"\"), state, commit_id}");
   return { repo, expected_head_sha: head, base_head_sha: base?.sha ?? null, policy_version: ADMISSION_POLICY.version, pr: p, files, check_runs, reviews };
