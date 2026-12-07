@@ -1,36 +1,36 @@
-✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (1.863353ms)
-✔ tout en risque faible → circuit faible (3.282115ms)
-✔ un chemin moyen relève toute la PR au circuit moyen (0.330841ms)
-✔ risque élevé ou critique → circuit élevé (0.366241ms)
-✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.27981ms)
-✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.471121ms)
-✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.185902ms)
-✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.425888ms)
-✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (10.535908ms)
-✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.916991ms)
-✖ porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge (6.462221ms)
-✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.395891ms)
-✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.473311ms)
-✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.20258ms)
-✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (19.820345ms)
-✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1126.98232ms)
-✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.323532ms)
-✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.877945ms)
-✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (16.047178ms)
-✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (6.148061ms)
-✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (7.651153ms)
-✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (5.271959ms)
-✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (11.391629ms)
-✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (6.650901ms)
-✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (7.696894ms)
-✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (9.263516ms)
-✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (4.881868ms)
-✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (3.114456ms)
-✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (71.528414ms)
-✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (4.138947ms)
-✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (24.915013ms)
-✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.925332ms)
-✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (4952.683589ms)
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (2.939197ms)
+✔ tout en risque faible → circuit faible (2.789237ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.334222ms)
+✔ risque élevé ou critique → circuit élevé (0.445873ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.223332ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.430782ms)
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (4.398926ms)
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.043585ms)
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (8.250509ms)
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.533584ms)
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (8.900403ms)
+✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.404962ms)
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.530273ms)
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.504353ms)
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (21.737258ms)
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1192.543313ms)
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.314317ms)
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.765136ms)
+✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (18.886791ms)
+✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (3.882913ms)
+✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (9.012773ms)
+✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (3.935653ms)
+✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (5.596233ms)
+✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (3.043248ms)
+✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (3.24242ms)
+✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (4.776378ms)
+✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (3.709482ms)
+✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (4.496867ms)
+✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (57.156627ms)
+✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (1.69281ms)
+✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (8.47093ms)
+✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.608584ms)
+✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (5034.632812ms)
 ℹ tests 33
 ℹ suites 0
 ℹ pass 21
@@ -38,12 +38,12 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6483.305288
+ℹ duration_ms 6579.265853
 
 ✖ failing tests:
 
 test at scripts/ci/merge-circuit.test.mjs:165:1
-✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.185902ms)
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (4.398926ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   
@@ -54,7 +54,7 @@ test at scripts/ci/merge-circuit.test.mjs:165:1
   +   'arm'
     ]
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:166:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:166:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -70,9 +70,9 @@ test at scripts/ci/merge-circuit.test.mjs:165:1
   }
 
 test at scripts/ci/merge-circuit.test.mjs:186:1
-✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.425888ms)
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.043585ms)
   AssertionError [ERR_ASSERTION]: dependabot-auto-merge.yml#auto-merge.Enable auto-merge for safe updates
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:203:16)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:203:16)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -88,9 +88,9 @@ test at scripts/ci/merge-circuit.test.mjs:186:1
   }
 
 test at scripts/ci/merge-circuit.test.mjs:214:1
-✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (10.535908ms)
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (8.250509ms)
   AssertionError [ERR_ASSERTION]: merge-circuits-relais.yml : jeton d'App sur workflow_run
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:223:34)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:223:34)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -106,7 +106,7 @@ test at scripts/ci/merge-circuit.test.mjs:214:1
   }
 
 test at scripts/ci/merge-circuit.test.mjs:231:1
-✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.916991ms)
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.533584ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -116,7 +116,7 @@ test at scripts/ci/merge-circuit.test.mjs:231:1
   + }
   - undefined
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:235:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:235:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -132,14 +132,14 @@ test at scripts/ci/merge-circuit.test.mjs:231:1
   }
 
 test at scripts/ci/merge-circuit.test.mjs:248:1
-✖ porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge (6.462221ms)
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (8.900403ms)
   AssertionError [ERR_ASSERTION]: {"circuit":"faible"} mode=undefined pull_request_target armée=false essai=1
   + actual - expected
   
   + 'failure'
   - 'success'
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:271:20)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:272:20)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -154,8 +154,8 @@ test at scripts/ci/merge-circuit.test.mjs:248:1
     diff: 'simple'
   }
 
-test at scripts/ci/merge-circuit.test.mjs:285:1
-✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.395891ms)
+test at scripts/ci/merge-circuit.test.mjs:300:1
+✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.404962ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -163,7 +163,7 @@ test at scripts/ci/merge-circuit.test.mjs:285:1
   - '🤖 Revue Claude (circuits moyen et élevé)'
                              ^
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:288:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:303:10)
       at async Test.run (node:internal/test_runner/test:1409:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
     generatedMessage: true,
@@ -174,8 +174,8 @@ test at scripts/ci/merge-circuit.test.mjs:285:1
     diff: 'simple'
   }
 
-test at scripts/ci/merge-circuit.test.mjs:349:1
-✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.473311ms)
+test at scripts/ci/merge-circuit.test.mjs:364:1
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.530273ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   
@@ -195,7 +195,7 @@ test at scripts/ci/merge-circuit.test.mjs:349:1
       }
     }
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:351:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:366:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -210,10 +210,10 @@ test at scripts/ci/merge-circuit.test.mjs:349:1
     diff: 'simple'
   }
 
-test at scripts/ci/merge-circuit.test.mjs:367:1
-✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.20258ms)
+test at scripts/ci/merge-circuit.test.mjs:382:1
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.504353ms)
   TypeError: Cannot read properties of undefined (reading 'run')
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:369:21)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:384:21)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -221,12 +221,12 @@ test at scripts/ci/merge-circuit.test.mjs:367:1
       at Test.run (node:internal/test_runner/test:1467:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
-test at scripts/ci/merge-circuit.test.mjs:393:1
-✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (19.820345ms)
+test at scripts/ci/merge-circuit.test.mjs:408:1
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (21.737258ms)
   TypeError: Cannot read properties of undefined (reading 'id')
-      at runStep (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
-      at runRelais (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:333:19)
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:401:25)
+      at runStep (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
+      at runRelais (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:348:19)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:416:25)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -234,12 +234,12 @@ test at scripts/ci/merge-circuit.test.mjs:393:1
       at Test.run (node:internal/test_runner/test:1467:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
-test at scripts/ci/merge-circuit.test.mjs:421:1
-✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1126.98232ms)
+test at scripts/ci/merge-circuit.test.mjs:436:1
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1192.543313ms)
   TypeError: Cannot read properties of undefined (reading 'id')
-      at runStep (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
-      at runRelais (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:333:19)
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:442:18)
+      at runStep (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
+      at runRelais (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:348:19)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:457:18)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -247,8 +247,8 @@ test at scripts/ci/merge-circuit.test.mjs:421:1
       at Test.run (node:internal/test_runner/test:1467:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
-test at scripts/ci/merge-circuit.test.mjs:451:1
-✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.323532ms)
+test at scripts/ci/merge-circuit.test.mjs:466:1
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.314317ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   
@@ -259,7 +259,7 @@ test at scripts/ci/merge-circuit.test.mjs:451:1
   -   contents: 'read'
     }
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:453:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:468:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -274,8 +274,8 @@ test at scripts/ci/merge-circuit.test.mjs:451:1
     diff: 'simple'
   }
 
-test at scripts/ci/merge-circuit.test.mjs:486:1
-✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.877945ms)
+test at scripts/ci/merge-circuit.test.mjs:501:1
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.765136ms)
   AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /gh pr merge/. Input:
   
   '\n' +
@@ -351,7 +351,7 @@ test at scripts/ci/merge-circuit.test.mjs:486:1
     '  echo "- Heal PR: \\`${HEAL_PR}\\`"\n' +
     '} >> "$GITHUB_STEP_SUMMARY"\n'
   
-      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:490:10)
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:505:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)

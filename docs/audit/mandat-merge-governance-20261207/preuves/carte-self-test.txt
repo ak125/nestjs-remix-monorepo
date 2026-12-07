@@ -1,0 +1,4 @@
+schema self-test: PASS (schema validation error detected)
+handoff self-test: PASS (duplicate id + unresolved department detected)
+contract self-test: PASS (missing contract, missing common rules, absent producer, producer without KPI and count detected)
+functions self-test: PASS (valid fixture accepted; 34 coherence breaks and 20 schema breaks refused; 11 coverage report checks)

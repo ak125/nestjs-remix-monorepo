@@ -9,7 +9,7 @@ diff --git a/scripts/ci/merge-circuit.test.mjs b/scripts/ci/merge-circuit.test.m
  import { createRequire } from "node:module";
  import { tmpdir } from "node:os";
  import { dirname, join } from "node:path";
-@@ -56,379 +56,442 @@
+@@ -56,379 +56,457 @@
    assert.equal(classifyCircuit([], entries, codeowners).circuit, "eleve");
  });
  
@@ -296,10 +296,11 @@ diff --git a/scripts/ci/merge-circuit.test.mjs b/scripts/ci/merge-circuit.test.m
 +  assert.doesNotMatch(run, /\bgh\b|--admit|--collect|reviews|MODE|EVENT|OWNER|APPROVED/);
 +});
 +
-+test("porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge", () => {
++test("porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge", async () => {
 +  const attendu = [
 +    [{ circuit: "faible" }, "success"],
-+    [{ circuit: "moyen", verdict: "GO" }, "success"],
++    // Moyen : un GO Claude seul ne suffit pas (pas de faux vert face au HOLD de l'admission).
++    [{ circuit: "moyen", verdict: "GO" }, "failure"],
 +    [{ circuit: "moyen", verdict: "HOLD" }, "failure"],
 +    [{ circuit: "moyen", verdict: "" }, "failure"],
 +    [{ circuit: "moyen", verdict: "go" }, "failure"],
@@ -424,6 +425,20 @@ diff --git a/scripts/ci/merge-circuit.test.mjs b/scripts/ci/merge-circuit.test.m
 +  assert.equal(n, attendu.length * MODES.length * EVENTS.length * 2 * 2);
 +  assert.match(runCircuit({ circuit: "eleve", verdict: "GO" }).log, /deuxième revue automatique \(autre fournisseur\) indisponible/);
 +  assert.match(runCircuit({ classify: "failure", circuit: "" }).summary, /Circuit non calculé/);
++  // Concordance avec l'admission : même motif, tant que la politique de la base n'a aucun
++  // producteur d'attestation de l'identité de développement.
++  const { ADMISSION_POLICY: P } = await import("./merge-circuit.mjs");
++  assert.equal(P.developmentAttestation, null);
++  for (const circuit of ["moyen", "eleve"]) {
++    const r = runCircuit({ circuit, verdict: "GO" });
++    assert.equal(r.result, "failure", circuit);
++    assert.match(r.summary, /identité de développement non attestée .*AUTHOR_PROVENANCE_UNATTESTED/, circuit);
++  }
++  assert.match(runCircuit({ circuit: "moyen", verdict: "GO" }).summary, /GO de la revue Claude présent, mais identité de développement non attestée/);
++  // Faible : succès d'une composante, jamais présenté comme une admission finale.
++  const faible = runCircuit({ circuit: "faible" }).summary;
++  assert.match(faible, /Composante seulement : les autres contrôles déterministes requis restent obligatoires ; ce statut n'est pas une admission finale\./);
++  assert.doesNotMatch(faible, /\badmis\b|admission accordée|verdicts exigés présents/);
 +});
 +
 +test("revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement", async () => {

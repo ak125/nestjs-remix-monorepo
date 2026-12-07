@@ -1,0 +1,143 @@
+{
+  "ok": true,
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-07T20:49:53.081Z",
+  "totalSkills": 19,
+  "failureCount": 0,
+  "results": [
+    {
+      "skill": "amk-supabase-postgres-best-practices",
+      "path": ".claude/skills/amk-supabase-postgres-best-practices/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "capability-acceptance",
+      "path": ".claude/skills/capability-acceptance/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "code-auto-review",
+      "path": ".claude/skills/code-auto-review/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "code-review",
+      "path": ".claude/skills/code-review/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "continuous-improvement-global",
+      "path": ".claude/skills/continuous-improvement-global/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "db-migration",
+      "path": ".claude/skills/db-migration/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "diagnostic-orientation",
+      "path": ".claude/skills/diagnostic-orientation/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "frontend-design",
+      "path": ".claude/skills/frontend-design/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "governance-vault-ops",
+      "path": ".claude/skills/governance-vault-ops/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "order-rupture-equivalence",
+      "path": ".claude/skills/order-rupture-equivalence/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "project-state-report",
+      "path": ".claude/skills/project-state-report/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "responsive-audit",
+      "path": ".claude/skills/responsive-audit/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "runtime-truth-audit",
+      "path": ".claude/skills/runtime-truth-audit/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "session-log",
+      "path": ".claude/skills/session-log/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "supabase-postgres-best-practices",
+      "path": ".claude/skills/supabase-postgres-best-practices/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": [],
+      "origin": "third_party"
+    },
+    {
+      "skill": "supplier-price-load",
+      "path": ".claude/skills/supplier-price-load/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "ui-ux-pro-max",
+      "path": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "vehicle-ops",
+      "path": ".claude/skills/vehicle-ops/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "skill": "web-vitals-audit",
+      "path": ".claude/skills/web-vitals-audit/SKILL.md",
+      "verdict": "ok",
+      "errors": [],
+      "warnings": []
+    }
+  ]
+}

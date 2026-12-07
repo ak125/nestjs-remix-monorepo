@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Lance la suite du point d'entrée existant (node --test) dans l'arbre donné ; sortie dans $2.
+# Lance la suite du point d'entrée existant (node --test) dans l'arbre $1 ; sortie dans $2.
+. "$(dirname "$0")/commun.sh"
+out=$2
 cd "$1" || exit 2
-NODE_PATH=/opt/automecanik/app/node_modules node --test scripts/ci/merge-circuit.test.mjs > "$2" 2>&1
+NODE_PATH=$NM node --test scripts/ci/merge-circuit.test.mjs > "$out" 2>&1
 rc=$?
-echo "rc=$rc" >> "$2"
-grep -E "^# (tests|pass|fail|suites|skipped)|^not ok|rc=" "$2"
+echo "rc=$rc" >> "$out"
+grep -E "^ℹ (tests|pass|fail)|^not ok|^rc=" "$out"

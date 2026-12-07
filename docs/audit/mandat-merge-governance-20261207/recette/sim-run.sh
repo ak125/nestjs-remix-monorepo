@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Réinitialise l'arbre de simulation sur 02daca6a8, applique 02-05, lance la suite.
+# Simulation des workflows : arbre jetable sur BASE, patches 02-05 appliqués, suite lancée.
+# Aucun appel réseau : les étapes shell tournent avec un `gh` factice qui refuse toute écriture.
 set -uo pipefail
-M=/tmp/mg-20261207
-bash $M/sim-wf-init.sh /opt/automecanik/app/.claude/worktrees/merge-governance-20261207 02daca6a8
-bash $M/apply-sim-02-05.sh 2>&1 | tail -3
-bash $M/run-tests.sh $M/simulation/wf $M/apres/test-merge-circuit-sim-workflows.txt >/dev/null 2>&1
-grep -E "^not ok|^ℹ (tests|pass|fail)|^rc=|^✖" $M/apres/test-merge-circuit-sim-workflows.txt | head -40
+. "$(dirname "$0")/commun.sh"
+P=$M/patches; SIM=$M/simulation/wf
+mkdir -p "$M/apres"
+bash "$M/sim-wf-init.sh" "$REPO" "$BASE"
+git -C "$SIM" apply "$P/02-merge-circuits.patch" "$P/03-relais.patch" "$P/04-chemins-alternatifs.patch" "$P/05-tests-workflows.patch"
+echo "apply 02-05 rc=$?"
+git -C "$SIM" diff --stat | tail -1
+bash "$M/run-tests.sh" "$SIM" "$M/apres/test-merge-circuit-sim-workflows.txt"
+grep -E "^✔ porte du circuit" "$M/apres/test-merge-circuit-sim-workflows.txt"
