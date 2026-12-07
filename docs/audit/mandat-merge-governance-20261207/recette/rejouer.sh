@@ -33,8 +33,9 @@ cp "$D/patches/01-settings-chemin-de-confiance.patch" "$M/patches/"
 
 echo; echo "== 2. sha256 régénérés contre dossier commité"
 # 07 embarque la projection skills.registry.json, dont generatedAt est l'horodatage du passage :
-# comme `build-skills-registry --check`, la comparaison neutralise ce seul champ (signalé).
-norm() { sed -E 's/"generatedAt": "[^"]*"/"generatedAt": "<ts>"/' "$1" | sha256sum | cut -c1-64; }
+# comme `build-skills-registry --check`, la comparaison neutralise ce seul champ (signalé), ainsi
+# que la ligne `index` du diff, hash de blob dérivé du contenu (donc de generatedAt).
+norm() { sed -E -e 's/"generatedAt": "[^"]*"/"generatedAt": "<ts>"/' -e 's/^index [0-9a-f]+\.\.[0-9a-f]+/index <blob>/' "$1" | sha256sum | cut -c1-64; }
 ecarts=0
 for p in "$M"/patches/0*.patch; do
   n=$(basename "$p"); a=$(sha256sum < "$p" | cut -c1-64); b=$(sha256sum < "$D/patches/$n" 2>/dev/null | cut -c1-64)

@@ -134,7 +134,8 @@ absent ou vide), y copie `recette/` et `patches/` (référence), puis :
    remplacements exacts `recette/reps/` via `gen-patch.py` ; `sim-gov.sh` : arbre complet de LOT,
    07a, 07b, 08, puis la projection des skills par son générateur → 07) ;
 2. compare chaque sha256 régénéré à celui du dossier (IDENTIQUE / IDENTIQUE hors `generatedAt`
-   / DIFFÉRENT) ;
+   / DIFFÉRENT) ; pour 07, seuls `generatedAt` et la ligne `index` du diff (hash de blob qui en
+   dérive) sont neutralisés ;
 3. apply-check cumulatif 01-08 sur BASE, 06-08 sur LOT ;
 4. simulation des workflows (`sim-run.sh` : arbre jetable sur BASE, 02-05, suite) ;
 5. contre-épreuves A, B, C (`contre-preuve.sh`) ;
@@ -327,7 +328,9 @@ du §13.
 
 ## 15. Refus consignés (non contournés)
 
-Sept refus, détaillés dans `preuves/refus.log` : 1 dossier hors répertoires de travail ;
+Sept refus, détaillés dans `preuves/refus.txt` (nommé `refus.log` jusqu'ici : ignoré par
+`.gitignore` (`*.log`), il n'avait pas été commité au lot e395626b9 ; le rejeu depuis le dossier
+extrait l'a révélé) : 1 dossier hors répertoires de travail ;
 2 édition des `settings.json` (→ patch 01) ; 3 exécution de `claude` (preuve en session non
 faite) ; 4 édition d'un workflow en simulation (→ méthode patch) ; 5 édition du journal
 (→ patch 06) ; 6 commande shell citant la commande de désarmement (→ message reformulé, outil
