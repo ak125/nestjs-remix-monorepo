@@ -1509,6 +1509,103 @@ Relevé en SELECT seulement (`rm_get_page_complete_v2`, fonction STABLE, la RPC 
 
 Hors périmètre, non touché : règles de maillage, titre et description, V-Level, page véhicule Clio III, bulle de discussion, base de données.
 
+## Complément n° 15 — libellés des motorisations 19052 et 19053 dans le sélecteur mobile (8 déc. 2026)
+
+Mandat : complément n° 15 DS, lot 4 (dossier 20, séquence 85 ; Space non lu par cette session). Corriger les libellés des choix 19052 et 19053 dans `VehicleSelector`, mode `mobile-premium` (utilisé par R1 via `GammeHero`), avec les attributs existants et vérifiés du catalogue, sans changer identifiants, filtrage, URL ni autres modes. DEV isolé, sans publication. Session DS `c173a359-5818-49b2-ab86-99492a5c590a`, lancée depuis `/opt/automecanik/app` (non modifié) ; cible : ce worktree, branche `feat/maquette-r1-filtre-a-huile-20261119`, tête de départ `6e765498dcef1b378be0ce06755680fde0a6af04`, base `2462efde5ff3feba38861250c2f86f915d9fec37`. Commit local, **non poussé** : la branche porte la PR #2210 (brouillon).
+
+Pièce reçue en cours de passe : reçu du 10 `10-L4-TYPES-20261208` (relais du 20, lu par le 23 le 8 déc.). Il n'a pas été relu ici : seul son contenu transmis est pris en compte.
+
+### Défaut et cause
+
+En mode `mobile-premium`, la liste « Motorisation » affichait `type_name` seul. Les deux types de la Clio III (140004) s'appellent « 1.5 dCi » et apparaissaient donc identiques. Le mode `full` affiche déjà `{type_name} ({type_fuel}) - {type_power_ps} PS`.
+
+### Correction (1 fichier, +5/−1)
+
+`frontend/app/components/vehicle/VehicleSelector.tsx`, mode `mobile-premium` seulement : l'option affiche `{type_name} {type_power_ps} ch` si la puissance existe, sinon `type_name`. Ce format est déjà servi ailleurs sur le site : fil d'Ariane R8, `constructeurs.$brand[.]html.tsx`.
+
+- `value`, `key`, `handleTypeSelect`, l'objet transmis à `onVehicleSelect` et l'URL R2 (`pieces.$slug.tsx`, `type_alias`-`type_id`) sont inchangés ; le libellé n'entre pas dans l'URL.
+- Les modes `compact` (bureau de GammeHero) et `full` sont inchangés.
+- La puissance vient de `auto_type.type_power_ps`, renvoyée par `/api/vehicles/models/:id/types` et conservée par `mapType`. Rien n'est déduit d'un type vers l'autre.
+
+Empreintes SHA-256 :
+- fichier corrigé : `141109cfff013e384e3e8b110a8e6776fb32783abdc1d03ef0112a177f6e6f35` ;
+- `git diff` de ce fichier : `64166d0aaaef73e76c1982fd4d0adb9c92d8acc4faac6ccc08b4af8b7d266519` ;
+- test : `ecde89c60c288893ac6a524f323662a463cef6b9e644c4d87218b39fb2fadae6`.
+
+**Effet à signaler.** Le même mode `mobile-premium` sert le sélecteur mobile de l'accueil (`components/home/HeroSection.tsx`, `context="homepage"`) : la puissance y apparaît aussi.
+
+**Libellés longs proposés par le 10, non appliqués.** Exemple : « 1.5 dCi — 86 ch (63 kW) — Diesel — 2005–2012 ». Les kW et les codes moteur ne sont pas conservés par `mapType` : les ajouter élargirait le delta minimal, ce que le reçu n'impose pas. Carburant et années sont disponibles côté client : leur ajout reste une décision de libellé à prendre.
+
+### Tests (fixtures, aucune base)
+
+`frontend/tests/unit/vehicle-selector-mobile-premium-type-labels.test.tsx` simule l'API avec des fixtures : 19052 à 86 ch, 2005-2012 ; 19053 à 106 ch, 2005-2014 ; alias `1-5-dci`. Ces valeurs viennent du relevé `auto_type` du 20 nov. (README R8 §1.1) et concordent avec le reçu du 10. Le test vérifie :
+
+- les libellés « 1.5 dCi 86 ch » et « 1.5 dCi 106 ch » avec `value` 19052 et 19053, et le repli sur le nom seul sans puissance ;
+- chaque choix transmet le type, le modèle, la marque et l'année inchangés ;
+- le changement 19052 → 19053 transmet le nouveau type ;
+- le mode compact affiche toujours le nom seul.
+
+Commandes, lancées dans `frontend/` avec les binaires du worktree, après la dernière modification :
+
+| Commande | Résultat |
+|---|---|
+| `node ../node_modules/vitest/vitest.mjs run tests/unit/vehicle-selector-mobile-premium-type-labels.test.tsx` | 5/5 |
+| vitest sur 11 fichiers voisins : `r1-*`, `pieces-vehicle-*`, `diagnostic-selection-freshness`, le nouveau test | 11 fichiers, 183/183 |
+| `prettier --check` et `eslint` sur les 2 fichiers | conformes, 0 erreur |
+| `react-router typegen` puis `tsc --noEmit -p tsconfig.json` | code 0 |
+
+### Build privé (non servi)
+
+`node ../node_modules/@react-router/dev/bin.cjs build` → code 0. L'ancien `frontend/build` (20 nov.) est conservé sous `frontend/build.avant-c15-20261208/`, non suivi par git.
+
+| Élément | Identité |
+|---|---|
+| Manifeste client | `67026df6` |
+| Chunk du sélecteur | `client/assets/VehicleSelector-Cbyvg6IP.js`, sha256 `b490f00e9648c755905008840f027606495e6e6df7df04a2874125379e0b3a7e` ; contient ``children:e.type_power_ps?`${e.type_name} ${e.type_power_ps} ch`:e.type_name`` |
+| `server/index.js` | sha256 `72caa701cd5fe4250a3fc27f7d26ec954ba2f1b6a4c884fc5adaf94decd480ac` |
+
+Ce build n'a été ni démarré ni servi.
+
+### Bloqué : parcours réel à 390 px et pièces retournées
+
+Le parcours mobile réel exige le rendu serveur de R1 et les listes du sélecteur. Ces deux appels passent par le backend.
+
+- Le seul backend disponible est le DEV partagé (:3000). Il lit la base Supabase partagée.
+- `/api/vehicles/models/:id/types` passe par `cacheService.getOrSet` : un simple GET **écrit dans le Redis partagé**.
+- Le complément interdit les données partagées.
+- Aucun backend privé, aucune base privée et aucun jeu de fixtures extrait n'existent pour ce lot : `test-pg17` ne contient que la requête d'extraction, qui couvre `(19052, pg 7)` mais pas `(19053, pg 7)`.
+
+Prérequis, au choix de l'humain, sans que cette session élargisse ses droits :
+
+- (a) autoriser nommément, pour ce parcours, la lecture de l'API DEV partagée, en acceptant les écritures du cache Redis partagé qu'elle déclenche ;
+- (b) fournir un backend, une base et un cache privés, alimentés par une extraction isolée de même version pour 19052 et 19053 sur la gamme 7.
+
+Sans l'un des deux, aucune pièce n'a été retournée par le candidat. Il n'y a donc ni liste nominative actuelle, ni rapprochement.
+
+### Référence du 10 : ce qui est reçu, ce qui manque
+
+**Reçu.**
+- Identité historique : 19052 = 86 ch, 63 kW, K9K 766, 2005-2012 ; 19053 = 106 ch, 78 kW, K9K 764/774, 2005-2014.
+- 24 identifiants historiques R2 pour 19052 (21 oct.).
+- Pour 19053 (15 oct.) : 20 identifiants lus dans le JSON-LD, ainsi que 179 relations et 73 produits comptés sans export.
+
+**Concordance.** Seules les puissances et périodes utilisées par le test concordent. Aucune pièce n'a été confrontée.
+
+**Manque.** Pour chaque type, la liste effectivement retournée par ce candidat sur DEV, le rapprochement avec les liaisons catalogue de même version, les critères de montage et la preuve mobile. Les identifiants historiques ne sont ni une liaison individuelle actuelle, ni une preuve de compatibilité. Une pièce commune (6381981) ne rend pas les deux types interchangeables.
+
+### Verdict
+
+| Type | Libellé (fixture) | Transmission du choix (fixture) | Parcours 390 px réel | Pièces vs référence du 10 | Compatibilité |
+|---|---|---|---|---|---|
+| 19052 | « 1.5 dCi 86 ch », prouvé en test | type 19052 inchangé, prouvé en test | **bloqué** (prérequis a/b) | **non faite** : aucune pièce retournée ; référence historique seulement | **non validée** |
+| 19053 | « 1.5 dCi 106 ch », prouvé en test | type 19053 inchangé, prouvé en test | **bloqué** (prérequis a/b) | **non faite** : aucune pièce retournée ; référence historique seulement | **non validée** |
+
+Statut : correction implémentée et vérifiée en test sur fixtures ; build privé produit. Le parcours n'est **pas vérifié en navigateur**, et rien n'est servi ni opérationnel. Ce n'est pas une clôture verte.
+
+### Ressources
+
+Aucun service privé n'a été lancé ; aucune ressource n'est à arrêter. Le DEV partagé (:3000) n'a été ni appelé ni redémarré. Aucun push, aucune PR, aucune base.
+
 ## Limites propres au complément n° 5
 
 - Le rendu après est mesuré sur la page R1 isolée, avec la substitution
