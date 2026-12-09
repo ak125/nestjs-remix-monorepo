@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 232,
-      "loc_total": 58036,
+      "files_count": 234,
+      "loc_total": 58864,
       "has_barrel": true
     },
     "search": {
@@ -1039,7 +1039,7 @@
         "backend/src/workers/types"
       ],
       "files_count": 23,
-      "loc_total": 5474,
+      "loc_total": 5758,
       "has_barrel": false
     }
   },
@@ -2282,7 +2282,7 @@
     {
       "from": "workers",
       "to": "seo",
-      "count": 1
+      "count": 3
     },
     {
       "from": "workers",
