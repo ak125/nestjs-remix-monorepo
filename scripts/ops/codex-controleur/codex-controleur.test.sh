@@ -77,6 +77,13 @@ if [[ -f "$FIX/quota" && "$objet" == "$(cat "$FIX/quota")" ]]; then
   echo "ERROR: usage_limit_reached" >&2; exit 1
 fi
 if [[ -f "$FIX/panne" && "$objet" == "$(cat "$FIX/panne")" ]]; then echo "erreur de transport" >&2; exit 1; fi
+# Échec après consommation : un tour terminé avec ses compteurs, puis sortie en erreur sans constats.
+if [[ -f "$FIX/conso-echec" && "$objet" == "$(cat "$FIX/conso-echec")" ]]; then
+  echo '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":900,"output_tokens":50,"reasoning_output_tokens":20}}'
+  echo "erreur après consommation" >&2; exit 1
+fi
+# Interruption : le passage est tué (SIGKILL, comme un arrêt forcé par systemd) avant tout compteur.
+if [[ -f "$FIX/interrompu" && "$objet" == "$(cat "$FIX/interrompu")" ]]; then kill -KILL "$PPID"; exit 137; fi
 # Texte d'un fichier lu qui contient les mots du quota : ne doit pas déclencher l'arrêt.
 echo '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"QUOTA_RE=usage_limit_reached"}}'
 echo '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":900,"output_tokens":50,"reasoning_output_tokens":20}}'
@@ -349,6 +356,176 @@ absent "projections retirées, candidats" "$J11" "pr-8-controlled-cleanup-candid
 absent "projections retirées, preuve" "$J11" "pr-8-deletion-proof.md"
 absent "projections retirées, frontières" "$J11" "module-boundaries.json"
 check "projections retirées, curseur" "$(faites "$E11")" "[108]"
+
+# 20. Petit diff : parcours inchangé, diff joint en entier, sans plan de lecture.
+contient "petit diff, patch joint" "$J/pr103/entree.diff" "diff --git a/a.txt b/a.txt"
+absent "petit diff, pas de plan" "$J/pr103/entree.diff" "PLAN DE LECTURE"
+contient "petit diff, note" "$J/pr103/prompt.txt" "joint en entrée standard"
+
+# 21. Gros diff mêlant sources et fichiers générés, renommage, suppression, noms atypiques et très
+#     gros fichier : plan de lecture chemin par chemin, sans invitation à un diff global ; ses
+#     commandes, lancées telles quelles, rendent exactement le diff filtré, morceaux ≤ DIFF_MAX.
+for i in $(seq 1 30); do echo "ligne $i du fichier à renommer, assez longue pour la similarité"; done > "$FIX/depot/vieux nom.txt"
+echo "à supprimer" > "$FIX/depot/a-supprimer.txt"
+for i in $(seq 1 600); do echo "ligne $i du gros fichier"; done > "$FIX/depot/gros.txt"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "chore: préparation de PR 109"
+P109="$(git -C "$FIX/depot" rev-parse HEAD)"
+mkdir -p "$FIX/depot/src" "$FIX/depot/audit/registry"
+echo "export const x = 109;" > "$FIX/depot/src/module.ts"
+head -c 9000 /dev/zero | tr '\0' 'v' > "$FIX/depot/package-lock.json"
+head -c 9000 /dev/zero | tr '\0' 'r' > "$FIX/depot/audit/registry/canonical.json"
+git -C "$FIX/depot" mv "vieux nom.txt" "nouveau nom.txt"; echo "ligne ajoutée" >> "$FIX/depot/nouveau nom.txt"
+git -C "$FIX/depot" rm -q a-supprimer.txt
+echo tiret > "$FIX/depot/-commence par un tiret.txt"
+ATYP="nom é 'apostrophe' \"guillemets\".txt"; echo atypique > "$FIX/depot/$ATYP"
+awk '{ if (NR % 10 == 0) print $0 " (modifiée)"; else print }' "$FIX/depot/gros.txt" > "$FIX/gros.tmp"
+mv "$FIX/gros.tmp" "$FIX/depot/gros.txt"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 109"
+SHA[109]="$(git -C "$FIX/depot" rev-parse HEAD)"
+git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[109]}" '[{number:109, title:"PR 109", mergedAt:"2026-11-19T15:00:00Z", mergeCommit:{oid:$a}}]' > "$FIX/prs.json"
+E12="$FIX/e12"; lance "$E12" init --depuis 2026-11-19T15:00:00Z > /dev/null; : > "$FIX/codex.log"
+FAUX=(CODEX_CONTROLEUR_DIFF_MAX=3000)
+check "gros diff, passage" "$(lance "$E12" quotidien)" 0
+FAUX=()
+check "gros diff, curseur" "$(faites "$E12")" "[109]"
+P="$E12/bruts/$(date -u +%Y-%m-%d)/pr109"
+contient "gros diff, plan joint" "$P/entree.diff" "PLAN DE LECTURE"
+contient "gros diff, plan transmis à Codex" "$FIX/codex.log" "PLAN DE LECTURE"
+contient "gros diff, note" "$P/prompt.txt" "ouvre un fichier complet ou ses dépendances"
+absent "gros diff, plus d'invitation à un diff global" "$P/prompt.txt" "Diff trop long"
+absent "gros diff, ni git show" "$P/prompt.txt" "git show"
+absent "gros diff, package-lock.json retiré" "$P/entree.diff" "package-lock.json"
+absent "gros diff, projection retirée" "$P/entree.diff" "audit/registry"
+contient "gros diff, source" "$P/entree.diff" "ajouté · src/module.ts"
+contient "gros diff, renommage" "$P/entree.diff" "vieux nom.txt → nouveau nom.txt"
+contient "gros diff, similarité sans zéro initial" "$P/entree.diff" "renommé (similarité 99 %)"
+contient "gros diff, suppression" "$P/entree.diff" "supprimé · a-supprimer.txt"
+contient "gros diff, nom à tiret" "$P/entree.diff" "ajouté · -commence par un tiret.txt"
+contient "gros diff, nom atypique" "$P/entree.diff" "ajouté · $ATYP"
+contient "gros diff, commande citée" "$P/entree.diff" "':(literal)nom é '\''apostrophe'\'' \"guillemets\".txt'"
+contient "gros diff, premier parent" "$P/entree.diff" "git diff $P109 ${SHA[109]} -- "
+check "gros diff, gros fichier découpé" "$(grep -c "^  git diff $P109 ${SHA[109]} -- ':(literal)gros.txt' | sed -n " "$P/entree.diff")" \
+  "$(grep -o 'gros.txt · [0-9]* octets, en [0-9]* morceaux' "$P/entree.diff" | sed 's/.*en \([0-9]*\) morceaux/\1/')"
+[[ "$(grep -c "':(literal)gros.txt' | sed -n " "$P/entree.diff")" -gt 1 ]] && check "gros diff, plusieurs morceaux" ok ok \
+  || check "gros diff, plusieurs morceaux" un plusieurs
+: > "$FIX/plan-lu"; trop=0
+while IFS= read -r c; do
+  (cd "$FIX/depot" && bash -c "$c") > "$FIX/morceau"
+  cat "$FIX/morceau" >> "$FIX/plan-lu"
+  [[ "$c" != *"| sed -n"* || "$(stat -c %s "$FIX/morceau")" -le 3000 ]] || trop=$((trop + 1))
+done < <(sed -n 's/^  \(git diff .*\)$/\1/p' "$P/entree.diff")
+git -C "$FIX/depot" diff -M "$P109" "${SHA[109]}" -- . ':(exclude)package-lock.json' ':(exclude)audit/registry/**' > "$FIX/diff-filtre"
+check "gros diff, lectures = diff filtré" "$(cmp -s "$FIX/plan-lu" "$FIX/diff-filtre" && echo égal || echo différent)" égal
+check "gros diff, morceaux ≤ DIFF_MAX" "$trop" 0
+contient "gros diff, source lue" "$FIX/plan-lu" "+export const x = 109;"
+absent "gros diff, généré non lu" "$FIX/plan-lu" "vvvvvvvvvv"
+
+# 22. Reprise le même jour après un échec qui a consommé : deux tentatives gardées à part, compteurs
+#     de l'échec conservés, curseur avancé seulement par la relecture réussie, un seul objet pour le tri.
+echo "pr 110" >> "$FIX/depot/a.txt"; git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 110"
+SHA[110]="$(git -C "$FIX/depot" rev-parse HEAD)"; git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[110]}" '[{number:110, title:"PR 110", mergedAt:"2026-11-19T16:00:00Z", mergeCommit:{oid:$a}}]' > "$FIX/prs.json"
+E13="$FIX/e13"; lance "$E13" init --depuis 2026-11-19T16:00:00Z > /dev/null
+echo 110 > "$FIX/conso-echec"
+check "échec consommé" "$(lance "$E13" quotidien)" 1
+rm -f "$FIX/conso-echec"
+T="$E13/bruts/$(date -u +%Y-%m-%d)/pr110"
+check "échec consommé, curseur inchangé" "$(faites "$E13")" "[]"
+check "échec consommé, tentative" "$(jq -r '.issue + "/" + (.compteurs.entree|tostring) + "/" + (.compteurs.cache|tostring)' "$T/tentatives/01/tentative.json")" "echec/1000/900"
+check "échec consommé, méta" "$(jq -r '"\(.code)/\(.entree)/\(.issue)"' "$T/meta.json")" "1/1000/echec"
+check "échec consommé, pas de last.json" "$([[ -e "$T/last.json" ]] && echo oui || echo non)" non
+check "reprise même jour" "$(lance "$E13" quotidien)" 0
+check "reprise même jour, curseur" "$(faites "$E13")" "[110]"
+check "reprise, tentative 1 intacte" "$(jq -r '.issue + "/" + (.compteurs.entree|tostring)' "$T/tentatives/01/tentative.json")" "echec/1000"
+check "reprise, tentative 2" "$(jq -r '.issue + "/" + (.compteurs.sortie|tostring) + "/" + .fusion' "$T/tentatives/02/tentative.json")" "relue/50/${SHA[110]}"
+check "reprise, méta = dernière tentative" "$(jq -r '"\(.code)/\(.tentative)/\(.consigne_sha256 != null)"' "$T/meta.json")" "0/02/true"
+check "reprise, version du contrôleur" "$(jq -r '.controleur.commit' "$T/tentatives/02/tentative.json")" "$(git -C "$ICI" rev-parse HEAD)"
+check "reprise, horodatage UTC" "$(jq -r '.debut | test("^[0-9-]{10}T[0-9:]{8}Z$")' "$T/tentatives/02/tentative.json")" true
+R13="$E13/resume-$(date -u +%Y-%m-%d).md"
+contient "résumé, consommation du jour" "$R13" "| 2 | 1 | 1 | 0 | 0 | 2000 | 1800 | 200 | 100 | 40 |"
+contient "résumé, par objet" "$R13" "| pr110 | \`"
+contient "résumé, tentative en échec comptée" "$R13" "| pr110 | 01 | echec |"
+contient "résumé, raisonnement à part" "$R13" "Raisonnement (à part)"
+contient "résumé, constats de la relecture" "$R13" "constat 110"
+check "tri, un seul objet par PR" "$(find "$E13/bruts" -path '*/*/meta.json' -mindepth 3 -maxdepth 3 | wc -l)" 1
+check "tri, clés lues (code, base)" "$(jq -r '"\(.code)/\(.base | type)"' "$T/meta.json")" "0/string"
+check "tri, last.json de la relecture" "$(jq -r '.findings[0].title' "$T/last.json")" "constat 110"
+
+# 23. Deux générations successives du résumé : mêmes comptes, aucun double comptage.
+cp "$R13" "$FIX/resume-1.md"
+check "régénération 1" "$(lance "$E13" resumer)" 0
+cp "$R13" "$FIX/resume-2.md"
+check "régénération 2" "$(lance "$E13" resumer --jour "$(date -u +%Y-%m-%d)")" 0
+check "régénérations identiques" "$(diff <(grep -v '^Écrit le ' "$FIX/resume-1.md") <(grep -v '^Écrit le ' "$FIX/resume-2.md") > /dev/null && diff <(grep -v '^Écrit le ' "$FIX/resume-2.md") <(grep -v '^Écrit le ' "$R13") > /dev/null && echo oui || echo non)" oui
+check "régénération, jour mal formé" "$(lance "$E13" resumer --jour 9-12)" 2
+check "régénération, jour absent" "$(lance "$E13" resumer --jour 2001-01-01)" 1
+
+# 24. Ancien dossier (meta.json sans les nouveaux champs) : lu sans erreur, sans réécriture ; un
+#     compteur absent y reste inconnu ; relancé le même jour, sa tentative passe dans tentatives/01.
+E15="$FIX/e15"; lance "$E15" init --depuis 2026-11-19T00:00:00Z > /dev/null
+ancien() { # dossier code [usage]
+  mkdir -p "$1"
+  jq -n --argjson c "$2" '{base:"b0b0", modele:"gpt-6.2-astra", effort:"high", codex:"0.170.0",
+    consigne_sha256:"777e", code:$c, duree_s:100, entree:0, cache:0, sortie:0, raisonnement:0}' > "$1/meta.json"
+  echo '{"type":"thread.started"}' > "$1/evenements.jsonl"; : > "$1/stderr.txt"
+  [[ -z "${3:-}" ]] || { echo "$3" >> "$1/evenements.jsonl"
+    jq -n '{findings:[{file:"a.txt",line:1,severity:"low",category:"bug",title:"constat ancien",evidence:"e",
+      proposed_fix:"f",confidence:"high"}], files_read:["a.txt"], notes:""}' > "$1/last.json"; }
+}
+U500='{"type":"turn.completed","usage":{"input_tokens":500,"cached_input_tokens":400,"output_tokens":30,"reasoning_output_tokens":10}}'
+ancien "$E15/bruts/2026-11-20/pr2000" 0 "$U500"
+ancien "$E15/bruts/2026-11-20/pr2001" 1
+avant="$(cat "$E15"/bruts/2026-11-20/*/meta.json | sha256sum)"
+check "ancien dossier, résumé" "$(lance "$E15" resumer --jour 2026-11-20)" 0
+R15="$E15/resume-2026-11-20.md"
+contient "ancien dossier, consommation" "$R15" "| 2 | 1 | 1 | 0 | 0 | ≥ 500 (inconnu pour 1) | ≥ 400 (inconnu pour 1) | ≥ 100 (inconnu pour 1) | ≥ 30 (inconnu pour 1) |"
+contient "ancien dossier, période incomplète" "$R15" "objet(s) d’ancien format"
+contient "ancien dossier, compteur inconnu" "$R15" "| pr2001 | 01 | echec | ? | ? | 100 s | ancien format | inconnu |"
+contient "ancien dossier, constats" "$R15" "constat ancien"
+check "ancien dossier, non réécrit" "$(cat "$E15"/bruts/2026-11-20/*/meta.json | sha256sum)" "$avant"
+check "ancien dossier, pas de tentatives/" "$(find "$E15/bruts/2026-11-20" -name tentatives | wc -l)" 0
+ancien "$E15/bruts/$(date -u +%Y-%m-%d)/lot-ANCIEN" 0 "$U500"
+check "ancien dossier relancé" "$(lance "$E15" lot --nom ANCIEN --liste "$FIX/lot.txt")" 0
+A="$E15/bruts/$(date -u +%Y-%m-%d)/lot-ANCIEN"
+check "ancien dossier relancé, tentative 01 gardée" "$(jq -r '.format + "/" + .issue + "/" + (.compteurs.entree|tostring)' "$A/tentatives/01/tentative.json")" "anterieur/relue/500"
+check "ancien dossier relancé, constats d'avant gardés" "$(jq -r '.findings[0].title' "$A/tentatives/01/last.json")" "constat ancien"
+check "ancien dossier relancé, tentative 02" "$(jq -r '.issue + "/" + .tentative' "$A/meta.json")" "relue/02"
+contient "ancien dossier relancé, résumé" "$E15/resume-$(date -u +%Y-%m-%d).md" "| lot-ANCIEN | 01 | relue | ? | ? | 100 s | ancien format | 500 |"
+
+# 25. Commande Codex effective : même modèle, effort high.
+check "commande" "$(lance "$E2" commande)" 0
+contient "commande, modèle" "$E2.out" "gpt-6.2-astra"
+contient "commande, effort high" "$E2.out" 'model_reasoning_effort=\"high\"'
+contient "commande, lecture seule" "$E2.out" "read-only"
+
+# 26. Interruption sans compteurs : le passage est tué pendant Codex. La tentative reste « en_cours »,
+#     rien n'avance ; au passage suivant elle est close « interruption », compteurs inconnus, période
+#     signalée incomplète, puis la PR est relue en tentative 02. (Dernier cas : le worktree jetable
+#     du passage tué, que son piège de sortie n'a pas pu retirer, est nettoyé ici.)
+echo "pr 111" >> "$FIX/depot/a.txt"; git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 111"
+SHA[111]="$(git -C "$FIX/depot" rev-parse HEAD)"; git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[111]}" '[{number:111, title:"PR 111", mergedAt:"2026-11-19T17:00:00Z", mergeCommit:{oid:$a}}]' > "$FIX/prs.json"
+E14="$FIX/e14"; lance "$E14" init --depuis 2026-11-19T17:00:00Z > /dev/null
+echo 111 > "$FIX/interrompu"
+# Sous-shell à stderr muet : le shell de test n'annonce pas le « Killed » attendu.
+check "interruption" "$( (lance "$E14" quotidien) 2> /dev/null)" 137
+rm -f "$FIX/interrompu"
+I="$E14/bruts/$(date -u +%Y-%m-%d)/pr111"
+check "interruption, tentative en cours" "$(jq -r .issue "$I/tentatives/01/tentative.json")" en_cours
+check "interruption, curseur inchangé" "$(faites "$E14")" "[]"
+check "interruption, aucun objet pour le tri" "$([[ -e "$I/meta.json" ]] && echo oui || echo non)" non
+find "$E14" -maxdepth 1 -name 'wt-*' -exec rm -rf {} +; git -C "$FIX/depot" worktree prune
+check "interruption, résumé" "$(lance "$E14" resumer)" 0
+check "interruption, close" "$(jq -r '.issue + "/" + (.compteurs.entree|tostring) + "/" + (.incomplet|tostring)' "$I/tentatives/01/tentative.json")" "interruption/null/true"
+R14="$E14/resume-$(date -u +%Y-%m-%d).md"
+contient "interruption, période incomplète" "$R14" "1 tentative(s) interrompue(s)"
+contient "interruption, compteurs inconnus" "$R14" "| 1 | 0 | 0 | 0 | 1 | inconnu | inconnu | inconnu | inconnu | inconnu |"
+check "après interruption" "$(lance "$E14" quotidien)" 0
+check "après interruption, curseur" "$(faites "$E14")" "[111]"
+check "après interruption, tentative 02" "$(jq -r .issue "$I/tentatives/02/tentative.json")" relue
+contient "après interruption, total partiel" "$R14" "| 2 | 1 | 0 | 0 | 1 | ≥ 1000 (inconnu pour 1) |"
+check "après interruption, worktrees retirés" "$(git -C "$FIX/depot" worktree list | wc -l)" 1
 
 echo "codex-controleur : $ok vérifications réussies, $ko en échec"
 [[ "$ko" -eq 0 ]]

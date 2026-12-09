@@ -25,6 +25,8 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
 
 ## Ce que fait un passage `quotidien`
 
+0. Sous le verrou, clôt en « interruption » toute tentative restée « en cours » (passage tué) et
+   régénère le résumé de son jour (section « Tentatives et consommation »).
 1. Refuse de partir, avant toute écriture (code 2), si le dépôt de travail est le checkout partagé
    `/opt/automecanik/app` ou partage son dépôt Git (worktree lié : même
    `git rev-parse --git-common-dir`), ou si le dossier d'état est ce checkout ou l'un de ses
@@ -39,8 +41,8 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
    qu'elle apporte à `main` ; fichiers générés retirés : `package-lock.json`, `audit/registry/`,
    `audit/dependencies/`, `.claude/knowledge/REPO_MAP.md`,
    `audit/cleanup/pr-8-controlled-cleanup-candidates.json`, `audit/cleanup/pr-8-deletion-proof.md`
-   et `audit/module-boundaries.json` ; au-delà de 400 000 octets, la seule
-   liste des fichiers), puis un passage `codex exec` en lecture seule. Un diff vide (seuls des
+   et `audit/module-boundaries.json` ; au-delà de 400 000 octets, un plan de lecture : voir
+   « Gros diff » ci-dessous), puis un passage `codex exec` en lecture seule. Un diff vide (seuls des
    fichiers générés) est un échec (code 1) : la PR reste en attente. Une PR n'est marquée relue
    que si la sortie est présente et conforme au schéma.
 5. S'arrête au premier échec, sans sauter de PR :
@@ -55,6 +57,23 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
 
 Le mode `lot --nom NOM --liste FICHIER [--departement NN]` relit un lot de fichiers entiers (audit
 d'un département) avec la même consigne et le même cadre, sans toucher au curseur.
+
+Le mode `resumer [--jour AAAA-MM-JJ]` régénère `resume-<jour>.md` (aujourd'hui par défaut) à partir
+des tentatives gardées, sous le verrou ; il ne lance pas Codex et ne touche pas au curseur.
+
+### Gros diff : plan de lecture (mandat GM)
+
+Au-delà de `CODEX_CONTROLEUR_DIFF_MAX`, le diff filtré n'est pas joint en bloc. L'entrée standard
+porte un plan : tous les chemins du diff filtré (mêmes exclusions), chacun avec son statut (ajouté,
+modifié, supprimé, type changé, renommé ou copié avec l'ancien et le nouveau chemin) et la commande
+`git diff <premier parent> <fusion> -- ':(literal)<chemin>'` qui rend ses seuls hunks. Le chemin est
+cité entre apostrophes (espaces, guillemets, non-ASCII, tiret initial). Un chemin plus long que le
+seuil est découpé en morceaux d'au plus `DIFF_MAX` octets (`| sed -n 'a,bp;bq'`), coupés de
+préférence au début d'un hunk. Le seuil règle la quantité lue à la fois et ne retire rien : avant
+le passage, le script vérifie que les lectures du plan, mises bout à bout, rendent exactement le
+diff filtré ; sinon la PR reste en attente (code 1). La note du prompt ne propose plus de diff
+global ; Codex garde le droit d'ouvrir un fichier complet ou ses dépendances. Un petit diff reste
+joint en entier.
 
 ### Commande Codex effective
 
@@ -84,11 +103,39 @@ effort `high`. Codex lit `AGENTS.md` du worktree ; la consigne est jointe au pro
 ### Ce qui reste hors du dépôt (dossier d'état, machine DEV)
 
 - `curseur.json` : date de départ et PR relues ou ignorées (`statut`, `motif`, date) ;
-- `bruts/<jour>/pr<N>/` et `bruts/<jour>/lot-<NOM>/` : `prompt.txt`, `entree.diff`,
-  `evenements.jsonl`, `last.json` (constats), `stderr.txt`, `meta.json` (base `main`, modèle,
-  sha256 de la consigne, durée, tokens d'entrée, de cache, de sortie et de raisonnement) ;
-- `resume-<jour>.md` : décompte par gravité et tableau des constats ;
+- `bruts/<jour>/pr<N>/` et `bruts/<jour>/lot-<NOM>/` : `prompt.txt`, `entree.diff` (diff ou plan
+  de lecture), `tentatives/<NN>/` (une par passage, voir ci-dessous), et deux copies de la dernière
+  tentative terminée, aux chemins lus par le tri : `meta.json` (base `main`, modèle, effort,
+  version de Codex, sha256 de la consigne, code, durée, tokens d'entrée, de cache, de sortie et de
+  raisonnement, `null` si inconnus, plus `tentative`, `issue`, `debut`, `fin`, `fusion`,
+  `premier_parent`, `controleur`, `incomplet`) et `last.json` (constats, seulement si relue) ;
+- `resume-<jour>.md` : consommation du jour, objets, tentatives, décompte par gravité et constats ;
 - `~/.local/state/automecanik/cron/codex-controleur.json` : dernier état du job.
+
+### Tentatives et consommation (mandat GM)
+
+Chaque passage Codex a son dossier `tentatives/<NN>/` (`01`, `02`…) : `tentative.json`,
+`evenements.jsonl`, `stderr.txt`, `last.json`. `tentative.json` est écrit « en_cours » avant le
+lancement de Codex, puis complété : objet, PR ou lot, commit de fusion et premier parent, base,
+heures UTC de début et de fin, version du contrôleur (`controleur.commit` = `HEAD` du clone qui
+exécute le script, `modifie` si sa copie de travail diffère, `scripts_sha256` de
+`codex-controleur.sh` + `commun.sh`), sha256 de la consigne, modèle, effort, version de Codex,
+issue (`relue`, `echec`, `quota`, `interruption`), code et compteurs. Les compteurs sont la somme
+des `turn.completed` ; un compteur qu'un tour ne donne pas reste `null` (inconnu, jamais 0), et
+`incomplet` signale une interruption, un compteur inconnu ou un tour en échec. Une relance le même
+jour crée la tentative suivante : rien n'est écrasé. Une tentative tuée reste « en_cours » jusqu'au
+lancement suivant, qui la clôt en « interruption » avec les compteurs déjà écrits dans ses
+événements. Un dossier d'ancien format (avant GM) se lit tel quel ; s'il est relancé, sa dernière
+tentative passe d'abord dans `tentatives/01` (`ecrasement_possible` : les précédentes ont pu être
+écrasées). `tentatives/` est un niveau plus bas que `bruts/*/*/meta.json` : le tri ne voit aucun
+objet de plus.
+
+Le résumé du jour est régénéré entièrement à partir des tentatives : une régénération rend les mêmes
+comptes, sans double comptage. Il donne le nombre de tentatives (relues, échecs, quota,
+interruptions), les entrées totales, en cache et hors cache (total moins cache, tentative par
+tentative), les sorties et, à part, le raisonnement, jamais ajouté aux sorties. Une tentative sans
+constat ou en échec compte. Un total qui inclut un inconnu s'écrit « ≥ N (inconnu pour k) ». Les
+périodes incomplètes sont listées.
 
 Les constats bruts peuvent décrire une faille : ils ne quittent pas la machine DEV sans tri. Le
 script crée ses fichiers en `umask 077` et pose les droits `700` sur le dossier d'état et sur
@@ -123,7 +170,8 @@ correction de `server.js` puis une nouvelle vérification, et une décision de M
   version de Codex est refusée avant tout passage, ce qui oblige à revoir cette liste.
 - La consigne et le script lus sont ceux de la copie de travail du clone, au commit installé ; le
   fetch quotidien ne la déplace pas (mise à jour : geste d'installation, ci-dessous). Le sha256 du texte
-  réellement joint au prompt est noté dans chaque `meta.json` (version 1 : `777e6718d94d3ae3d1023d44f594926b62f2424aead9726bf90efd83416b9c00`).
+  réellement joint au prompt est noté dans chaque `meta.json` (version 1 : `777e6718d94d3ae3d1023d44f594926b62f2424aead9726bf90efd83416b9c00` ;
+  version 2 du 2026-12-09, lectures ciblées, mandat GM : `7a1f1e8e078e1813ef3eaf65583f6911d42dfaf6ed4e29bdabee8cbde193ac4f`).
 - `codex exec` ne renvoie aucun quota restant : la consommation se lit en tokens par passage.
 
 ## Tri des constats (`codex-tri.sh`), rapport seul
@@ -276,6 +324,17 @@ dossier d'état dans le checkout protégé refusé (chemin exact, sous-dossier, 
 droits préservés). Complément 1 : projections `audit/cleanup/pr-8-*` et
 `audit/module-boundaries.json` retirées du diff, un diff ordinaire passe sous la limite malgré une
 projection plus grosse qu'elle. Résultat au 2026-11-26 : 135 contrôles, 0 en échec.
+Mandat GM (cas 20 à 26) : petit diff joint en entier ; gros diff mêlant sources et fichiers générés,
+avec renommage, suppression, nom à tiret initial, nom à espaces, apostrophes, guillemets et accent,
+et très gros fichier : plan de lecture sans diff global, commandes du plan lancées telles quelles
+et égales au diff filtré, morceaux ≤ `DIFF_MAX`, fichiers générés absents ; reprise le même jour
+après un échec qui a consommé (deux tentatives, compteurs de l'échec gardés, curseur avancé par la
+seule relecture, un seul objet et les mêmes clés pour le tri) ; deux régénérations du résumé
+identiques, jour mal formé ou absent refusé ; ancien dossier lu sans réécriture, compteur inconnu
+jamais compté 0, migration vers `tentatives/01` à la relance ; commande Codex (`gpt-6.2-astra`,
+effort `high`, lecture seule) ; interruption sans compteurs (passage tué, tentative close
+« interruption » au lancement suivant, période signalée incomplète, curseur inchangé puis PR
+relue). Résultat au 2026-12-09 : 215 contrôles, 0 en échec.
 
 `bash scripts/ops/codex-controleur/codex-tri.test.sh` (mandat FW) couvre :
 - le déclencheur `OnSuccess=` et l'absence de minuteur ;
@@ -290,7 +349,7 @@ projection plus grosse qu'elle. Résultat au 2026-11-26 : 135 contrôles, 0 en �
 - l'environnement de la session (jetons retirés, descripteur du verrou fermé) ;
 - les brouillons en alerte ;
 - l'absence d'écriture hors du dossier d'état.
-Résultat au 2026-11-27 : 169 vérifications, 0 en échec.
+Résultat au 2026-11-27 : 169 vérifications, 0 en échec ; inchangé au 2026-12-09 (mandat GM).
 
 ## Installer et activer
 
