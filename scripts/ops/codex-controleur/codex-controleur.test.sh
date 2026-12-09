@@ -399,6 +399,7 @@ absent "gros diff, package-lock.json retiré" "$P/entree.diff" "package-lock.jso
 absent "gros diff, projection retirée" "$P/entree.diff" "audit/registry"
 contient "gros diff, source" "$P/entree.diff" "ajouté · src/module.ts"
 contient "gros diff, renommage" "$P/entree.diff" "vieux nom.txt → nouveau nom.txt"
+contient "gros diff, similarité sans zéro initial" "$P/entree.diff" "renommé (similarité 99 %)"
 contient "gros diff, suppression" "$P/entree.diff" "supprimé · a-supprimer.txt"
 contient "gros diff, nom à tiret" "$P/entree.diff" "ajouté · -commence par un tiret.txt"
 contient "gros diff, nom atypique" "$P/entree.diff" "ajouté · $ATYP"

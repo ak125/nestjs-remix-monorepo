@@ -334,7 +334,7 @@ identiques, jour mal formé ou absent refusé ; ancien dossier lu sans réécrit
 jamais compté 0, migration vers `tentatives/01` à la relance ; commande Codex (`gpt-6.2-astra`,
 effort `high`, lecture seule) ; interruption sans compteurs (passage tué, tentative close
 « interruption » au lancement suivant, période signalée incomplète, curseur inchangé puis PR
-relue). Résultat au 2026-12-09 : 214 contrôles, 0 en échec.
+relue). Résultat au 2026-12-09 : 215 contrôles, 0 en échec.
 
 `bash scripts/ops/codex-controleur/codex-tri.test.sh` (mandat FW) couvre :
 - le déclencheur `OnSuccess=` et l'absence de minuteur ;

@@ -183,7 +183,7 @@ plan_lecture() { # $1 = premier parent, $2 = fusion, $3 = taille du diff filtré
     octets="$(stat -c %s "$tmp")"
     case "$st" in
       A) lab="ajouté" ;; M) lab="modifié" ;; D) lab="supprimé" ;; T) lab="type changé" ;;
-      R*) lab="renommé (similarité ${st#R} %)" ;; C*) lab="copié (similarité ${st#C} %)" ;; *) lab="statut $st" ;;
+      R*) lab="renommé (similarité $((10#${st#R})) %)" ;; C*) lab="copié (similarité $((10#${st#C})) %)" ;; *) lab="statut $st" ;;
     esac
     # Caractères de contrôle d'un nom remplacés dans le libellé ; la commande, citée, reste exacte.
     p="${p//[[:cntrl:]]/?}"; q="${q//[[:cntrl:]]/?}"
