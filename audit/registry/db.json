@@ -10156,7 +10156,8 @@
         "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
-        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts"
+        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
+        "backend/src/workers/processors/seo-monitor.processor.ts"
       ]
     },
     {
