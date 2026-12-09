@@ -26,7 +26,11 @@
 #      active, et un second remplacement concurrent attend puis réussit.
 #   3. Droits : RLS toujours active, politiques et droits de table identiques,
 #      aucun droit pour anon ni authenticated ; la fonction (seule créée) n'est
-#      exécutable que par service_role.
+#      exécutable que par service_role. Empreinte des politiques (CH-6) : table,
+#      nom, permissive, rôles (triés par la vue), cmd, qual, with_check ; chaque
+#      champ passe par format('%L') (texte cité, NULL nu : ni '' ni 'NULL' ne le
+#      simulent, aucun séparateur ne peut glisser d'un champ à l'autre), ordre
+#      total table, nom (unique par schéma).
 #   4. Rejeu idempotent (second passage sans effet ni erreur).
 #   5. Down : refusé tant qu'une condition existe ; sinon retire la fonction, les
 #      colonnes, les CHECK et l'index, rend les tables à leur forme d'avant
@@ -125,13 +129,23 @@ FP_SPP="SELECT md5(string_agg(concat_ws('|',id,supplier_id,scope_level,price_bas
 FN="public.supplier_price_condition_put(text,text,text,text,timestamptz,timestamptz,numeric,numeric,text,text)"
 SHAPE="SELECT md5(string_agg(table_name||'.'||column_name||':'||data_type||':'||is_nullable||':'||coalesce(column_default,''), ',' ORDER BY table_name, ordinal_position)) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('___xtr_supplier','supplier_price_profiles')"
 RIGHTS="SELECT md5(coalesce(string_agg(grantee||':'||table_name||':'||privilege_type, ',' ORDER BY grantee, table_name, privilege_type), '')) FROM information_schema.role_table_grants WHERE table_schema='public' AND grantee IN ('anon','authenticated','service_role','PUBLIC')"
-POLICIES="SELECT md5(string_agg(tablename||':'||policyname||':'||array_to_string(roles,'+')||':'||cmd, ',' ORDER BY tablename, policyname)) FROM pg_policies WHERE schemaname='public'"
+POLICIES="SELECT md5(string_agg(format('%L|%L|%L|%L|%L|%L|%L', tablename, policyname, permissive, roles::text, cmd, qual, with_check), ',' ORDER BY tablename, policyname)) FROM pg_policies WHERE schemaname='public'"
+# Lecture des politiques (contrôle CH-6) : le script tourne sans -e et une
+# substitution ignore le statut de psql — deux lectures en échec donneraient
+# « vide = vide ». Chaque lecture exige donc le succès de psql ET une empreinte
+# md5 valide : la fixture a 3 politiques, un ensemble vide (md5 NULL) est refusé.
+read_policies() { # read_policies <variable> <libellé>
+  local out
+  out=$(q "$POLICIES") || fail "$2 : lecture des politiques en échec (psql)"
+  [[ "$out" =~ ^[0-9a-f]{32}$ ]] || fail "$2 : empreinte des politiques invalide « $out »"
+  printf -v "$1" '%s' "$out"
+}
 
 echo "PostgreSQL : $(q 'SHOW server_version')"
 echo
 P -f "$FIXTURE" || { echo "FATAL: fixture"; exit 2; }
 fp_spl0=$(q "$FP_SPL"); fp_spp0=$(q "$FP_SPP"); shape0=$(q "$SHAPE")
-rights0=$(q "$RIGHTS"); policies0=$(q "$POLICIES")
+rights0=$(q "$RIGHTS"); read_policies policies0 "politiques avant migration"
 
 echo "Application"
 apply /t/migration.sql "fiche fournisseur, 1er passage"
@@ -286,7 +300,7 @@ eq "$(q "SET ROLE service_role; $(put "'100'" FAMILY "'NU17'" NULL NULL 21 NULL 
 echo
 echo "3. Droits"
 eq "$(q "SELECT count(*) FROM pg_class WHERE relname IN ('___xtr_supplier','___xtr_supplier_link_pm','supplier_price_profiles') AND relrowsecurity")" "3" "RLS toujours active sur les 3 tables"
-eq "$(q "$POLICIES")" "$policies0" "politiques inchangées"
+read_policies policies1 "politiques après migration"; eq "$policies1" "$policies0" "politiques inchangées"
 eq "$(q "$RIGHTS")" "$rights0" "droits de table inchangés"
 priv=$(q "SELECT count(*) FROM information_schema.columns c, (VALUES ('anon'),('authenticated')) r(role)
           WHERE c.table_name IN ('___xtr_supplier','supplier_price_profiles')
