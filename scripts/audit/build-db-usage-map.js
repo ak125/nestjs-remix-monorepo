@@ -2,7 +2,8 @@
 /**
  * build-db-usage-map.js — PR-0b of the monorepo deep-audit (Phase 0.9).
  *
- * Maps Supabase usage: every `.from('<table>')` / `.rpc('<fn>')` call in
+ * Maps Supabase usage: every `.from('<table>')` / `.rpc('<fn>')` call, plus
+ * `this.callRpc('<fn>')` when its SupabaseBaseService provenance is proven, in
  * backend/src/** (AST — literal-arg only; dynamic args listed separately),
  * cross-referenced with `backend/supabase/migrations/**` (CREATE TABLE / CREATE
  * FUNCTION / RLS) and `.claude/knowledge/db/`.
@@ -211,6 +212,150 @@ function classifyCallSite(ts, call, method) {
   return { kind: 'UNRESOLVED', reason: 'no-postgrest-chain', recvText };
 }
 
+// ---- 1ter. Wrapper `callRpc` du service de base Supabase -------------------
+//
+// La plupart des RPC du backend passent par `this.callRpc('<fn>', …)`, défini
+// dans RPC_WRAPPER.file, qui transmet son 1er paramètre à `this.supabase.rpc()`.
+// Le scan `.rpc()` ne les voyait pas : une RPC appelée seulement ainsi restait
+// candidate orpheline (supplier_price_condition_put, supplier-card.repository.ts).
+//
+// `callRpc` n'est PAS un nom propre à Supabase. L'appel n'est crédité que sur
+// preuve syntaxique à un saut, dans le corpus scanné :
+//   1. le wrapper existe : classe RPC_WRAPPER.className de RPC_WRAPPER.file,
+//      qui déclare le champ client `supabase`, méthode `callRpc` qui passe son
+//      1er paramètre au récepteur CANONIQUE `this.supabase.rpc(…)`. Un `.rpc()`
+//      classé DB ne suffit pas : `this.autreClient.rpc(rpcName)` n'établit pas
+//      la provenance du client ;
+//   2. récepteur `this`, dans un membre de classe (aucune `function` ni méthode
+//      d'objet littéral intermédiaire, qui rebinderaient `this`) ;
+//   3. la classe ne déclare aucun membre `callRpc` — nom simple, chaîné
+//      `'callRpc'` ou calculé `['callRpc']`, et tout nom calculé non littéral,
+//      indécidable — et le fichier ne réaffecte jamais `….callRpc = …` ni
+//      `…['callRpc'] = …` ;
+//   4. la classe étend un import NOMMÉ de RPC_WRAPPER.className dont le
+//      spécificateur désigne RPC_WRAPPER.file (relatif, ou alias de
+//      BACKEND_PATH_ALIASES). Un héritage indirect n'est pas suivi.
+// Toute autre forme part en UNRESOLVED nommé : visible, jamais créditée (même
+// asymétrie que §1bis). Un 1er argument non littéral suit la voie `.rpc()`
+// dynamique : publié dans dynamic_rpc_callsites, jamais crédité.
+const RPC_WRAPPER = Object.freeze({
+  file: 'backend/src/database/services/supabase-base.service.ts',
+  className: 'SupabaseBaseService',
+  client: 'supabase',
+  method: 'callRpc',
+});
+// Miroir de `compilerOptions.paths` de backend/tsconfig.json, vérifié par le
+// banc. Sert UNIQUEMENT à la preuve de provenance du wrapper : un alias qui
+// pointe dans le corpus scanné, jamais un spécificateur nu (`@repo/*`).
+const BACKEND_PATH_ALIASES = Object.freeze({ '@database/': 'backend/src/database/' });
+const CALLRPC_UNRESOLVED_REASONS = Object.freeze([
+  'callrpc-wrapper-unproven',
+  'callrpc-receiver-not-this',
+  'callrpc-this-rebound',
+  'callrpc-local-homonym',
+  'callrpc-provenance-unproven',
+]);
+
+// Condition 1 : le wrapper transmet-il son 1er paramètre au récepteur canonique
+// `this.supabase.rpc(…)` ? (contrôle 02 : un `.rpc()` seulement classé DB ne suffit pas)
+function proveRpcWrapper(ts, sf) {
+  for (const st of sf.statements) {
+    if (!ts.isClassDeclaration(st) || !st.name || st.name.text !== RPC_WRAPPER.className) continue;
+    if (!st.members.some((m) => ts.isPropertyDeclaration(m) && memberNameMayBe(ts, m.name, RPC_WRAPPER.client) === 'yes')) continue;
+    for (const m of st.members) {
+      if (!ts.isMethodDeclaration(m) || !m.body || !ts.isIdentifier(m.name) || m.name.text !== RPC_WRAPPER.method) continue;
+      const p0 = m.parameters[0];
+      if (!p0 || !ts.isIdentifier(p0.name)) continue;
+      let proven = false;
+      const visit = (n) => {
+        if (proven) return;
+        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
+            && ts.isIdentifier(n.expression.name) && n.expression.name.text === 'rpc'
+            && n.arguments[0] && ts.isIdentifier(n.arguments[0]) && n.arguments[0].text === p0.name.text) {
+          const recv = unwrapReceiver(ts, n.expression.expression);
+          if (ts.isPropertyAccessExpression(recv) && ts.isIdentifier(recv.name) && recv.name.text === RPC_WRAPPER.client
+              && unwrapReceiver(ts, recv.expression).kind === ts.SyntaxKind.ThisKeyword) { proven = true; return; }
+        }
+        ts.forEachChild(n, visit);
+      };
+      visit(m.body);
+      if (proven) return true;
+    }
+  }
+  return false;
+}
+
+// Un nom de membre peut-il désigner `target` ? 'yes' | 'no' | 'unknown'.
+// `callRpc`, `'callRpc'` et `['callRpc']` déclarent le même membre ; un nom
+// calculé non littéral (`[KEY]`) est indécidable syntaxiquement.
+function memberNameMayBe(ts, name, target) {
+  if (!name) return 'no';
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name)) {
+    return name.text === target ? 'yes' : 'no';
+  }
+  if (ts.isComputedPropertyName(name)) {
+    const lit = stringOf(ts, name.expression);
+    return lit === null ? 'unknown' : (lit === target ? 'yes' : 'no');
+  }
+  return 'no'; // PrivateIdentifier (`#callRpc`) et littéral numérique : autre membre.
+}
+
+// `<expr>['callRpc'] = …` quelque part dans le fichier (la forme `.callRpc =`
+// est déjà dans `symbols.reassigned`).
+function fileAssignsElement(ts, sf, target) {
+  let found = false;
+  const visit = (n) => {
+    if (found) return;
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && ts.isElementAccessExpression(n.left) && stringOf(ts, n.left.argumentExpression) === target) { found = true; return; }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+// Spécificateur → fichier du corpus : relatif, ou alias de BACKEND_PATH_ALIASES.
+function resolveBackendSpecifier(fromFile, spec, corpusSet) {
+  for (const [alias, target] of Object.entries(BACKEND_PATH_ALIASES)) {
+    if (typeof spec === 'string' && spec.startsWith(alias)) {
+      const base = target + spec.slice(alias.length);
+      for (const cand of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base]) {
+        if (corpusSet.has(cand)) return cand;
+      }
+      return null;
+    }
+  }
+  return resolveRelativeSpecifier(fromFile, spec, corpusSet);
+}
+
+// Conditions 2 à 4. `symbols` = collectFileSymbols() du fichier de l'appel.
+function classifyCallRpcSite(ts, call, file, symbols, corpusSet, wrapperProven) {
+  const recvNode = unwrapReceiver(ts, call.expression.expression);
+  const recvText = call.expression.expression.getText().replace(/\s+/g, ' ');
+  const unresolved = (reason) => ({ kind: 'UNRESOLVED', reason, recvText });
+  if (!wrapperProven) return unresolved('callrpc-wrapper-unproven');
+  if (recvNode.kind !== ts.SyntaxKind.ThisKeyword) return unresolved('callrpc-receiver-not-this');
+  let cls = null;
+  for (let cur = call.parent; cur; cur = cur.parent) {
+    if (ts.isClassLike(cur)) { cls = cur; break; }
+    if (ts.isFunctionLike(cur) && !ts.isArrowFunction(cur) && !(cur.parent && ts.isClassLike(cur.parent))) {
+      return unresolved('callrpc-this-rebound');
+    }
+  }
+  if (!cls) return unresolved('callrpc-this-rebound');
+  const ownMember = cls.members.some((m) => memberNameMayBe(ts, m.name, RPC_WRAPPER.method) !== 'no');
+  if (ownMember || symbols.reassigned.has(RPC_WRAPPER.method)
+      || fileAssignsElement(ts, call.getSourceFile(), RPC_WRAPPER.method)) return unresolved('callrpc-local-homonym');
+  const ext = (cls.heritageClauses || []).find((h) => h.token === ts.SyntaxKind.ExtendsKeyword);
+  const base = ext && ext.types[0] ? ext.types[0].expression : null;
+  const imp = base && ts.isIdentifier(base) ? symbols.imports.get(base.text) : null;
+  if (!imp || imp.imported !== RPC_WRAPPER.className
+      || resolveBackendSpecifier(file, imp.spec, corpusSet) !== RPC_WRAPPER.file) {
+    return unresolved('callrpc-provenance-unproven');
+  }
+  return { kind: 'DB', reason: 'callrpc-supabase-base', recvText };
+}
+
 // ---- 1bis. Résolution des constantes passées à .from() --------------------
 //
 // 771 call-sites écrivent `.from(TABLES.x)` au lieu de `.from('x')`. Sans les
@@ -359,7 +504,7 @@ function collectFileSymbols(ts, sf) {
   };
   visitClass(sf);
 
-  return { objects, strings, nonLiteral, imports, classFields };
+  return { objects, strings, nonLiteral, imports, classFields, reassigned };
 }
 
 // Résout un spécificateur RELATIF vers un chemin du corpus scanné, ou null.
@@ -463,11 +608,13 @@ function scanCallSites(ts) {
   // générateur n'y tourne pas — la contrainte est l'égalité octet en CI).
   const corpusSet = new Set(files);
   const symbolsByFile = new Map();
+  let wrapperProven = false;
   for (const file of files) {
     let src;
     try { src = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'); } catch { continue; }
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     symbolsByFile.set(file, collectFileSymbols(ts, sf));
+    if (file === RPC_WRAPPER.file) wrapperProven = proveRpcWrapper(ts, sf);
   }
   const tableUses = new Map();      // table → Set<file>
   const rpcUses = new Map();        // fn → Set<file>
@@ -483,12 +630,14 @@ function scanCallSites(ts) {
     const visit = (node) => {
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.name)) {
         const method = node.expression.name.text;
-        if (method === 'from' || method === 'rpc') {
+        if (method === 'from' || method === 'rpc' || method === RPC_WRAPPER.method) {
           const arg0 = node.arguments[0];
           const lineOf = () => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
           const isLiteral = arg0 && (ts.isStringLiteral(arg0) || ts.isNoSubstitutionTemplateLiteral(arg0));
           if (arg0) {
-            const { kind, reason, recvText } = classifyCallSite(ts, node, method);
+            const { kind, reason, recvText } = method === RPC_WRAPPER.method
+              ? classifyCallRpcSite(ts, node, file, symbolsByFile.get(file), corpusSet, wrapperProven)
+              : classifyCallSite(ts, node, method);
             if (kind === 'NOT_DB') {
               if (isLiteral) dropped.push({ name: arg0.text, method, reason, file, line: lineOf(), receiver: recvText });
             } else if (kind === 'UNRESOLVED') {
@@ -624,7 +773,7 @@ function main() {
   // verdict d'orphelinat sur ce nom : sans cela le filet serait décoratif,
   // et une table vivante pourrait être déclarée orpheline en silence.
   const unresolvedTableNames = new Set(cs.unresolved.filter((u) => u.method === 'from' && u.name).map((u) => u.name));
-  const unresolvedRpcNames = new Set(cs.unresolved.filter((u) => u.method === 'rpc' && u.name).map((u) => u.name));
+  const unresolvedRpcNames = new Set(cs.unresolved.filter((u) => (u.method === 'rpc' || u.method === RPC_WRAPPER.method) && u.name).map((u) => u.name));
   const tableNames = new Set([...cs.tableUses.keys(), ...mig.tablesInMig.keys()]);
   const tables = {};
   const candidateOrphanTables = [];
@@ -724,4 +873,5 @@ if (require.main === module) {
 }
 
 module.exports = { scanCallSites, scanMigrations, classifyCallSite, JS_STATIC_FROM_OWNERS, POSTGREST_VERBS,
-  describeDynamicArg, collectFileSymbols, resolveRelativeSpecifier, resolveRootBinding, RESOLUTION_REFUSAL_REASONS };
+  describeDynamicArg, collectFileSymbols, resolveRelativeSpecifier, resolveRootBinding, RESOLUTION_REFUSAL_REASONS,
+  RPC_WRAPPER, BACKEND_PATH_ALIASES, CALLRPC_UNRESOLVED_REASONS, proveRpcWrapper, resolveBackendSpecifier, classifyCallRpcSite };
