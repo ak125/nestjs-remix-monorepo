@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: b22e04a768ec1fe2de4125c472364c54d57af9d1e6f9b9985c7f0f0d38ba42a3
+source_sha256: d955c01e96061c78d34adb2b977ee08ae3f0687365f33cb2115d456ea2523cd8
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3338 |
+| Files (Layer 1) | 3339 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `eae152cad5c4`.
+Source sotFingerprint: `f47c463603d4`.
 
 ## Comment l'utiliser
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `eae152cad5c4`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 340 (service=212, test=86, controller=40, config=2)
+- **Files**: 341 (service=212, test=87, controller=40, config=2)
 - **Runtime entrypoints**: 135
-- **Top owners**: @ak125 (154), @ak125/payments-team (95), @ak125/auth-team (79)
+- **Top owners**: @ak125 (155), @ak125/payments-team (95), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=198, UNKNOWN=142
+- **Status**: LIVE=198, UNKNOWN=143
 
 ### D12 — Marketing & Video
 
