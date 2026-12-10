@@ -69,11 +69,16 @@ modifié, supprimé, type changé, renommé ou copié avec l'ancien et le nouvea
 `git diff <premier parent> <fusion> -- ':(literal)<chemin>'` qui rend ses seuls hunks. Le chemin est
 cité entre apostrophes (espaces, guillemets, non-ASCII, tiret initial). Un chemin plus long que le
 seuil est découpé en morceaux d'au plus `DIFF_MAX` octets (`| sed -n 'a,bp;bq'`), coupés de
-préférence au début d'un hunk. Le seuil règle la quantité lue à la fois et ne retire rien : avant
-le passage, le script vérifie que les lectures du plan, mises bout à bout, rendent exactement le
-diff filtré ; sinon la PR reste en attente (code 1). La note du prompt ne propose plus de diff
-global ; Codex garde le droit d'ouvrir un fichier complet ou ses dépendances. Un petit diff reste
-joint en entier.
+préférence au début d'un hunk. Une ligne plus longue que le seuil n'est jamais coupée : elle forme
+seule un morceau, signalé sous sa commande avec sa taille, et l'en-tête du plan comme la note du
+prompt le disent (mandat GP) ; sans une telle ligne, leur texte est inchangé. Un chemin qui change
+de type (fichier remplacé par un répertoire du même nom, ou l'inverse) rendrait aussi, par
+`:(literal)`, les chemins placés sous lui : sa commande les exclut (`':(exclude,literal)<chemin>/'`,
+libellé « chemins sous <chemin>/ lus à part »), et chacun garde sa propre ligne (mandat GP).
+Le seuil règle la quantité lue à la fois et ne retire rien : avant le passage, le script vérifie
+que les lectures du plan, mises bout à bout, rendent exactement le diff filtré ; sinon la PR reste
+en attente (code 1). La note du prompt ne propose plus de diff global ; Codex garde le droit
+d'ouvrir un fichier complet ou ses dépendances. Un petit diff reste joint en entier.
 
 ### Commande Codex effective
 
@@ -104,11 +109,15 @@ effort `high`. Codex lit `AGENTS.md` du worktree ; la consigne est jointe au pro
 
 - `curseur.json` : date de départ et PR relues ou ignorées (`statut`, `motif`, date) ;
 - `bruts/<jour>/pr<N>/` et `bruts/<jour>/lot-<NOM>/` : `prompt.txt`, `entree.diff` (diff ou plan
-  de lecture), `tentatives/<NN>/` (une par passage, voir ci-dessous), et deux copies de la dernière
-  tentative terminée, aux chemins lus par le tri : `meta.json` (base `main`, modèle, effort,
-  version de Codex, sha256 de la consigne, code, durée, tokens d'entrée, de cache, de sortie et de
+  de lecture), `tentatives/<NN>/` (une par passage, voir ci-dessous), et deux copies publiées aux
+  chemins lus par le tri : `meta.json` (base `main`, modèle, effort, version de Codex, sha256 de la consigne, code, durée, tokens d'entrée, de cache, de sortie et de
   raisonnement, `null` si inconnus, plus `tentative`, `issue`, `debut`, `fin`, `fusion`,
-  `premier_parent`, `controleur`, `incomplet`) et `last.json` (constats, seulement si relue) ;
+  `premier_parent`, `controleur`, `incomplet`) et `last.json` (constats). Ce sont les copies de la
+  dernière relecture réussie ; sans relecture réussie, `meta.json` seul, celui de la dernière
+  tentative terminée. Une relance en échec ne les efface plus (mandat GP). Chaque copie passe par
+  un fichier temporaire du même dossier, vérifié, puis renommé, avant que la PR soit marquée relue
+  et que le curseur avance ; si elle échoue (disque plein, droits), le passage s'arrête en code 1,
+  PR en attente et rapport cron en erreur, les constats restant dans `tentatives/<NN>/` ;
 - `resume-<jour>.md` : consommation du jour, objets, tentatives, décompte par gravité et constats ;
 - `~/.local/state/automecanik/cron/codex-controleur.json` : dernier état du job.
 
@@ -335,6 +344,15 @@ jamais compté 0, migration vers `tentatives/01` à la relance ; commande Codex 
 effort `high`, lecture seule) ; interruption sans compteurs (passage tué, tentative close
 « interruption » au lancement suivant, période signalée incomplète, curseur inchangé puis PR
 relue). Résultat au 2026-12-09 : 215 contrôles, 0 en échec.
+Mandat GP (cas 27 à 30) : copie de premier niveau impossible après une relecture valide (code 1,
+PR non marquée, curseur et `depuis` inchangés, rapport cron `error` au message clair, sans erreur
+arithmétique ni temporaire laissé, constats gardés, PR relue et publiée au passage suivant) ; lot
+relu puis relancé en échec le même jour (copies de la relecture gardées, constats au résumé et au
+tri, remplacées par la seule relecture réussie suivante) ; gros diff où un fichier devient un
+répertoire du même nom puis l'inverse (plan accepté, descendants exclus, file qui avance, lectures
+égales au diff filtré) ; ligne plus longue que le seuil (morceau d'une ligne signalé, en-tête et
+note du prompt exacts, autres morceaux ≤ `DIFF_MAX`, lectures égales au diff filtré ; un gros diff
+ordinaire ne porte ni mention ni exclusion). Résultat au 2026-12-10 : 256 contrôles, 0 en échec.
 
 `bash scripts/ops/codex-controleur/codex-tri.test.sh` (mandat FW) couvre :
 - le déclencheur `OnSuccess=` et l'absence de minuteur ;
