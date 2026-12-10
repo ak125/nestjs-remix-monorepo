@@ -1102,7 +1102,7 @@ WHERE migrated = false;
 
 ### ADRs
 
-- [ADR-001: Supabase Direct Access](../architecture/001-supabase-direct.md)
+- [ADR-001: Supabase Direct Access](../architecture/decisions/001-supabase-direct.md)
 - [ADR-004: State Management Frontend](../architecture/004-state-management-frontend.md)
 
 ### Types

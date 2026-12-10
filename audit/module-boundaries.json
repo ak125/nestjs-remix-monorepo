@@ -132,7 +132,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 22,
-      "loc_total": 4268,
+      "loc_total": 4241,
       "has_barrel": false
     },
     "catalog": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 232,
-      "loc_total": 57580,
+      "files_count": 234,
+      "loc_total": 58864,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 444,
-      "loc_total": 88513,
+      "files_count": 445,
+      "loc_total": 88617,
       "has_barrel": true
     },
     "upload": {
@@ -1039,7 +1039,7 @@
         "backend/src/workers/types"
       ],
       "files_count": 23,
-      "loc_total": 5474,
+      "loc_total": 5758,
       "has_barrel": false
     }
   },
@@ -2282,7 +2282,7 @@
     {
       "from": "workers",
       "to": "seo",
-      "count": 1
+      "count": 3
     },
     {
       "from": "workers",

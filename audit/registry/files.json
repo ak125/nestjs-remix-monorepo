@@ -13564,7 +13564,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 313,
+      "loc": 294,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/abandoned-cart-data.service.ts",
       "risk": "low",
@@ -13594,7 +13594,7 @@
         "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
-      "loc": 365,
+      "loc": 357,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/abandoned-cart.service.ts",
       "risk": "low",
@@ -30981,7 +30981,9 @@
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-indexability.test.ts",
-        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts"
+        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
+        "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
+        "backend/src/workers/processors/seo-monitor.processor.ts"
       ],
       "imports": [],
       "kind": "service",
@@ -42061,10 +42063,11 @@
       "id": "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
       "importedBy": [],
       "imports": [
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts",
         "backend/src/workers/processors/seo-monitor.processor.ts"
       ],
       "kind": "test",
-      "loc": 139,
+      "loc": 363,
       "owner": "__unassigned__",
       "path": "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
       "risk": "low",
@@ -42185,12 +42188,14 @@
       ],
       "imports": [
         "@common/utils/error.utils",
+        "@common/utils/url-builder.utils",
         "@database/services/supabase-base.service",
         "@security/rpc-gate/rpc-gate.service",
-        "backend/src/modules/admin/services/admin-job-health.service.ts"
+        "backend/src/modules/admin/services/admin-job-health.service.ts",
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts"
       ],
       "kind": "service",
-      "loc": 458,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/workers/processors/seo-monitor.processor.ts",
       "risk": "low",
@@ -42641,9 +42646,28 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 215,
+      "loc": 256,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/abandoned-cart-cadence.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/abandoned-cart-consent-not-required.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 224,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/abandoned-cart-consent-not-required.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -42660,7 +42684,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 198,
+      "loc": 197,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/abandoned-cart-delivery-truth.test.ts",
       "risk": "low",
@@ -43591,7 +43615,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 565,
+      "loc": 405,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/marketing-consent-wiring.test.ts",
       "risk": "low",
@@ -74840,7 +74864,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 728,
+      "loc": 880,
       "owner": "__unassigned__",
       "path": "scripts/audit/build-db-usage-map.js",
       "risk": "low",
@@ -74859,7 +74883,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 854,
+      "loc": 1160,
       "owner": "__unassigned__",
       "path": "scripts/audit/build-db-usage-map.test.ts",
       "risk": "low",
@@ -75247,6 +75271,44 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/audit/check-rpc-declared-ratchet.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 191,
+      "owner": "__unassigned__",
+      "path": "scripts/audit/check-rpc-declared-ratchet.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/audit/check-rpc-declared-ratchet.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 635,
+      "owner": "__unassigned__",
+      "path": "scripts/audit/check-rpc-declared-ratchet.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",

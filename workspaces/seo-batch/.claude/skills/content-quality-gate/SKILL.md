@@ -24,7 +24,7 @@ description: "[DEPRECATED → /v5-guardian] Quality gate sections __seo_gamme_co
 | Skill | Rôle | Scope |
 |-------|------|-------|
 | **content-quality-gate** (ce skill) | **Gate technique** : pollution, longueur, régression, scoring objectif | Avant/après toute écriture en DB |
-| `seo-content-architect` | **Gate éditorial** : R2D2, E-E-A-T, intent-first, GEO | Pendant la rédaction SEO |
+| `seo-content-architect` | Neutralisé (2026-07-02) : méthode contenu `/seo-content-loop` | — |
 | `content-audit` | **Audit structurel** : Intent-First, Evidence-First, Decision-First | Post-production, audit page complète |
 | `seo-gamme-audit` | **Audit SEO large** : scores R1-R8, maillage, vocab interdit | Audit gamme multi-rôle |
 
