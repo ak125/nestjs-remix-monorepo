@@ -903,8 +903,8 @@
         "backend/src/modules/support/services/__tests__",
         "backend/src/modules/support/types"
       ],
-      "files_count": 34,
-      "loc_total": 10685,
+      "files_count": 35,
+      "loc_total": 10856,
       "has_barrel": true
     },
     "system": {
