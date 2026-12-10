@@ -84,6 +84,11 @@ if [[ -f "$FIX/conso-echec" && "$objet" == "$(cat "$FIX/conso-echec")" ]]; then
 fi
 # Interruption : le passage est tué (SIGKILL, comme un arrêt forcé par systemd) avant tout compteur.
 if [[ -f "$FIX/interrompu" && "$objet" == "$(cat "$FIX/interrompu")" ]]; then kill -KILL "$PPID"; exit 137; fi
+# Copie de premier niveau impossible (disque plein, droits) : le dossier de l'objet, parent de
+# tentatives/, devient non inscriptible pendant le passage ; la tentative reste inscriptible.
+if [[ -f "$FIX/publication-ko" && "$objet" == "$(cat "$FIX/publication-ko")" ]]; then
+  chmod 500 "$(dirname "$(dirname "$(dirname "$out")")")"
+fi
 # Texte d'un fichier lu qui contient les mots du quota : ne doit pas déclencher l'arrêt.
 echo '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"QUOTA_RE=usage_limit_reached"}}'
 echo '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":900,"output_tokens":50,"reasoning_output_tokens":20}}'
@@ -526,6 +531,126 @@ check "après interruption, curseur" "$(faites "$E14")" "[111]"
 check "après interruption, tentative 02" "$(jq -r .issue "$I/tentatives/02/tentative.json")" relue
 contient "après interruption, total partiel" "$R14" "| 2 | 1 | 0 | 0 | 1 | ≥ 1000 (inconnu pour 1) |"
 check "après interruption, worktrees retirés" "$(git -C "$FIX/depot" worktree list | wc -l)" 1
+
+# 27. Copie de premier niveau impossible après une relecture valide (mandat GP, constat
+#     12-10#pr2315#0) : arrêt net en code 1, PR non marquée, curseur inchangé, rapport « error » au
+#     message clair, sans erreur arithmétique ; constats gardés dans tentatives/ ; au passage
+#     suivant, la PR est relue et ses copies publiées.
+echo "pr 112" >> "$FIX/depot/a.txt"; git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 112"
+SHA[112]="$(git -C "$FIX/depot" rev-parse HEAD)"; git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[112]}" '[{number:112, title:"PR 112", mergedAt:"2026-11-19T18:00:00Z", mergeCommit:{oid:$a}}]' > "$FIX/prs.json"
+E16="$FIX/e16"; lance "$E16" init --depuis 2026-11-19T18:00:00Z > /dev/null
+K="$E16/bruts/$(date -u +%Y-%m-%d)/pr112"
+echo 112 > "$FIX/publication-ko"
+check "copie impossible" "$(lance "$E16" quotidien)" 1
+rm -f "$FIX/publication-ko"; [[ ! -d "$K" ]] || chmod 700 "$K"
+check "copie impossible, curseur inchangé" "$(faites "$E16")" "[]"
+check "copie impossible, depuis" "$(jq -r .depuis "$E16/curseur.json")" "2026-11-19T18:00:00Z"
+check "copie impossible, rapport" "$(cron "$E16")" "error"
+contient "copie impossible, message" "$E16.out" "constats de la PR #112 non publiés pour le tri"
+absent "copie impossible, sans erreur arithmétique" "$E16.out" "syntax error"
+check "copie impossible, rien pour le tri" "$([[ -e "$K/meta.json" || -e "$K/last.json" ]] && echo oui || echo non)" non
+check "copie impossible, constats gardés" "$(jq -r '.findings[0].title' "$K/tentatives/01/last.json" 2> /dev/null)" "constat 112"
+check "copie impossible, aucun temporaire" "$(find "$K" -maxdepth 1 -name '.*' -type f 2> /dev/null | wc -l)" 0
+check "après copie impossible" "$(lance "$E16" quotidien)" 0
+check "après copie impossible, curseur" "$(faites "$E16")" "[112]"
+check "après copie impossible, copies publiées" \
+  "$(jq -r '"\(.code)/\(.tentative)"' "$K/meta.json" 2> /dev/null)/$(jq -r '.findings[0].title' "$K/last.json" 2> /dev/null)" "0/02/constat 112"
+
+# 28. Lot relu, puis relancé le même jour en échec (mandat GP, constat 12-10#pr2315#4) : les copies
+#     de premier niveau de la relecture réussie restent en place, ses constats restent au résumé et
+#     au tri ; seule une nouvelle relecture réussie les remplace.
+E17="$FIX/e17"; lance "$E17" init --depuis 2026-11-19T00:00:00Z > /dev/null
+L5="$E17/bruts/$(date -u +%Y-%m-%d)/lot-T5"; R17="$E17/resume-$(date -u +%Y-%m-%d).md"
+check "lot relu" "$(lance "$E17" lot --nom T5 --liste "$FIX/lot.txt")" 0
+echo lot-T5 > "$FIX/panne"
+check "lot relancé en échec" "$(lance "$E17" lot --nom T5 --liste "$FIX/lot.txt")" 1
+rm -f "$FIX/panne"
+check "relance en échec, méta de la relecture" "$(jq -r '"\(.code)/\(.tentative)"' "$L5/meta.json")" "0/01"
+check "relance en échec, constats au premier niveau" "$(jq -r '.findings[0].title' "$L5/last.json" 2> /dev/null)" "constat lot-T5"
+contient "relance en échec, constats au résumé" "$R17" "constat lot-T5"
+# Même sélection que l'inventaire de codex-tri.sh : meta.json, code 0, last.json non vide.
+vus_par_le_tri() { local m n=0; for m in "$1"/bruts/*/*/meta.json; do
+  [[ -s "$(dirname "$m")/last.json" && "$(jq -r '.code' "$m")" == 0 ]] && n=$((n + 1)); done; echo "$n"; }
+check "relance en échec, objet vu par le tri" "$(vus_par_le_tri "$E17")" 1
+check "nouvelle relecture" "$(lance "$E17" lot --nom T5 --liste "$FIX/lot.txt")" 0
+check "nouvelle relecture, copies remplacées" "$(jq -r '"\(.code)/\(.tentative)"' "$L5/meta.json")" "0/03"
+check "nouvelle relecture, un seul objet pour le tri" "$(vus_par_le_tri "$E17")" 1
+
+# Lectures d'un plan : chaque commande lancée telle quelle à la racine du dépôt, mises bout à bout.
+lire_plan() { # entree.diff fichier-de-sortie
+  local c; : > "$2"
+  while IFS= read -r c; do (cd "$FIX/depot" && bash -c "$c") >> "$2"; done \
+    < <(sed -n 's/^  \(git diff .*\)$/\1/p' "$1")
+}
+
+# 29. Gros diff où un chemin change de type (mandat GP, constat 12-10#pr2315#1) : fichier remplacé
+#     par un répertoire du même nom (PR 113), puis l'inverse (PR 114). Le plan n'est plus refusé,
+#     la file avance, et ses lectures égalent toujours le diff filtré.
+for i in $(seq 1 200); do echo "ligne $i du fichier typ"; done > "$FIX/depot/typ"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "chore: préparation de PR 113"
+P113="$(git -C "$FIX/depot" rev-parse HEAD)"
+git -C "$FIX/depot" rm -q typ; mkdir -p "$FIX/depot/typ/sous"
+echo "nouveau contenu" > "$FIX/depot/typ/b"; echo "plus bas" > "$FIX/depot/typ/sous/c"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 113, fichier vers répertoire"
+SHA[113]="$(git -C "$FIX/depot" rev-parse HEAD)"
+git -C "$FIX/depot" rm -rq typ; for i in $(seq 1 200); do echo "ligne $i redevenue fichier"; done > "$FIX/depot/typ"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 114, répertoire vers fichier"
+SHA[114]="$(git -C "$FIX/depot" rev-parse HEAD)"; git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[113]}" --arg b "${SHA[114]}" '[
+  {number:113, title:"PR 113", mergedAt:"2026-11-19T19:00:00Z", mergeCommit:{oid:$a}},
+  {number:114, title:"PR 114", mergedAt:"2026-11-19T20:00:00Z", mergeCommit:{oid:$b}}]' > "$FIX/prs.json"
+E18="$FIX/e18"; lance "$E18" init --depuis 2026-11-19T19:00:00Z > /dev/null
+FAUX=(CODEX_CONTROLEUR_DIFF_MAX=1000)
+check "type changé, passage" "$(lance "$E18" quotidien)" 0
+FAUX=()
+check "type changé, curseur" "$(faites "$E18")" "[113,114]"
+for n in 113 114; do
+  Q="$E18/bruts/$(date -u +%Y-%m-%d)/pr$n/entree.diff"
+  contient "type changé $n, plan" "$Q" "PLAN DE LECTURE"
+  contient "type changé $n, descendants exclus" "$Q" "':(exclude,literal)typ/'"
+  contient "type changé $n, libellé" "$Q" "(chemins sous typ/ lus à part)"
+  [[ "$n" == 113 ]] && pp="$P113" || pp="${SHA[113]}"
+  lire_plan "$Q" "$FIX/plan-lu"
+  git -C "$FIX/depot" diff -M "$pp" "${SHA[$n]}" -- . > "$FIX/diff-filtre"
+  check "type changé $n, lectures = diff filtré" "$(cmp -s "$FIX/plan-lu" "$FIX/diff-filtre" && echo égal || echo différent)" égal
+done
+
+# 30. Ligne plus longue que le seuil (mandat GP, constat 12-10#pr2315#2) : jamais coupée, remise
+#     seule dans un morceau signalé ; le texte remis à Codex le dit ; tout autre morceau reste
+#     ≤ DIFF_MAX et les lectures égalent le diff filtré.
+P115="$(git -C "$FIX/depot" rev-parse HEAD)"
+{ for i in $(seq 1 100); do echo "ligne courte $i"; done; head -c 10000 /dev/zero | tr '\0' z; echo
+  for i in $(seq 1 100); do echo "fin $i"; done; } > "$FIX/depot/long.txt"
+git -C "$FIX/depot" add -A; git -C "$FIX/depot" commit -qm "feat: PR 115, ligne longue"
+SHA[115]="$(git -C "$FIX/depot" rev-parse HEAD)"; git -C "$FIX/depot" push -q origin main 2> /dev/null
+jq -n --arg a "${SHA[115]}" '[{number:115, title:"PR 115", mergedAt:"2026-11-19T21:00:00Z", mergeCommit:{oid:$a}}]' > "$FIX/prs.json"
+E19="$FIX/e19"; lance "$E19" init --depuis 2026-11-19T21:00:00Z > /dev/null
+FAUX=(CODEX_CONTROLEUR_DIFF_MAX=3000)
+check "ligne longue, passage" "$(lance "$E19" quotidien)" 0
+FAUX=()
+V="$E19/bruts/$(date -u +%Y-%m-%d)/pr115"
+contient "ligne longue, en-tête du plan" "$V/entree.diff" "sauf une ligne plus longue que le seuil, jamais coupée"
+contient "ligne longue, morceau signalé" "$V/entree.diff" "(morceau de 10002 octets, au-delà du seuil : une seule ligne plus longue que 3000 octets, jamais coupée)"
+contient "ligne longue, objet remis à Codex" "$V/prompt.txt" "une ligne plus longue que ce seuil n'est jamais coupée"
+: > "$FIX/plan-lu"; trop=0; signales=0
+while IFS= read -r c; do
+  (cd "$FIX/depot" && bash -c "$c") > "$FIX/morceau"; cat "$FIX/morceau" >> "$FIX/plan-lu"
+  t="$(stat -c %s "$FIX/morceau")"
+  if [[ "$t" -gt 3000 ]]; then
+    # Au-delà du seuil : une seule ligne, et le plan le signale sous sa commande.
+    if [[ "$(wc -l < "$FIX/morceau")" -eq 1 ]] && grep -A1 -F -- "  $c" "$V/entree.diff" | grep -qF "(morceau de $t octets"; then
+      signales=$((signales + 1)); else trop=$((trop + 1)); fi
+  fi
+done < <(sed -n 's/^  \(git diff .*\)$/\1/p' "$V/entree.diff")
+git -C "$FIX/depot" diff -M "$P115" "${SHA[115]}" -- . > "$FIX/diff-filtre"
+check "ligne longue, lectures = diff filtré" "$(cmp -s "$FIX/plan-lu" "$FIX/diff-filtre" && echo égal || echo différent)" égal
+check "ligne longue, morceau d'une ligne signalé" "$signales" 1
+check "ligne longue, aucun autre morceau > DIFF_MAX" "$trop" 0
+# Gros diff ordinaire (cas 21) : ni mention de ligne longue, ni exclusion de descendants.
+absent "gros diff ordinaire, pas de ligne longue" "$P/entree.diff" "jamais coupée"
+absent "gros diff ordinaire, objet inchangé" "$P/prompt.txt" "jamais coupée"
+absent "gros diff ordinaire, pas d'exclusion" "$P/entree.diff" ":(exclude,literal)"
 
 echo "codex-controleur : $ok vérifications réussies, $ko en échec"
 [[ "$ko" -eq 0 ]]

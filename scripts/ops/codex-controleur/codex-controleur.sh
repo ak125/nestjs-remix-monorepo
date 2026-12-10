@@ -13,7 +13,7 @@
 #             worktree jetable à jour de main, avec la consigne permanente (consigne.md) et la
 #             sortie sous schéma (constats.schema.json) ; range les constats bruts hors dépôt et
 #             écrit un résumé du jour. Ne bloque, n'écrit, ne corrige et ne publie rien.
-#   evidence: $ETAT/bruts/<jour>/<objet>/ (méta et last.json de la dernière tentative, chaque
+#   evidence: $ETAT/bruts/<jour>/<objet>/ (méta et last.json de la dernière relecture réussie, chaque
 #             tentative dans tentatives/<NN>/) + $ETAT/resume-<jour>.md ;
 #             dernier état dans ~/.local/state/automecanik/cron/codex-controleur.json (cron_report),
 #             affiché par le hook SessionStart
@@ -130,11 +130,15 @@ verifier_codex() {
 # Au-delà de DIFF_MAX, le diff filtré n'est pas joint en bloc : l'entrée liste tous les chemins
 # qu'il contient (mêmes exclusions), chacun avec son statut et la commande qui rend ses seuls
 # hunks contre le premier parent. Un chemin plus long que DIFF_MAX est découpé en morceaux d'au
-# plus DIFF_MAX octets, coupés de préférence au début d'un hunk. Le seuil règle la quantité lue
-# à la fois ; il ne retire aucun changement : la concaténation des lectures doit égaler le diff
-# filtré, sinon le plan est refusé et la PR reste en attente.
+# plus DIFF_MAX octets, coupés de préférence au début d'un hunk ; une ligne plus longue que le
+# seuil n'est jamais coupée : elle forme seule son morceau, signalé dans le plan (mandat GP). Le
+# seuil règle la quantité lue à la fois ; il ne retire aucun changement : la concaténation des
+# lectures doit égaler le diff filtré, sinon le plan est refusé et la PR reste en attente.
+# Un chemin qui est un fichier d'un côté et un répertoire de l'autre (type changé) : le pathspec
+# « :(literal)x » rendrait aussi x/…, listés à part ; ses descendants en sont exclus (mandat GP).
 citer() { local s="${1//\'/\'\\\'\'}"; printf "'%s'" "$s"; }   # mot shell POSIX entre apostrophes
-morceaux() { # $1 = fichier de diff ; une ligne « début fin » par morceau d'au plus DIFF_MAX octets
+morceaux() { # $1 = fichier de diff ; une ligne « début fin octets » par morceau d'au plus DIFF_MAX
+  # octets, sauf un morceau d'une seule ligne plus longue que DIFF_MAX
   LC_ALL=C awk -v max="$DIFF_MAX" '
     { lg[NR] = length($0) + 1; hk[NR] = ($0 ~ /^@@ /) }
     END {
@@ -142,33 +146,45 @@ morceaux() { # $1 = fichier de diff ; une ligne « début fin » par morceau d'a
       for (i = 1; i <= NR; i++) {
         if (b + lg[i] > max && i > s) {
           c = (dh > s) ? dh : i
-          print s, c - 1
+          o = 0; for (k = s; k < c; k++) o += lg[k]
+          print s, c - 1, o
           b = 0; for (k = c; k < i; k++) b += lg[k]
           s = c; dh = 0
-          if (b + lg[i] > max && i > s) { print s, i - 1; s = i; b = 0 }
+          if (b + lg[i] > max && i > s) { print s, i - 1, b; s = i; b = 0 }
         }
         if (hk[i] && i > s) dh = i
         b += lg[i]
       }
-      if (s <= NR) print s, NR
+      if (s <= NR) print s, NR, b
     }' "$1"
 }
 plan_lecture() { # $1 = premier parent, $2 = fusion, $3 = taille du diff filtré, $4 = dossier ; plan sur stdout
-  local parent="$1" sha="$2" taille="$3" tmp="$4/plan.tmp" cat="$4/plan-concat.tmp"
-  local st p q lab cmd octets nb total i=0 deb fin
+  local parent="$1" sha="$2" taille="$3" tmp="$4/plan.tmp" cat="$4/plan-concat.tmp" filtre="$4/plan-filtre.tmp"
+  local st p q r lab cmd octets nb total i=0 deb fin oct sous
   local -a ent=() pathspec
+  local -A reps=()   # répertoires parents des chemins du diff : un chemin qui en est un a changé de type
   while IFS= read -r -d '' st; do
     IFS= read -r -d '' p || return 1
     q=""; if [[ "$st" == [RC]* ]]; then IFS= read -r -d '' q || return 1; fi
     ent+=("$st" "$p" "$q")
+    for r in "$p" "$q"; do while [[ "$r" == */* ]]; do r="${r%/*}"; reps["$r"]=1; done; done
   done < <(git -C "$WT" diff -z --name-status -M "$parent" "$sha" -- . "${EXCLUS[@]}")
   total=$(( ${#ent[@]} / 3 ))
   [[ "$total" -gt 0 ]] || return 1
+  # Diff filtré de référence, lu d'abord : il dit si une ligne dépasse le seuil (texte du plan et
+  # de l'objet), puis sert au contrôle final.
+  git -C "$WT" diff -M "$parent" "$sha" -- . "${EXCLUS[@]}" > "$filtre"
+  LIGNE_LONGUE=""
+  ! LC_ALL=C awk -v max="$DIFF_MAX" 'length($0) + 1 > max { t = 1; exit } END { exit !t }' "$filtre" || LIGNE_LONGUE=1
   : > "$cat"
   echo "PLAN DE LECTURE — diff filtré de $taille octets, au-delà du seuil de $DIFF_MAX octets : il n'est pas joint en bloc."
   echo "Premier parent $parent, commit de fusion $sha, $total chemins pertinents (mêmes fichiers générés retirés que pour un diff joint)."
   echo "Chaque commande se lance à la racine du worktree et rend les hunks d'un seul chemin contre le premier parent."
-  echo "Un chemin plus long que le seuil est découpé en morceaux d'au plus $DIFF_MAX octets : lis-les tous, dans l'ordre."
+  if [[ -z "$LIGNE_LONGUE" ]]; then
+    echo "Un chemin plus long que le seuil est découpé en morceaux d'au plus $DIFF_MAX octets : lis-les tous, dans l'ordre."
+  else
+    echo "Un chemin plus long que le seuil est découpé en morceaux d'au plus $DIFF_MAX octets, sauf une ligne plus longue que le seuil, jamais coupée : elle forme seule un morceau, signalé sous sa commande. Lis-les tous, dans l'ordre."
+  fi
   echo
   while [[ "$i" -lt "$total" ]]; do
     st="${ent[$((i * 3))]}"; p="${ent[$((i * 3 + 1))]}"; q="${ent[$((i * 3 + 2))]}"; i=$((i + 1))
@@ -178,6 +194,11 @@ plan_lecture() { # $1 = premier parent, $2 = fusion, $3 = taille du diff filtré
     else
       pathspec=(":(literal)$p"); cmd="git diff $parent $sha -- $(citer ":(literal)$p")"
     fi
+    sous=""
+    for r in "$p" "$q"; do
+      [[ -n "$r" && -n "${reps[$r]:-}" ]] || continue
+      pathspec+=(":(exclude,literal)$r/"); cmd+=" $(citer ":(exclude,literal)$r/")"; sous+="${sous:+, }$r/"
+    done
     git -C "$WT" diff ${q:+-M} "$parent" "$sha" -- "${pathspec[@]}" > "$tmp"
     cat "$tmp" >> "$cat"
     octets="$(stat -c %s "$tmp")"
@@ -187,28 +208,33 @@ plan_lecture() { # $1 = premier parent, $2 = fusion, $3 = taille du diff filtré
     esac
     # Caractères de contrôle d'un nom remplacés dans le libellé ; la commande, citée, reste exacte.
     p="${p//[[:cntrl:]]/?}"; q="${q//[[:cntrl:]]/?}"
+    # Type changé : le libellé dit que les chemins sous le répertoire sont lus à part.
+    sous="${sous//[[:cntrl:]]/?}"
+    [[ -z "$sous" ]] || lab+=" (chemins sous $sous lus à part)"
     if [[ "$octets" -le "$DIFF_MAX" ]]; then
       echo "$i/$total · $lab · $p${q:+ → $q} · $octets octets"
       echo "  $cmd"
     else
       nb="$(morceaux "$tmp" | wc -l)"
       echo "$i/$total · $lab · $p${q:+ → $q} · $octets octets, en $nb morceaux"
-      while read -r deb fin; do
+      while read -r deb fin oct; do
         echo "  $cmd | sed -n '$deb,${fin}p;${fin}q'"
+        [[ "$oct" -le "$DIFF_MAX" ]] \
+          || echo "    (morceau de $oct octets, au-delà du seuil : une seule ligne plus longue que $DIFF_MAX octets, jamais coupée)"
       done < <(morceaux "$tmp")
     fi
   done
   # Contrôle : les lectures du plan, mises bout à bout, rendent exactement le diff filtré.
-  git -C "$WT" diff -M "$parent" "$sha" -- . "${EXCLUS[@]}" > "$tmp"
-  cmp -s "$tmp" "$cat" || return 1
-  rm -f "$tmp" "$cat"
+  cmp -s "$filtre" "$cat" || return 1
+  rm -f "$tmp" "$cat" "$filtre"
 }
 
 # --- Tentatives : chaque passage Codex est gardé à part, jamais écrasé par une relance ---
 # $d/tentatives/<NN>/ : tentative.json (écrit « en_cours » avant le lancement de Codex, complété
 # après), evenements.jsonl, stderr.txt, last.json. $d/meta.json et $d/last.json sont des copies
-# de la dernière tentative terminée, aux chemins lus par le tri (bruts/*/*/meta.json) : un
-# dossier tentatives/ n'ajoute aucun objet à ce motif. Compteur absent = null, jamais 0.
+# de la dernière relecture réussie (à défaut, meta.json de la dernière tentative terminée), aux
+# chemins lus par le tri (bruts/*/*/meta.json), publiées par publier() : un dossier tentatives/
+# n'ajoute aucun objet à ce motif. Compteur absent = null, jamais 0.
 SANS_COMPTEURS='{"entree":null,"cache":null,"sortie":null,"raisonnement":null,"tours":0,"tours_echoues":0}'
 compteurs() { # $1 = evenements.jsonl ; somme des usages de turn.completed, null si un tour n'en donne pas
   [[ -f "$1" ]] || { echo "$SANS_COMPTEURS"; return 0; }
@@ -285,7 +311,8 @@ clore_interrompues() {
 
 # Un passage Codex : $1 = dossier de l'objet, $2 = texte de l'objet, $3 = entrée standard (ou
 # vide). Globales lues : FUSION et PARENT (vides pour un lot), BASE. Écrit TENTATIVE (dossier de
-# la tentative). Retour : 0 constats valides ; 5 quota ; 1 autre échec.
+# la tentative). Retour : 0 constats valides et publiés au premier niveau ; 5 quota ; 3 constats
+# valides mais copies de premier niveau non publiées ; 1 autre échec.
 passage() {
   local d="$1" objet="$2" entree="${3:-/dev/null}" debut t0 code=0 empreinte n t rc issue
   mkdir -p "$d"
@@ -295,7 +322,6 @@ passage() {
   empreinte="$(sed '/^OBJET DU PASSAGE$/,$d' "$d/prompt.txt" | head -c -1 | sha256sum | cut -d' ' -f1)"
   n=1; while [[ -e "$d/tentatives/$(printf '%02d' "$n")" ]]; do n=$((n + 1)); done
   t="$d/tentatives/$(printf '%02d' "$n")"; TENTATIVE="$t"; mkdir -p "$t"
-  rm -f "$d/meta.json" "$d/last.json"   # copies de la tentative précédente, gardée dans tentatives/
   version_controleur
   debut="$(horodate)"; t0=$(date +%s)
   jq -n --arg o "$(basename "$d")" --arg j "$(basename "$(dirname "$d")")" --arg n "$(basename "$t")" \
@@ -336,15 +362,46 @@ passage() {
     ".fin = \$fin | .duree_s = \$duree | .code = \$code | .issue = \$issue | .compteurs = \$c
      | (if \$alerte == \"\" then . else .alerte = \$alerte end) | .incomplet = ($INCOMPLET)" \
     "$t/tentative.json" > "$t/tentative.tmp" && mv -f "$t/tentative.tmp" "$t/tentative.json"
-  # Copies au premier niveau : champs d'avant (compteurs null si inconnus) et repères de tentative.
-  jq '{base, modele, effort, codex, consigne_sha256, code, duree_s,
-       entree: .compteurs.entree, cache: .compteurs.cache, sortie: .compteurs.sortie,
-       raisonnement: .compteurs.raisonnement}
-      + (if .alerte then {alerte} else {} end)
-      + {tentative, issue, debut, fin, fusion, premier_parent, controleur, incomplet}' \
-    "$t/tentative.json" > "$d/meta.json"
-  [[ "$rc" -ne 0 ]] || cp "$t/last.json" "$d/last.json"
+  # Copies non publiées : une relecture réussie devient l'échec 3 ; un échec garde son code.
+  if ! publier "$d" "$t" "$rc"; then [[ "$rc" -ne 0 ]] || rc=3; fi
   return "$rc"
+}
+
+# Copies de premier niveau ($d/meta.json, $d/last.json), seules lues par le tri et le résumé
+# (mandat GP, constats 12-10#pr2315#0 et #4). Une relecture réussie les remplace toutes deux ;
+# un échec ne touche jamais celles d'une relecture réussie précédente et n'écrit, sinon, que
+# meta.json. Chaque copie est écrite dans un fichier temporaire du même dossier, relue, puis
+# renommée : aucune copie partielle n'est visible. Ordre des renommages : entre les deux, le
+# résumé ne montre jamais des constats qu'une alerte « donnee_sensible_possible » devait retenir.
+# $1 = dossier de l'objet, $2 = dossier de la tentative, $3 = code du passage (0 = relue).
+# Retour non nul : copie non publiée, message sur stderr ; à l'appelant d'arrêter.
+publier() {
+  local d="$1" t="$2" rc="$3" m="" l="" n
+  n="$(basename "$t")"
+  if [[ "$rc" -ne 0 && -s "$d/last.json" ]]; then return 0; fi
+  # Copie de méta : champs d'avant (compteurs null si inconnus) et repères de tentative.
+  m="$(mktemp "$d/.meta.XXXXXX")" \
+    && jq '{base, modele, effort, codex, consigne_sha256, code, duree_s,
+         entree: .compteurs.entree, cache: .compteurs.cache, sortie: .compteurs.sortie,
+         raisonnement: .compteurs.raisonnement}
+        + (if .alerte then {alerte} else {} end)
+        + {tentative, issue, debut, fin, fusion, premier_parent, controleur, incomplet}' \
+      "$t/tentative.json" > "$m" \
+    && jq -e --arg n "$n" '.tentative == $n' "$m" > /dev/null 2>&1 \
+    || { rm -f "$m"; echo "$OUTIL : copie de premier niveau $d/meta.json non écrite (tentative $n)" >&2; return 1; }
+  if [[ "$rc" -eq 0 ]]; then
+    l="$(mktemp "$d/.last.XXXXXX")" && cp -- "$t/last.json" "$l" && cmp -s "$t/last.json" "$l" \
+      || { rm -f "$m" "$l"; echo "$OUTIL : copie de premier niveau $d/last.json non écrite (tentative $n)" >&2; return 1; }
+    # Alerte nouvelle : méta d'abord (le résumé retient déjà les anciens constats) ; sinon
+    # constats d'abord (sans alerte, rien à retenir dans les nouveaux).
+    if jq -e '.alerte' "$m" > /dev/null 2>&1; then
+      mv -f "$m" "$d/meta.json" && mv -f "$l" "$d/last.json"
+    else
+      mv -f "$l" "$d/last.json" && mv -f "$m" "$d/meta.json"
+    fi || { rm -f "$m" "$l"; echo "$OUTIL : copies de premier niveau de $d non publiées (tentative $n)" >&2; return 1; }
+  else
+    mv -f "$m" "$d/meta.json" || { rm -f "$m"; echo "$OUTIL : copie de premier niveau $d/meta.json non publiée (tentative $n)" >&2; return 1; }
+  fi
 }
 
 # Toutes les tentatives d'un jour, une par ligne JSON, chacune une seule fois : celles de
@@ -521,12 +578,14 @@ case "$CMD" in
       taille="$(stat -c %s "$d/diff.tmp")"
       if [[ "$taille" -gt "$DIFF_MAX" ]]; then
         if ! plan_lecture "$parent" "$sha" "$taille" "$d" > "$d/plan.txt"; then
-          rm -f "$d/plan.txt" "$d/plan.tmp" "$d/plan-concat.tmp" "$d/diff.tmp"
+          rm -f "$d/plan.txt" "$d/plan.tmp" "$d/plan-concat.tmp" "$d/plan-filtre.tmp" "$d/diff.tmp"
           arret="plan de lecture de #$n incohérent (lectures par chemin différentes du diff filtré) ; PR laissée en attente"
           break
         fi
         mv -f "$d/plan.txt" "$d/diff.tmp"
-        note="Diff long ($taille octets une fois les fichiers générés retirés, au-delà de $DIFF_MAX) : l'entrée standard porte un plan de lecture, la liste complète des chemins pertinents (mêmes fichiers générés retirés) avec, pour chacun, son statut et la commande qui lit ses hunks contre le premier parent, en morceaux d'au plus $DIFF_MAX octets pour un très gros fichier. Lis tous les chemins du plan ; ouvre un fichier complet ou ses dépendances quand ta conclusion en dépend."
+        longue=""
+        [[ -z "$LIGNE_LONGUE" ]] || longue=" (une ligne plus longue que ce seuil n'est jamais coupée : elle forme seule un morceau, signalé dans le plan)"
+        note="Diff long ($taille octets une fois les fichiers générés retirés, au-delà de $DIFF_MAX) : l'entrée standard porte un plan de lecture, la liste complète des chemins pertinents (mêmes fichiers générés retirés) avec, pour chacun, son statut et la commande qui lit ses hunks contre le premier parent, en morceaux d'au plus $DIFF_MAX octets pour un très gros fichier$longue. Lis tous les chemins du plan ; ouvre un fichier complet ou ses dépendances quand ta conclusion en dépend."
       fi
       { git -C "$WT" log -1 --format='commit %H%n%s%n' "$sha"; cat "$d/diff.tmp"; } > "$d/entree.diff"
       rm -f "$d/diff.tmp"
@@ -534,9 +593,16 @@ case "$CMD" in
       FUSION="$sha"; PARENT="$parent"
       rc=0; passage "$d" "$objet" "$d/entree.diff" || rc=$?
       if [[ "$rc" -eq 5 ]]; then arret="quota Codex épuisé à la PR #$n"; break; fi
+      if [[ "$rc" -eq 3 ]]; then
+        arret="constats de la PR #$n non publiés pour le tri (copie de premier niveau impossible dans $d, disque plein ou droits ?) ; constats gardés dans $TENTATIVE, PR laissée en attente"
+        break
+      fi
       if [[ "$rc" -ne 0 ]]; then arret="échec du passage de la PR #$n (voir $TENTATIVE/stderr.txt)"; break; fi
+      # Compte lu dans la copie publiée, avant de marquer : la PR n'est relue que si le tri la voit.
+      nb="$(jq -e '.findings | length' "$d/last.json" 2> /dev/null)" && [[ "$nb" =~ ^[0-9]+$ ]] \
+        || { arret="constats publiés de la PR #$n illisibles ($d/last.json) ; PR laissée en attente"; break; }
       marquer "$n" "$f" relue
-      relues=$((relues + 1)); constats=$((constats + $(jq '.findings|length' "$d/last.json")))
+      relues=$((relues + 1)); constats=$((constats + nb))
     done < <(jq -c '.[]' "$liste")
     resumer "$jour" "$ETAT/resume-$(basename "$jour").md"
     restantes=$((total - relues))
@@ -569,6 +635,7 @@ $(grep -v '^$' "$LISTE")"
     # Résumé écrit aussi après un échec : la tentative et sa consommation y comptent.
     resumer "$jour" "$ETAT/resume-$(basename "$jour").md"
     [[ "$rc" -ne 5 ]] || die "quota Codex épuisé pendant le lot $NOM" 5
+    [[ "$rc" -ne 3 ]] || die "constats du lot $NOM non publiés pour le tri (copie de premier niveau impossible dans $d) ; constats gardés dans $TENTATIVE"
     [[ "$rc" -eq 0 ]] || die "échec du lot $NOM (voir $TENTATIVE/stderr.txt)"
     echo "lot $NOM : $(jq '.findings|length' "$d/last.json") constats ($d/last.json)"
     ;;
