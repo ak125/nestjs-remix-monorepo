@@ -3,6 +3,10 @@
 # réseau, aucun dépôt réel. Le faux gh sert les listes d'issues et de runs du
 # scénario, copie les artefacts de résultat, et journalise toute écriture
 # (issue create / comment / close) ; toute autre commande échoue.
+# Pannes simulées (mandat HT) : FAKE_ERR_CMD (« issue list », « run download »…)
+# échoue FAKE_ERR_TIMES fois avec FAKE_ERR_MSG (défaut : le 504 GraphQL du run
+# 48768415312, rapport HI § 3), puis répond normalement. Chaque appel est noté
+# dans calls.
 # Apostrophes typographiques voulues dans les textes français.
 # shellcheck disable=SC1112
 set -uo pipefail
@@ -21,13 +25,23 @@ mkdir -p "$FIX/bin"
 cat > "$FIX/bin/gh" <<'SH'
 #!/usr/bin/env bash
 a=("$@")
+echo "${a[0]} ${a[1]}" >> "$FAKE_DIR/calls"
+if [[ -n "${FAKE_ERR_CMD:-}" && "${a[0]} ${a[1]}" == "$FAKE_ERR_CMD" ]]; then
+  n=$(cat "$FAKE_DIR/err-count" 2>/dev/null || echo 0)
+  if ((n < ${FAKE_ERR_TIMES:-0})); then
+    echo $((n + 1)) > "$FAKE_DIR/err-count"
+    echo "${FAKE_ERR_MSG:-HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)}" >&2
+    exit 1
+  fi
+fi
 case "${a[0]} ${a[1]}" in
   "issue list") cat "$FAKE_DIR/issues.json" ;;
   "run list") cat "$FAKE_DIR/runs.json" ;;
   "run download")
     id="${a[2]}"; dest=""
     for ((i = 3; i < ${#a[@]}; i++)); do [[ "${a[i]}" == "-D" ]] && dest="${a[i+1]}"; done
-    [[ -f "$FAKE_DIR/artifacts/$id.json" ]] || exit 1
+    if [[ -d "$FAKE_DIR/artifacts/$id" ]]; then mkdir -p "$dest" && cp "$FAKE_DIR/artifacts/$id"/* "$dest/"; exit 0; fi
+    [[ -f "$FAKE_DIR/artifacts/$id.json" ]] || { echo "no valid artifacts found to download" >&2; exit 1; }
     mkdir -p "$dest" && cp "$FAKE_DIR/artifacts/$id.json" "$dest/result.json" ;;
   "issue create")
     echo "issue create ${a[*]:2}" >> "$FAKE_WRITES"
@@ -38,7 +52,8 @@ case "${a[0]} ${a[1]}" in
 esac
 SH
 chmod +x "$FIX/bin/gh"
-export PATH="$FIX/bin:$PATH" GH_TOKEN=faux REPO=exemple/depot GITHUB_RUN_ID=1000
+# Délai de nouvelle tentative nul : le test ne dort pas (le délai réel est 10 s × n°).
+export PATH="$FIX/bin:$PATH" GH_TOKEN=faux REPO=exemple/depot GITHUB_RUN_ID=1000 PROBE_GH_RETRY_DELAY=0
 
 ok_result() {
   cat <<'JSON'
@@ -66,24 +81,41 @@ runs() { # liste "id:conclusion" ; le passage courant (1000) est toujours en cou
   done
   echo "$out"
 }
-scenario() { # nom issues runs-json résultat-json|"" → code
+# Artefacts des passages précédents (mandat HT : le précédent est jugé sur le
+# result.json de son artefact) : « id=json » (result.json), « id=@installation »
+# (run rouge à l'installation : agrégat seul, pas de result.json), « id=@illisible ».
+artefacts() { # dir id=valeur...
+  local dir="$1" pair id v; shift; mkdir -p "$dir/artifacts"
+  for pair in "$@"; do
+    id="${pair%%=*}"; v="${pair#*=}"
+    case "$v" in
+      @installation) mkdir -p "$dir/artifacts/$id"
+        echo '{"schema":"parcours-achat.v1","last_run":{"ok":false,"failed_step":"sonde"}}' > "$dir/artifacts/$id/parcours-achat.json" ;;
+      @illisible) echo '{"schema":"purchase-path-probe/v1","ok":' > "$dir/artifacts/$id.json" ;;
+      *) echo "$v" > "$dir/artifacts/$id.json" ;;
+    esac
+  done
+}
+scenario() { # nom issues runs-json résultat-json|"" [id=artefact]... → code
   local dir="$FIX/$1"; mkdir -p "$dir"
-  echo "$2" > "$dir/issues.json"; echo "$3" > "$dir/runs.json"; : > "$dir/writes"
+  echo "$2" > "$dir/issues.json"; echo "$3" > "$dir/runs.json"; : > "$dir/writes"; : > "$dir/calls"
   local res=""; if [[ -n "$4" ]]; then res="$dir/result.json"; echo "$4" > "$res"; fi
+  shift 4; artefacts "$dir" "$@"
   FAKE_DIR="$dir" FAKE_WRITES="$dir/writes" bash "$SCRIPT" alert "$res" 2> "$dir/stderr"
   echo $? > "$dir/code"
 }
+appels() { grep -cxF -- "$2" "$FIX/$1/calls"; }
 
 echo "alert"
 scenario a1 "$NO_ISSUE" "$(runs 999:failure)" "$(ok_result)"
 check "succès sans incident : aucune écriture" "0" "$(wc -l < "$FIX/a1/writes")"
 check "succès sans incident : code" "0" "$(cat "$FIX/a1/code")"
 
-scenario a2 "$NO_ISSUE" "$(runs 999:success 998:failure)" "$(ko_result ajout_panier)"
+scenario a2 "$NO_ISSUE" "$(runs 999:success 998:failure)" "$(ko_result ajout_panier)" "999=$(ok_result)" "998=$(ko_result gamme)"
 check "1er échec (précédent réussi) : aucune alerte" "0" "$(wc -l < "$FIX/a2/writes")"
 contient "1er échec : journalisé" "alerte au 2e" "$FIX/a2/stderr"
 
-scenario a3 "$NO_ISSUE" "$(runs 999:failure 998:success)" "$(ko_result ajout_panier)"
+scenario a3 "$NO_ISSUE" "$(runs 999:failure 998:success)" "$(ko_result ajout_panier)" "999=$(ko_result ajout_panier)" "998=$(ok_result)"
 check "2e échec consécutif : une issue créée" "1" "$(grep -c '^issue create' "$FIX/a3/writes")"
 contient "titre : préfixe + étape" "--title 🔴 Parcours d'achat PROD en échec — étape « Ajout au panier »" "$FIX/a3/writes"
 contient "assignée à l'owner (e-mail)" "--assignee ak125" "$FIX/a3/writes"
@@ -93,8 +125,9 @@ absent "corps : arobase neutralisée (aucune mention)" "@" "$FIX/a3/body.md"
 absent "corps : pas d'accent grave de l'erreur brute" '`500`' "$FIX/a3/body.md"
 contient "corps : tableau des étapes" "| ajout_panier | ⛔ | 15000 |" "$FIX/a3/body.md"
 
-scenario a4 "$NO_ISSUE" "$(runs 999:cancelled 998:skipped 997:timed_out)" "$(ko_result panier)"
+scenario a4 "$NO_ISSUE" "$(runs 999:cancelled 998:skipped 997:timed_out)" "$(ko_result panier)" "999=$(ok_result)" "998=$(ok_result)" "997=$(ko_result panier)"
 check "annulés/sautés ignorés, précédent décisif timed_out : alerte" "1" "$(grep -c '^issue create' "$FIX/a4/writes")"
+check "annulés/sautés : artefacts non téléchargés" "1" "$(appels a4 'run download')"
 
 scenario a5 "$OPEN_ISSUE" "$(runs 999:failure)" "$(ko_result panier)"
 check "incident déjà ouvert : une seule alerte par incident" "0" "$(wc -l < "$FIX/a5/writes")"
@@ -104,13 +137,84 @@ contient "rétabli : commentaire sur l'incident du bot" "issue comment 42" "$FIX
 contient "rétabli : incident fermé" "issue close 42" "$FIX/a6/writes"
 absent "issue humaine homonyme jamais touchée" " 43 " "$FIX/a6/writes"
 
-scenario a7 "$NO_ISSUE" "$(runs 999:failure)" ""
+scenario a7 "$NO_ISSUE" "$(runs 999:failure)" "" "999=$(ko_result panier)"
 contient "résultat absent après un échec : alerte « sonde »" "étape « Exécution de la sonde (aucun résultat) »" "$FIX/a7/writes"
 
 scenario a8 "$NO_ISSUE" "[]" "$(ko_result gamme)"
 check "tout premier passage en échec : pas d'alerte" "0" "$(wc -l < "$FIX/a8/writes")"
 
 for d in a1 a2 a3 a4 a5 a6 a7 a8; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
+
+echo "alert — appels gh : nouvelles tentatives bornées (mandat HT, rapport HI § 3)"
+export FAKE_ERR_CMD="issue list" FAKE_ERR_TIMES=2
+scenario h1 "$NO_ISSUE" "$(runs 999:failure)" "$(ok_result)"
+check "5xx puis succès : code 0" "0" "$(cat "$FIX/h1/code")"
+check "5xx puis succès : 3 appels « issue list » (2 en 504, 1 réussi)" "3" "$(appels h1 'issue list')"
+contient "5xx puis succès : tentative journalisée" "erreur transitoire (tentative 1/3)" "$FIX/h1/stderr"
+contient "5xx puis succès : erreur d'origine citée" "HTTP 504" "$FIX/h1/stderr"
+contient "5xx puis succès : verdict normal ensuite" "passage réussi, aucun incident ouvert" "$FIX/h1/stderr"
+
+export FAKE_ERR_TIMES=99
+scenario h2 "$NO_ISSUE" "$(runs 999:failure)" "$(ko_result panier)" "999=$(ko_result panier)"
+check "5xx persistant : code 4 (distinct d'un parcours en échec, qui sort 0)" "4" "$(cat "$FIX/h2/code")"
+check "5xx persistant : 3 tentatives, pas plus" "3" "$(appels h2 'issue list')"
+contient "5xx persistant : message explicite" "ÉCHEC de l'API GitHub sur « gh issue list »" "$FIX/h2/stderr"
+check "5xx persistant : aucune écriture" "0" "$(wc -l < "$FIX/h2/writes")"
+
+export FAKE_ERR_CMD="run list"
+scenario h3 "$NO_ISSUE" "$(runs 999:failure)" "$(ko_result panier)" "999=$(ko_result panier)"
+check "5xx persistant sur « run list » : code 4, aucune issue" "4 0" "$(cat "$FIX/h3/code") $(wc -l < "$FIX/h3/writes")"
+
+export FAKE_ERR_CMD="run download"
+scenario h4 "$NO_ISSUE" "$(runs 999:failure)" "$(ko_result panier)" "999=$(ko_result panier)"
+check "5xx persistant sur l'artefact précédent : code 4, pas « inconnu »" "4 0" "$(cat "$FIX/h4/code") $(wc -l < "$FIX/h4/writes")"
+absent "5xx sur l'artefact : pas traité comme inconnu" "résultat inconnu" "$FIX/h4/stderr"
+
+export FAKE_ERR_CMD="issue create" FAKE_ERR_TIMES=1
+scenario h5 "$NO_ISSUE" "$(runs 999:failure)" "$(ko_result panier)" "999=$(ko_result panier)"
+check "5xx sur « issue create » : une seule tentative (anti-doublon), code 4" "4 1" "$(cat "$FIX/h5/code") $(appels h5 'issue create')"
+
+export FAKE_ERR_CMD="issue list" FAKE_ERR_TIMES=1 FAKE_ERR_MSG="HTTP 403: Resource not accessible by integration"
+scenario h6 "$NO_ISSUE" "$(runs 999:failure)" "$(ok_result)"
+check "403 : erreur non transitoire, une seule tentative, code 4" "4 1" "$(cat "$FIX/h6/code") $(appels h6 'issue list')"
+contient "403 : journalisée comme non transitoire" "erreur non transitoire" "$FIX/h6/stderr"
+unset FAKE_ERR_CMD FAKE_ERR_TIMES FAKE_ERR_MSG
+
+echo "alert — passage précédent jugé sur le résultat de son parcours (mandat HT, rapport HI § 3)"
+scenario p1 "$NO_ISSUE" "$(runs 999:failure 998:success)" "$(ko_result panier)" "999=$(ok_result)" "998=$(ok_result)"
+check "précédent rouge à l'alerte, parcours réussi : pas d'alerte" "0" "$(wc -l < "$FIX/p1/writes")"
+contient "précédent rouge à l'alerte : 1er échec" "parcours réussi au passage 999" "$FIX/p1/stderr"
+
+scenario p2 "$NO_ISSUE" "$(runs 999:failure 998:success)" "$(ko_result panier)" "999=$(ko_result panier)" "998=$(ok_result)"
+check "précédent rouge, parcours en échec : alerte" "1" "$(grep -c '^issue create' "$FIX/p2/writes")"
+
+scenario p3 "$NO_ISSUE" "$(runs 999:failure 998:success)" "$(ko_result panier)" "999=@installation" "998=$(ok_result)"
+check "précédent rouge à l'installation, avant-dernier réussi : pas d'alerte" "0" "$(wc -l < "$FIX/p3/writes")"
+contient "précédent rouge à l'installation : inconnu journalisé" "passage 999 : result.json absent ou illisible" "$FIX/p3/stderr"
+contient "précédent rouge à l'installation : décision sur le passage d'avant" "parcours réussi au passage 998" "$FIX/p3/stderr"
+
+scenario p4 "$NO_ISSUE" "$(runs 999:failure 998:failure)" "$(ko_result panier)" "999=@installation" "998=$(ko_result panier)"
+check "précédent rouge à l'installation, avant-dernier en échec : alerte" "1" "$(grep -c '^issue create' "$FIX/p4/writes")"
+contient "p4 : passage précédent = dernier parcours lu" "Passage précédent (parcours en échec) : https://github.com/exemple/depot/actions/runs/998" "$FIX/p4/body.md"
+contient "p4 : passage inconnu cité" "sans résultat de parcours lisible (installation, artefact absent ou illisible) : https://github.com/exemple/depot/actions/runs/999" "$FIX/p4/body.md"
+
+scenario p5 "$NO_ISSUE" "$(runs 999:success 998:failure)" "$(ko_result panier)" "999=@illisible" "998=$(ko_result gamme)"
+check "précédent illisible (run vert) : pas pris pour un vert, alerte sur l'avant-dernier" "1" "$(grep -c '^issue create' "$FIX/p5/writes")"
+
+scenario p6 "$NO_ISSUE" "$(runs 999:success 998:success)" "$(ko_result panier)" "999=@illisible" "998=$(ok_result)"
+check "précédent illisible, avant-dernier réussi : pas d'alerte" "0" "$(wc -l < "$FIX/p6/writes")"
+
+scenario p7 "$NO_ISSUE" "$(runs 999:failure 998:failure 997:success 996:failure 995:success)" "$(ko_result panier)" \
+  "999=@installation" "998=@illisible" "997=@illisible" "996=@installation" "995=$(ok_result)"
+check "aucun résultat lisible parmi 4 passages : alerte (sonde aveugle)" "1" "$(grep -c '^issue create' "$FIX/p7/writes")"
+check "p7 : 4 artefacts lus au plus (PROBE_PREVIOUS_LOOKBACK)" "4" "$(appels p7 'run download')"
+contient "p7 : corps explicite" "aucun des 4 passages précédents n'a de résultat de parcours lisible" "$FIX/p7/body.md"
+absent "p7 : pas de « passage précédent » inventé" "Passage précédent (parcours" "$FIX/p7/body.md"
+
+scenario p8 "$NO_ISSUE" "$(runs 999:failure 998:success)" "" "999=@installation" "998=$(ok_result)"
+check "courant et précédent rouges à l'installation, avant réussi : pas d'alerte" "0" "$(wc -l < "$FIX/p8/writes")"
+
+for d in h1 h2 h3 h4 h5 h6 p1 p2 p3 p4 p5 p6 p7 p8; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
 
 echo "report (parcours-achat.v1, lu par le rapport unique)"
 # Contrôle d'entrée du rapport unique, lu dans le script du digest (mandat AM) pour que
@@ -162,7 +266,17 @@ report r4 "[]" ""
 check "r4 : accepté par le contrôle du digest" "oui" "$(valide r4)"
 check "r4 : sonde en échec, 0/1" "false sonde 0/1 0" "$(val r4 '"\(.last_run.ok) \(.last_run.failed_step) \(.runs_ok)/\(.runs_total) \(.availability_pct)"')"
 
-for d in r1 r2 r3 r4; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
+# r5/r6 : « run list » du rapport en 504 (mandat HT).
+export FAKE_ERR_CMD="run list" FAKE_ERR_TIMES=1
+report r5 "$(runs 1:success)" "$(ok_result)" "1=$(ok_result)"
+check "r5 : 504 puis succès, rapport écrit" "0 oui" "$(cat "$FIX/r5/code") $(valide r5)"
+export FAKE_ERR_TIMES=99
+report r6 "$(runs 1:success)" "$(ok_result)" "1=$(ok_result)"
+check "r6 : 504 persistant, code 4" "4" "$(cat "$FIX/r6/code")"
+contient "r6 : message explicite" "ÉCHEC de l'API GitHub sur « gh run list »" "$FIX/r6/stderr"
+unset FAKE_ERR_CMD FAKE_ERR_TIMES
+
+for d in r1 r2 r3 r4 r5 r6; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
 
 echo "report — volume (mandat EY : aucune donnée de taille variable en argument de jq)"
 # Résultat au format d'un artefact réel (indenté, libellés, requêtes bloquées) : ~2,9 Ko
