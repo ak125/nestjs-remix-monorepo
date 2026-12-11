@@ -1,6 +1,6 @@
 {
-  "compliantCount": 18,
-  "generatedAt": "2026-12-03T19:48:09.916Z",
+  "compliantCount": 19,
+  "generatedAt": "2026-12-11T07:53:54.505Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -95,6 +95,34 @@
         "review",
         "rls",
         "security"
+      ],
+      "type": "technique"
+    },
+    {
+      "checksum": "sha256:9d0017303906c884db8b09d5d96fd4ed3429e5a29cd080ba5cf603593c36699a",
+      "domain": "D5",
+      "last_verified": "2026-12-11",
+      "llm_safe": false,
+      "metadata": {
+        "spec": "agentskills.io/specification v1",
+        "version": "1.0"
+      },
+      "name": "contenu-gamme",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/contenu-gamme/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "content",
+        "editorial",
+        "gamme",
+        "raw",
+        "seo",
+        "sources",
+        "two-domains"
       ],
       "type": "technique"
     },
@@ -473,5 +501,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 19
+  "totalSkills": 20
 }
