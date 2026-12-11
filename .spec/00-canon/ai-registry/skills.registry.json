@@ -1,10 +1,32 @@
 {
-  "compliantCount": 18,
-  "generatedAt": "2026-12-03T19:48:09.916Z",
+  "compliantCount": 19,
+  "generatedAt": "2026-12-11T08:18:26.088Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
   "skills": [
+    {
+      "checksum": "sha256:53b52a2e1e1409a73555e6a08014c46fe2e1de0007cf442ac371fa10a0ea5e88",
+      "domain": "D15",
+      "last_verified": "2026-12-11",
+      "llm_safe": true,
+      "name": "amk-no-prose",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/amk-no-prose/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "ablation",
+        "agent-instructions",
+        "on-demand",
+        "p40",
+        "third-party-wrapper"
+      ],
+      "type": "technique"
+    },
     {
       "checksum": "sha256:336ba50decc644fe54af99a6c74fcaeb10d9b663068b82f12c3f60fda2fcbb1f",
       "domain": "D15",
@@ -214,6 +236,17 @@
         "vault"
       ],
       "type": "discipline"
+    },
+    {
+      "checksum": "sha256:95434ab1187858c5f8025a2186d8dbef1b0791d3ea184e246fc1e6b8bbb8d070",
+      "lock": {
+        "ref": "8b41f6814e682e6c9614ab8537724a0dc72bdc3a",
+        "source": "cursor/plugins"
+      },
+      "name": "no-prose",
+      "origin": "third_party",
+      "path": ".claude/skills/no-prose/SKILL.md",
+      "spec_compliant": false
     },
     {
       "checksum": "sha256:309fc1fee8930da0c7a4f1d85670df7ba43d4b498435245659017718fb3ce462",
@@ -473,5 +506,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 19
+  "totalSkills": 21
 }

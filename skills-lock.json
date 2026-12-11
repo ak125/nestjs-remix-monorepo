@@ -7,6 +7,13 @@
       "sourceType": "github",
       "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
       "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505"
+    },
+    "no-prose": {
+      "source": "cursor/plugins",
+      "ref": "8b41f6814e682e6c9614ab8537724a0dc72bdc3a",
+      "sourceType": "github",
+      "skillPath": "pstack/skills/no-prose/SKILL.md",
+      "computedHash": "79954e463df80d65c911025fe79886a848dc7b1776fe3161fbdef613c41ea954"
     }
   }
 }
