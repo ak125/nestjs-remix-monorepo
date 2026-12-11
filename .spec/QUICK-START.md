@@ -821,26 +821,28 @@ echo "✅ Réindexation lancée"
 
 ### Modules
 
-- [README.md](./README.md) - Navigation principale
-- [API-ENDPOINTS-INDEX.md](./API-ENDPOINTS-INDEX.md) - Index complet endpoints
+- [REPO_MAP.md](../.claude/knowledge/REPO_MAP.md) - Navigation (carte générée du dépôt ; remplace `.spec/README.md`, supprimé par #1081)
+- [canonical.json](../audit/registry/canonical.json) - Endpoints et routes (registre généré, à filtrer avec `jq`, ne pas lire en entier ; remplace `API-ENDPOINTS-INDEX.md`, supprimé par #1080) ; contrat : [openapi.yaml](./openapi.yaml)
 - [architecture.md](./00-canon/architecture.md) - Architecture détaillée
 
 ### Spécifications
 
 - [Auth Module](./features/auth-module.md)
 - [Catalog Module](./features/catalog-module.md)
-- [Products Module](./features/products.md)
-- [Cart Module](./features/cart.md)
-- [Payments Module](./features/payments.md)
-- [Orders Module](./features/orders.md)
-- [Customers Module](./features/customers.md)
+- [Order Management](./features/order-management.md) - spec existante du domaine commandes
+- [Payment API](./apis/payment-api.yaml) - contrat OpenAPI des paiements
+
+Les specs `features/products.md`, `cart.md`, `payments.md`, `orders.md` et `customers.md`
+ont été supprimées le 2026-02-28 (commit `c455d196ba`) sans successeur désigné : pour ces
+modules, lire le code `backend/src/modules/{products,cart,payments,orders,customers}/`.
+Liste des specs restantes : dossier [`features/`](./features/).
 
 ---
 
 ## Support
 
 **Questions:**
-- Consulter [API-ENDPOINTS-INDEX.md](./API-ENDPOINTS-INDEX.md) pour trouver un endpoint
+- Filtrer le registre [canonical.json](../audit/registry/canonical.json) avec `jq` pour trouver un endpoint
 - Voir [architecture.md](./00-canon/architecture.md) pour comprendre les flux
 - Lire la spec du module concerné pour les détails
 
