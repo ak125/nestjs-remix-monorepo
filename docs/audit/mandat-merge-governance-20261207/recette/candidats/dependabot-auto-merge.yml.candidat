@@ -1,0 +1,44 @@
+name: Dependabot Auto-merge
+
+# Décision du 2026-12-07 (mandat merge-governance, candidat « simulation seule ») : ce workflow
+# n'arme plus la fusion automatique, dans aucun mode (variable MERGE_ADMISSION_MODE absente,
+# observation, simulation, invalide ou `enforce`). Ce chemin parallèle ignorait les preuves
+# exigées par l'admission (scripts/ci/merge-circuit.mjs). Il ne fait plus que relire les
+# métadonnées et écrire au résumé du run la classe déterministe du bump, à titre d'information.
+# La PR Dependabot suit le circuit de fusion commun (merge-circuits.yml).
+
+on: pull_request_target
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Classes autrefois armées (patch ; minor de développement ; github_actions ; minor des
+      # groupes tiptap/storybook/vite) : écrites au résumé, aucune action sur la PR.
+      - name: Classe déterministe (résumé seul, aucun armement)
+        env:
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          DEPENDENCY_TYPE: ${{ steps.meta.outputs.dependency-type }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          GROUP: ${{ steps.meta.outputs.dependency-group }}
+        run: |
+          set -euo pipefail
+          classe=hors-classe
+          case "$UPDATE_TYPE" in version-update:semver-patch) classe=patch ;; esac
+          if [ "$UPDATE_TYPE" = "version-update:semver-minor" ] && [ "$DEPENDENCY_TYPE" = "direct:development" ]; then classe=minor-dev; fi
+          if [ "$ECOSYSTEM" = "github_actions" ]; then classe=github-actions; fi
+          case "$UPDATE_TYPE:$GROUP" in
+            version-update:semver-minor:tiptap-ecosystem | version-update:semver-minor:storybook-ecosystem | version-update:semver-minor:vite-ecosystem) classe=minor-groupe ;;
+          esac
+          echo "Dependabot : classe $classe ($UPDATE_TYPE, $DEPENDENCY_TYPE, $ECOSYSTEM, groupe ${GROUP:-aucun}). Aucun armement : circuit de fusion commun." | tee -a "$GITHUB_STEP_SUMMARY"

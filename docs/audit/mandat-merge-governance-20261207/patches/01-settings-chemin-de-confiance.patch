@@ -1,0 +1,156 @@
+diff --git a/.claude/settings.json b/.claude/settings.json
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -13,7 +13,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-bash-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-bash-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -23,7 +23,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-file-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-file-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -33,7 +33,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-supabase-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-supabase-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -43,7 +43,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-agent-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-agent-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+diff --git a/workspaces/marketing/.claude/settings.json b/workspaces/marketing/.claude/settings.json
+--- a/workspaces/marketing/.claude/settings.json
++++ b/workspaces/marketing/.claude/settings.json
+@@ -14,7 +14,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-bash-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-bash-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -24,7 +24,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-file-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-file-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -34,7 +34,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-supabase-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-supabase-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -44,7 +44,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-agent-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-agent-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+diff --git a/workspaces/seo-batch/.claude/settings.json b/workspaces/seo-batch/.claude/settings.json
+--- a/workspaces/seo-batch/.claude/settings.json
++++ b/workspaces/seo-batch/.claude/settings.json
+@@ -14,7 +14,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-bash-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-bash-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -24,7 +24,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-file-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-file-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -34,7 +34,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-supabase-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-supabase-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -44,7 +44,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-agent-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-agent-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+diff --git a/workspaces/wiki/.claude/settings.json b/workspaces/wiki/.claude/settings.json
+--- a/workspaces/wiki/.claude/settings.json
++++ b/workspaces/wiki/.claude/settings.json
+@@ -14,7 +14,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-bash-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-bash-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -24,7 +24,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-file-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-file-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -34,7 +34,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-supabase-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-supabase-guard.sh",
+             "onFailure": "block"
+           }
+         ]
+@@ -44,7 +44,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "bash /opt/automecanik/app/scripts/claude-hooks/pretool-agent-guard.sh",
++            "command": "if [ \"${GITHUB_ACTIONS:-}\" = true ]; then r=\"${GITHUB_WORKSPACE:?}\"; else r=/opt/automecanik/app; fi; exec bash \"$r\"/scripts/claude-hooks/pretool-agent-guard.sh",
+             "onFailure": "block"
+           }
+         ]

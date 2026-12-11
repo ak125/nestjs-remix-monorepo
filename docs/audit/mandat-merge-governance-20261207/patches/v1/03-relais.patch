@@ -1,0 +1,173 @@
+diff --git a/.github/workflows/merge-circuits-relais.yml b/.github/workflows/merge-circuits-relais.yml
+--- a/.github/workflows/merge-circuits-relais.yml
++++ b/.github/workflows/merge-circuits-relais.yml
+@@ -1,27 +1,33 @@
+ name: 🚦 Circuit de fusion — relais
+ 
+-# Mandat BH (décision 127), circuit élevé : « revue approuvante de l'owner enregistrée sur la
+-# tête, puis fusion par l'App » (décision 120).
++# Admission sur preuves relues (décision du 2026-12-07) : faible = CI ; moyen = CI + une revue
++# automatique ; élevé = CI + DEUX revues techniques automatiques distinctes entre elles et de
++# l'auteur effectif + contrôles propres au risque, sans approbation humaine systématique.
++# La décision est celle de scripts/ci/merge-circuit.mjs (--collect puis --admit), code de `main`.
+ #
+-# La revue arrive par un événement de revue. Le run de merge-circuits.yml porte alors la
+-# référence de la PR : l'environnement `app-actions`, restreint à `main`, le refuse, et c'est
+-# voulu. Ce relais part quand ce run-là se termine. Il s'exécute sur `main`, avec le code de
+-# `main`, et entre dans l'environnement par la même porte que les autres workflows de `main`.
+-#
+-# Il ne reprend rien du run qui le déclenche, sauf le SHA de tête, qui sert de clé de recherche.
+-# Tout est relu ou recalculé ici : la PR (ouverte, base `main`, branche du dépôt, tête égale au
+-# SHA), le circuit (classeur de `main`) et la dernière revue de l'owner sur cette tête exacte.
+-# Il n'agit que pour le circuit élevé :
+-#   approuvée sur la tête, non brouillon  → l'App arme (squash, tête épinglée) ;
+-#   plus approuvée et encore armée        → l'App désarme, puis relit l'état ;
+-#   tout autre cas                        → rien.
++# Ce relais part à la fin de chaque workflow qui produit une preuve exigée. Il s'exécute sur
++# `main` : l'environnement `app-actions`, restreint à `main`, n'admet que lui. Il ne reprend du
++# run qui le déclenche que le SHA de tête, clé de recherche ; PR, fichiers, contrôles, runs et
++# revues sont relus. Variable de dépôt MERGE_ADMISSION_MODE :
++#   absente ou autre qu'`enforce` (observation) → décision écrite au résumé, rien n'est armé ;
++#       une PR moyen/élevé armée sans GO est désarmée ;
++#   `enforce` → GO, non brouillon, App présente : l'App arme (squash, tête épinglée) ;
++#       toute PR armée sans GO est désarmée, puis l'état est relu.
++# Exception aux désarmements : dernière revue décisive de l'owner = approbation sur la tête exacte
++# (sa fusion manuelle d'un contexte réservé). Cette approbation ne fait jamais armer.
+ # Aucun code de la PR n'est extrait ni exécuté. Le job de décision n'a qu'un jeton en lecture ;
+ # la clé de l'App ne vit que dans le job d'action, qui ne fait qu'armer ou désarmer.
+-# Une tête nouvelle n'est pas traitée ici : merge-circuits.yml la voit, échoue et désarme.
++# Une tête nouvelle invalide les preuves : STALE_HEAD, puis HOLD jusqu'aux preuves de la tête.
+ 
+ on:
+   workflow_run:
+-    workflows: ["🚦 Circuit de fusion"]
++    workflows:
++      - "🚦 Circuit de fusion"
++      - "🚀 Deploy"
++      - "🧾 PR Definition-of-Done gate"
++      - "🔬 CodeQL Analysis"
++      - "🔒 DEV Safety Gates"
++      - "R-SEO-09 URL Immutability Gate"
+     types: [completed]
+ 
+ permissions:
+@@ -34,8 +40,8 @@
+ jobs:
+   decide:
+     name: Décision du relais (code de main)
+-    # Seuls les runs nés d'une revue : les autres événements arment déjà dans merge-circuits.yml.
+-    if: ${{ github.event.workflow_run.event == 'pull_request_review' }}
++    # Runs nés d'une PR seulement (jamais un push sur `main`).
++    if: ${{ contains(fromJSON('["pull_request", "pull_request_target", "pull_request_review"]'), github.event.workflow_run.event) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     permissions:
+@@ -47,6 +53,7 @@
+       RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+       OWNER_LOGIN: ak125
+       HAS_ACTIONS_APP: ${{ vars.ACTIONS_APP_ID != '' }}
++      MODE: ${{ vars.MERGE_ADMISSION_MODE }}
+     outputs:
+       action: ${{ steps.decide.outputs.action }}
+       pr: ${{ steps.pr.outputs.number }}
+@@ -86,22 +93,35 @@
+               echo "head=$RUN_HEAD_SHA" >> "$GITHUB_OUTPUT" ;;
+           esac
+ 
+-      - name: Circuit de la PR (classeur de main)
+-        id: circuit
++      - name: Preuves et admission (code de main, lecture seule)
++        id: admission
+         if: steps.pr.outputs.number != ''
+         env:
+           PR: ${{ steps.pr.outputs.number }}
+         run: |
+           set -euo pipefail
+-          node scripts/ci/merge-circuit.mjs --pr "$PR" > "$RUNNER_TEMP/verdict.json"
+-          echo "circuit=$(jq -r .circuit "$RUNNER_TEMP/verdict.json")" >> "$GITHUB_OUTPUT"
++          # Panne de collecte : preuves vides, donc HOLD INVALID_EVIDENCE, jamais GO.
++          if ! node scripts/ci/merge-circuit.mjs --collect --repo "$GH_REPO" --pr "$PR" --head "$RUN_HEAD_SHA" > "$RUNNER_TEMP/preuves.json"; then
++            echo '{}' > "$RUNNER_TEMP/preuves.json"
++          fi
++          node scripts/ci/merge-circuit.mjs --admit "$RUNNER_TEMP/preuves.json" > "$RUNNER_TEMP/admission.json"
++          echo "decision=$(jq -r '.decision // "HOLD"' "$RUNNER_TEMP/admission.json")" >> "$GITHUB_OUTPUT"
++          echo "circuit=$(jq -r '.circuit // ""' "$RUNNER_TEMP/admission.json")" >> "$GITHUB_OUTPUT"
++          {
++            echo "### Admission PR #$PR sur \`$RUN_HEAD_SHA\` : $(jq -r '.decision // "HOLD"' "$RUNNER_TEMP/admission.json") (circuit $(jq -r '.circuit // "?"' "$RUNNER_TEMP/admission.json"), mode ${MODE:-observation})"
++            echo
++            echo "| motif | détail |"
++            echo "|---|---|"
++            jq -r '.holds[] | "| \(.code) | \(.detail // "" | tostring | gsub("[|\n]"; " ")) |"' "$RUNNER_TEMP/admission.json"
++          } >> "$GITHUB_STEP_SUMMARY"
+ 
+       - name: Armer, désarmer ou ne rien faire
+         id: decide
+         if: steps.pr.outputs.number != ''
+         env:
+           PR: ${{ steps.pr.outputs.number }}
+-          CIRCUIT: ${{ steps.circuit.outputs.circuit }}
++          CIRCUIT: ${{ steps.admission.outputs.circuit }}
++          DECISION: ${{ steps.admission.outputs.decision }}
+         run: |
+           set -euo pipefail
+           agir() { echo "action=$1" >> "$GITHUB_OUTPUT"; echo "$2"; exit 0; }
+@@ -112,29 +132,27 @@
+           if [ "$actuelle" != "true" ]; then
+             agir rien "PR #$PR : fermée, tête déplacée ou branche hors du dépôt — rien à faire."
+           fi
+-          if [ "$CIRCUIT" != "eleve" ]; then
+-            agir rien "Circuit ${CIRCUIT:-non calculé} : le relais n'agit que pour le circuit élevé."
+-          fi
+-          gh api --paginate "repos/$GH_REPO/pulls/$PR/reviews" > "$RUNNER_TEMP/reviews.json"
+-          approved=$(jq -s --arg sha "$RUN_HEAD_SHA" --arg who "$OWNER_LOGIN" '
+-            add | map(select(.commit_id == $sha and .user.login == $who
+-                             and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")))
+-            | last | (.state // "") == "APPROVED"' "$RUNNER_TEMP/reviews.json")
+           draft=$(jq -r '.draft == true' "$RUNNER_TEMP/pr.json")
+           arme=$(jq -r '.auto_merge != null' "$RUNNER_TEMP/pr.json")
+-          if [ "$approved" = "true" ] && [ "$draft" = "false" ]; then
++          # Approbation de l'owner sur la tête exacte : ne fait jamais armer ; elle protège seulement
++          # de ce relais un armement manuel de l'owner hors mode enforce (contexte réservé).
++          owner_ok=$(jq -r --arg sha "$RUN_HEAD_SHA" --arg who "$OWNER_LOGIN" '
++            [.reviews[]? | select(.user == $who and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))]
++            | last | ((.state // "") == "APPROVED" and .commit_id == $sha)' "$RUNNER_TEMP/preuves.json")
++          if [ "$DECISION" = "GO" ] && [ "$MODE" = "enforce" ] && [ "$draft" = "false" ]; then
+             if [ "$arme" = "true" ]; then
+-              agir rien "PR #$PR déjà armée, approbation en place sur $RUN_HEAD_SHA — rien à faire."
++              agir rien "PR #$PR déjà armée, admission GO sur $RUN_HEAD_SHA — rien à faire."
+             fi
+             if [ "$HAS_ACTIONS_APP" != "true" ]; then
+-              agir rien "::notice::Circuit élevé admis sur $RUN_HEAD_SHA, mais ACTIONS_APP_ID absent : fusion automatique non armée."
++              agir rien "::notice::Admission GO sur $RUN_HEAD_SHA, mais ACTIONS_APP_ID absent : fusion automatique non armée."
+             fi
+-            agir armer "Circuit élevé : revue approuvante de $OWNER_LOGIN sur $RUN_HEAD_SHA — armement confié à l'App."
+-          fi
+-          if [ "$arme" = "true" ]; then
+-            agir desarmer "Circuit élevé : PR #$PR armée sans approbation valable sur $RUN_HEAD_SHA (approuvée=$approved, brouillon=$draft) — désarmement confié à l'App."
+-          fi
+-          agir rien "Circuit élevé : pas d'approbation valable sur $RUN_HEAD_SHA, rien d'armé — rien à faire."
++            agir armer "Admission GO (circuit $CIRCUIT) sur $RUN_HEAD_SHA — armement confié à l'App."
++          fi
++          if [ "$arme" = "true" ] && [ "$DECISION" != "GO" ] && [ "$owner_ok" != "true" ] \
++             && { [ "$MODE" = "enforce" ] || [ "$CIRCUIT" != "faible" ]; }; then
++            agir desarmer "PR #$PR armée sans admission sur $RUN_HEAD_SHA (circuit ${CIRCUIT:-non calculé}, décision ${DECISION:-absente}) — désarmement confié à l'App."
++          fi
++          agir rien "Admission ${DECISION:-absente} (circuit ${CIRCUIT:-non calculé}, mode ${MODE:-observation}) sur $RUN_HEAD_SHA — rien à faire."
+ 
+   act:
+     name: 🔐 Relais — fusion automatique (App)
+@@ -171,7 +189,7 @@
+           gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD_SHA"
+           echo "Fusion automatique armée sur $HEAD_SHA."
+ 
+-      - name: Désarmer la fusion automatique (approbation retirée)
++      - name: Désarmer la fusion automatique (admission absente)
+         id: desarmer
+         if: env.ACTION == 'desarmer'
+         env:
+@@ -184,4 +202,4 @@
+             echo "::error::Fusion automatique encore armée après le désarmement par l'App : désarmer à la main (gh pr merge $PR --disable-auto)."
+             exit 1
+           fi
+-          echo "Fusion automatique désarmée : approbation absente sur $HEAD_SHA."
++          echo "Fusion automatique désarmée : admission absente sur $HEAD_SHA."

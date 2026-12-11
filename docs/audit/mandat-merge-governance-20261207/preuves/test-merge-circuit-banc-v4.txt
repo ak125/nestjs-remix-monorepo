@@ -1,0 +1,44 @@
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (1.905784ms)
+✔ tout en risque faible → circuit faible (2.938905ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.357981ms)
+✔ risque élevé ou critique → circuit élevé (0.422251ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.30517ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.689401ms)
+✔ workflow : le job du circuit garde son nom, n'est jamais sauté et lit le résultat du calcul (0.29351ms)
+✔ workflow : l'App n'agit que sur pull_request_target, dans l'environnement app-actions (3.426866ms)
+✔ circuit non calculé : le job échoue et désarme, quel que soit le résultat du calcul (330.491042ms)
+✔ désarmement vérifié : s'il n'est pas constaté, l'App désarme ou le job le dit (206.947608ms)
+✔ circuit faible : admis, armé par l'App sur pull_request_target seulement (42.756344ms)
+✔ circuit moyen : seul le verdict GO de ce run admet (86.307269ms)
+✔ circuit élevé : la dernière revue de l'owner sur la tête exacte décide (313.475281ms)
+✔ circuit élevé approuvé sur la tête : l'App arme, sur pull_request_target seulement (132.76924ms)
+✔ circuit élevé : une tête nouvelle invalide l'approbation et désarme (138.786541ms)
+✔ relais : part à la fin d'un run de revue, sur main, et garde la clé dans le seul job d'action (1.285452ms)
+✔ relais : la règle d'approbation est la même que dans le workflow du circuit (0.364651ms)
+✔ relais : n'arme qu'une PR du dépôt, en circuit élevé, approuvée par l'owner sur la tête exacte (837.092899ms)
+✔ relais : sans PR unique du dépôt sur ce SHA, aucune décision n'est prise (146.044053ms)
+✔ relais : approbation retirée sur une PR armée → l'App désarme et relit (329.684511ms)
+✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (16.115438ms)
+✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (4.484598ms)
+✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (8.248534ms)
+✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (6.910432ms)
+✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (12.109941ms)
+✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (5.034699ms)
+✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (7.295383ms)
+✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (3.697276ms)
+✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (7.036363ms)
+✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (2.971615ms)
+✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (73.824438ms)
+✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (2.780735ms)
+✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (10.060007ms)
+✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.697641ms)
+✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (5004.724153ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7895.230804
+rc=0

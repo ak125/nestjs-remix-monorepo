@@ -1,0 +1,368 @@
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (1.863353ms)
+✔ tout en risque faible → circuit faible (3.282115ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.330841ms)
+✔ risque élevé ou critique → circuit élevé (0.366241ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.27981ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.471121ms)
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.185902ms)
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.425888ms)
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (10.535908ms)
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.916991ms)
+✖ porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge (6.462221ms)
+✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.395891ms)
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.473311ms)
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.20258ms)
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (19.820345ms)
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1126.98232ms)
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.323532ms)
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.877945ms)
+✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (16.047178ms)
+✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (6.148061ms)
+✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (7.651153ms)
+✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (5.271959ms)
+✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (11.391629ms)
+✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (6.650901ms)
+✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (7.696894ms)
+✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (9.263516ms)
+✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (4.881868ms)
+✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (3.114456ms)
+✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (71.528414ms)
+✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (4.138947ms)
+✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (24.915013ms)
+✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.925332ms)
+✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (4952.683589ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 21
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6483.305288
+
+✖ failing tests:
+
+test at scripts/ci/merge-circuit.test.mjs:165:1
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.185902ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'classify',
+      'claude-review',
+      'circuit',
+  +   'arm'
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:166:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'classify', 'claude-review', 'circuit', 'arm' ],
+    expected: [ 'classify', 'claude-review', 'circuit' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:186:1
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (16.425888ms)
+  AssertionError [ERR_ASSERTION]: dependabot-auto-merge.yml#auto-merge.Enable auto-merge for safe updates
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:203:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'gh pr merge --auto --squash "$PR_URL"',
+    expected: /gh pr merge[^\n]*(--auto|--disable-auto)(\s|$)/m,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:214:1
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (10.535908ms)
+  AssertionError [ERR_ASSERTION]: merge-circuits-relais.yml : jeton d'App sur workflow_run
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:223:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:231:1
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.916991ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   armer: '${{ steps.arm.outputs.armer }}',
+  +   desarmer: '${{ steps.arm.outputs.desarmer }}'
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:235:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { armer: '${{ steps.arm.outputs.armer }}', desarmer: '${{ steps.arm.outputs.desarmer }}' },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:248:1
+✖ porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge (6.462221ms)
+  AssertionError [ERR_ASSERTION]: {"circuit":"faible"} mode=undefined pull_request_target armée=false essai=1
+  + actual - expected
+  
+  + 'failure'
+  - 'success'
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:271:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'failure',
+    expected: 'success',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:285:1
+✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.395891ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '🤖 Revue Claude (circuit moyen)'
+  - '🤖 Revue Claude (circuits moyen et élevé)'
+                             ^
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:288:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '🤖 Revue Claude (circuit moyen)',
+    expected: '🤖 Revue Claude (circuits moyen et élevé)',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:349:1
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.473311ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      workflow_run: {
+        types: [
+          'completed'
+        ],
+        workflows: [
+          '🚦 Circuit de fusion',
+  -       '🚀 Deploy',
+  -       '🧾 PR Definition-of-Done gate',
+  -       '🔬 CodeQL Analysis',
+  -       '🔒 DEV Safety Gates',
+  -       'R-SEO-09 URL Immutability Gate'
+        ]
+      }
+    }
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:351:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { workflow_run: { workflows: [Array], types: [Array] } },
+    expected: { workflow_run: { types: [Array], workflows: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:367:1
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.20258ms)
+  TypeError: Cannot read properties of undefined (reading 'run')
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:369:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at scripts/ci/merge-circuit.test.mjs:393:1
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (19.820345ms)
+  TypeError: Cannot read properties of undefined (reading 'id')
+      at runStep (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
+      at runRelais (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:333:19)
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:401:25)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at scripts/ci/merge-circuit.test.mjs:421:1
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1126.98232ms)
+  TypeError: Cannot read properties of undefined (reading 'id')
+      at runStep (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:108:37)
+      at runRelais (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:333:19)
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:442:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at scripts/ci/merge-circuit.test.mjs:451:1
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.323532ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   'pull-requests': 'write',
+  +   contents: 'write'
+  -   'pull-requests': 'read',
+  -   contents: 'read'
+    }
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:453:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { contents: 'write', 'pull-requests': 'write' },
+    expected: { contents: 'read', 'pull-requests': 'read' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ci/merge-circuit.test.mjs:486:1
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.877945ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /gh pr merge/. Input:
+  
+  '\n' +
+    '\n' +
+    'npm ci --ignore-scripts\n' +
+    'npm run registry:build:deps\n' +
+    'npm run audit:pr-9-modernization-inventory\n' +
+    'npm run registry:build:canonical && npm run registry:build:llm-map\n' +
+    'set -euo pipefail\n' +
+    'DEPS="audit/registry/deps.json"\n' +
+    'INV="audit/dependencies/dependency-modernization-inventory.json"\n' +
+    'CANON="audit/registry/canonical.json"\n' +
+    'MAP=".claude/knowledge/REPO_MAP.md"\n' +
+    '\n' +
+    'CHANGED="$(git diff --name-only HEAD -- . | sort -u)"\n' +
+    `UNEXPECTED="$(printf '%s\\n' "$CHANGED" \\\n` +
+    "  | grep -vE '^(audit/registry/deps\\.json|audit/dependencies/dependency-modernization-inventory\\.json|audit/registry/canonical\\.json|\\.claude/knowledge/REPO_MAP\\.md)$' \\\n" +
+    '  || true)"\n' +
+    'if [ -n "$UNEXPECTED" ]; then\n' +
+    '  {\n' +
+    '    echo "## ❌ Registry self-heal touched unexpected files"\n' +
+    '    echo ""\n' +
+    '    echo "Regeneration must change ONLY the four allowlisted projections. Unexpected:"\n' +
+    "    echo '```'\n" +
+    `    printf '%s\\n' "$UNEXPECTED"\n` +
+    "    echo '```'\n" +
+    '  } >> "$GITHUB_STEP_SUMMARY"\n' +
+    '  echo "::error::self-heal changed files outside the two allowlisted projections — aborting."\n' +
+    '  exit 1\n' +
+    'fi\n' +
+    '\n' +
+    'if git diff --quiet -- "$DEPS" "$INV" "$CANON" "$MAP"; then\n' +
+    '  echo "status=identical" >> "$GITHUB_OUTPUT"\n' +
+    '  echo "✓ deps.json + inventory + canonical + repo map already fresh — idempotent no-op."\n' +
+    'else\n' +
+    '  echo "status=changed" >> "$GITHUB_OUTPUT"\n' +
+    '  git --no-pager diff --stat -- "$DEPS" "$INV" "$CANON" "$MAP"\n' +
+    'fi\n' +
+    '\n' +
+    'if [ -n "${APP_ID}" ]; then\n' +
+    '  echo "mode=app" >> "$GITHUB_OUTPUT"\n' +
+    'elif [ -n "${USER_TOKEN}" ]; then\n' +
+    '  echo "mode=pat" >> "$GITHUB_OUTPUT"\n' +
+    'else\n' +
+    '  echo "mode=none" >> "$GITHUB_OUTPUT"\n' +
+    'fi\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    'gh pr merge "$PR_NUMBER" --auto --squash\n' +
+    '{\n' +
+    '  echo "## ⚠️ Registry drift on main — no self-heal identity configured"\n' +
+    '  echo ""\n' +
+    '  echo "Regeneration found drift in the registry projections, but neither the"\n' +
+    '  echo "App (\\`ACTIONS_APP_ID\\` / \\`ACTIONS_APP_PRIVATE_KEY\\`, environment \\`app-actions\\`) nor"\n' +
+    '  echo "\\`SELF_HEAL_TOKEN\\` are set, so no auto-heal PR was opened."\n' +
+    '  echo ""\n' +
+    '  echo "**Manual heal:** run"\n' +
+    "  echo '```'\n" +
+    '  echo "npm run registry:build:deps && npm run audit:pr-9-modernization-inventory \\\\"\n' +
+    '  echo "  && npm run registry:build:canonical && npm run registry:build:llm-map"\n' +
+    "  echo '```'\n" +
+    '  echo "then open a PR with the four changed files (e.g. as in #1242)."\n' +
+    '} >> "$GITHUB_STEP_SUMMARY"\n' +
+    'echo "::warning::registry drift on main; no self-heal identity configured — manual heal required."\n' +
+    '\n' +
+    '{\n' +
+    '  echo "# ♻️ Registry deps self-heal"\n' +
+    '  echo ""\n' +
+    '  echo "- Trigger: \\`${EVENT_NAME}\\`"\n' +
+    '  echo "- Drift: \\`${RESULT}\\`"\n' +
+    '  echo "- Identity mode: \\`${IDENTITY}\\` (app > pat > none)"\n' +
+    '  echo "- Heal PR: \\`${HEAL_PR}\\`"\n' +
+    '} >> "$GITHUB_STEP_SUMMARY"\n'
+  
+      at TestContext.<anonymous> (file:///tmp/mg-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:490:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n\nnpm ci --ignore-scripts\nnpm run registry:build:deps\nnpm run audit:pr-9-modernization-inventory\nnpm run registry:build:canonical && npm run registry:build:llm-map\nset -euo pipefail\nDEPS="audit/registry/deps.json"\nINV="audit/dependencies/dependency-modernization-inventory.json"\nCANON="audit/registry/canonical.json"\nMAP=".claude/knowledge/REPO_MAP.md"\n\nCHANGED="$(git diff --name-only HEAD -- . | sort -u)"\nUNEXPECTED="$(printf \'%s\\n\' "$CHANGED" \\\n  | grep -vE \'^(audit/registry/deps\\.json|audit/dependencies/dependency-modernization-inventory\\.json|audit/registry/canonical\\.json|\\.claude/knowledge/REPO_MAP\\.md)$\' \\\n  || true)"\nif [ -n "$UNEXPECTED" ]; then\n  {\n    echo "## ❌ Registry self-heal touched unexpected files"\n    echo ""\n    echo "Regeneration must change ONLY the four allowlisted projections. Unexpected:"\n    echo \'```\'\n    printf \'%s\\n\' "$UNEXPECTED"\n    echo \'```\'\n  } >> "$GITHUB_STEP_SUMMARY"\n  echo "::error::self-heal changed files outside the two allowlisted projections — aborting."\n  exit 1\nfi\n\nif git diff --quiet -- "$DEPS" "$INV" "$CANON" "$MAP"; then\n  echo "status=identical" >> "$GITHUB_OUTPUT"\n  echo "✓ deps.json + inventory + canonical + repo map already fresh — idempotent no-op."\nelse\n  echo "status=changed" >> "$GITHUB_OUTPUT"\n  git --no-pager diff --stat -- "$DEPS" "$INV" "$CANON" "$MAP"\nfi\n\nif [ -n "${APP_ID}" ]; then\n  echo "mode=app" >> "$GITHUB_OUTPUT"\nelif [ -n "${USER_TOKEN}" ]; then\n  echo "mode=pat" >> "$GITHUB_OUTPUT"\nelse\n  echo "mode=none" >> "$GITHUB_OUTPUT"\nfi\n\n\n\ngh pr merge "$PR_NUMBER" --auto --squash\n{\n  echo "## ⚠️ Registry drift on main — no self-heal identity configured"\n  echo ""\n  echo "Regeneration found drift in the registry projections, but neither the"\n  echo "App (\\`ACTIONS_APP_ID\\` / \\`ACTIONS_APP_PRIVATE_KEY\\`, environment \\`app-actions\\`) nor"\n  echo "\\`SELF_HEAL_TOKEN\\` are set, so no auto-heal PR was opened."\n  echo ""\n  echo "**Manual heal:** run"\n  echo \'```\'\n  echo "npm run registry:build:deps && npm run audit:pr-9-modernization-inventory \\\\"\n  echo "  && npm run registry:build:canonical && npm run registry:build:llm-map"\n  echo \'```\'\n  echo "then open a PR with the four changed files (e.g. as in #1242)."\n} >> "$GITHUB_STEP_SUMMARY"\necho "::warning::registry drift on main; no self-heal identity configured — manual heal required."\n\n{\n  echo "# ♻️ Registry deps self-heal"\n  echo ""\n  echo "- Trigger: \\`${EVENT_NAME}\\`"\n  echo "- Drift: \\`${RESULT}\\`"\n  echo "- Identity mode: \\`${IDENTITY}\\` (app > pat > none)"\n  echo "- Heal PR: \\`${HEAL_PR}\\`"\n} >> "$GITHUB_STEP_SUMMARY"\n',
+    expected: /gh pr merge/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+rc=1

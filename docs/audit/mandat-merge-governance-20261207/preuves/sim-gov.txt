@@ -1,0 +1,45 @@
+arbre complet : 8221abf lot e395626b911bc687187f6010b39bab4fb296e671 ; remotes : 0
+apply 07a 07b 08 rc=0
+build-skills-registry rc=0 (  19 skills, 18 compliant, 0 issue(s))
+projection registre : 8 lignes changées
+== fichiers modifiés dans l'arbre complet
+ M .claude/skills/code-auto-review/SKILL.md
+ M .claude/skills/code-review/SKILL.md
+ M .spec/00-canon/ai-registry/agent-operating-map.yaml
+ M .spec/00-canon/ai-registry/skills.registry.json
+== build-skills-registry --check
+[build-skills-registry] ✓ registry is up-to-date (19 skills, 18 compliant)
+rc=0
+== validate-skills-frontmatter --json
+rc=0
+{"ok":true,"totalSkills":19,"failureCount":0}
+[{"skill":"code-auto-review","path":".claude/skills/code-auto-review/SKILL.md","verdict":"ok","errors":[],"warnings":[]},{"skill":"code-review","path":".claude/skills/code-review/SKILL.md","verdict":"ok","errors":[],"warnings":[]}]
+== validate-agent-operating-map --contracts
+rc=0
+department contracts: 0 schema errors, 0 contract errors, 16 fields pending owner decision in 14 departments, 19 decided KPIs without producer
+department functions: 98 declared, 17 operational, 0 function errors
+  [FUNCTION] data.db-governance: non_operational, L1
+  [FUNCTION] runtime.health-observability: non_operational, L1
+  [FUNCTION] runtime.rpc-alerts: non_operational, L1
+  [FUNCTION] runtime.bot-guard: operational, L2
+  [FUNCTION] runtime.platform: non_operational, L1
+  [FUNCTION] runtime.deploy-chain: non_operational, L1
+  [FUNCTION] runtime.prod-smoke: non_operational, L1
+  [FUNCTION] runtime.dependencies: non_operational, L1
+  [FUNCTION] runtime.dev-host: non_operational, L1
+  [FUNCTION] runtime.restore-test: missing, L0
+  [FUNCTION] governance.canon: non_operational, L1
+  [FUNCTION] governance.merge-circuits: non_operational, L1
+  [FUNCTION] governance.repository-registry: non_operational, L1
+  [DEPARTMENT] runtime: 1 operational, 7 non_operational, 1 missing
+  [DEPARTMENT] governance: 0 operational, 3 non_operational, 0 missing
+  [NO PRODUCER] runtime.kpi: aucun producteur ; kpi_primary runtime_health sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] governance.kpi: scripts/governance/validate-agent-operating-map.js --contracts compte les contrats incomplets, aucun producteur ne compte les contradictions ouvertes ; kpi_primary limits_respected ne mesure pas ce KPI ; fiche de fiabilité absente (décision 8).
+== validate-agent-operating-map --self-test
+rc=0
+handoff self-test: PASS (duplicate id + unresolved department detected)
+contract self-test: PASS (missing contract, missing common rules, absent producer, producer without KPI and count detected)
+functions self-test: PASS (valid fixture accepted; 34 coherence breaks and 20 schema breaks refused; 11 coverage report checks)
+== build-command-center-snapshot --check
+[registry/command-center] ✓ snapshot up to date
+rc=0

@@ -1,0 +1,157 @@
+== dossier extrait du commit b9f73da12ab431e2a6f39a3d09f547e05fc65cee dans /tmp/mg-dossier-extrait.dUiFnk (git archive)
+SHA256SUMS du dossier extrait : ok
+== rejeu depuis /tmp/mg-dossier-extrait.dUiFnk/docs/audit/mandat-merge-governance-20261207
+répertoire de travail : /tmp/mg-rejeu.GzL3xC ; dépôt lu : /opt/automecanik/app/.claude/worktrees/merge-governance-20261207 (b9f73da12) ; BASE 02daca6a8db135215df3296c281ec0f8772da96f ; LOT e395626b911bc687187f6010b39bab4fb296e671
+sources copiées : 10 fichiers ; patches de référence : 14
+
+== 1. génération 02-08
+.github/workflows/merge-circuits.yml : 395 -> 259 lignes ; patch /tmp/mg-rejeu.GzL3xC/patches/02-merge-circuits.patch
+.github/workflows/merge-circuits-relais.yml : 187 -> 149 lignes ; patch /tmp/mg-rejeu.GzL3xC/patches/03-relais.patch
+.github/workflows/dependabot-auto-merge.yml : 38 -> 44 lignes ; patch /tmp/mg-rejeu.GzL3xC/sortie/04a.patch
+.github/workflows/registry-deps-self-heal.yml : 275 -> 271 lignes ; patch /tmp/mg-rejeu.GzL3xC/sortie/04b.patch
+.github/workflows/dependabot-claude-review.yml : 125 -> 134 lignes ; patch /tmp/mg-rejeu.GzL3xC/sortie/04c.patch
+scripts/ci/merge-circuit.test.mjs : 832 -> 910 lignes ; patch /tmp/mg-rejeu.GzL3xC/patches/05-tests-workflows.patch
+.claude/governance/journal-des-principes.md : 572 -> 606 lignes ; patch /tmp/mg-rejeu.GzL3xC/patches/06-journal-p20-p22.patch
+.claude/skills/code-review/SKILL.md : 205 -> 233 lignes ; patch /tmp/mg-rejeu.GzL3xC/sortie/07a.patch
+.claude/skills/code-auto-review/SKILL.md : 275 -> 278 lignes ; patch /tmp/mg-rejeu.GzL3xC/sortie/07b.patch
+.spec/00-canon/ai-registry/agent-operating-map.yaml : 2599 -> 2609 lignes ; patch /tmp/mg-rejeu.GzL3xC/patches/08-carte-departements.patch
+
+== 2. sha256 régénérés contre dossier commité
+IDENTIQUE  154e90a08ca1d6a91b513faab958e902d6e56953bcccc7051fb532a48aac3ec3  01-settings-chemin-de-confiance.patch
+IDENTIQUE  6bb319304b7b1af9c0291226437404cca85c43c22635b88d20a546d641a8cfaf  02-merge-circuits.patch
+IDENTIQUE  d8fa77b042554e85212fcc1389c39cfcbb1b1aa2c770f009e6817d8405cee6f2  03-relais.patch
+IDENTIQUE  65dd8b57b2c2d68c97f4759e6d50fc0ec868529572770ff90cf022021b76c5e1  04-chemins-alternatifs.patch
+IDENTIQUE  cf1d0a441b4418c57ab960b88e40cd38fe33c50b3fc0ab3f46a4006810c56c53  05-tests-workflows.patch
+IDENTIQUE  7a52e9dad8b4fe5efbeca4936fbb3835f5bbfb50acaff59e9ea586e8aac4cb0f  06-journal-p20-p22.patch
+IDENTIQUE hors generatedAt  07-skills-revue.patch (régénéré 3aa001db82a02b59620cfc2c815f9f9a3f7d8d064fcf3b82f56d7ad040b71d10 ; dossier 2e0d30bfdb7c24088d573875a05713228359a46fc6c8f19fe4c380bc111ab913)
+IDENTIQUE  79c285b832b3163b21adf702ee45def0d03131e75d3fadff56c4705894abe05c  08-carte-departements.patch
+écarts : 0
+
+== 3. apply-check cumulatif 01-08 sur BASE, 06-08 sur LOT
+BASE rc=0
+LOT rc=0
+== git apply --cached --check -v 01-settings-chemin-de-confiance.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 02-merge-circuits.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 03-relais.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 04-chemins-alternatifs.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 05-tests-workflows.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 06-journal-p20-p22.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 07-skills-revue.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+== git apply --cached --check -v 08-carte-departements.patch sur 02daca6a8db135215df3296c281ec0f8772da96f
+apply-check rc=0
+
+== 4. simulation des workflows (02-05)
+0d0f534 base 02daca6a8db135215df3296c281ec0f8772da96f
+remotes : 0
+apply 02-05 rc=0
+ 6 files changed, 575 insertions(+), 660 deletions(-)
+ℹ tests 33
+ℹ pass 33
+ℹ fail 0
+rc=0
+✔ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.574632ms)
+✔ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (5362.028303ms)
+
+== 5. contre-épreuves
+== A. v1 02-04 + tests 05 finaux
+apply rc=0
+ℹ tests 33
+ℹ pass 22
+ℹ fail 11
+rc=1
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.125144ms)
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (6.222612ms)
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (0.648302ms)
+✖ failing tests:
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (12.448774ms)
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (7.098275ms)
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.496552ms)
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.371811ms)
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (20.608202ms)
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1133.471975ms)
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (38.552175ms)
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (1.024904ms)
+== B. base sans 02-04 + tests 05 finaux
+apply rc=0
+ℹ tests 33
+ℹ pass 21
+ℹ fail 12
+rc=1
+✖ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.094244ms)
+✖ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (15.754665ms)
+✖ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (1.464285ms)
+✖ failing tests:
+✖ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (8.290659ms)
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (8.166009ms)
+✖ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.481151ms)
+✖ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (0.23946ms)
+✖ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (20.750552ms)
+✖ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1210.724178ms)
+✖ relais : part à la fin des workflows de preuves, sur main, sans job d'action (0.512281ms)
+✖ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (0.426022ms)
+✖ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (2.951501ms)
+== C. porte 02 de e395626b9 + 03-05 finaux
+apply rc=0
+ℹ tests 33
+ℹ pass 32
+ℹ fail 1
+rc=1
+✖ failing tests:
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (552.159179ms)
+
+== 6. skills et carte des départements (07, 08)
+arbre complet : 2142629 lot e395626b911bc687187f6010b39bab4fb296e671 ; remotes : 0
+apply 07a 07b 08 rc=0
+build-skills-registry rc=0 (  19 skills, 18 compliant, 0 issue(s))
+projection registre : 8 lignes changées
+== fichiers modifiés dans l'arbre complet
+ M .claude/skills/code-auto-review/SKILL.md
+ M .claude/skills/code-review/SKILL.md
+ M .spec/00-canon/ai-registry/agent-operating-map.yaml
+ M .spec/00-canon/ai-registry/skills.registry.json
+== build-skills-registry --check
+[build-skills-registry] ✓ registry is up-to-date (19 skills, 18 compliant)
+rc=0
+== validate-skills-frontmatter --json
+rc=0
+{"ok":true,"totalSkills":19,"failureCount":0}
+[{"skill":"code-auto-review","path":".claude/skills/code-auto-review/SKILL.md","verdict":"ok","errors":[],"warnings":[]},{"skill":"code-review","path":".claude/skills/code-review/SKILL.md","verdict":"ok","errors":[],"warnings":[]}]
+== validate-agent-operating-map --contracts
+rc=0
+department contracts: 0 schema errors, 0 contract errors, 16 fields pending owner decision in 14 departments, 19 decided KPIs without producer
+department functions: 98 declared, 17 operational, 0 function errors
+  [FUNCTION] data.db-governance: non_operational, L1
+  [FUNCTION] runtime.health-observability: non_operational, L1
+  [FUNCTION] runtime.rpc-alerts: non_operational, L1
+  [FUNCTION] runtime.bot-guard: operational, L2
+  [FUNCTION] runtime.platform: non_operational, L1
+  [FUNCTION] runtime.deploy-chain: non_operational, L1
+  [FUNCTION] runtime.prod-smoke: non_operational, L1
+  [FUNCTION] runtime.dependencies: non_operational, L1
+  [FUNCTION] runtime.dev-host: non_operational, L1
+  [FUNCTION] runtime.restore-test: missing, L0
+  [FUNCTION] governance.canon: non_operational, L1
+  [FUNCTION] governance.merge-circuits: non_operational, L1
+  [FUNCTION] governance.repository-registry: non_operational, L1
+  [DEPARTMENT] runtime: 1 operational, 7 non_operational, 1 missing
+  [DEPARTMENT] governance: 0 operational, 3 non_operational, 0 missing
+  [NO PRODUCER] runtime.kpi: aucun producteur ; kpi_primary runtime_health sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] governance.kpi: scripts/governance/validate-agent-operating-map.js --contracts compte les contrats incomplets, aucun producteur ne compte les contradictions ouvertes ; kpi_primary limits_respected ne mesure pas ce KPI ; fiche de fiabilité absente (décision 8).
+== validate-agent-operating-map --self-test
+rc=0
+handoff self-test: PASS (duplicate id + unresolved department detected)
+contract self-test: PASS (missing contract, missing common rules, absent producer, producer without KPI and count detected)
+functions self-test: PASS (valid fixture accepted; 34 coherence breaks and 20 schema breaks refused; 11 coverage report checks)
+== build-command-center-snapshot --check
+[registry/command-center] ✓ snapshot up to date
+rc=0
+
+== 7. motifs de secrets dans les patches et sorties (attendu : aucun)
+aucun
+
+== 8. dépôts de simulation sans remote
+/tmp/mg-rejeu.GzL3xC/simulation/wf : 0 remote(s)
+/tmp/mg-rejeu.GzL3xC/simulation/full : 0 remote(s)
+
+fin du rejeu : /tmp/mg-rejeu.GzL3xC (conservé)
+rc rejouer=0

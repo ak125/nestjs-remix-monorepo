@@ -1,0 +1,42 @@
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (2.182864ms)
+✔ tout en risque faible → circuit faible (4.013757ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.45659ms)
+✔ risque élevé ou critique → circuit élevé (0.381051ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.243261ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.45663ms)
+✔ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.910153ms)
+✔ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (30.961953ms)
+✔ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (14.224154ms)
+✔ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.378261ms)
+✔ porte du circuit : faible vert ; moyen = GO Claude ; élevé jamais vert (deuxième revue indisponible) ; non calculé rouge (5432.739839ms)
+✔ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (19.455114ms)
+✔ relais : part à la fin des workflows de preuves, sur main, sans job d'action (23.1498ms)
+✔ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (232.917343ms)
+✔ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (40629.703802ms)
+✔ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1375.189259ms)
+✔ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (366.041043ms)
+✔ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (1.833594ms)
+✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (17.38117ms)
+✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (7.325153ms)
+✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (12.687932ms)
+✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (6.564461ms)
+✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (5.178999ms)
+✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (5.997341ms)
+✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (2.120823ms)
+✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (2.764994ms)
+✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (3.007806ms)
+✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (5.507919ms)
+✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (88.511253ms)
+✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (2.492995ms)
+✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (8.138254ms)
+✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.805481ms)
+✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (5047.662684ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53495.670911
+rc=0

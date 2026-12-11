@@ -1,0 +1,2 @@
+[build-skills-registry] wrote /tmp/mg-dev1-20261207/simulation/full/.spec/00-canon/ai-registry/skills.registry.json
+  19 skills, 18 compliant, 0 issue(s)

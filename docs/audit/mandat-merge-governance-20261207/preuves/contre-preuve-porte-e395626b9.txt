@@ -1,0 +1,67 @@
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (2.006272ms)
+✔ tout en risque faible → circuit faible (3.124519ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.359242ms)
+✔ risque élevé ou critique → circuit élevé (0.437223ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.220501ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.547923ms)
+✔ chaîne de fusion : aucun job d'App, aucun jeton d'écriture, aucune commande d'écriture (1.71994ms)
+✔ contre-épreuve : aucune condition sur MERGE_ADMISSION_MODE n'ouvre une action, dans aucun workflow (32.271359ms)
+✔ jetons d'App : jamais dans un workflow déclenché par une PR, une revue ou un run de workflow (18.965951ms)
+✔ porte du circuit : nom, jamais sautée, n'appelle ni l'admission ni l'API, ne lit ni mode ni revue humaine (0.497303ms)
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (560.240144ms)
+✔ revue Claude : moyen et élevé, nom attendu par la politique, lecture seule, contrôle réussi sur GO seulement (20.021087ms)
+✔ relais : part à la fin des workflows de preuves, sur main, sans job d'action (22.076439ms)
+✔ relais : la décision vient de --collect puis --admit (code de main) ; panne de collecte = HOLD, sans écriture (245.169797ms)
+✔ relais : matrice mode × décision × circuit × PR armée ou non × brouillon — action simulée seulement, zéro écriture (40026.570823ms)
+✔ relais : pannes, délais, PR introuvable ou ambiguë, tête déplacée — échec ou rien, jamais d'écriture (1280.341202ms)
+✔ Dependabot : aucun armement ni écriture, dans aucun mode ; la revue Claude ne fait que lire (308.693613ms)
+✔ self-heal : producteur normal hors chaîne de PR, plus aucun armement ; jamais exercé par ce banc (1.262667ms)
+✔ admission 1a — GO par circuit : faible (politique réelle), moyen et élevé (fournisseurs simulés, sans owner) (14.647982ms)
+✔ admission 1b — observation réelle : moyen et élevé restent HOLD (provenance non attestée, Codex sans transport) (4.892798ms)
+✔ admission 1c — élevé : refus si un fournisseur manque, si seul l'owner approuve (8.826029ms)
+✔ admission identités — même famille ou même principal que l'auteur, ou fournisseurs non distincts : refus (4.691046ms)
+✔ admission 2 — panne ou délai de l'IA : absente, en cours, expirée, annulée = HOLD (4.611806ms)
+✔ admission 3 — nouveau commit, nouvelle base, preuve liée à une autre PR ou à une autre tête (6.347155ms)
+✔ admission 4 — faux verdict : producteur non fiable, homonyme contradictoire, run inconnu (2.040781ms)
+✔ admission 5 — classement indépendant : sans étiquette, GO ; étiquette double, falsifiée ou contradictoire = HOLD (3.177808ms)
+✔ admission 6 — contournement par données inertes : étiquette d'échappement, attestation injectée, champs ajoutés (3.221298ms)
+✔ admission 7 — conflit, fusionnabilité inconnue, retard sur la base, PR non ouverte, brouillon, fork (5.647682ms)
+✔ admission 8 — chacun des 15 contextes requis : absent, sauté, neutre, en cours, en échec = HOLD (porte comprise) (89.088707ms)
+✔ admission 9 — contrôle de risque absent, substitut de matrice ou autre job refusés (2.130302ms)
+✔ admission 10 — PR qui change le mécanisme ou touche une zone STOP : jamais admise (7.04765ms)
+✔ admission — empreinte de la politique : réelle ≠ simulée, la simulation est marquée (0.737104ms)
+✔ points d'entrée --collect puis --admit : zéro appel en écriture, GO faible réel, HOLD élevé réel (4903.621684ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 32
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47758.585096
+
+✖ failing tests:
+
+test at scripts/ci/merge-circuit.test.mjs:248:1
+✖ porte du circuit : faible vert (composante seulement) ; moyen et élevé jamais verts (identité de développement non attestée) ; non calculé rouge (560.240144ms)
+  AssertionError [ERR_ASSERTION]: {"circuit":"moyen","verdict":"GO"} mode=undefined pull_request_target armée=false essai=1
+  + actual - expected
+  
+  + 'success'
+  - 'failure'
+  
+      at TestContext.<anonymous> (file:///tmp/mg-dev1-20261207/simulation/wf/scripts/ci/merge-circuit.test.mjs:272:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'success',
+    expected: 'failure',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+rc=1

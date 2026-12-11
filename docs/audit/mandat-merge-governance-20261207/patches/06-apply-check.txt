@@ -1,0 +1,3 @@
+== git apply --cached --check -v 06-journal-p20-p22.patch sur 02daca6a8
+Checking patch .claude/governance/journal-des-principes.md...
+apply-check rc=0

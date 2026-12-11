@@ -1,0 +1,28 @@
+✔ CODEOWNERS : dossier, préfixe et fichier ancrés deviennent des globs (1.321892ms)
+✔ tout en risque faible → circuit faible (2.715644ms)
+✔ un chemin moyen relève toute la PR au circuit moyen (0.3696ms)
+✔ risque élevé ou critique → circuit élevé (0.353041ms)
+✔ une zone CODEOWNERS l'emporte sur un risque faible de la classification (0.22989ms)
+✔ tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune modification (0.402501ms)
+✔ workflow : le job du circuit garde son nom, n'est jamais sauté et lit le résultat du calcul (0.307631ms)
+✔ workflow : l'App n'agit que sur pull_request_target, dans l'environnement app-actions (0.12209ms)
+✔ circuit non calculé : le job échoue et désarme, quel que soit le résultat du calcul (327.167101ms)
+✔ désarmement vérifié : s'il n'est pas constaté, l'App désarme ou le job le dit (202.571768ms)
+✔ circuit faible : admis, armé par l'App sur pull_request_target seulement (93.813131ms)
+✔ circuit moyen : seul le verdict GO de ce run admet (119.365755ms)
+✔ circuit élevé : la dernière revue de l'owner sur la tête exacte décide (346.415434ms)
+✔ circuit élevé approuvé sur la tête : l'App arme, sur pull_request_target seulement (147.344683ms)
+✔ circuit élevé : une tête nouvelle invalide l'approbation et désarme (157.157599ms)
+✔ relais : part à la fin d'un run de revue, sur main, et garde la clé dans le seul job d'action (1.388003ms)
+✔ relais : la règle d'approbation est la même que dans le workflow du circuit (0.345651ms)
+✔ relais : n'arme qu'une PR du dépôt, en circuit élevé, approuvée par l'owner sur la tête exacte (903.263398ms)
+✔ relais : sans PR unique du dépôt sur ce SHA, aucune décision n'est prise (149.505777ms)
+✔ relais : approbation retirée sur une PR armée → l'App désarme et relit (323.911726ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2942.842065

@@ -1,0 +1,54 @@
+agent-exit-contract-hash.yml	agent-exit-contract-hash	pull_request	paths=7	verify
+agents-md-validation.yml	agents-md-validation	pull_request	paths=5	Validate AGENTS.md / CLAUDE.md
+audit.yml	🛡️ Audit gates (Phase 0)	pull_request	paths=15	🛡️ Deterministic gates
+automation-registry-coverage.yml	Automation Registry — coverage (Phase 1 warn-only)	pull_request	paths=5	Coverage check (warn-only Phase 1)
+automation-registry-no-auto-bump.yml	Automation Registry — no-auto-bump by bot (BLOCKING)	pull_request	paths=1	Refuse bot bump of last_verified_at
+automation-registry-validate.yml	Automation Registry — validate (BLOCKING)	pull_request	paths=6	Validate automation-reality.yaml
+canon-distribution.yml	canon-distribution	pull_request	paths=6	canon-distribution (manifeste et copies)
+canon-registries-validate.yml	canon-registries-validate	pull_request	paths=3	validate
+ci.yml	🚀 Deploy	pull_request	tous	⬣ ESLint ; ʦ TypeScript ; 🧪 Backend Tests ; 🧪 Frontend Tests ; 🔒 Security Audit ; 🔒 Core Build Only ; 🛡️ Import Firewall ; 🛡️ RPC Safety Gate ; 🛡️ ADR-010 Governance ; 🔐 Secrets Detection ; 🗄️ Migration Safety ; 🐳 build ; 🔍 Docker Image Scan [if] ; 🧪 Deploy PREPROD [if] ; 🎭 E2E Smoke Tests [if] ; 🔦 Lighthouse Performance Audit [if] ; 🔔 Notify on Failure [if]
+codeql.yml	🔬 CodeQL Analysis	pull_request	tous	🔬 CodeQL Scan
+commerce-runtime-canon-gate.yml	Commerce Runtime canon gate (PR-A, hard-fail)	pull_request	paths=3	Commerce Runtime canon (schema + anti-inflation, hard-fail)
+contract-drift-observatory.yml	📋 Contract Drift Observatory V1 (warn-only, PR-6)	pull_request	paths=8	Aggregate contract drift signals (warn-only)
+contract-drift-ratchet.yml	🛡️ Contract Drift Ratchet (block-new, PR-7a)	pull_request	paths=10	Block new contract-drift findings
+contract-gate.yml	🛡️ Contract Gate (deterministic)	pull_request	tous	🛡️ Contract Gate
+cron-schedulemodule-guard.yml	🕐 Cron / ScheduleModule guard	pull_request	paths=3	Detect inert scheduling decorators
+dependabot-auto-merge.yml	Dependabot Auto-merge	pull_request_target	tous	auto-merge [if]
+dependabot-claude-review.yml	🤖 Dependabot Claude Review	pull_request_target	tous	review [if]
+dependency-graph-validate.yml	🕸️ Dependency-graph ratchet (PR-stack depth)	pull_request	tous	🕸️ No new deep PR-stacks
+dependency-modernization-fresh.yml	📦 Dependency Modernization Inventory freshness (PR-9a, BLOCKING)	pull_request	paths=7	Dependency Modernization Inventory determinism (BLOCKING)
+dependency-registry-freshness.yml	🔒 Dependency registry truth freshness	pull_request	paths=9	deps.json == fresh(manifests)
+esm-package-smoke.yml	🧪 ESM Package Smoke	pull_request	paths=2	🧪 ESM dist dynamic import
+governance-capture-tests.yml	Governance capture retirement	pull_request	paths=5	Legacy captures refuse without side effects
+governance-checks.yml	governance-checks	pull_request	paths=9	validate-top-priorities.sh (ADR-081) ; validate-exploration-probe.sh (ADR-081 G10) ; check-cart-conversion-r-role.sh (R-role invariant) ; check-role-purity.ts (role-vocabulary purity, source comments)
+impeccable-ratchet.yml	🎨 Impeccable design ratchet (block-new, BLOCKING)	pull_request	paths=6	Impeccable count ≤ committed baseline
+marketing-voice-hash.yml	marketing-voice-hash	pull_request	paths=6	verify
+merge-circuits.yml	🚦 Circuit de fusion	pull_request_target,pull_request_review	tous,tous	Calcul du circuit ; 🤖 Revue Claude (circuit moyen) [if] ; 🚦 Circuit de fusion [if] ; 🔐 Armement de la fusion automatique (App) [if]
+monorepo-invariants.yml	Monorepo Invariants	pull_request	paths=3	No Mini-Monorepo (ADR-061 §6)
+orphan-files-ratchet.yml	🛡️ Orphan files ratchet (G3, identity block-new)	pull_request	paths=8	Block new / stale orphan files (G3)
+perf-gates.yml	🎯 Performance Gates	pull_request	tous	🔍 CWV Performance Check
+pr-2e-readiness-gate.yml	🚦 PR 2E readiness gate	pull_request	tous	🚦 Gate check (snapshots ≥ auto_types) [if]
+pr-dod-gate.yml	🧾 PR Definition-of-Done gate	pull_request,pull_request_review	tous,tous	🧾 DoD self-evaluation present
+preprod-vocabulary-guard.yml	Preprod vocabulary guard	pull_request	tous	Block forbidden DEV/PREPROD/PROD formulations in .md
+rag-permissions-audit.yml	RAG L3 Permissions Audit	pull_request	paths=11	rag/knowledge direct modification guard ; rag-sync tests + legacy baseline ratchet ; ast-grep no-direct-rag-knowledge-write
+registry-build.yml	Registry build (ADR-058 PR-C, warn-only)	pull_request	paths=10	Registry Layer 1 builders (warn-only)
+registry-fresh.yml	Registry freshness (ADR-058 PR-E, Phase 1 warn-only)	pull_request	paths=23	Registry freshness (warn-only, Phase 1)
+registry-new-file-gate.yml	Registry block-new gate (ADR-058 PR-G, Phase 2 BLOCKING)	pull_request	tous	Block-new (owner + domain required)
+replay-projection-regression.yml	replay-projection-regression	pull_request	paths=4	Replay deterministic property-based tests
+seo-matrix-check.yml	🛡️ SEO Matrix Determinism Check	pull_request	paths=9	🛡️ Matrix JSON determinism
+seo-shadow-flag-guard.yml	SEO shadow flag guard	pull_request	tous	Refuser SEO_CHAIN_R*_MODE=on dans la config
+seo-url-immutability.yml	R-SEO-09 URL Immutability Gate	pull_request	paths=5	url-immutability
+served-content-write-ratchet.yml	🛡️ Served-content write ratchet (block-new, Tranche B1b)	pull_request	paths=7	Block new served-content write sinks
+skills-canon-gate.yml	Skills Canon gate (PR-V2 Phase 0, warn-only)	pull_request	paths=14	Skills canon (frontmatter + schema, warn-only Phase 0)
+spec-canon-phase2-canon-enum-drift.yml	📐 Phase 2 Canon Enum Drift Check (ADR-048 sprint 2 P0)	pull_request	paths=9	Phase 2 Canon Enum Drift Check
+spec-canon-prompt-registry-drift.yml	📐 Prompt Registry Path Drift Check (ADR-048 sprint 2 P1)	pull_request	paths=8	Prompt Registry Path Drift Check
+spec-canon-repo-map-drift.yml	📐 Repo Map Drift Check (ADR-048 sprint 2 P1)	pull_request	paths=7	Repo Map Drift Check
+spec-canon-sql-rule-r2-check.yml	📐 SQL Rule R2 — Index Justification Check (ADR-049 sprint DB-2)	pull_request	paths=3	SQL Rule R2 Check
+spec-validation.yml	📋 Validate Specifications	pull_request	paths=4	Validate Specifications
+tecdoc-api-surface-guard.yml	TecDoc API surface guard	pull_request	paths=4	Surface TecDoc — pas de réouverture
+tecdoc-failclosed-guard.yml	TecDoc rejeu fail-closed	pull_request	paths=9	Ratchet fail-closed (R1 périmètre · R2 comptabilité · R3 quarantaine) ; Suites hermétiques — périmètre scellé et gardes
+validator-dev-safety-observe.yml	🔒 DEV Safety Gates	pull_request	tous	🔒 DEV Safety (Blocking) ; 🔍 DEV Safety (Observe)
+vault-canon-exists.yml	Vault Canon Exists	pull_request	paths=6	Verify ADR canon references have vault backing
+wiki-generators-tests.yml	wiki-generators-tests	pull_request	paths=2	pytest wiki-generators (tests hermétiques)
+wiki-readiness-check.yml	wiki-readiness-check	pull_request	paths=3	🚦 Wiki readiness check (6 criteria C1-C6) ; 🧪 wiki-readiness-check unit tests
+wiki-validate.yml	wiki-validate	pull_request	paths=3	🔍 Validate wiki gamme diagnostic_relations[] ; 🧪 pytest validateur + exporteur diag-canon

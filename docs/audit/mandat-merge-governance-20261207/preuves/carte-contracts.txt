@@ -1,0 +1,163 @@
+department contracts: 0 schema errors, 0 contract errors, 16 fields pending owner decision in 14 departments, 19 decided KPIs without producer
+department functions: 98 declared, 17 operational, 0 function errors
+  [FUNCTION] supplier.suppliers-admin: non_operational, L1
+  [FUNCTION] supplier.supplier-truth: non_operational, L1
+  [FUNCTION] supplier.price-load: non_operational, L1
+  [FUNCTION] supplier.service-rate: missing, L0
+  [FUNCTION] sales.payments-kept: operational, L2
+  [FUNCTION] sales.unpaid-watch: non_operational, L1
+  [FUNCTION] sales.unpaid-relaunch: non_operational, L1
+  [FUNCTION] sales.order-provenance: operational, L2
+  [FUNCTION] sales.payment-methods: non_operational, L0
+  [FUNCTION] sales.shipping-fees: operational, L2
+  [FUNCTION] sales.invoice: non_operational, L0
+  [FUNCTION] sales.cart-to-order: operational, L2
+  [FUNCTION] sales.order-admin-actions: operational, L2
+  [FUNCTION] sales.order-substitution: non_operational, L1
+  [FUNCTION] sales.promo: non_operational, L1
+  [FUNCTION] sales.commercial-archives: non_operational, L1
+  [FUNCTION] sales.leads-quotes: non_operational, L1
+  [FUNCTION] pricing.tariff-import-invariants: operational, L2
+  [FUNCTION] pricing.market-price: missing, L0
+  [FUNCTION] data.landing-attribution: operational, L2
+  [FUNCTION] data.cwv-beacon: operational, L2
+  [FUNCTION] data.reporting: non_operational, L1
+  [FUNCTION] data.db-governance: non_operational, L1
+  [FUNCTION] data.source-freshness: non_operational, L1
+  [FUNCTION] runtime.health-observability: non_operational, L1
+  [FUNCTION] runtime.rpc-alerts: non_operational, L1
+  [FUNCTION] runtime.bot-guard: operational, L2
+  [FUNCTION] runtime.platform: non_operational, L1
+  [FUNCTION] runtime.deploy-chain: non_operational, L1
+  [FUNCTION] runtime.prod-smoke: non_operational, L1
+  [FUNCTION] runtime.dependencies: non_operational, L1
+  [FUNCTION] runtime.dev-host: non_operational, L1
+  [FUNCTION] runtime.restore-test: missing, L0
+  [FUNCTION] wiki.raw-to-wiki: non_operational, L1
+  [FUNCTION] wiki.exports: non_operational, L1
+  [FUNCTION] wiki.rag-ingest: non_operational, L1
+  [FUNCTION] seo.pages: non_operational, L1
+  [FUNCTION] seo.projection: operational, L2
+  [FUNCTION] seo.roles-contracts: non_operational, L1
+  [FUNCTION] seo.url-status: operational, L2
+  [FUNCTION] seo.sitemap: non_operational, L1
+  [FUNCTION] seo.internal-linking: non_operational, L1
+  [FUNCTION] seo.gamme-audit: non_operational, L1
+  [FUNCTION] seo.keyword-briefs: non_operational, L1
+  [FUNCTION] seo.monitoring: non_operational, L1
+  [FUNCTION] seo.substitution: operational, L2
+  [FUNCTION] catalog.core: non_operational, L1
+  [FUNCTION] catalog.vehicles-compatibility: non_operational, L1
+  [FUNCTION] catalog.search: non_operational, L1
+  [FUNCTION] catalog.integrity: non_operational, L1
+  [FUNCTION] catalog.stock: non_operational, L1
+  [FUNCTION] diagnostic.engine: operational, L2
+  [FUNCTION] diagnostic.knowledge-graph: non_operational, L0
+  [FUNCTION] marketing.backlinks-briefs: non_operational, L1
+  [FUNCTION] marketing.merchant-feed: non_operational, L1
+  [FUNCTION] marketing.trend-signals: non_operational, L1
+  [FUNCTION] marketing.newsletter: missing, L0
+  [FUNCTION] marketing.shopping-ads: missing, L0
+  [FUNCTION] brand.compliance-gate: non_operational, L1
+  [FUNCTION] brand.safety-review: non_operational, L1
+  [FUNCTION] brand.design-system: non_operational, L1
+  [FUNCTION] content.blog: non_operational, L1
+  [FUNCTION] content.ai-content: non_operational, L1
+  [FUNCTION] media.video-factory: non_operational, L1
+  [FUNCTION] media.script-generator: non_operational, L1
+  [FUNCTION] support.requests: non_operational, L1
+  [FUNCTION] support.reviews: non_operational, L1
+  [FUNCTION] support.messages: non_operational, L1
+  [FUNCTION] support.customer-account: non_operational, L1
+  [FUNCTION] support.ai-chat: operational, L2
+  [FUNCTION] support.satisfaction-survey: missing, L0
+  [FUNCTION] logistics.shipping: non_operational, L1
+  [FUNCTION] logistics.carrier-labels: missing, L0
+  [FUNCTION] finance.invoices: non_operational, L1
+  [FUNCTION] finance.payment-reconciliation: missing, L0
+  [FUNCTION] finance.accounting-export: missing, L0
+  [FUNCTION] people.staff: operational, L2
+  [FUNCTION] people.documentation: non_operational, L1
+  [FUNCTION] people.contradictions: missing, L0
+  [FUNCTION] governance.canon: non_operational, L1
+  [FUNCTION] governance.merge-circuits: non_operational, L1
+  [FUNCTION] governance.repository-registry: non_operational, L1
+  [FUNCTION] strategy.improvement-check: non_operational, L1
+  [FUNCTION] strategy.gamme-score: non_operational, L1
+  [FUNCTION] ia-agents.operating-map: operational, L2
+  [FUNCTION] ia-agents.skills-registry: non_operational, L1
+  [FUNCTION] ia-agents.mandate-queue: non_operational, L1
+  [FUNCTION] ia-agents.quota-alert: missing, L0
+  [FUNCTION] direction.command-center: non_operational, L1
+  [FUNCTION] legal.legal-pages: non_operational, L1
+  [FUNCTION] legal.account-deletion: non_operational, L1
+  [FUNCTION] risk-audit.security-scans: non_operational, L1
+  [FUNCTION] risk-audit.route-authz: operational, L2
+  [FUNCTION] risk-audit.incidents: non_operational, L1
+  [FUNCTION] risk-audit.order-fraud: missing, L0
+  [FUNCTION] product.storefront-shell: non_operational, L1
+  [FUNCTION] product.quality-gates: non_operational, L1
+  [FUNCTION] product.diagnostic-to-product: non_operational, L1
+  [DEPARTMENT] supplier: 0 operational, 3 non_operational, 1 missing
+  [DEPARTMENT] sales: 5 operational, 8 non_operational, 0 missing
+  [DEPARTMENT] pricing: 1 operational, 0 non_operational, 1 missing
+  [DEPARTMENT] data: 2 operational, 3 non_operational, 0 missing
+  [DEPARTMENT] runtime: 1 operational, 7 non_operational, 1 missing
+  [DEPARTMENT] wiki: 0 operational, 3 non_operational, 0 missing
+  [DEPARTMENT] seo: 3 operational, 7 non_operational, 0 missing
+  [DEPARTMENT] catalog: 0 operational, 5 non_operational, 0 missing
+  [DEPARTMENT] diagnostic: 1 operational, 1 non_operational, 0 missing
+  [DEPARTMENT] marketing: 0 operational, 3 non_operational, 2 missing
+  [DEPARTMENT] brand: 0 operational, 3 non_operational, 0 missing
+  [DEPARTMENT] content: 0 operational, 2 non_operational, 0 missing
+  [DEPARTMENT] media: 0 operational, 2 non_operational, 0 missing
+  [DEPARTMENT] support: 1 operational, 4 non_operational, 1 missing
+  [DEPARTMENT] logistics: 0 operational, 1 non_operational, 1 missing
+  [DEPARTMENT] finance: 0 operational, 1 non_operational, 2 missing
+  [DEPARTMENT] people: 1 operational, 1 non_operational, 1 missing
+  [DEPARTMENT] governance: 0 operational, 3 non_operational, 0 missing
+  [DEPARTMENT] strategy: 0 operational, 2 non_operational, 0 missing
+  [DEPARTMENT] ia-agents: 1 operational, 2 non_operational, 1 missing
+  [DEPARTMENT] direction: 0 operational, 1 non_operational, 0 missing
+  [DEPARTMENT] legal: 0 operational, 2 non_operational, 0 missing
+  [DEPARTMENT] risk-audit: 1 operational, 2 non_operational, 1 missing
+  [DEPARTMENT] product: 0 operational, 3 non_operational, 0 missing
+function coverage (report, not blocking): 2 elements attached to no function, 0 listed à attribuer, 0 stale à attribuer entries, 0 subagents and 0 skills cited by no function, crontab lines cited: 5, 8, 11, 26, 29, 32, 33, 36, 39, 42
+  [EXCLUDED] routes: _assets — fichiers statiques (images), pas une fonction ; exclusion décidée par Marwane le 2026-11-18 à 08:57 (heure de Paris)
+  [UNATTACHED] workflow: .github/workflows/purchase-path-probe.yml
+  [UNATTACHED] workflow: .github/workflows/r4-served-checks.yml
+  [PENDING] supplier.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] wiki.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] catalog.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] diagnostic.source: Les décisions 31 et 54 ne désignent pas de source de mesure.
+  [PENDING] diagnostic.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] marketing.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé. Décisions 44 et 87 : mesures sans seuil.
+  [PENDING] brand.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] content.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] media.source: La décision 43 ne désigne pas la source des vues ni des clics vers le site ; Fafa factory et les skills fafa-* produisent les vidéos, pas leur mesure.
+  [PENDING] media.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] logistics.seuil_action: Alerte après N jours entre paiement et expédition : N reste à fixer (décision 27).
+  [PENDING] finance.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] people.seuil_action: Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé.
+  [PENDING] strategy.seuil_action: La décision 80 prévoit un critère de déclenchement du chantier pros ; sa valeur n'a pas été transmise au dépôt. Aucun seuil sur le score.
+  [PENDING] direction.kpi: Les décisions 14 et 41 fixent la ligne de la Direction, produite par le département 23, sans KPI propre ni formule.
+  [PENDING] legal.source: La décision 38 ne désigne pas de source pour détecter le changement d'une page légale.
+  [NO PRODUCER] supplier.kpi: aucun producteur ; kpi_primary supplier_unavailability_cancellations sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] pricing.kpi: aucun producteur ; kpi_primary margin_protected sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] runtime.kpi: aucun producteur ; kpi_primary runtime_health sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] wiki.kpi: aucun producteur ; kpi_primary wiki_readiness sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] seo.kpi: aucun producteur ; toPagesGeneratingAtcKpi produit pages_generating_atc (kpi_primary), qui n'est pas une mesure de la décision 48 ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] catalog.kpi: aucun producteur ; kpi_primary vaut encore compat_and_displayed_availability, son remplacement attend un identifiant de KPI et un producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] diagnostic.kpi: aucun producteur ; aucun kpi_primary (diagnostic_to_product est porté par le 20) ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] marketing.kpi: aucun producteur ; kpi_primary qualified_demands sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] brand.kpi: aucun producteur ; kpi_primary vaut encore brand_trust, son remplacement attend un identifiant de KPI et un producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] content.kpi: aucun producteur ; kpi_primary reusable_validated_content sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] media.kpi: aucun producteur ; kpi_primary demands_from_video sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] support.kpi: aucun producteur ; kpi_primary reactivation_satisfaction sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] logistics.kpi: aucun producteur ; kpi_primary delays_and_returns sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] finance.kpi: aucun producteur ; kpi_primary billing_integrity sans producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] people.kpi: aucun producteur ; kpi_primary vaut encore staff_coverage, son remplacement attend un identifiant de KPI et un producteur ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] governance.kpi: scripts/governance/validate-agent-operating-map.js --contracts compte les contrats incomplets, aucun producteur ne compte les contradictions ouvertes ; kpi_primary limits_respected ne mesure pas ce KPI ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] strategy.kpi: aucun producteur du score ; kpi_primary reuse_improve_create_verdicts ne mesure pas ce score ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] ia-agents.kpi: aucun producteur ; kpi_primary useful_capabilities_not_complexity n'est pas ce KPI. Ne citer un identifiant dans le service KPI qu'avec un producteur réel : sa présence ouvre la session pilote-file (ADR-128) ; fiche de fiabilité absente (décision 8).
+  [NO PRODUCER] risk-audit.kpi: aucun producteur ; aucun kpi_primary ; fiche de fiabilité absente (décision 8).
