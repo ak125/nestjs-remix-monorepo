@@ -54,6 +54,9 @@ function median(values) {
  */
 function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message = "base" }) {
   if (fs.existsSync(outDir)) throw new Error("existe déjà : " + outDir);
+  // Résoudre la ref dans le dépôt donné : dans un worktree lié, HEAD n'est pas
+  // celui du dépôt commun (défaut vu au mandat HF : base bâtie sur le mauvais commit).
+  const sourceCommit = git(["-C", repo, "rev-parse", "--verify", ref + "^{commit}"]);
   git(["init", "-q", "--bare", outDir]);
   const objects = path.join(git(["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: repo }), "objects");
   const alt = path.join(outDir, "objects", "info", "alternates");
@@ -61,7 +64,7 @@ function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message
   const index = path.join(outDir, "tmp-index");
   const env = { ...process.env, GIT_INDEX_FILE: index, GIT_DIR: outDir };
   try {
-    const lsArgs = ["--git-dir", path.join(objects, ".."), "ls-tree", "-r", "--full-tree", ref];
+    const lsArgs = ["--git-dir", path.join(objects, ".."), "ls-tree", "-r", "--full-tree", sourceCommit];
     let entries = execFileSync("git", lsArgs, { encoding: "utf8", maxBuffer: 1 << 28 }).split("\n").filter(Boolean);
     if (paths.length) {
       entries = entries.filter((line) => {
@@ -88,7 +91,7 @@ function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message
   const commit = git(["--git-dir", outDir, "rev-parse", "refs/heads/base"]);
   const count = git(["--git-dir", outDir, "rev-list", "--count", "--all"]);
   git(["--git-dir", outDir, "fsck", "--no-progress"]);
-  return { base_git: outDir, base_commit: commit, commits: Number(count) };
+  return { base_git: outDir, base_commit: commit, commits: Number(count), source_commit: sourceCommit };
 }
 
 /* ---------- seal / verify ---------- */

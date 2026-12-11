@@ -69,6 +69,21 @@ describe("buildBase", () => {
   });
 });
 
+describe("buildBase depuis un worktree lié", () => {
+  test("HEAD est celui du worktree, pas celui du dépôt commun", () => {
+    const { repo, head } = fixtureRepo();
+    const wt = path.join(tmp, "wt-" + Math.random().toString(16).slice(2));
+    sh(["worktree", "add", "-q", "-b", "branche", wt], repo);
+    fs.writeFileSync(path.join(wt, "docs", "neuf.md"), "neuf\n");
+    sh(["add", "."], wt);
+    sh(["commit", "-qm", "trois"], wt);
+    const r = H.buildBase({ repo: wt, ref: "HEAD", outDir: path.join(tmp, "base-wt-" + Math.random().toString(16).slice(2) + ".git") });
+    assert.equal(r.source_commit, sh(["rev-parse", "HEAD"], wt));
+    assert.notEqual(r.source_commit, head);
+    assert.ok(sh(["--git-dir", r.base_git, "ls-tree", "-r", "--name-only", r.base_commit]).split("\n").includes("docs/neuf.md"));
+  });
+});
+
 describe("seal / verify", () => {
   test("détecte modification et ajout", () => {
     const dir = path.join(tmp, "proto");
