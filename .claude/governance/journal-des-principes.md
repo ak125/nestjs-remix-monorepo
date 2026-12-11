@@ -222,6 +222,21 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   persona Fafa admet la signature « Moi c'est Fafa, le mécano IA d'AutoMecanik. »
   (`workspaces/marketing/.claude/skills/fafa-persona-canon/SKILL.md`), et le gabarit
   `design-system/roles/R3-blog.md` donne un auteur de type `Person`.
+- **P49.** R5 se consolide dans R3. Une sous-page `/diagnostic-auto/{slug}` redirige en 301 vers
+  la section « diagnostic rapide » de la page conseil de sa gamme
+  (`/blog-pieces-auto/conseils/{gamme}#diagnostic-rapide`). Seul le hub `/diagnostic-auto` figure
+  au sitemap de diagnostic, et aucune nouvelle sous-page R5 n'est créée. Les symptômes observables
+  (`get_observable_symptoms_for_gamme`) ne sont jamais la source d'une nouvelle section S2_DIAG.
+  Source : ADR-027 (tri du 2026-11-16), amendé par ADR-112 (§ « ADR-027 (S2_DIAG) »).
+  Application (relevé du 2026-12-03, `main` `aa871bda2`) : L1, sans test.
+  `frontend/app/routes/diagnostic-auto.$slug.tsx` (l. 216-230) suit en 301 la cible que rend
+  `GET /api/seo/diagnostic/redirect/:slug` (`backend/src/modules/seo/controllers/diagnostic.controller.ts`,
+  l. 266-275 ; `backend/src/modules/seo/validation/diagnostic.service.ts`, l. 142-151, RPC
+  `get_r5_redirect_target` ; selon son commentaire, une seule gamme donne la page conseil, sinon le
+  hub). `backend/src/modules/seo/services/sitemap-v10-static.service.ts` (l. 573-582) n'écrit que
+  le hub. Aucun appelant de `get_observable_symptoms_for_gamme` dans `backend/src`. Écarts : sans
+  cible de redirection, la route sert la sous-page en `noindex, nofollow` (l. 172-191) ; aucune
+  garde n'empêche une nouvelle sous-page. Contenu de la RPC, état de la base et PROD non vérifiés.
 
 ## Diagnostic
 
@@ -537,6 +552,19 @@ hors admin sauf mention.
   fichier, et rien ne refuse un `true` qui y serait posé ; aucun contrôle ne lit
   `.claude/settings.json` ; un autre plugin du même type n'est exclu que s'il y est déclaré.
   Aucune session du dépôt n'a été observée sous ce réglage : à relever après la fusion.
+- **P50.** Un workspace (`workspaces/<domaine>/`) n'est pas un mini-monorepo. Il n'a ni dépendances,
+  ni build, ni versions propres, et ne copie pas le code du monorepo. À sa racine, il n'y a ni
+  `package.json`, `tsconfig.json`, `Dockerfile`, `Makefile`, `CHANGELOG.md`,
+  `pnpm-workspace.yaml`, `turbo.json`, `lerna.json` ou `nx.json`, ni dossier `backend/`,
+  `frontend/`, `packages/`, `node_modules/`, `dist/` ou `build/`. Source : ADR-061 §6 (tri du
+  2026-11-16) ; ADR-138 garde « pas de mini-monorepo ».
+  Application (relevé du 2026-12-03, `main` `aa871bda2`) : L3.
+  `scripts/check-workspace-mini-monorepo.sh` (l. 49-89) est lancé par
+  `.github/workflows/monorepo-invariants.yml` (job « No Mini-Monorepo (ADR-061 §6) ») sur les PR et
+  les push de `main` qui touchent `workspaces/**`. Ses cinq derniers passages, tous sur des PR, sont
+  verts, du 2026-11-30 au 2026-12-03. Écarts : le script n'a pas de test et ne lit que la racine de chaque
+  workspace, donc un sous-dossier n'y passe pas. Qu'il soit un check requis de `main` n'est pas
+  vérifié (API de protection refusée au jeton de l'agent).
 
 ## Règles en service entrées au journal
 
