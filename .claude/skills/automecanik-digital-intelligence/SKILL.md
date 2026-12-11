@@ -5,8 +5,9 @@ description: >
   intent, Google expressions, competitors, SEO or the R pages, automotive knowledge, sources and
   evidence, images, videos, social networks or editorial content — collect only, research only,
   build a sourced range dossier and draft, review a text submitted by hand, or prepare media
-  briefs. One session runs the method directly, without engine or timer, and stops before
-  publication for Marwane. Replaces seo-content-loop and contenu-gamme. Triggers — "gamme X",
+  briefs. One session runs the method directly, without engine or timer, for department 06, and
+  ends with a WIKI proposal (qualification by department 11, Codex review and promotion follow
+  the existing circuit). Replaces seo-content-loop and contenu-gamme. Triggers — "gamme X",
   "contenu de la gamme", "dossier de gamme", "collecte pour la gamme", "questions des
   internautes", "concurrence", "expressions Google", "V-Level", "images de la gamme",
   "script vidéo", "réseaux sociaux", "améliorer la page R3". Not for code, CI, database,
@@ -24,19 +25,22 @@ allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.0"
+  version: "2.1"
   spec: agentskills.io/specification v1
 ---
 
 # AutoMecanik — méthode de recherche, de preuve et de contenu
 
 Une session exécute elle-même la méthode, **sans moteur ni minuterie**, pour la mission demandée
-et rien de plus. Elle s'arrête avant toute publication : la validation appartient à Marwane, la
-responsabilité éditoriale au département 06.
+et rien de plus. Elle travaille pour le département 06, qui demande la mission et possède le
+dossier de gamme. Elle s'arrête à la proposition de fiche WIKI : elle ne promeut, ne publie et
+n'intègre rien.
 
 Origine : décision de Marwane du 2026-12-11 (traiter le contenu directement dans Claude Code ;
 « il faut créé un skill pour la méthode »), principe **P52** du journal
-(`.claude/governance/journal-des-principes.md`). P10 et P11 restent en vigueur pour le reste. Les
+(`.claude/governance/journal-des-principes.md`) : la session remplace la boucle automatique comme
+méthode de production, pas le WIKI. P10 et P11 sont inchangés : le contenu atteint les pages par la
+fiche WIKI et la projection existante (décisions 32 et 46). Les
 règles citées le sont par numéro de décision de la feuille ou par principe ; ce skill ne recopie
 aucun canon et, en cas d'écart, le journal et la feuille priment.
 
@@ -56,7 +60,7 @@ d'une gamme seul (`seo-gamme-audit`, lecture seule). Une mission sans rapport n'
 |---|---|---|---|
 | **Collecte seule** | besoin → découverte → collecte → extraction → preuve, dédoublonnage | sources et passages déposés (RAW par PR) + rapport de collecte | sans table de faits rédigée, sans texte, sans média |
 | **Recherche / analyse** (questions, concurrence, SEO) | besoin → découverte → lecture → analyse | rapport : constats, schémas, manques, opportunités | sans rédaction |
-| **Dossier de gamme** (méthode directe) | toute la chaîne jusqu'à la validation | dossier 00–06 + preuves RAW | à la présentation à Marwane |
+| **Dossier de gamme** (méthode directe) | toute la chaîne jusqu'à la proposition WIKI | dossier 00–06, preuves RAW, fiche WIKI proposée, remises au 11 et à Codex | à la PR WIKI en brouillon |
 | **Texte soumis à la main** | qualification du texte → preuves → relecture | table des faits du texte, relecture | sans le réécrire en fait admis |
 | **Médias** (image, vidéo, social) | besoin → sources → brief ou script préparé | brief, script, liste d'images avec droits | sans rendu, sans publication |
 
@@ -81,7 +85,43 @@ vidéo ni une modification du site.
 7. Statuts exacts : préparé ≠ transmis ≠ reçu ; proposé ≠ validé ≠ publié ; DEV ≠ PROD. Ne rien
    déclarer fait sans résultat vérifiable ([comportement](references/comportement.md)).
 
-## 4. Références, à charger selon la mission
+## 4. Après la rédaction : le circuit (au lieu d'une validation par contenu)
+
+1. **Autoreview à deux domaines** : chaque fait du texte relu contre un second domaine d'autorité ;
+   pas de relecture humaine par contenu (décision de Marwane du 2026-11-15, non retrouvée dans la
+   feuille).
+2. **Qualification du 11** : tout fait de sécurité et toute valeur chiffrée, retenus ou à
+   confirmer, remis au 11 avec sources et passages (`qualification-11.md`) ; il les fait passer de
+   « proposée » à « qualifiée » (décision 31 ; décision de Marwane du 2026-11-14).
+3. **Relecture Codex**, en lecture : la session prépare la demande (`demande-codex.md`) ; le
+   pilotage l'envoie au fil Codex (décision de Marwane du 2026-11-14). La session ne l'envoie pas.
+4. **Fiche WIKI** : la session propose la mise à jour de la fiche de la gamme
+   (`wiki-proposal-writer`, révision déclarée si la fiche est promue), lance les contrôles du dépôt
+   WIKI et ouvre une PR en brouillon. La promotion suit P10 ; la session ne la force jamais.
+5. **Pages** : la fiche promue atteint la page par la projection existante, gamme par gamme
+   (décision 32) ; l'intégration relève du 07, à qui la session remonte les affirmations servies
+   sans preuve.
+
+Marwane valide la **méthode** une fois, sur les deux gammes pilotes (sa règle du 2026-11-19,
+« étape par étape » sur le prototype), pas chaque contenu. Le dossier de gamme et la PR sont la
+réception du 06, sans accusé séparé ; le contrat de transmission de l'archive Space (page
+« Contrat de transmission ») ne s'applique pas à cette méthode. La session rédige ; « ChatGPT
+rédige » (archive) n'est pas repris.
+
+## 5. Départements
+
+| Département | Dans cette méthode | Contrat (`.spec/00-canon/ai-registry/agent-operating-map.yaml`) |
+|---|---|---|
+| 06 Contenu éditorial | demande la mission, possède le dossier de gamme, rédige (par la session) | `content` : article par gamme aligné sur la fiche (décisions 46, 47) ; la possession du dossier n'y est pas écrite |
+| 09 Knowledge RAW et WIKI | preuves en RAW, fiche WIKI, admission des sources | `wiki` (décisions 31, 42, 46) |
+| 11 Expertise technique | qualification des faits de sécurité et des valeurs chiffrées | `diagnostic` : passage de « proposée » à « qualifiée » (décision 31) |
+| 07 Pages et SEO | intégration dans les pages, V-Level, correction des affirmations servies sans preuve | `seo` : ni le V-Level ni cette correction n'y sont écrits |
+| 08 Media et Fafa | images, vidéos, réseaux sociaux | `media` : vidéos seulement (décision 43) |
+| 02 Gouvernance | le principe au journal | `governance` : contrats et contradictions ; le journal relève de CLAUDE.md §Gouvernance |
+
+Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
+
+## 6. Références, à charger selon la mission
 
 | Fichier | Quand |
 |---|---|
@@ -99,8 +139,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 `packages/seo-role-contracts/` (rôles R), RAW `_scripts/auto-capture-runner.py` et le collecteur
 (`_scripts/collecteur.py`, P51).
 
-## 5. Version
+## 7. Version
 
-2.0 (2026-12-11, mandat HE) : consolide `contenu-gamme` 1.0 (même PR, jamais fusionné) et
-remplace `seo-content-loop` (neutralisé avec renvoi). Statut `experimental` jusqu'à la
-validation de Marwane et à la fusion de P52.
+2.1 (2026-12-11, mandat HE, complément 3) : circuit de qualification, relecture et WIKI au lieu
+d'une validation par contenu ; départements. 2.0 : consolide `contenu-gamme` 1.0 (même PR, jamais
+fusionné) et remplace `seo-content-loop` (neutralisé avec renvoi). Statut `experimental`
+jusqu'à la validation de la méthode par Marwane sur les deux gammes pilotes et à la fusion de P52.

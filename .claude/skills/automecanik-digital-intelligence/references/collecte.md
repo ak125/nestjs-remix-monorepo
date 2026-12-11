@@ -53,6 +53,10 @@ moteur n'est pas une source.
 - Google.fr indisponible ou bloqué : les autres canaux continuent (fichiers de mots-clés, Search
   Console si accessible, sources d'autorité, forums). Le manque est écrit dans le rapport, jamais
   comblé par une estimation.
-- Méthode de relevé détaillée (profil navigateur, ordre suggestions → PAA → recherches associées) :
-  archive Space, page « Méthode et règles communes », non reprise dans la feuille ; à suivre
-  quand Marwane la confirme.
+- Relevé Google.fr par navigateur : canal **facultatif**, fait par Codex dans le navigateur de
+  Marwane avec ses extensions Chrome, sur mandat du pilotage au fil Codex « 09 — Knowledge RAW et
+  WIKI » (décision de Marwane du 2026-12-11, non retrouvée dans la feuille exportée le 10 déc.) ;
+  sortie `candidats.json` au format `websearch-candidates/v1`. La session ne le lance pas ; elle
+  lit le fichier s'il existe. Son absence n'arrête pas la gamme.
+- Méthode de relevé détaillée (ordre suggestions → PAA → recherches associées) : archive Space,
+  page « Méthode et règles communes », non reprise dans la feuille.

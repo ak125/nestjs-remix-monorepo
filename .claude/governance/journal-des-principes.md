@@ -165,26 +165,29 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
   `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
   service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
-- **P52.** Le contenu éditorial d'une gamme peut être produit directement par une session
-  Claude Code sous le skill `automecanik-digital-intelligence`, sans passer par une fiche WIKI promue. Trois
-  conditions : chaque source lue est déposée en RAW par PR, avec son URL, sa date, son domaine et
-  le passage court qui appuie chaque affirmation ; une affirmation n'entre dans le texte qu'avec
-  deux domaines indépendants, sans exception pour un fait de sécurité ou une valeur chiffrée
-  (cote, couple, intervalle, épaisseur), sinon elle reste « à confirmer », hors du texte ;
-  l'owner valide le texte avant toute publication. Ce que cela change de P10 : la fiche WIKI
-  promue n'est plus la seule voie du contenu éditorial des gammes ; le reste de P10 (aucun
-  consommateur ne lit RAW, règles de promotion WIKI) est inchangé, et le contenu produit par
-  cette voie n'est pas une fiche WIKI. P11 est inchangé : le RAG n'est ni source ni producteur.
-  La voie par laquelle un texte validé est servi sur la page de la gamme reste à décider par
-  l'owner ; tant qu'elle ne l'est pas, rien n'est publié par cette voie. Source : décision de
-  l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on gère tout le
-  contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill pour la
-  méthode » ; elle applique les décisions 33 et 42 et s'écarte de la décision 46 (rédaction à
-  partir de la fiche WIKI qualifiée) pour le contenu éditorial des gammes, écart que l'owner
-  tranche en fusionnant ou non ce principe.
+- **P52.** Le contenu éditorial d'une gamme est produit par une session Claude Code sous le skill
+  `automecanik-digital-intelligence`, gamme par gamme, à la demande du département 06 ; elle
+  remplace la boucle automatique (tâches planifiées, collecteur en tâche de fond) comme méthode de
+  production, pas le WIKI. La session relève l'existant, collecte, dépose chaque source lue en RAW
+  par PR (URL, date, domaine, passage court par affirmation), tient la table des affirmations,
+  rédige, puis propose la mise à jour de la fiche WIKI de la gamme. Une affirmation n'entre dans
+  le texte qu'avec deux domaines indépendants, sans exception pour un fait de sécurité ou une
+  valeur chiffrée ; sinon elle reste « à confirmer », hors du texte, et la recherche s'élargit
+  (décisions 33 et 34). Après la rédaction : autoreview à deux domaines, sans relecture humaine par
+  contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
+  (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
+  existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
+  L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
+  décision de l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on
+  gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
+  pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
+  utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
+  l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
+  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille.
   Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
-  `.claude/skills/automecanik-digital-intelligence/` décrit la méthode ; aucun contrôle ne vérifie la règle des
-  deux domaines ni la validation de l'owner, et aucune voie de publication n'est raccordée.
+  décrit la méthode ; aucun contrôle ne vérifie la règle des deux domaines ; la qualification
+  par le 11 n'a pas de voie en service ; la page de la gamme (R1) ne lit pas encore la projection.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.

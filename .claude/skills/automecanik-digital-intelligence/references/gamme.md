@@ -5,6 +5,7 @@ Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [coll
 
 ## 0. Préparation
 
+- Mission demandée par le 06 (le dossier de gamme lui appartient).
 - Entrée : `<slug> <pg_id>` (ex. `filtre-a-huile 7`). Vérifier le couple dans le code ou une page
   servie ; ne jamais le deviner.
 - Dossier de travail hors dépôt : `/home/deploy/mandats/<mandat>/<slug>/`, structure du
@@ -89,16 +90,26 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 - Relire avec `.claude/prompts/_shared/editorial-review.md`, sortie au format de son §10
   (`05-relecture.md`). Un signalement de fond renvoie à la table, pas à une retouche de style.
 
-## 6. S'arrêter et présenter à Marwane
+## 6. Autoreview, qualification, relecture, fiche WIKI
 
-`06-a-presenter.md` : le texte proposé, la table (faits retenus et écartés), la liste
-« à confirmer », les sources, ce qui diffère du contenu servi, et la décision attendue
-(valider, corriger, refuser). Noter l'heure de fin et les comptes dans `mesures.json`.
-Statut honnête : *proposé* ; ni « validé », ni « publié ».
+Le circuit est celui du [SKILL](../SKILL.md) §4. Dans le dossier :
 
-## Décision encore ouverte
+- `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur Codex ;
+  les écarts entre texte et contenu servi ; la liste « à confirmer ».
+- `qualification-11.md` : faits de sécurité et valeurs chiffrées, retenus et à confirmer, avec
+  sources et passages.
+- `demande-codex.md` (un par mission) : fichiers et points à relire ; préparée, non envoyée.
+- Fiche WIKI : mise à jour de `proposals/<slug>.md` (ou révision déclarée `revision_of` d'une
+  fiche promue) avec les faits retenus, au format du dépôt WIKI ; contrôles natifs lancés,
+  blocages écrits ; aucun seuil abaissé, aucune promotion forcée.
+- Remontée au 07 : affirmations servies sans preuve (URL, texte servi), et ce qui manque pour que
+  la fiche atteigne la page par la projection.
 
-La décision 46 de la feuille fait partir la rédaction du 06 de la fiche WIKI qualifiée. P52
-(proposé) ajoute la voie directe pour le contenu éditorial des gammes. Tant que P52 n'est pas
-fusionné, le dossier produit ici est une **proposition** pour Marwane, pas un texte qui remplace
-une fiche WIKI. Où le texte validé sera servi n'est pas réglé par ce skill.
+Noter l'heure de fin et les comptes dans `mesures.json`. Statut honnête : *proposé* ; ni
+« qualifié », ni « promu », ni « servi ».
+
+## Décisions appliquées
+
+46 tenue : le contenu se rédige pour la fiche WIKI de la gamme, chemin vers les pages (32) ; P52
+change la méthode de production (session au lieu de la boucle automatique), pas ce chemin.
+33 et 34 : deux domaines, élargissement par paliers. 42 : schémas, jamais le texte.

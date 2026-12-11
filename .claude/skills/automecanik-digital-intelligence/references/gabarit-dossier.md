@@ -12,7 +12,8 @@ références analysées, faits encore à admettre, liens).
 | `03-affirmations.md` | table des faits (voir ci-dessous) |
 | `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe |
 | `05-relecture.md` | sortie de `editorial-review.md` (§10) |
-| `06-a-presenter.md` | ce que Marwane reçoit et la décision attendue |
+| `06-remise.md` | remise au 06, au 11 et au relecteur Codex ; écarts avec le contenu servi ; « à confirmer » |
+| `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
 
 ## Entrée de `02-sources.json`
@@ -56,4 +57,4 @@ références analysées, faits encore à admettre, liens).
 Identité et objectif (slug, pg_id, pages servies et leurs H1) · pages et questions par rôle (R1,
 R3, et ce qui manque) · recherche et preuves internes déjà faites · productions existantes
 (texte, images, vidéos) · état et reprise (ce qui est validé, proposé, bloqué) · ce qui sera
-présenté à la clôture. Structure inspirée de l'archive Space, page « Modèle - Gamme ».
+remis à la clôture. Structure inspirée de l'archive Space, page « Modèle - Gamme ».
