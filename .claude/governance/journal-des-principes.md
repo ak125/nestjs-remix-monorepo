@@ -166,7 +166,7 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
   service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
 - **P52.** Le contenu éditorial d'une gamme peut être produit directement par une session
-  Claude Code sous le skill `contenu-gamme`, sans passer par une fiche WIKI promue. Trois
+  Claude Code sous le skill `automecanik-digital-intelligence`, sans passer par une fiche WIKI promue. Trois
   conditions : chaque source lue est déposée en RAW par PR, avec son URL, sa date, son domaine et
   le passage court qui appuie chaque affirmation ; une affirmation n'entre dans le texte qu'avec
   deux domaines indépendants, sans exception pour un fait de sécurité ou une valeur chiffrée
@@ -179,9 +179,11 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   l'owner ; tant qu'elle ne l'est pas, rien n'est publié par cette voie. Source : décision de
   l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on gère tout le
   contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill pour la
-  méthode » ; elle applique les décisions 33 et 42.
+  méthode » ; elle applique les décisions 33 et 42 et s'écarte de la décision 46 (rédaction à
+  partir de la fiche WIKI qualifiée) pour le contenu éditorial des gammes, écart que l'owner
+  tranche en fusionnant ou non ce principe.
   Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
-  `.claude/skills/contenu-gamme/` décrit la méthode ; aucun contrôle ne vérifie la règle des
+  `.claude/skills/automecanik-digital-intelligence/` décrit la méthode ; aucun contrôle ne vérifie la règle des
   deux domaines ni la validation de l'owner, et aucune voie de publication n'est raccordée.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs

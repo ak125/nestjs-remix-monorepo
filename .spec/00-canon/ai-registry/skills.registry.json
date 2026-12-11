@@ -1,6 +1,6 @@
 {
   "compliantCount": 19,
-  "generatedAt": "2026-12-11T07:53:54.505Z",
+  "generatedAt": "2026-12-11T08:23:15.774Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -26,6 +26,37 @@
         "third-party-wrapper"
       ],
       "type": "discipline"
+    },
+    {
+      "checksum": "sha256:504361bfba4ae5572042675df155f4333dbc7a718acf8d91e35bd00a5000de2c",
+      "domain": "D5",
+      "last_verified": "2026-12-11",
+      "llm_safe": false,
+      "metadata": {
+        "spec": "agentskills.io/specification v1",
+        "version": "2.0"
+      },
+      "name": "automecanik-digital-intelligence",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/automecanik-digital-intelligence/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "collection",
+        "content",
+        "editorial",
+        "evidence",
+        "gamme",
+        "media",
+        "raw",
+        "research",
+        "seo",
+        "two-domains"
+      ],
+      "type": "technique"
     },
     {
       "checksum": "sha256:728c2f3a0d94380c3ef6bb628c3a20b702a0010dd53e04e12567ddb11cbdd8a9",
@@ -95,34 +126,6 @@
         "review",
         "rls",
         "security"
-      ],
-      "type": "technique"
-    },
-    {
-      "checksum": "sha256:9d0017303906c884db8b09d5d96fd4ed3429e5a29cd080ba5cf603593c36699a",
-      "domain": "D5",
-      "last_verified": "2026-12-11",
-      "llm_safe": false,
-      "metadata": {
-        "spec": "agentskills.io/specification v1",
-        "version": "1.0"
-      },
-      "name": "contenu-gamme",
-      "owners": [
-        "@ak125"
-      ],
-      "path": ".claude/skills/contenu-gamme/SKILL.md",
-      "runtime_class": "mutating",
-      "spec_compliant": true,
-      "status": "experimental",
-      "tags": [
-        "content",
-        "editorial",
-        "gamme",
-        "raw",
-        "seo",
-        "sources",
-        "two-domains"
       ],
       "type": "technique"
     },

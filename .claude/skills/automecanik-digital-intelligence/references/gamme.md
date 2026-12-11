@@ -1,55 +1,7 @@
----
-name: contenu-gamme
-description: >
-  Use when producing or reworking the editorial content of one AutoMecanik product range (gamme)
-  directly in a Claude Code session, from research to a sourced draft for the owner — existing
-  content read first, readers' questions and best content studied for structure only, every fact
-  backed by two independent domains, sources filed in RAW by PR, draft reviewed with
-  editorial-review.md, then stop for Marwane's validation. Replaces seo-content-loop as the
-  operating method. Triggers — "contenu de la gamme X", "rédiger la gamme", "traiter la gamme X",
-  "dossier de gamme", "refaire le guide filtre à huile", "/contenu-gamme <slug> <pg_id>".
-type: technique
-status: experimental
-owners: ['@ak125']
-domain: D5
-runtime_class: mutating
-llm_safe: false
-last_verified: '2026-12-11'
-license: Internal - Automecanik
-compatibility: Designed for Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only the range folder outside the repositories and a draft PR on automecanik-raw.
-allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
-tags: [seo, content, gamme, editorial, sources, raw, two-domains]
-argument-hint: "<slug> <pg_id>"
-metadata:
-  version: "1.0"
-  spec: agentskills.io/specification v1
----
+# Dossier de gamme — méthode directe
 
-# Contenu de gamme — méthode directe
-
-Une session traite **une gamme de bout en bout**, sans moteur ni minuterie : relevé de l'existant,
-recherche, preuve des sources, table des affirmations, rédaction, relecture, puis arrêt pour la
-validation de Marwane.
-
-Origine : décision de Marwane du 2026-12-11 (« on gère tout le contenu éditorial nous même »,
-puis « il faut créé un skill pour la méthode »). Règle au journal :
-`.claude/governance/journal-des-principes.md`, principe P52 (voie directe) ; P10 et P11 restent
-en vigueur pour le reste. Décisions appliquées : 33 (une affirmation à une seule source n'est pas
-publiée), 42 (s'inspirer des meilleurs contenus par leurs schémas, jamais leur texte ;
-corroboration à deux domaines). Ce skill ne recopie aucun canon ; en cas d'écart, le journal prime.
-
-## Ce que le skill ne fait pas
-
-- Écrire en base, publier, promouvoir une fiche WIKI, toucher la PREPROD ou la PROD.
-- Écrire dans le WIKI ou dans le checkout partagé ; lire le RAG pour produire du texte (P11).
-- Modifier une URL, un `meta_title`, une `meta_description` ou un H1 optimisé (invariant 6).
-- Inventer un fait, une compatibilité véhicule, une valeur ou une source ; reprendre le texte
-  d'un tiers au-delà d'un passage court cité.
-- Contourner un `robots.txt`, l'allowlist RAW, une garde ou un refus.
-- Fusionner une PR ou la sortir du brouillon.
-
-Où le contenu validé sera servi n'est pas réglé par ce skill : c'est une décision de l'owner.
-Tant qu'elle n'est pas prise, le skill s'arrête au dossier validable.
+Mode « dossier de gamme » du skill. Ordre fixe ; chaque étape écrit son fichier du [gabarit](gabarit-dossier.md).
+Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [collecte.md](collecte.md).
 
 ## 0. Préparation
 
@@ -81,6 +33,11 @@ Résultat : `00-existant.md` — ce qui est réutilisable, ce qui manque, ce qui
 - **Sources d'autorité** : équipementiers de la gamme (ceux du catalogue, pas de mémoire),
   constructeurs (notices), normes et textes réglementaires. Les blogs de distributeurs ne
   comptent pas comme preuve d'un fait.
+- **Recherche ouverte** : les questions d'un dossier antérieur (ex. les 26 du filtre à huile) sont un
+  historique, pas un quota ni un plafond. Une recherche s'arrête quand le besoin est couvert, qu'une
+  passe n'apporte rien de nouveau, qu'une limite d'accès ou de ressource est atteinte, ou que la
+  mission se termine ; dire lequel (aucune nouveauté ≠ aucun résultat ≠ source inaccessible ≠
+  recherche non lancée).
 - **Borne** : une question s'arrête quand une passe n'apporte aucune source citable nouvelle. Une
   question sans source reste « non sourcée » ; elle ne bloque pas les autres. Une source
   manquante se cherche plus loin (décision 33), jamais en relâchant la règle.
@@ -123,6 +80,9 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 - Rédiger **d'après la table seulement** (`04-contenu.md`). Chaque paragraphe porte en
   commentaire les identifiants des faits qu'il utilise. Une consigne de prudence générale
   (« suivre la notice du véhicule ») n'est pas un fait, mais elle ne doit rien affirmer d'autre.
+- Une gamme ne reprend ni les faits ni le plan d'une autre : les sections d'un dossier antérieur ne
+  s'appliquent pas d'office ; les faits se resourcent. Un symptôme n'est jamais présenté comme une
+  cause certaine ; un cas limite (valeur égale au minimum, par exemple) se vérifie dans les sources.
 - Axe de différenciation réel : gammes moteur → code moteur et problèmes connus ; gammes châssis
   → référence compatible et dynamique du véhicule. Pas de différence fabriquée, pas de filler.
 - Ne rien changer aux URL, H1 et balises optimisées ; un lien interne ne vise qu'une URL existante.
@@ -135,3 +95,10 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 « à confirmer », les sources, ce qui diffère du contenu servi, et la décision attendue
 (valider, corriger, refuser). Noter l'heure de fin et les comptes dans `mesures.json`.
 Statut honnête : *proposé* ; ni « validé », ni « publié ».
+
+## Décision encore ouverte
+
+La décision 46 de la feuille fait partir la rédaction du 06 de la fiche WIKI qualifiée. P52
+(proposé) ajoute la voie directe pour le contenu éditorial des gammes. Tant que P52 n'est pas
+fusionné, le dossier produit ici est une **proposition** pour Marwane, pas un texte qui remplace
+une fiche WIKI. Où le texte validé sera servi n'est pas réglé par ce skill.

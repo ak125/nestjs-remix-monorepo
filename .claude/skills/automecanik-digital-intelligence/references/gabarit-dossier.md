@@ -50,3 +50,10 @@ références analysées, faits encore à admettre, liens).
 {"slug": "…", "pg_id": 0, "debut_utc": "…", "fin_utc": "…",
  "sources": 0, "faits_retenus": 0, "faits_a_confirmer": 0, "faits_ecartes": 0}
 ```
+
+## Rubriques de `00-existant.md`
+
+Identité et objectif (slug, pg_id, pages servies et leurs H1) · pages et questions par rôle (R1,
+R3, et ce qui manque) · recherche et preuves internes déjà faites · productions existantes
+(texte, images, vidéos) · état et reprise (ce qui est validé, proposé, bloqué) · ce qui sera
+présenté à la clôture. Structure inspirée de l'archive Space, page « Modèle - Gamme ».

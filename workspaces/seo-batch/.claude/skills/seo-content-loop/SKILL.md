@@ -1,7 +1,7 @@
 ---
 name: seo-content-loop
 disable-model-invocation: true
-description: "[REMPLACÉ 2026-12-11 → /contenu-gamme] Méthode opératoire retirée : le contenu éditorial d'une gamme se produit désormais par une session sous le skill racine contenu-gamme (décision de Marwane du 2026-12-11, principe P52 du journal). Ce fichier ne garde que la carte du circuit RAW → WIKI → projection, qui reste en place et décrite ici pour les registres qui y renvoient."
+description: "[REMPLACÉ 2026-12-11 → /automecanik-digital-intelligence] Méthode opératoire retirée : le contenu éditorial d'une gamme se produit désormais par une session sous le skill racine automecanik-digital-intelligence (décision de Marwane du 2026-12-11, principe P52 du journal). Ce fichier ne garde que la carte du circuit RAW → WIKI → projection, qui reste en place et décrite ici pour les registres qui y renvoient."
 license: Internal - Automecanik
 version: "2.0"
 allowed-tools: Read
@@ -16,7 +16,7 @@ La méthode opératoire de ce skill (boucle scraping → RAW → WIKI → projec
 
 ## Remplacement
 
-- **Méthode** : skill racine `/contenu-gamme <slug> <pg_id>` (`.claude/skills/contenu-gamme/`),
+- **Méthode** : skill racine `/automecanik-digital-intelligence` (`.claude/skills/automecanik-digital-intelligence/`),
   chargé depuis la racine du dépôt et depuis ce workspace (les skills des dossiers parents sont
   découverts).
 - **Règle** : principe P52 de `.claude/governance/journal-des-principes.md` ; P10 et P11
