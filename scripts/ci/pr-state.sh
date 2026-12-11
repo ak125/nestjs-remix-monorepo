@@ -130,7 +130,7 @@ for n in "${PRS[@]}"; do
           (if .mergeable == "CONFLICTING" or .mergeStateStatus == "DIRTY" then "conflit avec \(.baseRefName)" else empty end),
           (if ($red | length) > 0 then "contrôle(s) en échec : " + ($red | join(" ; ")) else empty end),
           (if .mergeStateStatus == "BLOCKED" then "bloquée par la protection de \(.baseRefName)" else empty end),
-          (if $circuit == "eleve" and ($appr | length) == 0 then "circuit élevé : approbation de l’owner absente" else empty end) ] end) as $stop
+          (if $circuit == "eleve" and ($appr | length) == 0 then "circuit élevé : approbation owner absente" else empty end) ] end) as $stop
     | (if .state == "MERGED" then [] else
         [ (if ($run | length) > 0 then "contrôle(s) en attente : " + ($run | join(" ; ")) else empty end),
           (if ($missing | length) > 0 then "requis non enregistré(s) : " + ($missing | join(" ; ")) else empty end),

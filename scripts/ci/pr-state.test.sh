@@ -56,7 +56,7 @@ o=$(run --attendre 30 --intervalle 5 1); chk "$o" "rc=0" "avec attente bornée :
                                          chk "$o" "1 échec(s) antérieur(s) remplacé(s)" "échec relancé non compté"
                                          chk "$(cat "$T/err")" "relecture dans 5 s" "attente annoncée sur stderr"
 o=$(run 2);                              chk "$o" "rc=1" "écartée : code 1"
-                                         chk "$o" "approbation de l’owner absente" "circuit élevé sans approbation"
+                                         chk "$o" "approbation owner absente" "circuit élevé sans approbation"
                                          chk "$o" "en échec : ext" "statut externe en échec"
                                          chk "$o" "requis non enregistré(s) : A" "requis non enregistré"
 o=$(run 3);                              chk "$o" "rc=3" "requis non enregistré seul : code 3"
