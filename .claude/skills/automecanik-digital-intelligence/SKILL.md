@@ -142,6 +142,7 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 ## 7. Version
 
 2.1 (2026-12-11, mandat HE, complément 3) : circuit de qualification, relecture et WIKI au lieu
-d'une validation par contenu ; départements. 2.0 : consolide `contenu-gamme` 1.0 (même PR, jamais
+d'une validation par contenu ; départements ; un checkout RAW en retard ne prouve pas l'absence
+d'une capture (scénario de test 08). 2.0 : consolide `contenu-gamme` 1.0 (même PR, jamais
 fusionné) et remplace `seo-content-loop` (neutralisé avec renvoi). Statut `experimental`
 jusqu'à la validation de la méthode par Marwane sur les deux gammes pilotes et à la fusion de P52.
