@@ -1,6 +1,6 @@
 {
-  "compliantCount": 18,
-  "generatedAt": "2026-12-10T22:19:40.658Z",
+  "compliantCount": 19,
+  "generatedAt": "2026-12-11T23:49:28.354Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -26,6 +26,37 @@
         "third-party-wrapper"
       ],
       "type": "discipline"
+    },
+    {
+      "checksum": "sha256:841104a672df5545f0330150477dcc599396776c242ebe1566a9550e3c67e5e4",
+      "domain": "D5",
+      "last_verified": "2026-12-11",
+      "llm_safe": false,
+      "metadata": {
+        "spec": "agentskills.io/specification v1",
+        "version": "2.1"
+      },
+      "name": "automecanik-digital-intelligence",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/automecanik-digital-intelligence/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "collection",
+        "content",
+        "editorial",
+        "evidence",
+        "gamme",
+        "media",
+        "raw",
+        "research",
+        "seo",
+        "two-domains"
+      ],
+      "type": "technique"
     },
     {
       "checksum": "sha256:728c2f3a0d94380c3ef6bb628c3a20b702a0010dd53e04e12567ddb11cbdd8a9",
@@ -473,5 +504,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 19
+  "totalSkills": 20
 }

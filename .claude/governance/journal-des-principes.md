@@ -136,9 +136,16 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   (`CLAUDE.md`, invariant 4).
 - **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
   fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
-  (`manifests/ingestion-allowlist.yaml`). Un domaine `deny` ou inconnu n'est jamais lu ; un
-  domaine inconnu donne une proposition d'admission (palier de la décision 34). `robots.txt` est
-  respecté et les deux portes restent obligatoires, avant le fetch puis avant l'écriture ; aucun
+  (`manifests/ingestion-allowlist.yaml`). P51 ne règle que la capture en RAW : un domaine `deny`
+  ou inconnu n'est jamais capturé, et un domaine inconnu donne une proposition d'admission (palier
+  de la décision 34). Une session peut lire un domaine qui n'est pas `deny` pour en citer l'URL et
+  un passage court, sans capture ; ce domaine part en proposition d'admission (décision 34) et ne
+  compte pour la règle des deux domaines qu'une fois admis. « Admis » veut dire inscrit `allow`
+  dans `manifests/ingestion-allowlist.yaml` ; une admission « citation seule » d'un domaine dont
+  les pages ne se capturent pas (eur-lex, iso.org) se décide à part par le 09. Un domaine `deny`
+  n'est jamais lu.
+  `robots.txt` est respecté et les deux portes restent obligatoires, avant le fetch puis avant
+  l'écriture ; aucun
   refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
   `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
   facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
@@ -151,7 +158,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
   autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
   (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
-  42 ; ADR-096 reste l'archive de la raison.
+  42 ; ADR-096 reste l'archive de la raison. Portée précisée par la décision 276 de l'owner
+  (2026-12-11, 23:16 heure de Paris), « P51 ne règle que la capture en RAW. […] Un domaine deny
+  n'est jamais lu. » Sens de « admis » précisé par la décision de l'owner du 2026-12-12 à 00:48
+  heure de Paris (numéro à attribuer par le pilote général).
   Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
   branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
   fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
@@ -165,6 +175,32 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
   `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
   service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
+- **P52.** Le contenu éditorial d'une gamme est produit par une session Claude Code sous le skill
+  `automecanik-digital-intelligence`, gamme par gamme, à la demande du département 06 ; elle
+  remplace la boucle automatique (tâches planifiées, collecteur en tâche de fond) comme méthode de
+  production, pas le WIKI. La session relève l'existant, collecte, dépose chaque source lue en RAW
+  par PR (URL, date, domaine, passage court par affirmation), tient la table des affirmations,
+  rédige, puis propose la mise à jour de la fiche WIKI de la gamme. Une affirmation n'entre dans
+  le texte qu'avec deux domaines indépendants (décisions 33 et 34). Appuyé par une seule source,
+  un fait général ou une valeur chiffrée reste « à confirmer », hors du texte, et la recherche
+  s'élargit ; une précaution de sécurité reste dans le texte, attribuée à sa source, au statut
+  « à confirmer », et elle est remise au 11 : une précaution ne disparaît jamais. Après la rédaction : autoreview à deux domaines, sans relecture humaine par
+  contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
+  (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
+  existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
+  L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
+  décision de l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on
+  gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
+  pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
+  utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
+  l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
+  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille ;
+  exception de la précaution de sécurité à une seule source : décision de l'owner du 2026-12-12 à
+  00:30 heure de Paris (numéro à attribuer par le pilote général), cohérente avec la décision 278.
+  Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
+  décrit la méthode ; aucun contrôle ne vérifie la règle des deux domaines ; la qualification
+  par le 11 n'a pas de voie en service ; la page de la gamme (R1) ne lit pas encore la projection.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.
