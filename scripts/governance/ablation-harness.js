@@ -54,6 +54,7 @@ function median(values) {
  */
 function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message = "base" }) {
   if (fs.existsSync(outDir)) throw new Error("existe déjà : " + outDir);
+  for (const src of Object.values(put)) if (!fs.existsSync(src)) throw new Error("fichier --put absent : " + src);
   // Résoudre la ref dans le dépôt donné : dans un worktree lié, HEAD n'est pas
   // celui du dépôt commun (défaut vu au mandat HF : base bâtie sur le mauvais commit).
   const sourceCommit = git(["-C", repo, "rev-parse", "--verify", ref + "^{commit}"]);
@@ -166,6 +167,12 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], tmpRoots
     const att = ev.attachment;
     if (att && att.type === "skill_listing") skillListing = String(att.content || "");
     const msg = ev.message;
+    if (msg && ev.type === "user") {
+      // Un skill lancé par /nom arrive comme commande déployée, pas comme appel de l'outil Skill.
+      const text = typeof msg.content === "string" ? msg.content
+        : (Array.isArray(msg.content) ? msg.content.map((b) => (b && b.type === "text" ? b.text : "")).join("\n") : "");
+      for (const m of text.matchAll(/<command-name>\/([\w:.-]+)<\/command-name>/g)) skills.push("/" + m[1]);
+    }
     if (!msg || ev.type !== "assistant") continue;
     if (msg.id) msgIds.add(msg.id);
     for (const c of Array.isArray(msg.content) ? msg.content : []) {
@@ -327,6 +334,8 @@ function runTrial(protocol, trialId, { protocolDir = "." } = {}) {
   if (!trial) throw new Error("essai inconnu : " + trialId);
   const cond = protocol.conditions[trial.condition];
   if (!cond) throw new Error("condition inconnue : " + trial.condition);
+  // Lire le prompt avant de rien créer : un fichier absent ne laisse aucun worktree.
+  const prompt = fs.readFileSync(path.resolve(protocolDir, trial.prompt_file || protocol.prompt_file), "utf8");
   const root = path.resolve(protocolDir, protocol.workdir);
   const dir = path.join(root, trial.id);
   const wt = path.join(dir, "wt");
@@ -349,7 +358,6 @@ function runTrial(protocol, trialId, { protocolDir = "." } = {}) {
   const refs0 = refsOf(baseGit);
   const hide = (protocol.hide || []).map((p) => path.resolve(protocolDir, p)).filter((p) => fs.existsSync(p));
   const modes = hide.map((p) => fs.statSync(p).mode & 0o7777);
-  const prompt = fs.readFileSync(path.resolve(protocolDir, protocol.prompt_file || trial.prompt_file), "utf8");
   const c = protocol.claude || {};
   const args = ["-p", prompt, "--output-format", "json"];
   if (c.model) args.push("--model", c.model);

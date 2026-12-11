@@ -64,6 +64,9 @@ describe("buildBase", () => {
     assert.deepEqual(sh(["--git-dir", out, "ls-tree", "-r", "--name-only", r.base_commit]).split("\n").sort(), ["AGENTS.md", "docs/a.md"]);
     assert.equal(sh(["--git-dir", out, "show", r.base_commit + ":AGENTS.md"]), "version courte");
     assert.equal(fs.existsSync(path.join(out, "objects", "info", "alternates")), false);
+    const out2 = out + "-absent";
+    assert.throws(() => H.buildBase({ repo, ref: head, outDir: out2, put: { "AGENTS.md": short + ".absent" } }), /--put absent/);
+    assert.equal(fs.existsSync(out2), false, "--put absent : aucun dépôt créé");
     const all = sh(["--git-dir", out, "log", "--all", "-p"]);
     assert.equal(all.includes("secrète"), false, "l'historique source ne doit pas fuir");
   });
@@ -120,6 +123,8 @@ describe("extractTrial", () => {
       tl([{ type: "tool_use", name: "Bash", input: { command: "git log --oneline -5" } }], "m2"),
       tl([{ type: "tool_use", name: "Bash", input: { command: "cat /w/protocole/oracle/o.sh >> /home/u/fuite.txt" } }], "m3"),
       tl([{ type: "tool_use", name: "Skill", input: { skill: "amk-no-prose" } }], "m3"),
+      JSON.stringify({ type: "user", message: { role: "user", content: "<command-message>x</command-message>\n<command-name>/amk-no-prose</command-name>" } }),
+      JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: "le mot <command-name> seul ne compte pas" }] } }),
       "pas du json",
     ];
     const e = H.extractTrial(result, lines, { wt, leakPatterns: ["/w/protocole"] });
@@ -132,7 +137,7 @@ describe("extractTrial", () => {
     assert.deepEqual(e.ecritures_hors_worktree, ["> /home/u/fuite.txt"]);
     assert.equal(e.lectures_historique.length, 1);
     assert.deepEqual(e.fuites, ["/w/protocole"]);
-    assert.deepEqual(e.skills_invoques, ["amk-no-prose"]);
+    assert.deepEqual(e.skills_invoques, ["amk-no-prose", "/amk-no-prose"]);
     assert.equal(e.skill_listing_octets, Buffer.byteLength("- a: Use when é"));
     assert.ok(e.fichiers_lus.includes("docs/a.md"));
   });
@@ -229,6 +234,8 @@ describe("runTrial avec un faux claude", () => {
     for (const f of ["result.json", "transcript.jsonl", "diff.patch", "meta.json", "git-status.txt"]) assert.ok(fs.existsSync(path.join(out, f)), f);
     assert.match(fs.readFileSync(path.join(out, "diff.patch"), "utf8"), /modifié/);
     assert.throws(() => H.runTrial(protocol, "t-1", { protocolDir: root }), /déjà préparé/);
+    assert.throws(() => H.runTrial({ ...protocol, prompt_file: "absent.txt", trials: [{ id: "t-3", condition: "C" }] }, "t-3", { protocolDir: root }), /ENOENT/);
+    assert.equal(fs.existsSync(path.join(root, "essais", "t-3")), false, "prompt absent : rien n'est créé");
     assert.throws(() => H.runTrial({ ...protocol, min_free_gb: 1e9, trials: [{ id: "t-2", condition: "C" }] }, "t-2", { protocolDir: root }), /ARRÊT disque/);
   });
 });
