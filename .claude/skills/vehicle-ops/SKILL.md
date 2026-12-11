@@ -139,7 +139,7 @@ Identifier ou le probleme se situe dans la chaine.
 
 1. Rafraichir `gamme_aggregates` pour la gamme
 2. Verifier que les compteurs V2/V3/V4 sont coherents avec les keywords
-3. Si enrichissement SEO impacte → le signaler (méthode contenu : `/seo-content-loop` ; `seo-content-architect` est neutralisé)
+3. Si enrichissement SEO impacte → le signaler (méthode contenu : `/seo-content-loop`)
 
 ---
 
@@ -401,7 +401,6 @@ kg_get_dtc_lookup(p_code TEXT) RETURNS TABLE(code, description, system, severity
 
 | Skill | Direction | Declencheur |
 |-------|-----------|-------------|
-| `seo-content-architect` | — | Neutralisé (2026-07-02) ; méthode contenu : `/seo-content-loop` |
 | `db-migration` | ← recoit | Migrations sur auto_type/auto_modele/auto_marque |
 | (aucun skill) | — | Apres fix vehicule, valider les endpoints par un test ciblé ou un appel réel |
 | `frontend-design` | → propose | Si VehicleSelector casse, proposer rebuild composant |

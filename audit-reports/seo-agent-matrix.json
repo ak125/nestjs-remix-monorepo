@@ -11,12 +11,10 @@
     "agentic-solver": "AGENTIC_ENGINE",
     "blog-hub-planner": "FOUNDATION",
     "brief-enricher": "FOUNDATION",
-    "conseil-batch": "R3_CONSEILS",
     "keyword-planner": "FOUNDATION",
     "phase1-auditor": "FOUNDATION",
     "r0-home-execution": "R0_HOME",
     "r0-home-validator": "R0_HOME",
-    "r1-content-batch": "R1_ROUTER",
     "r1-keyword-planner": "R1_ROUTER",
     "r1-router-validator": "R1_ROUTER",
     "r2-keyword-planner": "R2_PRODUCT",
@@ -25,20 +23,17 @@
     "r3-image-prompt": "R3_CONSEILS",
     "r3-keyword-plan-batch": "R3_CONSEILS",
     "r3-keyword-planner": "R3_CONSEILS",
-    "r4-content-batch": "R4_REFERENCE",
     "r4-keyword-planner": "R4_REFERENCE",
     "r4-reference-execution": "R4_REFERENCE",
     "r4-reference-validator": "R4_REFERENCE",
     "r5-diagnostic-execution": "R5_DIAGNOSTIC",
     "r5-diagnostic-validator": "R5_DIAGNOSTIC",
     "r5-keyword-planner": "R5_DIAGNOSTIC",
-    "r6-content-batch": "R6_GUIDE_ACHAT",
     "r6-guide-achat-validator": "R6_GUIDE_ACHAT",
     "r6-image-prompt": "R6_GUIDE_ACHAT",
     "r6-keyword-planner": "R6_GUIDE_ACHAT",
     "r6-support-validator": "R6_SUPPORT",
     "r7-brand-execution": "R7_BRAND",
-    "r7-brand-rag-generator": "R7_BRAND",
     "r7-brand-validator": "R7_BRAND",
     "r7-keyword-planner": "R7_BRAND",
     "r8-keyword-planner": "R8_VEHICLE",
@@ -50,9 +45,8 @@
   "catalogFieldCount": 141,
   "gaps": [
     {
-      "agentCount": 3,
+      "agentCount": 2,
       "agents": [
-        "r1-content-batch",
         "r1-keyword-planner",
         "r1-router-validator"
       ],
@@ -69,9 +63,8 @@
       "roleId": "R2_PRODUCT"
     },
     {
-      "agentCount": 5,
+      "agentCount": 4,
       "agents": [
-        "conseil-batch",
         "r3-conseils-validator",
         "r3-image-prompt",
         "r3-keyword-plan-batch",
@@ -102,7 +95,6 @@
     },
     {
       "agents": [
-        "r1-content-batch",
         "r1-keyword-planner",
         "r1-router-validator"
       ],
@@ -163,7 +155,6 @@
     },
     {
       "agents": [
-        "conseil-batch",
         "r3-conseils-validator",
         "r3-image-prompt",
         "r3-keyword-plan-batch",
@@ -187,7 +178,6 @@
     },
     {
       "agents": [
-        "r4-content-batch",
         "r4-keyword-planner",
         "r4-reference-execution",
         "r4-reference-validator"
@@ -281,7 +271,6 @@
     },
     {
       "agents": [
-        "r6-content-batch",
         "r6-guide-achat-validator",
         "r6-image-prompt",
         "r6-keyword-planner"
@@ -324,7 +313,6 @@
     {
       "agents": [
         "r7-brand-execution",
-        "r7-brand-rag-generator",
         "r7-brand-validator",
         "r7-keyword-planner"
       ],

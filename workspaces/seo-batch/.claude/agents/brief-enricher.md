@@ -146,10 +146,10 @@ Si aucun keyword plan : comportement actuel inchange (backward compatible).
 
 ### 1e. Lire les regles de role
 
-- `Read .claude/skills/seo-content-architect/references/page-roles.md`
-- Si R6_GUIDE_ACHAT (legacy: R3/guide) : `Read .claude/skills/seo-content-architect/references/guide-achat-role.md`
-- Si R3_CONSEILS (legacy: R3/conseils) : `Read .claude/skills/seo-content-architect/references/conseils-role.md`
-- Si R4 : `Read .claude/skills/seo-content-architect/references/r4-reference-role.md`
+- `Read .spec/00-canon/role-matrix.md` (référence des rôles, sorties interdites par rôle)
+- Si R6_GUIDE_ACHAT (legacy: R3/guide) : `Read packages/seo-role-contracts/src/contracts/r6.ts`
+- Si R3_CONSEILS (legacy: R3/conseils) : `Read packages/seo-role-contracts/src/contracts/r3.ts`
+- Si R4 : `Read packages/seo-role-contracts/src/contracts/r4.ts`
 
 ---
 
@@ -224,7 +224,7 @@ Intent principal de la page. Pour R3/guide : `informational_transactional`. Pour
 
 ### 3g. `writing_constraints` (JSONB array, 2-4 items)
 
-**Source** : page-roles.md (INTERDIT/REQUIS par role) + forbidden_overlap
+**Source** : `.spec/00-canon/role-matrix.md` (sorties interdites par role) + forbidden_overlap
 **Regles** :
 - Contraintes redactionnelles specifiques au role
 - Toujours inclure `domain.must_not_contain` si present
@@ -324,10 +324,10 @@ Anti-cannibalisation: {N} gammes avec confusion pairs appliquees
 
 | Fichier | Usage |
 |---------|-------|
-| `.claude/skills/seo-content-architect/references/page-roles.md` | Vocabulaire REQUIS/INTERDIT par role |
-| `.claude/skills/seo-content-architect/references/guide-achat-role.md` | Template + gates R6_GUIDE_ACHAT |
-| `.claude/skills/seo-content-architect/references/conseils-role.md` | Template + gates R3_CONSEILS |
-| `.claude/skills/seo-content-architect/references/r4-reference-role.md` | Template + flags R4 |
+| `.spec/00-canon/role-matrix.md` | Référence des rôles, sorties interdites par role |
+| `packages/seo-role-contracts/src/contracts/r6.ts` | Contrat R6_GUIDE_ACHAT |
+| `packages/seo-role-contracts/src/contracts/r3.ts` | Contrat R3_CONSEILS |
+| `packages/seo-role-contracts/src/contracts/r4.ts` | Contrat R4 |
 | `/opt/automecanik/rag/knowledge/gammes/{slug}.md` | Knowledge RAG source |
 | `backend/src/modules/admin/dto/page-brief.dto.ts` | Schema Zod (validation reference) |
 | `backend/src/config/buying-guide-quality.constants.ts` | Flags, penalites, generic phrases |

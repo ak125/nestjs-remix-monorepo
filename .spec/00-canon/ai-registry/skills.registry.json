@@ -1,6 +1,6 @@
 {
-  "compliantCount": 18,
-  "generatedAt": "2026-12-10T22:19:40.658Z",
+  "compliantCount": 17,
+  "generatedAt": "2026-12-11T13:36:14.048Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -114,7 +114,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:d03766f038588a221178da906581ec0852a919791f292f221c8cf958e11a0a5a",
+      "checksum": "sha256:71adb418393cf3ee5bd256da5ecfdc6b134438b9d7ea4ba7de003e0011f2cbf7",
       "domain": "D15",
       "last_verified": "2026-09-30",
       "llm_safe": false,
@@ -317,31 +317,6 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:bda38942e565608665c8caa5b455657253779ef23c7e813c425f334810dc92c7",
-      "domain": "D15",
-      "last_verified": "2026-12-09",
-      "llm_safe": true,
-      "metadata": {
-        "spec": "agentskills.io/specification v1",
-        "version": "1.2"
-      },
-      "name": "session-log",
-      "owners": [
-        "@ak125"
-      ],
-      "path": ".claude/skills/session-log/SKILL.md",
-      "runtime_class": "read-only",
-      "spec_compliant": true,
-      "status": "deprecated",
-      "tags": [
-        "audit-trail",
-        "logging",
-        "session",
-        "stop-hook"
-      ],
-      "type": "technique"
-    },
-    {
       "checksum": "sha256:ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855",
       "lock": {
         "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
@@ -417,7 +392,7 @@
       "type": "reference"
     },
     {
-      "checksum": "sha256:4324fba8c86660eccf572b7564f2566047b75cd3c2b73336cc53732eafb958dc",
+      "checksum": "sha256:a3f604d24fcdddb2b76111c9b7e504fd4088db92c8d7be567e8719c7641c3de1",
       "domain": "D15",
       "last_verified": "2026-05-18",
       "llm_safe": false,
@@ -473,5 +448,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 19
+  "totalSkills": 18
 }

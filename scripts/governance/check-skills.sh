@@ -6,7 +6,7 @@
 #   2. node scripts/governance/build-skills-registry.js --check   (ne régénère rien)
 #   3. tsx --test scripts/governance/__tests__/skills-third-party-lock.test.ts
 #   4. les tests de hook nommés en arguments (défaut : stop-log-session-suggest.test.sh,
-#      le hook Stop qui concerne le skill session-log)
+#      le hook Stop qui suggérait autrefois le skill session-log, retiré le 2026-12-11)
 # Ce sont les étapes de .github/workflows/skills-canon-gate.yml qui touchent les skills,
 # plus le test du hook. Le registre se régénère à part :
 #   node scripts/governance/build-skills-registry.js

@@ -60,7 +60,7 @@
 | Refresh | `content-refresh.service.ts` | ✅ |
 | Route frontend | `blog-pieces-auto/{alias}` | ✅ |
 | LLM templates | `seo_content_R3` | ✅ hardened |
-| Agent batch | `.claude/agents/conseil-batch.md` | ✅ |
+| Agent batch | — retiré 2026-12-11 (mandat HH, `conseil-batch` neutralisé) | — |
 
 ### R4_REFERENCE
 
@@ -76,7 +76,7 @@
 | KP constants | `backend/src/config/r4-keyword-plan.constants.ts` | ✅ |
 | Route frontend | `reference-auto.$slug.tsx` | ✅ |
 | LLM templates | `seo_content_R4` | ✅ hardened |
-| Agent batch | `.claude/agents/r4-content-batch.md` | ✅ |
+| Agent batch | — retiré 2026-12-11 (mandat HH, `r4-content-batch` neutralisé) | — |
 
 ### R5_DIAGNOSTIC
 
@@ -105,7 +105,7 @@
 | Enricher | `buying-guide-enricher.service.ts` | ✅ |
 | Refresh | `content-refresh.service.ts` | ✅ |
 | Route frontend | guide-achat | ✅ |
-| Agent batch | `.claude/agents/r6-content-batch.md` | ✅ |
+| Agent batch | — retiré 2026-12-11 (mandat HH, `r6-content-batch` neutralisé) | — |
 | Agent KP | `.claude/agents/r6-keyword-planner.md` | ✅ |
 
 ### R7_BRAND
@@ -119,7 +119,7 @@
 | Role reference | `.claude/skills/.../references/r7-brand-role.md` | ✅ canon |
 | Contrat | `backend/src/config/page-contract-r7.schema.ts` | ✅ |
 | KP constants | `backend/src/config/r7-keyword-plan.constants.ts` | ✅ |
-| RAG generator | `.claude/agents/r7-brand-rag-generator.md` | ✅ |
+| RAG generator | — retiré 2026-12-11 (mandat HH, `r7-brand-rag-generator` neutralisé) | — |
 | Agent KP | `.claude/agents/r7-keyword-planner.md` | ✅ |
 | Route frontend | `constructeurs.$.tsx` | ✅ |
 
