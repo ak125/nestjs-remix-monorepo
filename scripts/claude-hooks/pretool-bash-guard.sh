@@ -27,9 +27,117 @@ fi
 # match reads as "no match" — the guard let it through (scripts/test-claude-hooks.sh, 1 Mo).
 
 # Guard 1: Block git push to main
+# The text filter is the original pattern, unchanged: no match, the command goes on as
+# before. A match is no longer a verdict by itself: it blocked a branch push followed by
+# gh pr create --base main (mandat HF, 2026-12-11 08:35Z ; mandats HN, HR). The command is
+# then read as shell words by the lexer of prod-trigger-check.py, reused as is (lex and
+# commands: quotes, operators, redirections and their targets, here-documents). It goes
+# on only when the reading shows that no push of the command targets main; any doubt
+# blocks, with the same message as before:
+# - no python3, an analyser error, a command over 64 KiB, or a command that does not read
+#   as shell (unclosed quote): block;
+# - a word that still holds git and push (bash -c "...", eval "...", echo "git push ..."),
+#   read again as shell down to 4 levels: block;
+# - a word that the shell would expand ($, backquote, *, ?, [, ], {, }) or a substitution
+#   glued to the words around it ($(...), <(...)): block, the real words are unknown;
+# - each git push: git must be the first word and push the second (no prefix such as
+#   xargs, env, sudo, VAR=value, and no git option such as -c or -C), every option must
+#   be known not to change the targets (unknown, --all or --mirror: block), option values
+#   are skipped (-o/--push-option, --repo, --receive-pack, --exec), and at least one
+#   refspec is required (without one the target depends on the current branch: block);
+# - a refspec targets main when, after a leading + and after its last :, there remains
+#   main, heads/main or refs/heads/main; HEAD, @ or nothing there is unknown: block.
+# Out of reach, as before: a command the text filter does not match (git -C <dir> push
+# origin main, git -c x=y push origin main, a push built from variables), and the
+# destination set by git configuration (remote.<name>.push) for a refspec without ":".
+GUARD1_PY='
+import importlib.util, re, sys
+spec = importlib.util.spec_from_file_location("prod_trigger_check", sys.argv[1])
+lexer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lexer)
+MAIN = {"main", "heads/main", "refs/heads/main"}
+EXPANDS = re.compile("[$`*?\\[\\]{}]")
+SHELL_TEXT = re.compile("[\\s;&|()<>`$\x27\"\\\\#]")
+SHORT = set("ufnqvd46")
+LONG = {"--set-upstream", "--force", "--force-with-lease", "--force-if-includes",
+        "--no-force-if-includes", "--dry-run", "--quiet", "--verbose", "--progress",
+        "--no-progress", "--verify", "--no-verify", "--porcelain", "--atomic",
+        "--no-atomic", "--signed", "--no-signed", "--thin", "--no-thin",
+        "--recurse-submodules", "--no-recurse-submodules", "--ipv4", "--ipv6", "--delete"}
+VALUE = {"--repo", "--push-option", "--receive-pack", "--exec"}
+
+def push_unsafe(args):
+    pos, j = [], 0
+    while j < len(args):
+        t = args[j]
+        if t == "--":
+            pos += args[j + 1:]
+            break
+        if t.startswith("--"):
+            key = t.split("=", 1)[0]
+            if key in VALUE:
+                j += 1 if "=" in t else 2
+            elif key in LONG:
+                j += 1
+            else:
+                return True
+        elif t.startswith("-") and len(t) > 1:
+            for k, ch in enumerate(t[1:], 1):
+                if ch == "o":
+                    j += 1 if k < len(t) - 1 else 2
+                    break
+                if ch not in SHORT:
+                    return True
+            else:
+                j += 1
+        else:
+            pos.append(t)
+            j += 1
+    if len(pos) < 2:
+        return True
+    for p in pos:
+        dst = re.sub("/+", "/", p.lstrip("+").rsplit(":", 1)[-1])
+        if dst in MAIN or dst in ("", "HEAD", "@"):
+            return True
+    return False
+
+def unsafe(s, depth):
+    try:
+        toks = lexer.lex(s)
+    except lexer.Unparsable as e:
+        if depth == 0:
+            return True
+        toks = e.toks
+    for i, (kind, text) in enumerate(toks):
+        if kind == "op" and (text == "`" or (text == "(" and i and toks[i - 1][0] != "op")):
+            return True
+    cmds, other = lexer.commands(toks)
+    words = other + [w for c in cmds for w in c]
+    if any("git" in w and "push" in w for w in words):
+        return True
+    if any(EXPANDS.search(w) for c in cmds for w in c):
+        return True
+    for c in cmds:
+        g = next((k for k, w in enumerate(c) if "git" in w), None)
+        if g is None or "push" not in c[g + 1:]:
+            continue
+        p = c.index("push", g + 1)
+        if g != 0 or p != 1 or push_unsafe(c[p + 1:]):
+            return True
+    nested = [w for w in words if w != s and SHELL_TEXT.search(w)]
+    if depth >= 4:
+        return bool(nested)
+    return any(unsafe(w, depth + 1) for w in nested)
+
+print("unsafe" if unsafe(sys.stdin.read(), 0) else "allow")
+'
 if grep -qE 'git\s+push\s+.*\b(origin\s+main|main)\b' <<<"$COMMAND"; then
-  echo "BLOCKED: git push origin main est interdit. Pousse une branche et ouvre une PR." >&2
-  exit 2
+  if [ "${#COMMAND}" -gt 65536 ] || ! command -v python3 &>/dev/null \
+     || ! GUARD1=$(python3 -I -c "$GUARD1_PY" "$(dirname "${BASH_SOURCE[0]}")/prod-trigger-check.py" <<<"$COMMAND" 2>/dev/null) \
+     || [ "$GUARD1" != "allow" ]; then
+    echo "BLOCKED: git push origin main est interdit. Pousse une branche et ouvre une PR." >&2
+    exit 2
+  fi
 fi
 
 # Guard 2: Block destructive docker commands on production containers
