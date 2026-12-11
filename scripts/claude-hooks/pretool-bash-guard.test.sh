@@ -75,6 +75,10 @@ g1 "push --all"                           "git push --all origin && echo main"
 g1 "push lancé par xargs"                 "echo main | xargs git push origin && echo main"
 g1 "option git avant push (-c)"           "git push origin x && git -c remote.origin.push=HEAD:main push origin y"
 g1 "push dans sh -c, mot coupé"           $'git push origin x && sh -c \'git pu""sh origin main\''
+g1 "citation ANSI-C \\x6d"                 "git push origin \$'\\x6dain' && echo main"
+g1 "citation ANSI-C octale"               "git push origin \$'\\155ain' && echo main"
+g1 "continuation de ligne entre guillemets" $'git push origin x main-y "ma\\\nin"'
+g1 "tilde"                                "git push origin ~main"
 
 echo "== Guard 1 : pas un push vers main (exit 0)"
 cmd "push de branche puis gh pr create --base main" 0 "git push -u origin hf/x && gh pr create --draft --base main --head hf/x"

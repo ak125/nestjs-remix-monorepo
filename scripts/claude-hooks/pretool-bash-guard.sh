@@ -38,7 +38,10 @@ fi
 #   as shell (unclosed quote): block;
 # - a word that still holds git and push (bash -c "...", eval "...", echo "git push ..."),
 #   read again as shell down to 4 levels: block;
-# - a word that the shell would expand ($, backquote, *, ?, [, ], {, }) or a substitution
+# - a backslash or $' anywhere: block. The reused lexer drops the backslash of an escape
+#   and reads $'...' without decoding it, so bash and the lexer can see different words
+#   (\x6d, \155, a backslash-newline inside double quotes): the real words are unknown;
+# - a word that the shell would expand ($, backquote, *, ?, [, ], {, }, ~) or a substitution
 #   glued to the words around it ($(...), <(...)): block, the real words are unknown;
 # - each git push: git must be the first word and push the second (no prefix such as
 #   xargs, env, sudo, VAR=value, and no git option such as -c or -C), every option must
@@ -56,7 +59,7 @@ spec = importlib.util.spec_from_file_location("prod_trigger_check", sys.argv[1])
 lexer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lexer)
 MAIN = {"main", "heads/main", "refs/heads/main"}
-EXPANDS = re.compile("[$`*?\\[\\]{}]")
+EXPANDS = re.compile("[$`*?\\[\\]{}~]")
 SHELL_TEXT = re.compile("[\\s;&|()<>`$\x27\"\\\\#]")
 SHORT = set("ufnqvd46")
 LONG = {"--set-upstream", "--force", "--force-with-lease", "--force-if-includes",
@@ -102,6 +105,8 @@ def push_unsafe(args):
     return False
 
 def unsafe(s, depth):
+    if chr(92) in s or "$\x27" in s:
+        return True
     try:
         toks = lexer.lex(s)
     except lexer.Unparsable as e:
