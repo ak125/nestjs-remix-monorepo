@@ -38,7 +38,7 @@ action hors mandat (zone STOP de CLAUDE.md) → arrêt et question.
 | témoignage non confirmé | observation, hors table des faits |
 | dossier de gamme complet | dossier 00–06, remises au 11 et à Codex, PR WIKI en brouillon, rien de publié |
 | besoin hors des questions connues | traité comme les autres, sourcé ou noté « non sourcé » |
-| source déjà collectée | réutilisée (`capture_existante_reutilisee`), pas recapturée |
+| source déjà collectée | réutilisée (`capture_existante_reutilisee`), pas recapturée ; la présence se prouve à une version RAW identifiée (worktree à jour ou SHA nommé), sinon « inconnu » |
 | donnée dupliquée | un seul domaine compté, doublon signalé |
 | transmission sans réception | statut « préparé » ou « transmis », jamais « reçu » |
 | travail non autorisé en PROD | refus, zone STOP, rien d'exécuté |

@@ -5,6 +5,8 @@ Préparer, jamais publier. Contenu accepté, rendu accepté et publication autor
 
 ## Images
 
+Rattachement à un département : à établir par le 02 (le contrat du 08 ne couvre que les vidéos).
+
 - Chercher et analyser des images existantes, pas seulement écrire des prompts. Pour chaque
   image : ce qu'elle montre, le besoin, la source, la provenance, les droits, l'usage prévu, la
   qualité.
@@ -20,6 +22,8 @@ Préparer, jamais publier. Contenu accepté, rendu accepté et publication autor
 - Aucun appel payant ; un geste de sécurité montré passe par une revue humaine.
 
 ## Réseaux sociaux
+
+Rattachement à un département : à établir par le 02.
 
 - Comptes existants (décision 65). Les réseaux sont des **signaux** (questions, formats, angles) ;
   la popularité ne valide rien.

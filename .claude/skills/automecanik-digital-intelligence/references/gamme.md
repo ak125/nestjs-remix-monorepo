@@ -10,8 +10,9 @@ Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [coll
   servie ; ne jamais le deviner.
 - Dossier de travail hors dépôt : `/home/deploy/mandats/<mandat>/<slug>/`, structure du
   [gabarit](gabarit-dossier.md). Noter l'heure de début (UTC) dans `mesures.json`.
-- Worktree RAW neuf sur `origin/main` sous `/home/deploy/worktrees/` ; jamais le checkout partagé.
-  Sans ce worktree (session sans shell, par exemple), « déjà collecté ou non » reste inconnu :
+- Écriture dans RAW : worktree neuf sur `origin/main` sous `/home/deploy/worktrees/` ; jamais le checkout partagé.
+  « Déjà collecté » se prouve par une version RAW identifiée : un worktree à jour, ou une lecture
+  GitHub à un SHA nommé (le noter). Sans l'une ou l'autre, « déjà collecté ou non » reste inconnu :
   ne pas conclure à l'absence d'une capture d'après un checkout qui peut être en retard.
 
 ## 1. Relever l'existant (avant toute recherche)

@@ -116,7 +116,7 @@ rédige » (archive) n'est pas repris.
 | 09 Knowledge RAW et WIKI | preuves en RAW, fiche WIKI, admission des sources | `wiki` (décisions 31, 42, 46) |
 | 11 Expertise technique | qualification des faits de sécurité et des valeurs chiffrées | `diagnostic` : passage de « proposée » à « qualifiée » (décision 31) |
 | 07 Pages et SEO | intégration dans les pages, V-Level, correction des affirmations servies sans preuve | `seo` : ni le V-Level ni cette correction n'y sont écrits |
-| 08 Media et Fafa | images, vidéos, réseaux sociaux | `media` : vidéos seulement (décision 43) |
+| 08 Media et Fafa | vidéos seulement ; images et réseaux sociaux : à établir par le 02 | `media` : vidéos seulement (décision 43) |
 | 02 Gouvernance | le principe au journal | `governance` : contrats et contradictions ; le journal relève de CLAUDE.md §Gouvernance |
 
 Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
