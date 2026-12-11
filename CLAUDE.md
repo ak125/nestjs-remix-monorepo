@@ -90,6 +90,9 @@ devient une archive.
   `.nvmrc`. Monorepo npm : backend NestJS, frontend React Router SSR, `packages/*`.
   Scripts racine existants : `npm run lint`, `npm run typecheck`, `npm test`,
   `npm run build` ; préférer le workspace et le test concernés.
+- Contrôles des skills : `scripts/governance/check-skills.sh` (résumé et codes de
+  retour). État d'une PR et de sa CI : `scripts/ci/pr-state.sh` (lecture seule,
+  attente bornée par `--attendre <s>`).
 - Règles `.claude/rules/` : `backend.md`, `frontend.md`, `payments.md`,
   `deployment.md` ; `guardrails.md` avant modification d'une garde ;
   `security-hooks.md` pour les avertissements du plugin advisory ;
