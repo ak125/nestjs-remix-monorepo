@@ -24,7 +24,9 @@ du texte d'un tiers.
   compte pour aucun domaine ; ses affirmations se sourcent comme les autres.
 - Un domaine absent de l'allowlist RAW se lit sans capture (citation par URL et passage court) et
   part en proposition d'admission ; il ne compte pour aucun domaine avant son admission. Un domaine
-  `deny` n'est jamais lu (décision 276).
+  `deny` n'est jamais lu (décision 276). « Admis » = inscrit `allow` dans
+  `manifests/ingestion-allowlist.yaml` ; l'admission « citation seule » d'un domaine qui ne se
+  capture pas (eur-lex, iso.org) se décide à part par le 09 (décision de l'owner du 2026-12-12, 00:48 heure de Paris).
 - Une source primaire seule (notice constructeur, norme, texte réglementaire) ne suffit pas : le
   fait reste `a_confirmer` jusqu'à un second domaine (décision 33).
 - Valeurs divergentes entre deux sources = contradiction : `a_confirmer`, consignée sans trancher.

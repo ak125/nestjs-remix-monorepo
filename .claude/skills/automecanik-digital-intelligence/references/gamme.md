@@ -61,6 +61,9 @@ affirmation. Format : celui des `source-index.json` de RAW (exemple :
   lecture sans capture, citation par URL et passage court, sans copie du texte ; le domaine part en
   proposition d'admission (décision 34) et ne compte pour la règle des deux domaines qu'une fois
   admis. Un domaine `deny` n'est jamais lu (décision 276 : P51 ne règle que la capture).
+  « Admis » veut dire inscrit `allow` dans `manifests/ingestion-allowlist.yaml` ; une admission
+  « citation seule » d'un domaine qui ne se capture pas (eur-lex, iso.org) se décide à part par
+  le 09 (décision de l'owner du 2026-12-12, 00:48 heure de Paris).
 - Dépôt RAW **par PR en brouillon**, en ajout seul, sous `sources/web-research/<slug>/` :
   `direct-<AAAAMMJJ>-source-index.json` et `direct-<AAAAMMJJ>-extraction-report.json`
   (table des affirmations). Ne jamais écraser un fichier existant.

@@ -75,7 +75,7 @@ vidéo ni une modification du site.
    sinon « à confirmer » et la recherche continue (décisions 33 et 34). À une seule source, un fait
    général ou une valeur chiffrée reste hors du texte ; une précaution de sécurité reste dans le
    texte, attribuée à sa source (« selon … »), « à confirmer », et part au 11 (décision de Marwane du 2026-12-12, 00:30 heure de Paris). Un domaine
-   absent de l'allowlist RAW ne compte qu'une fois admis ; un domaine `deny` n'est jamais lu
+   absent de l'allowlist RAW ne compte qu'une fois admis (inscrit `allow`) ; un domaine `deny` n'est jamais lu
    (décision 276).
 2. **Schémas, jamais le texte** des concurrents, forums, vidéos et réseaux (décision 42) ;
    passage court cité seulement.

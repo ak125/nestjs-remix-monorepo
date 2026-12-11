@@ -140,7 +140,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   ou inconnu n'est jamais capturé, et un domaine inconnu donne une proposition d'admission (palier
   de la décision 34). Une session peut lire un domaine qui n'est pas `deny` pour en citer l'URL et
   un passage court, sans capture ; ce domaine part en proposition d'admission (décision 34) et ne
-  compte pour la règle des deux domaines qu'une fois admis. Un domaine `deny` n'est jamais lu.
+  compte pour la règle des deux domaines qu'une fois admis. « Admis » veut dire inscrit `allow`
+  dans `manifests/ingestion-allowlist.yaml` ; une admission « citation seule » d'un domaine dont
+  les pages ne se capturent pas (eur-lex, iso.org) se décide à part par le 09. Un domaine `deny`
+  n'est jamais lu.
   `robots.txt` est respecté et les deux portes restent obligatoires, avant le fetch puis avant
   l'écriture ; aucun
   refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
@@ -157,7 +160,8 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
   42 ; ADR-096 reste l'archive de la raison. Portée précisée par la décision 276 de l'owner
   (2026-12-11, 23:16 heure de Paris), « P51 ne règle que la capture en RAW. […] Un domaine deny
-  n'est jamais lu. »
+  n'est jamais lu. » Sens de « admis » précisé par la décision de l'owner du 2026-12-12 à 00:48
+  heure de Paris (numéro à attribuer par le pilote général).
   Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
   branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
   fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
