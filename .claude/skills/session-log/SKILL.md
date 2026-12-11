@@ -1,18 +1,18 @@
 ---
 name: session-log
-description: 'Deprecated: log.md is frozen since 2026-10-26; do not use. Use when the current Claude Code session has produced commits or PRs and needs to be appended as a 3-4 line curated entry in log.md at the monorepo root. Format strict, no secrets, append-only. Triggers — "log session", "/log-session", "record this work", or auto-suggested by Stop hook when git activity is detected.'
+description: 'Deprecated: log.md is frozen since 2026-10-26; this skill writes nothing. Use when someone asks to log or record a session ("log session", "/log-session", "record this work"): answer that log.md is frozen and point to the existing traces (git log of the branch, the PR, the mandate report). The Stop hook no longer suggests it.'
 type: technique
 status: deprecated
 owners: ['@ak125']
 domain: D15
-runtime_class: mutating
+runtime_class: read-only
 llm_safe: true
-last_verified: '2026-05-18'
+last_verified: '2026-12-09'
 license: Internal - Automecanik
-compatibility: Designed for Claude Code in the AutoMecanik monorepo. Append-only to log.md (no DDL, no infra).
+compatibility: Designed for Claude Code in the AutoMecanik monorepo. Writes nothing (log.md frozen, no entry, no rotation).
 tags: [logging, session, audit-trail, stop-hook]
 metadata:
-  version: "1.1"
+  version: "1.2"
   spec: agentskills.io/specification v1
 ---
 
@@ -20,64 +20,24 @@ Déprécié : log.md est figé depuis le 2026-10-26 (CLAUDE.md, Reprise) ; ne pl
 
 # session-log
 
-## When to use
+## Statut
 
-- Stop hook detected commits ahead of `main` on the current branch and asked Claude to record the session.
-- User explicitly types `/log-session` or "log this session" or "record this work in log.md".
-- Major work completed (feature merged, refactor shipped, incident resolved) and the user wants a permanent timeline trace.
+- `log.md` est un historique figé : aucune entrée nouvelle, aucune correction d'entrée passée,
+  aucune rotation (`scripts/claude-hooks/rotate-log.sh` n'est plus à lancer).
+- Le hook Stop `scripts/claude-hooks/stop-log-session-suggest.sh` ne suggère plus `/log-session`
+  (#2279) ; il n'appelle que le compagnon `stop-claude-md-suggest.sh`.
 
-## When NOT to use
+## Si l'on demande d'enregistrer la session
 
-- Read-only sessions (no commits, no PRs).
-- Trivial single-line edits with no merge/PR.
-- Internal session noise (debugging, exploration without artifact).
-- Anything containing secrets, tokens, internal IPs, credentials.
+Répondre que `log.md` est figé et renvoyer aux traces existantes (CLAUDE.md, Reprise) :
+`git log` de la branche, la PR (par son numéro) et le rapport du mandat concerné.
+N'écrire aucune entrée, ni dans `log.md` ni dans un fichier de remplacement.
 
-## Strict format
+Règle maintenue pour ces traces : aucun secret, jeton, IP interne ni identifiant.
 
-Append exactly this block at the END of `log.md` at the root of the checkout where the work happened (`git rev-parse --show-toplevel`), never another checkout's:
+## Historique
 
-```markdown
-
-## YYYY-MM-DD — sujet bref (max 60 chars)
-
-- **Branche** : `<branch-name>`
-- **Décision** : <1 phrase française, l'essentiel de ce qui a été tranché ou produit>
-- **Sortie** : PRs #XXX [#YYY] | commits abc1234 [def5678] | fichiers `path/X`, `path/Y`
-
-```
-
-Rules:
-- Heading is **always** H2 (`##`), date in `YYYY-MM-DD`.
-- "Sujet" max 60 chars, French, no trailing punctuation.
-- "Branche" : the actual branch name (use `git branch --show-current`).
-- "Décision" : ONE sentence. The most important thing the session decided or produced.
-- "Sortie" : factual artifacts only. PRs by number with `#`, commits by short SHA, files by path. Pipe-separated.
-- 3 or 4 lines total in the bullet block. Never more.
-- Always one blank line BEFORE the new H2 heading and AFTER the closing bullet.
-
-## How to write the entry
-
-1. Determine the date : use today's local date (`date +%F`).
-2. Determine the branch : `git branch --show-current` from the worktree where work happened.
-3. Determine the sujet : look at the session goal. ONE noun phrase, ≤ 60 chars.
-4. Determine the décision : look at the most-impactful commit message OR what the user explicitly asked. ONE sentence.
-5. Determine the sortie :
-   - Get PRs : `gh pr list --head <branch>` or check session history.
-   - Get commits : `git log main..HEAD --pretty=format:'%h'` (short SHAs).
-   - Get top-level files : look at the largest `git diff --stat` paths.
-6. Append the block to `log.md`.
-7. Bound the file : run `bash scripts/claude-hooks/rotate-log.sh` from the same checkout. It does nothing while `log.md` is at most 600 lines; above, it moves the oldest entries to `log-archive-<year>.md` and says so on stderr. Nothing else rotates `log.md` : the Stop hook only suggests. When it rotates, `log-archive-<year>.md` goes in the same commit as `log.md`.
-
-## Anti-patterns
-
-- ❌ Editing past entries (append-only — corrections = new dated entry)
-- ❌ Dumping diff content (PR description handles details)
-- ❌ Including secrets / tokens / internal IPs
-- ❌ Fluff English / marketing tone (it's a log, not a release note)
-- ❌ More than 4 bullet lines
-- ❌ Missing one of the 3 required fields (Branche / Décision / Sortie)
-
-## After writing
-
-Confirm with one line : `Logged session to log.md.` — nothing else.
+Jusqu'au 2026-10-26, ce skill ajoutait en fin de `log.md` une entrée `## YYYY-MM-DD — sujet`
+de 3 à 4 lignes (Branche, Décision, Sortie), en ajout seul, puis bornait le fichier par
+`rotate-log.sh` (archives `log-archive-<année>.md`). Ces entrées restent l'historique ;
+ne pas les éditer.

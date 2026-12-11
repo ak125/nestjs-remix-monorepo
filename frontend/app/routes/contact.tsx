@@ -79,10 +79,30 @@ interface ContactRequest {
   source_page?: string | null;
 }
 
+/**
+ * Message montré au client quand le backend répond 2xx sans numéro de ticket
+ * exploitable : la demande n'est pas présentée comme reçue.
+ */
+const TICKET_NUMBER_MISSING_MESSAGE =
+  "Votre message n'a pas pu être confirmé : aucun numéro de ticket ne nous a été attribué. Merci de réessayer dans quelques minutes.";
+
+/**
+ * Numéro de ticket rendu par POST /api/support/contact.
+ * Le contrôleur rend le ContactTicket à la racine ({ msg_id, ... }), sans
+ * enveloppe `ticket`. Rend null si `msg_id` est absent ou vide.
+ */
+function readTicketNumber(result: unknown): string | null {
+  if (!result || typeof result !== "object") return null;
+  const msgId = (result as { msg_id?: unknown }).msg_id;
+  if (typeof msgId !== "string") return null;
+  const trimmed = msgId.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 // Service temporaire pour le contact
 async function createContact(
   contactData: ContactRequest,
-): Promise<{ ticketNumber: string; ticket: any }> {
+): Promise<{ ticketNumber: string }> {
   // TODO: Intégrer avec le vrai API backend
   const baseUrl = process.env.API_BASE_URL || "http://127.0.0.1:3000";
 
@@ -100,12 +120,25 @@ async function createContact(
     throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
   }
 
-  const result = await response.json();
+  const result: unknown = await response.json().catch(() => null);
+  const ticketNumber = readTicketNumber(result);
 
-  return {
-    ticketNumber: result.ticket?.msg_id || `TEMP-${Date.now()}`,
-    ticket: result.ticket || {},
-  };
+  if (!ticketNumber) {
+    // Seuls le statut et les noms de clés sont journalisés : la réponse
+    // contient les coordonnées saisies par le client.
+    logger.error("[contact] Réponse 2xx sans msg_id exploitable", {
+      status: response.status,
+      keys:
+        result && typeof result === "object"
+          ? Object.keys(result)
+          : typeof result,
+    });
+    throw new Error(TICKET_NUMBER_MISSING_MESSAGE);
+  }
+
+  // Seul le numéro part vers le navigateur : le ticket rendu contient la fiche
+  // client retrouvée par e-mail (nom, e-mail, téléphone).
+  return { ticketNumber };
 }
 
 // Types pour les métadonnées
@@ -170,7 +203,6 @@ interface ActionData {
   fieldErrors?: Record<string, string>;
   error?: string;
   ticketNumber?: string;
-  ticket?: unknown;
 }
 
 export async function action({
@@ -249,7 +281,6 @@ export async function action({
     const successData: ActionData = {
       success: true,
       ticketNumber: result.ticketNumber,
-      ticket: result.ticket,
     };
     return successData;
   } catch (error) {
