@@ -20,6 +20,9 @@ du texte d'un tiers.
   fondateur »), compte pour un domaine (décision 47). Un texte collé dans une session n'en hérite
   pas : sans auteur et origine établis dans le dossier, il est une `soumission_manuelle` qui ne
   compte pour aucun domaine ; ses affirmations se sourcent comme les autres.
+- Un domaine absent de l'allowlist RAW se lit sans capture (citation par URL et passage court) et
+  part en proposition d'admission ; il ne compte pour aucun domaine avant son admission. Un domaine
+  `deny` n'est jamais lu (décision 276).
 - Une source primaire seule (notice constructeur, norme, texte réglementaire) ne suffit pas : le
   fait reste `a_confirmer` jusqu'à un second domaine (décision 33).
 - Valeurs divergentes entre deux sources = contradiction : `a_confirmer`, consignée sans trancher.

@@ -57,8 +57,10 @@ affirmation. Format : celui des `source-index.json` de RAW (exemple :
 
 - Domaine `allow` de `manifests/ingestion-allowlist.yaml` : capture par le runner natif
   `_scripts/auto-capture-runner.py` quand le cadre le permet (URL fournie par l'owner, ou capture
-  des sources découvertes activée par l'owner, P51). Sinon, et pour tout domaine hors liste :
-  citation par URL et passage court, sans copie du texte.
+  des sources découvertes activée par l'owner, P51). Sinon, et pour un domaine absent de la liste :
+  lecture sans capture, citation par URL et passage court, sans copie du texte ; le domaine part en
+  proposition d'admission (décision 34) et ne compte pour la règle des deux domaines qu'une fois
+  admis. Un domaine `deny` n'est jamais lu (décision 276 : P51 ne règle que la capture).
 - Dépôt RAW **par PR en brouillon**, en ajout seul, sous `sources/web-research/<slug>/` :
   `direct-<AAAAMMJJ>-source-index.json` et `direct-<AAAAMMJJ>-extraction-report.json`
   (table des affirmations). Ne jamais écraser un fichier existant.
@@ -69,7 +71,8 @@ Une ligne par fait : identifiant, énoncé reformulé, type (`securite`, `chiffr
 sources, **nombre de domaines indépendants**, statut.
 
 - **Indépendance** : deux pages d'un même éditeur ou d'un même groupe comptent pour un domaine ;
-  une page qui recopie une autre ne compte pas.
+  une page qui recopie une autre ne compte pas. Un domaine absent de l'allowlist RAW, lu sans
+  capture, ne compte qu'une fois admis (décision 276).
 - **Règle dure** : un fait de sécurité ou une valeur chiffrée (cote, couple, intervalle,
   épaisseur, pression) n'entre dans le texte qu'avec **deux domaines indépendants**. Tout autre
   fait suit la même règle (décisions 33 et 42).

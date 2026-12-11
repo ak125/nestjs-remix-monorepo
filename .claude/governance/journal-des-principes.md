@@ -136,9 +136,13 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   (`CLAUDE.md`, invariant 4).
 - **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
   fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
-  (`manifests/ingestion-allowlist.yaml`). Un domaine `deny` ou inconnu n'est jamais lu ; un
-  domaine inconnu donne une proposition d'admission (palier de la décision 34). `robots.txt` est
-  respecté et les deux portes restent obligatoires, avant le fetch puis avant l'écriture ; aucun
+  (`manifests/ingestion-allowlist.yaml`). P51 ne règle que la capture en RAW : un domaine `deny`
+  ou inconnu n'est jamais capturé, et un domaine inconnu donne une proposition d'admission (palier
+  de la décision 34). Une session peut lire un domaine qui n'est pas `deny` pour en citer l'URL et
+  un passage court, sans capture ; ce domaine part en proposition d'admission (décision 34) et ne
+  compte pour la règle des deux domaines qu'une fois admis. Un domaine `deny` n'est jamais lu.
+  `robots.txt` est respecté et les deux portes restent obligatoires, avant le fetch puis avant
+  l'écriture ; aucun
   refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
   `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
   facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
@@ -151,7 +155,9 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
   autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
   (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
-  42 ; ADR-096 reste l'archive de la raison.
+  42 ; ADR-096 reste l'archive de la raison. Portée précisée par la décision 276 de l'owner
+  (2026-12-11, 23:16 heure de Paris), « P51 ne règle que la capture en RAW. […] Un domaine deny
+  n'est jamais lu. »
   Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
   branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
   fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur

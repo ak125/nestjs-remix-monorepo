@@ -72,7 +72,9 @@ vidéo ni une modification du site.
 ## 3. Règles dures
 
 1. **Deux domaines indépendants** pour retenir un fait de sécurité, de diagnostic ou chiffré ;
-   sinon « à confirmer », hors du texte, et la recherche continue (décisions 33 et 34).
+   sinon « à confirmer », hors du texte, et la recherche continue (décisions 33 et 34). Un domaine
+   absent de l'allowlist RAW ne compte qu'une fois admis ; un domaine `deny` n'est jamais lu
+   (décision 276).
 2. **Schémas, jamais le texte** des concurrents, forums, vidéos et réseaux (décision 42) ;
    passage court cité seulement.
 3. Rien d'inventé : ni fait, ni source, ni volume, ni compatibilité véhicule, ni référence.

@@ -29,7 +29,7 @@ références analysées, faits encore à admettre, liens).
   "type": "équipementier | constructeur | norme | média technique | forum (questions seules)",
   "retrieved_at": "AAAA-MM-JJThh:mm:ssZ",
   "robots": "état lu, ou non lu",
-  "allowlist": "allow | deny | absent",
+  "allowlist": "allow | absent (lu sans capture, proposition d'admission, ne compte pas avant admission)",
   "raw_archive": "chemin RAW de la capture, ou « non capturé : raison »",
   "passages": [{"claims": ["A1"], "text": "passage court, mot pour mot"}],
   "license_status": "unknown"
