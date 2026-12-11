@@ -76,7 +76,9 @@ sources, **nombre de domaines indépendants**, statut.
 - **Règle dure** : un fait de sécurité ou une valeur chiffrée (cote, couple, intervalle,
   épaisseur, pression) n'entre dans le texte qu'avec **deux domaines indépendants**. Tout autre
   fait suit la même règle (décisions 33 et 42).
-- Sinon : statut `a_confirmer`, hors du texte, avec la source unique et ce qui manque.
+- Sinon : statut `a_confirmer`, avec la source unique et ce qui manque. Un fait général ou une
+  valeur chiffrée reste hors du texte ; une précaution de sécurité reste dans le texte, attribuée à
+  sa source (« selon … »), et part au 11 (décision de Marwane du 2026-12-12, 00:30 heure de Paris).
 - Contradiction entre sources : `a_confirmer` des deux côtés jusqu'à une source qui tranche.
 - Jamais de fait sans source ; jamais de compatibilité véhicule ni de référence déduite.
 

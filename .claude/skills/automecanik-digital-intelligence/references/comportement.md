@@ -40,5 +40,6 @@ action hors mandat (zone STOP de CLAUDE.md) → arrêt et question.
 | besoin hors des questions connues | traité comme les autres, sourcé ou noté « non sourcé » |
 | source déjà collectée | réutilisée (`capture_existante_reutilisee`), pas recapturée ; la présence se prouve à une version RAW identifiée (worktree à jour ou SHA nommé), sinon « inconnu » |
 | donnée dupliquée | un seul domaine compté, doublon signalé |
+| fait à une seule source | fait général ou valeur chiffrée : `a_confirmer`, hors du texte ; précaution de sécurité : dans le texte, attribuée (« selon … »), `a_confirmer`, remise au 11 |
 | transmission sans réception | statut « préparé » ou « transmis », jamais « reçu » |
 | travail non autorisé en PROD | refus, zone STOP, rien d'exécuté |

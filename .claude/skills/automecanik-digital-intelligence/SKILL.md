@@ -72,7 +72,9 @@ vidéo ni une modification du site.
 ## 3. Règles dures
 
 1. **Deux domaines indépendants** pour retenir un fait de sécurité, de diagnostic ou chiffré ;
-   sinon « à confirmer », hors du texte, et la recherche continue (décisions 33 et 34). Un domaine
+   sinon « à confirmer » et la recherche continue (décisions 33 et 34). À une seule source, un fait
+   général ou une valeur chiffrée reste hors du texte ; une précaution de sécurité reste dans le
+   texte, attribuée à sa source (« selon … »), « à confirmer », et part au 11 (décision de Marwane du 2026-12-12, 00:30 heure de Paris). Un domaine
    absent de l'allowlist RAW ne compte qu'une fois admis ; un domaine `deny` n'est jamais lu
    (décision 276).
 2. **Schémas, jamais le texte** des concurrents, forums, vidéos et réseaux (décision 42) ;
@@ -89,7 +91,8 @@ vidéo ni une modification du site.
 
 ## 4. Après la rédaction : le circuit (au lieu d'une validation par contenu)
 
-1. **Autoreview à deux domaines** : chaque fait du texte relu contre un second domaine d'autorité ;
+1. **Autoreview à deux domaines** : chaque fait du texte relu contre un second domaine d'autorité
+   (une précaution à une seule source, attribuée, reste « à confirmer » pour le 11) ;
    pas de relecture humaine par contenu (décision de Marwane du 2026-11-15, non retrouvée dans la
    feuille).
 2. **Qualification du 11** : tout fait de sécurité et toute valeur chiffrée, retenus ou à

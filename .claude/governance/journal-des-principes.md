@@ -177,9 +177,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   production, pas le WIKI. La session relève l'existant, collecte, dépose chaque source lue en RAW
   par PR (URL, date, domaine, passage court par affirmation), tient la table des affirmations,
   rédige, puis propose la mise à jour de la fiche WIKI de la gamme. Une affirmation n'entre dans
-  le texte qu'avec deux domaines indépendants, sans exception pour un fait de sécurité ou une
-  valeur chiffrée ; sinon elle reste « à confirmer », hors du texte, et la recherche s'élargit
-  (décisions 33 et 34). Après la rédaction : autoreview à deux domaines, sans relecture humaine par
+  le texte qu'avec deux domaines indépendants (décisions 33 et 34). Appuyé par une seule source,
+  un fait général ou une valeur chiffrée reste « à confirmer », hors du texte, et la recherche
+  s'élargit ; une précaution de sécurité reste dans le texte, attribuée à sa source, au statut
+  « à confirmer », et elle est remise au 11 : une précaution ne disparaît jamais. Après la rédaction : autoreview à deux domaines, sans relecture humaine par
   contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
   (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
   P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
@@ -190,7 +191,9 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
   utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
   l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
-  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille.
+  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille ;
+  exception de la précaution de sécurité à une seule source : décision de l'owner du 2026-12-12 à
+  00:30 heure de Paris (numéro à attribuer par le pilote général), cohérente avec la décision 278.
   Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
   décrit la méthode ; aucun contrôle ne vérifie la règle des deux domaines ; la qualification
   par le 11 n'a pas de voie en service ; la page de la gamme (R1) ne lit pas encore la projection.

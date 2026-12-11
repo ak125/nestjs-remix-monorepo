@@ -10,7 +10,9 @@ du texte d'un tiers.
 ## Compter les domaines indépendants (décisions 33, 34)
 
 - Un fait de sécurité, de diagnostic ou chiffré n'entre dans un texte qu'avec **deux domaines
-  indépendants** ; tout autre fait suit la même règle. Sinon `a_confirmer`, hors du texte.
+  indépendants** ; tout autre fait suit la même règle. Sinon `a_confirmer` : un fait général ou
+  une valeur chiffrée à une seule source reste hors du texte ; une précaution de sécurité à une
+  seule source reste dans le texte, attribuée à sa source, et part au 11 (décision de Marwane du 2026-12-12, 00:30 heure de Paris).
 - Un même éditeur ou groupe (marques d'un même équipementier, filiales, sites pays) = un domaine.
   Une traduction, un miroir, un PDF et sa page HTML, une citation ou une reprise = la source
   d'origine, un seul domaine. Vérifier les quasi-copies (comparaison de texte) avant de compter.

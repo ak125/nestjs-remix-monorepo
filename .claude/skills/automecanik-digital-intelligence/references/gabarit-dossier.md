@@ -10,7 +10,7 @@ références analysées, faits encore à admettre, liens).
 | `01-questions.md` | questions des internautes, origine (PAA, recherche, forum, vidéo), schémas retenus des meilleurs contenus (structure, format, angle, manque), sans texte repris |
 | `02-sources.json` | une entrée par source, format `source-index.json` de RAW |
 | `03-affirmations.md` | table des faits (voir ci-dessous) |
-| `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe |
+| `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe ; une précaution à une seule source y reste, attribuée |
 | `05-relecture.md` | sortie de `editorial-review.md` (§10) |
 | `06-remise.md` | remise au 06, au 11 et au relecteur Codex ; écarts avec le contenu servi ; « à confirmer » |
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
@@ -43,6 +43,7 @@ références analysées, faits encore à admettre, liens).
 | A1 | … | securite / chiffre / general | S1, S4 | 2 | retenu |
 | A2 | … | chiffre | S3 | 1 | a_confirmer (manque : …) |
 | A3 | … | general | S2, S5 | 1 (même groupe) | a_confirmer |
+| A5 | … | securite (précaution) | S6 | 1 | a_confirmer, dans le texte attribuée à S6, remise au 11 |
 | A4 | … | general | — | 0 | ecarte |
 
 ## `mesures.json`
