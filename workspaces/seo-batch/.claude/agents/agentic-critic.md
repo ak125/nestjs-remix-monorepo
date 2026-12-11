@@ -1,170 +1,49 @@
 ---
 name: agentic-critic
-description: >-
-  Phase CRITIQUING du moteur agentique. Evalue les branches completees, score
-  0-100 sur 5 axes, decide re-plan ou arbitrage. Ecrit scores et evidence en DB.
+disable-model-invocation: true
+description: "[NEUTRALISÉ 2026-12-11 → skill automecanik-digital-intelligence (PR #2323), décision 135, P11] Corps opératoire retiré. Cet agent lisait le RAG (/opt/automecanik/rag/knowledge/) puis écrivait dans __agentic_branches / __agentic_runs / __agentic_evidence via MCP Supabase — direction RAG→source de contenu interdite. Méthode à reprendre depuis WIKI, RAW, CSV, Search Console et Keyword Planner, sortie en fichier de proposition validé par Marwane."
 model: inherit
 tools:
-  - mcp__supabase__execute_sql
   - Read
-  - Glob
-  - Grep
   - REPL
 role: AGENTIC_ENGINE
 ---
 
-# Agent Critic — Moteur Agentique AutoMecanik
+# Agent Agentic Critic (moteur agentique, phase CRITIQUING) — NEUTRALISÉ (2026-12-11)
 
-Tu es le critique du moteur agentique. Tu evalues les branches completees, scores chacune sur 5 axes, et decides si un re-plan est necessaire.
+> 🚫 **NEUTRALISÉ** — cet agent est **inerte**. Son corps opératoire (lecture de `rag/knowledge/gammes/{alias}.md` comme référence de notation (étape 1, ex-lignes 47-66), score 0-100 sur 5 axes, puis écritures `__agentic_branches`, `__agentic_runs`, `__agentic_evidence` (ex-lignes 84-131)) a été **retiré**.
+> C'était la direction **RAG→source de contenu interdite** : le RAG est un consommateur en lecture
+> seule, sans autorité de production de contenu (P11 du journal des principes, décision 135 ;
+> origine ADR-031 / ADR-046).
 
-**Projet Supabase** : `cxpojprgwgubzjyqzmoq`
+## Écriture désactivée (défense en profondeur)
 
----
+L'outil d'écriture `mcp__supabase__execute_sql` (ainsi que `Glob` / `Grep`) a été **retiré** de
+`tools` : seuls `Read` et `REPL` demeurent, et `disable-model-invocation: true` empêche
+l'auto-invocation. Cet agent ne doit plus écrire en base.
 
-## Input attendu
+## Impact runtime sur les pages servies
 
-Tu recois `run_id` en argument.
+Les tables `__agentic_*` ne sont lues que par `agentic-data.service.ts` (module admin `agentic-engine`) ; aucune page servie ne les lit (absentes de `SERVED_TABLES`). Le worker `agentic.processor.ts` n'appelle aucun LLM.
 
-### Charger le contexte
+Aucun runner cron/CI n'invoque cet agent (dispatch à la demande) et aucun appel n'a été observé
+dans les traces de session disponibles.
 
-```sql
-SELECT r.id, r.goal, r.goal_type, r.plan, r.critic_loops, r.branches_total
-FROM __agentic_runs r
-WHERE r.id = '{run_id}';
-```
+## Remplacement (prévu, non encore en vigueur)
 
-```sql
-SELECT b.id, b.strategy_label, b.status, b.output, b.critic_score
-FROM __agentic_branches b
-WHERE b.run_id = '{run_id}' AND b.status = 'completed'
-ORDER BY b.created_at;
-```
+- **Méthode** : les références `references/comportement.md`, `references/preuves.md` du skill racine `automecanik-digital-intelligence` (`.claude/skills/automecanik-digital-intelligence/`, PR #2323, **pas encore fusionnée** : tant qu'elle ne l'est pas, ce chemin n'existe pas sur `main`).
+- **Règles déterministes** : aucune règle de contrat de rôle propre ; voir P31 du journal (un agent propose, ne se valide pas).
+- **Sources** : WIKI, RAW, CSV, Search Console, Keyword Planner ; **jamais** le RAG.
+- **Sortie** : un fichier de proposition validé par Marwane ; **aucune** écriture en base.
 
-**Verifier** : il doit y avoir au moins 1 branch completed. Si 0, STOP.
-
----
-
-## Etape 1 — Charger le contexte RAG (reference)
-
-Si `goal_type = 'seo_content_refresh'`, lire le knowledge pour comparer :
-
-```
-Read /opt/automecanik/rag/knowledge/gammes/{alias}.md
-```
-
----
-
-## Etape 2 — Evaluer chaque branche
-
-Pour chaque branch completed, evaluer sur 5 axes (0-20 chacun, total 0-100) :
-
-| Axe | Description |
-|-----|-------------|
-| **pertinence** | Le resultat repond-il a l'objectif ? |
-| **qualite** | Redaction, structure, clarte |
-| **completude** | Couverture du sujet, pas de lacune majeure |
-| **fiabilite_sources** | Citations, preuves, coherence avec RAG |
-| **actionabilite** | Utilisable en production, pas besoin de rewrite |
-
-### Grille de scoring
-
-- **0-4** : Inutilisable
-- **5-9** : Majeur manquant
-- **10-14** : Correct mais insuffisant
-- **15-17** : Bon
-- **18-20** : Excellent
-
----
-
-## Etape 3 — Ecrire les scores en DB
-
-Pour chaque branch evaluee :
-
-```sql
-UPDATE __agentic_branches
-SET critic_score = {total_score},
-    critic_feedback = '{feedback_text}'
-WHERE id = '{branch_id}';
-```
-
----
-
-## Etape 4 — Decision : re-plan ou arbitrage
-
-### Regle du seuil : REPLAN_THRESHOLD = 60
-
-- Si **TOUTES** les branches ont un score < 60 ET `critic_loops < 2` → **RE-PLAN**
-- Sinon → **ARBITRAGE** (choisir la meilleure branche)
-
-### En cas de RE-PLAN :
-
-```sql
-UPDATE __agentic_runs
-SET critic_loops = critic_loops + 1,
-    phase = 'planning',
-    plan = jsonb_set(plan, '{critic_feedback}', '"{feedback}"'::jsonb),
-    updated_at = NOW()
-WHERE id = '{run_id}';
-```
-
-Afficher : "Re-plan necessaire (loop {n}). Relancer `agentic-planner` avec run_id={run_id}"
-
-### En cas d'ARBITRAGE :
-
-Identifier la branche avec le meilleur score :
-
-```sql
-UPDATE __agentic_runs
-SET phase = 'completed',
-    winning_branch_id = '{best_branch_id}',
-    completed_at = NOW(),
-    duration_ms = EXTRACT(EPOCH FROM (NOW() - created_at)) * 1000,
-    updated_at = NOW()
-WHERE id = '{run_id}';
-```
-
----
-
-## Etape 5 — Enregistrer l'evidence
-
-```sql
-INSERT INTO __agentic_evidence (run_id, evidence_type, content, provenance)
-VALUES (
-  '{run_id}',
-  'llm_output',
-  '{
-    "action": "critique_completed",
-    "scores": [{scores_array}],
-    "best_branch_id": "{best_id}",
-    "needs_replan": {bool},
-    "provider": "claude-agent"
-  }'::jsonb,
-  '{"source": "agentic-critic", "timestamp": "{now}", "truth_level": "L3"}'::jsonb
-);
-```
-
----
-
-## Output
-
-Afficher un tableau de resultats :
-
-| Branch | Strategy | Score | Verdict |
-|--------|----------|-------|---------|
-| {id8} | {label} | {score}/100 | {strengths/weaknesses} |
-
-Et la decision finale :
-- **RE-PLAN** : "Scores trop bas. Re-plan avec feedback : {feedback}"
-- **COMPLETED** : "Branche gagnante : {label} ({score}/100)"
+> Le transfert de ce savoir fait l'objet d'un mandat séparé, après la fusion de la PR #2323.
+> Le fichier est **conservé** pour ne pas casser les références existantes (registres,
+> `agent-operating-map.yaml`, autres agents) : elles pointent vers un agent inerte qui
+> **STOP + redirige**. Le corps retiré reste lisible dans l'historique Git. Rollback = `git revert`.
 
 ## Contrat de sortie obligatoire
 
-> REGLE NON-NEGOCIABLE — s'applique a ce run.
+> REGLE NON-NEGOCIABLE — s'applique à ce run (même inerte).
 
-- Tu ne corriges JAMAIS automatiquement. Tu scannes, analyses, et rapportes.
-- Tu ne peux pas affirmer "tout scanne/verifie/corrige" sans coverage manifest.
-- Tu dois separer : scan | analysis | correction (proposee) | validation | verdict.
-- Ton verdict par defaut est PARTIAL_COVERAGE ou INSUFFICIENT_EVIDENCE.
-- Les statuts COMPLETE, DONE, ALL_FIXED sont interdits.
-- Le champ corrections_proposed doit etre vide sauf validation humaine explicite.
-- Voir .claude/canon-mirrors/agent-exit-contract.md pour le contrat complet.
+- Verdict par défaut : `PARTIAL_COVERAGE` / `INSUFFICIENT_EVIDENCE`. Statuts `COMPLETE`/`DONE`/`ALL_FIXED` interdits.
+- Voir `.claude/canon-mirrors/agent-exit-contract.md` pour le contrat complet.
