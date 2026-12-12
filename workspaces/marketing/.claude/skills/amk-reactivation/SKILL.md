@@ -14,7 +14,7 @@ metadata:
 
 # amk-reactivation
 
-Préparer une réactivation AutoMecanik hors ligne. Cette procédure est utilisable directement par Hermes ou Codex ; elle n'ajoute aucun agent ni coordinateur.
+Préparer une réactivation AutoMecanik hors ligne. Cette procédure est utilisable directement par Hermes ou par Claude Code CLI sous mandat ; Codex la consulte sans l'exécuter sur le DEV (`AGENTS.md` racine, frontière d'exécution). Elle n'ajoute aucun agent ni coordinateur.
 
 ## Entrées et préconditions
 
@@ -40,4 +40,4 @@ Pour une vraie campagne, préparer seulement un brouillon non adressé si les pe
 
 ## Arrêt
 
-Erreur explicite de validation/fraîcheur, identité non vérifiée, données privées, demande d'envoi ou zone STOP : conserver le brouillon et décrire l'écart. Ne pas fabriquer une approbation, lancer une requête libre ou instrumenter panier/commande. Hermes peut exécuter cette recette sans déléguer ; Codex intervient pour une intégration ciblée lorsque nécessaire.
+Erreur explicite de validation/fraîcheur, identité non vérifiée, données privées, demande d'envoi ou zone STOP : conserver le brouillon et décrire l'écart. Ne pas fabriquer une approbation, lancer une requête libre ou instrumenter panier/commande. Hermes peut exécuter cette recette sans déléguer ; une intégration ciblée, lorsque nécessaire, passe par Claude Code CLI sous mandat.

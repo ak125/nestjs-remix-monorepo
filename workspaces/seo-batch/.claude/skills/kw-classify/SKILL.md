@@ -14,7 +14,7 @@ Ce skill classifie contextuellement chaque KW dans `R1/R3/R4/R6` ou l'exclut (po
 
 **Pourquoi skills-first :**
 - Regex = faux positifs ("filtre à huile hydraulique" classé R1 alors que c'est industriel)
-- Claude comprend le sens du KW + le contexte gamme (RAG) = classification de qualité
+- Claude comprend le sens du KW + le contexte gamme (base et demande mesurée ; jamais le RAG) = classification de qualité
 - 1 run par gamme (post-import) → pré-classifie pour `/seo-content-loop` → zéro charge répétée
 
 ## Usage
@@ -38,12 +38,10 @@ Ce skill classifie contextuellement chaque KW dans `R1/R3/R4/R6` ou l'exclut (po
 SELECT pg_id, pg_alias, pg_name FROM pieces_gamme WHERE pg_alias = '{input}';
 ```
 
-Lire aussi le RAG frontmatter pour connaître le contexte :
-```
-Read /opt/automecanik/rag/knowledge/gammes/{pg_alias}.md
-```
-
-Parser `domain.role`, `domain.must_not_contain`, `domain.confusion_with`, `variants[].aliases`.
+Ne pas lire le RAG (`rag/knowledge/`) : il est réservé au chatbot (CLAUDE.md racine, invariant 4).
+Les termes interdits sont filtrés à l'import par `scripts/seo/import-gads-kp.py`. Aucune liste
+`must_not_contain` / `confusion_with` n'est établie hors du RAG : appliquer les règles de sens de
+l'étape 4 et signaler les cas douteux, sans inventer de liste.
 
 ### Étape 2 — Vérifier qu'il y a des KW à classifier
 
@@ -93,8 +91,8 @@ Pour chaque KW, appliquer les règles dans cet ordre **STRICT de priorité** :
 Exclure si le KW :
 - Est un **outil** de la gamme, pas la pièce (ex: "cloche filtre a huile", "clé à sangle", "pince circlip")
 - Est **hors contexte auto** (ex: "filtre huile hydraulique" = industriel, "briggs stratton" = tondeuse)
-- Est **un autre produit confondu** (cf. `domain.confusion_with` du RAG)
-- Contient un mot de `domain.must_not_contain` non détecté par le filtre Python
+- Est **un autre produit confondu** (autre gamme du catalogue, jugée sur le sens)
+- Contient un terme que le filtre d'import aurait dû écarter
 - Est **trop générique** sans lien clair ("filtres voiture" pour filtre-à-huile = ambigu)
 
 #### 4.2 — Priorité des intents (si KW matche plusieurs)
@@ -180,7 +178,7 @@ Prochaine étape : /seo-content-loop {pg_alias}
 
 ## Règles
 
-1. **Ne jamais classifier sans lire le RAG** — les `must_not_contain` et `confusion_with` sont gamme-spécifiques.
+1. **Ne jamais classifier depuis le RAG** — il est réservé au chatbot (CLAUDE.md racine, invariant 4) ; une exclusion douteuse est signalée, pas tranchée par une liste inventée.
 2. **Prix > tout** — la règle de priorité 4.2 est absolue.
 3. **Exclure > classifier faussement** — mieux vaut moins de KW que des KW polluants.
 4. **Percentile adaptatif** — les petits rôles (R3/R4) doivent avoir au moins 1 HIGH.
