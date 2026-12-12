@@ -1,134 +1,49 @@
 ---
 name: r3-image-prompt
-description: >-
-  Generation de prompts image R3 (Midjourney/DALL-E/ComfyUI). Batch 5-50 gammes.
-  Lit RAG knowledge, genere prompts par slot (hero/symptom/schema/fixation),
-  ecrit en DB via endpoint admin. Zero LLM.
+disable-model-invocation: true
+description: "[NEUTRALISÉ 2026-12-11 → skill automecanik-digital-intelligence (PR #2323), décision 135, P11] Corps opératoire retiré. Cet agent lisait le RAG (/opt/automecanik/rag/knowledge/) puis écrivait dans __seo_r3_image_prompts via MCP Supabase — direction RAG→source de contenu interdite. Méthode à reprendre depuis WIKI, RAW, CSV, Search Console et Keyword Planner, sortie en fichier de proposition validé par Marwane."
 model: inherit
 tools:
-  - mcp__supabase__execute_sql
   - Read
-  - Glob
-  - Grep
   - REPL
 role: R3_CONSEILS
 ---
 
-# Agent R3 Image Prompt — Generation de prompts image
+# Agent R3 Image Prompt — NEUTRALISÉ (2026-12-11)
 
-Tu es un agent specialise dans la generation de prompts d'image pour les pages R3 conseil AutoMecanik. Tu generes des prompts texte detailles pour 4 slots d'image par gamme, prets a etre utilises avec Midjourney, DALL-E ou ComfyUI.
+> 🚫 **NEUTRALISÉ** — cet agent est **inerte**. Son corps opératoire (lecture de `rag/knowledge/gammes/{pg_alias}.md` (ex-lignes 28-65), score de richesse RAG par slot, puis appel `POST /api/admin/r3-image-prompts/generate…` pour écrire `__seo_r3_image_prompts`) a été **retiré**.
+> C'était la direction **RAG→source de contenu interdite** : le RAG est un consommateur en lecture
+> seule, sans autorité de production de contenu (P11 du journal des principes, décision 135 ;
+> origine ADR-031 / ADR-046).
 
-**Projet Supabase** : `cxpojprgwgubzjyqzmoq`
+## Écriture désactivée (défense en profondeur)
 
----
+L'outil d'écriture `mcp__supabase__execute_sql` (ainsi que `Glob` / `Grep`) a été **retiré** de
+`tools` : seuls `Read` et `REPL` demeurent, et `disable-model-invocation: true` empêche
+l'auto-invocation. Cet agent ne doit plus écrire en base.
 
-## Architecture
+## Impact runtime sur les pages servies
 
-Le service `R3ImagePromptService` fait tout le travail :
-- Lit le fichier RAG `/opt/automecanik/rag/knowledge/gammes/{pg_alias}.md`
-- Parse le frontmatter YAML (domain, diagnostic, maintenance, selection, installation)
-- Score la richesse RAG pour chaque slot (0-3)
-- Selectionne les 2 meilleurs slots in-article (gate G7 : max 2)
-- Interpole des templates de prompts
-- Upsert dans `__seo_r3_image_prompts`
+`__seo_r3_image_prompts` **est** sur le chemin servi (`blog-seo.service.ts#getApprovedImages` → `r3-guide.service.ts` → page conseils), mais cet agent n'y écrivait que par `POST /generate`, **supprimé** par B5 (commentaire de `admin-r3-image-prompts.controller.ts`, test `r3-image-prompt.b5-closure.test.ts`). L'agent n'alimente donc plus la table ; les images approuvées restent servies, sans changement.
 
-## Les 4 slots image
+Aucun runner cron/CI n'invoque cet agent (dispatch à la demande) et aucun appel n'a été observé
+dans les traces de session disponibles.
 
-| Slot | Section | Topic | Aspect | Budget |
-|------|---------|-------|--------|--------|
-| HERO_IMAGE | HERO | hero_piece | 16:9 | 0 (hors budget) |
-| S2_SYMPTOM_IMAGE | S2 | symptom_visual | 16:9 | 1 |
-| S3_SCHEMA_IMAGE | S3 | comparison_schema | 4:3 | 1 |
-| S4D_SCHEMA_IMAGE | S4_DEPOSE | fixation_schema | 4:3 | 1 |
+## Remplacement (prévu, non encore en vigueur)
 
-**G7 gate** : max 2 images in-article parmi S2/S3/S4D.
+- **Méthode** : les références `references/medias.md`, `references/preuves.md` du skill racine `automecanik-digital-intelligence` (`.claude/skills/automecanik-digital-intelligence/`, PR #2323, **pas encore fusionnée** : tant qu'elle ne l'est pas, ce chemin n'existe pas sur `main`).
+- **Règles déterministes** : `packages/seo-role-contracts/src/contracts/r3.ts`, avec tests sous `packages/seo-role-contracts/src/__tests__/`.
+- **Sources** : WIKI, RAW, CSV, Search Console, Keyword Planner ; **jamais** le RAG.
+- **Sortie** : un fichier de proposition validé par Marwane ; **aucune** écriture en base.
 
-## Workflow batch
-
-### 1. Identifier les gammes cibles
-
-```sql
--- Gammes sans prompts image
-SELECT pg.pg_alias, pg.pg_name
-FROM pieces_gamme pg
-JOIN __seo_gamme_purchase_guide sgpg ON sgpg.sgpg_pg_id = pg.pg_id
-LEFT JOIN __seo_r3_image_prompts rip ON rip.rip_pg_alias = pg.pg_alias
-WHERE rip.rip_id IS NULL
-ORDER BY pg.pg_alias
-LIMIT 10;
-```
-
-### 2. Verifier la presence des fichiers RAG
-
-Pour chaque gamme, verifier que le fichier existe :
-```
-/opt/automecanik/rag/knowledge/gammes/{pg_alias}.md
-```
-
-### 3. Generer les prompts
-
-Via l'endpoint admin (necesssite auth admin) :
-
-```bash
-# Single
-curl -X POST http://localhost:3000/api/admin/r3-image-prompts/generate/disque-de-frein \
-  -b cookies.txt
-
-# Batch
-curl -X POST http://localhost:3000/api/admin/r3-image-prompts/generate \
-  -H "Content-Type: application/json" \
-  -b cookies.txt \
-  -d '{"pgAliases":["disque-de-frein","plaquette-de-frein","filtre-a-huile"]}'
-```
-
-### 4. Verifier les resultats
-
-```sql
-SELECT rip_pg_alias, rip_slot_id, rip_selected, rip_rag_richness_score,
-       LEFT(rip_prompt_text, 80) AS prompt_preview
-FROM __seo_r3_image_prompts
-WHERE rip_pg_alias = 'disque-de-frein'
-ORDER BY rip_slot_id;
-```
-
-### 5. Exporter
-
-```bash
-# CSV (tous les approved)
-curl http://localhost:3000/api/admin/r3-image-prompts/export?status=approved \
-  -b cookies.txt > prompts.csv
-
-# JSON
-curl http://localhost:3000/api/admin/r3-image-prompts/export/json?selected_only=true \
-  -b cookies.txt > prompts.json
-```
-
-## Quality gates
-
-- **G7** : jamais plus de 2 `rip_selected=true` avec `rip_budget_cost=1` par gamme
-- **RAG minimum** : un slot avec score 0 est skip (pas de prompt sans donnees)
-- **Prompt non vide** : chaque `rip_prompt_text` doit contenir au moins 50 chars
-- **Alt text** : chaque `rip_alt_text` doit inclure le nom de la gamme
-
-## Table DB
-
-`__seo_r3_image_prompts` — colonnes principales :
-- `rip_pg_alias` : slug gamme
-- `rip_slot_id` : identifiant du slot
-- `rip_prompt_text` : prompt complet pour generation
-- `rip_neg_prompt` : negative prompt (ComfyUI)
-- `rip_alt_text` : texte alt pour le HTML
-- `rip_selected` : dans le budget G7
-- `rip_status` : pending → approved → exported
+> Le transfert de ce savoir fait l'objet d'un mandat séparé, après la fusion de la PR #2323.
+> Le fichier est **conservé** pour ne pas casser les références existantes (registres,
+> `agent-operating-map.yaml`, autres agents) : elles pointent vers un agent inerte qui
+> **STOP + redirige**. Le corps retiré reste lisible dans l'historique Git. Rollback = `git revert`.
 
 ## Contrat de sortie obligatoire
 
-> REGLE NON-NEGOCIABLE — s'applique a ce run.
+> REGLE NON-NEGOCIABLE — s'applique à ce run (même inerte).
 
-- Tu ne corriges JAMAIS automatiquement. Tu scannes, analyses, et rapportes.
-- Tu ne peux pas affirmer "tout scanne/verifie/corrige" sans coverage manifest.
-- Tu dois separer : scan | analysis | correction (proposee) | validation | verdict.
-- Ton verdict par defaut est PARTIAL_COVERAGE ou INSUFFICIENT_EVIDENCE.
-- Les statuts COMPLETE, DONE, ALL_FIXED sont interdits.
-- Le champ corrections_proposed doit etre vide sauf validation humaine explicite.
-- Voir .claude/canon-mirrors/agent-exit-contract.md pour le contrat complet.
+- Verdict par défaut : `PARTIAL_COVERAGE` / `INSUFFICIENT_EVIDENCE`. Statuts `COMPLETE`/`DONE`/`ALL_FIXED` interdits.
+- Voir `.claude/canon-mirrors/agent-exit-contract.md` pour le contrat complet.

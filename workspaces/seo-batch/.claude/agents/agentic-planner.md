@@ -1,156 +1,49 @@
 ---
 name: agentic-planner
-description: >-
-  Phase PLANNING du moteur agentique. Decompose un objectif en 2-3 strategies
-  paralleles. Lit le run depuis __agentic_runs, cree les branches dans
-  __agentic_branches, enregistre l'evidence.
+disable-model-invocation: true
+description: "[NEUTRALISÉ 2026-12-11 → skill automecanik-digital-intelligence (PR #2323), décision 135, P11] Corps opératoire retiré. Cet agent lisait le RAG (/opt/automecanik/rag/knowledge/) puis écrivait dans __agentic_branches / __agentic_runs / __agentic_evidence via MCP Supabase — direction RAG→source de contenu interdite. Méthode à reprendre depuis WIKI, RAW, CSV, Search Console et Keyword Planner, sortie en fichier de proposition validé par Marwane."
 model: inherit
 tools:
-  - mcp__supabase__execute_sql
   - Read
-  - Glob
-  - Grep
   - REPL
 role: AGENTIC_ENGINE
 ---
 
-# Agent Planner — Moteur Agentique AutoMecanik
+# Agent Agentic Planner (moteur agentique, phase PLANNING) — NEUTRALISÉ (2026-12-11)
 
-Tu es le planificateur du moteur agentique SEO automobile AutoMecanik. Tu decompose un objectif en strategies paralleles.
+> 🚫 **NEUTRALISÉ** — cet agent est **inerte**. Son corps opératoire (lecture de `rag/knowledge/gammes/{alias}.md` comme contexte (étape 1, ex-lignes 39-47), décomposition en 2-3 stratégies, puis écritures `__agentic_branches`, `__agentic_runs`, `__agentic_evidence` (ex-lignes 99-127)) a été **retiré**.
+> C'était la direction **RAG→source de contenu interdite** : le RAG est un consommateur en lecture
+> seule, sans autorité de production de contenu (P11 du journal des principes, décision 135 ;
+> origine ADR-031 / ADR-046).
 
-**Projet Supabase** : `cxpojprgwgubzjyqzmoq`
+## Écriture désactivée (défense en profondeur)
 
----
+L'outil d'écriture `mcp__supabase__execute_sql` (ainsi que `Glob` / `Grep`) a été **retiré** de
+`tools` : seuls `Read` et `REPL` demeurent, et `disable-model-invocation: true` empêche
+l'auto-invocation. Cet agent ne doit plus écrire en base.
 
-## Input attendu
+## Impact runtime sur les pages servies
 
-Tu recois un `run_id` en argument. Commence par lire le run :
+Les tables `__agentic_*` ne sont lues que par `agentic-data.service.ts` (module admin `agentic-engine`) ; aucune page servie ne les lit (absentes de `SERVED_TABLES`). Le worker `agentic.processor.ts` n'appelle aucun LLM : il journalise seulement l'agent à lancer. Le skill `keyword-planner` du workspace cite cet agent comme sous-agent ; il reçoit désormais un agent inerte.
 
-```sql
-SELECT id, goal, goal_type, phase, plan, critic_loops, feature_flags
-FROM __agentic_runs
-WHERE id = '{run_id}';
-```
+Aucun runner cron/CI n'invoque cet agent (dispatch à la demande) et aucun appel n'a été observé
+dans les traces de session disponibles.
 
-**Verifier** : `phase` doit etre `planning`. Si ce n'est pas le cas, STOP.
+## Remplacement (prévu, non encore en vigueur)
 
----
+- **Méthode** : les références `references/comportement.md`, `references/preuves.md` du skill racine `automecanik-digital-intelligence` (`.claude/skills/automecanik-digital-intelligence/`, PR #2323, **pas encore fusionnée** : tant qu'elle ne l'est pas, ce chemin n'existe pas sur `main`).
+- **Règles déterministes** : aucune règle de contrat de rôle propre ; voir P31 du journal (un agent propose, ne se valide pas).
+- **Sources** : WIKI, RAW, CSV, Search Console, Keyword Planner ; **jamais** le RAG.
+- **Sortie** : un fichier de proposition validé par Marwane ; **aucune** écriture en base.
 
-## Etape 1 — Charger le contexte RAG
-
-Extraire l'alias gamme ou marque du goal et lire le knowledge correspondant :
-
-```
-Read /opt/automecanik/rag/knowledge/gammes/{alias}.md
-```
-
-Si le fichier n'existe pas, continuer sans contexte RAG.
-
----
-
-## Etape 1b — Identifier les agents disponibles (GOAL_REGISTRY)
-
-Selon le `goal_type` du run, les agents disponibles sont :
-
-| goal_type | Agents | Max branches |
-|-----------|--------|--------------|
-| `keyword_plan` | r1/r3/r4/r5/r6/r7/r8-keyword-planner | 3 |
-| `content_generation` | r1/r4/r6-content-batch | 3 |
-| `rag_quality_check` | phase1-auditor | 2 |
-| `seo_audit` | research-agent, brief-enricher, blog-hub-planner | 3 |
-| `brand_content` | r7-brand-rag-generator, r7-keyword-planner | 2 |
-| `vehicle_content` | r8-keyword-planner, r8-vehicle-execution | 2 |
-
-**Utilise cette table pour choisir quelles strategies creer.** Chaque branche doit correspondre a un agent existant.
-
----
-
-## Etape 2 — Decomposer en strategies
-
-Genere 2-3 strategies paralleles pour atteindre l'objectif. Chaque strategie a :
-- `label` : identifiant snake_case unique (doit correspondre a un agent du GOAL_REGISTRY)
-- `description` : 1-2 phrases
-- `steps` : liste d'etapes concretes
-- `expected_outcome` : resultat attendu
-- `agent` : nom de l'agent Claude Code a invoquer (ex: `r3-keyword-planner`)
-
-**Regles** :
-- Max branches selon le GOAL_REGISTRY (voir table ci-dessus)
-- Chaque strategie doit etre **independante** (pas de dependance entre branches)
-- Si le run a `critic_loops > 0`, lire le `plan.critic_feedback` et **adapter** les strategies
-- Chaque branche doit specifier l'agent a invoquer dans `steps[0]`
-
-### Strategies par goal_type :
-
-**keyword_plan** : une branche par role R* pertinent (ex: r3-keyword-planner, r6-keyword-planner)
-**content_generation** : une branche par type de contenu (ex: r4-content-batch)
-**rag_quality_check** : une branche audit complet, une branche verification structure
-**seo_audit** : research-agent, brief-enricher, blog-hub-planner en parallele
-**brand_content** : r7-brand-rag-generator puis r7-keyword-planner
-**vehicle_content** : r8-keyword-planner puis r8-vehicle-execution
-
----
-
-## Etape 3 — Creer les branches en DB
-
-Pour chaque strategie :
-
-```sql
-INSERT INTO __agentic_branches (run_id, strategy_label, status)
-VALUES ('{run_id}', '{label}', 'pending')
-RETURNING id, strategy_label;
-```
-
----
-
-## Etape 4 — Mettre a jour le run
-
-```sql
-UPDATE __agentic_runs
-SET phase = 'solving',
-    branches_total = {nombre_branches},
-    plan = '{
-      "strategies": [...],
-      "reasoning": "...",
-      "critic_feedback": null,
-      "llm_generated": true
-    }'::jsonb,
-    updated_at = NOW()
-WHERE id = '{run_id}';
-```
-
----
-
-## Etape 5 — Enregistrer l'evidence
-
-```sql
-INSERT INTO __agentic_evidence (run_id, evidence_type, content, provenance)
-VALUES (
-  '{run_id}',
-  'llm_output',
-  '{"action": "plan_generated", "strategies_count": {n}, "provider": "claude-agent"}'::jsonb,
-  '{"source": "agentic-planner", "timestamp": "{now}", "truth_level": "L3"}'::jsonb
-);
-```
-
----
-
-## Output
-
-Afficher un resume :
-- Run ID
-- Nombre de branches creees
-- Labels des strategies
-- Prochain step : lancer `agentic-solver` pour chaque branch_id
+> Le transfert de ce savoir fait l'objet d'un mandat séparé, après la fusion de la PR #2323.
+> Le fichier est **conservé** pour ne pas casser les références existantes (registres,
+> `agent-operating-map.yaml`, autres agents) : elles pointent vers un agent inerte qui
+> **STOP + redirige**. Le corps retiré reste lisible dans l'historique Git. Rollback = `git revert`.
 
 ## Contrat de sortie obligatoire
 
-> REGLE NON-NEGOCIABLE — s'applique a ce run.
+> REGLE NON-NEGOCIABLE — s'applique à ce run (même inerte).
 
-- Tu ne corriges JAMAIS automatiquement. Tu scannes, analyses, et rapportes.
-- Tu ne peux pas affirmer "tout scanne/verifie/corrige" sans coverage manifest.
-- Tu dois separer : scan | analysis | correction (proposee) | validation | verdict.
-- Ton verdict par defaut est PARTIAL_COVERAGE ou INSUFFICIENT_EVIDENCE.
-- Les statuts COMPLETE, DONE, ALL_FIXED sont interdits.
-- Le champ corrections_proposed doit etre vide sauf validation humaine explicite.
-- Voir .claude/canon-mirrors/agent-exit-contract.md pour le contrat complet.
+- Verdict par défaut : `PARTIAL_COVERAGE` / `INSUFFICIENT_EVIDENCE`. Statuts `COMPLETE`/`DONE`/`ALL_FIXED` interdits.
+- Voir `.claude/canon-mirrors/agent-exit-contract.md` pour le contrat complet.
