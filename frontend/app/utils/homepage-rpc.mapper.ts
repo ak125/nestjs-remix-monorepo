@@ -35,6 +35,8 @@ export interface SlimFamily {
     pg_img?: string | null;
   }>;
   gammes_count: number;
+  /** Gammes left out of `gammes`, without image: the catalogue search needs them all */
+  more_gammes?: Array<{ pg_id: number; pg_alias: string; pg_name: string }>;
 }
 
 export interface HomepageLoaderData {
@@ -126,6 +128,11 @@ export function mapFamiliesFromSplit(raw: unknown): SlimFamily[] {
         pg_img: g.pg_img,
       })),
       gammes_count: f.gammes_count ?? allGammes.length,
+      more_gammes: allGammes.slice(INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+        pg_id: g.pg_id,
+        pg_alias: g.pg_alias,
+        pg_name: g.pg_name,
+      })),
     };
   });
 }
@@ -165,6 +172,15 @@ export function mapBelowFoldData(raw: unknown): {
 }
 
 // ─── Families → CatalogFamily[] (with fallback) ─────────
+const toGammeLink = (g: {
+  pg_id: number;
+  pg_alias: string;
+  pg_name: string;
+}) => ({
+  name: g.pg_name,
+  link: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
+});
+
 export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
   if (families.length > 0) {
     return families.map((f) => ({
@@ -174,11 +190,11 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
       n: f.mf_name,
       desc: f.mf_description || "",
       color: getFamilyTheme(f.mf_name).gradient,
-      gammes: (f.gammes ?? []).map((g) => ({
-        name: g.pg_name,
-        link: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
-      })),
+      gammes: (f.gammes ?? []).map(toGammeLink),
       gammes_count: f.gammes_count,
+      searchGammes: [...(f.gammes ?? []), ...(f.more_gammes ?? [])].map(
+        toGammeLink,
+      ),
     }));
   }
 

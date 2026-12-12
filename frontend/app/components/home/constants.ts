@@ -323,6 +323,8 @@ export interface CatalogFamily {
   gammes: Array<{ name: string; link: string }>;
   /** Total gammes count (may exceed gammes.length when SSR-trimmed) */
   gammes_count?: number;
+  /** Every gamme of the family, for the catalogue search (gammes is SSR-trimmed) */
+  searchGammes?: Array<{ name: string; link: string }>;
 }
 
 export interface BrandItem {
