@@ -4,12 +4,22 @@
  * Systems loaded dynamically from API.
  * Error handling with retry on fetch failures.
  */
-import { AlertTriangle, CheckCircle2, Cog, RefreshCw, X } from "lucide-react";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cog,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
+import { useState, useEffect, useCallback, useId, useRef } from "react";
 import { z } from "zod";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { matchSymptomText, type SymptomTextMatch } from "../symptom-text-match";
 import {
   type WizardState,
   type WizardAction,
@@ -58,6 +68,65 @@ const SymptomsResponseSchema = z.object({
     ),
 });
 
+const CategoriesResponseSchema = z.object({
+  entity_data: z.object({
+    clusters: z.array(
+      z.object({
+        id: z.string().trim().min(1),
+        label: z.string(),
+        description: z
+          .string()
+          .nullish()
+          .transform((value) => value ?? ""),
+      }),
+    ),
+  }),
+});
+
+type Categories = { slug: string; label: string; description: string }[];
+
+/** Outcome of the free-text entry; the typed words are never stored here. */
+type TextSearch =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "unavailable" }
+  | { status: "done"; match: Exclude<SymptomTextMatch, { kind: "empty" }> };
+
+/** What the step says about a free-text entry, and in which tone. */
+function describeTextSearch(
+  search: TextSearch,
+  systemLabel: (slug: string) => string,
+): { tone: string; text: string } | null {
+  if (search.status === "idle") return null;
+  if (search.status === "loading")
+    return {
+      tone: "border-gray-200 bg-gray-50 text-gray-600",
+      text: "Recherche du système…",
+    };
+  if (search.status === "unavailable")
+    return {
+      tone: "border-red-200 bg-red-50 text-red-700",
+      text: "La recherche par description est indisponible pour le moment. Vous pouvez choisir le système dans la liste ci-dessous.",
+    };
+  const { match } = search;
+  if (match.kind === "none")
+    return {
+      tone: "border-gray-200 bg-gray-50 text-gray-700",
+      text: "Aucun système ne correspond à ces mots. Choisissez le système concerné dans la liste ci-dessous.",
+    };
+  if (match.kind === "single")
+    return {
+      tone: "border-blue-200 bg-blue-50 text-blue-900",
+      text: `Système proposé d’après votre description : ${systemLabel(match.system)}. Vérifiez-le ou choisissez-en un autre ci-dessous, puis sélectionnez vos symptômes.`,
+    };
+  return {
+    tone: "border-amber-200 bg-amber-50 text-amber-900",
+    text: match.negated
+      ? "Votre description contient une négation : aucun système n’est ouvert automatiquement. Choisissez celui qui vous concerne."
+      : "Plusieurs systèmes peuvent correspondre à ces mots. Choisissez celui qui vous concerne.",
+  };
+}
+
 const URGENCY_COLORS: Record<string, string> = {
   critique: "bg-red-100 text-red-800 border-red-300",
   haute: "bg-red-100 text-red-700 border-red-200",
@@ -85,6 +154,18 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
   const [scopeUnmatched, setScopeUnmatched] = useState(false);
   const systemsRequest = useRef<AbortController | null>(null);
   const symptomsRequest = useRef<AbortController | null>(null);
+
+  // Free-text entry: the words stay in this component. They are matched in
+  // the browser against the validated vocabulary and are sent nowhere.
+  const freeTextId = useId();
+  const [freeText, setFreeText] = useState("");
+  const [textSearch, setTextSearch] = useState<TextSearch>({ status: "idle" });
+  const vocabularyRequest = useRef<AbortController | null>(null);
+  // Vocabulary read so far: a retry only asks for what is still missing.
+  const vocabulary = useRef<{
+    categories: Categories | null;
+    symptomsBySystem: Record<string, SymptomOption[]>;
+  }>({ categories: null, symptomsBySystem: {} });
 
   const fetchSystems = useCallback(async () => {
     systemsRequest.current?.abort();
@@ -160,6 +241,87 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
     return () => symptomsRequest.current?.abort();
   }, [fetchSymptoms]);
 
+  useEffect(() => () => vocabularyRequest.current?.abort(), []);
+
+  // Read when a search ends: the visitor may have picked a system meanwhile.
+  const openSystem = useRef(state.systemScope);
+  useEffect(() => {
+    openSystem.current = state.systemScope;
+  }, [state.systemScope]);
+
+  const selectSystem = (slug: string) => {
+    if (slug === openSystem.current) return;
+    dispatch({ type: "SET_SYSTEM", payload: slug });
+    dispatch({ type: "SET_SYMPTOMS", payload: [] });
+    setScopeUnmatched(false);
+  };
+
+  // The whole validated vocabulary is read before matching: a partial read
+  // is reported as unavailable, never answered as « no match ».
+  const searchByText = async () => {
+    vocabularyRequest.current?.abort();
+    if (!freeText.trim()) {
+      setTextSearch({ status: "idle" });
+      return;
+    }
+    if (systems.length === 0) {
+      setTextSearch({ status: "unavailable" });
+      return;
+    }
+    const controller = new AbortController();
+    vocabularyRequest.current = controller;
+    setTextSearch({ status: "loading" });
+    const read = async (url: string) => {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error("Vocabulary unavailable");
+      return res.json() as Promise<unknown>;
+    };
+    const known = vocabulary.current;
+    try {
+      await Promise.all([
+        known.categories ??
+          read("/api/diagnostic-engine/vocab-clusters").then((data) => {
+            known.categories = CategoriesResponseSchema.parse(
+              data,
+            ).entity_data.clusters.map(({ id, ...rest }) => ({
+              slug: id,
+              ...rest,
+            }));
+          }),
+        ...systems
+          .filter((system) => !known.symptomsBySystem[system.slug])
+          .map((system) =>
+            read(
+              `/api/diagnostic-engine/symptoms?system=${encodeURIComponent(system.slug)}`,
+            ).then((data) => {
+              known.symptomsBySystem[system.slug] =
+                SymptomsResponseSchema.parse(data).symptoms;
+            }),
+          ),
+      ]);
+    } catch {
+      if (!controller.signal.aborted) setTextSearch({ status: "unavailable" });
+      return;
+    }
+    if (controller.signal.aborted) return;
+    const match = matchSymptomText(freeText, {
+      systems,
+      symptomsBySystem: known.symptomsBySystem,
+      categories: known.categories ?? [],
+    });
+    if (match.kind === "empty") {
+      setTextSearch({ status: "idle" });
+      return;
+    }
+    setTextSearch({ status: "done", match });
+    // A single match opens its system. No symptom is ever ticked from the
+    // typed words: the visitor answers the questionnaire.
+    if (match.kind === "single") selectSystem(match.system);
+  };
+  const systemLabel = (slug: string) =>
+    systems.find((system) => system.slug === slug)?.label ?? slug;
+  const textFeedback = describeTextSearch(textSearch, systemLabel);
+
   useEffect(() => {
     onAvailabilityChange?.(
       !loadingSystems &&
@@ -202,6 +364,84 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
           Choisissez le système concerné, puis sélectionnez vos symptômes.
         </p>
       </div>
+
+      {/* Free-text entry: finds the system, never the cause */}
+      <form
+        role="search"
+        aria-label="Trouver le système à partir d’une description"
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void searchByText();
+        }}
+      >
+        <Label htmlFor={freeTextId}>
+          Votre problème, avec vos mots (facultatif)
+        </Label>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Input
+            id={freeTextId}
+            type="search"
+            value={freeText}
+            onChange={(event) => setFreeText(event.target.value)}
+            maxLength={120}
+            autoComplete="off"
+            enterKeyHint="search"
+            placeholder="Ex. : bruit au freinage"
+            className="sm:flex-1"
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={textSearch.status === "loading"}
+            className="h-11 gap-2"
+          >
+            <Search className="w-4 h-4" aria-hidden />
+            Trouver le système
+          </Button>
+        </div>
+        {/* Announcements only: the buttons stay outside the live region */}
+        <div role="status" className="text-sm">
+          {textFeedback && (
+            <p className={`rounded-lg border p-3 ${textFeedback.tone}`}>
+              {textFeedback.text}
+            </p>
+          )}
+        </div>
+        {textSearch.status === "unavailable" && (
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            className="min-h-[44px] gap-1.5"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden />
+            Réessayer la recherche
+          </Button>
+        )}
+        {textSearch.status === "done" &&
+          textSearch.match.kind === "choices" && (
+            <div
+              role="group"
+              aria-label="Systèmes évoqués par votre description"
+              className="flex flex-wrap gap-2"
+            >
+              {textSearch.match.systems.map((slug) => (
+                <Button
+                  key={slug}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={state.systemScope === slug}
+                  onClick={() => selectSystem(slug)}
+                  className="min-h-[44px]"
+                >
+                  {systemLabel(slug)}
+                </Button>
+              ))}
+            </div>
+          )}
+      </form>
 
       {scopeUnmatched && (
         <p
@@ -252,13 +492,7 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => {
-                  if (!active) {
-                    dispatch({ type: "SET_SYSTEM", payload: sys.slug });
-                    dispatch({ type: "SET_SYMPTOMS", payload: [] });
-                    setScopeUnmatched(false);
-                  }
-                }}
+                onClick={() => selectSystem(sys.slug)}
                 className={`flex items-start gap-3 p-4 rounded-lg border text-left transition-all min-h-[56px] ${
                   active
                     ? "border-blue-500 bg-blue-50 ring-1 ring-blue-200"
