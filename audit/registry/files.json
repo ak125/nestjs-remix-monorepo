@@ -50076,10 +50076,11 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts",
         "~/components/ui/button",
-        "~/components/ui/card"
+        "~/components/ui/card",
+        "~/utils/contact-source"
       ],
       "kind": "config",
-      "loc": 109,
+      "loc": 115,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/results/ActionCard.tsx",
       "risk": "low",
@@ -50134,10 +50135,11 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts",
         "~/components/ui/button",
-        "~/components/ui/card"
+        "~/components/ui/card",
+        "~/utils/contact-source"
       ],
       "kind": "config",
-      "loc": 77,
+      "loc": 83,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/results/HumanEscalationCard.tsx",
       "risk": "low",
@@ -63136,11 +63138,12 @@
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/alert",
         "~/components/ui/button",
+        "~/utils/contact-source",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1120,
+      "loc": 1129,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "low",
@@ -66026,6 +66029,25 @@
       "loc": 154,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/chunk-reload.client.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/utils/contact-source.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 38,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/contact-source.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -69074,6 +69096,25 @@
       "loc": 191,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/degraded-fallback-cache.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-contact-context.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 192,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-contact-context.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
