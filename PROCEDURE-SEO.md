@@ -158,7 +158,7 @@ Lancer la generation ciblee :
 keyword-planner targeted {pg_alias}    (P0 > P0.5 > P1 > P2-P9 > P10 > P11)
 ```
 
-Contenu R3 : boucle `seo-content-loop` (RAW → WIKI → projection). L'agent `conseil-batch` est neutralise depuis le 2026-07-19.
+Contenu R3 : boucle `seo-content-loop` (RAW → WIKI → projection). L'agent `conseil-batch`, neutralise le 2026-07-19, est retire depuis le 2026-12-11.
 
 ### Etape 5 — Verifier (2 min)
 

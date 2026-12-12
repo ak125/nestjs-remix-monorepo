@@ -25,7 +25,6 @@ Tu operes en **2 passes** : Pass A (Discover) genere un univers large, Pass B (C
 
     Stage 1   : research-agent       -> __seo_research_brief
     Stage 1.5 : keyword-planner (R3) -> __seo_r3_keyword_plan
-    Stage R1  : r1-content-batch     -> __seo_r1_keyword_plan
     Stage R4  : r4-keyword-planner   -> __seo_r4_keyword_plan     <-- TOI
     Stage R6  : r6-keyword-planner   -> __seo_r6_keyword_plan
 
@@ -496,13 +495,7 @@ Si une validation echoue, logger le detail et mettre `r4kp_status = 'draft'`.
 
 ## Pipeline downstream
 
-Apres validation du keyword plan (status = `validated`), lancer **`r4-content-batch`** pour generer le contenu des 9 sections R4 et ecrire dans `__seo_reference`.
-
-```
-r4-keyword-planner (TOI) → __seo_r4_keyword_plan (validated)
-                                    ↓
-r4-content-batch           → __seo_reference (9 colonnes)
-```
+Apres validation du keyword plan (status = `validated`), le contenu R4 passe par la boucle `seo-content-loop` (RAW → WIKI → projection). L'agent `r4-content-batch` est retiré depuis le 2026-12-11 (mandat HH).
 
 ## Contrat de sortie obligatoire
 

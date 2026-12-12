@@ -41,7 +41,7 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 `capability-acceptance`, `code-auto-review`, `code-review`,
 `continuous-improvement-global`, `db-migration`, `diagnostic-orientation`,
 `frontend-design`, `governance-vault-ops`, `order-rupture-equivalence`,
-`project-state-report`, `responsive-audit`, `runtime-truth-audit`, `session-log`,
+`project-state-report`, `responsive-audit`, `runtime-truth-audit`,
 `supplier-price-load`, `ui-ux-pro-max`, `vehicle-ops`, `web-vitals-audit`.
 
 ### Tiers (amont, `skills-lock.json`)
