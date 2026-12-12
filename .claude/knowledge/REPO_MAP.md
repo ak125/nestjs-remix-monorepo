@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 14c9664cf3047eac213ecabc70e14878c701cc676c217840f289fa3f887f42a9
+source_sha256: 83101bcb5c76f7614ec434d965e50c06c4bce34cee68a84a9e8e24099fbe7025
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3357 |
+| Files (Layer 1) | 3361 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `da780ab02616`.
+Source sotFingerprint: `d11154d0a3d8`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `da780ab02616`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 198 (test=180, service=13, config=4, controller=1)
+- **Files**: 200 (test=182, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (183), __unassigned__ (15)
+- **Top owners**: @ak125 (185), __unassigned__ (15)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=7, LIVE=8, UNKNOWN=183
+- **Status**: LEGACY=7, LIVE=8, UNKNOWN=185
 
 ### D3 — SEO & Sitemap
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `da780ab02616`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 950 (config=460, route=248, service=179, controller=39, test=24)
+- **Files**: 951 (config=461, route=248, service=179, controller=39, test=24)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (681), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (682), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=516, UNKNOWN=434
+- **Status**: LIVE=516, UNKNOWN=435
 
 ### D9 — Import / ETL / Normalisation
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `da780ab02616`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 348 (service=213, test=91, controller=40, config=4)
+- **Files**: 349 (service=213, test=92, controller=40, config=4)
 - **Runtime entrypoints**: 135
-- **Top owners**: @ak125 (155), @ak125/payments-team (102), @ak125/auth-team (79)
+- **Top owners**: @ak125 (155), @ak125/payments-team (103), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=201, UNKNOWN=147
+- **Status**: LIVE=201, UNKNOWN=148
 
 ### D12 — Marketing & Video
 

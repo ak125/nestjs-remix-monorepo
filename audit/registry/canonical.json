@@ -35233,6 +35233,7 @@
         "backend/src/database/services/index.ts",
         "backend/src/modules/cart/cart.module.ts",
         "backend/src/modules/cart/controllers/cart-core.controller.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
         "backend/src/modules/cart/controllers/cart-items.controller.test.ts",
         "backend/src/modules/cart/controllers/cart-items.controller.ts",
         "backend/src/modules/cart/controllers/cart-promo.controller.ts",
@@ -35254,7 +35255,7 @@
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1048,
+      "loc": 1049,
       "owner": "__unassigned__",
       "path": "backend/src/database/services/cart-data.service.ts",
       "risk": "low",
@@ -42847,6 +42848,8 @@
       "importedBy": [
         "backend/src/database/services/cart-data.service.ts",
         "backend/src/modules/cart/config/shipping-policy.config.test.ts",
+        "backend/src/modules/cart/controllers/cart-core.controller.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
         "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
         "backend/src/modules/cart/index.ts",
         "backend/src/modules/cart/services/shipping-calculator.service.ts",
@@ -42902,6 +42905,7 @@
       "id": "backend/src/modules/cart/controllers/cart-controller.utils.ts",
       "importedBy": [
         "backend/src/modules/cart/controllers/cart-core.controller.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
         "backend/src/modules/cart/controllers/cart-items.controller.test.ts",
         "backend/src/modules/cart/controllers/cart-items.controller.ts",
         "backend/src/modules/cart/controllers/cart-promo.controller.ts",
@@ -42928,17 +42932,19 @@
       "domain": "D11",
       "id": "backend/src/modules/cart/controllers/cart-core.controller.ts",
       "importedBy": [
-        "backend/src/modules/cart/cart.module.ts"
+        "backend/src/modules/cart/cart.module.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts"
       ],
       "imports": [
         "@common/exceptions",
         "backend/src/auth/guards/optional-auth.guard.ts",
         "backend/src/database/services/cart-data.service.ts",
+        "backend/src/modules/cart/config/shipping-policy.config.ts",
         "backend/src/modules/cart/controllers/cart-controller.utils.ts",
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "controller",
-      "loc": 287,
+      "loc": 308,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/controllers/cart-core.controller.ts",
       "risk": "high",
@@ -42946,6 +42952,34 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D11",
+      "id": "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@database/services/piece-price-data.service",
+        "backend/src/database/services/cart-data.service.ts",
+        "backend/src/modules/cart/config/shipping-policy.config.ts",
+        "backend/src/modules/cart/controllers/cart-controller.utils.ts",
+        "backend/src/modules/cart/controllers/cart-core.controller.ts",
+        "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
+        "backend/src/modules/cart/services/shipping-calculator.service.ts"
+      ],
+      "kind": "test",
+      "loc": 117,
+      "owner": "@ak125/payments-team",
+      "path": "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -43072,7 +43106,8 @@
       "domain": "D11",
       "id": "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
       "importedBy": [
-        "backend/src/modules/cart/cart.module.ts"
+        "backend/src/modules/cart/cart.module.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -43083,7 +43118,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "controller",
-      "loc": 211,
+      "loc": 213,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
       "risk": "high",
@@ -43390,6 +43425,7 @@
       "importedBy": [
         "backend/src/modules/cart/cart.module.ts",
         "backend/src/modules/cart/controllers/cart-core.controller.ts",
+        "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
         "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
         "backend/src/modules/cart/services/shipping-flat-rate.test.ts",
         "backend/src/modules/cart/services/shipping-weight-authority.test.ts",
@@ -43402,7 +43438,7 @@
         "backend/src/modules/cart/config/shipping-policy.config.ts"
       ],
       "kind": "service",
-      "loc": 336,
+      "loc": 367,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "risk": "high",
@@ -43426,7 +43462,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "test",
-      "loc": 232,
+      "loc": 257,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/services/shipping-flat-rate.test.ts",
       "risk": "high",
@@ -52149,7 +52185,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 1369,
+      "loc": 1374,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/orders/services/orders.service.ts",
       "risk": "high",
@@ -74705,7 +74741,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 175,
+      "loc": 176,
       "owner": "@ak125",
       "path": "backend/tests/unit/orders.service.create-correlation-id.test.ts",
       "risk": "medium",
@@ -74725,7 +74761,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 345,
+      "loc": 347,
       "owner": "@ak125",
       "path": "backend/tests/unit/orders.service.create-order-server-price.test.ts",
       "risk": "medium",
@@ -74745,7 +74781,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 183,
+      "loc": 251,
       "owner": "@ak125",
       "path": "backend/tests/unit/orders.service.create-order-shipping-total.test.ts",
       "risk": "medium",
@@ -80290,7 +80326,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 200,
+      "loc": 203,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -80359,7 +80395,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 88,
+      "loc": 91,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/FreeShippingProgress.tsx",
       "risk": "low",
@@ -80529,7 +80565,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 284,
+      "loc": 292,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -80598,7 +80634,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 67,
+      "loc": 69,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/FreeShippingBar.tsx",
       "risk": "low",
@@ -84042,7 +84078,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 222,
+      "loc": 230,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/navbar/CartSidebarSimple.tsx",
       "risk": "low",
@@ -88799,6 +88835,30 @@
       "loc": 637,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/useConversionTracking.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "frontend/app/hooks/useDeliveryShipping.ts",
+      "importedBy": [],
+      "imports": [
+        "~/schemas/cart.schemas",
+        "~/schemas/checkout.schemas",
+        "~/utils/logger"
+      ],
+      "kind": "config",
+      "loc": 79,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/hooks/useDeliveryShipping.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -93876,7 +93936,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 601,
+      "loc": 606,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "medium",
@@ -93960,6 +94020,7 @@
         "~/components/ui/accordion",
         "~/components/ui/button",
         "~/components/ui/spinner",
+        "~/hooks/useDeliveryShipping",
         "~/hooks/useRootData",
         "~/schemas/cart.schemas",
         "~/schemas/checkout.schemas",
@@ -93975,7 +94036,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1348,
+      "loc": 1390,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -96230,7 +96291,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 165,
+      "loc": 174,
       "owner": "__unassigned__",
       "path": "frontend/app/schemas/cart.schemas.ts",
       "risk": "low",
@@ -96812,7 +96873,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 601,
+      "loc": 606,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -100311,7 +100372,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 160,
+      "loc": 201,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "medium",
@@ -100514,6 +100575,26 @@
       "loc": 73,
       "owner": "@ak125",
       "path": "frontend/tests/unit/chat-widget-sse.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 142,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102851,7 +102932,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 77,
+      "loc": 86,
       "owner": "@ak125",
       "path": "frontend/tests/unit/shipping-policy-display.test.tsx",
       "risk": "medium",
@@ -102934,6 +103015,26 @@
       "loc": 169,
       "owner": "@ak125",
       "path": "frontend/tests/unit/url-patterns.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/use-delivery-shipping.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 121,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/use-delivery-shipping.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -112608,11 +112709,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "d162d3c0f4f625180296adb07c4e940ac57e5830d0621778d93fcba6c820ab50",
+      "audit/registry/files.json": "9867198066bd840561638473e958d7dd38f0026ff0539a1bc42d4ab627526a9d",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "da780ab02616"
+    "sotFingerprint": "d11154d0a3d8"
   },
   "runtime": [
     {
