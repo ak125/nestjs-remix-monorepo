@@ -851,3 +851,309 @@ describe("récepteur local — une API homonyme ne prouve pas un client DB", () 
     }
   });
 });
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * WRAPPER `callRpc` — `this.callRpc('<fn>', …)` du service de base Supabase
+ *
+ * Le scan ne reconnaissait que `.from()` / `.rpc()`. Une RPC appelée seulement
+ * via le wrapper gouverné `callRpc` (RpcGate) restait candidate orpheline :
+ * `supplier_price_condition_put`, appelée par supplier-card.repository.ts.
+ *
+ * `callRpc` n'est pas un nom propre à Supabase : l'appel n'est crédité que si
+ * la provenance du wrapper est PROUVÉE (définition, import, héritage direct).
+ * Homonyme local, provenance non établie, `this` rebindé : UNRESOLVED nommé,
+ * jamais crédité. Argument non littéral : dynamique publié, jamais crédité.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+const {
+  RPC_WRAPPER,
+  BACKEND_PATH_ALIASES,
+  CALLRPC_UNRESOLVED_REASONS,
+  proveRpcWrapper,
+  classifyCallRpcSite,
+} = require("./build-db-usage-map.js");
+
+const WRAPPER_SRC = `export abstract class SupabaseBaseService {
+  protected readonly supabase: SupabaseClient;
+  protected async callRpc<T>(rpcName: string, params: Record<string, unknown>) {
+    return this.supabase.rpc(rpcName, params);
+  }
+}`;
+
+/** Classe le premier `.callRpc(…)` de `entry`, dans un corpus synthétique. */
+function classifyCallRpcIn(corpus: Record<string, string>, entry: string) {
+  const { byFile: symbols, corpus: corpusSet } = symbolsOf(corpus);
+  const wrapperSrc = corpus[RPC_WRAPPER.file];
+  const wrapperProven = wrapperSrc !== undefined
+    && proveRpcWrapper(ts, ts.createSourceFile(RPC_WRAPPER.file, wrapperSrc, ts.ScriptTarget.Latest, true));
+  const sf = ts.createSourceFile(entry, corpus[entry], ts.ScriptTarget.Latest, true);
+  let out: { kind: string; reason: string } | null = null;
+  const visit = (n: ts.Node) => {
+    if (!out && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
+        && ts.isIdentifier(n.expression.name) && n.expression.name.text === "callRpc") {
+      out = classifyCallRpcSite(ts, n, entry, symbols.get(entry), corpusSet, wrapperProven);
+      return;
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out as unknown as { kind: string; reason: string };
+}
+
+const withWrapper = (files: Record<string, string>) => ({ [RPC_WRAPPER.file]: WRAPPER_SRC, ...files });
+const REPO_FILE = "backend/src/modules/m/repo.ts";
+
+describe("callRpc — preuve du wrapper, pas présomption", () => {
+  test("ANTI-OVERCLAIM : la règle legacy ignorait `this.callRpc('x')`", () => {
+    assert.equal(legacyWouldRecord("class A { m(){ this.callRpc('supplier_price_condition_put', {}); } }"), null,
+      "sans cela le témoin positif ci-dessous ne prouverait aucune régression");
+  });
+
+  test("le wrapper RÉEL transmet son 1er paramètre à un `.rpc()` DB", () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, RPC_WRAPPER.file), "utf8");
+    assert.equal(proveRpcWrapper(ts, ts.createSourceFile(RPC_WRAPPER.file, src, ts.ScriptTarget.Latest, true)), true);
+  });
+
+  test("un wrapper qui ne transmet pas son paramètre au client canonique n'est PAS prouvé", () => {
+    const wrap = (body: string, field = "protected readonly supabase: SupabaseClient; protected readonly autreClient: SupabaseClient;") =>
+      `export abstract class SupabaseBaseService { ${field} protected async callRpc(rpcName: string, params: any) { ${body} } }`;
+    const prove = (src: string) => proveRpcWrapper(ts, ts.createSourceFile(RPC_WRAPPER.file, src, ts.ScriptTarget.Latest, true));
+    // Témoin positif du même gabarit : l'échec des cas suivants est attribuable à leur seule variation.
+    assert.equal(prove(wrap("return this.supabase.rpc(rpcName, params);")), true);
+    for (const body of [
+      "return this.supabase.rpc('fixed_name', params);",
+      "const local = { rpc: (n: string) => n }; return local.rpc(rpcName);",
+      "return this.supabase.from(rpcName).select('*');",
+      // Contrôle 02 : classé DB par classifyCallSite, mais client non canonique.
+      "return this.autreClient.rpc(rpcName, params);",
+      "return client.rpc(rpcName, params);",
+    ]) {
+      assert.equal(prove(wrap(body)), false, body);
+    }
+    assert.equal(classifySnippet("this.autreClient.rpc(rpcName, params);")!.kind, "DB",
+      "ANTI-OVERCLAIM : la seule règle DB aurait prouvé ce wrapper");
+    assert.equal(prove(wrap("return this.supabase.rpc(rpcName, params);", "")), false,
+      "sans champ `supabase` déclaré par la classe, le client n'est pas établi");
+  });
+
+  test("BACKEND_PATH_ALIASES est le miroir exact de backend/tsconfig.json", () => {
+    const cfg = ts.parseConfigFileTextToJson("tsconfig.json",
+      fs.readFileSync(path.join(REPO_ROOT, "backend/tsconfig.json"), "utf8")).config;
+    for (const [alias, target] of Object.entries(BACKEND_PATH_ALIASES as Record<string, string>)) {
+      const mapped = cfg.compilerOptions.paths[`${alias}*`];
+      assert.deepEqual(mapped, [`./${target.replace(/^backend\//, "")}*`], `alias ${alias} désaligné`);
+    }
+  });
+});
+
+describe("callRpc — appel RÉEL reconnu", () => {
+  for (const [label, imp] of [
+    ["import relatif", "import { SupabaseBaseService } from '../../database/services/supabase-base.service';"],
+    ["alias @database/*", "import { SupabaseBaseService } from '@database/services/supabase-base.service';"],
+    ["import renommé", "import { SupabaseBaseService as Base } from '@database/services/supabase-base.service';"],
+  ] as const) {
+    test(`DB — ${label}`, () => {
+      const base = label === "import renommé" ? "Base" : "SupabaseBaseService";
+      const r = classifyCallRpcIn(withWrapper({
+        [REPO_FILE]: `${imp}\nexport class R extends ${base} { async put(){ return this.callRpc('supplier_price_condition_put', {}); } }`,
+      }), REPO_FILE);
+      assert.deepEqual([r.kind, r.reason], ["DB", "callrpc-supabase-base"]);
+    });
+  }
+
+  test("DB — fonction fléchée et constructeur gardent le `this` de la classe", () => {
+    const r = classifyCallRpcIn(withWrapper({
+      [REPO_FILE]: `import { SupabaseBaseService } from '@database/services/supabase-base.service';
+        export class R extends SupabaseBaseService { constructor(){ super(); const f = () => this.callRpc('x', {}); } }`,
+    }), REPO_FILE);
+    assert.equal(r.kind, "DB");
+  });
+});
+
+describe("callRpc — témoins ambigus ou sans preuve : UNRESOLVED, jamais crédités", () => {
+  const IMP = "import { SupabaseBaseService } from '@database/services/supabase-base.service';";
+  for (const [label, src, reason, wrapper] of [
+    ["homonyme local — méthode propre", `${IMP}\nclass R extends SupabaseBaseService { callRpc(n: string){ return n; } m(){ this.callRpc('x', {}); } }`, "callrpc-local-homonym", true],
+    ["homonyme local — propriété fléchée", `class R { callRpc = (n: string) => n; m(){ this.callRpc('x', {}); } }`, "callrpc-local-homonym", true],
+    ["homonyme local — override nommé 'callRpc'", `${IMP}\nclass R extends SupabaseBaseService { 'callRpc'(n: string){ return n; } m(){ this.callRpc('x', {}); } }`, "callrpc-local-homonym", true],
+    ["homonyme local — override calculé ['callRpc']", `${IMP}\nclass R extends SupabaseBaseService { ['callRpc'](n: string){ return n; } m(){ this.callRpc('x', {}); } }`, "callrpc-local-homonym", true],
+    ["homonyme local — nom calculé indécidable [KEY]", `${IMP}\nconst KEY = pick();\nclass R extends SupabaseBaseService { [KEY](n: string){ return n; } m(){ this.callRpc('x', {}); } }`, "callrpc-local-homonym", true],
+    ["homonyme local — réaffectation ['callRpc'] dans le fichier", `${IMP}\nclass R extends SupabaseBaseService { m(){ this.callRpc('x', {}); } }\n(r as any)['callRpc'] = fake;`, "callrpc-local-homonym", true],
+    ["homonyme local — réaffectation dans le fichier", `${IMP}\nclass R extends SupabaseBaseService { m(){ this.callRpc('x', {}); } }\n(r as any).callRpc = fake;`, "callrpc-local-homonym", true],
+    ["provenance — classe locale homonyme", `class SupabaseBaseService {}\nclass R extends SupabaseBaseService { m(){ this.callRpc('x', {}); } }`, "callrpc-provenance-unproven", true],
+    ["provenance — même nom importé d'ailleurs", `import { SupabaseBaseService } from './other';\nclass R extends SupabaseBaseService { m(){ this.callRpc('x', {}); } }`, "callrpc-provenance-unproven", true],
+    ["provenance — héritage indirect non suivi", `${IMP}\nclass Mid extends SupabaseBaseService {}\nclass R extends Mid { m(){ this.callRpc('x', {}); } }`, "callrpc-provenance-unproven", true],
+    ["provenance — aucune clause extends", `class R { m(){ this.callRpc('x', {}); } }`, "callrpc-provenance-unproven", true],
+    ["récepteur autre que this", `${IMP}\nclass R extends SupabaseBaseService { m(repo: any){ repo.callRpc('x', {}); } }`, "callrpc-receiver-not-this", true],
+    ["this rebindé — function", `${IMP}\nclass R extends SupabaseBaseService { m(){ return function(this: any){ this.callRpc('x', {}); }; } }`, "callrpc-this-rebound", true],
+    ["this rebindé — méthode d'objet littéral", `${IMP}\nclass R extends SupabaseBaseService { m(){ return { run(){ this.callRpc('x', {}); } }; } }`, "callrpc-this-rebound", true],
+    ["wrapper non prouvé", `${IMP}\nclass R extends SupabaseBaseService { m(){ this.callRpc('x', {}); } }`, "callrpc-wrapper-unproven", false],
+  ] as const) {
+    test(`${label} → ${reason}`, () => {
+      const corpus = wrapper ? withWrapper({ [REPO_FILE]: src }) : { [REPO_FILE]: src };
+      const r = classifyCallRpcIn(corpus, REPO_FILE);
+      assert.deepEqual([r.kind, r.reason], ["UNRESOLVED", reason]);
+      assert.ok((CALLRPC_UNRESOLVED_REASONS as readonly string[]).includes(r.reason), "raison hors inventaire clos");
+    });
+  }
+
+  test("projection : appel réel crédité, homonyme et provenance non établie bloqués, dynamique non crédité", () => {
+    const { execFileSync } = require("node:child_process");
+    const { tmpdir } = require("node:os");
+    const root = fs.mkdtempSync(path.join(tmpdir(), "db-callrpc-test-"));
+    try {
+      for (const dir of ["scripts/audit", "scripts/registry/lib", "backend/src/database/services", "backend/src/m", "backend/supabase/migrations"]) {
+        fs.mkdirSync(path.join(root, dir), { recursive: true });
+      }
+      for (const file of ["scripts/audit/build-db-usage-map.js", "scripts/registry/lib/sql-lex.js"]) {
+        fs.copyFileSync(path.join(REPO_ROOT, file), path.join(root, file));
+      }
+      const files: Record<string, string> = {
+        [RPC_WRAPPER.file]: WRAPPER_SRC,
+        "backend/src/m/a-proven.ts": `import { SupabaseBaseService } from '@database/services/supabase-base.service';
+          export class A extends SupabaseBaseService {
+            m(){ this.callRpc('real_fn', {}); const n = 'dyn_fn'; this.callRpc(n, {}); }
+          }`,
+        "backend/src/m/b-homonym.ts": `class B { callRpc(n: string){ return n; } m(){ this.callRpc('homonym_fn', {}); } }`,
+        "backend/src/m/c-unproven.ts": `class SupabaseBaseService {}
+          class C extends SupabaseBaseService { m(){ this.callRpc('unproven_fn', {}); } }`,
+      };
+      for (const [f, src] of Object.entries(files)) fs.writeFileSync(path.join(root, f), src);
+      fs.writeFileSync(path.join(root, "backend/supabase/migrations/001_fixture.sql"), ["real_fn", "dyn_fn", "homonym_fn", "unproven_fn", "function_only"]
+        .map((f) => `CREATE FUNCTION ${f}() RETURNS void LANGUAGE sql AS $$ SELECT 1 $$;`).join("\n"));
+      execFileSync("git", ["init", "--quiet", root]);
+      execFileSync("git", ["-C", root, "add", ...Object.keys(files)]);
+      const outputPath = path.join(root, "audit/db-usage-map.json");
+      const run = () => execFileSync(process.execPath, ["scripts/audit/build-db-usage-map.js", "--quiet"], {
+        cwd: root,
+        env: {
+          ...process.env,
+          NODE_PATH: [path.dirname(path.dirname(require.resolve("typescript/package.json"))), process.env.NODE_PATH]
+            .filter(Boolean).join(path.delimiter),
+        },
+      });
+      run();
+      const output = JSON.parse(fs.readFileSync(outputPath, "utf8"));
+      assert.deepEqual(output.rpc.real_fn.called_by, ["backend/src/m/a-proven.ts"], "l'appel réel doit être crédité");
+      assert.equal(output.summary.rpc_with_callsites, 1, "seul l'appel prouvé crédite une RPC");
+      for (const f of ["dyn_fn", "homonym_fn", "unproven_fn", "function_only"]) {
+        assert.deepEqual(output.rpc[f].called_by, [], `${f} ne doit être crédité par aucun call-site`);
+      }
+      assert.deepEqual(output.unresolved_callsites.map((u: { file: string; reason: string; name: string }) => [u.file, u.reason, u.name]), [
+        ["backend/src/m/b-homonym.ts", "callrpc-local-homonym", "homonym_fn"],
+        ["backend/src/m/c-unproven.ts", "callrpc-provenance-unproven", "unproven_fn"],
+      ]);
+      assert.deepEqual(output.candidate_orphan_rpc.map((e: { name: string }) => e.name), ["dyn_fn", "function_only"],
+        "non crédité ≠ déclaré orphelin : un nom non résolu ne peut pas l'être, un dynamique reste à revoir");
+      assert.ok(output.dynamic_rpc_callsites.some((d: { file: string }) => d.file === "backend/src/m/a-proven.ts"),
+        "l'argument dynamique doit rester publié");
+      const first = fs.readFileSync(outputPath, "utf8");
+      run();
+      assert.equal(fs.readFileSync(outputPath, "utf8"), first, "la projection doit rester déterministe");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("callRpc — sur le dépôt réel", () => {
+  const cs = scanCallSites(ts);
+  const SUPPLIER = "backend/src/modules/supplier-truth/supplier-card.repository.ts";
+
+  test("supplier_price_condition_put est crédité à son appel gouverné réel", () => {
+    assert.deepEqual([...(cs.rpcUses.get("supplier_price_condition_put") || [])], [SUPPLIER]);
+    const src = fs.readFileSync(path.join(REPO_ROOT, SUPPLIER), "utf8");
+    assert.match(src, /this\.callRpc<[\s\S]*?>\(\s*'supplier_price_condition_put'/, "le crédit doit pointer l'appel réel");
+  });
+
+  // Oracle indépendant, sans seuil de taille de corpus : chaque appel
+  // `<x>.callRpc(<arg>)` relève d'UNE catégorie, au bon fichier:ligne —
+  //   incertain explicite : publié dans unresolved_callsites (raison du
+  //     répertoire fermé, nom = littéral ou null), jamais crédité à ce fichier
+  //     par cet appel (un homonyme correct reste vert) ;
+  //   confirmé littéral : crédité à son fichier ;
+  //   confirmé dynamique : publié dans dynamic_rpc_callsites, non crédité.
+  // Réciproque : toute incertitude `callRpc` publiée correspond à un appel.
+  // Homonyme, jugé ici sans les fonctions du générateur : la classe englobante
+  // déclare un membre `callRpc` (identifiant, chaîne, calculé littéral ou
+  // indécidable), ou le fichier réaffecte `['callRpc'] =`, ou le récepteur
+  // n'est pas `this` ⇒ l'appel doit être incertain, jamais confirmé.
+  // Non-vacuité : la sentinelle fournisseur doit être vue ET confirmée.
+  test("oracle indépendant : chaque `callRpc` du corpus est confirmé ou incertain explicite, au bon site", () => {
+    const { execFileSync } = require("node:child_process");
+    const files = execFileSync("git", ["ls-files", "backend/src"], { cwd: REPO_ROOT, encoding: "utf8" })
+      .split("\n").filter((f: string) => /\.tsx?$/.test(f) && !/\.spec\.ts$|\.e2e-spec\.ts$/.test(f));
+    const key = (f: string, l: number) => `${f}:${l}`;
+    const dyn = new Set(cs.dynamicRpc.map((d: { file: string; line: number }) => key(d.file, d.line)));
+    const unr = new Map<string, { reason: string; name: string | null }>();
+    for (const u of cs.unresolved.filter((x: { method: string }) => x.method === RPC_WRAPPER.method)) {
+      unr.set(key(u.file, u.line), u);
+    }
+    const seen = new Set<string>();
+    const confirmedPairs = new Set<string>();
+    const uncertainLiterals: Array<{ f: string; k: string; name: string }> = [];
+    let sentinel: "absent" | "confirmed" | "uncertain" = "absent";
+    const declaresCallRpc = (m: ts.ClassElement) => {
+      const n = m.name;
+      if (!n) return false;
+      if (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text === RPC_WRAPPER.method;
+      if (ts.isComputedPropertyName(n)) {
+        const e = n.expression;
+        return !(ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) || e.text === RPC_WRAPPER.method;
+      }
+      return false;
+    };
+    const mustBeUncertain = (n: ts.CallExpression, reassigns: boolean) => {
+      const recv = (n.expression as ts.PropertyAccessExpression).expression;
+      if (recv.kind !== ts.SyntaxKind.ThisKeyword || reassigns) return true;
+      for (let p: ts.Node | undefined = n.parent; p; p = p.parent) {
+        if (ts.isClassDeclaration(p) || ts.isClassExpression(p)) return p.members.some(declaresCallRpc);
+      }
+      return false;
+    };
+    for (const f of files) {
+      const src = fs.readFileSync(path.join(REPO_ROOT, f), "utf8");
+      if (!src.includes(RPC_WRAPPER.method)) continue;
+      const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, f.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const reassigns = /\[\s*(['"`])callRpc\1\s*\]\s*=(?!=)/.test(src);
+      const visit = (n: ts.Node) => {
+        if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.name)
+            && n.expression.name.text === RPC_WRAPPER.method && n.arguments[0]) {
+          const a = n.arguments[0];
+          const lit = ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a) ? a.text : null;
+          const k = key(f, sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1);
+          seen.add(k);
+          const u = unr.get(k);
+          assert.ok(u || !mustBeUncertain(n, reassigns), `${k} : homonyme ou récepteur non canonique confirmé`);
+          if (u) {
+            assert.ok(CALLRPC_UNRESOLVED_REASONS.includes(u.reason), `${k} : raison hors répertoire « ${u.reason} »`);
+            assert.equal(u.name, lit, `${k} : nom publié ≠ argument`);
+            assert.ok(!dyn.has(k), `${k} : incertain ET dynamique`);
+            if (lit !== null) uncertainLiterals.push({ f, k, name: lit });
+            if (f === SUPPLIER && lit === "supplier_price_condition_put") sentinel = "uncertain";
+          } else if (lit !== null) {
+            assert.ok(cs.rpcUses.get(lit)?.has(f), `${k} : ${lit} confirmé mais non crédité`);
+            confirmedPairs.add(`${f}|${lit}`);
+            if (f === SUPPLIER && lit === "supplier_price_condition_put") sentinel = "confirmed";
+          } else {
+            assert.ok(dyn.has(k), `${k} : dynamique non publié`);
+          }
+        }
+        ts.forEachChild(n, visit);
+      };
+      visit(sf);
+    }
+    for (const { f, k, name } of uncertainLiterals) {
+      assert.ok(confirmedPairs.has(`${f}|${name}`) || !cs.rpcUses.get(name)?.has(f),
+        `${k} : ${name} incertain (homonyme ou provenance) mais crédité à ${f}`);
+    }
+    for (const k of unr.keys()) assert.ok(seen.has(k), `${k} : incertitude callRpc publiée sans appel correspondant`);
+    assert.equal(sentinel, "confirmed", "sentinelle fournisseur : supplier_price_condition_put doit être vu et confirmé");
+  });
+
+  test("projection versionnée : supplier_price_condition_put n'est plus candidate orpheline", () => {
+    const art = JSON.parse(fs.readFileSync(ARTIFACT, "utf8"));
+    assert.ok(art.rpc.supplier_price_condition_put.called_by.includes(SUPPLIER));
+    assert.ok(!art.candidate_orphan_rpc.some((e: { name: string }) => e.name === "supplier_price_condition_put"));
+  });
+});

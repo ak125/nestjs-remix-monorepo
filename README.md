@@ -2,7 +2,7 @@
 
 [![Production Ready](https://img.shields.io/badge/status-production%20ready-success)](https://github.com/ak125/nestjs-remix-monorepo)
 [![Tests](https://img.shields.io/badge/tests-47%2F47%20passing-success)](./backend)
-[![Score](https://img.shields.io/badge/score-100%2F100-success)](./docs/REFACTORING-COMPLETE.md)
+![Score](https://img.shields.io/badge/score-100%2F100-success)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-blue)](https://www.typescriptlang.org/)
 [![NestJS](https://img.shields.io/badge/NestJS-11.x-red)](https://nestjs.com/)
 [![React Router](https://img.shields.io/badge/React%20Router-8.x-blue)](https://reactrouter.com/)
@@ -38,26 +38,10 @@ npm run dev
 
 ### 🧹 Nettoyage et Consolidation
 
-**Nouveau !** Scripts automatisés pour un monorepo propre et sécurisé :
-
-```bash
-# Nettoyage rapide (2 min)
-./scripts/quick-cleanup.sh
-
-# Nettoyage complet interactif (recommandé)
-./scripts/secure-cleanup.sh
-
-# Voir la documentation complète
-cat docs/CONSOLIDATION-GUIDE.md
-```
-
-**Bénéfices** :
-- ✅ Suppression des doublons et redondances
-- ✅ Dépendances unifiées et sécurisées
-- ✅ Structure organisée et documentée
-- ✅ Réduction de 30% de la taille du repo
-
-👉 **Guide complet** : [docs/CONSOLIDATION-GUIDE.md](./docs/CONSOLIDATION-GUIDE.md)
+Le guide `docs/CONSOLIDATION-GUIDE.md` (retiré le 2025-10-12) et les scripts
+`scripts/quick-cleanup.sh` et `scripts/secure-cleanup.sh` (retirés le 2025-10-15)
+ne sont plus dans le dépôt. Les procédures de nettoyage et de suppression en
+vigueur sont dans `.claude/knowledge/ops/` (dont `safe-delete-procedure.md`).
 
 ### 🏛️ Architecture contract — bootstrap
 
@@ -191,7 +175,7 @@ nestjs-remix-monorepo/
 - 🔄 Codes promo (7 codes actifs)
 - 🔄 Calcul frais de port (structure prête)
 
-**API** : 15 endpoints | **Score** : 85/100 | **Documentation** : [CART-MODULE-COMPLETE.md](./docs/CART-MODULE-COMPLETE.md)
+**API** : 15 endpoints | **Score** : 85/100 | **Documentation** : notice du module, [`.claude/knowledge/modules/cart.md`](./.claude/knowledge/modules/cart.md) (l'ancien `docs/CART-MODULE-COMPLETE.md` a été retiré le 2025-10-12)
 
 ### �📦 Catalogue Produits
 
@@ -300,16 +284,13 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ## 📚 Documentation
 
-> **📖 125 documents organisés** - Consultez [docs/README.md](./docs/README.md) pour la navigation complète
+> **📖** L'ancien index `docs/README.md` a été retiré le 2025-10-15. Index des
+> notices en vigueur : [`.claude/knowledge/README.md`](./.claude/knowledge/README.md).
 
 ### Documents Principaux
 
-- **[docs/README.md](./docs/README.md)** - Index de toute la documentation
-- **Architecture** : `docs/architecture/` - Monorepo, composants, structure
-- **Design System** : `docs/design-system/` - Système de design complet
-- **E-commerce** : `docs/ecommerce/` - Fonctionnalités e-commerce
+- **[`.claude/knowledge/README.md`](./.claude/knowledge/README.md)** - Index des notices (modules, DB, intégrations, ops)
 - **SEO** : `docs/seo/` - Optimisations, monitoring, stratégies
-- **Guides** : `docs/guides/` - Guides d'intégration et tutoriels
 
 ### Scripts Utilitaires
 
@@ -447,7 +428,7 @@ REDIS_URL=<redis-url>
 
 ## 📄 Licence
 
-Ce projet est sous licence MIT. Voir le fichier [LICENSE](./LICENSE) pour plus de détails.
+Ce projet est sous licence MIT. Aucun fichier `LICENSE` n'est présent dans le dépôt.
 
 ---
 

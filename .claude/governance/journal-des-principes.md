@@ -127,6 +127,45 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 dans le dépôt WIKI (`_scripts/promotion_decision.py`, `AUTO_PROMOTE_THRESHOLD`,
   et ses tests). Le verrou des fiches de sécurité est fermé : elles n'ont aujourd'hui aucune voie
   de promotion automatique. « Aucun consommateur ne lit RAW » : aucune garde dans le monorepo.
+- **P53.** La connaissance et les mesures suivent deux voies. La connaissance (faits, fiches) entre
+  par RAW puis WIKI (P10). Les mesures (exports Google Ads Keyword Planner et Google Search
+  Console) entrent dans `__seo_keywords` par un import gouverné depuis RAW, normalisé et manifesté,
+  avec la provenance de chaque ligne : fichier RAW, commit, empreinte. Aucun consommateur (agent,
+  skill, site) ne lit RAW directement. Une mesure ne devient ni un fait ni un terme de contenu.
+  Source : décisions de l'owner du 11 déc. 2026, heure de Paris. À 23:06, « oui » à « "Lire les
+  CSV" passe donc par cet import RAW vers __seo_keywords, avec la provenance de chaque ligne, et
+  non par une lecture directe des fichiers ? ». À 23:26, « oui » à la correction des règles du
+  dépôt RAW, qui y distingue la connaissance et les mesures (PR ak125/automecanik-raw#92).
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : non câblé, intention seulement.
+  L'import gouverné n'existe pas. `__seo_keywords` n'a aucune colonne pour le fichier RAW, le
+  commit ou l'empreinte ; de l'origine, elle ne garde que `source` et `collected_at`. Écart :
+  quatre scripts y écrivent depuis un fichier local passé en argument, sans cette provenance
+  (`scripts/seo/import-gads-kp.py`, `scripts/import-keyword-volume.ts`,
+  `scripts/import-keyword-json.ts`, `scripts/insert-missing-keywords.ts`). Écart :
+  `scripts/seo/seo-r3-consolidation-evidence.ts` lit RAW directement ; aucune garde ne l'interdit
+  (P10). Le dépôt des exports dans RAW et son contrôle (gate K) sont dans la PR RAW n° 92, non
+  fusionnée.
+- **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
+  (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
+  autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés
+  à l'owner au lieu d'être validés automatiquement : désaccord entre l'auteur et le relecteur,
+  affirmation de sécurité, chiffre sans deux sources, changement d'identité (gamme ou véhicule).
+  L'owner ne voit que ces cas et un échantillon hebdomadaire. Portée : seulement le changement de
+  forme d'une fiche déjà promue. Toute autre promotion reste régie par P10 ; le renvoi à l'owner
+  s'ajoute, pour cette seule portée, aux actes humains que P10 énumère. Source : décision de
+  l'owner du 12 déc. 2026 à 00:58, heure de Paris, « oui » à « une fiche WIKI promue qui change de
+  forme est validée automatiquement si les contrôles en code passent et qu'un relecteur indépendant
+  approuve ; Marwane ne voit que les cas renvoyés (désaccord auteur et relecteur, affirmation de
+  sécurité, chiffre sans deux sources, changement d'identité gamme ou véhicule) et un échantillon
+  hebdomadaire ». Elle amende la décision 136 (17 nov. 2026).
+  Application (relevé du 2026-12-12, `main` `9736f5040`, dépôt WIKI `main` `8a06e09a3`) : non
+  câblé, intention seulement. (a) Le décideur sait évaluer la révision d'une fiche promue
+  (`revision_of`, `_scripts/promotion_decision.py`), mais son verrou `CANON_REVISION_ADR` est
+  fermé : toute révision déclarée est bloquée. Aucun contrôle ne reconnaît un changement de forme.
+  (b) L'auto-review de sens (`_meta/semantic-review.md`) relit dans des processus séparés, sans
+  voir le travail du producteur ; hors fiches de sécurité elle est en report-only, et aucune
+  approbation d'un relecteur indépendant n'est exigée. (c) Ni le renvoi de ces cas à l'owner ni
+  l'échantillon hebdomadaire n'existent.
 - **P11.** Le RAG est un consommateur en lecture seule, sans autorité de production de contenu.
   Source : ADR-031, ADR-046.
   Application : L2 pour le neuf (`.ast-grep/rules/no-direct-rag-knowledge-write.yml`,
@@ -134,6 +173,37 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   encore la base RAG pour produire du contenu ; la règle de lecture
   (`seo-no-rag-as-content-source.yml`) est en avertissement. Ces producteurs sont à retirer
   (`CLAUDE.md`, invariant 4).
+- **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
+  fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
+  (`manifests/ingestion-allowlist.yaml`). Un domaine `deny` ou inconnu n'est jamais lu ; un
+  domaine inconnu donne une proposition d'admission (palier de la décision 34). `robots.txt` est
+  respecté et les deux portes restent obligatoires, avant le fetch puis avant l'écriture ; aucun
+  refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
+  `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
+  facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
+  note de qualité de la source (`source_score`) est enregistrée avec son statut de calibrage ;
+  tant qu'elle n'est pas calibrée, elle n'est jamais un critère de sélection ni de capture.
+  L'activation est un réglage de l'owner dans `manifests/ingestion-allowlist.yaml` du dépôt RAW ;
+  absent ou d'une autre valeur, rien n'est capturé. Une soumission de texte
+  (`--submission-stdin`) n'est ni une découverte ni une extraction automatique. Source : décision
+  de l'owner du 2026-12-11 à 01:21 UTC (02:21 heure de Tunis), « Utiliser la meilleure approche
+  sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
+  autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
+  (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
+  42 ; ADR-096 reste l'archive de la raison.
+  Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
+  branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
+  fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
+  `CAPTURE_ALLOWLISTED` de `discovery.network` (`_schemas/ingestion-allowlist.schema.json`,
+  `_scripts/discovery_backend.py`) ; la garde de `_scripts/auto-capture-runner.py`, qui n'admet
+  un élément `discovery.mode: auto` que sous cette valeur, relue avant chaque requête, avec la
+  provenance complète et pour la seule URL mise en file (tests
+  `test_runner_admits_auto_only_under_p51` de `_scripts/tests/test_adr096_contracts.py` et tests
+  de capture de
+  `_scripts/tests/test_capture_http.py`) ; le schéma `_schemas/auto-capture-frontmatter.schema.json`
+  v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
+  `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
+  service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.
@@ -201,6 +271,31 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 (migration `20261012_diag_projection_requires_review.sql`, contrainte
   `CHECK (reviewed)` ; `scripts/wiki/validate-gamme-diagnostic-relations.py` et son test). Les
   drapeaux de projection sont éteints par défaut.
+- **P55.** L'accueil (R0) aide le conducteur à choisir sa prochaine action selon ce qu'il connaît
+  déjà ; il reste un accueil global. L'outil de diagnostic peut y avoir la priorité visuelle tant que
+  le questionnaire, l'analyse et le résultat se déroulent dans `/diagnostic-auto` : c'est une
+  capacité de navigation, sans nouveau rôle SEO ni nouvelle URL indexable. Destinations : un symptôme
+  ou l'entretien ouvre l'outil ; une gamme mène à R1, sans véhicule imposé ; une gamme avec un
+  véhicule précis mène à R2 si la destination est valide et l'offre vendable, à R1 sinon ; une
+  question mène à une page R3 existante ; un constructeur ou un véhicule mène à R7 ou R8. R4, R5 et
+  R6 ne sont plus des destinations de l'accueil : leur intention mène au conseil R3 correspondant
+  s'il est pertinent, sinon à la recherche ou au catalogue, sans nouvelle page ni redirection
+  arbitraire. Pas de diagnostic détaillé sur R0, pas de diagnostic obligatoire avant achat, pas de
+  promesse sans preuve applicable. Premier écran, sources et exclusions : section R0 de
+  `.spec/00-canon/role-matrix.md`. Ce principe ne règle pas le sort des pages R4, R5 et R6 ; pour R5,
+  voir P49, proposé par la PR #2309 et non ratifié ici. Source : décision 53 de l'owner (2026-11-16,
+  07:17 heure de Tunis), « l'outil de diagnostic est le cœur de la stratégie et doit être approfondi,
+  pas gelé » ; décision 56 (2026-11-16, 07:30 heure de Tunis), « Le diagnostic mène du symptôme aux
+  pièces compatibles avec le véhicule ».
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : L0, matrice et agents
+  `r0-home-execution` et `r0-home-validator` ; aucun test ni contrôle CI ne porte la règle, et le
+  schéma `RoleContract` n'a pas de champ pour une destination. Écarts dans le code, non corrigés
+  ici : `ALLOWED_LINKS` (`backend/src/modules/seo/types/page-role.types.ts`) admet encore R4, R5 et
+  R6 depuis R0 et omet R8 ; dans `frontend/app/components/home/`, `QuickAccessGrid.tsx` et
+  `GuidesStrip.tsx` mènent au guide d'achat, `GuidesStrip.tsx` aussi à `/reference-auto`, et
+  `DiagnosticBanner.tsx` annonce « 2 min » sans preuve relevée ; l'accueil n'a pas d'accès « Vérifier
+  mon entretien », et aucun paramètre de lien n'ouvre l'outil en mode entretien. État servi non
+  vérifié.
 
 ## Interface et design system
 
@@ -506,6 +601,54 @@ hors admin sauf mention.
   fichier, et rien ne refuse un `true` qui y serait posé ; aucun contrôle ne lit
   `.claude/settings.json` ; un autre plugin du même type n'est exclu que s'il y est déclaré.
   Aucune session du dépôt n'a été observée sous ce réglage : à relever après la fusion.
+- **P56.** Les consignes et les travaux se vérifient selon les deux tableaux ci-dessous, texte de
+  l'owner repris mot pour mot. Les numéros 01 à 12 sont ceux de ce texte, pas des numéros de
+  principe.
+
+  | Règle | Application |
+  |---|---|
+  | Source centrale des instructions | Éviter les contradictions entre documents |
+  | Chargement ciblé | Lire les règles nécessaires à la mission |
+  | Vérification des chemins | Détecter les fichiers référencés mais absents |
+  | Vérification des commandes | Détecter les commandes inexistantes |
+  | Vérification des workflows | Confirmer les opérations réellement effectuées |
+  | Réévaluation des blocages | Vérifier qu'une ancienne impossibilité est toujours réelle |
+  | Preuve discriminante | Démontrer qu'un contrôle détecte effectivement une erreur |
+  | Visibilité des skills | Vérifier leur accessibilité dans les différents outils |
+
+  | ID proposé | Règle | Contrôle attendu |
+  |---|---|---|
+  | 01 | Auditer avant de créer | Inventaire des capacités existantes |
+  | 02 | Une règle possède une source de référence | Source identifiable et accessible |
+  | 03 | Réutiliser avant de développer | Justification de toute création |
+  | 04 | Vérifier les skills disponibles | Résolution du chemin et chargement effectif |
+  | 05 | Séparer faits, observations et hypothèses | Qualification explicite |
+  | 06 | Relier chaque affirmation à ses preuves | Sources et version |
+  | 07 | Réévaluer les anciens blocages | Contrôle récent et daté |
+  | 08 | Éviter les traitements en double | Empreinte et déduplication |
+  | 09 | Tester les erreurs volontairement | Cas négatif réellement détecté |
+  | 10 | Identifier l'objectif commercial | Audience, intention et prochaine action |
+  | 11 | Mesurer le résultat réel | Indicateur, période et dénominateur |
+  | 12 | Améliorer après mesure | Décision documentée de conservation, correction ou abandon |
+
+  Source : message de l'owner du 12 déc. 2026, à 21:01:32 UTC ; carte de décision « Oui, et règles
+  au journal », le même jour à 21:16:52 UTC (mandat IW). Texte proposé par ce mandat et soumis à
+  l'approbation de l'owner par la PR qui l'ajoute.
+  Application, relevé du 2026-12-12 sur `main` `ce69d69cb` : intention seulement, sauf ce qui suit.
+  - Contrôle à l'état candidat, absent de `main` et lancé par aucun workflow :
+    `scripts/governance/check-instruction-refs.js` (PR #2354), testé sur des dépôts jetables. Il
+    couvre « Vérification des chemins » et « Vérification des commandes ». Il couvre en partie
+    « Source centrale des instructions » et 02 (`AGENTS.md` renvoie à `CLAUDE.md` sans le
+    recopier ; une contradiction de sens lui échappe), « Vérification des workflows » (le workflow
+    ou l'étape cités existent ; rien ne dit que l'opération a eu lieu), « Visibilité des skills » et
+    04 (emplacement du skill, déduit des règles de découverte de Claude Code et de Codex ; le
+    chargement effectif n'est pas observé). « Preuve discriminante » et 09 ne sont démontrés que
+    pour cette garde : chacun de ses contrôles, neutralisé, fait échouer ses tests.
+  - Tenu par la seule relecture : « Chargement ciblé », « Réévaluation des blocages » et 07 (même
+    sujet que G9, P28), 01 et 03 (même sujet que P23), 05, 06, 08 et 10, ainsi que
+    « Preuve discriminante » et 09 pour les autres contrôles.
+  - Aucun contrôle : 11 et 12. Pour la vidéo, rien n'est publié ni mesuré (constat du mandat IW,
+    non relevé dans la base).
 
 ## Règles en service entrées au journal
 

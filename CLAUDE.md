@@ -68,6 +68,14 @@ devient une archive.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
+- Frontière d'exécution, rappel de la consigne 5 du pilotage de l'owner (tenue hors
+  dépôt) : Codex et ChatGPT consultent, diagnostiquent et documentent hors du dépôt,
+  sans le modifier ni lancer de test ou d'opération technique sur le DEV. Sous mandat,
+  Claude Code CLI est le seul exécutant de ces changements et tests, skills, règles,
+  documentation et préparation de PR compris ; indisponible, le signaler et conserver
+  l'état. PROD : Marwane seul (invariant 9). Ce rappel n'accorde aucun droit et ne
+  modifie ni la gouvernance ni les règles propres à Hermes et au contrôleur Codex
+  (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
   effective de profil ou de permissions reste opposable. Ce fichier ne lui accorde
@@ -82,6 +90,9 @@ devient une archive.
   `.nvmrc`. Monorepo npm : backend NestJS, frontend React Router SSR, `packages/*`.
   Scripts racine existants : `npm run lint`, `npm run typecheck`, `npm test`,
   `npm run build` ; préférer le workspace et le test concernés.
+- Contrôles des skills : `scripts/governance/check-skills.sh` (résumé et codes de
+  retour). État d'une PR et de sa CI : `scripts/ci/pr-state.sh` (lecture seule,
+  attente bornée par `--attendre <s>`).
 - Règles `.claude/rules/` : `backend.md`, `frontend.md`, `payments.md`,
   `deployment.md` ; `guardrails.md` avant modification d'une garde ;
   `security-hooks.md` pour les avertissements du plugin advisory ;

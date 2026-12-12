@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "1.0.0",
+  "_contract": "Écarts déjà présents dans les consignes, gelés par identité (contrôle, fichier, cible). Dette à résorber, pas une dérogation : une entrée se retire quand la consigne est corrigée. Un ajout à la main ou par --write-baseline se relit et se motive dans la PR.",
+  "garde": "scripts/governance/check-instruction-refs.js",
+  "ecarts": [
+    {
+      "controle": "CHEMIN",
+      "fichier": ".claude/rules/backend.md",
+      "cible": "packages/shared-types/src/"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": ".claude/rules/deployment.md",
+      "cible": ".claude/worktrees/"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": ".claude/skills/frontend-design/SKILL.md",
+      "cible": "tailwind.config.ts"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": ".claude/skills/governance-vault-ops/SKILL.md",
+      "cible": "_scripts/preflight-write.sh"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md",
+      "cible": "scripts/review-ready/"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_schemas/recycled-frontmatter.schema.json"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_scripts/build_exports_seo.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_scripts/promote.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_scripts/promotion_decision.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_scripts/quality-gates.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "_scripts/validate-frontmatter.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "app/audit/content-loop-method-confusion-and-hardening-2026-06-22.md"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "compare-proposal-versions.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "compute-confidence-score.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "manifests/ingestion-allowlist.yaml"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "regen-manifests.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "shadow_score.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/.claude/skills/surgical-cleaner/SKILL.md",
+      "cible": "references/cleaning-history.md"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "legacy-rag-importer.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "scripts/rag/rag-enrich-from-web-corpus.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "scripts/seo/materialize-db-to-md.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "scripts/seo/r7-brand-rag-generator-legacy.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "wiki-to-rag-exporter.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "../wiki-batch.md"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "_meta/quality-gates.md"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "_meta/source-catalog.yaml"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "compute-symptom-confidence.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "exports/diag-canon-slugs.json"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "migrate-symptoms-to-relations.ts"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "quality-gates.py"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "scripts/wiki/migrate-symptoms-to-relations.ts"
+    },
+    {
+      "controle": "CHEMIN",
+      "fichier": "workspaces/wiki/CLAUDE.md",
+      "cible": "_scripts/quality-gates.py"
+    },
+    {
+      "controle": "COPIE",
+      "fichier": "workspaces/seo-batch/AGENTS.md",
+      "cible": "renvoi"
+    },
+    {
+      "controle": "LANCE",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "_scripts/compute-confidence-score.py"
+    },
+    {
+      "controle": "LANCE",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "_scripts/quality-gates.py"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/amk-marketing-operations/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/amk-marketing-preparation/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/amk-marketing-validation/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/amk-reactivation/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/creative-pattern-extractor/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-performance-analyzer/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-persona-canon/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-remotion-template-planner/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-script-generator/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/marketing/.claude/skills/fafa-video-prompt-builder/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/content-audit/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/keyword-planner/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/kw-classify/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/legacy-recycler/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/pipeline-orchestrator/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/r8-diversity-check/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/rag-ops/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-gamme-audit/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/seo-vault-verify/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/surgical-cleaner/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/seo-batch/.claude/skills/v5-guardian/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "SKILL",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "racine"
+    },
+    {
+      "controle": "WORKFLOW",
+      "fichier": ".claude/rules/deployment.md",
+      "cible": "deploy-prod.yml"
+    },
+    {
+      "controle": "WORKFLOW",
+      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
+      "cible": "wiki-protected-paths.yml"
+    },
+    {
+      "controle": "WORKFLOW",
+      "fichier": "workspaces/wiki/CLAUDE.md",
+      "cible": "wiki-protected-paths.yml"
+    }
+  ]
+}
