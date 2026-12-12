@@ -10,10 +10,77 @@ import {
   DiagnosticEngineDataService,
   type MaintenanceOperation,
 } from '../diagnostic-engine.data-service';
+import { MaintenanceCalculatorService } from '../services/maintenance-calculator.service';
 import type {
   VehicleContextInput,
   UsageContextInput,
 } from '../types/diagnostic-input.schema';
+
+/**
+ * Origine des opérations et de leurs intervalles. Avec une motorisation
+ * (type_id), la règle est celle du calendrier du site ; sans elle, le
+ * référentiel historique du diagnostic, applicabilité non vérifiée.
+ */
+export type MaintenanceIntervalSource =
+  | '__diag_maintenance_operation'
+  | 'kg_get_smart_maintenance_schedule';
+
+type AssessedOperation = Pick<
+  MaintenanceOperation,
+  | 'slug'
+  | 'label'
+  | 'description'
+  | 'interval_km_min'
+  | 'interval_km_max'
+  | 'interval_months_min'
+  | 'interval_months_max'
+  | 'severity_if_overdue'
+  | 'related_gamme_slug'
+  | 'related_pg_id'
+>;
+
+/**
+ * Opérations qu'un conducteur peut déclarer, partagées par la liste
+ * GET /maintenance-operations et le bilan d'entretien.
+ *
+ * Avec un type_id : MaintenanceCalculatorService.getSchedule, la même règle
+ * que GET /maintenance-schedule et le calendrier (RPC
+ * kg_get_smart_maintenance_schedule, carburant dérivé de auto_type.type_fuel ;
+ * un type inconnu est une 404). La RPC donne un intervalle unique par règle :
+ * il borne les deux côtés. Sa priorité tient lieu de gravité ; elle ne porte
+ * ni gamme ni pièce.
+ * Sans type_id : référentiel __diag_maintenance_operation, sans carburant.
+ */
+export async function loadDeclarableOperations(
+  typeId: number | undefined,
+  dataService: Pick<DiagnosticEngineDataService, 'getMaintenanceOperations'>,
+  calculator: Pick<MaintenanceCalculatorService, 'getSchedule'>,
+): Promise<{
+  source: MaintenanceIntervalSource;
+  operations: AssessedOperation[];
+}> {
+  if (typeId === undefined)
+    return {
+      source: '__diag_maintenance_operation',
+      operations: await dataService.getMaintenanceOperations(),
+    };
+  const schedule = await calculator.getSchedule(typeId, null);
+  return {
+    source: 'kg_get_smart_maintenance_schedule',
+    operations: schedule.map((item) => ({
+      slug: item.rule_alias,
+      label: item.rule_label,
+      description: null,
+      interval_km_min: item.km_interval,
+      interval_km_max: item.km_interval,
+      interval_months_min: item.month_interval,
+      interval_months_max: item.month_interval,
+      severity_if_overdue: item.maintenance_priority ?? 'unknown',
+      related_gamme_slug: null,
+      related_pg_id: null,
+    })),
+  };
+}
 
 export interface MaintenanceRecommendation {
   operation_slug: string;
@@ -21,7 +88,7 @@ export interface MaintenanceRecommendation {
   description: string;
   relevance: 'primary' | 'related' | 'selected';
   applicability?: 'unverified';
-  interval_source?: '__diag_maintenance_operation';
+  interval_source?: MaintenanceIntervalSource;
   last_service_km?: number;
   last_service_date?: string;
   next_at_km?: string;
@@ -49,7 +116,10 @@ export interface MaintenanceAssessment {
 
 @Injectable()
 export class MaintenanceIntelligenceEngine {
-  constructor(private readonly dataService: DiagnosticEngineDataService) {}
+  constructor(
+    private readonly dataService: DiagnosticEngineDataService,
+    private readonly maintenanceCalculator: MaintenanceCalculatorService,
+  ) {}
 
   async assess(
     symptomSlugs: string[],
@@ -74,7 +144,11 @@ export class MaintenanceIntelligenceEngine {
   ): Promise<MaintenanceAssessment> {
     const selected = usage.maintenance_records ?? [];
     if (!selected.length) throw new Error('Aucune opération sélectionnée');
-    const available = await this.dataService.getMaintenanceOperations();
+    const { source, operations: available } = await loadDeclarableOperations(
+      vehicle.type_id,
+      this.dataService,
+      this.maintenanceCalculator,
+    );
     const operations = selected.map((record) => {
       const matches = available.filter(
         (op) => op.slug === record.operation_slug,
@@ -97,14 +171,21 @@ export class MaintenanceIntelligenceEngine {
       }
       return { operation, relevance: 'selected' };
     });
-    return this.assessOperations(operations, vehicle, usage, evaluatedAt);
+    return this.assessOperations(
+      operations,
+      vehicle,
+      usage,
+      evaluatedAt,
+      source,
+    );
   }
 
   private assessOperations(
-    operations: { operation: MaintenanceOperation; relevance: string }[],
+    operations: { operation: AssessedOperation; relevance: string }[],
     vehicle?: VehicleContextInput,
     usage?: UsageContextInput,
     evaluatedAt = new Date(),
+    source: MaintenanceIntervalSource = '__diag_maintenance_operation',
   ): MaintenanceAssessment {
     const recommendations: MaintenanceRecommendation[] = [];
     let overdueCount = 0;
@@ -211,7 +292,7 @@ export class MaintenanceIntelligenceEngine {
             : 'échéance kilométrique — date non applicable';
         }
         r.applicability = 'unverified';
-        r.interval_source = '__diag_maintenance_operation';
+        r.interval_source = source;
         return {
           operation: r.operation_label,
           next_at_km: nextKm,
@@ -286,7 +367,7 @@ export class MaintenanceIntelligenceEngine {
    * Evaluate if a maintenance operation is overdue
    */
   private evaluateOverdueStatus(
-    op: MaintenanceOperation,
+    op: AssessedOperation,
     vehicle?: VehicleContextInput,
     usage?: UsageContextInput,
     evaluatedAt = new Date(),
