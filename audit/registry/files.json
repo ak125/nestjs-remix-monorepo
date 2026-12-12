@@ -44148,7 +44148,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 175,
+      "loc": 183,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/orders.service.create-order-shipping-total.test.ts",
       "risk": "low",
@@ -50898,7 +50898,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 517,
+      "loc": 511,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ecommerce/TrustPage.tsx",
       "risk": "low",
@@ -51181,7 +51181,7 @@
         "frontend/app/components/expert/design-system.ts"
       ],
       "kind": "config",
-      "loc": 51,
+      "loc": 50,
       "owner": "__unassigned__",
       "path": "frontend/app/components/expert/index.ts",
       "risk": "low",
@@ -55385,7 +55385,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 132,
+      "loc": 128,
       "owner": "__unassigned__",
       "path": "frontend/app/components/trust/FrictionReducer.tsx",
       "risk": "low",

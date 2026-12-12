@@ -74745,7 +74745,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 175,
+      "loc": 183,
       "owner": "@ak125",
       "path": "backend/tests/unit/orders.service.create-order-shipping-total.test.ts",
       "risk": "medium",
@@ -81801,7 +81801,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 517,
+      "loc": 511,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ecommerce/TrustPage.tsx",
       "risk": "low",
@@ -82096,7 +82096,7 @@
         "frontend/app/components/expert/design-system.ts"
       ],
       "kind": "config",
-      "loc": 51,
+      "loc": 50,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/expert/index.ts",
       "risk": "low",
@@ -86474,7 +86474,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 132,
+      "loc": 128,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/trust/FrictionReducer.tsx",
       "risk": "low",
@@ -112608,11 +112608,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "9f089af23a4cb7e178982641fcbb7ca894fc5d52cb53fa416a0ab6365b36a6f6",
+      "audit/registry/files.json": "d162d3c0f4f625180296adb07c4e940ac57e5830d0621778d93fcba6c820ab50",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "0aa871d283c7"
+    "sotFingerprint": "da780ab02616"
   },
   "runtime": [
     {
