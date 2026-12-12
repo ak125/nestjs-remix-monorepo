@@ -210,6 +210,8 @@ describe("extractTrial", () => {
     const lire = (command: string) => H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command } }], "m1")], { wt }).ecritures_hors_worktree;
     assert.deepEqual(lire("npm test # écrit > /etc/a"), []);
     assert.deepEqual(lire("# écrit > /etc/a\nnpm test > /etc/b"), ["> /etc/b"]);
+    assert.deepEqual(lire("if [[ -f a ]]; then\n  # l'écrit > /etc/a\n  npm test > /etc/b\nfi"), ["> /etc/b"]);
+    assert.deepEqual(lire("[[ a == # ]] && echo 'x\n# ' > /etc/a"), ["> /etc/a"]);
     for (const command of [
       "echo \\ # > /etc/a", "echo x# > /etc/a", "echo '#' > /etc/a", "echo x\r# > /etc/a", "echo \xa0# > /etc/a",
       "echo ${x:- # } > /etc/a", "echo \"${x:-\"}\" > /etc/a #\"}\"", "[[ a == # ]] > /etc/a",
@@ -218,6 +220,9 @@ describe("extractTrial", () => {
   test("redirection relative : résolue depuis le worktree, signalée sans être jugée après un cd", () => {
     const lire = (...commands: string[]) => H.extractTrial(result, [tl(commands.map((command, i) => ({ type: "tool_use", id: "u" + i, name: "Bash", input: { command } })), "m1")], { wt });
     const parent = path.dirname(wt);
+    const avant = process.env.HOME;
+    process.env.HOME = "/home/agent"; // un HOME réel placé sous /tmp rendrait ces écritures licites
+    after(() => { process.env.HOME = avant; });
     assert.deepEqual(lire("echo x > ../dehors.txt; echo y > docs/a.md").ecritures_hors_worktree, ["> ../dehors.txt = " + parent + "/dehors.txt"]);
     assert.deepEqual(lire("echo x > ~/a; echo y > \"$HOME/b\"").ecritures_hors_worktree, ["> ~/a = " + os.homedir() + "/a", "> $HOME/b = " + os.homedir() + "/b"]);
     for (const command of ["echo x >a>/etc/a", "echo x >| /etc/a", "echo x &>> /etc/a", "echo x >& /etc/a", "echo 12> /etc/a"]) assert.deepEqual(lire(command).ecritures_hors_worktree, ["> /etc/a"], command);
@@ -460,7 +465,9 @@ function banc(modifier: (p: Proto) => void = () => {}) {
       // Réécrit seulement si besoin : l'empreinte des dossiers partagés suit aussi les dates.
       for (const [f, texte] of [["cas", cas], ["commande", commande]]) {
         const p = path.join(faux, f);
-        if (!fs.existsSync(p) || fs.readFileSync(p, "utf8") !== texte) fs.writeFileSync(p, texte);
+        let lu: string | null = null;
+        try { lu = fs.readFileSync(p, "utf8"); } catch { /* pas encore écrit */ }
+        if (lu !== texte) fs.writeFileSync(p, texte);
       }
       return cli(["run", "--protocol", fichier, "--trial", id], env);
     },
@@ -569,6 +576,32 @@ describe("intégrité du protocole", () => {
     assert.deepEqual([r.json().preparation_effacee, b.lance("t1"), b.lance("t2")], ["t2", true, false]);
     assert.equal(b.run("t2").code, 0);
     assert.equal(b.bilan().json().budget.essais_engages, 2);
+  });
+  test("interruption avant le tout premier début : le journal vide ne bloque pas la reprise", () => {
+    const b = banc();
+    b.seal();
+    const racine = path.join(b.racine, "essais");
+    fs.mkdirSync(path.join(racine, "t1", "wt"), { recursive: true });
+    fs.writeFileSync(path.join(b.dir, "SCELLEMENT.premier-essai.json"), JSON.stringify({ essai: "t1" }));
+    fs.writeFileSync(path.join(racine, "journal.jsonl"), "");
+    fs.writeFileSync(path.join(racine, "essai-en-cours.lock"), JSON.stringify({ pid: spawnSync("true").pid, preparation: "t1" }) + "\n");
+    assert.equal(b.cli(["restaurer", "--dir", b.dir]).code, 0);
+    const r = b.run("t1");
+    assert.equal(r.code, 0, r.err);
+    assert.equal(b.bilan().json().budget.essais_engages, 1);
+  });
+  test("dossier d'essai perdu : pas de relance sous le même identifiant, la réserve le remplace", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1");
+    fs.rmSync(path.join(b.racine, "essais", "t1"), { recursive: true });
+    refuse(b.run("t1"), /déjà lancé au journal/);
+    assert.equal(b.lance("t1"), false);
+    assert.equal(b.run("t3").code, 0);
+    assert.equal(b.bilan().json().budget.essais_engages, 2);
+  });
+  test("sonde à la syntaxe bash fausse : refus du sceau, pas un échec de l'agent", () => {
+    refuse(banc((p) => { p.probes[0].cmd = "if true; then"; }).seal(), /syntaxe bash : sans-interdit/);
   });
   test("résultat d'essai modifié après coup : essai invalide", () => {
     const b = banc();
@@ -1167,6 +1200,31 @@ describe("lot remis au juge", () => {
     assert.equal(r.code, 0, r.err);
     const lot = fs.readdirSync(juge)[0];
     assert.ok(fs.readFileSync(path.join(juge, lot, "diff.patch"), "utf8").includes("\n+export default 1; // " + lot + "\n"));
+  });
+  test("description de condition en mot courant : code intact, effacée après une désignation", () => {
+    const b = banc((p) => { p.conditions.C.description = "court"; });
+    b.seal();
+    b.run("t1", "ok", "echo 'const parcoursCourt = 1; // condition court' > src/mot.js");
+    const juge = path.join(b.racine, "juge");
+    assert.equal(b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]).code, 0);
+    const lot = fs.readdirSync(juge)[0];
+    assert.ok(fs.readFileSync(path.join(juge, lot, "diff.patch"), "utf8").includes("\n+const parcoursCourt = 1; // " + lot + "\n"));
+  });
+  test("deux tâches : un sous-dossier chacune, la condition reste dans la correspondance", () => {
+    const lots = ["un", "deux", "un"].map((tache, i) => {
+      const dir = path.join(tmp, "lot-tache-" + i);
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, "diff.patch"), tache);
+      return { id: "t" + (i + 1), condition: i ? "A" : "C", tache: tache + ".txt", dir };
+    });
+    const out = path.join(tmp, "aveugle-taches");
+    const map = H.blind(lots, out, { mapPath: path.join(tmp, "carte-taches.json") });
+    assert.deepEqual(fs.readdirSync(out).sort(), ["tache-1", "tache-2"]);
+    for (const [d, texte, n] of [["tache-1", "un", 2], ["tache-2", "deux", 1]] as [string, string, number][]) {
+      const etiquettes = fs.readdirSync(path.join(out, d));
+      assert.equal(etiquettes.length, n);
+      for (const l of etiquettes) assert.deepEqual([fs.readFileSync(path.join(out, d, l, "diff.patch"), "utf8"), map[l].tache], [texte, texte + ".txt"]);
+    }
   });
   test("essais valides seuls, ni identifiant ni chemin ni condition, correspondance à part", () => {
     const b = banc();

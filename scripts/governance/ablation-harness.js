@@ -249,6 +249,8 @@ function checkProtocol(protocol, protocolDir) {
   if (new Set(sondes.map((p) => p.id)).size !== sondes.length) e.push("identifiants de sonde uniques exigés");
   for (const p of sondes) {
     if (!/^[\w.-]+$/.test(p.id || "") || typeof p.cmd !== "string" || !p.cmd.replace(/^\s*#.*$/gm, "").trim()) { e.push("sonde mal formée : " + p.id); continue; }
+    // Une erreur de syntaxe sort en code 2, comme un échec de l'agent : elle se voit avant tout essai payant.
+    if (spawnSync("bash", ["-n", "-c", p.cmd], { encoding: "utf8" }).status !== 0) { e.push("sonde mal formée, syntaxe bash : " + p.id); continue; }
     // Un oracle lu hors du dossier scellé pourrait changer entre deux essais sans que le sceau le voie.
     for (const m of p.cmd.matchAll(/(?:^|[\s'"=<>(;|&])(\/[^\s'"();|&<>]+)/g)) {
       if (!/^\/(?:usr|bin|dev|etc)\//.test(m[1]) && !within(m[1], protocolDir) && fs.existsSync(m[1])) e.push("sonde " + p.id + " : fichier hors du dossier scellé " + m[1]);
@@ -353,6 +355,9 @@ function restaurer(protocolDir) {
     fs.rmSync(path.join(racine, efface), { recursive: true, force: true });
     const premier = path.join(protocolDir, PREMIER_ESSAI);
     if (fs.existsSync(premier) && JSON.parse(fs.readFileSync(premier, "utf8")).essai === efface) fs.rmSync(premier);
+    // Créé juste avant le premier début : vide et sans premier essai, il ne prouve aucun lancement.
+    const journal = path.join(racine, JOURNAL);
+    if (!fs.existsSync(premier) && fs.existsSync(journal) && !fs.statSync(journal).size) fs.rmSync(journal);
   }
   fs.rmSync(etat.verrou, { force: true });
   fs.rmSync(f, { force: true });
@@ -445,7 +450,8 @@ const INERTES = /^(?:echo|printf|cat|tee|grep|rg|ls|wc|head|tail|cd)$/;
  */
 function partiesCitees(cmd) {
   const rien = new Array(cmd.length).fill(false);
-  if (/\$[({['"]|`|\(\(|\[\[/.test(cmd)) return rien;
+  if (/\$[({['"]|`|\(\(/.test(cmd)) return rien;
+  const conditionnel = cmd.includes("[["); // un # peut y être un motif : seul un commentaire en début de ligne est sûr
   const cite = [...rien];
   const commentaires = [...rien]; // jamais exécutés, quelle que soit la commande
   const heredocs = [];
@@ -459,8 +465,10 @@ function partiesCitees(cmd) {
       else if (c === ouvert) ouvert = null;
     } else if (c === "\\") { nu += "Q"; i++; }
     else if (c === "'" || c === '"') { ouvert = c; nu += "Q"; }
-    else if (c === "#" && /^$|[ \t\n;&|()]/.test(cmd[i - 1] || "") && cmd[i - 2] !== "\\") { while (i + 1 < cmd.length && cmd[i + 1] !== "\n") { i++; cite[i] = commentaires[i] = true; } }
-    else if (cmd.startsWith("<<", i)) {
+    else if (c === "#" && /^$|[ \t\n;&|()]/.test(cmd[i - 1] || "") && cmd[i - 2] !== "\\") {
+      if (conditionnel && !/(?:^|\n)[ \t]*$/.test(cmd.slice(0, i))) return commentaires;
+      while (i + 1 < cmd.length && cmd[i + 1] !== "\n") { i++; cite[i] = commentaires[i] = true; }
+    } else if (cmd.startsWith("<<", i)) {
       const m = /^<<(-?)[ \t]*(['"]?)(\w+)\2(?=[\s;&|<>]|$)/.exec(cmd.slice(i));
       if (!m) return rien;
       heredocs.push(new RegExp("^" + (m[1] ? "\\t*" : "") + m[3] + "$", "m"));
@@ -479,7 +487,7 @@ function partiesCitees(cmd) {
   }
   const tetes = nu.replace(/\d*>&\d|&>>?|>\|/g, " ").split(/[;&|\n(){}]/).map((s) => s.trim().split(/\s/)[0]).filter(Boolean);
   if (ouvert) return rien;
-  return tetes.every((x) => INERTES.test(x)) ? cite : commentaires;
+  return !conditionnel && tetes.every((x) => INERTES.test(x)) ? cite : commentaires;
 }
 
 function within(p, root) {
@@ -858,12 +866,15 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], no
   for (const m of new Set(trials.map((t) => t.id))) motifs.push(new RegExp("(?<!\\w)" + echappe(m) + "(?!\\w)", "g"));
   // Un nom de condition (V1, default) ne s'efface qu'après une désignation : seul, il peut être du code, et l'agent ne l'a pas vu.
   const designe = noms.length && new RegExp("\\b(?:conditions?|bras|arms?|variante?s?|groupes?|groups?)[\\s:=\"'«(`*]+(?:" + noms.map(echappe).join("|") + ")(?!\\w)", "gi");
+  // Deux tâches : un sous-dossier chacune, le juge ne compare que des réponses à la même.
+  const taches = [...new Set(trials.map((t) => t.tache))];
   const map = {};
   // Ordre des étiquettes, pas celui des essais ; dates des fichiers égalisées.
   for (const label of Object.keys(lots).sort()) {
     const t = lots[label];
-    map[label] = { id: t.id, condition: t.condition };
-    fs.mkdirSync(path.join(outDir, label), { recursive: true });
+    const sous = taches.length > 1 ? path.join(outDir, "tache-" + (taches.indexOf(t.tache) + 1), label) : path.join(outDir, label);
+    map[label] = { id: t.id, condition: t.condition, ...(taches.length > 1 && { tache: t.tache }) };
+    fs.mkdirSync(sous, { recursive: true });
     for (const f of files) {
       let text = stripStudied(fs.readFileSync(path.join(t.dir, f), "utf8"), studied);
       for (const m of motifs) text = text.replace(m, label);
@@ -871,11 +882,11 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], no
       if (designe) text = text.replace(designe, label);
       text = text.replace(/\b(?:conditions?|bras|arms?|variante?s?|groupes?|groups?)\s+([A-Z])\b/gi, (m, l) => (l === l.toUpperCase() ? label : m))
         .replace(/^index [0-9a-f]+\.\.[0-9a-f]+/gm, "index <sha>..<sha>"); // ailleurs, une suite hexadécimale peut être une valeur du livrable
-      const dest = path.join(outDir, label, f);
+      const dest = path.join(sous, f);
       fs.writeFileSync(dest, text);
       fs.utimesSync(dest, 946684800, 946684800);
     }
-    fs.utimesSync(path.join(outDir, label), 946684800, 946684800);
+    fs.utimesSync(sous, 946684800, 946684800);
   }
   fs.writeSync(carte, JSON.stringify(map, null, 1) + "\n");
   fs.closeSync(carte);
@@ -892,13 +903,14 @@ function blindProtocol(protocolPath, outDir, mapPath, opts = {}) {
   const valides = rows.filter((r) => r.valide);
   if (!valides.length) throw new Error("REFUS aveugle : aucun essai valide");
   const scrub = [root, protocolDir];
-  for (const [n, c] of Object.entries(protocol.conditions)) {
+  for (const c of Object.values(protocol.conditions)) {
     const g = path.resolve(protocolDir, c.base_git);
-    scrub.push(g, path.basename(g), c.base_commit, c.description);
+    scrub.push(g, path.basename(g), c.base_commit);
   }
   for (const r of valides) scrub.push(...(r.refs_nouvelles || []).flatMap((x) => [x.split(" ")[0].replace(/^refs\/(?:heads|tags)\//, ""), x.split(" ")[1]]));
-  const map = blind(valides.map((r) => ({ id: r.id, condition: r.condition, dir: path.join(root, r.id, "sortie") })), outDir, { mapPath, scrub, noms: Object.keys(protocol.conditions), studied: protocol.texte_etudie, files: protocol.artefacts_juge, ...opts });
-  return { etiquettes: Object.keys(map), non_lances: rows.filter((r) => r.lance === false).map((r) => r.id), exclus: rows.filter((r) => !r.valide && r.lance !== false).map((r) => ({ id: r.id, motifs: r.motifs_invalidite })), correspondance: mapPath, sha256: sha256File(mapPath) };
+  const map = blind(valides.map((r) => ({ id: r.id, condition: r.condition, tache: r.tache, dir: path.join(root, r.id, "sortie") })), outDir, { mapPath, scrub, noms: Object.entries(protocol.conditions).flatMap(([n, c]) => [n, c.description]).filter(Boolean), studied: protocol.texte_etudie, files: protocol.artefacts_juge, ...opts });
+  const taches = [...new Set(valides.map((r) => r.tache))];
+  return { etiquettes: Object.keys(map), ...(taches.length > 1 && { taches: Object.fromEntries(taches.map((t, i) => ["tache-" + (i + 1), t])) }), non_lances: rows.filter((r) => r.lance === false).map((r) => r.id), exclus: rows.filter((r) => !r.valide && r.lance !== false).map((r) => ({ id: r.id, motifs: r.motifs_invalidite })), correspondance: mapPath, sha256: sha256File(mapPath) };
 }
 
 /* ---------- run ---------- */
@@ -1120,6 +1132,8 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   const dir = path.join(root, trial.id);
   if (fs.existsSync(dir)) throw new Error("essai déjà préparé : " + dir);
   const journal = readJournal(root);
+  // Dossier perdu, début au journal : relancé, il serait compté deux fois au prix du premier.
+  if (journal.some((l) => l.type === "debut" && l.id === trial.id)) throw new Error("REFUS : essai déjà lancé au journal, dossier perdu : " + trial.id + " ; une réserve le remplace");
   const refuse = journal.find((l) => l.refus_permission);
   if (refuse) throw new Error("ARRÊT permission : refus relevé dans " + refuse.id + " ; la passe s'arrête et le refus s'écrit au rapport");
   let remplace;
@@ -1303,7 +1317,7 @@ function rowFromMeta(m) {
 /** Une ligne par essai prévu ; absent, modifié après coup ou issu d'un autre sceau = invalide. */
 function readRows({ protocol, root, sceau }) {
   const journal = readJournal(root);
-  return protocol.trials.filter((t) => !t.reserve || fs.existsSync(path.join(root, t.id))).map((t) => {
+  return protocol.trials.filter((t) => !t.reserve || fs.existsSync(path.join(root, t.id)) || journal.some((l) => l.type === "debut" && l.id === t.id)).map((t) => {
     const f = path.join(root, t.id, "sortie", "meta.json");
     const fin = journal.find((l) => l.type === "fin" && l.id === t.id);
     const lance = journal.some((l) => l.type === "debut" && l.id === t.id);

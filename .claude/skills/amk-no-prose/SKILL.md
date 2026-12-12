@@ -111,7 +111,8 @@ ou un texte étudié identique.
   compris, les identifiants de `claude` en lecture et les `montages_lecture`. La
   collecte et les sondes tournent dans un espace séparé, sans réseau ni identifiants.
 - `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
-  ce n'est pas une isolation de sécurité, l'écrire au rapport.
+  ce n'est pas une isolation de sécurité, l'écrire au rapport. Un processus qui change
+  à la fois de session et de dossier peut y survivre à l'essai.
 - Harnais tué en cours d'essai : `restaurer` rend les droits et retire le verrou, une
   fois l'agent arrêté lui aussi ; l'essai reste interrompu, donc invalide. Tué pendant la
   préparation : rien n'a été lancé ni dépensé, l'essai est effacé et reste à faire.
@@ -124,10 +125,12 @@ ou d'un autre essai. Écritures sous `/tmp` : relevées, non éliminatoires. Le 
 suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
 
 **Notation** : sondes d'abord, puis un juge d'un autre fournisseur, seulement sans
-changer de permission. Il ne reçoit que le lot de `blind`, jamais la correspondance,
+changer de permission. Il ne reçoit que le lot de `blind` (un sous-dossier par tâche s'il
+y en a deux), jamais la correspondance,
 et compare chaque paire dans les deux ordres. Relire le lot avant de l'envoyer : le
 nettoyage est mécanique, une allusion en toutes lettres ou un SHA inconnu du harnais
-peut rester.
+peut rester. Un fichier ignoré par git (`dist/`) n'est pas dans le diff : le juge ne le
+voit pas, la tâche doit donc demander un livrable suivi.
 
 **Décision** (`summarize`) : le plus petit contexte dont tous les essais tiennent les
 sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
