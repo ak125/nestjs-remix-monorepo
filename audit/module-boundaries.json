@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116099,
+      "loc_total": 116124,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 448,
-      "loc_total": 89500,
+      "files_count": 449,
+      "loc_total": 89612,
       "has_barrel": true
     },
     "upload": {
@@ -1473,11 +1473,6 @@
       "from": "backend-core",
       "to": "trend-signals",
       "count": 1
-    },
-    {
-      "from": "backend-core",
-      "to": "uncategorized",
-      "count": 4
     },
     {
       "from": "backend-core",
