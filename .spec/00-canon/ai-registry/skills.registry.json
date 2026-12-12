@@ -1,14 +1,14 @@
 {
-  "compliantCount": 19,
-  "generatedAt": "2026-12-11T08:18:26.088Z",
+  "compliantCount": 18,
+  "generatedAt": "2026-12-12T21:52:09.037Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
   "skills": [
     {
-      "checksum": "sha256:53b52a2e1e1409a73555e6a08014c46fe2e1de0007cf442ac371fa10a0ea5e88",
+      "checksum": "sha256:f376ff2089702b7a14a291eb1337bcb5adb18eb40d0dfcb6f731e1a29b235ce8",
       "domain": "D15",
-      "last_verified": "2026-12-11",
+      "last_verified": "2026-12-12",
       "llm_safe": true,
       "name": "amk-no-prose",
       "owners": [
@@ -136,7 +136,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:d03766f038588a221178da906581ec0852a919791f292f221c8cf958e11a0a5a",
+      "checksum": "sha256:71adb418393cf3ee5bd256da5ecfdc6b134438b9d7ea4ba7de003e0011f2cbf7",
       "domain": "D15",
       "last_verified": "2026-09-30",
       "llm_safe": false,
@@ -350,31 +350,6 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:dd5dd87a4cd99b96eb26a3a0504b37448cb2e6c6d51761f3ac038a22b8e6edc2",
-      "domain": "D15",
-      "last_verified": "2026-05-18",
-      "llm_safe": true,
-      "metadata": {
-        "spec": "agentskills.io/specification v1",
-        "version": "1.1"
-      },
-      "name": "session-log",
-      "owners": [
-        "@ak125"
-      ],
-      "path": ".claude/skills/session-log/SKILL.md",
-      "runtime_class": "mutating",
-      "spec_compliant": true,
-      "status": "deprecated",
-      "tags": [
-        "audit-trail",
-        "logging",
-        "session",
-        "stop-hook"
-      ],
-      "type": "technique"
-    },
-    {
       "checksum": "sha256:ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855",
       "lock": {
         "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
@@ -450,7 +425,7 @@
       "type": "reference"
     },
     {
-      "checksum": "sha256:4324fba8c86660eccf572b7564f2566047b75cd3c2b73336cc53732eafb958dc",
+      "checksum": "sha256:a3f604d24fcdddb2b76111c9b7e504fd4088db92c8d7be567e8719c7641c3de1",
       "domain": "D15",
       "last_verified": "2026-05-18",
       "llm_safe": false,
@@ -506,5 +481,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 21
+  "totalSkills": 20
 }

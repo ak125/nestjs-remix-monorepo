@@ -26808,13 +26808,13 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@repo/seo-url-contract",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1002,
+      "loc": 1042,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -44622,6 +44622,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 261,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/sentry-sanitize-event.test.ts",
       "importedBy": [],
       "imports": [],
@@ -51992,13 +52011,14 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
+        "@repo/seo-url-contract",
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 375,
+      "loc": 389,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -52246,7 +52266,7 @@
         "@repo/database-types/family-registry"
       ],
       "kind": "config",
-      "loc": 343,
+      "loc": 345,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -63184,7 +63204,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 931,
+      "loc": 953,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/diagnostic-auto.$slug.tsx",
       "risk": "low",
@@ -66240,7 +66260,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 233,
+      "loc": 249,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "low",
@@ -67929,11 +67949,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/purchase-probe/probe-trace.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 283,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/purchase-probe/probe-trace.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 298,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -69297,6 +69336,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 136,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/diagnostic-wizard-recovery.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -69551,6 +69609,25 @@
       "loc": 34,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-schemas-howto.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/home-catalogue-search.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 145,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -70349,6 +70426,25 @@
       "loc": 203,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/purchase-probe-network.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/purchase-probe-trace.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 360,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -76312,9 +76408,28 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 433,
+      "loc": 963,
       "owner": "__unassigned__",
       "path": "scripts/ci/merge-circuit.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ci/merge-train.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 456,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/merge-train.mjs",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
