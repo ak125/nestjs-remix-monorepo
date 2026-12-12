@@ -333,7 +333,9 @@ export default function DiagnosticAutoIndex() {
       <section id="outil-diagnostic" className="bg-white border-b py-8">
         <Container>
           <div className="max-w-2xl mx-auto">
-            <DiagnosticWizard key={searchParams.get("cluster") ?? ""} />
+            <DiagnosticWizard
+              key={`${searchParams.get("cluster") ?? ""}|${searchParams.get("symptome") ?? ""}`}
+            />
           </div>
         </Container>
       </section>

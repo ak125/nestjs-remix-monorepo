@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  matchSymptomText,
-  type SymptomVocabulary,
-} from "~/components/diagnostic-wizard/symptom-text-match";
+import { matchSymptomText } from "~/components/diagnostic-wizard/symptom-text-match";
 import {
   CATEGORIES,
   SYMPTOMS_BY_SYSTEM,
   SYSTEMS,
 } from "./fixtures/diagnostic-vocabulary";
 
-const vocabulary: SymptomVocabulary = {
+const vocabulary: Parameters<typeof matchSymptomText>[1] = {
   systems: SYSTEMS,
   symptomsBySystem: SYMPTOMS_BY_SYSTEM,
   categories: CATEGORIES,

@@ -12,11 +12,7 @@ import {
   type WizardAction,
   type WizardState,
 } from "~/components/diagnostic-wizard/types";
-import {
-  CATEGORIES,
-  SYSTEMS,
-  SYMPTOMS_BY_SYSTEM,
-} from "./fixtures/diagnostic-vocabulary";
+import { SYSTEMS, vocabularyResponse } from "./fixtures/diagnostic-vocabulary";
 
 afterEach(() => {
   cleanup();
@@ -64,20 +60,8 @@ function stubVocabulary(fail: (url: string) => boolean = () => false) {
     vi.fn(async (url: string) => {
       calls.push(url);
       if (fail(url)) return down;
-      if (url === "/api/diagnostic-engine/systems")
-        return ok({ success: true, systems: SYSTEMS });
-      if (url === "/api/diagnostic-engine/vocab-clusters")
-        return ok({
-          entity_data: {
-            clusters: CATEGORIES.map(({ slug, ...rest }) => ({
-              id: slug,
-              ...rest,
-            })),
-          },
-        });
-      const system = new URL(url, "http://x").searchParams.get("system");
-      if (url.startsWith("/api/diagnostic-engine/symptoms?") && system)
-        return ok({ success: true, symptoms: SYMPTOMS_BY_SYSTEM[system] });
+      const data = vocabularyResponse(url);
+      if (data !== undefined) return ok(data);
       throw new Error("Unexpected request " + url);
     }),
   );

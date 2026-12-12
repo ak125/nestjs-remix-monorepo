@@ -36,6 +36,10 @@ interface Props {
   state: WizardState;
   dispatch: React.Dispatch<WizardAction>;
   onAvailabilityChange?: (ready: boolean) => void;
+  /** Words of an entry link: searched once, as if the visitor had typed them. */
+  initialText?: string;
+  /** The link has been read, or the visitor chose a system without it. */
+  onInitialTextUsed?: () => void;
 }
 
 const OptionSchema = z.object({
@@ -141,7 +145,13 @@ const URGENCY_LABELS: Record<string, string> = {
   basse: "Urgence basse",
 };
 
-export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
+export function StepSymptom({
+  state,
+  dispatch,
+  onAvailabilityChange,
+  initialText,
+  onInitialTextUsed,
+}: Props) {
   const [systems, setSystems] = useState<SystemOption[]>([]);
   const [loadingSystems, setLoadingSystems] = useState(true);
   const [systemsError, setSystemsError] = useState(false);
@@ -158,7 +168,7 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
   // Free-text entry: the words stay in this component. They are matched in
   // the browser against the validated vocabulary and are sent nowhere.
   const freeTextId = useId();
-  const [freeText, setFreeText] = useState("");
+  const [freeText, setFreeText] = useState(initialText ?? "");
   const [textSearch, setTextSearch] = useState<TextSearch>({ status: "idle" });
   const vocabularyRequest = useRef<AbortController | null>(null);
   // Vocabulary read so far: a retry only asks for what is still missing.
@@ -250,6 +260,7 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
   }, [state.systemScope]);
 
   const selectSystem = (slug: string) => {
+    if (initialText) onInitialTextUsed?.();
     if (slug === openSystem.current) return;
     dispatch({ type: "SET_SYSTEM", payload: slug });
     dispatch({ type: "SET_SYMPTOMS", payload: [] });
@@ -309,6 +320,7 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
       symptomsBySystem: known.symptomsBySystem,
       categories: known.categories ?? [],
     });
+    if (initialText) onInitialTextUsed?.();
     if (match.kind === "empty") {
       setTextSearch({ status: "idle" });
       return;
@@ -318,6 +330,15 @@ export function StepSymptom({ state, dispatch, onAvailabilityChange }: Props) {
     // typed words: the visitor answers the questionnaire.
     if (match.kind === "single") selectSystem(match.system);
   };
+  // An entry link is searched once the systems are read. Unreadable systems
+  // or vocabulary leave it pending: the next opening of the step tries again.
+  const linkSearched = useRef(false);
+  useEffect(() => {
+    if (!initialText || linkSearched.current || loadingSystems) return;
+    linkSearched.current = true;
+    void searchByText();
+  }, [loadingSystems]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const systemLabel = (slug: string) =>
     systems.find((system) => system.slug === slug)?.label ?? slug;
   const textFeedback = describeTextSearch(textSearch, systemLabel);

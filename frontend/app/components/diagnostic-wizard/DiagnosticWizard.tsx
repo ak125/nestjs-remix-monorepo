@@ -41,6 +41,9 @@ import {
 
 const STORAGE_KEY = "diag-wizard-draft";
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
+// Last `?symptome=` link applied in this tab: a refresh does not apply it
+// again over what the visitor chose since.
+const SYMPTOM_LINK_KEY = "diag-wizard-symptom-link";
 
 interface StepEntry {
   id: number;
@@ -90,7 +93,7 @@ const DTC_FORMAT = /^[PCBU][0-9A-F]{4}$/;
 
 type EntryNotice =
   | { kind: "dtc_standby"; code: string | null }
-  | { kind: "symptom_not_linked" };
+  | { kind: "symptom_link"; text: string };
 
 // The local draft is a resumable input snapshot, never a stored diagnosis.
 const DraftSchema = z.object({
@@ -121,6 +124,32 @@ const DraftSchema = z.object({
     )
     .optional(),
 });
+
+/**
+ * A code notice stays until the result. A symptom link is announced at the
+ * vehicle step, then searched at the symptom step.
+ */
+function showsEntryNotice(notice: EntryNotice, state: WizardState) {
+  return notice.kind === "dtc_standby"
+    ? state.step < 3
+    : state.step === 1 && state.analysisMode !== "maintenance";
+}
+
+function readAppliedSymptomLink(): string | null {
+  try {
+    return sessionStorage.getItem(SYMPTOM_LINK_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberAppliedSymptomLink(text: string) {
+  try {
+    sessionStorage.setItem(SYMPTOM_LINK_KEY, text);
+  } catch {
+    // Storage refused: the link is applied again after a refresh.
+  }
+}
 
 /** Restore draft from localStorage (steps 1-2 only, with TTL) */
 function loadDraft(): Partial<WizardState> | null {
@@ -360,8 +389,18 @@ export function DiagnosticWizard() {
         kind: "dtc_standby",
         code: DTC_FORMAT.test(code) ? code : null,
       });
-    } else if (params.has("symptome")) {
-      setEntryNotice({ kind: "symptom_not_linked" });
+    } else {
+      // A symptom link is searched at the symptom step like words typed there.
+      // It is an explicit choice: it wins over a draft left on maintenance.
+      const text = (params.get("symptome") ?? "")
+        .replace(/[-_\s]+/g, " ")
+        .trim()
+        .slice(0, 120);
+      if (text && text !== readAppliedSymptomLink()) {
+        if (draft?.analysisMode === "maintenance")
+          dispatch({ type: "SET_MODE", payload: "diagnostic" });
+        setEntryNotice({ kind: "symptom_link", text });
+      }
     }
     setDraftReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -751,7 +790,7 @@ export function DiagnosticWizard() {
         </div>
       )}
 
-      {entryNotice && state.step < 3 && (
+      {entryNotice && showsEntryNotice(entryNotice, state) && (
         <div
           className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden"
           role="status"
@@ -778,22 +817,24 @@ export function DiagnosticWizard() {
             </>
           ) : (
             <p>
-              Le symptôme indiqué par le lien n’est pas encore relié à l’outil.
-              Choisissez le système puis les symptômes constatés.
+              Le symptôme indiqué par le lien sera repris à l’étape suivante :
+              vous pourrez le vérifier ou le modifier.
             </p>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (state.analysisMode !== "diagnostic")
-                dispatch({ type: "SET_MODE", payload: "diagnostic" });
-              setEntryNotice(null);
-            }}
-          >
-            Continuer avec les symptômes
-          </Button>
+          {entryNotice.kind === "dtc_standby" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (state.analysisMode !== "diagnostic")
+                  dispatch({ type: "SET_MODE", payload: "diagnostic" });
+                setEntryNotice(null);
+              }}
+            >
+              Continuer avec les symptômes
+            </Button>
+          )}
         </div>
       )}
 
@@ -824,6 +865,16 @@ export function DiagnosticWizard() {
               state={state}
               dispatch={dispatch}
               onAvailabilityChange={setSymptomsAvailable}
+              initialText={
+                entryNotice?.kind === "symptom_link"
+                  ? entryNotice.text
+                  : undefined
+              }
+              onInitialTextUsed={() => {
+                if (entryNotice?.kind !== "symptom_link") return;
+                rememberAppliedSymptomLink(entryNotice.text);
+                setEntryNotice(null);
+              }}
             />
           ))}
         {state.step === 3 && (

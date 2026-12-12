@@ -11,13 +11,13 @@
  */
 import { normalizeAlias } from "@repo/seo-url-contract";
 
-export interface VocabularyEntry {
+interface VocabularyEntry {
   slug: string;
   label: string;
   description: string;
 }
 
-export interface SymptomVocabulary {
+interface SymptomVocabulary {
   systems: VocabularyEntry[];
   symptomsBySystem: Record<string, { label: string; description: string }[]>;
   /** WIKI categories: only those whose slug is an offered system are read. */

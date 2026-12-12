@@ -504,3 +504,25 @@ export const CATEGORIES = [
     description: "Surchauffe, fuites liquide, ventilateur",
   },
 ];
+
+/**
+ * Body of the three vocabulary endpoints as DEV served them; `undefined` for
+ * any other URL.
+ */
+export function vocabularyResponse(url: string): unknown {
+  if (url === "/api/diagnostic-engine/systems")
+    return { success: true, systems: SYSTEMS };
+  if (url === "/api/diagnostic-engine/vocab-clusters")
+    return {
+      entity_data: {
+        clusters: CATEGORIES.map(({ slug, ...rest }) => ({
+          id: slug,
+          ...rest,
+        })),
+      },
+    };
+  const system = new URL(url, "http://x").searchParams.get("system");
+  if (url.startsWith("/api/diagnostic-engine/symptoms?") && system)
+    return { success: true, symptoms: SYMPTOMS_BY_SYSTEM[system] };
+  return undefined;
+}
