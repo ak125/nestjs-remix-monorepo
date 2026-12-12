@@ -7,7 +7,7 @@ owners: ['@ak125']
 domain: D15
 runtime_class: mutating
 llm_safe: true
-last_verified: '2026-12-11'
+last_verified: '2026-12-12'
 license: Internal - Automecanik
 compatibility: Designed for Claude Code and Codex in the AutoMecanik monorepo. Wraps the upstream skill .claude/skills/no-prose pinned in skills-lock.json. Ablation trials need the claude CLI and a disk with at least 8 GB free.
 allowed-tools: Read Grep Glob Bash Edit Write
@@ -47,18 +47,27 @@ Renvois amont non copiés, remplacés ici :
 
 ## 2. Inventaire et classement (étapes 1 et 2 de l'amont)
 
+Relever d'abord la taille en octets de chaque fichier du périmètre et leur total ;
+refaire le même relevé après les changements proposés.
+
 Une ligne par affirmation : source et ligne, classe (`redondante`,
 `mécanique`, `jugement`), décision parmi `KEEP`, `SIMPLIFY`, `MERGE`,
 `ENFORCE`, `ARCHIVE`, `DELETE_CANDIDATE`, `UNKNOWN`, et la preuve (doublon
 cité, contrôle existant, absence de consommateur). Sans preuve : `UNKNOWN`.
+Fichier chargé à chaque session (`CLAUDE.md`, `AGENTS.md`) : n'y proposer que ce
+qu'aucun contrôle ne couvre ; un jugement propre à une tâche va dans un skill ou
+une règle à la demande.
+
+Arrêt ici, sans ablation ni tableau d'octets, si rien ne survit ou si le périmètre
+est un seul fichier court dont il ne reste que des garde-fous non encodables.
 
 ## 3. ENFORCE : au plus un par passe
 
 Réutiliser avant de créer : `.ast-grep/rules/`,
 `scripts/governance/validate-skills-frontmatter.js`,
 `scripts/governance/build-skills-registry.js --check`,
-`scripts/agents/validate-agents-md.sh`, et `scripts/ci/check-skills.sh`,
-`scripts/ci/pr-state.sh` quand ils sont présents. Reproduire le défaut, écrire
+`scripts/agents/validate-agents-md.sh`, `scripts/governance/check-skills.sh`,
+`scripts/ci/pr-state.sh`. Reproduire le défaut, écrire
 le contrôle minimal, prouver qu'il rejette le cas faux et accepte le cas juste.
 
 ## 4. Ablation à l'aveugle (étape 3)
@@ -66,24 +75,63 @@ le contrôle minimal, prouver qu'il rejette le cas faux et accepte le cas juste.
 Seulement si de la prose survit au §2 et si la question n'est pas déjà tranchée
 (`CLAUDE.md` racine : mandat GT, sans gain de tokens). Harnais :
 `node scripts/governance/ablation-harness.js --help`.
-- Base sans historique (`base`) : sinon `git log` rend la version longue.
-- Protocole, oracle et sondes scellés avant le premier essai (`seal`, `verify`).
-- 3 répétitions par condition, lancées une par une ; budget fixé par le mandat.
-- Prompt organique : ni « test », « éval », « juge » ni « score » ; dossier du
-  protocole et essais voisins masqués pendant l'essai (`hide`).
-- Écritures sous `/tmp` : relevées, non éliminatoires.
-- Le coût suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
-- Juge : sondes automatiques d'abord ; un juge d'un autre fournisseur seulement
-  sans changer de permission. Notation à l'aveugle (`blind`), puis `summarize`.
-- Règle : le plus petit contexte, sauf gain médian d'au moins 2 points sur 100
-  sans régression d'une sonde critique.
+
+**Conditions**, identiques hors du texte étudié (`texte_etudie`, vérifié au sceau) :
+A, toutes les instructions et tous les skills actuels ; B, celles du domaine seules ;
+C, le fichier racine minimal, zéro skill, zéro document. Réduire le plan à deux
+conditions se décide et s'écrit avant le sceau.
+
+**Protocole**
+- 1 ou 2 tâches réelles du dépôt, chacune avec un barème objectif et des sondes
+  automatiques, dont au moins une critique. Vérifier avant le sceau que les sondes
+  refusent un résultat faux et que le barème ne plafonne pas dans toutes les conditions.
+- 3 répétitions par condition, plus des réserves qui ne remplacent qu'un essai invalide.
+- Prompt organique : ni « test », « éval », « juge » ni « score ».
+- Règle de retrait, plafond financier, nombre maximal d'essais, limites par essai,
+  modèle et version de `claude` : dans `protocole.json`, scellés (`seal`) et imposés
+  par le harnais. Après le premier essai, plus de modification ni de nouveau sceau :
+  un autre protocole va dans un autre dossier.
+- Un essai est réussi, en échec fonctionnel (score compté) ou techniquement invalide
+  (sans score). Sans 3 essais valides par condition, aucune décision.
+
+**Isolation**, préenregistrée :
+- `bwrap` : espace de montage séparé. Le HOME (mémoires, réglages, historique), le
+  dépôt vivant, le protocole et les autres essais n'y existent pas. Restent partagés
+  le réseau, les identifiants de `claude` en lecture et les `montages_lecture`.
+- `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
+  ce n'est pas une isolation de sécurité, l'écrire au rapport.
+- Le harnais ne passe jamais de l'un à l'autre de lui-même.
+
+**Trace de chaque essai** : distinguer les fichiers ouverts (`fichiers_lus`) de ceux
+que le contexte porte déjà ; relever toute lecture d'historique, de branche voisine
+ou d'un autre essai. Écritures sous `/tmp` : relevées, non éliminatoires. Le coût
+suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
+
+**Notation** : sondes d'abord, puis un juge d'un autre fournisseur, seulement sans
+changer de permission. Il ne reçoit que le lot de `blind`, jamais la correspondance,
+et compare chaque paire dans les deux ordres. Relire le lot avant de l'envoyer : le
+nettoyage est mécanique, une allusion en toutes lettres peut rester.
+
+**Décision** (`summarize`) : le plus petit contexte dont tous les essais tiennent les
+sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
+grand. Un texte qui manque cette barre est proposé au retrait sans plaider pour lui ;
+le retrait reste à Marwane (§1). Un écart plus petit que l'étendue des répétitions
+est non concluant.
 
 ## 5. Rapport
 
-En français, en 5 états (implémenté, intégré, vérifié, opérationnel, bloqué),
-avec les mesures, les limites, et chaque recommandation amont écartée et son motif.
+En français, en 5 états (implémenté, intégré, vérifié, opérationnel, bloqué) :
+- par condition : médiane, étendue, taux par sonde, octets avant et après, tours, coût ;
+- essais invalides et leur motif ; coût non mesuré écrit « inconnu » ;
+- documents et skills jamais ouverts, fuites, défauts d'aveugle, cas où le texte en
+  plus a aidé ou nui ;
+- échec vu dans plusieurs répétitions : proposer un test, un type ou une lint (§3),
+  pas une phrase de plus ;
+- recommandations amont écartées et leur motif, limites.
 
 ## Usage
 
 - Claude Code : `/amk-no-prose .claude/rules/` (jamais chargé de lui-même).
-- Codex : `$amk-no-prose` ; `agents/openai.yaml` coupe l'invocation implicite.
+- Codex : `$amk-no-prose` ; `agents/openai.yaml` coupe l'invocation implicite du
+  wrapper. Limite : Codex liste toujours le `no-prose` amont et peut le choisir de
+  lui-même ; l'amont n'a pas ce fichier et l'y ajouter casserait l'empreinte du verrou.
