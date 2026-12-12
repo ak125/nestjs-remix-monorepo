@@ -92629,13 +92629,14 @@
       "id": "frontend/app/routes/admin.video-hub._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 789,
+      "loc": 796,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub._index.tsx",
       "risk": "medium",
@@ -92654,13 +92655,14 @@
       "id": "frontend/app/routes/admin.video-hub.assets.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 290,
+      "loc": 293,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.assets.tsx",
       "risk": "medium",
@@ -92679,13 +92681,14 @@
       "id": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 882,
+      "loc": 885,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "risk": "medium",
@@ -92704,6 +92707,7 @@
       "id": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -92712,7 +92716,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 333,
+      "loc": 335,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "risk": "medium",
@@ -92731,10 +92735,11 @@
       "id": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 1713,
+      "loc": 1716,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "risk": "medium",
@@ -92753,6 +92758,7 @@
       "id": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -92763,7 +92769,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 463,
+      "loc": 466,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "risk": "medium",
@@ -92782,12 +92788,13 @@
       "id": "frontend/app/routes/admin.video-hub.templates.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 164,
+      "loc": 166,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.templates.tsx",
       "risk": "medium",
@@ -92806,12 +92813,13 @@
       "id": "frontend/app/routes/admin.video-hub.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/lib/utils",
         "~/utils/internal-api.server",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 170,
+      "loc": 172,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.tsx",
       "risk": "medium",
@@ -102630,6 +102638,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/video-hub-admin-guard.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 112,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/video-hub-admin-guard.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/visual-intent-slogan.test.ts",
       "importedBy": [],
       "imports": [],
@@ -112191,11 +112219,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "c0d7b2d804d2118cd40140c32857210742eca793f02d21f837688593ec0bd309",
+      "audit/registry/files.json": "4d992208ef9aac7129528cf69ef5326be25b3cf3fc20e168645db518b31768fd",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "41ae51beac77"
+    "sotFingerprint": "8711bbd7289f"
   },
   "runtime": [
     {

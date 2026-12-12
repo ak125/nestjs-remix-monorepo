@@ -1,14 +1,4 @@
 import {
-  type LoaderFunctionArgs,
-  type ActionFunctionArgs,
-  data,
-  useLoaderData,
-  Link,
-  useSearchParams,
-  Form,
-  useFetcher,
-} from "react-router";
-import {
   Film,
   ExternalLink,
   Search,
@@ -18,6 +8,17 @@ import {
   Loader2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  type LoaderFunctionArgs,
+  type ActionFunctionArgs,
+  data,
+  useLoaderData,
+  Link,
+  useSearchParams,
+  Form,
+  useFetcher,
+} from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
@@ -49,7 +50,8 @@ interface Production {
   createdAt: string;
 }
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const url = new URL(request.url);
@@ -94,7 +96,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
-export async function action({ request }: ActionFunctionArgs) {
+export async function action({ request, context }: ActionFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const formData = await request.formData();

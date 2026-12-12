@@ -1,4 +1,3 @@
-import { type LoaderFunctionArgs, data, useLoaderData, useSearchParams } from "react-router";
 import {
   Film,
   CheckCircle,
@@ -15,6 +14,13 @@ import {
   ChevronRight,
   Shield,
 } from "lucide-react";
+import {
+  type LoaderFunctionArgs,
+  data,
+  useLoaderData,
+  useSearchParams,
+} from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -70,7 +76,8 @@ interface RenderHealth {
 
 // ── Loader ──
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const headers = { Cookie: cookieHeader };
