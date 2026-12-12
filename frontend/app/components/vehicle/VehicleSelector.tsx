@@ -17,6 +17,7 @@ import {
 import { memo, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
+import { formatVehicleTypeLabel } from "~/utils/vehicle-type-label";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -448,13 +449,13 @@ const VehicleSelector = memo(function VehicleSelector({
             if (selectedType) handleTypeSelect(selectedType);
           }}
           disabled={!selectedModel || loadingTypes}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+          className="sm:flex-1 sm:w-0 sm:min-w-40 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
           aria-label="Sélectionner la motorisation"
         >
           <option value="">Motorisation</option>
           {types.map((type) => (
             <option key={type.type_id} value={type.type_id}>
-              {type.type_name}
+              {formatVehicleTypeLabel(type)}
             </option>
           ))}
         </select>
@@ -620,7 +621,7 @@ const VehicleSelector = memo(function VehicleSelector({
               </option>
               {types.map((type) => (
                 <option key={type.type_id} value={type.type_id}>
-                  {type.type_name}
+                  {formatVehicleTypeLabel(type)}
                 </option>
               ))}
             </select>
@@ -825,8 +826,7 @@ const VehicleSelector = memo(function VehicleSelector({
                     </option>
                     {types.map((type) => (
                       <option key={type.type_id} value={type.type_id}>
-                        {type.type_name} ({type.type_fuel}) -{" "}
-                        {type.type_power_ps} PS
+                        {formatVehicleTypeLabel(type, { withFuel: true })}
                       </option>
                     ))}
                   </select>
