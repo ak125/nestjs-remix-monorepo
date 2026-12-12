@@ -38,11 +38,16 @@ WAIT=0
 STEP=20
 PRS=()
 usage() { sed -n '2,32p' "$0" >&2; exit 2; }
+# Option qui attend une valeur : absente (dernier argument) ou suivie d'une autre option, erreur
+# d'usage. Sans ce contrôle, « shift 2 » échoue sans rien décaler et la boucle ne finit jamais.
+valeur() {
+  if [ $# -lt 2 ] || [[ "$2" == -* ]]; then echo "valeur manquante après $1" >&2; exit 2; fi
+}
 while [ $# -gt 0 ]; do
   case "$1" in
-    --repo) REPO="${2:-}"; shift 2 ;;
-    --attendre) WAIT="${2:-}"; shift 2 ;;
-    --intervalle) STEP="${2:-}"; shift 2 ;;
+    --repo) valeur "$@"; REPO="$2"; shift 2 ;;
+    --attendre) valeur "$@"; WAIT="$2"; shift 2 ;;
+    --intervalle) valeur "$@"; STEP="$2"; shift 2 ;;
     -h|--help) usage ;;
     -*) echo "option inconnue : $1" >&2; usage ;;
     *) PRS+=("${1#\#}"); shift ;;

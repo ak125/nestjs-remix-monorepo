@@ -47,7 +47,8 @@ pr 5 0 '.isDraft=true | .autoMergeRequest={mergeMethod:"SQUASH"}' "[$DOD_OK,$(ck
 # 6 : fusionnée
 pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
-run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
+# LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
+run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
 chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
 o=$(run 1);                              chk "$o" "rc=3" "contrôle en cours sans attente : code 3"
                                          chk "$o" "en attente : A" "nom du contrôle en attente"
@@ -68,4 +69,16 @@ o=$(run 1 2);                            chk "$o" "rc=1" "plusieurs PR : l'écar
 o=$(run 4);                              chk "$o" "rc=2" "PR illisible : code 2"
 o=$(run --intervalle 1 1);               chk "$o" "rc=2" "intervalle < 5 : code 2"
 o=$(run);                                chk "$o" "rc=2" "sans PR : code 2"
+# Option sans valeur (revue HOLD de #2321, mandat IM) : erreur d'usage, jamais une boucle sans fin
+for opt in --repo --attendre --intervalle; do
+  o=$(LIMITE=5 run 6 "$opt");            chk "$o" "rc=2" "$opt en dernier, sans valeur : code 2 sans boucler"
+                                         chk "$(cat "$T/err")" "valeur manquante après $opt" "$opt en dernier : message"
+  o=$(LIMITE=5 run "$opt");              chk "$o" "rc=2" "$opt seul : code 2 sans boucler"
+  suiv=--attendre; [ "$opt" = --attendre ] && suiv=--intervalle
+  o=$(LIMITE=5 run "$opt" "$suiv" 5 6);  chk "$o" "rc=2" "$opt suivi de $suiv : code 2"
+                                         chk "$(cat "$T/err")" "valeur manquante après $opt" "$opt suivi de $suiv : message"
+done
+o=$(LIMITE=5 run --repo a/b --attendre 5 --intervalle 5 6)
+                                         chk "$o" "rc=0" "les trois options avec leur valeur : code 0"
+                                         chk "$o" "— a/b" "valeur de --repo prise en compte"
 exit $fail
