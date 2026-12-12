@@ -1,7 +1,7 @@
 /**
- * Mandat BJ — port de la France métropolitaine : forfait 9,90 € TTC sous 100 € TTC,
- * offert à partir de 100 €, quel que soit le poids. Corse et DOM-TOM : grille au
- * poids, gratuité et repli inchangés.
+ * Mandats BJ et IR — port de la France métropolitaine : forfait 9,90 € TTC sous
+ * 150 € TTC, offert à partir de 150 €, quel que soit le poids. Corse et DOM-TOM :
+ * grille au poids, gratuité dès 150 € et repli à 15,90 € inchangés.
  */
 
 // getAppConfig() lit process.env à la construction du service.
@@ -95,14 +95,14 @@ async function avecGrilles(
 }
 
 describe('Port — France métropolitaine : forfait, le poids ne compte pas', () => {
-  it('99,99 € → 9,90 €', async () => {
+  it('149,99 € → 9,90 €', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
-    expect(service.calculateByWeight(1000, 99.99, 'france')).toBe(9.9);
+    expect(service.calculateByWeight(1000, 149.99, 'france')).toBe(9.9);
   });
 
-  it('100,00 € → 0 €', async () => {
+  it('150,00 € → 0 €', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
-    expect(service.calculateByWeight(1000, 100, 'france')).toBe(0);
+    expect(service.calculateByWeight(1000, 150, 'france')).toBe(0);
   });
 
   it('colis de 2 018 g à 54,38 € → 9,90 € (et non le palier de la grille)', async () => {
@@ -123,13 +123,14 @@ describe('Port — France métropolitaine : forfait, le poids ne compte pas', ()
   it('la zone par défaut est la métropole (appels du panier et de la commande)', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
     expect(service.calculateByWeight(2018, 54.38)).toBe(9.9);
-    expect(service.calculateByWeight(2018, 100)).toBe(0);
+    expect(service.calculateByWeight(2018, 149.99)).toBe(9.9);
+    expect(service.calculateByWeight(2018, 150)).toBe(0);
   });
 
   it('au-delà de 30 kg : toujours 9,90 €, pas de multi-colis', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
     expect(service.calculateByWeight(45000, 80, 'france')).toBe(9.9);
-    expect(service.calculateByWeight(95000, 99.99, 'france')).toBe(9.9);
+    expect(service.calculateByWeight(95000, 149.99, 'france')).toBe(9.9);
   });
 
   it('grilles illisibles ou pas encore chargées : 9,90 €, plus jamais 15,90 €', async () => {
@@ -138,7 +139,8 @@ describe('Port — France métropolitaine : forfait, le poids ne compte pas', ()
 
     const illisible = await avecGrilles(sujet(), {});
     expect(illisible.calculateByWeight(2018, 54.38, 'france')).toBe(9.9);
-    expect(illisible.calculateByWeight(2018, 149.99, 'france')).toBe(0);
+    expect(illisible.calculateByWeight(2018, 149.99, 'france')).toBe(9.9);
+    expect(illisible.calculateByWeight(2018, 150, 'france')).toBe(0);
   });
 
   it('panier vide : 0 €', async () => {
@@ -171,7 +173,7 @@ describe('Port — Corse et DOM-TOM : inchangés', () => {
   );
 
   it.each(HORS_METROPOLE)(
-    '%s : le seuil de 100 € de la métropole ne s’y applique pas ; gratuité à 150 € comme avant',
+    '%s : grille au poids sous 150 €, gratuité à 150 €, comme avant',
     async (zone, _codePostal, palier1a5kg) => {
       const service = await avecGrilles(sujet(), GRILLES);
       expect(service.calculateByWeight(2018, 100, zone)).toBe(palier1a5kg);
@@ -219,13 +221,13 @@ describe('Total du panier = sous-total + port', () => {
     });
   });
 
-  it('100,00 € → port offert, total 100,00 €', async () => {
+  it('150,00 € → port offert, total 150,00 €', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
-    const shippingCost = service.calculateByWeight(2018, 100);
+    const shippingCost = service.calculateByWeight(2018, 150);
 
-    expect(computeShippingAndTotal({ subtotal: 100, shippingCost })).toEqual({
+    expect(computeShippingAndTotal({ subtotal: 150, shippingCost })).toEqual({
       shippingFee: 0,
-      totalWithShipping: 100,
+      totalWithShipping: 150,
     });
   });
 });

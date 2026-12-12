@@ -12,17 +12,17 @@
  * Décisions : décision 75 (frais de port affichés avant paiement, grille tenue en
  * configuration, gratuité au-dessus d'un montant fixé par Marwane) ; décision de
  * Marwane du 17 novembre 2026 (mandat BJ) : forfait unique de 9,90 € TTC en France
- * métropolitaine quel que soit le poids, port offert dès 100 € TTC.
+ * métropolitaine quel que soit le poids. Décision 288 de Marwane du 12 décembre
+ * 2026 (mandat IR) : port offert dès 150 € TTC partout, France métropolitaine
+ * comprise ; elle remplace le seuil de 100 € de la décision 282, pas le forfait.
  *
  * Emplacement : sous `backend/src/modules/cart/`, donc sous CODEOWNERS (@ak125) —
  * changer un prix de port passe par le circuit élevé. Le schéma ci-dessous est
  * vérifié au chargement du module ET par `shipping-policy.config.test.ts` en CI.
  *
  * Corse et DOM-TOM : la grille au poids (`___xtr_delivery_ape_corse`, `_domtom1`,
- * `_domtom2`) reste l'autorité du montant. Les deux valeurs tenues ici pour ces
- * zones sont celles que le code appliquait déjà avant le mandat BJ (gratuité à
- * 150 € TTC, repli à 15,90 € si la grille est illisible) : elles sont relevées,
- * pas décidées — voir le rapport du mandat BJ.
+ * `_domtom2`) reste l'autorité du montant. Gratuité dès 150 € TTC et repli à
+ * 15,90 € si la grille est illisible : décision 284, confirmée par la 288.
  */
 import { z } from 'zod';
 
@@ -71,20 +71,27 @@ export type ShippingPolicy = z.infer<typeof ShippingPolicySchema>;
 export type FlatShippingRule = z.infer<typeof FlatRuleSchema>;
 export type WeightGridShippingRule = z.infer<typeof WeightGridRuleSchema>;
 
-/** Valeurs d'avant le mandat BJ pour les zones restées à la grille au poids. */
-const WEIGHT_GRID_RULE_BEFORE_BJ: WeightGridShippingRule = {
+/** Sous-total TTC à partir duquel le port est offert, dans toutes les zones. */
+const FREE_SHIPPING_THRESHOLD_TTC = 150;
+
+/** Règle des zones restées à la grille au poids (Corse et DOM-TOM). */
+const WEIGHT_GRID_RULE: WeightGridShippingRule = {
   mode: 'weight_grid',
-  freeFromSubtotalTTC: 150,
+  freeFromSubtotalTTC: FREE_SHIPPING_THRESHOLD_TTC,
   gridUnavailableFeeTTC: 15.9,
 };
 
 /** Un schéma invalide arrête le chargement du module : pas de valeur de repli. */
 export const SHIPPING_POLICY: Readonly<ShippingPolicy> = Object.freeze(
   ShippingPolicySchema.parse({
-    france: { mode: 'flat', flatFeeTTC: 9.9, freeFromSubtotalTTC: 100 },
-    corse: { ...WEIGHT_GRID_RULE_BEFORE_BJ },
-    domtom1: { ...WEIGHT_GRID_RULE_BEFORE_BJ },
-    domtom2: { ...WEIGHT_GRID_RULE_BEFORE_BJ },
+    france: {
+      mode: 'flat',
+      flatFeeTTC: 9.9,
+      freeFromSubtotalTTC: FREE_SHIPPING_THRESHOLD_TTC,
+    },
+    corse: { ...WEIGHT_GRID_RULE },
+    domtom1: { ...WEIGHT_GRID_RULE },
+    domtom2: { ...WEIGHT_GRID_RULE },
   }),
 );
 
@@ -112,7 +119,7 @@ export function publicShippingPolicy(): PublicShippingPolicy {
 
 /**
  * Formulation exacte de la promesse de gratuité (France métropolitaine), imposée
- * aux textes générés : « Livraison gratuite dès 100€ ».
+ * aux textes générés : « Livraison gratuite dès 150€ ».
  */
 export function freeShippingWording(): string {
   return `Livraison gratuite dès ${SHIPPING_POLICY.france.freeFromSubtotalTTC}€`;

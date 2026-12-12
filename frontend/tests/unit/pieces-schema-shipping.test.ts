@@ -16,7 +16,7 @@ import { buildPiecesProductSchema } from "~/utils/seo/pieces-schema.utils";
  */
 const POLICY_BJ: ShippingPolicyResult = {
   flatFeeTTC: 9.9,
-  freeShippingThresholdTTC: 100,
+  freeShippingThresholdTTC: 150,
 };
 
 const CANONICAL =
@@ -86,10 +86,11 @@ const rate = (offer: Node | undefined) =>
 
 describe("JSON-LD R2 — port de chaque Offer (fiches de marchand)", () => {
   it.each([
-    [99.99, 9.9],
-    [100, 0],
+    [149.99, 9.9],
+    [150, 0],
     [54.38, 9.9],
-    [137, 0],
+    [137, 9.9],
+    [187, 0],
   ])("offre à %s € TTC → port %s €", (price, expected) => {
     const [offer] = listOffers([piece(1, price)], POLICY_BJ);
     expect(rate(offer)).toBe(expected);
@@ -97,7 +98,7 @@ describe("JSON-LD R2 — port de chaque Offer (fiches de marchand)", () => {
 
   it("chaque Offer de la liste porte shippingDetails", () => {
     const offers = listOffers(
-      [piece(1, 12), piece(2, 99.99), piece(3, 100), piece(4, 480)],
+      [piece(1, 12), piece(2, 149.99), piece(3, 150), piece(4, 480)],
       POLICY_BJ,
     );
     expect(offers).toHaveLength(4);
@@ -134,7 +135,7 @@ describe("JSON-LD R2 — port de l'agrégat (extrait de produit)", () => {
   });
 
   it("toutes les offres au-dessus du seuil → port offert", () => {
-    expect(rate(aggregate([piece(1, 100), piece(2, 250)], POLICY_BJ))).toBe(0);
+    expect(rate(aggregate([piece(1, 150), piece(2, 250)], POLICY_BJ))).toBe(0);
   });
 });
 
@@ -151,7 +152,7 @@ describe("buildPiecesVehicleMeta — la règle du root loader atteint le JSON-LD
   const data = {
     vehicle,
     gamme,
-    pieces: [piece(1, 99.99), piece(2, 100)],
+    pieces: [piece(1, 149.99), piece(2, 150)],
     count: 2,
     seo: { title: "Alternateur AUDI A4 III", description: "Alternateur" },
     faqItems: [],
@@ -167,7 +168,7 @@ describe("buildPiecesVehicleMeta — la règle du root loader atteint le JSON-LD
     return ld?.["script:ld+json"]["@graph"] as Node[];
   };
 
-  it("offres de la liste : 9,90 € sous 100 €, 0 € à 100 €", () => {
+  it("offres de la liste : 9,90 € sous 150 €, 0 € à 150 €", () => {
     const list = productGraph(POLICY_BJ).find((n) => n["@type"] === "ItemList");
     expect(list?.itemListElement.map((e: Node) => rate(e.item.offers))).toEqual(
       [9.9, 0],

@@ -7,7 +7,7 @@ import { safeLocalStorage } from "~/utils/safe-storage";
 export const MAX_CART_QUANTITY = 99;
 
 /**
- * Montant d'un seuil ou d'un forfait de port, collé au symbole : 100 → « 100€ »,
+ * Montant d'un seuil ou d'un forfait de port, collé au symbole : 150 → « 150€ »,
  * 9.9 → « 9,90€ ». La valeur vient de `useShippingPolicy()` (servie par le
  * backend) : aucun seuil ni forfait n'est écrit dans le frontend.
  */

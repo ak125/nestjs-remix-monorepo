@@ -122,7 +122,7 @@ Module complet de **gestion configuration** avec multi-niveaux : application, en
   "cnf_group_name": "Groupe Example",
   "cnf_group_domain": "groupe-example.com",
   "cnf_tva": "FR12345678901",
-  "cnf_shipping": "Livraison gratuite dès 50€"
+  "cnf_shipping": "Livraison gratuite dès 150€"
 }
 ```
 
