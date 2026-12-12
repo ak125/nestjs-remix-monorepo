@@ -80946,11 +80946,10 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts",
         "~/components/ui/button",
-        "~/components/ui/card",
-        "~/utils/contact-source"
+        "~/components/ui/card"
       ],
       "kind": "config",
-      "loc": 115,
+      "loc": 114,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/ActionCard.tsx",
       "risk": "low",
@@ -81007,11 +81006,10 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts",
         "~/components/ui/button",
-        "~/components/ui/card",
-        "~/utils/contact-source"
+        "~/components/ui/card"
       ],
       "kind": "config",
-      "loc": 83,
+      "loc": 82,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/HumanEscalationCard.tsx",
       "risk": "low",
@@ -81263,7 +81261,7 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts"
       ],
       "kind": "config",
-      "loc": 34,
+      "loc": 72,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
       "risk": "low",
@@ -94505,12 +94503,12 @@
       "importedBy": [],
       "imports": [
         "frontend/app/server/session.server.ts",
+        "~/components/diagnostic-wizard/results/v1a-handoff-client",
         "~/components/errors/ErrorGeneric",
         "~/components/layout/Container",
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/alert",
         "~/components/ui/button",
-        "~/utils/contact-source",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
@@ -97465,26 +97463,6 @@
       "loc": 154,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/chunk-reload.client.ts",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D8",
-      "id": "frontend/app/utils/contact-source.ts",
-      "importedBy": [],
-      "imports": [],
-      "kind": "service",
-      "loc": 38,
-      "owner": "@ak125/frontend-team",
-      "path": "frontend/app/utils/contact-source.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -112271,11 +112249,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "ea45c07489b6aa33f30e351461d8d41e7604f4a3ca4a0cd616a18afaff2fd409",
+      "audit/registry/files.json": "f4c9ddcb16e359e1a33661da6d8bc6cbedf413877a7323058b29c9459316fba7",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "0d6af58710c0"
+    "sotFingerprint": "0937f3199336"
   },
   "runtime": [
     {
