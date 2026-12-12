@@ -7,3 +7,5 @@ rend-elle encore la tête approuvée dans `commit_id`, ou la nouvelle tête ?
 
 Étapes : approbation de l'owner sur cette tête, puis un commit de contenu dans ce fichier, puis
 lecture de l'API. Résultat attendu dans le rapport du mandat, pas ici.
+
+Ligne de contenu ajoutée après l'approbation de l'owner.
