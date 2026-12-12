@@ -90,14 +90,15 @@ ou un texte étudié identique.
   remplacent qu'un essai invalide de même condition et de même tâche.
 - Points des sondes sur 100 et seuil de gain d'au moins 2 points, imposés au sceau.
   Chaque sonde part d'une copie neuve de l'état remis : une sonde qui a besoin d'une
-  construction la lance elle-même.
+  construction la lance elle-même. Dépendances partagées : en lecture sous `bwrap` ; en
+  masquage, une sonde qui les modifie rend l'essai invalide.
 - Prompt organique : ni « test », « éval », « juge » ni « score ».
 - Règle de retrait, plafond financier, nombre maximal d'essais, limites par essai,
   modèle et version de `claude` : dans `protocole.json`, scellés (`seal`) et imposés
   par le harnais. Après le premier essai, plus de modification ni de nouveau sceau :
   un autre protocole va dans un autre dossier.
 - Un essai est réussi, en échec fonctionnel (score compté) ou techniquement invalide
-  (sans score), transcript sans sa fin compris. Sans 3 essais valides par condition, aucune décision.
+  (sans score), transcript incomplet ou modifié compris. Sans 3 essais valides par condition, aucune décision.
 - Un refus de permission rend l'essai invalide et arrête la passe (§1). Le sceau
   refuse toute option de `claude` qui élargit permissions, dossiers ou connecteurs.
 

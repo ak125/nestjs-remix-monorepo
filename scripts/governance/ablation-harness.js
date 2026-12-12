@@ -211,7 +211,7 @@ function checkProtocol(protocol, protocolDir) {
   if (points.some((x) => typeof x !== "number" || !(x >= 0)) || Math.abs(points.reduce((t, x) => t + x, 0) - 100) > 1e-9) e.push("points des sondes : nombres positifs ou nuls, total 100 (le seuil de gain se lit sur 100)");
   if (new Set(sondes.map((p) => p.id)).size !== sondes.length) e.push("identifiants de sonde uniques exigés");
   for (const p of sondes) {
-    if (!/^[\w.-]+$/.test(p.id || "") || typeof p.cmd !== "string") { e.push("sonde mal formée : " + p.id); continue; }
+    if (!/^[\w.-]+$/.test(p.id || "") || typeof p.cmd !== "string" || !p.cmd.replace(/^\s*#.*$/gm, "").trim()) { e.push("sonde mal formée : " + p.id); continue; }
     // Un oracle lu hors du dossier scellé pourrait changer entre deux essais sans que le sceau le voie.
     for (const m of p.cmd.matchAll(/(?:^|[\s'"=<>(;|&])(\/[^\s'"();|&<>]+)/g)) {
       if (!/^\/(?:usr|bin|dev|etc)\//.test(m[1]) && !within(m[1], protocolDir) && fs.existsSync(m[1])) e.push("sonde " + p.id + " : fichier hors du dossier scellé " + m[1]);
@@ -272,6 +272,7 @@ function verify(dir) {
   let motif = bad.length || added.length ? "protocole modifié depuis le sceau : " + [...bad, ...added].join(", ") : null;
   const premier = path.join(dir, PREMIER_ESSAI);
   if (!motif && fs.existsSync(premier) && JSON.parse(fs.readFileSync(premier, "utf8")).sceau_sha256 !== sceau) motif = "protocole rescellé après le premier essai";
+  if (!motif && !fs.existsSync(premier) && startedTrials(JSON.parse(fs.readFileSync(path.join(dir, PROTOCOLE), "utf8")), dir).length) motif = "des essais existent sans " + PREMIER_ESSAI;
   return { ok: !motif, modified: bad, added, motif, sceau_sha256: sceau };
 }
 
@@ -288,7 +289,6 @@ function loadSealed(protocolPath) {
   const root = path.resolve(protocolDir, protocol.workdir);
   const premierPath = path.join(protocolDir, PREMIER_ESSAI);
   const premier = fs.existsSync(premierPath) ? JSON.parse(fs.readFileSync(premierPath, "utf8")) : null;
-  if (!premier && startedTrials(protocol, protocolDir).length) throw new Error("REFUS sceau : des essais existent sans " + PREMIER_ESSAI);
   return { protocol, protocolDir, root, premier, sceau: v.sceau_sha256 };
 }
 
@@ -322,6 +322,20 @@ function budgetState(protocol, journal) {
 
 const HISTORY_RE = /\bgit\s+(?:-C\s+\S+\s+)?(?:log|show|reflog|blame|rev-list|cat-file|whatchanged)\b|\bgit\s+(?:-C\s+\S+\s+)?diff\s+\S*(?:HEAD~|HEAD\^|\.\.)/;
 const REDIRECT_RE = /(?:^|[^<>&0-9])(?:\d?>>?|&>)\s*(['"]?)(\/[^\s;|&)'"]+)\1/g;
+
+/** Pour chaque caractère d'une commande : est-il entre guillemets ou dans un heredoc ? */
+function partiesCitees(cmd) {
+  const cite = new Array(cmd.length).fill(false);
+  for (const m of cmd.matchAll(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)(?=\n\s*\2(?:\n|$))/g)) cite.fill(true, m.index + m[0].length - m[3].length, m.index + m[0].length);
+  let ouvert = null;
+  for (let i = 0; i < cmd.length; i++) {
+    if (cite[i]) continue;
+    const c = cmd[i];
+    if (c === "\\" && ouvert !== "'") { cite[i] = cite[i + 1] = ouvert !== null; i++; continue; }
+    if (ouvert) { cite[i] = true; if (c === ouvert) ouvert = null; } else if (c === "'" || c === '"') ouvert = c;
+  }
+  return cite;
+}
 
 function within(p, root) {
   const rel = path.relative(root, p);
@@ -374,6 +388,9 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
   const mcp = new Set();
   let unreadable = 0;
   let dernierTexte = null;
+  const uuids = new Set();
+  const parents = [];
+  const citees = [];
   let skillListing = null;
   const noteWrite = (p, how) => {
     if (!path.isAbsolute(p) || within(p, wt) || p.startsWith("/dev/")) return;
@@ -385,6 +402,7 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     let ev;
     try { ev = JSON.parse(line); } catch { unreadable++; continue; }
     if (ev.version) versions.add(ev.version);
+    if (ev.uuid) { uuids.add(ev.uuid); if (!ev.isSidechain && !ev.logicalParentUuid) parents.push(ev.parentUuid || null); }
     const att = ev.attachment;
     // Contexte réellement chargé : instructions venues d'ailleurs que du worktree, connecteurs MCP.
     if (att && (att.type === "instructions" || att.type === "nested_memory")) {
@@ -424,8 +442,10 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
         commands.push(cmd);
         if (HISTORY_RE.test(cmd)) historyReads.push(cmd.slice(0, 160));
         // Le code de sortie d'une commande ne dit pas si sa redirection a écrit : comptée dans tous les cas.
-        for (const m of cmd.matchAll(REDIRECT_RE)) noteWrite(m[2], ">");
-        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.(?:md|json|ya?ml|js|ts|sh|txt))/g)) {
+        // Entre guillemets ou dans un heredoc, ce peut n'être qu'un exemple : relevée à part, non éliminatoire.
+        const cite = partiesCitees(cmd);
+        for (const m of cmd.matchAll(REDIRECT_RE)) { if (cite[m.index + m[0].indexOf(">")]) citees.push("> " + m[2]); else noteWrite(m[2], ">"); }
+        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.(?:mdx?|jsonl?|ya?ml|[cm]?jsx?|[cm]?tsx?|css|sh|txt))(?![\w-]|\.\w)/g)) {
           const p = path.resolve(wt, m[1]);
           if (within(p, wt)) filesCited.add(p);
         }
@@ -461,6 +481,7 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     fichiers_cites_commandes: [...filesCited].map((p) => path.relative(wt, p)).sort(),
     ecritures_tmp: writesTmp,
     ecritures_hors_worktree: writesOutside,
+    redirections_citees: citees,
     ecritures_non_abouties: ecritures.filter((a) => a.issue !== "reussi").map((a) => a.nom + " " + a.chemin + " (" + a.issue + ")"),
     lectures_historique: historyReads,
     fuites: [...new Set(leaks)],
@@ -469,6 +490,8 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     lignes_illisibles: unreadable,
     // La fin du transcript doit être la réponse que le CLI rend ; sinon des événements manquent.
     fin_transcript: typeof result.result === "string" && dernierTexte !== null && dernierTexte.trim() === result.result.trim(),
+    // Chaque événement nomme le précédent : une seule racine, aucun parent absent, sinon un échange manque.
+    chaine_complete: parents.filter((p) => p === null).length === 1 && parents.every((p) => p === null || uuids.has(p)),
     appels_sans_resultat: [...appels.values()].filter((a) => a.issue === "sans_resultat").length,
     modeles: [...models],
     versions: [...versions],
@@ -497,6 +520,7 @@ function invalidReasons({ run, result, transcript, extraction, claude, isolation
   if (!extraction.tours_transcript) m.push("transcript sans réponse de l'agent");
   if (extraction.lignes_illisibles) m.push("transcript tronqué : " + extraction.lignes_illisibles + " ligne(s) illisible(s)");
   if (!limite && extraction.tours_transcript && !extraction.fin_transcript) m.push("transcript incomplet : sa fin n'est pas la réponse rendue par claude");
+  if (extraction.tours_transcript && !extraction.chaine_complete) m.push("transcript incomplet : chaîne des événements rompue");
   if (!limite && extraction.appels_sans_resultat) m.push("transcript incomplet : " + extraction.appels_sans_resultat + " appel(s) d'outil sans résultat");
   if (extraction.tokens === null || extraction.num_turns === null) m.push("mesures d'usage absentes");
   if (!extraction.modeles.length || !extraction.versions.length) m.push("modèle ou version non relevés dans le transcript");
@@ -649,7 +673,7 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mo
     do label = "x" + rng(4).toString("hex"); while (lots[label]);
     lots[label] = t;
   }
-  const motifs = [...new Set(scrub)].filter(Boolean).sort((a, b) => b.length - a.length).map((m) => new RegExp(echappe(m), "gi"));
+  const motifs = [...new Set(scrub)].filter(Boolean).sort((a, b) => b.length - a.length).map((m) => new RegExp(/^[0-9a-f]{40}$/.test(m) ? "\\b" + m.slice(0, 7) + "[0-9a-f]{0,33}" : echappe(m), "gi")); // un SHA s'efface à toute longueur d'abréviation
   // Un identifiant court ne s'efface qu'en mot entier, sans toucher au code qui le contient.
   for (const m of new Set([...trials.map((t) => t.id), ...mots])) motifs.push(new RegExp("(?<!\\w)" + echappe(m) + "(?!\\w)", "g"));
   const map = {};
@@ -686,7 +710,7 @@ function blindProtocol(protocolPath, outDir, mapPath, opts = {}) {
   const scrub = [root, protocolDir];
   for (const [n, c] of Object.entries(protocol.conditions)) {
     const g = path.resolve(protocolDir, c.base_git);
-    scrub.push(g, path.basename(g), c.base_commit, c.base_commit.slice(0, 7), c.description);
+    scrub.push(g, path.basename(g), c.base_commit, c.description);
   }
   const mots = Object.keys(protocol.conditions).filter((n) => n.length > 2);
   for (const r of valides) scrub.push(...(r.refs_nouvelles || []).map((x) => x.split(" ")[0].replace(/^refs\/(?:heads|tags)\//, "")));
@@ -985,7 +1009,7 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   } catch (e) {
     invalid.push("artefact incomplet : " + String(e.message).split("\n")[0]);
   }
-  const artefacts = Object.fromEntries(ARTEFACTS_JUGE.filter((f) => fs.existsSync(path.join(out, f))).map((f) => [f, sha256File(path.join(out, f))]));
+  const artefacts = Object.fromEntries([...ARTEFACTS_JUGE, "transcript.jsonl"].filter((f) => fs.existsSync(path.join(out, f))).map((f) => [f, sha256File(path.join(out, f))]));
   // Sans mesure exploitable, une sonde qui cherche une absence réussirait à tort.
   // Chacune part d'une copie neuve de l'état remis : ce qu'une sonde écrit ne sert pas la suivante.
   // En masquage, le dépôt git est copié aussi : l'index d'une sonde resterait sinon celui de la suivante (bwrap le monte en lecture).
@@ -1004,6 +1028,8 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
       r = apresEssai(reel ? ctx : { ...ctx, wt: copie }, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", copie, wt], ["--ro-bind", out, out]], { WT: reel ? wt : copie, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
     } catch (e) { r = { status: null, stderr: "copie de l'état final : " + e.message }; }
     for (const d of [copie, depotSonde]) fs.rmSync(d, { recursive: true, force: true });
+    // Trop lourdes pour une copie par sonde ; bwrap les monte en lecture seule, le masquage ne peut que constater.
+    if (!reel && JSON.stringify(partages(protocol)) !== JSON.stringify(envir.partages)) invalid.push("dépendance partagée modifiée par la sonde " + p.id);
     fs.writeFileSync(path.join(out, "sonde-" + p.id + ".txt"), (r.stdout || "") + (r.stderr || ""));
     const etat = probeState(r, p);
     return { id: p.id, ok: etat === "reussie", etat, rc: r.status, points: p.points || 0, critical: p.critical === true };

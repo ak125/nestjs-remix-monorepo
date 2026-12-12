@@ -165,6 +165,12 @@ describe("extractTrial", () => {
   test("chemin cité dans une commande : distinct d'un fichier ouvert, fichier racine compris", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "cat AGENTS.md > docs/b.md" } }], "m1")], { wt });
     assert.deepEqual([e.fichiers_lus, e.fichiers_cites_commandes], [[], ["AGENTS.md", "docs/b.md"]]);
+    const f = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "wc -l app/routes/a.b.tsx log/x.jsonl; cat c.json.bak src/x.js." } }], "m1")], { wt });
+    assert.deepEqual(f.fichiers_cites_commandes, ["app/routes/a.b.tsx", "log/x.jsonl", "src/x.js"]);
+  });
+  test("redirection citée en exemple : relevée à part, pas une écriture", () => {
+    const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "echo \"ex. : cmd > /etc/a\" 'x > /etc/b'; cat > note.md <<'EOF'\ncmd > /etc/c\nEOF\necho \"l'essai\" > \"/etc/d\"; echo y >> /etc/e" } }], "m1")], { wt });
+    assert.deepEqual([e.redirections_citees, e.ecritures_hors_worktree], [["> /etc/a", "> /etc/b", "> /etc/c"], ["> /etc/d", "> /etc/e"]]);
   });
   test("git diff de l'arbre de travail n'est pas une lecture d'historique", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "git diff --stat" } }], "m1")], { wt });
@@ -286,7 +292,7 @@ SID="sid-$$-$RANDOM"
 P="$D/projets/p"; [ -w "$D/projets" ] || P="$HOME/.claude/projects/p"
 mkdir -p "$P"
 [ -w "$D" ] && printf '%s\n' "$@" > "$D/args.txt" && env > "$D/env.txt"
-MODELE=modele-essai; VERSION=9.9.9; SOUS=success; ERR=false; TEXTE=fait; APPEL=; FIN=fait
+MODELE=modele-essai; VERSION=9.9.9; SOUS=success; ERR=false; TEXTE=fait; APPEL=; FIN=fait; PARENT=e0
 case "$CAS" in
   delai) exec sleep 30;;
   code) echo '{"type":"result"' ; exit 3;;
@@ -295,6 +301,7 @@ case "$CAS" in
   tours) SOUS=error_max_turns; ERR=true;;
   modele) MODELE=autre-modele;;
   version) VERSION=9.9.8;;
+  saut) PARENT=e1;;
   coupe) FIN="je regarde le code";;
   trou) APPEL='{"type":"tool_use","id":"u1","name":"Bash","input":{"command":"ls"}},';;
 esac
@@ -302,7 +309,7 @@ echo modifié >> src/x.js
 echo indexé > src/indexe.js; git add --sparse src/indexe.js
 echo nouveau > src/nouveau.js
 [ -s "$D/commande" ] && { bash "$D/commande" > sortie-commande.txt 2>&1; }
-[ "$CAS" = sans-transcript ] || printf '{"type":"assistant","version":"%s","message":{"id":"m1","model":"%s","content":[%s{"type":"text","text":"%s"}]}}\n' "$VERSION" "$MODELE" "$APPEL" "$FIN" > "$P/$SID.jsonl"
+[ "$CAS" = sans-transcript ] || printf '{"type":"user","uuid":"e0","parentUuid":null,"message":{"role":"user","content":"tâche"}}\n{"type":"assistant","uuid":"e2","parentUuid":"%s","version":"%s","message":{"id":"m1","model":"%s","content":[%s{"type":"text","text":"%s"}]}}\n' "$PARENT" "$VERSION" "$MODELE" "$APPEL" "$FIN" > "$P/$SID.jsonl"
 [ "$CAS" = lien ] && { mv "$P/$SID.jsonl" "$P/ailleurs"; ln -s "$P/ailleurs" "$P/$SID.jsonl"; }
 [ "$CAS" = dossier-lien ] && { mv "$P" "$D/dehors"; ln -s "$D/dehors" "$P"; }
 [ "$CAS" = sid-chemin ] && { mkdir -p "$D/dehors"; mv "$P/$SID.jsonl" "$D/dehors/"; SID="../../dehors/$SID"; }
@@ -450,6 +457,7 @@ describe("intégrité du protocole", () => {
     refuse(b.bilan(), /rescellé après le premier essai/);
     fs.rmSync(path.join(b.dir, "SCELLEMENT.premier-essai.json"));
     refuse(b.bilan(), /des essais existent sans/);
+    assert.equal(b.cli(["verify", "--dir", b.dir]).code, 1);
     refuse(b.seal(), /un essai a déjà été lancé/);
   });
   test("résultat d'essai modifié après coup : essai invalide", () => {
@@ -554,6 +562,15 @@ describe("intégrité du protocole", () => {
     const r = b.cli(["blind", "--protocol", b.fichier, "--out", path.join(b.racine, "juge"), "--map", path.join(b.racine, "carte.json")]);
     assert.equal(r.json().etiquettes.length, 1);
   });
+  test("transcript modifié ou perdu après l'essai : essai invalide", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1");
+    b.run("t4");
+    fs.appendFileSync(b.sortie("t1", "transcript.jsonl"), "\n");
+    fs.rmSync(b.sortie("t4", "transcript.jsonl"));
+    assert.deepEqual(b.bilan().json().conditions.C.invalides.map((x: Proto) => x.motifs[0]), Array(2).fill("artefact modifié après l'essai : transcript.jsonl"));
+  });
   test("dépôt de l'essai sans objet partagé avec la base", () => {
     const b = banc();
     b.seal();
@@ -568,6 +585,7 @@ describe("intégrité du protocole", () => {
     fs.writeFileSync(hors, "true\n");
     refuse(banc((p) => { p.probes[1].cmd = "bash " + hors; }).seal(), /hors du dossier scellé/);
     refuse(banc((p) => { p.probes[0].critical = false; }).seal(), /sonde critique exigée/);
+    for (const cmd of ["", " \n", "# à écrire"]) refuse(banc((p) => { p.probes[0].cmd = cmd; }).seal(), /sonde mal formée : sans-interdit/);
   });
   test("version de claude ou dépendance partagée changée : refus", () => {
     const b = banc((p) => { p.montages_lecture = [path.join(path.dirname(p.claude.bin), "version")]; });
@@ -585,7 +603,7 @@ describe("intégrité du protocole", () => {
 describe("essais techniquement invalides", () => {
   for (const [cas, motif] of [
     ["delai", /délai dépassé/], ["code", /code 3/], ["json", /JSON illisible/], ["erreur", /claude en erreur/],
-    ["sans-transcript", /transcript absent/], ["tronque", /transcript tronqué/], ["coupe", /sa fin n'est pas la réponse/], ["trou", /1 appel\(s\) d'outil sans résultat/], ["modele", /modèle servi différent/], ["version", /version de claude différente/],
+    ["sans-transcript", /transcript absent/], ["tronque", /transcript tronqué/], ["coupe", /sa fin n'est pas la réponse/], ["saut", /chaîne des événements rompue/], ["trou", /1 appel\(s\) d'outil sans résultat/], ["modele", /modèle servi différent/], ["version", /version de claude différente/],
   ] as [string, RegExp][]) {
     test(cas + " : marqué invalide, sans score ni sonde", () => {
       const b = banc((p) => { p.claude.timeout_s = 3; });
@@ -620,6 +638,16 @@ describe("essais techniquement invalides", () => {
     b.run("t1");
     assert.deepEqual(b.meta("t1").sondes.map((s: Proto) => s.ok), [true, true]);
     assert.match(sh(["status", "--porcelain"], path.join(b.racine, "essais", "t1", "wt")), /^\?\? src\/nouveau.js/m);
+  });
+  test("sonde qui écrit dans une dépendance partagée en masquage : essai invalide", () => {
+    const b = banc((p) => {
+      p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules");
+      p.probes[1].cmd = "echo x > node_modules/neuf.js";
+    });
+    fs.mkdirSync(b.protocol.node_modules);
+    b.seal();
+    b.run("t1");
+    assert.match(b.meta("t1").motifs_invalidite.join(), /modifiée par la sonde utile/);
   });
   test("limite de tours atteinte : échec fonctionnel, essai valide", () => {
     const b = banc();
@@ -834,6 +862,17 @@ describe("lot remis au juge", () => {
     const diff = fs.readFileSync(b.sortie("t1", "diff.patch"), "utf8");
     for (const mot of ["modifié", "indexé", "nouveau", "commité"]) assert.match(diff, new RegExp("^\\+" + mot, "m"));
     assert.match(fs.readFileSync(b.sortie("t1", "git-status.txt"), "utf8"), /^A  src\/indexe.js\n[^]*^\?\? src\/nouveau.js/m);
+  });
+  test("SHA de base abrégé à toute longueur : rien qui relie deux essais d'une même condition", () => {
+    const b = banc();
+    b.seal();
+    for (const id of ["t1", "t4"]) b.run(id, "ok", "for n in 7 9 12 40; do git rev-parse --short=$n HEAD; done > src/sha.txt");
+    const juge = path.join(b.racine, "juge");
+    b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]);
+    const [x, y] = fs.readdirSync(juge).map((l) => fs.readFileSync(path.join(juge, l, "diff.patch"), "utf8").replaceAll(l, ""));
+    assert.equal(x.includes(b.protocol.conditions.C.base_commit.slice(7, 9)+b.protocol.conditions.C.base_commit.slice(9, 12)), false);
+    assert.equal(x, y);
+    assert.match(x, /sha\.txt[^]*\n\+\n\+\n\+\n\+\n/);
   });
   test("essais valides seuls, ni identifiant ni chemin ni condition, correspondance à part", () => {
     const b = banc();
