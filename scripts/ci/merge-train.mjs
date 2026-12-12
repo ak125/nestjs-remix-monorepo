@@ -24,9 +24,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const CHECK_CIRCUIT = "🚦 Circuit de fusion";
+const CHECK_CIRCUIT = "🚦 Circuit de fusion";
 // Un passage complet des contrôles prend 6 à 8 minutes (relevé du 2026-12-11).
-export const MAX_WAIT_MINUTES = 60;
+const MAX_WAIT_MINUTES = 60;
 const MAX_MAIN_MERGES = 50;
 const SHA = /^[0-9a-f]{40}$/;
 const MARQUEUR = "<!-- merge-train -->";
@@ -156,7 +156,7 @@ export function requiredState(required, runs) {
 }
 
 /** Date de l'autorisation déjà donnée par le circuit, ou null. Élevé : accord de l'owner. Autres : fusion armée. */
-export function authorizedAt(pr) {
+function authorizedAt(pr) {
   if (pr.circuit === "eleve") return pr.approval.valid ? pr.approval.at : null;
   return pr.armedAt && pr.checks.circuit !== "failure" ? pr.armedAt : null;
 }
@@ -219,7 +219,7 @@ export function trainMessage(etat, p) {
 }
 
 const CLE = /<!-- merge-train:cle=(\S+) -->/;
-export const commentKey = (body) => CLE.exec(body ?? "")?.[1] ?? null;
+const commentKey = (body) => CLE.exec(body ?? "")?.[1] ?? null;
 
 /** Corps du commentaire ; les étapes déjà écrites sont gardées (dix dernières). Null : rien de nouveau. */
 export function renderComment(message, previous, nowIso) {
@@ -396,7 +396,7 @@ function fetchHeads(git, prs) {
 
 const ecrire = (fichier, texte) => { if (fichier) appendFileSync(fichier, texte); };
 
-export function summary(plan) {
+function summary(plan) {
   return [
     "### Train de fusion", "",
     `main : ${court(plan.main)} ; PR examinées : ${plan.examinees}`, "",

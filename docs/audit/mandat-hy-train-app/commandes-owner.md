@@ -21,7 +21,7 @@ signature (« G » ou « U » = signé, « N » = non signé, « E » = signatur
     @('02-relais-accord-reporte.patch', 'b9bd4940cefbb65186de362757b6efc448b5191ce23195307b12c674b0e946cb'),
     @('03-merge-train.patch', '36547bd60f37ca94badfeb7e2593b19c9795850285b6d5245923098a86c08d39'),
     @('04-codeowners-module.patch', '9f47633faa2dec3b405261bb4e543b9c0b8d6326518b3425b77892b036f7b964'),
-    @('05-tests-workflows.patch', 'a3b547d8d53aa73d006ec883290b0ea94fb110c69cc001839dd6140ee9434bfa')
+    @('05-tests-workflows.patch', 'dde56c058a10fc52452d1eb797362628bd25d0dbb579fc4584a18fddfe6c2624')
   )
   git -C $R fetch origin
   if ($LASTEXITCODE -ne 0) { Write-Host 'ARRET : fetch'; return }

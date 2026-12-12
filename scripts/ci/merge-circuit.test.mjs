@@ -545,8 +545,9 @@ test("fusion retouchée à la main : contenu glissé dans le commit de fusion, a
   // Conflit résolu à la main : même issue.
   const e = depot(t);
   e.surMain({ "a.txt": lignes(60, { 10: "main" }) });
-  spawnSync("git", ["merge", "-q", "main"], { cwd: e.dir });
+  assert.throws(() => e.g("merge", "-q", "main"), "la fusion s'arrête sur un conflit");
   const R = e.commit({ "a.txt": lignes(60, { 10: "PR" }) }, "résolu");
+  assert.equal(e.g("rev-list", "--parents", "-n", "1", R).split(" ").length, 3, "c'est bien une fusion");
   assert.match(e.report(e.A, R).reason, /fusion automatique de main/);
 });
 

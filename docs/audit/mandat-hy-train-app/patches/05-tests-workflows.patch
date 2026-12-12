@@ -1,5 +1,5 @@
 diff --git a/scripts/ci/merge-circuit.test.mjs b/scripts/ci/merge-circuit.test.mjs
-index 52d408e26c2feed43235a08fd9b7ec26058ba599..9d842b2b4426266baec5347b485b6bd4f26b402f 100644
+index 3d7496437b8d65f6975e8a9539cef711f5089b1e..d4bfda40912b9fd2a8c9d3649db6c4c8e6bbd66f 100644
 --- a/scripts/ci/merge-circuit.test.mjs
 +++ b/scripts/ci/merge-circuit.test.mjs
 @@ -1,6 +1,6 @@
@@ -90,7 +90,7 @@ index 52d408e26c2feed43235a08fd9b7ec26058ba599..9d842b2b4426266baec5347b485b6bd4
    assert.equal(act.environment, "app-actions");
    assert.deepEqual(act.permissions, {});
    assert.equal(act.if, "${{ needs.decide.outputs.action == 'armer' || needs.decide.outputs.action == 'desarmer' }}");
-@@ -828,3 +838,124 @@ test("exécution : mise à jour refusée par GitHub → commentaire, PR suivante
+@@ -829,3 +839,124 @@ test("exécution : mise à jour refusée par GitHub → commentaire, PR suivante
      assert.deepEqual([s.updated, appels], [null, []], JSON.stringify(change));
    }
  });
