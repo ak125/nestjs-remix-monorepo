@@ -13,13 +13,19 @@
 
 import { buildR2H1Emitted } from "@repo/seo-types";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PiecesHeader } from "~/components/pieces/PiecesHeader";
 import {
   type GammeData,
   type VehicleData,
 } from "~/types/pieces-route.types";
+
+// PiecesHeader lit la politique de retour du loader racine ; hors sujet ici.
+vi.mock("~/hooks/useRootData", () => ({
+  useReturnPolicy: () => null,
+  useShippingPolicy: () => null,
+}));
 
 function makeR2Vehicle(overrides: Partial<VehicleData> = {}): VehicleData {
   return {
