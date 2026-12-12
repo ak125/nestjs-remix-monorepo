@@ -3,7 +3,7 @@
 # stop-log-session-suggest.sh — Stop hook for Claude Code (advisory only).
 #
 # log.md is frozen since 2026-10-26 (CLAUDE.md, Reprise; skill session-log
-# deprecated): this hook no longer suggests `/log-session` nor drafts an entry.
+# removed on 2026-12-11): this hook no longer suggests `/log-session` nor drafts an entry.
 # It keeps its name and wiring, and only calls the companion
 # stop-claude-md-suggest.sh when the current branch has commits ahead of
 # origin/main that are not pushed yet.

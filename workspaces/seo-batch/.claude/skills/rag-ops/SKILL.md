@@ -643,7 +643,6 @@ Le workflow Diagnose et l'audit `--score` produisent un rapport structure :
 | Skill | Relation avec rag-ops |
 |-------|----------------------|
 | `content-audit` | Vérifie B8 (Preuves & confiance) — si preuves faibles, la source manquante entre par le WIKI, pas par rag-ops |
-| `seo-content-architect` | Neutralisé (PR-C, 2026-07-02) → `/seo-content-loop` ; ne lit plus le corpus RAG |
 | `db-migration` | Modifications schema `__rag_knowledge` — rag-ops reference les tables |
 
 **Flux :** `content-audit` detecte un manque de preuves → la source entre dans le WIKI (RAW → WIKI → exports) → `/seo-content-loop` produit le contenu ; la sync WIKI → RAG met à jour le corpus du chatbot. rag-ops n'alimente aucun contenu (ADR-031/046).
