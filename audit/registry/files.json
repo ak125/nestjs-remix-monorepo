@@ -56582,7 +56582,8 @@
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/services/api/enhanced-vehicle.api.ts",
-        "~/utils/logger"
+        "~/utils/logger",
+        "~/utils/vehicle-type-label"
       ],
       "kind": "config",
       "loc": 931,
@@ -67458,6 +67459,27 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/utils/vehicle-type-label.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types"
+      ],
+      "kind": "service",
+      "loc": 38,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/vehicle-type-label.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/utils/web-vitals.client.ts",
       "importedBy": [],
       "imports": [
@@ -70938,6 +70960,25 @@
       "loc": 118,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-context.server.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/vehicle-type-label.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 180,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
