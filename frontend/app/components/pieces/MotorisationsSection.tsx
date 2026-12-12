@@ -6,7 +6,7 @@ import {
   Search,
   TrendingUp,
 } from "lucide-react";
-import { useEffect, useState, memo } from "react";
+import { useEffect, useId, useState, memo } from "react";
 import { Link } from "react-router";
 import { Input } from "~/components/ui/input";
 import { pluralizePieceName } from "~/lib/seo-utils";
@@ -83,6 +83,7 @@ const MotorisationsSection = memo(function MotorisationsSection({
   const isR1 = variant === "R1";
   const [showAllVehicles, setShowAllVehicles] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const gridId = useId();
 
   // Reset pagination quand la recherche change
   useEffect(() => {
@@ -178,7 +179,10 @@ const MotorisationsSection = memo(function MotorisationsSection({
           </p>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+        <div
+          id={gridId}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6"
+        >
           {filteredItems.map((motorisation, index) => (
             <Link
               key={index}
@@ -314,6 +318,8 @@ const MotorisationsSection = memo(function MotorisationsSection({
           <div className="mt-8 text-center border-t border-gray-200 pt-6">
             <button
               onClick={() => setShowAllVehicles(!showAllVehicles)}
+              aria-expanded={showAllVehicles}
+              aria-controls={gridId}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-navy text-white font-bold text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100"
             >
               {showAllVehicles ? (

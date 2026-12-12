@@ -82,4 +82,27 @@ describe("cartes véhicule R1 — lien dans le rendu serveur", () => {
     );
     expect(cartes(container).filter(repliee)).toHaveLength(7);
   });
+
+  it("le bouton annonce l'état replié ou déplié et désigne la grille de cartes (complément n° 16)", () => {
+    const { container } = render(section());
+    const bouton = screen.getByRole("button", {
+      name: /Voir les 7 autres compatibilités/,
+      expanded: false,
+    });
+    const grille = document.getElementById(
+      bouton.getAttribute("aria-controls") ?? "",
+    );
+    expect(grille).not.toBeNull();
+    expect(cartes(grille!)).toEqual(cartes(container));
+
+    fireEvent.click(bouton);
+    expect(
+      screen.getByRole("button", {
+        name: /Masquer les véhicules/,
+        expanded: true,
+      }),
+    ).toBe(bouton);
+    fireEvent.click(bouton);
+    expect(bouton.getAttribute("aria-expanded")).toBe("false");
+  });
 });
