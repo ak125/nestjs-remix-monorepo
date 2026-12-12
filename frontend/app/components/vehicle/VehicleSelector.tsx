@@ -276,7 +276,7 @@ const VehicleSelector = memo(function VehicleSelector({
   );
 
   // « Ma version n'apparaît pas » : toutes les motorisations du modèle, sans
-  // filtre d'année. En cas d'échec, la liste filtrée reste en place.
+  // filtre d'année. En cas d'échec, la liste filtrée et le lien restent en place.
   const handleShowAllTypes = useCallback(async () => {
     if (!selectedModel) return;
 
@@ -300,6 +300,15 @@ const VehicleSelector = memo(function VehicleSelector({
       if (request === typesRequest.current) setLoadingTypes(false);
     }
   }, [selectedModel]);
+
+  // Une fois la liste complète affichée, le lien disparaît : le focus qu'il
+  // portait va sur la liste des motorisations. S'il est ailleurs, il y reste.
+  const typeSelectRef = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (showAllTypes && document.activeElement === document.body) {
+      typeSelectRef.current?.focus();
+    }
+  }, [showAllTypes]);
 
   // ⚙️ Gestion sélection type avec navigation configurée
   const handleTypeSelect = useCallback(
@@ -429,24 +438,25 @@ const VehicleSelector = memo(function VehicleSelector({
     ${className}
   `.trim();
 
-  // 🗓️ Issue de secours du filtre par année, commune aux trois modes
-  const allTypesHelp =
-    selectedModel && selectedYear && !loadingTypes ? (
-      showAllTypes ? (
-        <p className="text-xs text-slate-600" role="status">
-          Toutes les motorisations de ce modèle sont affichées, sans tenir
-          compte de l&apos;année {selectedYear}.
-        </p>
-      ) : (
+  // 🗓️ Issue de secours du filtre par année, commune aux trois modes. La place
+  // est toujours réservée : ni le lien ni le message ne déplacent la suite (P48).
+  const allTypesHelp = (
+    <div className="flex min-h-11 items-center">
+      {selectedModel && selectedYear && !showAllTypes && (
         <button
           type="button"
           onClick={handleShowAllTypes}
-          className="min-h-[44px] py-2.5 text-left text-sm text-slate-600 underline underline-offset-4 hover:text-slate-900 transition-colors"
+          className="min-h-11 text-left text-sm text-slate-600 underline underline-offset-4 hover:text-slate-900 transition-colors"
         >
           Ma version n&apos;apparaît pas
         </button>
-      )
-    ) : null;
+      )}
+      <p className="text-xs text-slate-600" role="status">
+        {showAllTypes &&
+          `Toutes les motorisations de ce modèle sont affichées, sans tenir compte de l'année ${selectedYear}.`}
+      </p>
+    </div>
+  );
 
   // 🎨 Mode compact (horizontal)
   if (mode === "compact") {
@@ -513,6 +523,7 @@ const VehicleSelector = memo(function VehicleSelector({
 
           {/* Type */}
           <select
+            ref={typeSelectRef}
             value={selectedType?.type_id || ""}
             onChange={(e) => {
               const selectedType = types.find(
@@ -680,6 +691,7 @@ const VehicleSelector = memo(function VehicleSelector({
               Motorisation
             </span>
             <select
+              ref={typeSelectRef}
               value={selectedType?.type_id || ""}
               onChange={(e) => {
                 const t = types.find(
@@ -703,18 +715,19 @@ const VehicleSelector = memo(function VehicleSelector({
           </label>
         </div>
 
-        {allTypesHelp}
-
-        {/* CTA */}
-        <Button
-          onClick={() => {
-            if (selectedType) handleTypeSelect(selectedType);
-          }}
-          disabled={!canSearch}
-          className="w-full h-12 bg-cta rounded-2xl text-black text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-        >
-          Rechercher des pièces
-        </Button>
+        {/* Issue de secours, puis CTA */}
+        <div>
+          {allTypesHelp}
+          <Button
+            onClick={() => {
+              if (selectedType) handleTypeSelect(selectedType);
+            }}
+            disabled={!canSearch}
+            className="w-full h-12 bg-cta rounded-2xl text-black text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+          >
+            Rechercher des pièces
+          </Button>
+        </div>
 
         {loadError && (
           <p
@@ -887,6 +900,7 @@ const VehicleSelector = memo(function VehicleSelector({
                     Motorisation
                   </label>
                   <select
+                    ref={typeSelectRef}
                     id="type-v2"
                     value={selectedType?.type_id || ""}
                     onChange={(e) => {
@@ -908,15 +922,15 @@ const VehicleSelector = memo(function VehicleSelector({
                       </option>
                     ))}
                   </select>
-                  {selectedModel && !loadingTypes && types.length > 1 && (
-                    <p className="text-xs text-gray-400 mt-1">
-                      Carte grise champ D.2 pour identifier la bonne
-                      motorisation
-                    </p>
-                  )}
-                  {allTypesHelp}
+                  <p
+                    className={`text-xs text-gray-400 mt-1 ${selectedModel && !loadingTypes && types.length > 1 ? "" : "invisible"}`}
+                  >
+                    Carte grise champ D.2 pour identifier la bonne motorisation
+                  </p>
                 </div>
               </div>
+
+              {allTypesHelp}
 
               {/* Indicateur de chargement */}
               {(loadingBrands ||

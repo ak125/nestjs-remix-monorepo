@@ -117,6 +117,43 @@ describe.each(["mobile-premium", "compact", "full"] as const)(
       expect(onVehicleSelect).not.toHaveBeenCalled();
     });
 
+    it("liste complète affichée : le focus du lien passe à la liste des motorisations", async () => {
+      await choisirClio2010(mode);
+      lien()!.focus();
+      fireEvent.click(lien()!);
+      // Pendant le chargement, le lien reste en place et garde le focus
+      expect(document.activeElement).toBe(lien());
+      await waitFor(() => expect(motorisations()).toHaveLength(3));
+      expect(document.activeElement).toBe(liste(3));
+    });
+
+    it("focus déplacé par le client pendant le chargement : il n'est pas repris", async () => {
+      await choisirClio2010(mode);
+      fireEvent.click(lien()!);
+      liste(0).focus();
+      await waitFor(() => expect(motorisations()).toHaveLength(3));
+      expect(document.activeElement).toBe(liste(0));
+    });
+
+    it("la place du lien est réservée du premier affichage à la liste complète", async () => {
+      await choisirClio2010(mode);
+      const place = lien()!.parentElement!;
+      expect(place.className).toContain("min-h-11");
+      expect(place.contains(screen.getByRole("status"))).toBe(true);
+      fireEvent.click(lien()!);
+      await waitFor(() => expect(motorisations()).toHaveLength(3));
+      expect(place.isConnected).toBe(true);
+      cleanup();
+      render(
+        <MemoryRouter>
+          <VehicleSelector mode={mode} />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole("status").parentElement!.className).toBe(
+        place.className,
+      );
+    });
+
     it("aucune motorisation pour l'année : le lien reste proposé", async () => {
       await choisirClio2010(mode);
       api.getTypes.mockResolvedValueOnce([]);
@@ -134,6 +171,7 @@ describe.each(["mobile-premium", "compact", "full"] as const)(
       );
       expect(motorisations()).toEqual(["19052", "19049"]);
       expect(lien()).not.toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("");
     });
 
     it("changer de modèle revient à la liste filtrée", async () => {
@@ -161,7 +199,7 @@ describe.each(["mobile-premium", "compact", "full"] as const)(
       repondre(COMPLETE);
       await Promise.resolve();
       await waitFor(() => expect(motorisations()).toHaveLength(2));
-      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("");
     });
   },
 );
