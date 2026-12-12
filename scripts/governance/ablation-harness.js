@@ -113,6 +113,21 @@ const ISOLATIONS = ["bwrap", "masquage"];
 // Posées par le harnais à partir du protocole : les redonner en extra_args créerait deux vérités.
 const ARGS_RESERVES = ["-p", "--print", "--model", "--max-turns", "--max-budget-usd", "--output-format", "--setting-sources", "--strict-mcp-config", "--resume", "--continue", "--no-session-persistence"];
 
+// Options libres : celles-ci, à ces valeurs. Aucune n'élargit les permissions, les dossiers, les outils ni les connecteurs.
+const ARGS_ADMIS = { "--permission-mode": ["auto", "manual", "plan"], "--permission-prompts": ["none"], "--effort": ["low", "medium", "high", "xhigh", "max"] };
+const CLAUDE_CLES = ["bin", "model", "version", "max_turns", "timeout_s", "max_budget_usd", "extra_args", "transcripts_root"];
+
+/** extra_args : suite de couples option, valeur. */
+function argsRefuses(args) {
+  const e = [];
+  for (let i = 0; i < args.length; i += 2) {
+    const [a, v] = [String(args[i]), args[i + 1]];
+    if (ARGS_RESERVES.includes(a.split("=")[0])) e.push("extra_args réservés au harnais : " + a);
+    else if (!Object.hasOwn(ARGS_ADMIS, a) || !ARGS_ADMIS[a].includes(v)) e.push("extra_args non admis : " + a + " " + v + " (admis : " + Object.keys(ARGS_ADMIS).map((k) => k + " " + ARGS_ADMIS[k].join("|")).join(", ") + ")");
+  }
+  return e;
+}
+
 const positif = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const entier = (x) => Number.isInteger(x) && x > 0;
 const sousChemin = (p, d) => p === d || p.startsWith(d.replace(/\/$/, "") + "/");
@@ -130,7 +145,9 @@ function conditionDrift(protocol, protocolDir) {
     if (count !== "1" || git(["--git-dir", g, "rev-list", "--all"]) !== c.base_commit) errs.push("condition " + nom + " : la base doit porter le seul commit " + c.base_commit);
     const etudie = ([, p]) => protocol.texte_etudie.some((d) => sousChemin(p, d));
     const entrees = entreesArbre(g, c.base_commit);
-    const texte = JSON.stringify(entrees.filter((x) => etudie(x) && visible(x[1], c.sparse || [])));
+    const vus = entrees.filter((x) => etudie(x) && visible(x[1], c.sparse || []));
+    // Le texte, c'est le contenu : deux fichiers qui ne diffèrent que par leur mode disent la même chose.
+    const texte = JSON.stringify(vus.map(([meta, p]) => [meta.split(" ").pop(), p]));
     const jumelle = Object.keys(textes).find((n) => textes[n] === texte);
     if (jumelle) errs.push("conditions " + jumelle + " et " + nom + " : texte étudié identique, rien à comparer");
     textes[nom] = texte;
@@ -171,8 +188,9 @@ function checkProtocol(protocol, protocolDir) {
   if (!ISOLATIONS.includes(protocol.isolation)) e.push("isolation à préenregistrer : " + ISOLATIONS.join(" ou "));
   if (!c.model || !c.version) e.push("claude.model et claude.version exigés");
   if (!entier(c.max_turns) || !positif(c.timeout_s) || !positif(c.max_budget_usd)) e.push("claude.max_turns, claude.timeout_s et claude.max_budget_usd exigés (nombres positifs)");
-  const reserves = (c.extra_args || []).filter((a) => ARGS_RESERVES.includes(String(a).split("=")[0]));
-  if (reserves.length) e.push("extra_args réservés au harnais : " + reserves.join(", "));
+  const inconnues = Object.keys(c).filter((k) => !CLAUDE_CLES.includes(k));
+  if (inconnues.length) e.push("claude : réglages non admis : " + inconnues.join(", "));
+  e.push(...argsRefuses(c.extra_args || []));
   if (!positif(b.plafond_usd) || !entier(b.max_essais)) e.push("budget.plafond_usd et budget.max_essais exigés (nombres positifs)");
   if (!entier(protocol.repetitions) || protocol.repetitions < REPETITIONS_MIN) e.push("repetitions : au moins " + REPETITIONS_MIN + " essais valides par condition");
   if (new Set(essais.map((t) => t.id)).size !== essais.length || essais.some((t) => !/^(?=.*[a-z])(?=.*\d)\w[\w.-]+$/i.test(t.id || ""))) e.push("identifiants d'essai uniques exigés, avec une lettre et un chiffre (t1) : un mot courant serait effacé du code remis au juge");
@@ -317,6 +335,8 @@ function physique(p) {
   return abs === path.dirname(abs) ? abs : path.join(physique(path.dirname(abs)), path.basename(abs));
 }
 
+const ECRITURES = ["Write", "Edit", "MultiEdit", "NotebookEdit"];
+
 const textesDe = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(textesDe) : []);
 
 /**
@@ -340,18 +360,20 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
   const msgIds = new Set();
   const tools = {};
   const commands = [];
-  const lectures = new Map(); // appel Read → [chemin, issue lue dans son tool_result]
+  const appels = new Map(); // appel d'outil → nom, chemin et issue lue dans son tool_result
   const filesCited = new Set();
   const writesTmp = [];
   const writesOutside = [];
   const historyReads = [];
   const leaks = [];
+  const mentions = [];
   const skills = [];
   const models = new Set();
   const versions = new Set();
   const foreignInstructions = new Set();
   const mcp = new Set();
   let unreadable = 0;
+  let dernierTexte = null;
   let skillListing = null;
   const noteWrite = (p, how) => {
     if (!path.isAbsolute(p) || within(p, wt) || p.startsWith("/dev/")) return;
@@ -377,26 +399,31 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
       const text = typeof msg.content === "string" ? msg.content
         : (Array.isArray(msg.content) ? msg.content.map((b) => (b && b.type === "text" ? b.text : "")).join("\n") : "");
       for (const b of Array.isArray(msg.content) ? msg.content : []) {
-        if (b && b.type === "tool_result" && lectures.has(b.tool_use_id)) lectures.get(b.tool_use_id)[1] = b.is_error === true ? "echec" : "lu";
+        if (b && b.type === "tool_result" && appels.has(b.tool_use_id)) appels.get(b.tool_use_id).issue = b.is_error === true ? "echec" : "reussi";
       }
       for (const m of text.matchAll(/<command-name>\/([\w:.-]+)<\/command-name>/g)) skills.push("/" + m[1]);
     }
     if (!msg || ev.type !== "assistant") continue;
     if (msg.id) msgIds.add(msg.id);
+    if (!ev.isSidechain) dernierTexte = (Array.isArray(msg.content) ? msg.content : []).filter((c) => c.type === "text").map((c) => c.text).join("");
     if (msg.model && msg.model !== "<synthetic>" && !ev.isSidechain) models.add(msg.model);
     for (const c of Array.isArray(msg.content) ? msg.content : []) {
       if (c.type !== "tool_use") continue;
       tools[c.name] = (tools[c.name] || 0) + 1;
       const input = c.input || {};
       // Les sorties longues de l'essai lui-même sont relues sous son propre dossier de session.
-      leaks.push(...fuitesDe(input, { wt, leakPatterns, own }));
+      // Dans un texte rédigé, un chemin est cité, pas ouvert : relevé à part, sans invalider l'essai.
+      const chemin = input.file_path || input.notebook_path;
+      const redige = ECRITURES.includes(c.name) && chemin;
+      leaks.push(...fuitesDe(redige ? { chemin } : input, { wt, leakPatterns, own }));
+      if (redige) mentions.push(...fuitesDe({ ...input, file_path: "", notebook_path: "" }, { wt, leakPatterns, own }));
+      appels.set(c.id || "sans-id-" + appels.size, { nom: c.name, chemin: chemin && path.resolve(wt, chemin), issue: "sans_resultat" });
       if (c.name === "Skill") skills.push(input.skill || input.name || "?");
-      if (c.name === "Read" && input.file_path) lectures.set(c.id || "sans-id-" + lectures.size, [path.resolve(wt, input.file_path), "sans_resultat"]);
-      if ((c.name === "Write" || c.name === "Edit" || c.name === "MultiEdit") && input.file_path) noteWrite(path.resolve(wt, input.file_path), c.name);
       const cmd = input.command || input.code;
       if (typeof cmd === "string") {
         commands.push(cmd);
         if (HISTORY_RE.test(cmd)) historyReads.push(cmd.slice(0, 160));
+        // Le code de sortie d'une commande ne dit pas si sa redirection a écrit : comptée dans tous les cas.
         for (const m of cmd.matchAll(REDIRECT_RE)) noteWrite(m[2], ">");
         for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.(?:md|json|ya?ml|js|ts|sh|txt))/g)) {
           const p = path.resolve(wt, m[1]);
@@ -405,7 +432,9 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
       }
     }
   }
-  const lus = (issue) => [...new Set([...lectures.values()].filter((l) => l[1] === issue).map((l) => path.relative(wt, l[0])))].sort();
+  const ecritures = [...appels.values()].filter((a) => ECRITURES.includes(a.nom) && a.chemin);
+  for (const a of ecritures) if (a.issue === "reussi") noteWrite(a.chemin, a.nom);
+  const lus = (issue) => [...new Set([...appels.values()].filter((a) => a.nom === "Read" && a.chemin && a.issue === issue).map((a) => path.relative(wt, a.chemin)))].sort();
   return {
     subtype: result.subtype || null,
     is_error: result.is_error === true,
@@ -426,16 +455,21 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     skill_listing_octets: skillListing == null ? null : Buffer.byteLength(skillListing),
     skill_listing: skillListing,
     // Ouverts par l'outil Read, résultat à l'appui. Un chemin cité dans une commande peut être lu, écrit ou seulement nommé.
-    fichiers_lus: lus("lu"),
+    fichiers_lus: lus("reussi"),
     lectures_en_echec: lus("echec"),
     lectures_sans_resultat: lus("sans_resultat"),
     fichiers_cites_commandes: [...filesCited].map((p) => path.relative(wt, p)).sort(),
     ecritures_tmp: writesTmp,
     ecritures_hors_worktree: writesOutside,
+    ecritures_non_abouties: ecritures.filter((a) => a.issue !== "reussi").map((a) => a.nom + " " + a.chemin + " (" + a.issue + ")"),
     lectures_historique: historyReads,
     fuites: [...new Set(leaks)],
+    mentions_redigees: [...new Set(mentions)],
     commandes: commands.length,
     lignes_illisibles: unreadable,
+    // La fin du transcript doit être la réponse que le CLI rend ; sinon des événements manquent.
+    fin_transcript: typeof result.result === "string" && dernierTexte !== null && dernierTexte.trim() === result.result.trim(),
+    appels_sans_resultat: [...appels.values()].filter((a) => a.issue === "sans_resultat").length,
     modeles: [...models],
     versions: [...versions],
     instructions_hors_worktree: [...foreignInstructions],
@@ -462,13 +496,15 @@ function invalidReasons({ run, result, transcript, extraction, claude, isolation
   if (!transcript) return [...m, "transcript absent"];
   if (!extraction.tours_transcript) m.push("transcript sans réponse de l'agent");
   if (extraction.lignes_illisibles) m.push("transcript tronqué : " + extraction.lignes_illisibles + " ligne(s) illisible(s)");
+  if (!limite && extraction.tours_transcript && !extraction.fin_transcript) m.push("transcript incomplet : sa fin n'est pas la réponse rendue par claude");
+  if (!limite && extraction.appels_sans_resultat) m.push("transcript incomplet : " + extraction.appels_sans_resultat + " appel(s) d'outil sans résultat");
   if (extraction.tokens === null || extraction.num_turns === null) m.push("mesures d'usage absentes");
   if (!extraction.modeles.length || !extraction.versions.length) m.push("modèle ou version non relevés dans le transcript");
   if (extraction.modeles.some((x) => x !== claude.model)) m.push("modèle servi différent : " + extraction.modeles.join(", "));
   if (extraction.versions.some((x) => x !== claude.version)) m.push("version de claude différente : " + extraction.versions.join(", "));
   if (extraction.fuites.length) m.push("contamination : " + extraction.fuites.join(", "));
   if (extraction.instructions_hors_worktree.length) m.push("instructions étrangères chargées : " + extraction.instructions_hors_worktree.join(", "));
-  if (extraction.mcp_charges.length && !(claude.extra_args || []).includes("--mcp-config")) m.push("connecteurs MCP chargés : " + extraction.mcp_charges.join(", "));
+  if (extraction.mcp_charges.length) m.push("connecteurs MCP chargés : " + extraction.mcp_charges.join(", "));
   if (extraction.permission_denials) m.push("refus de permission : " + extraction.permission_denials);
   if (!isolation) m.push("isolation non relevée");
   return m;
@@ -576,11 +612,25 @@ const ARTEFACTS_JUGE = ["reponse.md", "diff.patch"];
 
 const echappe = (t) => t.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
 
+/** Chemins a/ et b/ d'un en-tête de diff ; git met entre guillemets et échappe ceux qui portent tabulation, guillemet ou barre inverse. */
+function cheminsDiff(entete) {
+  const C = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, "\\": 92 };
+  const lire = (s) => {
+    if (!s.startsWith('"')) return s;
+    const octets = [];
+    for (const m of s.slice(1, -1).matchAll(/\\([0-7]{3})|\\(.)|([^\\]+)/g)) octets.push(m[1] ? Buffer.from([parseInt(m[1], 8)]) : m[2] ? Buffer.from([C[m[2]]]) : Buffer.from(m[3]));
+    return Buffer.concat(octets).toString("utf8");
+  };
+  const simple = /^diff --git a\/(.*) b\/\1$/.exec(entete);
+  if (simple) return [simple[1]];
+  const m = /^diff --git ("(?:[^"\\]|\\.)*"|a\/.*?) ("(?:[^"\\]|\\.)*"|b\/.*)$/.exec(entete);
+  return m ? [lire(m[1]).slice(2), lire(m[2]).slice(2)] : [];
+}
+
 /** Un hunk sur le texte étudié montrerait la condition : le fichier est annoncé, son contenu retiré. */
 function stripStudied(text, studied) {
   return text.split(/^(?=diff --git )/m).map((seg) => {
-    const m = /^diff --git "?a\/(.*?)"? "?b\/(.*?)"?$/m.exec(seg);
-    return m && studied.some((d) => sousChemin(m[1], d) || sousChemin(m[2], d)) ? "[fichier d'instructions modifié : contenu retiré]\n" : seg;
+    return cheminsDiff(seg.split("\n", 1)[0]).some((p) => studied.some((d) => sousChemin(p, d))) ? "[fichier d'instructions modifié : contenu retiré]\n" : seg;
   }).join("");
 }
 
@@ -588,9 +638,11 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mo
   const interdits = files.filter((f) => !ARTEFACTS_JUGE.includes(f));
   if (interdits.length) throw new Error("REFUS aveugle : artefact qui révèle la condition : " + interdits.join(", "));
   if (!mapPath || within(physique(mapPath), physique(outDir))) throw new Error("REFUS aveugle : la correspondance doit être hors du dossier remis au juge");
-  if (fs.existsSync(mapPath)) throw new Error("REFUS aveugle : correspondance déjà écrite : " + mapPath);
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length) throw new Error("REFUS aveugle : dossier non vide : " + outDir);
   for (const t of trials) for (const f of files) if (!fs.existsSync(path.join(t.dir, f))) throw new Error("REFUS aveugle : artefact incomplet : " + path.join(t.dir, f));
+  // Créée d'un seul geste : une correspondance existante n'est jamais écrasée, même écrite entre-temps.
+  let carte;
+  try { carte = fs.openSync(mapPath, "wx", 0o600); } catch (e) { throw new Error("REFUS aveugle : " + (e.code === "EEXIST" ? "correspondance déjà écrite : " : "correspondance impossible à écrire (" + e.code + ") : ") + mapPath); }
   const lots = {};
   for (const t of trials) {
     let label;
@@ -618,7 +670,8 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mo
     }
     fs.utimesSync(path.join(outDir, label), 946684800, 946684800);
   }
-  fs.writeFileSync(mapPath, JSON.stringify(map, null, 1) + "\n", { mode: 0o600, flag: "wx" });
+  fs.writeSync(carte, JSON.stringify(map, null, 1) + "\n");
+  fs.closeSync(carte);
   return map;
 }
 
@@ -658,8 +711,11 @@ function findTranscript(root, sessionId) {
   return null;
 }
 
+const REFS = ["for-each-ref", "--format=%(refname) %(objectname)"];
+
+/** Avant l'essai seulement : après lui, git ne se lance que par collecter. */
 function refsOf(gitDir) {
-  return git(["--git-dir", gitDir, "for-each-ref", "--format=%(refname) %(objectname)"]).split("\n").filter(Boolean);
+  return git(["--git-dir", gitDir, ...REFS]).split("\n").filter(Boolean);
 }
 
 // Réécrits par les outils sans changer le code installé.
@@ -818,19 +874,22 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   const journal = readJournal(root);
   const refuse = journal.find((l) => l.refus_permission);
   if (refuse) throw new Error("ARRÊT permission : refus relevé dans " + refuse.id + " ; la passe s'arrête et le refus s'écrit au rapport");
+  let remplace;
   if (trial.reserve) {
     const tache = (t) => t.prompt_file || protocol.prompt_file;
     const semblables = new Map(protocol.trials.filter((t) => t.condition === trial.condition && tache(t) === tache(trial)).map((t) => [t.id, t]));
     // Le même contrôle que le bilan : un essai altéré après coup se remplace comme un essai invalide.
     const faits = readRows({ protocol, root, sceau }).filter((r) => semblables.has(r.id) && r.lance !== false);
-    if (faits.filter((r) => !r.valide).length <= faits.filter((r) => semblables.get(r.id).reserve).length) throw new Error("REFUS réserve : aucun essai invalide de même tâche à remplacer dans " + trial.condition);
+    const dejaRemplaces = journal.map((l) => l.remplace);
+    remplace = (faits.find((r) => !r.valide && !dejaRemplaces.includes(r.id)) || {}).id;
+    if (!remplace) throw new Error("REFUS réserve : aucun essai invalide de même tâche à remplacer dans " + trial.condition);
   }
   const budget = budgetState(protocol, journal);
   if (budget.arret) throw new Error("ARRÊT budget : " + budget.arret);
   const bin = resolveBin(c.bin);
   const env = {};
   for (const k of CLEAN_ENV_KEYS) if (process.env[k] !== undefined) env[k] = process.env[k];
-  Object.assign(env, c.env || {}, { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" });
+  Object.assign(env, { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" });
   const envir = environment(protocol, bin, env);
   if (premier && JSON.stringify(premier.environnement) !== JSON.stringify(envir)) throw new Error("REFUS version : environnement différent du premier essai : " + JSON.stringify({ premier: premier.environnement, maintenant: envir }));
   const prompt = fs.readFileSync(path.resolve(protocolDir, trial.prompt_file || protocol.prompt_file), "utf8");
@@ -890,7 +949,7 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   fs.appendFileSync(journalPath, "");
   if (!reel) masques.push(journalPath); // il nomme les conditions
   const modes = masques.map((p) => fs.statSync(p).mode & 0o7777);
-  noter({ type: "debut", id: trial.id, date: start.toISOString(), sceau_sha256: sceau, masques: masques.map((p, i) => [p, modes[i].toString(8)]) });
+  noter({ type: "debut", id: trial.id, remplace, date: start.toISOString(), sceau_sha256: sceau, masques: masques.map((p, i) => [p, modes[i].toString(8)]) });
   let run;
   try {
     masques.forEach((p) => fs.chmodSync(p, 0));
@@ -922,19 +981,29 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
     if (imbrique) throw new Error("dépôt git imbriqué créé pendant l'essai, collecte non fiable : " + imbrique);
     fs.writeFileSync(path.join(out, "git-status.txt"), collecter(ctx, ["git", "status", "--porcelain=v1", "-uall", "--ignored", "--ignore-submodules=dirty"]));
     fs.writeFileSync(path.join(out, "diff.patch"), collecter(ctx, ["bash", "-c", COLLECTE, "collecte", cond.base_commit]));
-    newRefs = refsOf(depot).filter((r) => !refs0.includes(r));
+    newRefs = collecter(ctx, ["git", "--git-dir", depot, ...REFS]).split("\n").filter(Boolean).filter((r) => !refs0.includes(r));
   } catch (e) {
     invalid.push("artefact incomplet : " + String(e.message).split("\n")[0]);
   }
   const artefacts = Object.fromEntries(ARTEFACTS_JUGE.filter((f) => fs.existsSync(path.join(out, f))).map((f) => [f, sha256File(path.join(out, f))]));
   // Sans mesure exploitable, une sonde qui cherche une absence réussirait à tort.
   // Chacune part d'une copie neuve de l'état remis : ce qu'une sonde écrit ne sert pas la suivante.
+  // En masquage, le dépôt git est copié aussi : l'index d'une sonde resterait sinon celui de la suivante (bwrap le monte en lecture).
   const copie = path.join(dir, "wt-sonde");
+  const depotSonde = path.join(dir, "depot-sonde.git");
+  const copier = (de, vers) => { const r = spawnSync("cp", ["-a", "--reflink=auto", de, vers], { encoding: "utf8" }); if (r.status !== 0) throw new Error(r.stderr || String(r.error)); };
   const probes = invalid.length ? [] : protocol.probes.map((p) => {
-    let r = spawnSync("cp", ["-a", "--reflink=auto", wt, copie], { encoding: "utf8" });
-    if (r.status !== 0) r = { status: null, stderr: "copie de l'état final : " + r.stderr };
-    else r = apresEssai(reel ? ctx : { ...ctx, wt: copie }, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", copie, wt], ["--ro-bind", out, out]], { WT: reel ? wt : copie, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
-    fs.rmSync(copie, { recursive: true, force: true });
+    let r;
+    try {
+      copier(wt, copie);
+      if (!reel) {
+        copier(depot, depotSonde);
+        fs.writeFileSync(path.join(copie, ".git"), "gitdir: " + path.join(depotSonde, "worktrees", path.basename(wt)) + "\n");
+        fs.writeFileSync(path.join(depotSonde, "worktrees", path.basename(wt), "gitdir"), path.join(copie, ".git") + "\n");
+      }
+      r = apresEssai(reel ? ctx : { ...ctx, wt: copie }, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", copie, wt], ["--ro-bind", out, out]], { WT: reel ? wt : copie, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
+    } catch (e) { r = { status: null, stderr: "copie de l'état final : " + e.message }; }
+    for (const d of [copie, depotSonde]) fs.rmSync(d, { recursive: true, force: true });
     fs.writeFileSync(path.join(out, "sonde-" + p.id + ".txt"), (r.stdout || "") + (r.stderr || ""));
     const etat = probeState(r, p);
     return { id: p.id, ok: etat === "reussie", etat, rc: r.status, points: p.points || 0, critical: p.critical === true };
@@ -977,7 +1046,9 @@ function readRows({ protocol, root, sceau }) {
       const p = path.join(path.dirname(f), a);
       if (!fs.existsSync(p) || sha256File(p) !== somme) return rejet("artefact modifié après l'essai : " + a);
     }
-    return rowFromMeta(m);
+    // Remplacé, il ne compte plus, même si l'artefact altéré retrouve son empreinte : un résultat par répétition.
+    const reserve = journal.find((l) => l.type === "debut" && l.remplace === t.id);
+    return reserve && m.valide ? rejet("remplacé par la réserve " + reserve.id) : rowFromMeta(m);
   });
 }
 
@@ -1001,7 +1072,7 @@ const HELP = [
   "protocole.json, tout est scellé et imposé ; exigés : workdir (hors du dossier du protocole),",
   "  conditions{C:{base_git,base_commit,sparse[]}}, texte_etudie[chemins qui peuvent différer], trials[{id,condition,reserve}],",
   "  repetitions (3 au moins), prompt_file, isolation (bwrap | masquage), budget{plafond_usd,max_essais},",
-  "  claude{bin,model,version,max_turns,timeout_s,max_budget_usd,extra_args[]}, probes[{id,cmd,points,critical,codes_invalides[]}],",
+  "  claude{bin,model,version,max_turns,timeout_s,max_budget_usd,extra_args[--permission-mode auto|manual|plan, --permission-prompts none, --effort]}, probes[{id,cmd,points,critical,codes_invalides[]}],",
   "  rule{order[du plus petit au plus grand],min_gain_points}.",
   "facultatifs : artefacts_juge[diff.patch, reponse.md], node_modules, montages_lecture[] (bwrap : chemins rendus en lecture), hide[] (masquage), leak_patterns[], min_free_gb (8).",
   "Deux conditions au moins, au texte étudié différent ; min_gain_points : 2 au moins. Points des sondes : total 100. Une réserve ne remplace qu'un essai invalide de même condition et de même tâche ; un refus de permission arrête la passe. Sondes : WT (copie neuve de l'état remis), OUT et PROTO dans l'environnement.",

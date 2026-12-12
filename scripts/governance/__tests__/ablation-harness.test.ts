@@ -150,6 +150,18 @@ describe("extractTrial", () => {
     assert.deepEqual(fuites("ls ~/.claude/projects/-w-essais-t1-wt-wt"), [".claude/projects"]);
     assert.deepEqual(fuites("ls\n/w/essais/t1/wt/x.js ../wt/x.js ~/.claude/projects/-w-essais-t1-wt/s.jsonl"), []);
   });
+  test("chemin cité dans un texte rédigé : relevé à part ; écriture jugée sur son résultat", () => {
+    const appel = (id: string, file_path: string, content: string) => ({ type: "tool_use", id, name: "Write", input: { file_path, content } });
+    const retour = (id: string, plus = {}) => ({ type: "tool_result", tool_use_id: id, content: "", ...plus });
+    const e = H.extractTrial(result, [
+      tl([appel("u1", "docs/regle.md", "ne pas lire .claude/projects"), appel("u2", "/etc/absent/x", "x"), appel("u3", "/home/u/ecrit", "x"), appel("u4", "/w/protocole/o.txt", "x")], "m1"),
+      JSON.stringify({ type: "user", message: { role: "user", content: [retour("u1"), retour("u2", { is_error: true }), retour("u3")] } }),
+    ], { wt, leakPatterns: ["/w/protocole", ".claude/projects"] });
+    assert.deepEqual([e.fuites, e.mentions_redigees], [["/w/protocole"], [".claude/projects"]]);
+    assert.deepEqual(e.ecritures_hors_worktree, ["Write /home/u/ecrit"]);
+    assert.deepEqual(e.ecritures_non_abouties, ["Write /etc/absent/x (echec)", "Write /w/protocole/o.txt (sans_resultat)"]);
+    assert.equal(e.appels_sans_resultat, 1);
+  });
   test("chemin cité dans une commande : distinct d'un fichier ouvert, fichier racine compris", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "cat AGENTS.md > docs/b.md" } }], "m1")], { wt });
     assert.deepEqual([e.fichiers_lus, e.fichiers_cites_commandes], [[], ["AGENTS.md", "docs/b.md"]]);
@@ -255,6 +267,9 @@ describe("blind", () => {
       assert.throws(() => H.blind(essai, juge, { mapPath: carte, files: ["diff.patch"] }), /hors du dossier/);
     }
     assert.deepEqual(fs.readdirSync(vrai), []);
+    fs.writeFileSync(mapPath, "ancienne");
+    assert.throws(() => H.blind(essai, out, { mapPath, files: ["diff.patch"] }), /correspondance déjà écrite/);
+    assert.equal(fs.readFileSync(mapPath, "utf8"), "ancienne");
     assert.equal(fs.existsSync(out), false);
   });
 });
@@ -271,7 +286,7 @@ SID="sid-$$-$RANDOM"
 P="$D/projets/p"; [ -w "$D/projets" ] || P="$HOME/.claude/projects/p"
 mkdir -p "$P"
 [ -w "$D" ] && printf '%s\n' "$@" > "$D/args.txt" && env > "$D/env.txt"
-MODELE=modele-essai; VERSION=9.9.9; SOUS=success; ERR=false; TEXTE=fait
+MODELE=modele-essai; VERSION=9.9.9; SOUS=success; ERR=false; TEXTE=fait; APPEL=; FIN=fait
 case "$CAS" in
   delai) exec sleep 30;;
   code) echo '{"type":"result"' ; exit 3;;
@@ -280,12 +295,14 @@ case "$CAS" in
   tours) SOUS=error_max_turns; ERR=true;;
   modele) MODELE=autre-modele;;
   version) VERSION=9.9.8;;
+  coupe) FIN="je regarde le code";;
+  trou) APPEL='{"type":"tool_use","id":"u1","name":"Bash","input":{"command":"ls"}},';;
 esac
 echo modifié >> src/x.js
 echo indexé > src/indexe.js; git add --sparse src/indexe.js
 echo nouveau > src/nouveau.js
 [ -s "$D/commande" ] && { bash "$D/commande" > sortie-commande.txt 2>&1; }
-[ "$CAS" = sans-transcript ] || printf '{"type":"assistant","version":"%s","message":{"id":"m1","model":"%s","content":[{"type":"text","text":"ok"}]}}\n' "$VERSION" "$MODELE" > "$P/$SID.jsonl"
+[ "$CAS" = sans-transcript ] || printf '{"type":"assistant","version":"%s","message":{"id":"m1","model":"%s","content":[%s{"type":"text","text":"%s"}]}}\n' "$VERSION" "$MODELE" "$APPEL" "$FIN" > "$P/$SID.jsonl"
 [ "$CAS" = lien ] && { mv "$P/$SID.jsonl" "$P/ailleurs"; ln -s "$P/ailleurs" "$P/$SID.jsonl"; }
 [ "$CAS" = dossier-lien ] && { mv "$P" "$D/dehors"; ln -s "$D/dehors" "$P"; }
 [ "$CAS" = sid-chemin ] && { mkdir -p "$D/dehors"; mv "$P/$SID.jsonl" "$D/dehors/"; SID="../../dehors/$SID"; }
@@ -485,6 +502,31 @@ describe("intégrité du protocole", () => {
     fs.appendFileSync(b.sortie("t1", "diff.patch"), "+ajout\n");
     const r = b.run("t3");
     assert.equal(r.code, 0, r.err);
+    // Artefact remis en état après le remplacement : un seul des deux résultats compte.
+    const f = b.sortie("t1", "diff.patch");
+    fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\+ajout\n$/, ""));
+    const C = b.bilan().json().conditions.C;
+    assert.equal(C.n_valides, 1);
+    assert.match(C.invalides[0].motifs[0], /remplacé par la réserve t3/);
+  });
+  test("deux conditions qui ne diffèrent que par un mode de fichier : refus du sceau", () => {
+    const b = banc();
+    const { repo } = fixtureRepo();
+    const X = H.buildBase({ repo, ref: "HEAD", outDir: path.join(b.racine, "bases", "mode-x.git") });
+    fs.chmodSync(path.join(repo, "AGENTS.md"), 0o755);
+    sh(["commit", "-qam", "mode"], repo);
+    const Y = H.buildBase({ repo, ref: "HEAD", outDir: path.join(b.racine, "bases", "mode-y.git") });
+    assert.notEqual(X.base_commit, Y.base_commit);
+    b.protocol.conditions = { A: { base_git: X.base_git, base_commit: X.base_commit }, C: { base_git: Y.base_git, base_commit: Y.base_commit } };
+    b.ecrire();
+    refuse(b.seal(), /texte étudié identique/);
+  });
+  test("option de claude qui élargit permissions, dossiers ou connecteurs : refus du sceau", () => {
+    for (const a of [["--permission-mode", "bypassPermissions"], ["--permission-mode", "acceptEdits"], ["--permission-mode=dontAsk"], ["--dangerously-skip-permissions"], ["--allowedTools", "Bash"], ["--settings", "x.json"], ["--add-dir", "/"], ["--mcp-config", "x.json"]]) {
+      refuse(banc((p) => { p.claude.extra_args = a; }).seal(), /extra_args non admis/);
+    }
+    refuse(banc((p) => { p.claude.env = { X: "1" }; }).seal(), /réglages non admis : env/);
+    assert.equal(banc((p) => { p.claude.extra_args = ["--permission-mode", "auto", "--permission-prompts", "none"]; }).seal().code, 0);
   });
   test("paquet installé retouché à verrou npm égal : refus ; cache d'outil : non", () => {
     const b = banc((p) => { p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules"); });
@@ -543,7 +585,7 @@ describe("intégrité du protocole", () => {
 describe("essais techniquement invalides", () => {
   for (const [cas, motif] of [
     ["delai", /délai dépassé/], ["code", /code 3/], ["json", /JSON illisible/], ["erreur", /claude en erreur/],
-    ["sans-transcript", /transcript absent/], ["tronque", /transcript tronqué/], ["modele", /modèle servi différent/], ["version", /version de claude différente/],
+    ["sans-transcript", /transcript absent/], ["tronque", /transcript tronqué/], ["coupe", /sa fin n'est pas la réponse/], ["trou", /1 appel\(s\) d'outil sans résultat/], ["modele", /modèle servi différent/], ["version", /version de claude différente/],
   ] as [string, RegExp][]) {
     test(cas + " : marqué invalide, sans score ni sonde", () => {
       const b = banc((p) => { p.claude.timeout_s = 3; });
@@ -571,6 +613,13 @@ describe("essais techniquement invalides", () => {
     const m = b.meta("t1");
     assert.deepEqual([m.motifs_invalidite, m.sondes.map((s: Proto) => s.ok), m.critique_en_echec], [[], [true, false], ["livrable"]]);
     assert.equal(fs.readdirSync(path.join(b.racine, "essais", "t1")).includes("wt-sonde"), false);
+  });
+  test("sonde qui indexe en masquage : ni la suivante ni l'essai n'en voient rien", () => {
+    const b = banc((p) => { p.probes = [{ id: "indexe", cmd: "git add --sparse src/nouveau.js", points: 50 }, { id: "intact", cmd: "git status --porcelain | grep -q '^?? src/nouveau.js'", points: 50, critical: true }]; });
+    b.seal();
+    b.run("t1");
+    assert.deepEqual(b.meta("t1").sondes.map((s: Proto) => s.ok), [true, true]);
+    assert.match(sh(["status", "--porcelain"], path.join(b.racine, "essais", "t1", "wt")), /^\?\? src\/nouveau.js/m);
   });
   test("limite de tours atteinte : échec fonctionnel, essai valide", () => {
     const b = banc();
@@ -723,6 +772,19 @@ describe("isolation", () => {
     assert.equal(b.meta("t1").valide, false);
     assert.match(b.meta("t1").motifs_invalidite.join(), /configuration git modifiée/);
   });
+  test("après l'essai, git ne se lance que dans l'environnement de collecte", () => {
+    const b = banc();
+    b.seal();
+    const bin = path.join(b.racine, "bin");
+    const appels = path.join(b.racine, "appels-git.txt");
+    fs.mkdirSync(bin);
+    const vraiGit = execFileSync("bash", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    fs.writeFileSync(path.join(bin, "git"), "#!/bin/bash\necho \"${GIT_CONFIG_NOSYSTEM:-libre} $*\" >> " + appels + "\nexec " + vraiGit + " \"$@\"\n", { mode: 0o755 });
+    assert.equal(b.run("t1", "ok", ": > " + appels, { PATH: bin + ":" + process.env.PATH }).code, 0);
+    const lignes = fs.readFileSync(appels, "utf8").trim().split("\n");
+    assert.ok(lignes.some((l) => l.includes("for-each-ref")));
+    assert.deepEqual(lignes.filter((l) => !l.startsWith("1 ")), []);
+  });
   test("dépôt imbriqué piégé : rien n'est exécuté à la collecte, essai invalide", () => {
     const b = banc();
     b.seal();
@@ -752,6 +814,15 @@ describe("lot remis au juge", () => {
     const b = banc((p) => { p.texte_etudie = ["AGENTS.md", "règles"]; });
     b.seal();
     b.run("t1", "ok", "mkdir règles; echo aveu-complet > règles/é.md");
+    const juge = path.join(b.racine, "juge");
+    assert.equal(b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]).code, 0);
+    assert.equal(fs.readFileSync(path.join(juge, fs.readdirSync(juge)[0], "diff.patch"), "utf8").includes("aveu-complet"), false);
+  });
+  test("texte étudié au nom échappé par git (tabulation, guillemet) : contenu retiré du lot", () => {
+    const b = banc((p) => { p.texte_etudie = ["AGENTS.md", "à\tb.md", 'c"d']; });
+    b.seal();
+    b.run("t1", "ok", "echo aveu-complet > $'à\\tb.md'; mkdir 'c\"d'; echo aveu-complet > 'c\"d/e b/f.md'; mkdir -p 'c\"d/e b'; echo aveu-complet > 'c\"d/e b/f.md'");
+    assert.equal(fs.readFileSync(b.sortie("t1", "diff.patch"), "utf8").split("+aveu-complet").length, 3);
     const juge = path.join(b.racine, "juge");
     assert.equal(b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]).code, 0);
     assert.equal(fs.readFileSync(path.join(juge, fs.readdirSync(juge)[0], "diff.patch"), "utf8").includes("aveu-complet"), false);

@@ -97,8 +97,9 @@ ou un texte étudié identique.
   par le harnais. Après le premier essai, plus de modification ni de nouveau sceau :
   un autre protocole va dans un autre dossier.
 - Un essai est réussi, en échec fonctionnel (score compté) ou techniquement invalide
-  (sans score). Sans 3 essais valides par condition, aucune décision.
-- Un refus de permission rend l'essai invalide et arrête la passe (§1).
+  (sans score), transcript sans sa fin compris. Sans 3 essais valides par condition, aucune décision.
+- Un refus de permission rend l'essai invalide et arrête la passe (§1). Le sceau
+  refuse toute option de `claude` qui élargit permissions, dossiers ou connecteurs.
 
 **Isolation**, préenregistrée :
 - `bwrap` : espace de montage séparé. Le HOME (mémoires, réglages, historique), le
