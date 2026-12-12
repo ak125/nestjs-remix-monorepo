@@ -9,13 +9,14 @@ changé. Il n'approuve, n'arme et ne fusionne rien.
 
 | Élément | État |
 |---|---|
-| `scripts/ci/merge-train.mjs` et ses tests | dans cette PR, sans effet seuls : aucun workflow ne les appelle |
-| Patches 01 à 05 | préparés et contrôlés à blanc, non appliqués |
+| `scripts/ci/merge-train.mjs` et ses tests | dans la PR du module (#2337), sans effet seuls : aucun workflow ne les appelle |
+| Ligne CODEOWNERS du module | ajoutée à la même PR par un commit signé de l'owner : la PR passe en circuit élevé et ne doit pas être fusionnée sans cette ligne |
+| Patches 01, 02, 03 et 05 | préparés et contrôlés à blanc, non appliqués |
 | Train en service | non : il faut la PR des patches, commitée et fusionnée par l'owner |
 
 ## Les patches
 
-Base : `9736f50405b4383e937a7339a970f288533f013c`. Les patches 01 à 04 s'appliquent sur cette base. Le 05 s'applique sur la
+Base : `9736f50405b4383e937a7339a970f288533f013c`. Les patches 01 à 03 s'appliquent sur cette base. Le 05 s'applique sur la
 version des tests livrée par la PR du module, qui doit donc être fusionnée d'abord.
 
 | Patch | Fichier | Effet |
@@ -23,16 +24,18 @@ version des tests livrée par la PR du module, qui doit donc être fusionnée d'
 | 01 | `.github/workflows/merge-circuits.yml` | circuit élevé : sans approbation sur la tête exacte, l'accord reporté calculé par le module compte aussi |
 | 02 | `.github/workflows/merge-circuits-relais.yml` | même règle dans le relais, qui sinon désarmerait la PR mise à jour |
 | 03 | `.github/workflows/merge-train.yml` | nouveau : plan en lecture seule, puis une mise à jour par l'App |
-| 04 | `.github/CODEOWNERS` | le module porte la règle d'accord : toute modification passe en circuit élevé |
 | 05 | `scripts/ci/merge-circuit.test.mjs` | tests des étapes modifiées et du nouveau workflow |
 
-Les cinq vont dans un seul commit : les tests du 05 échouent sans les quatre autres, et l'assertion
-du relais échoue sans le 05.
+Les quatre vont dans un seul commit : les tests du 05 échouent sans les trois autres, et l'assertion
+du relais échoue sans le 05. Un test du 05 exige aussi la ligne CODEOWNERS du module.
+
+Le numéro 04 n'est plus utilisé : c'était cette ligne CODEOWNERS. Le module porte la règle d'accord,
+donc toute modification doit passer en circuit élevé dès sa fusion, sans attendre l'activation.
 
 Contrôle, sans rien modifier :
 
 ```bash
-bash docs/audit/mandat-hy-train-app/controle-patches.sh            # module lu sur HEAD
+bash docs/audit/mandat-hy-train-app/controle-patches.sh            # module et CODEOWNERS lus sur HEAD
 bash docs/audit/mandat-hy-train-app/controle-patches.sh origin/main # après la fusion du module
 ```
 
