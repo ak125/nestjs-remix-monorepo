@@ -1180,6 +1180,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/admin/controllers/admin-gammes-seo-list.controller.ts" }
           - { path: "workspaces/seo-batch/.claude/skills/seo-gamme-audit/SKILL.md" }
+          - { path: "packages/seo-roles/src/vlevel-invariants.ts" }
+        decisions: [192, 228]
+        gaps:
+          - "Définition V-Level V1 à V6 (décision 192) : calculateurs de main pas encore alignés ; premier mandat limité au code et aux tests (décision 228), PR #2285 ouverte."
       - id: seo.keyword-briefs
         name: "Plans de mots-clés, clusters et briefs de page"
         owner: seo-lead
@@ -1334,6 +1338,10 @@ departments:
           - { workflow: ".github/workflows/tecdoc-failclosed-guard.yml" }
         evidence:
           - { path: "backend/src/modules/catalog/services/catalog-data-integrity.service.ts" }
+          - { path: "scripts/recover-tecdoc-images.py" }
+        decisions: [49, 165]
+        gaps:
+          - "Images importées seulement pour les pièces vendues sur le site (décision 165) : le script de main filtre sur piece_display, pas sur le lot vendable ; PR #2200 ouverte."
       - id: catalog.stock
         name: "Stock affiché (back-office et espace commercial)"
         owner: catalog-lead
@@ -1433,7 +1441,7 @@ departments:
       seuil_action:
         pending_owner_decision: "Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé. Décisions 44 et 87 : mesures sans seuil."
       ligne_rapport: "Sessions humaines et commandes par canal ; envois ; Shopping."
-      decisions: [36, 44, 87, 72]
+      decisions: [36, 44, 45, 87, 72]
     # Fonctions du département (complément BX-2, 2026-11-18). Modèle et règles :
     # .spec/00-canon/ai-registry/department-functions.md. Relevé du 2026-11-18 sur main 6800cf093.
     functions:
@@ -1452,6 +1460,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/marketing/controllers/marketing-backlinks.controller.ts" }
           - { path: "backend/src/modules/marketing/marketing-scoring.config.test.ts" }
+          - { path: "backend/src/modules/marketing/controllers/marketing-social-posts.controller.ts" }
+        decisions: [45]
+        gaps:
+          - "Chaque publication passe le contrôle de marque (décision 45) : l'approbation d'un post (posts/:id/approve, bulk-approve) ne vérifie pas que le contrôle est passé."
       - id: marketing.merchant-feed
         name: "Flux Google Shopping (Merchant Center)"
         owner: marketing-lead
@@ -1530,7 +1542,10 @@ departments:
           - { workflow: ".github/workflows/marketing-voice-hash.yml" }
         evidence:
           - { path: "backend/src/modules/marketing/services/brand-compliance-gate.service.ts" }
-        decisions: [45]
+          - { path: "backend/src/modules/media-factory/services/video-gates.service.ts" }
+        decisions: [45, 147]
+        gaps:
+          - "Deux contrôles distincts : les 22 règles ne s'appliquent qu'aux publications sociales ; la signature Fafa (décision 147) n'est vérifiée que par la gate vidéo G3."
       - id: brand.safety-review
         name: "Relecture de sécurité de marque Fafa"
         owner: brand-lead
@@ -1540,6 +1555,7 @@ departments:
           - { capability: "fafa-brand-safety-reviewer", from: "brand" }
         evidence:
           - { path: "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md" }
+        decisions: [45]
       - id: brand.design-system
         name: "Écarts au design system"
         owner: brand-lead
@@ -1573,7 +1589,7 @@ departments:
       seuil_action:
         pending_owner_decision: "Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé."
       ligne_rapport: "Par gamme : état de l'article et date."
-      decisions: [46, 47, 72]
+      decisions: [42, 46, 47, 72]
     # Fonctions du département (complément BX-2, 2026-11-18). Modèle et règles :
     # .spec/00-canon/ai-registry/department-functions.md. Relevé du 2026-11-18 sur main 6800cf093.
     functions:
@@ -1594,6 +1610,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/blog/controllers/blog.controller.ts" }
           - { path: "backend/src/modules/blog/services/blog-article-data.service.adjacent.test.ts" }
+          - { path: ".claude/prompts/_shared/editorial-review.md" }
+        decisions: [42, 46, 47]
+        gaps:
+          - "Tri unique des 223 guides (décision 46) : aucune trace de ce tri dans le dépôt (recherche du 2026-12-12)."
       - id: content.ai-content
         name: "Génération de contenu assistée et gabarits"
         owner: content-lead
@@ -1631,7 +1651,7 @@ departments:
       seuil_action:
         pending_owner_decision: "Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé."
       ligne_rapport: "Par gamme : vidéos publiées, vues, clics vers le site."
-      decisions: [43, 72]
+      decisions: [42, 43, 45, 72]
     # Fonctions du département (complément BX-2, 2026-11-18). Modèle et règles :
     # .spec/00-canon/ai-registry/department-functions.md. Relevé du 2026-11-18 sur main 6800cf093.
     functions:
@@ -1648,8 +1668,11 @@ departments:
         evidence:
           - { path: "backend/src/modules/media-factory/controllers/video-production.controller.ts" }
           - { path: "workspaces/marketing/fafa-media-factory" }
+        decisions: [42, 43, 45, 147]
         gaps:
           - "Drapeau media-factory.flag.ts ; activation en service non vérifiée."
+          - "Publication d'abord en YouTube Shorts et sur la page de la gamme, validée par Marwane, autres réseaux ensuite par déclinaison (décision 43) : le module s'arrête à l'accord de publication, sans envoi vers YouTube ni vers la page de gamme."
+          - "Contrôle de marque de chaque média (décision 45) : la gate vidéo G3 vérifie la signature Fafa (décision 147), pas les 22 règles de brand-compliance-gate."
       - id: media.script-generator
         name: "Scripts vidéo Fafa"
         owner: media-lead
@@ -1659,6 +1682,9 @@ departments:
           - { capability: "fafa-script-generator", from: "media" }
         evidence:
           - { path: "workspaces/marketing/.claude/skills/fafa-script-generator/SKILL.md" }
+        decisions: [42, 43]
+        gaps:
+          - "Script limité aux affirmations confirmées par deux domaines (décision 43) : règle absente du skill ; la gate vidéo G1 accepte une seule source."
 
   - id: support
     business_number: 14
