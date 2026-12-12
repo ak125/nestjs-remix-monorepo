@@ -10,6 +10,7 @@ import {
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import { isProducedInYear } from '../../utils/production-period';
 
 type TypePartial = Pick<
   AutoType,
@@ -305,11 +306,9 @@ export class VehicleModelsService extends SupabaseBaseService {
           // Garder uniquement les modèles ayant au moins une motorisation pour cette année
           modelIdsWithTypes = Array.from(modelIdsByType.entries())
             .filter(([, types]) => {
-              return types.some((type: TypePartial) => {
-                const yearFrom = parseInt(String(type.type_year_from), 10) || 0;
-                const yearTo = parseInt(String(type.type_year_to), 10) || 9999;
-                return yearFrom <= year && year <= yearTo;
-              });
+              return types.some((type: TypePartial) =>
+                isProducedInYear(type, year),
+              );
             })
             .map(([modelIdStr]) => parseInt(modelIdStr, 10));
 

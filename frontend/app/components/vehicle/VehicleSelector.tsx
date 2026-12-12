@@ -14,12 +14,15 @@ import {
   RotateCcw,
   FileText,
 } from "lucide-react";
-import { memo, useState, useEffect, useCallback } from "react";
+import { memo, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+
+// Au-dessus du plus grand modèle (59 motorisations) : la liste n'est pas tronquée
+const TYPES_LIMIT = 100;
 
 interface VehicleSelectorProps {
   // 🎨 Mode d'affichage
@@ -74,6 +77,8 @@ const VehicleSelector = memo(function VehicleSelector({
   const [years, setYears] = useState<number[]>([]);
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [types, setTypes] = useState<VehicleType[]>([]);
+  // Liste filtrée par année (défaut) ou liste complète du modèle, sur demande
+  const [showAllTypes, setShowAllTypes] = useState(false);
 
   const [selectedBrand, setSelectedBrand] = useState<VehicleBrand | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -160,6 +165,16 @@ const VehicleSelector = memo(function VehicleSelector({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentVehicle?.brand?.id]);
 
+  // Seule la dernière demande de motorisations remplit la liste : la réponse
+  // tardive d'un modèle ou d'une année abandonnés est ignorée.
+  const typesRequest = useRef(0);
+
+  const cancelTypesRequest = useCallback(() => {
+    typesRequest.current += 1;
+    setLoadingTypes(false);
+    setShowAllTypes(false);
+  }, []);
+
   // 🏷️ Gestion sélection marque
   const handleBrandChange = useCallback(
     async (brandId: number) => {
@@ -170,6 +185,7 @@ const VehicleSelector = memo(function VehicleSelector({
       setSelectedType(null);
       setModels([]);
       setTypes([]);
+      cancelTypesRequest();
       setLoadError(null);
 
       if (brand) {
@@ -190,7 +206,7 @@ const VehicleSelector = memo(function VehicleSelector({
         setYears([]);
       }
     },
-    [brands],
+    [brands, cancelTypesRequest],
   );
 
   // 📅 Gestion sélection année
@@ -200,6 +216,7 @@ const VehicleSelector = memo(function VehicleSelector({
       setSelectedModel(null);
       setSelectedType(null);
       setTypes([]);
+      cancelTypesRequest();
 
       if (selectedBrand && year) {
         setLoadingModels(true);
@@ -222,34 +239,67 @@ const VehicleSelector = memo(function VehicleSelector({
         }
       }
     },
-    [selectedBrand],
+    [selectedBrand, cancelTypesRequest],
   );
 
   // 🚗 Gestion sélection modèle
   const handleModelChange = useCallback(
     async (modelId: number) => {
       const model = models.find((m) => m.modele_id === modelId) || null;
+      cancelTypesRequest();
       setSelectedModel(model);
       setSelectedType(null);
+      setTypes([]);
+      setLoadError(null);
 
       if (model && selectedYear) {
+        const request = typesRequest.current;
         setLoadingTypes(true);
         try {
           const typesData = await enhancedVehicleApi.getTypes(model.modele_id, {
             year: selectedYear,
+            limit: TYPES_LIMIT,
           });
+          if (request !== typesRequest.current) return;
           setTypes(typesData);
         } catch (error) {
+          if (request !== typesRequest.current) return;
           logger.warn("❌ Erreur chargement types:", error);
           setTypes([]);
           setLoadError("Erreur chargement des motorisations. Réessayez.");
         } finally {
-          setLoadingTypes(false);
+          if (request === typesRequest.current) setLoadingTypes(false);
         }
       }
     },
-    [models, selectedYear],
+    [models, selectedYear, cancelTypesRequest],
   );
+
+  // « Ma version n'apparaît pas » : toutes les motorisations du modèle, sans
+  // filtre d'année. En cas d'échec, la liste filtrée reste en place.
+  const handleShowAllTypes = useCallback(async () => {
+    if (!selectedModel) return;
+
+    typesRequest.current += 1;
+    const request = typesRequest.current;
+    setLoadError(null);
+    setLoadingTypes(true);
+    try {
+      const typesData = await enhancedVehicleApi.getTypes(
+        selectedModel.modele_id,
+        { limit: TYPES_LIMIT },
+      );
+      if (request !== typesRequest.current) return;
+      setTypes(typesData);
+      setShowAllTypes(true);
+    } catch (error) {
+      if (request !== typesRequest.current) return;
+      logger.warn("❌ Erreur chargement liste complète des types:", error);
+      setLoadError("Erreur chargement des motorisations. Réessayez.");
+    } finally {
+      if (request === typesRequest.current) setLoadingTypes(false);
+    }
+  }, [selectedModel]);
 
   // ⚙️ Gestion sélection type avec navigation configurée
   const handleTypeSelect = useCallback(
@@ -360,8 +410,9 @@ const VehicleSelector = memo(function VehicleSelector({
     setYears([]);
     setModels([]);
     setTypes([]);
+    cancelTypesRequest();
     setSearchQuery("");
-  }, []);
+  }, [cancelTypesRequest]);
 
   // 🔍 Handler recherche par Type Mine
   const handleMineSearch = useCallback(() => {
@@ -378,100 +429,125 @@ const VehicleSelector = memo(function VehicleSelector({
     ${className}
   `.trim();
 
+  // 🗓️ Issue de secours du filtre par année, commune aux trois modes
+  const allTypesHelp =
+    selectedModel && selectedYear && !loadingTypes ? (
+      showAllTypes ? (
+        <p className="text-xs text-slate-600" role="status">
+          Toutes les motorisations de ce modèle sont affichées, sans tenir
+          compte de l&apos;année {selectedYear}.
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={handleShowAllTypes}
+          className="min-h-[44px] py-2.5 text-left text-sm text-slate-600 underline underline-offset-4 hover:text-slate-900 transition-colors"
+        >
+          Ma version n&apos;apparaît pas
+        </button>
+      )
+    ) : null;
+
   // 🎨 Mode compact (horizontal)
   if (mode === "compact") {
     return (
       <div
-        className={`vehicle-selector-compact grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center ${containerClass}`}
+        className={`vehicle-selector-compact space-y-3 ${containerClass}`}
         data-nosnippet
         data-noindex
       >
-        <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center">
+          <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
 
-        {/* Marque */}
-        <select
-          id="brand-v2"
-          value={selectedBrand?.marque_id || ""}
-          onChange={(e) => handleBrandChange(Number(e.target.value))}
-          onFocus={onSelectorInteraction}
-          disabled={loadingBrands}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner la marque"
-        >
-          <option value="">{loadingBrands ? "Chargement..." : "Marque"}</option>
-          {brands.map((brand) => (
-            <option key={brand.marque_id} value={brand.marque_id}>
-              {brand.marque_name}
+          {/* Marque */}
+          <select
+            id="brand-v2"
+            value={selectedBrand?.marque_id || ""}
+            onChange={(e) => handleBrandChange(Number(e.target.value))}
+            onFocus={onSelectorInteraction}
+            disabled={loadingBrands}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner la marque"
+          >
+            <option value="">
+              {loadingBrands ? "Chargement..." : "Marque"}
             </option>
-          ))}
-        </select>
+            {brands.map((brand) => (
+              <option key={brand.marque_id} value={brand.marque_id}>
+                {brand.marque_name}
+              </option>
+            ))}
+          </select>
 
-        {/* Année */}
-        <select
-          value={selectedYear || ""}
-          onChange={(e) => handleYearChange(Number(e.target.value))}
-          disabled={!selectedBrand || loadingYears}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner l'année"
-        >
-          <option value="">Année</option>
-          {years.map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </select>
+          {/* Année */}
+          <select
+            value={selectedYear || ""}
+            onChange={(e) => handleYearChange(Number(e.target.value))}
+            disabled={!selectedBrand || loadingYears}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner l'année"
+          >
+            <option value="">Année</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
 
-        {/* Modèle */}
-        <select
-          value={selectedModel?.modele_id || ""}
-          onChange={(e) => handleModelChange(Number(e.target.value))}
-          disabled={!selectedYear || loadingModels}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner le modèle"
-        >
-          <option value="">Modèle</option>
-          {models.map((model) => (
-            <option key={model.modele_id} value={model.modele_id}>
-              {model.modele_name}
-            </option>
-          ))}
-        </select>
+          {/* Modèle */}
+          <select
+            value={selectedModel?.modele_id || ""}
+            onChange={(e) => handleModelChange(Number(e.target.value))}
+            disabled={!selectedYear || loadingModels}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner le modèle"
+          >
+            <option value="">Modèle</option>
+            {models.map((model) => (
+              <option key={model.modele_id} value={model.modele_id}>
+                {model.modele_name}
+              </option>
+            ))}
+          </select>
 
-        {/* Type */}
-        <select
-          value={selectedType?.type_id || ""}
-          onChange={(e) => {
-            const selectedType = types.find(
-              (t) => t.type_id.toString() === e.target.value,
-            );
-            if (selectedType) handleTypeSelect(selectedType);
-          }}
-          disabled={!selectedModel || loadingTypes}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner la motorisation"
-        >
-          <option value="">Motorisation</option>
-          {types.map((type) => (
-            <option key={type.type_id} value={type.type_id}>
-              {type.type_name}
-            </option>
-          ))}
-        </select>
+          {/* Type */}
+          <select
+            value={selectedType?.type_id || ""}
+            onChange={(e) => {
+              const selectedType = types.find(
+                (t) => t.type_id.toString() === e.target.value,
+              );
+              if (selectedType) handleTypeSelect(selectedType);
+            }}
+            disabled={!selectedModel || loadingTypes}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner la motorisation"
+          >
+            <option value="">Motorisation</option>
+            {types.map((type) => (
+              <option key={type.type_id} value={type.type_id}>
+                {type.type_name}
+              </option>
+            ))}
+          </select>
 
-        <Button
-          onClick={handleReset}
-          variant="outline"
-          size="sm"
-          className="col-span-2 sm:col-span-1 rounded-xl"
-          aria-label="Réinitialiser la sélection de véhicule"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </Button>
+          <Button
+            onClick={handleReset}
+            variant="outline"
+            size="sm"
+            className="col-span-2 sm:col-span-1 rounded-xl"
+            aria-label="Réinitialiser la sélection de véhicule"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {allTypesHelp}
 
         {loadError && (
           <p
-            className="col-span-2 sm:col-span-full text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
+            className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
             onClick={onSelectorInteraction}
             role="alert"
           >
@@ -626,6 +702,8 @@ const VehicleSelector = memo(function VehicleSelector({
             </select>
           </label>
         </div>
+
+        {allTypesHelp}
 
         {/* CTA */}
         <Button
@@ -836,6 +914,7 @@ const VehicleSelector = memo(function VehicleSelector({
                       motorisation
                     </p>
                   )}
+                  {allTypesHelp}
                 </div>
               </div>
 

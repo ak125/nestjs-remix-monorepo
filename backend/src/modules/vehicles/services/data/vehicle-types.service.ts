@@ -9,6 +9,10 @@ import {
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import {
+  isProducedInYear,
+  type ProductionPeriod,
+} from '../../utils/production-period';
 
 /**
  * 🔧 VEHICLE TYPES SERVICE - Service dédié à la gestion des types/motorisations
@@ -203,12 +207,24 @@ export class VehicleTypesService extends SupabaseBaseService {
 
   /**
    * 🔧 Obtenir les types par modèle
+   *
+   * Avec `year`, seules les motorisations produites cette année-là sont rendues
+   * (même règle que la liste des modèles, `isProducedInYear`). Le filtre passe
+   * AVANT la pagination : tous les types du modèle sont lus (59 au plus en base,
+   * sous le plafond PostgREST de 1 000 lignes), filtrés, puis découpés. `total`
+   * est alors le nombre réel de motorisations de l'année.
+   * Sans `year`, la lecture et la réponse sont inchangées.
    */
   async getTypesByModel(
     modeleId: number,
     options: PaginationOptions & { includeEngine?: boolean } = {},
   ): Promise<VehicleResponse<VehicleType>> {
-    const cacheKey = `types_by_model:${modeleId}:${JSON.stringify(options)}`;
+    const { year } = options;
+    // Préfixe propre aux listes filtrées : les entrées écrites avant le filtre
+    // (année dans la clé, liste complète en valeur) ne sont jamais relues.
+    const cachePrefix =
+      year === undefined ? 'types_by_model' : 'types_by_model_year';
+    const cacheKey = `${cachePrefix}:${modeleId}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
       CacheType.TYPES,
@@ -240,16 +256,21 @@ export class VehicleTypesService extends SupabaseBaseService {
             {
               get: true,
               refine: (rpc) => {
-                let query = rpc
-                  .select('*')
-                  .limit(limit)
-                  .range(offset, offset + limit - 1);
+                let query = rpc.select('*');
+
+                if (year === undefined) {
+                  query = query.limit(limit).range(offset, offset + limit - 1);
+                }
 
                 if (search?.trim()) {
                   query = query.ilike('type_name', `%${search}%`);
                 }
 
-                return query.order('type_name');
+                query = query.order('type_name');
+
+                // Plusieurs types portent le même nom : départager par l'identifiant
+                // pour que les pages découpées ici se suivent sans trou ni doublon.
+                return year === undefined ? query : query.order('type_id');
               },
             },
           );
@@ -260,8 +281,18 @@ export class VehicleTypesService extends SupabaseBaseService {
             throw cause;
           }
 
+          let rows = data || [];
+          let total = count || 0;
+          if (year !== undefined) {
+            const produced = rows.filter((type) =>
+              isProducedInYear(type as ProductionPeriod, year),
+            );
+            total = produced.length;
+            rows = produced.slice(offset, offset + limit);
+          }
+
           // Enrichissement si demandé
-          let enrichedData = data || [];
+          let enrichedData = rows;
           if (includeEngine) {
             enrichedData =
               await this.enrichmentService.enrichVehicles(enrichedData);
@@ -270,7 +301,7 @@ export class VehicleTypesService extends SupabaseBaseService {
           return {
             success: true,
             data: enrichedData,
-            total: count || 0,
+            total,
             page,
             limit,
           };
