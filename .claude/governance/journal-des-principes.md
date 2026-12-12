@@ -127,6 +127,45 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 dans le dépôt WIKI (`_scripts/promotion_decision.py`, `AUTO_PROMOTE_THRESHOLD`,
   et ses tests). Le verrou des fiches de sécurité est fermé : elles n'ont aujourd'hui aucune voie
   de promotion automatique. « Aucun consommateur ne lit RAW » : aucune garde dans le monorepo.
+- **P53.** La connaissance et les mesures suivent deux voies. La connaissance (faits, fiches) entre
+  par RAW puis WIKI (P10). Les mesures (exports Google Ads Keyword Planner et Google Search
+  Console) entrent dans `__seo_keywords` par un import gouverné depuis RAW, normalisé et manifesté,
+  avec la provenance de chaque ligne : fichier RAW, commit, empreinte. Aucun consommateur (agent,
+  skill, site) ne lit RAW directement. Une mesure ne devient ni un fait ni un terme de contenu.
+  Source : décisions de l'owner du 11 déc. 2026, heure de Paris. À 23:06, « oui » à « "Lire les
+  CSV" passe donc par cet import RAW vers __seo_keywords, avec la provenance de chaque ligne, et
+  non par une lecture directe des fichiers ? ». À 23:26, « oui » à la correction des règles du
+  dépôt RAW, qui y distingue la connaissance et les mesures (PR ak125/automecanik-raw#92).
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : non câblé, intention seulement.
+  L'import gouverné n'existe pas. `__seo_keywords` n'a aucune colonne pour le fichier RAW, le
+  commit ou l'empreinte ; de l'origine, elle ne garde que `source` et `collected_at`. Écart :
+  quatre scripts y écrivent depuis un fichier local passé en argument, sans cette provenance
+  (`scripts/seo/import-gads-kp.py`, `scripts/import-keyword-volume.ts`,
+  `scripts/import-keyword-json.ts`, `scripts/insert-missing-keywords.ts`). Écart :
+  `scripts/seo/seo-r3-consolidation-evidence.ts` lit RAW directement ; aucune garde ne l'interdit
+  (P10). Le dépôt des exports dans RAW et son contrôle (gate K) sont dans la PR RAW n° 92, non
+  fusionnée.
+- **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
+  (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
+  autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés
+  à l'owner au lieu d'être validés automatiquement : désaccord entre l'auteur et le relecteur,
+  affirmation de sécurité, chiffre sans deux sources, changement d'identité (gamme ou véhicule).
+  L'owner ne voit que ces cas et un échantillon hebdomadaire. Portée : seulement le changement de
+  forme d'une fiche déjà promue. Toute autre promotion reste régie par P10 ; le renvoi à l'owner
+  s'ajoute, pour cette seule portée, aux actes humains que P10 énumère. Source : décision de
+  l'owner du 12 déc. 2026 à 00:58, heure de Paris, « oui » à « une fiche WIKI promue qui change de
+  forme est validée automatiquement si les contrôles en code passent et qu'un relecteur indépendant
+  approuve ; Marwane ne voit que les cas renvoyés (désaccord auteur et relecteur, affirmation de
+  sécurité, chiffre sans deux sources, changement d'identité gamme ou véhicule) et un échantillon
+  hebdomadaire ». Elle amende la décision 136 (17 nov. 2026).
+  Application (relevé du 2026-12-12, `main` `9736f5040`, dépôt WIKI `main` `8a06e09a3`) : non
+  câblé, intention seulement. (a) Le décideur sait évaluer la révision d'une fiche promue
+  (`revision_of`, `_scripts/promotion_decision.py`), mais son verrou `CANON_REVISION_ADR` est
+  fermé : toute révision déclarée est bloquée. Aucun contrôle ne reconnaît un changement de forme.
+  (b) L'auto-review de sens (`_meta/semantic-review.md`) relit dans des processus séparés, sans
+  voir le travail du producteur ; hors fiches de sécurité elle est en report-only, et aucune
+  approbation d'un relecteur indépendant n'est exigée. (c) Ni le renvoi de ces cas à l'owner ni
+  l'échantillon hebdomadaire n'existent.
 - **P11.** Le RAG est un consommateur en lecture seule, sans autorité de production de contenu.
   Source : ADR-031, ADR-046.
   Application : L2 pour le neuf (`.ast-grep/rules/no-direct-rag-knowledge-write.yml`,
