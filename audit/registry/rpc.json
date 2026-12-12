@@ -27,8 +27,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/projection/diagnostic-projection-writer.service.ts"
+      ]
     },
     {
       "args": [
@@ -57,8 +59,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/projection/diagnostic-projection-writer.service.ts"
+      ]
     },
     {
       "args": [],
@@ -405,8 +409,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/r2/services/r2-r8-seed-job-orchestrator.service.ts"
+      ]
     },
     {
       "args": [
@@ -449,8 +455,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/r2/services/r2-r8-seed-job-orchestrator.service.ts"
+      ]
     },
     {
       "args": [],
@@ -551,8 +559,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/r2/services/outbox-relay.service.ts"
+      ]
     },
     {
       "args": [],
@@ -628,8 +638,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/r2/services/r8-parent-enrichment.service.ts"
+      ]
     },
     {
       "args": [],
@@ -892,8 +904,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/order-status.service.ts"
+      ]
     },
     {
       "args": [
@@ -948,8 +962,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/users/services/user-data-consolidated.service.ts"
+      ]
     },
     {
       "args": [
@@ -977,8 +993,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/users/services/user-data-consolidated.service.ts"
+      ]
     },
     {
       "args": [
@@ -1222,8 +1240,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ]
     },
     {
       "args": [
@@ -1267,8 +1287,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ]
     },
     {
       "args": [
@@ -1314,8 +1336,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1341,8 +1365,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1383,8 +1409,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1430,8 +1458,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1462,8 +1492,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1504,8 +1536,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1536,8 +1570,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -1688,8 +1724,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10.service.ts"
+      ]
     },
     {
       "args": [
@@ -1720,8 +1758,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ]
     },
     {
       "args": [
@@ -1752,8 +1792,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ]
     },
     {
       "args": [
@@ -1791,8 +1833,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ]
     },
     {
       "args": [
@@ -2191,8 +2235,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo-projection/seo-projection-reader.service.ts"
+      ]
     },
     {
       "args": [],
@@ -2214,8 +2260,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
+      ]
     },
     {
       "args": [],
@@ -2235,8 +2283,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/reference.service.ts"
+      ]
     },
     {
       "args": [
@@ -2408,8 +2458,11 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
+        "backend/src/modules/vehicles/services/brand-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -2612,8 +2665,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ]
     },
     {
       "args": [],
@@ -2633,8 +2688,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts"
+      ]
     },
     {
       "args": [],
@@ -2656,8 +2713,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -2711,6 +2770,43 @@
       "id": "public.get_listing_products_extended",
       "language": "sql",
       "name": "get_listing_products_extended",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "TABLE(id integer, nom text, reference text, reference_clean text, description text, quantite_vente numeric, has_image boolean, has_oem boolean, filtre_gamme text, is_accessory boolean, filtre_side text, marque text, marque_id integer, marque_logo text, nb_stars integer, prix_unitaire integer, prix_ttc numeric, prix_consigne integer, stock_status text, dispo boolean, quality text, score integer, image text)",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_gamme_id",
+          "type": "integer"
+        },
+        {
+          "mode": "IN",
+          "name": "p_vehicle_id",
+          "type": "bigint"
+        },
+        {
+          "mode": "IN",
+          "name": "p_limit",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261118_r2_images_bmp_extension.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_listing_products_extended_filtered",
+      "language": "sql",
+      "name": "get_listing_products_extended_filtered",
       "owner": "__unassigned__",
       "parseMode": "parsed",
       "parseWarnings": [],
@@ -2801,8 +2897,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ]
     },
     {
       "args": [
@@ -2835,8 +2933,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/merchant-center/services/merchant-center-feed.service.ts"
+      ]
     },
     {
       "args": [],
@@ -2859,8 +2959,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/quality-scoring-engine.service.ts"
+      ]
     },
     {
       "args": [
@@ -2886,8 +2988,44 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/catalog.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_type_id",
+          "type": "integer"
+        },
+        {
+          "mode": "IN",
+          "name": "p_pg_id",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261118_r2_images_bmp_extension.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_pieces_for_type_gamme_v3#sig:2baa804a",
+      "language": "plpgsql",
+      "name": "get_pieces_for_type_gamme_v3",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/unified-page-data.service.ts"
+      ]
     },
     {
       "args": [
@@ -2906,7 +3044,7 @@
         "20260324_fix_ghost_pieces_rpc_v3.sql"
       ],
       "domain": "UNKNOWN",
-      "id": "public.get_pieces_for_type_gamme_v3",
+      "id": "public.get_pieces_for_type_gamme_v3#sig:73f8ba8f",
       "language": "plpgsql",
       "name": "get_pieces_for_type_gamme_v3",
       "owner": "__unassigned__",
@@ -2920,8 +3058,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/unified-page-data.service.ts"
+      ]
     },
     {
       "args": [
@@ -3016,8 +3156,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts"
+      ]
     },
     {
       "args": [
@@ -3043,8 +3185,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ]
     },
     {
       "args": [],
@@ -3187,8 +3331,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ]
     },
     {
       "args": [
@@ -3214,8 +3360,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ]
     },
     {
       "args": [
@@ -3246,8 +3394,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ]
     },
     {
       "args": [
@@ -3276,8 +3426,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/reference.service.ts"
+      ]
     },
     {
       "args": [
@@ -3315,8 +3467,11 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10.service.ts"
+      ]
     },
     {
       "args": [
@@ -3354,8 +3509,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/rm/services/rm-alternatives.service.ts"
+      ]
     },
     {
       "args": [
@@ -3393,8 +3550,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts"
+      ]
     },
     {
       "args": [
@@ -3440,8 +3599,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/substitution/services/substitution.service.ts"
+      ]
     },
     {
       "args": [
@@ -3487,8 +3648,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/substitution/services/substitution.service.ts"
+      ]
     },
     {
       "args": [
@@ -3522,8 +3685,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/substitution/services/substitution.service.ts"
+      ]
     },
     {
       "args": [
@@ -3549,8 +3714,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts"
+      ]
     },
     {
       "args": [
@@ -3588,8 +3755,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ]
     },
     {
       "args": [
@@ -3652,8 +3821,11 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
+      ]
     },
     {
       "args": [],
@@ -3680,8 +3852,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts"
+      ]
     },
     {
       "args": [
@@ -3710,8 +3884,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts"
+      ]
     },
     {
       "args": [
@@ -3742,8 +3918,11 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
+      ]
     },
     {
       "args": [
@@ -3769,8 +3948,11 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -3796,8 +3978,11 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -4464,8 +4649,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/mcp-validation/services/mcp-query.service.ts"
+      ]
     },
     {
       "args": [
@@ -4691,8 +4878,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/services/kg-shadow.service.ts"
+      ]
     },
     {
       "args": [
@@ -4761,8 +4950,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/mcp-validation/services/mcp-query.service.ts"
+      ]
     },
     {
       "args": [
@@ -4889,8 +5080,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ]
     },
     {
       "args": [
@@ -4918,8 +5111,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ]
     },
     {
       "args": [
@@ -4947,8 +5142,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ]
     },
     {
       "args": [
@@ -5309,8 +5506,10 @@
       ],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ]
     },
     {
       "args": [
@@ -5353,8 +5552,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ]
     },
     {
       "args": [
@@ -5409,8 +5610,10 @@
       ],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ]
     },
     {
       "args": [
@@ -5461,8 +5664,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ]
     },
     {
       "args": [
@@ -6923,8 +7128,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -6960,7 +7167,7 @@
         }
       ],
       "definedInMigrations": [
-        "20260608_pricing_commit_chunk_persist_pri_ref.sql"
+        "20261117_pricing_commit_chunk_frs_date_from.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.pricing_commit_chunk#sig:31e9b09e",
@@ -6975,8 +7182,64 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_batch_id",
+          "type": "uuid"
+        },
+        {
+          "mode": "IN",
+          "name": "p_chunk_id",
+          "type": "uuid"
+        },
+        {
+          "mode": "IN",
+          "name": "p_supplier",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_operator",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_rows",
+          "type": "jsonb"
+        },
+        {
+          "mode": "IN",
+          "name": "p_activate",
+          "type": "boolean"
+        }
+      ],
+      "definedInMigrations": [
+        "20261117_pricing_commit_chunk_frs_date_from.down.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.pricing_commit_chunk#sig:419ad653",
+      "language": "plpgsql",
+      "name": "pricing_commit_chunk",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -7022,8 +7285,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [],
@@ -7045,8 +7310,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -7094,8 +7361,10 @@
       ],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -7128,8 +7397,10 @@
       ],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -7148,7 +7419,7 @@
         "20260522_pricing_control_plane_v1_functions.sql"
       ],
       "domain": "UNKNOWN",
-      "id": "public.pricing_rollback_batch",
+      "id": "public.pricing_rollback_batch#sig:6c9e49aa",
       "language": "plpgsql",
       "name": "pricing_rollback_batch",
       "owner": "__unassigned__",
@@ -7160,8 +7431,44 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_batch_id",
+          "type": "uuid"
+        },
+        {
+          "mode": "IN",
+          "name": "p_supplier",
+          "type": "text"
+        }
+      ],
+      "definedInMigrations": [
+        "20261117_pricing_commit_chunk_frs_date_from.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.pricing_rollback_batch#sig:af0cc18b",
+      "language": "plpgsql",
+      "name": "pricing_rollback_batch",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ]
     },
     {
       "args": [
@@ -7432,8 +7739,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -7459,8 +7768,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -7488,8 +7799,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/gamme-seo-badges.service.ts"
+      ]
     },
     {
       "args": [],
@@ -7509,8 +7822,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo-projection/seo-projection-writer.service.ts"
+      ]
     },
     {
       "args": [
@@ -7536,8 +7851,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/controllers/admin-gamme-cache.controller.ts"
+      ]
     },
     {
       "args": [
@@ -7563,8 +7880,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/controllers/admin-vehicle-cache.controller.ts"
+      ]
     },
     {
       "args": [],
@@ -7584,8 +7903,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/sitemap-v10-scoring.service.ts"
+      ]
     },
     {
       "args": [
@@ -7613,8 +7934,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "medium",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -7640,8 +7963,10 @@
       "searchPath": [],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ]
     },
     {
       "args": [
@@ -7742,8 +8067,49 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_gamme_id",
+          "type": "integer"
+        },
+        {
+          "mode": "IN",
+          "name": "p_vehicle_id",
+          "type": "bigint"
+        },
+        {
+          "mode": "IN",
+          "name": "p_limit",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261119_seo_r2_title_display_names_rpc.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.rm_get_page_complete_v2#sig:3cac04eb",
+      "language": "plpgsql",
+      "name": "rm_get_page_complete_v2",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ]
     },
     {
       "args": [
@@ -7767,7 +8133,7 @@
         "20260408_rm_page_v2_seo_extraction.sql"
       ],
       "domain": "UNKNOWN",
-      "id": "public.rm_get_page_complete_v2",
+      "id": "public.rm_get_page_complete_v2#sig:d2fcf588",
       "language": "plpgsql",
       "name": "rm_get_page_complete_v2",
       "owner": "__unassigned__",
@@ -7782,8 +8148,10 @@
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ]
     },
     {
       "args": [
@@ -7930,8 +8298,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ]
     },
     {
       "args": [
@@ -7977,8 +8347,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ]
     },
     {
       "args": [
@@ -8029,8 +8401,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ]
     },
     {
       "args": [
@@ -8083,8 +8457,10 @@
       ],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ]
     },
     {
       "args": [
@@ -8252,8 +8628,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ]
     },
     {
       "args": [],
@@ -8308,6 +8686,48 @@
       "usedBy": []
     },
     {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_pm_id",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_sources",
+          "type": "jsonb"
+        },
+        {
+          "mode": "IN",
+          "name": "p_by",
+          "type": "text"
+        }
+      ],
+      "definedInMigrations": [
+        "20261119_xtr_supplier_link_pm_sources.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.supplier_brand_sources_put",
+      "language": "plpgsql",
+      "name": "supplier_brand_sources_put",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "TABLE (link_id text, source_rank bigint, created boolean)",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "public",
+        "pg_temp"
+      ],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
+      ]
+    },
+    {
       "args": [],
       "definedInMigrations": [
         "20260523_pricing_decision_snapshot_and_offers.sql"
@@ -8329,6 +8749,83 @@
       "usedBy": []
     },
     {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_supplier_id",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_brand_pm_id",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_scope_level",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_scope_code",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_effective_from",
+          "type": "timestamptz"
+        },
+        {
+          "mode": "IN",
+          "name": "p_effective_to",
+          "type": "timestamptz"
+        },
+        {
+          "mode": "IN",
+          "name": "p_remise_pct",
+          "type": "numeric"
+        },
+        {
+          "mode": "IN",
+          "name": "p_marge_pct",
+          "type": "numeric"
+        },
+        {
+          "mode": "IN",
+          "name": "p_change_reason",
+          "type": "text"
+        },
+        {
+          "mode": "IN",
+          "name": "p_by",
+          "type": "text"
+        }
+      ],
+      "definedInMigrations": [
+        "20261118_supplier_price_profiles_default_pct.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.supplier_price_condition_put",
+      "language": "plpgsql",
+      "name": "supplier_price_condition_put",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "TABLE (rule_id bigint, rule_version bigint, replaced_id bigint)",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "public",
+        "pg_temp"
+      ],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
+      ]
+    },
+    {
       "args": [],
       "definedInMigrations": [
         "20260123_seo_enterprise_dashboard.sql"
@@ -8346,8 +8843,10 @@
       "searchPath": [],
       "securityDefiner": false,
       "sourceConfidence": "high",
-      "status": "UNKNOWN",
-      "usedBy": []
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ]
     },
     {
       "args": [],

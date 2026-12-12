@@ -2,7 +2,7 @@
   "_generated_by": "scripts/audit/build-db-usage-map.js",
   "note": "Candidates only — never a \"dead\" verdict. A real DROP table/function goes through the RPC Gate + a vault ADR, never from this map.",
   "important_caveats": [
-    "767 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
+    "783 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
     "8 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
@@ -13,16 +13,16 @@
     "tables_with_callsites": 214,
     "candidate_orphan_tables": 75,
     "partitions": 27,
-    "rpc_seen": 259,
-    "rpc_with_callsites": 14,
+    "rpc_seen": 286,
+    "rpc_with_callsites": 118,
     "trigger_functions": 30,
-    "candidate_orphan_rpc": 215,
-    "dynamic_from_callsites": 767,
-    "dynamic_rpc_callsites": 2,
+    "candidate_orphan_rpc": 138,
+    "dynamic_from_callsites": 783,
+    "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 444,
-    "backend_files_scanned": 1545
+    "migrations_scanned": 468,
+    "backend_files_scanned": 1590
   },
   "tables": {
     "___config": {
@@ -116,9 +116,10 @@
     },
     "___xtr_supplier": {
       "used_by": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts",
         "backend/src/modules/supplier-truth/supplier-truth.repository.ts"
       ],
-      "used_by_count": 1,
+      "used_by_count": 2,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -126,9 +127,10 @@
     },
     "___xtr_supplier_link_pm": {
       "used_by": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts",
         "backend/src/modules/supplier-truth/supplier-truth.repository.ts"
       ],
-      "used_by_count": 1,
+      "used_by_count": 2,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -149,9 +151,10 @@
     "__admin_audit_log": {
       "used_by": [
         "backend/src/modules/admin/services/command-center-orchestrator/execution-ledger.service.ts",
-        "backend/src/modules/orders/listeners/order-audit.listener.ts"
+        "backend/src/modules/orders/listeners/order-audit.listener.ts",
+        "backend/src/modules/orders/services/supplier-order-preparation.service.ts"
       ],
-      "used_by_count": 2,
+      "used_by_count": 3,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -2181,12 +2184,13 @@
     },
     "__sitemap_p_link": {
       "used_by": [
+        "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
-        "backend/src/modules/seo/services/sitemap-v10-hubs-vehicle.service.ts",
-        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts"
+        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
+        "backend/src/workers/processors/seo-monitor.processor.ts"
       ],
-      "used_by_count": 4,
+      "used_by_count": 5,
       "in_migrations": [],
       "rls_present": false,
       "in_knowledge_db": false,
@@ -2287,9 +2291,10 @@
     "__vehicle_page_cache": {
       "used_by": [
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
+        "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
         "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
       ],
-      "used_by_count": 2,
+      "used_by_count": 3,
       "in_migrations": [
         "20260420_vehicle_page_cache_schema.sql"
       ],
@@ -2958,7 +2963,6 @@
         "backend/src/modules/admin/services/image-gates.service.ts",
         "backend/src/modules/admin/services/page-brief.service.ts",
         "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-        "backend/src/modules/admin/services/r2-enricher.service.ts",
         "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
         "backend/src/modules/blog/controllers/advice-hierarchy.controller.ts",
@@ -2983,7 +2987,7 @@
         "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
       ],
-      "used_by_count": 38,
+      "used_by_count": 37,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -3025,9 +3029,10 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/modules/search/controllers/search-debug.controller.ts",
-        "backend/src/modules/search/controllers/search-enhanced-existing.controller.ts"
+        "backend/src/modules/search/controllers/search-enhanced-existing.controller.ts",
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
       ],
-      "used_by_count": 5,
+      "used_by_count": 6,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -3483,9 +3488,10 @@
     },
     "supplier_price_profiles": {
       "used_by": [
-        "backend/src/modules/pricing/services/pricing.repository.ts"
+        "backend/src/modules/pricing/services/pricing.repository.ts",
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
       ],
-      "used_by_count": 1,
+      "used_by_count": 2,
       "in_migrations": [
         "20260522_pricing_control_plane_v1.sql"
       ],
@@ -3625,16 +3631,20 @@
       "is_trigger_function": false
     },
     "__diag_projection_apply": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/diagnostic-engine/projection/diagnostic-projection-writer.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261010_diag_link_provenance.sql"
       ],
       "is_trigger_function": false
     },
     "__diag_projection_record_failure": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/diagnostic-engine/projection/diagnostic-projection-writer.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261010_diag_link_provenance.sql"
       ],
@@ -3737,16 +3747,20 @@
       "is_trigger_function": false
     },
     "__seo_admin_job_accept": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/r2/services/r2-r8-seed-job-orchestrator.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260518_seo_admin_job_table.sql"
       ],
       "is_trigger_function": false
     },
     "__seo_admin_job_transition": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/r2/services/r2-r8-seed-job-orchestrator.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260518_seo_admin_job_table.sql"
       ],
@@ -3779,8 +3793,10 @@
       "is_trigger_function": true
     },
     "__seo_outbox_claim_batch": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/r2/services/outbox-relay.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260517_seo_r2_v2_outbox_relay_rpc.sql"
       ],
@@ -3795,8 +3811,10 @@
       "is_trigger_function": true
     },
     "__seo_r8_publish_snapshot": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/r2/services/r8-parent-enrichment.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260517_seo_r2_v2_outbox_relay_rpc.sql",
         "20261029_seo_r2_v2_r8_publish_snapshot_text_type_id.down.sql",
@@ -3846,6 +3864,14 @@
       ],
       "is_trigger_function": false
     },
+    "agentic_increment_branches_completed": {
+      "called_by": [
+        "backend/src/modules/agentic-engine/services/agentic-data.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "aggregate_cwv_daily_rum": {
       "called_by": [],
       "called_by_count": 0,
@@ -3862,6 +3888,14 @@
       "defined_in_migrations": [
         "20260527_seo_cwv_aggregation.sql"
       ],
+      "is_trigger_function": false
+    },
+    "aggregate_seo_link_metrics": {
+      "called_by": [
+        "backend/src/modules/seo/infrastructure/seo-link-tracking.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
       "is_trigger_function": false
     },
     "allocate_massdoc_type_id": {
@@ -3881,8 +3915,10 @@
       "is_trigger_function": false
     },
     "append_order_event": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/orders/services/order-status.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260523_001_create_order_history.sql"
       ],
@@ -3897,16 +3933,20 @@
       "is_trigger_function": false
     },
     "auth_email_exists": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/users/services/user-data-consolidated.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260310_auth_unified_lookup.sql"
       ],
       "is_trigger_function": false
     },
     "auth_resolve_user": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/users/services/user-data-consolidated.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260310_auth_unified_lookup.sql"
       ],
@@ -3957,16 +3997,20 @@
       "is_trigger_function": false
     },
     "calculate_risk_flags": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260123_seo_enterprise_dashboard.sql"
       ],
       "is_trigger_function": false
     },
     "cancel_order_atomic": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260523_002_cancel_order_atomic.sql",
         "20260924_cancel_order_atomic_refuse_paid.down.sql",
@@ -3975,24 +4019,30 @@
       "is_trigger_function": false
     },
     "catalog_accessory_link_activate": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_accessory_link.sql"
       ],
       "is_trigger_function": false
     },
     "catalog_accessory_link_rollback_batch": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_accessory_link.sql"
       ],
       "is_trigger_function": false
     },
     "catalog_display_activate": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_display_activate.sql",
         "20260608_pricing_catalog_display_activate_respect_pg_display.sql"
@@ -4000,32 +4050,40 @@
       "is_trigger_function": false
     },
     "catalog_display_quarantine": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_display_quarantine.sql"
       ],
       "is_trigger_function": false
     },
     "catalog_display_rollback_batch": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_display_activate.sql"
       ],
       "is_trigger_function": false
     },
     "catalog_gamme_display_activate": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_gamme_display_activate.sql"
       ],
       "is_trigger_function": false
     },
     "catalog_gamme_display_rollback_batch": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260607_pricing_catalog_gamme_display_activate.sql"
       ],
@@ -4056,6 +4114,14 @@
       ],
       "is_trigger_function": false
     },
+    "check_piece_vehicle_compatibility": {
+      "called_by": [
+        "backend/src/modules/mcp-validation/services/mcp-query.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "cleanup_expired_breakglass": {
       "called_by": [],
       "called_by_count": 0,
@@ -4073,16 +4139,20 @@
       "is_trigger_function": false
     },
     "count_sitemap_urls_by_temperature": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260122_sitemap_v10_enterprise.sql"
       ],
       "is_trigger_function": false
     },
     "create_order_atomic": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260522160000_order_line_website_url_attribution.sql",
         "20260523_002_cancel_order_atomic.down.sql",
@@ -4156,6 +4226,14 @@
       ],
       "is_trigger_function": false
     },
+    "exec_sql": {
+      "called_by": [
+        "backend/src/modules/seo/services/seo-pilotage.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "extract_vehicle_keywords": {
       "called_by": [],
       "called_by_count": 0,
@@ -4197,24 +4275,30 @@
       "is_trigger_function": true
     },
     "get_active_seo_projection": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo-projection/seo-projection-reader.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260620_adr059_pr7_get_active_seo_projection_rpc.sql"
       ],
       "is_trigger_function": false
     },
     "get_all_seo_observables_for_sitemap": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
       "is_trigger_function": false
     },
     "get_all_seo_references": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/reference.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_create_seo_reference.sql",
         "20260610_fix_r5_redirect_target_align_reference_rpcs.sql"
@@ -4238,6 +4322,22 @@
       ],
       "is_trigger_function": false
     },
+    "get_audit_stats_by_admin": {
+      "called_by": [
+        "backend/src/modules/admin/services/seo-cockpit.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_audit_stats_by_type": {
+      "called_by": [
+        "backend/src/modules/admin/services/seo-cockpit.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_auto_types_batch": {
       "called_by": [],
       "called_by_count": 0,
@@ -4246,12 +4346,31 @@
       ],
       "is_trigger_function": false
     },
+    "get_brand_bestsellers_optimized": {
+      "called_by": [
+        "backend/src/modules/vehicles/services/brand-bestsellers.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_brand_page_data_optimized": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
+        "backend/src/modules/vehicles/services/brand-rpc.service.ts"
+      ],
+      "called_by_count": 2,
       "defined_in_migrations": [
         "20260101_fix_brand_page_urls.sql"
       ],
+      "is_trigger_function": false
+    },
+    "get_brands_with_pieces": {
+      "called_by": [
+        "backend/src/modules/products/services/products-admin.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
       "is_trigger_function": false
     },
     "get_buying_guide_with_r1_slots": {
@@ -4273,6 +4392,14 @@
     "get_conseil_priority_queue": {
       "called_by": [
         "backend/src/modules/admin/services/conseil-priority.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_crawl_activity_by_day": {
+      "called_by": [
+        "backend/src/modules/admin/services/seo-cockpit.service.ts"
       ],
       "called_by_count": 1,
       "defined_in_migrations": [],
@@ -4314,25 +4441,71 @@
       ],
       "is_trigger_function": false
     },
+    "get_gamme_families": {
+      "called_by": [
+        "backend/src/modules/admin/services/gamme-aggregator.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_gamme_page_data_cached": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260427_gamme_page_cache_build_fn.sql"
       ],
       "is_trigger_function": false
     },
+    "get_gamme_price_preview": {
+      "called_by": [
+        "backend/src/modules/catalog/services/gamme-price-preview.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_gamme_product_counts": {
+      "called_by": [
+        "backend/src/modules/admin/services/gamme-aggregator.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_gamme_seo_completeness": {
+      "called_by": [
+        "backend/src/modules/admin/services/seo-cockpit.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_gammes_with_pieces": {
+      "called_by": [
+        "backend/src/modules/products/services/products-admin.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_homepage_data_optimized": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260128_fix_homepage_rpc_gammes_count.sql"
       ],
       "is_trigger_function": false
     },
     "get_homepage_families": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260621_get_homepage_families_definer_rpc.sql"
       ],
@@ -4364,6 +4537,15 @@
       ],
       "is_trigger_function": false
     },
+    "get_listing_products_extended_filtered": {
+      "called_by": [],
+      "called_by_count": 0,
+      "defined_in_migrations": [
+        "20261118_r2_images_bmp_extension.down.sql",
+        "20261118_r2_images_bmp_extension.sql"
+      ],
+      "is_trigger_function": false
+    },
     "get_listing_products_for_build": {
       "called_by": [],
       "called_by_count": 0,
@@ -4375,34 +4557,68 @@
       "is_trigger_function": false
     },
     "get_listing_products_for_build_v2": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260120_rm_sql_function.sql"
       ],
       "is_trigger_function": false
     },
     "get_merchant_center_feed_v1": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/merchant-center/services/merchant-center-feed.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260519_merchant_center_feed_v1.sql"
       ],
       "is_trigger_function": false
     },
+    "get_oem_refs_for_vehicle": {
+      "called_by": [
+        "backend/src/modules/catalog/services/vehicle-pieces-compatibility.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
+    "get_page_quality_features": {
+      "called_by": [
+        "backend/src/modules/admin/services/quality-scoring-engine.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_piece_detail": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/catalog/catalog.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260412_piece_detail_rpc_and_indexes.sql"
       ],
       "is_trigger_function": false
     },
+    "get_pieces_for_type_gamme": {
+      "called_by": [
+        "backend/src/modules/catalog/services/vehicle-pieces-compatibility.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_pieces_for_type_gamme_v3": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/catalog/services/unified-page-data.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
-        "20260324_fix_ghost_pieces_rpc_v3.sql"
+        "20260324_fix_ghost_pieces_rpc_v3.sql",
+        "20261118_r2_images_bmp_extension.down.sql",
+        "20261118_r2_images_bmp_extension.sql"
       ],
       "is_trigger_function": false
     },
@@ -4423,16 +4639,20 @@
       "is_trigger_function": false
     },
     "get_r1_related_blocks_cached": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260427_r1_related_blocks_cache_schema.sql"
       ],
       "is_trigger_function": false
     },
     "get_r5_redirect_target": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260610_fix_r5_redirect_target_align_reference_rpcs.sql",
         "20261003_r5_redirect_target_require_conseils_article.down.sql",
@@ -4472,57 +4692,96 @@
       ],
       "is_trigger_function": false
     },
+    "get_seo_keywords_gammes": {
+      "called_by": [
+        "backend/src/modules/seo/services/keywords-dashboard.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_seo_observable_by_slug": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
       "is_trigger_function": false
     },
     "get_seo_observable_featured": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
       "is_trigger_function": false
     },
     "get_seo_observables_by_cluster": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
       "is_trigger_function": false
     },
+    "get_seo_reference_by_slug": {
+      "called_by": [
+        "backend/src/modules/seo/services/reference.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_sitemap_urls_by_temperature": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10.service.ts"
+      ],
+      "called_by_count": 2,
       "defined_in_migrations": [
         "20260122_sitemap_v10_enterprise.sql"
       ],
       "is_trigger_function": false
     },
     "get_soft_404_alternatives": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/rm/services/rm-alternatives.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260518180000_soft_404_rpcs.sql"
       ],
       "is_trigger_function": false
     },
     "get_stabilize_pages": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_hub_stabilize_rpc.sql"
       ],
       "is_trigger_function": false
     },
+    "get_stock_distribution": {
+      "called_by": [
+        "backend/src/modules/products/services/products-catalog.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_substitution_data": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/substitution/services/substitution.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260113_substitution_vehicle_details.sql",
         "20260213_fix_get_substitution_data_effective_limits.sql",
@@ -4533,8 +4792,10 @@
       "is_trigger_function": false
     },
     "get_substitution_status": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/substitution/services/substitution.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261030_get_substitution_status_definer_read.sql"
       ],
@@ -4549,16 +4810,20 @@
       "is_trigger_function": false
     },
     "get_top_money_gammes": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_money_pages_dynamic.sql"
       ],
       "is_trigger_function": false
     },
     "get_urls_at_risk": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260123_seo_enterprise_dashboard.sql"
       ],
@@ -4573,40 +4838,62 @@
       "is_trigger_function": false
     },
     "get_vehicle_api_brand_models": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
+      ],
+      "called_by_count": 2,
       "defined_in_migrations": [
         "20261026_vehicle_api_definer_reads.sql"
       ],
       "is_trigger_function": false
     },
     "get_vehicle_api_brands": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261026_vehicle_api_definer_reads.sql"
       ],
       "is_trigger_function": false
     },
     "get_vehicle_api_model_types": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261026_vehicle_api_definer_reads.sql"
       ],
       "is_trigger_function": false
     },
     "get_vehicle_api_types_by_models": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
+      ],
+      "called_by_count": 2,
       "defined_in_migrations": [
         "20261026_vehicle_api_definer_reads.sql"
       ],
       "is_trigger_function": false
     },
+    "get_vehicle_compatible_gammes_php": {
+      "called_by": [
+        "backend/src/modules/catalog/services/catalog-data-integrity.service.ts",
+        "backend/src/modules/catalog/services/vehicle-filtered-catalog-v4-hybrid.service.ts"
+      ],
+      "called_by_count": 2,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "get_vehicle_page_data_cached": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ],
+      "called_by_count": 2,
       "defined_in_migrations": [
         "20260420_vehicle_page_cache_build_fn.sql",
         "20260522_vehicle_page_cached_volatile.down.sql",
@@ -4663,6 +4950,14 @@
       "defined_in_migrations": [
         "20260703_blog_advice_increment_views_rpc.sql"
       ],
+      "is_trigger_function": false
+    },
+    "increment_cache_hit": {
+      "called_by": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
       "is_trigger_function": false
     },
     "kg_apply_learning": {
@@ -4763,8 +5058,10 @@
       "is_trigger_function": true
     },
     "kg_check_safety_gate": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/mcp-validation/services/mcp-query.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260127_kg_v3_safety_gate.sql"
       ],
@@ -4803,16 +5100,20 @@
       "is_trigger_function": false
     },
     "kg_diagnose_vehicle_aware": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/diagnostic-engine/services/kg-shadow.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_kg_v3_diagnose_vehicle_aware.sql"
       ],
       "is_trigger_function": false
     },
     "kg_diagnose_with_explainable_score": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/mcp-validation/services/mcp-query.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_kg_v3_explainable_score.sql"
       ],
@@ -4843,24 +5144,30 @@
       "is_trigger_function": false
     },
     "kg_find_actions_for_fault": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20251230_knowledge_graph.sql"
       ],
       "is_trigger_function": false
     },
     "kg_find_faults_from_observables": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20251230_knowledge_graph.sql"
       ],
       "is_trigger_function": false
     },
     "kg_find_parts_for_fault": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/knowledge-graph/kg.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20251230_knowledge_graph.sql"
       ],
@@ -4940,16 +5247,20 @@
       "is_trigger_function": false
     },
     "kg_get_maintenance_alerts_by_milestone": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260429_diag_maintenance_via_kg.sql"
       ],
       "is_trigger_function": false
     },
     "kg_get_smart_maintenance_schedule": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260125_kg_v3_maintenance_risk.sql",
         "20260429_diag_maintenance_via_kg.sql",
@@ -5274,52 +5585,68 @@
       "is_trigger_function": false
     },
     "pricing_activate_chunk": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260606_pricing_activate_chunk.sql"
       ],
       "is_trigger_function": false
     },
     "pricing_commit_chunk": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260522_pricing_control_plane_v1_functions.sql",
         "20260604_pricing_commit_chunk_import_pending_mode.sql",
-        "20260608_pricing_commit_chunk_persist_pri_ref.sql"
+        "20260608_pricing_commit_chunk_persist_pri_ref.sql",
+        "20261117_pricing_commit_chunk_frs_date_from.down.sql",
+        "20261117_pricing_commit_chunk_frs_date_from.sql"
       ],
       "is_trigger_function": false
     },
     "pricing_cost_bucket_aggregates": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260522_pricing_cost_bucket_aggregates.sql"
       ],
       "is_trigger_function": false
     },
     "pricing_deactivate_chunk": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261019_pricing_deactivate_chunk.sql"
       ],
       "is_trigger_function": false
     },
     "pricing_deactivate_rollback": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20261019_pricing_deactivate_chunk.sql"
       ],
       "is_trigger_function": false
     },
     "pricing_rollback_batch": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/pricing/services/pricing.repository.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
-        "20260522_pricing_control_plane_v1_functions.sql"
+        "20260522_pricing_control_plane_v1_functions.sql",
+        "20261117_pricing_commit_chunk_frs_date_from.down.sql",
+        "20261117_pricing_commit_chunk_frs_date_from.sql"
       ],
       "is_trigger_function": false
     },
@@ -5372,24 +5699,30 @@
       "is_trigger_function": false
     },
     "rebuild_gamme_page_cache": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260427_gamme_page_cache_build_fn.sql"
       ],
       "is_trigger_function": false
     },
     "rebuild_vehicle_page_cache": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260420_vehicle_page_cache_build_fn.sql"
       ],
       "is_trigger_function": false
     },
     "refresh_gamme_aggregates": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/gamme-seo-badges.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260107_create_refresh_gamme_aggregates_rpc.sql",
         "20260108_badges_v2_complete.sql",
@@ -5399,32 +5732,40 @@
       "is_trigger_function": false
     },
     "refresh_seo_projection_mvs": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo-projection/seo-projection-writer.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260619_adr059_pr6c_mv_revoke_and_refresh_rpc.sql"
       ],
       "is_trigger_function": false
     },
     "refresh_stale_gamme_cache": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/gamme-rest/controllers/admin-gamme-cache.controller.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260427_gamme_page_cache_build_fn.sql"
       ],
       "is_trigger_function": false
     },
     "refresh_stale_vehicle_cache": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/controllers/admin-vehicle-cache.controller.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260420_vehicle_page_cache_build_fn.sql"
       ],
       "is_trigger_function": false
     },
     "refresh_temperature_scores": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/sitemap-v10-scoring.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260122_sitemap_v10_enterprise.sql"
       ],
@@ -5439,8 +5780,10 @@
       "is_trigger_function": false
     },
     "resolve_type_id_remap": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/vehicles/services/vehicle-rpc.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260327_resolve_type_id_remap.sql",
         "20260907_tecdoc_api_surface_lockdown.sql"
@@ -5465,22 +5808,44 @@
       ],
       "is_trigger_function": false
     },
+    "rm_get_listing_page": {
+      "called_by": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
+      "is_trigger_function": false
+    },
     "rm_get_page_complete": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260117_rm_get_page_complete.sql"
       ],
       "is_trigger_function": false
     },
     "rm_get_page_complete_v2": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260118_rm_get_page_complete_v2.sql",
         "20260120_rm_page_v2_optimized.sql",
-        "20260408_rm_page_v2_seo_extraction.sql"
+        "20260408_rm_page_v2_seo_extraction.sql",
+        "20261119_seo_r2_title_display_names_rpc.down.sql",
+        "20261119_seo_r2_title_display_names_rpc.sql"
       ],
+      "is_trigger_function": false
+    },
+    "rm_health": {
+      "called_by": [
+        "backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [],
       "is_trigger_function": false
     },
     "rpc_seo_alerts_v1": {
@@ -5511,8 +5876,10 @@
       "is_trigger_function": false
     },
     "rpc_seo_low_ctr_v1": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260518_seo_control_002_rpcs.sql",
         "20260611_seo_control_004_synthetic_filter.down.sql",
@@ -5521,24 +5888,30 @@
       "is_trigger_function": false
     },
     "rpc_seo_low_ctr_v2": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260611_seo_control_004_synthetic_filter.sql"
       ],
       "is_trigger_function": false
     },
     "rpc_seo_low_ctr_v3": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260614_seo_control_005_low_ctr_v3_pages.sql"
       ],
       "is_trigger_function": false
     },
     "rpc_seo_low_ctr_v4": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/admin/services/command-center-actions.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260911_seo_gsc_multilevel_page_totals_rpc_low_ctr_v4.sql"
       ],
@@ -5582,8 +5955,10 @@
       "is_trigger_function": false
     },
     "search_seo_observable_by_dtc": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/validation/diagnostic.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
       ],
@@ -5605,6 +5980,16 @@
       ],
       "is_trigger_function": false
     },
+    "supplier_brand_sources_put": {
+      "called_by": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [
+        "20261119_xtr_supplier_link_pm_sources.sql"
+      ],
+      "is_trigger_function": false
+    },
     "supplier_offer_snapshot_reject_mutation": {
       "called_by": [],
       "called_by_count": 0,
@@ -5613,9 +5998,21 @@
       ],
       "is_trigger_function": true
     },
+    "supplier_price_condition_put": {
+      "called_by": [
+        "backend/src/modules/supplier-truth/supplier-card.repository.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [
+        "20261118_supplier_price_profiles_default_pct.sql"
+      ],
+      "is_trigger_function": false
+    },
     "sync_entity_health_from_scores": {
-      "called_by": [],
-      "called_by_count": 0,
+      "called_by": [
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
+      ],
+      "called_by_count": 1,
       "defined_in_migrations": [
         "20260123_seo_enterprise_dashboard.sql"
       ],
@@ -7464,38 +7861,6 @@
   ],
   "candidate_orphan_rpc": [
     {
-      "name": "__diag_projection_apply",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261010_diag_link_provenance.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "__diag_projection_record_failure",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261010_diag_link_provenance.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "__gov_m10_overload_ambiguity",
       "confidence": "medium",
       "derived_from": [
@@ -7688,38 +8053,6 @@
       ]
     },
     {
-      "name": "__seo_admin_job_accept",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260518_seo_admin_job_table.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "__seo_admin_job_transition",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260518_seo_admin_job_table.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "__seo_ensure_monthly_partitions",
       "confidence": "medium",
       "derived_from": [
@@ -7730,40 +8063,6 @@
         "20260613_seo_gsc_multilevel_grains.sql",
         "20260911_seo_gsc_multilevel_page_totals.down.sql",
         "20260911_seo_gsc_multilevel_page_totals.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "__seo_outbox_claim_batch",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260517_seo_r2_v2_outbox_relay_rpc.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "__seo_r8_publish_snapshot",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260517_seo_r2_v2_outbox_relay_rpc.sql",
-        "20261029_seo_r2_v2_r8_publish_snapshot_text_type_id.down.sql",
-        "20261029_seo_r2_v2_r8_publish_snapshot_text_type_id.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -7888,22 +8187,6 @@
       ]
     },
     {
-      "name": "append_order_event",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260523_001_create_order_history.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "assign_page_role_from_url",
       "confidence": "medium",
       "derived_from": [
@@ -7912,38 +8195,6 @@
       ],
       "defined_in_migrations": [
         "20260124_add_page_role.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "auth_email_exists",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260310_auth_unified_lookup.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "auth_resolve_user",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260310_auth_unified_lookup.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -8036,153 +8287,6 @@
       ]
     },
     {
-      "name": "calculate_risk_flags",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260123_seo_enterprise_dashboard.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "cancel_order_atomic",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260523_002_cancel_order_atomic.sql",
-        "20260924_cancel_order_atomic_refuse_paid.down.sql",
-        "20260924_cancel_order_atomic_refuse_paid.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_accessory_link_activate",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_accessory_link.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_accessory_link_rollback_batch",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_accessory_link.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_display_activate",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_display_activate.sql",
-        "20260608_pricing_catalog_display_activate_respect_pg_display.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_display_quarantine",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_display_quarantine.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_display_rollback_batch",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_display_activate.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_gamme_display_activate",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_gamme_display_activate.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "catalog_gamme_display_rollback_batch",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260607_pricing_catalog_gamme_display_activate.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "check_breakglass",
       "confidence": "medium",
       "derived_from": [
@@ -8240,40 +8344,6 @@
       ],
       "defined_in_migrations": [
         "20260204_breakglass_mechanism.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "count_sitemap_urls_by_temperature",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260122_sitemap_v10_enterprise.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "create_order_atomic",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260522160000_order_line_website_url_attribution.sql",
-        "20260523_002_cancel_order_atomic.down.sql",
-        "20260523_002_cancel_order_atomic.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -8384,55 +8454,6 @@
       ]
     },
     {
-      "name": "get_active_seo_projection",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260620_adr059_pr7_get_active_seo_projection_rpc.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_all_seo_observables_for_sitemap",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260126_create_seo_observable.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_all_seo_references",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_create_seo_reference.sql",
-        "20260610_fix_r5_redirect_target_align_reference_rpcs.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "get_alternative_gammes_for_vehicle",
       "confidence": "medium",
       "derived_from": [
@@ -8474,22 +8495,6 @@
       ],
       "defined_in_migrations": [
         "20260129_rpc_get_auto_types_batch.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_brand_page_data_optimized",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260101_fix_brand_page_urls.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -8546,54 +8551,6 @@
       ]
     },
     {
-      "name": "get_gamme_page_data_cached",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260427_gamme_page_cache_build_fn.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_homepage_data_optimized",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260128_fix_homepage_rpc_gammes_count.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_homepage_families",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260621_get_homepage_families_definer_rpc.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "get_latest_ux_capture",
       "confidence": "medium",
       "derived_from": [
@@ -8628,6 +8585,23 @@
       ]
     },
     {
+      "name": "get_listing_products_extended_filtered",
+      "confidence": "medium",
+      "derived_from": [
+        "migrations",
+        "no-rpc-callsite"
+      ],
+      "defined_in_migrations": [
+        "20261118_r2_images_bmp_extension.down.sql",
+        "20261118_r2_images_bmp_extension.sql"
+      ],
+      "caveats": [
+        "may be called from another RPC/function body (SQL-internal)",
+        "may be invoked from the Supabase dashboard or an external job",
+        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
+      ]
+    },
+    {
       "name": "get_listing_products_for_build",
       "confidence": "medium",
       "derived_from": [
@@ -8638,70 +8612,6 @@
         "20260115_rm_rpc_get_listing_products.sql",
         "20260117_rm_add_image_fields.sql",
         "20260118_rm_remove_stock_filter.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_listing_products_for_build_v2",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260120_rm_sql_function.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_merchant_center_feed_v1",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260519_merchant_center_feed_v1.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_piece_detail",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260412_piece_detail_rpc_and_indexes.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_pieces_for_type_gamme_v3",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260324_fix_ghost_pieces_rpc_v3.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -8734,40 +8644,6 @@
       ],
       "defined_in_migrations": [
         "20260202_create_quotes_tables.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_r1_related_blocks_cached",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260427_r1_related_blocks_cache_schema.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_r5_redirect_target",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260610_fix_r5_redirect_target_align_reference_rpcs.sql",
-        "20261003_r5_redirect_target_require_conseils_article.down.sql",
-        "20261003_r5_redirect_target_require_conseils_article.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -8840,170 +8716,6 @@
       ]
     },
     {
-      "name": "get_seo_observable_by_slug",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260126_create_seo_observable.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_seo_observable_featured",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260126_create_seo_observable.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_seo_observables_by_cluster",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260126_create_seo_observable.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_sitemap_urls_by_temperature",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260122_sitemap_v10_enterprise.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_soft_404_alternatives",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260518180000_soft_404_rpcs.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_stabilize_pages",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_hub_stabilize_rpc.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_substitution_data",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260113_substitution_vehicle_details.sql",
-        "20260213_fix_get_substitution_data_effective_limits.sql",
-        "20260213_fix_get_substitution_data_group_by.sql",
-        "20260315_unify_cross_gamme_car_new.sql",
-        "20260625_fix_get_substitution_data_group_by_unknown_slug.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_substitution_status",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261030_get_substitution_status_definer_read.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_top_money_gammes",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_money_pages_dynamic.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_urls_at_risk",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260123_seo_enterprise_dashboard.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "get_ux_debt_by_roi",
       "confidence": "medium",
       "derived_from": [
@@ -9012,88 +8724,6 @@
       ],
       "defined_in_migrations": [
         "20260128_dco_v2_tables.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_vehicle_api_brand_models",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261026_vehicle_api_definer_reads.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_vehicle_api_brands",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261026_vehicle_api_definer_reads.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_vehicle_api_model_types",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261026_vehicle_api_definer_reads.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_vehicle_api_types_by_models",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261026_vehicle_api_definer_reads.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "get_vehicle_page_data_cached",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260420_vehicle_page_cache_build_fn.sql",
-        "20260522_vehicle_page_cached_volatile.down.sql",
-        "20260522_vehicle_page_cached_volatile.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -9328,22 +8958,6 @@
       ]
     },
     {
-      "name": "kg_check_safety_gate",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260127_kg_v3_safety_gate.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "kg_deprecate_node",
       "confidence": "medium",
       "derived_from": [
@@ -9408,38 +9022,6 @@
       ]
     },
     {
-      "name": "kg_diagnose_vehicle_aware",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_kg_v3_diagnose_vehicle_aware.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_diagnose_with_explainable_score",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_kg_v3_explainable_score.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "kg_diagnose_with_safety",
       "confidence": "medium",
       "derived_from": [
@@ -9464,54 +9046,6 @@
       ],
       "defined_in_migrations": [
         "20260128_kg_v3_explainable_output.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_find_actions_for_fault",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20251230_knowledge_graph.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_find_faults_from_observables",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20251230_knowledge_graph.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_find_parts_for_fault",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20251230_knowledge_graph.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -9657,41 +9191,6 @@
       ],
       "defined_in_migrations": [
         "20260127_kg_v3_case_learning.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_get_maintenance_alerts_by_milestone",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260429_diag_maintenance_via_kg.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "kg_get_smart_maintenance_schedule",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260125_kg_v3_maintenance_risk.sql",
-        "20260429_diag_maintenance_via_kg.sql",
-        "20260930_kg_maintenance_schedule_fuel_filter_aligned.down.sql",
-        "20260930_kg_maintenance_schedule_fuel_filter_aligned.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -10245,104 +9744,6 @@
       ]
     },
     {
-      "name": "pricing_activate_chunk",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260606_pricing_activate_chunk.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "pricing_commit_chunk",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260522_pricing_control_plane_v1_functions.sql",
-        "20260604_pricing_commit_chunk_import_pending_mode.sql",
-        "20260608_pricing_commit_chunk_persist_pri_ref.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "pricing_cost_bucket_aggregates",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260522_pricing_cost_bucket_aggregates.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "pricing_deactivate_chunk",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261019_pricing_deactivate_chunk.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "pricing_deactivate_rollback",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20261019_pricing_deactivate_chunk.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "pricing_rollback_batch",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260522_pricing_control_plane_v1_functions.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "process_prix_pas_cher",
       "confidence": "medium",
       "derived_from": [
@@ -10439,138 +9840,6 @@
       ]
     },
     {
-      "name": "rebuild_gamme_page_cache",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260427_gamme_page_cache_build_fn.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rebuild_vehicle_page_cache",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260420_vehicle_page_cache_build_fn.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "refresh_gamme_aggregates",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260107_create_refresh_gamme_aggregates_rpc.sql",
-        "20260108_badges_v2_complete.sql",
-        "20260301_upgrade_rpc_freshness_v21.sql",
-        "20260315_unify_cross_gamme_car_new.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "refresh_seo_projection_mvs",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260619_adr059_pr6c_mv_revoke_and_refresh_rpc.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "refresh_stale_gamme_cache",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260427_gamme_page_cache_build_fn.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "refresh_stale_vehicle_cache",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260420_vehicle_page_cache_build_fn.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "refresh_temperature_scores",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260122_sitemap_v10_enterprise.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "resolve_type_id_remap",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260327_resolve_type_id_remap.sql",
-        "20260907_tecdoc_api_surface_lockdown.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "restore_french_accents",
       "confidence": "medium",
       "derived_from": [
@@ -10597,40 +9866,6 @@
       "defined_in_migrations": [
         "20260204_breakglass_mechanism.sql",
         "20260204_killswitch_all_in_one.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rm_get_page_complete",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260117_rm_get_page_complete.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rm_get_page_complete_v2",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260118_rm_get_page_complete_v2.sql",
-        "20260120_rm_page_v2_optimized.sql",
-        "20260408_rm_page_v2_seo_extraction.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -10682,72 +9917,6 @@
       ],
       "defined_in_migrations": [
         "20260518_seo_control_002_rpcs.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rpc_seo_low_ctr_v1",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260518_seo_control_002_rpcs.sql",
-        "20260611_seo_control_004_synthetic_filter.down.sql",
-        "20260611_seo_control_004_synthetic_filter.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rpc_seo_low_ctr_v2",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260611_seo_control_004_synthetic_filter.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rpc_seo_low_ctr_v3",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260614_seo_control_005_low_ctr_v3_pages.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "rpc_seo_low_ctr_v4",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260911_seo_gsc_multilevel_page_totals_rpc_low_ctr_v4.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -10825,22 +9994,6 @@
       ]
     },
     {
-      "name": "search_seo_observable_by_dtc",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260126_create_seo_observable.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
       "name": "snapshot_index_status",
       "confidence": "medium",
       "derived_from": [
@@ -10865,22 +10018,6 @@
       ],
       "defined_in_migrations": [
         "20260107_clean_html_from_seo_descriptions.sql"
-      ],
-      "caveats": [
-        "may be called from another RPC/function body (SQL-internal)",
-        "may be invoked from the Supabase dashboard or an external job",
-        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
-      ]
-    },
-    {
-      "name": "sync_entity_health_from_scores",
-      "confidence": "medium",
-      "derived_from": [
-        "migrations",
-        "no-rpc-callsite"
-      ],
-      "defined_in_migrations": [
-        "20260123_seo_enterprise_dashboard.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -11000,42 +10137,42 @@
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 465,
+      "line": 464,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 478,
+      "line": 477,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 518,
+      "line": 517,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 597,
+      "line": 596,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 634,
+      "line": 633,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/database/services/cart-data.service.ts",
-      "line": 690,
+      "line": 689,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -11350,7 +10487,7 @@
     },
     {
       "file": "backend/src/modules/admin/services/r4-content-enricher.service.ts",
-      "line": 197,
+      "line": 190,
       "form": "IDENT",
       "resolved_table": "__seo_reference",
       "refusal": null
@@ -12351,14 +11488,14 @@
     },
     {
       "file": "backend/src/modules/cart/services/abandoned-cart-data.service.ts",
-      "line": 255,
+      "line": 236,
       "form": "IDENT",
       "resolved_table": "__abandoned_cart_emails",
       "refusal": null
     },
     {
       "file": "backend/src/modules/cart/services/abandoned-cart-data.service.ts",
-      "line": 282,
+      "line": 263,
       "form": "IDENT",
       "resolved_table": "__abandoned_cart_emails",
       "refusal": null
@@ -12379,7 +11516,7 @@
     },
     {
       "file": "backend/src/modules/cart/services/shipping-calculator.service.ts",
-      "line": 148,
+      "line": 110,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"
@@ -12639,6 +11776,48 @@
     {
       "file": "backend/src/modules/catalog/services/popular-gammes.service.ts",
       "line": 41,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 95,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 105,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 114,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 145,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 212,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/r2-title-collision.service.ts",
+      "line": 230,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13366,84 +12545,56 @@
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 445,
+      "line": 449,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 455,
+      "line": 460,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 540,
+      "line": 545,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 589,
+      "line": 674,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 594,
+      "line": 679,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 610,
+      "line": 695,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 645,
+      "line": 730,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 764,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 961,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 982,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 1028,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 1048,
+      "line": 862,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13457,14 +12608,56 @@
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 1109,
+      "line": 1080,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/orders.service.ts",
-      "line": 1221,
+      "line": 1126,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/orders.service.ts",
+      "line": 1146,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/orders.service.ts",
+      "line": 1157,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/orders.service.ts",
+      "line": 1207,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/orders.service.ts",
+      "line": 1319,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/supplier-order-preparation.service.ts",
+      "line": 329,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/supplier-order-preparation.service.ts",
+      "line": 341,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13688,21 +12881,21 @@
     },
     {
       "file": "backend/src/modules/products/services/cross-selling-seo.service.ts",
-      "line": 39,
+      "line": 43,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/products/services/cross-selling-seo.service.ts",
-      "line": 198,
+      "line": 236,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/products/services/cross-selling-seo.service.ts",
-      "line": 210,
+      "line": 248,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -14577,42 +13770,42 @@
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 226,
+      "line": 275,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 272,
+      "line": 321,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 619,
+      "line": 668,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 643,
+      "line": 692,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 835,
+      "line": 883,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/seo/internal-linking.service.ts",
-      "line": 880,
+      "line": 930,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -14647,7 +13840,7 @@
     },
     {
       "file": "backend/src/modules/seo/services/chain/seo-template-renderer.service.ts",
-      "line": 98,
+      "line": 103,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "binding-not-literal"
@@ -14801,21 +13994,21 @@
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 267,
+      "line": 265,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 313,
+      "line": 311,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 325,
+      "line": 323,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -14882,6 +14075,69 @@
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 231,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 242,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 265,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier_link_pm",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 343,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier_link_pm",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 385,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 452,
+      "form": "IDENT",
+      "resolved_table": "supplier_price_profiles",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 514,
+      "form": "IDENT",
+      "resolved_table": "supplier_price_profiles",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 539,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/supplier-truth/supplier-card.repository.ts",
+      "line": 607,
+      "form": "IDENT",
+      "resolved_table": "___xtr_supplier",
+      "refusal": null
     },
     {
       "file": "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
@@ -14955,77 +14211,63 @@
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 248,
+      "line": 274,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 273,
+      "line": 298,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 310,
+      "line": 403,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 334,
+      "line": 437,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 439,
+      "line": 472,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 473,
+      "line": 492,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 508,
+      "line": 536,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 528,
+      "line": 589,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 572,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 625,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/suppliers/suppliers.service.ts",
-      "line": 635,
+      "line": 599,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -15102,105 +14344,98 @@
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 130,
+      "line": 132,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 150,
+      "line": 152,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 190,
+      "line": 192,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 232,
+      "line": 234,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 280,
+      "line": 282,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 363,
+      "line": 365,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 421,
+      "line": 423,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 443,
+      "line": 445,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 482,
+      "line": 484,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 520,
+      "line": 522,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 527,
+      "line": 529,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 536,
+      "line": 538,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 738,
+      "line": 761,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 777,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 834,
+      "line": 818,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -15326,98 +14561,98 @@
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 140,
+      "line": 141,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 190,
+      "line": 191,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 220,
+      "line": 221,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 287,
+      "line": 288,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 338,
+      "line": 339,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 439,
+      "line": 440,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 478,
+      "line": 479,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 513,
+      "line": 514,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 526,
+      "line": 527,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 542,
+      "line": 543,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 592,
+      "line": 593,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 607,
+      "line": 608,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 637,
+      "line": 638,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/support/services/review.service.ts",
-      "line": 646,
+      "line": 647,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -16338,6 +15573,20 @@
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "binding-not-found"
+    },
+    {
+      "file": "backend/src/workers/processors/seo-monitor.processor.ts",
+      "line": 382,
+      "form": "IDENT",
+      "resolved_table": "__sitemap_p_link",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/workers/processors/seo-monitor.processor.ts",
+      "line": 400,
+      "form": "IDENT",
+      "resolved_table": "__sitemap_p_link",
+      "refusal": null
     }
   ],
   "dynamic_rpc_callsites": [
@@ -16354,6 +15603,41 @@
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"
+    },
+    {
+      "file": "backend/src/modules/admin/services/seo-control.service.ts",
+      "line": 618,
+      "form": "IDENT",
+      "resolved_table": null,
+      "refusal": "binding-not-found"
+    },
+    {
+      "file": "backend/src/modules/rm/services/rm-soft404-tracker.service.ts",
+      "line": 71,
+      "form": "IDENT",
+      "resolved_table": "track_soft_404_event",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/seo/services/r4-consolidation-policy.service.ts",
+      "line": 276,
+      "form": "IDENT",
+      "resolved_table": "get_all_seo_references",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/seo/services/r6-guide-link-policy.service.ts",
+      "line": 285,
+      "form": "IDENT",
+      "resolved_table": "get_r6_guide_link_snapshot",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/system/services/db-governance.service.ts",
+      "line": 46,
+      "form": "IDENT",
+      "resolved_table": null,
+      "refusal": "binding-not-literal"
     }
   ],
   "dropped_call_sites": [
@@ -16410,7 +15694,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 66,
+      "line": 67,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16418,7 +15702,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 81,
+      "line": 82,
       "receiver": "this.supabase.storage"
     }
   ],

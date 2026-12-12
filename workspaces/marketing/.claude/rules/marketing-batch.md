@@ -8,7 +8,7 @@ S'applique aux runs depuis `workspaces/marketing/`. Complète (sans les remplace
 - **ADR-036** (origine du Marketing Operating Layer) : archive `ak125/governance-vault`, `ledger/decisions/adr/ADR-036-marketing-operating-layer.md`. Elle explique la décision ; elle n'est plus normative par elle-même (CLAUDE.md §Gouvernance).
 - **Backend marketing** : `backend/src/modules/marketing/` (9 services existants, à NE JAMAIS dupliquer).
 - **DB Supabase** via MCP : tables Phase 1 = `__marketing_brief` + `__marketing_feedback` + `__retention_trigger_rules` + `users.marketing_consent_at`.
-- **Wiki/RAG** : `automecanik-wiki/wiki/{vehicle,gamme}/` + `rag/knowledge/gammes/`.
+- **Wiki** : `automecanik-wiki/wiki/{vehicle,gamme}/` (fiches validées). Le RAG (`rag/knowledge/`) est un consommateur chatbot, jamais une source marketing (CLAUDE.md racine, invariant 4).
 - **Archive du vault** : `ak125/governance-vault`, `ledger/knowledge/`, pour le runbook de rollback du pilote (lecture seule). L'AEC se lit dans sa copie déclarée, `.claude/canon-mirrors/agent-exit-contract.md`.
 
 ## Scope par agent (verrou DTO Zod)
@@ -46,7 +46,7 @@ Tout brief = ligne dans `__marketing_brief` (JSONB structuré). **Jamais** de `.
 
 ## Anti-patterns marketing (en plus des Q1-Q4 monorepo)
 
-- **Pas de schema Paperclip inventé** (`activation_mode`, `write_scope` n'existent pas — vérifier `paperclip/docs/specs/agent-config-ui.md`).
+- **Pas de schema Paperclip inventé** (`activation_mode`, `write_scope` n'existent pas — vérifier `paperclip/docs/specs/agent-config-ui.md`). Historique : Paperclip est supprimé (décision 69) ; ce renvoi ne vaut plus.
 - **Pas de duplication backend marketing/** — les agents *consomment* via `/api/marketing/*`, ne réécrivent pas les services.
 - **Pas de prédiction LLM de conversion** (`expected_conversion`) — on mesure via `__marketing_feedback`, on ne devine pas.
 - **Pas de constantes magiques** (`calls*3 + clicks` en dur) — pondération dans `backend/src/modules/marketing/marketing-scoring.config.ts` overridable ENV.
@@ -57,7 +57,7 @@ Tout brief = ligne dans `__marketing_brief` (JSONB structuré). **Jamais** de `.
 
 ## Contrat de sortie agents
 
-`./agent-exit-contract.md` — règle non-négociable applicable à tous les agents marketing G1 (LEAD, LOCAL, RETENTION).
+`.claude/canon-mirrors/agent-exit-contract.md` (depuis ce workspace) — règle non-négociable applicable à tous les agents marketing G1 (LEAD, LOCAL, RETENTION).
 
 ## Référence
 
