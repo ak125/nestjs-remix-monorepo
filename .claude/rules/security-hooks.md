@@ -26,5 +26,3 @@ dangereux (`exec`, `eval`, `innerHTML`, `dangerouslySetInnerHTML`, `os.system`,
 
 - Respecter les warnings security-hooks lors des éditions.
 - Si warning confirmé : préférer la plus petite réécriture sûre.
-- Ne pas introduire d'abstraction nouvelle tant que le pattern incriminé
-  n'apparaît pas dans 3+ fichiers distincts.
