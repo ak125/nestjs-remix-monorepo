@@ -342,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 591,
-      "loc_total": 112305,
+      "files_count": 590,
+      "loc_total": 112303,
       "has_barrel": true
     },
     "gamme-rest": {
