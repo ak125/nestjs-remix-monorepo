@@ -1606,6 +1606,68 @@ Statut : correction implémentée et vérifiée en test sur fixtures ; build pri
 
 Aucun service privé n'a été lancé ; aucune ressource n'est à arrêter. Le DEV partagé (:3000) n'a été ni appelé ni redémarré. Aucun push, aucune PR, aucune base.
 
+## Complément n° 16 — essai réel à 390 px et restes avant fusion (12 déc. 2026)
+
+Mandat : `complement-16.txt`, sha256 `959d3a8bcccca85b13a50c55177397de27dc18f6ab69a4e1c7e9c1119f5437f6`. Marwane a autorisé, pour ce parcours, la lecture de l'API DEV partagée (:3000), en acceptant les écritures qu'elle fait d'elle-même dans le cache Redis partagé. Tête de départ : `c28470b995be25235f27a1df510c4ecc113f7841`, en local ; la PR #2210 était à `6e765498dc`.
+
+### Partie 1 — essai à 390 px : non fait, API DEV arrêtée
+
+- Le 12 déc. 2026, `http://127.0.0.1:3000/health` refuse la connexion ; aucun processus n'écoute sur ce port.
+- `automecanik-dev.service` est `inactive (dead)` depuis le 8 déc. 23:55:41. Le journal montre deux plantages de l'application (23:55:22 et 23:55:29, sortie 1), une relance par systemd à 23:55:40, puis l'arrêt une seconde plus tard. Il ne donne pas la cause du plantage.
+- Le mandat interdit tout redémarrage d'un service partagé : le service n'a pas été démarré. Aucun backend privé n'a été lancé sur la base et le cache partagés.
+- Le build de `c28470b995` est intact (`server/index.js` sha256 `72caa701…`, manifeste `67026df6`). Il n'a pas été servi.
+
+Rien n'est donc prouvé en réel : libellé affiché, choix au doigt, arrivée sur R2, retour arrière, changement de motorisation, cas d'erreur, pièces retournées, capture de l'accueil. Les preuves du complément n° 15 restent des tests sur fixtures.
+
+| Type | Parcours réel à 390 px | Pièces confrontées à la référence du 10 | Verdict |
+|---|---|---|---|
+| 19052 (86 ch) | non fait | aucune | **non validé, bloqué** |
+| 19053 (106 ch) | non fait | aucune | **non validé, bloqué** |
+
+### Partie 2a — alertes CodeQL
+
+Le contrôle de `6e765498dc` annonçait **7** alertes (5 hautes, 2 moyennes), et non 6 : 2 sur la page, 5 sur les outils. L'API des alertes répond 403 au jeton de la session ; la liste vient des annotations du contrôle.
+
+| Fichier:ligne (`6e765498dc`) | Règle (intitulé CodeQL) | Correction |
+|---|---|---|
+| `frontend/app/routes/pieces.$slug.tsx:723` et `:727` | Incomplete multi-character sanitization | `stripTags` (`r1-builders.ts`), répété jusqu'à stabilité ; H1 identique |
+| `outils/ssr-c12.cjs:19` | Bad HTML filtering regexp | balise fermante tolérante, casse ignorée |
+| `outils/ssr-c12.cjs:20` | Incomplete string escaping or encoding | tous les caractères spéciaux échappés |
+| `outils/ssr-c12.cjs:27` | Incomplete multi-character sanitization | retrait répété jusqu'à stabilité |
+| `outils/ssr-c12.cjs:44` | Network data written to file | relevé sur la sortie standard ; l'outil n'écrit plus de fichier |
+| `outils/proxy-c5.mjs:41` | Log injection | valeur reçue retirée du journal |
+
+- **Résultat sur `33db2ebc5d`** : les 7 alertes ont disparu. Trois autres sont apparues : deux sur du code ancien de `seo-clean.utils.ts`, que ce commit avait touché, et une sur un test qui recopiait l'ancienne expression. `seo-clean.utils.ts` est revenu à son état d'origine, la fonction est passée dans `r1-builders.ts` et le test compare à des valeurs écrites. Le résultat de la tête finale se lit dans le contrôle CodeQL de #2210.
+- **À savoir** : `stripHtmlForMeta` (`seo-clean.utils.ts`) porte deux alertes anciennes. Elle produit des descriptions indexées ; elle n'est pas modifiée ici.
+- **H1** : titre rendu comme texte par React, donc sans injection possible avant comme après.
+- **Outil `ssr-c12.cjs`** : ancienne et nouvelle versions comparées sur deux HTML servis du complément n° 11 (pg 7 et pg 402) : relevés identiques, horodatage exclu.
+- `proxy-c5.mjs` n'a pas été relancé : il dépend du DEV (contrôle de syntaxe seulement).
+- Aucune règle désactivée, aucun dossier exclu, aucun outil supprimé.
+
+### Partie 2b — bouton « Voir les N autres compatibilités »
+
+`MotorisationsSection.tsx` : `aria-expanded` suit l'état, `aria-controls` désigne la grille de cartes (`useId`). Aucune classe ni texte modifié. Test ajouté dans `r1-motorisation-ssr-links.test.tsx`, rouge avant la correction, vert après. Pas d'essai avec un lecteur d'écran réel.
+
+### Partie 2c — images de référence : non refaites
+
+- **Où** : `frontend/tests/visual/snapshots/{desktop,mobile}/pages.visual.spec.ts/`, 18 images. La page R1 y est représentée par `r1-gamme`, soit la gamme **402** (plaquette de frein), haut de page seulement ; le filtre à huile n'y est pas.
+- **Pas en local** : `scripts/visual/run-visual-docker.sh` refuse `--update-snapshots` hors de `http://localhost:3200` (PREPROD), et `frontend/tests/visual/README.md` l'interdit contre le DEV.
+- **Geste exact, non lancé**, après fusion et déploiement PREPROD :
+  1. `gh workflow run visual-gate.yml -f capture_baselines=true` ;
+  2. télécharger l'artefact `visual-baselines-preprod` (conservé 14 jours) ;
+  3. committer les images changées dans une PR déclarée `visual-change` : avant/après, liste des écarts attendus, approbation de l'owner ;
+  4. relancer le workflow en mode comparaison et obtenir un résultat vert.
+
+### Contrôles (frontend, binaires du worktree)
+
+| Contrôle | Résultat |
+|---|---|
+| vitest : `r1-*`, `pieces-vehicle-*`, `vehicle-selector*` | 10 fichiers, 176/176 |
+| `eslint` sur les fichiers modifiés | 0 erreur |
+| `react-router typegen` puis `tsc --noEmit` | code 0 |
+
+`node_modules` avait été supprimé de ce worktree le 9 déc. par une autre session, pour libérer du disque. Il a été recopié depuis un worktree au `package-lock.json` identique, sans installation.
+
 ## Limites propres au complément n° 5
 
 - Le rendu après est mesuré sur la page R1 isolée, avec la substitution

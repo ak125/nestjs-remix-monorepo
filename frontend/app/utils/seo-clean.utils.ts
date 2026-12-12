@@ -116,21 +116,6 @@ export function cleanSEOContent<T extends Record<string, unknown>>(
 }
 
 /**
- * Retire les balises d'un libellé rendu comme texte, sans décodage ni troncature
- * (contrairement à stripHtmlForMeta). Répété jusqu'à stabilité : aucune balise ne peut
- * se reconstituer autour d'une balise retirée.
- */
-export function stripTags(html: string): string {
-  let text = html;
-  let previous: string;
-  do {
-    previous = text;
-    text = text.replace(/<[^>]*>/g, "");
-  } while (text !== previous);
-  return text;
-}
-
-/**
  * 🧹 Supprime TOUTES les balises HTML pour les meta descriptions
  * Utilisé pour nettoyer le contenu avant de l'utiliser dans <meta name="description">
  *

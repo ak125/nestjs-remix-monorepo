@@ -64,6 +64,7 @@ import {
   buildProofData,
   buildGammeJsonLd,
   sanitizePurchaseGuideForR1,
+  stripTags,
   type R1PurchaseGuideData,
 } from "~/utils/r1-builders";
 import {
@@ -75,7 +76,6 @@ import {
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
-import { stripTags } from "~/utils/seo-clean.utils";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import {
   getVehicleClient,

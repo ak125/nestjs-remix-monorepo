@@ -283,3 +283,17 @@ export function buildHeroProps(params: {
         : undefined,
   };
 }
+
+/**
+ * Retire les balises d'un libellé rendu comme texte (titre principal R1), sans décodage ni
+ * troncature. Répété jusqu'à stabilité : aucune balise ne peut se reconstituer.
+ */
+export function stripTags(html: string): string {
+  let text = html;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  return text;
+}
