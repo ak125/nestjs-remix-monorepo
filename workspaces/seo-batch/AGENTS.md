@@ -37,11 +37,6 @@ Les agents `.claude/agents/` de ce workspace orchestrent le LLM Claude Code pour
 
 | Agent | Rôle ciblé | Usage |
 |-------|------------|-------|
-| `r1-content-batch.md` | R1_ROUTER | **NEUTRALISÉ** (2026-07-19) — agent inerte, redirige vers `seo-content-loop` |
-| `conseil-batch.md` | R3_CONSEILS | **NEUTRALISÉ** (2026-07-19) — agent inerte, redirige vers `seo-content-loop` |
-| `r4-content-batch.md` | R4_REFERENCE | **NEUTRALISÉ** (2026-10-05) — agent inerte, redirige vers `seo-content-loop` |
-| `r6-content-batch.md` | R6_GUIDE_ACHAT | **NEUTRALISÉ** (2026-07-19) — agent inerte, redirige vers `seo-content-loop` |
-| `r7-brand-rag-generator.md` | R7_BRAND | **NEUTRALISÉ** (2026-07-19) — agent inerte, redirige vers `wiki-proposal-writer` |
 | `keyword-planner.md` | tous | Génère `__seo_r{N}_keyword_plan` depuis Google Ads CSV |
 | `agentic-planner.md` / `agentic-critic.md` / `agentic-solver.md` | meta | Orchestration multi-rôles, audit cross-cutting |
 
