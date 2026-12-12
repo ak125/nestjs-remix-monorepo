@@ -17,8 +17,10 @@ name: 🛒 Parcours d'achat PROD (sonde 15 min)
 #   (parcours-achat.json, format parcours-achat.v1) dans l'artefact de chaque passage ;
 #   .github/scripts/morning-health-digest.sh télécharge celui du dernier run terminé.
 #
-# Runner GitHub (ubuntu-latest) : passe par Internet, Cloudflare et Caddy comme un
-# client ; aucune charge sur l'hôte PROD ni sur son runner self-hosted.
+# Runner GitHub (ubuntu-26.04, image explicite : Playwright 1.61 la prend en charge,
+# notes de version 1.61 « Playwright now supports Ubuntu 26.04 » ; mandat HT) : passe
+# par Internet, Cloudflare et Caddy comme un client ; aucune charge sur l'hôte PROD
+# ni sur son runner self-hosted.
 # Minutes 7/22/37/52 : décalées des quarts d'heure pleins, très chargés chez GitHub.
 on:
   schedule:
@@ -35,7 +37,7 @@ concurrency:
 jobs:
   probe:
     name: Accueil → paiement (sans payer)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -69,7 +71,19 @@ jobs:
           cd "$PROBE_DIR"
           echo '{"private":true}' > package.json
           npm install --no-audit --no-fund --ignore-scripts "@playwright/test@$PW_VERSION"
-          npx playwright install --with-deps --only-shell chromium
+          # Nouvelle tentative bornée (mandat HT ; rapport HI § 5) : sur certaines instances
+          # de l'image ubuntu-26.04 20261207.23.1, apt-get update ne consultait que
+          # packages.microsoft.com (runs 48638262092, 48683681659). Les sources apt sont
+          # affichées à chaque échec pour établir la cause ; 3 essais au plus, puis rouge.
+          for essai in 1 2 3; do
+            if npx playwright install --with-deps --only-shell chromium; then exit 0; fi
+            echo "::warning::installation de Playwright en échec (essai $essai/3), sources apt :"
+            ls -la /etc/apt/sources.list /etc/apt/sources.list.d/ || true
+            grep -rHv '^[[:space:]]*\(#\|$\)' /etc/apt/sources.list /etc/apt/sources.list.d/ || true
+            if [ "$essai" -lt 3 ]; then sleep 30; fi
+          done
+          echo "::error::installation de Playwright impossible après 3 essais (sources apt ci-dessus)"
+          exit 1
 
       - name: Parcours d'achat (PROD, sans payer)
         env:
@@ -103,4 +117,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+        # Code 4 : API GitHub indisponible après les tentatives (rien n'a été décidé) ;
+        # le passage suivant juge celui-ci sur son result.json, pas sur ce rouge.
         run: bash scripts/ops/purchase-path-probe.sh alert "$RUNNER_TEMP/purchase-probe-out/result.json"

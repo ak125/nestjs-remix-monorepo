@@ -134,6 +134,37 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   encore la base RAG pour produire du contenu ; la règle de lecture
   (`seo-no-rag-as-content-source.yml`) est en avertissement. Ces producteurs sont à retirer
   (`CLAUDE.md`, invariant 4).
+- **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
+  fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
+  (`manifests/ingestion-allowlist.yaml`). Un domaine `deny` ou inconnu n'est jamais lu ; un
+  domaine inconnu donne une proposition d'admission (palier de la décision 34). `robots.txt` est
+  respecté et les deux portes restent obligatoires, avant le fetch puis avant l'écriture ; aucun
+  refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
+  `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
+  facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
+  note de qualité de la source (`source_score`) est enregistrée avec son statut de calibrage ;
+  tant qu'elle n'est pas calibrée, elle n'est jamais un critère de sélection ni de capture.
+  L'activation est un réglage de l'owner dans `manifests/ingestion-allowlist.yaml` du dépôt RAW ;
+  absent ou d'une autre valeur, rien n'est capturé. Une soumission de texte
+  (`--submission-stdin`) n'est ni une découverte ni une extraction automatique. Source : décision
+  de l'owner du 2026-12-11 à 01:21 UTC (02:21 heure de Tunis), « Utiliser la meilleure approche
+  sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
+  autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
+  (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
+  42 ; ADR-096 reste l'archive de la raison.
+  Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
+  branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
+  fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
+  `CAPTURE_ALLOWLISTED` de `discovery.network` (`_schemas/ingestion-allowlist.schema.json`,
+  `_scripts/discovery_backend.py`) ; la garde de `_scripts/auto-capture-runner.py`, qui n'admet
+  un élément `discovery.mode: auto` que sous cette valeur, relue avant chaque requête, avec la
+  provenance complète et pour la seule URL mise en file (tests
+  `test_runner_admits_auto_only_under_p51` de `_scripts/tests/test_adr096_contracts.py` et tests
+  de capture de
+  `_scripts/tests/test_capture_http.py`) ; le schéma `_schemas/auto-capture-frontmatter.schema.json`
+  v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
+  `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
+  service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.

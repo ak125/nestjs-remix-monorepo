@@ -9,7 +9,7 @@ runtime_class: mutating
 llm_safe: false
 last_verified: '2026-05-18'
 license: Internal - Automecanik
-compatibility: Designed for Claude Code in the AutoMecanik monorepo. Stack — NestJS + Supabase. Requires Supabase MCP read access to auto_type, pieces_gamme, v_compat_strict views. Uses RAG/vault as SoT for vehicle facts (no LLM hallucination).
+compatibility: Designed for Claude Code in the AutoMecanik monorepo. Stack — NestJS + Supabase. Requires Supabase MCP read access to auto_type, pieces_gamme, v_compat_strict views. Vehicle facts come from the database, never from an LLM guess; RAG is a chatbot consumer and governance-vault a read-only archive, neither is a source of truth.
 allowed-tools: Read Grep Glob Bash mcp__claude_ai_Supabase__execute_sql
 tags: [vehicle, vlevel, compatibility, supabase, adr-032, diagnostic]
 argument-hint: "[diagnose|vlevel|cache|quality|maintenance|dtc] [gamme-id or type-id]"
@@ -87,7 +87,7 @@ Identifier ou le probleme se situe dans la chaine.
 1. Corriger les BLOQUANTS en priorite
 2. Proposer les fixes avec diff
 3. Si migration necessaire → proposer `/db-migration`
-4. Si endpoint casse → proposer `/backend-test`
+4. Si endpoint casse → le valider par un test ciblé ou un appel réel (CLAUDE.md, invariant 7)
 
 ---
 
@@ -139,7 +139,7 @@ Identifier ou le probleme se situe dans la chaine.
 
 1. Rafraichir `gamme_aggregates` pour la gamme
 2. Verifier que les compteurs V2/V3/V4 sont coherents avec les keywords
-3. Si enrichissement SEO impacte → signaler a `seo-content-architect`
+3. Si enrichissement SEO impacte → le signaler (méthode contenu : `/seo-content-loop` ; `seo-content-architect` est neutralisé)
 
 ---
 
@@ -389,7 +389,7 @@ kg_get_dtc_lookup(p_code TEXT) RETURNS TABLE(code, description, system, severity
 
 ### Liens
 
-- Vault ADR-032 — Diagnostic & Maintenance Unification : `governance-vault/ledger/decisions/adr/ADR-032-diagnostic-maintenance-unification.md`
+- Archive du vault (lecture seule, explique sans être normative) — ADR-032 Diagnostic & Maintenance Unification : `governance-vault/ledger/decisions/adr/ADR-032-diagnostic-maintenance-unification.md`
 - Memoires Claude Code : `diag-maintenance-canon-decisions.md`, `diag-safety-rule-canonical-distinct.md`, `diag-vs-kg-pipelines-disjoints.md`, `diag-intent-enum-canonical-only.md`, `seed-20260321-silent-fail.md`
 - Migrations : `backend/supabase/migrations/20260429_diag_maintenance_via_kg.sql` (PR #207 mergee)
 - Service : `backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts` (PR #211)
@@ -401,7 +401,7 @@ kg_get_dtc_lookup(p_code TEXT) RETURNS TABLE(code, description, system, severity
 
 | Skill | Direction | Declencheur |
 |-------|-----------|-------------|
-| `seo-content-architect` | ← recoit | V-Level impacte le contenu SEO (V2/V3 = pages indexees) |
+| `seo-content-architect` | — | Neutralisé (2026-07-02) ; méthode contenu : `/seo-content-loop` |
 | `db-migration` | ← recoit | Migrations sur auto_type/auto_modele/auto_marque |
-| `backend-test` | → propose | Apres fix vehicule, valider endpoints avec curl |
+| (aucun skill) | — | Apres fix vehicule, valider les endpoints par un test ciblé ou un appel réel |
 | `frontend-design` | → propose | Si VehicleSelector casse, proposer rebuild composant |

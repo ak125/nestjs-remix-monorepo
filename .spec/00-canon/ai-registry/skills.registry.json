@@ -1,6 +1,6 @@
 {
   "compliantCount": 18,
-  "generatedAt": "2026-11-26T21:00:41.953Z",
+  "generatedAt": "2026-12-10T22:19:40.658Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -114,7 +114,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:6e285d5be03e65d701f87d56c8d29cc29a04a2bd6825d9550d138996ae604da5",
+      "checksum": "sha256:d03766f038588a221178da906581ec0852a919791f292f221c8cf958e11a0a5a",
       "domain": "D15",
       "last_verified": "2026-09-30",
       "llm_safe": false,
@@ -317,20 +317,20 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:dd5dd87a4cd99b96eb26a3a0504b37448cb2e6c6d51761f3ac038a22b8e6edc2",
+      "checksum": "sha256:bda38942e565608665c8caa5b455657253779ef23c7e813c425f334810dc92c7",
       "domain": "D15",
-      "last_verified": "2026-05-18",
+      "last_verified": "2026-12-09",
       "llm_safe": true,
       "metadata": {
         "spec": "agentskills.io/specification v1",
-        "version": "1.1"
+        "version": "1.2"
       },
       "name": "session-log",
       "owners": [
         "@ak125"
       ],
       "path": ".claude/skills/session-log/SKILL.md",
-      "runtime_class": "mutating",
+      "runtime_class": "read-only",
       "spec_compliant": true,
       "status": "deprecated",
       "tags": [
@@ -417,7 +417,7 @@
       "type": "reference"
     },
     {
-      "checksum": "sha256:52a7d98a4c2657497fe3fbe95a0b204a53a1b5dcbda181158266fb78a708e4e4",
+      "checksum": "sha256:4324fba8c86660eccf572b7564f2566047b75cd3c2b73336cc53732eafb958dc",
       "domain": "D15",
       "last_verified": "2026-05-18",
       "llm_safe": false,

@@ -6,6 +6,11 @@ Le contrat commun reste dans [CLAUDE.md](CLAUDE.md). Le lire une fois avant
 d'intervenir s'il n'est pas déjà chargé. Ce lien est une consigne de lecture,
 pas un import automatique Codex.
 
+Frontière d'exécution : Codex consulte, diagnostique et documente hors du dépôt,
+sans le modifier ni lancer de test ou d'opération technique sur le DEV ; les
+changements et tests du dépôt reviennent à Claude Code CLI sous mandat. Texte de
+référence et limites : `CLAUDE.md`, section « Exécution, autonomie et fin ».
+
 Depuis `workspaces/<workspace>/`, lire aussi le `CLAUDE.md` de ce workspace
 avant d’intervenir ; il précise les règles locales et leurs références pertinentes.
 

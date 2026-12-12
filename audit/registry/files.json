@@ -13564,7 +13564,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 313,
+      "loc": 294,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/abandoned-cart-data.service.ts",
       "risk": "low",
@@ -13594,7 +13594,7 @@
         "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
-      "loc": 365,
+      "loc": 357,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/abandoned-cart.service.ts",
       "risk": "low",
@@ -31017,7 +31017,9 @@
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-indexability.test.ts",
-        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts"
+        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
+        "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
+        "backend/src/workers/processors/seo-monitor.processor.ts"
       ],
       "imports": [],
       "kind": "service",
@@ -38618,6 +38620,7 @@
         "backend/src/modules/support/services/ai-analysis.service.ts",
         "backend/src/modules/support/services/ai-smart-response.service.ts",
         "backend/src/modules/support/services/contact.email-validation.test.ts",
+        "backend/src/modules/support/services/contact.ticket-id.test.ts",
         "backend/src/modules/support/services/support-analytics.service.ts",
         "backend/src/modules/support/support.module.ts"
       ],
@@ -38627,10 +38630,11 @@
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "backend/src/modules/support/services/notification.service.ts",
-        "backend/src/services/mail.service.ts"
+        "backend/src/services/mail.service.ts",
+        "crypto"
       ],
       "kind": "service",
-      "loc": 906,
+      "loc": 894,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.service.ts",
       "risk": "low",
@@ -38638,6 +38642,27 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/support/services/contact.ticket-id.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/support/services/contact.service.ts"
+      ],
+      "kind": "test",
+      "loc": 183,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/support/services/contact.ticket-id.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -42097,10 +42122,11 @@
       "id": "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
       "importedBy": [],
       "imports": [
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts",
         "backend/src/workers/processors/seo-monitor.processor.ts"
       ],
       "kind": "test",
-      "loc": 139,
+      "loc": 363,
       "owner": "__unassigned__",
       "path": "backend/src/workers/processors/__tests__/seo-monitor.processor.test.ts",
       "risk": "low",
@@ -42221,12 +42247,14 @@
       ],
       "imports": [
         "@common/utils/error.utils",
+        "@common/utils/url-builder.utils",
         "@database/services/supabase-base.service",
         "@security/rpc-gate/rpc-gate.service",
-        "backend/src/modules/admin/services/admin-job-health.service.ts"
+        "backend/src/modules/admin/services/admin-job-health.service.ts",
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts"
       ],
       "kind": "service",
-      "loc": 458,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/workers/processors/seo-monitor.processor.ts",
       "risk": "low",
@@ -42677,9 +42705,28 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 215,
+      "loc": 256,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/abandoned-cart-cadence.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/abandoned-cart-consent-not-required.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 224,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/abandoned-cart-consent-not-required.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -42696,7 +42743,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 198,
+      "loc": 197,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/abandoned-cart-delivery-truth.test.ts",
       "risk": "low",
@@ -43627,7 +43674,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 565,
+      "loc": 405,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/marketing-consent-wiring.test.ts",
       "risk": "low",
@@ -63093,7 +63140,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1089,
+      "loc": 1120,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "low",
@@ -67918,11 +67965,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/purchase-probe/probe-trace.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 283,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/purchase-probe/probe-trace.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 298,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -68913,6 +68979,25 @@
       "loc": 80,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-model-410.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/contact-ticket-number.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 227,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/contact-ticket-number.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -70319,6 +70404,25 @@
       "loc": 203,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/purchase-probe-network.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/purchase-probe-trace.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 360,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -74876,7 +74980,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 728,
+      "loc": 880,
       "owner": "__unassigned__",
       "path": "scripts/audit/build-db-usage-map.js",
       "risk": "low",
@@ -74895,7 +74999,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 854,
+      "loc": 1160,
       "owner": "__unassigned__",
       "path": "scripts/audit/build-db-usage-map.test.ts",
       "risk": "low",
@@ -75283,6 +75387,44 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/audit/check-rpc-declared-ratchet.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 191,
+      "owner": "__unassigned__",
+      "path": "scripts/audit/check-rpc-declared-ratchet.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/audit/check-rpc-declared-ratchet.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 635,
+      "owner": "__unassigned__",
+      "path": "scripts/audit/check-rpc-declared-ratchet.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",

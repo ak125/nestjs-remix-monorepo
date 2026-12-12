@@ -29,11 +29,15 @@
  * Résultat : un fichier JSON (PURCHASE_PROBE_RESULT) avec la durée et l'issue de
  * chaque étape. Il ne contient que des chemins publics, des durées et des
  * messages d'erreur tronqués ; aucune donnée client (le robot n'en voit aucune).
+ * navigation_trace (mandat HL, probe-trace.ts) : navigations, requêtes échouées,
+ * console et vite:preloadError autour des étapes ajout_panier et panier, en
+ * chemins sans paramètres ; ni en-tête, ni cookie, ni corps.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { apiOptions, guardWrites, readBypassToken, redact, watchRedirectLeaks } from './probe-network';
+import { NavigationTrace, installPreloadErrorProbe, watchNavigation } from './probe-trace';
 
 export const PROBE_UA_TOKEN = 'AutoMecanik-PurchaseProbe-bot/1.0';
 
@@ -128,7 +132,12 @@ test.describe("Sonde du parcours d'achat", () => {
     const leaks = new Set<string>();
     await guardWrites(context, origin, BYPASS_TOKEN, blocked);
     watchRedirectLeaks(context, origin, leaks);
+    // Trace passive des navigations autour du panier (mandat HL, probe-trace.ts) :
+    // aucune attente, aucune action sur la page.
+    const trace = new NavigationTrace(origin, BYPASS_TOKEN);
+    await installPreloadErrorProbe(context, trace);
     const page = await context.newPage();
+    watchNavigation(page, trace);
 
     const startedAt = new Date();
     const steps: StepResult[] = [];
@@ -137,6 +146,7 @@ test.describe("Sonde du parcours d'achat", () => {
 
     async function run(step: StepId, body: () => Promise<void>) {
       if (failedStep) return;
+      trace.enterStep(step);
       const t0 = Date.now();
       try {
         await test.step(`${step} — ${STEPS[step]}`, body);
@@ -244,6 +254,7 @@ test.describe("Sonde du parcours d'achat", () => {
       // chaque passage — une session est créée dès la première page servie.
       {
         const cleanupFailedBefore = failedStep;
+        trace.enterStep('nettoyage');
         const t0 = Date.now();
         try {
           const cleared = await context.request.delete('/api/cart', API);
@@ -262,6 +273,7 @@ test.describe("Sonde du parcours d'achat", () => {
           }
         }
       }
+      trace.stop();
       await context.close();
 
       // Jeton parti vers une autre origine par une redirection : passage en échec,
@@ -287,6 +299,7 @@ test.describe("Sonde du parcours d'achat", () => {
         total_ms: steps.reduce((sum, s) => sum + s.ms, 0),
         blocked_writes: [...blocked.entries()].map(([request, count]) => ({ request, count })),
         bypass_header_leaks: [...leaks],
+        navigation_trace: trace.snapshot(),
       };
       mkdirSync(dirname(RESULT_PATH), { recursive: true });
       writeFileSync(RESULT_PATH, `${redact(JSON.stringify(result, null, 2), BYPASS_TOKEN)}\n`);
