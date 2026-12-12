@@ -1,22 +1,23 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDeliveryShipping } from "~/hooks/useDeliveryShipping";
-import { type CartSummary } from "~/schemas/cart.schemas";
 
 /**
  * Mandat IC, complément 1 — le tunnel envoie l'adresse au panier et n'annonce un
- * port `ready` que si le panier relu porte bien cette adresse.
+ * port `ready` que si le panier relu porte la zone répondue pour elle.
  */
 const revalidate = vi.hoisted(() => vi.fn());
 vi.mock("react-router", () => ({ useRevalidator: () => ({ revalidate }) }));
 vi.mock("~/utils/logger", () => ({ logger: { error: vi.fn() } }));
 
 const fetchMock = vi.fn();
+const answer = (zone: string) =>
+  new Response(JSON.stringify({ success: true, shipping: { zone } }));
 
 beforeEach(() => {
   vi.useFakeTimers();
   revalidate.mockReset().mockResolvedValue(undefined);
-  fetchMock.mockReset().mockResolvedValue(new Response("{}"));
+  fetchMock.mockReset().mockImplementation(async () => answer("domtom1"));
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
@@ -24,31 +25,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Props = { zipCode: string; delivery?: CartSummary["delivery"] };
-
-const served = (postal_code: string): CartSummary["delivery"] => ({
-  postal_code,
-  country: "France",
-  free_from_subtotal: 150,
-});
+type Props = { zipCode: string; zone?: string };
 
 function setup(initialProps: Props) {
   return renderHook(
-    ({ zipCode, delivery }: Props) =>
-      useDeliveryShipping({ zipCode, country: "France" }, delivery),
+    ({ zipCode, zone }: Props) =>
+      useDeliveryShipping(
+        { zipCode, country: "France" },
+        zone ? { zone, free_from_subtotal: 150 } : undefined,
+      ),
     { initialProps },
   );
 }
 const wait = () => act(() => vi.advanceTimersByTimeAsync(300));
 
 describe("useDeliveryShipping", () => {
-  it("adresse déjà portée par le panier → prêt, aucun appel", async () => {
-    const { result } = setup({ zipCode: "97400", delivery: served("97400") });
-    await wait();
-    expect(result.current.status).toBe("ready");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("code postal incomplet → aucun appel, paiement non prêt", async () => {
     const { result } = setup({ zipCode: "97" });
     await wait();
@@ -60,7 +51,7 @@ describe("useDeliveryShipping", () => {
     const { result, rerender } = setup({ zipCode: "97400" });
     expect(result.current.status).toBe("pending");
     revalidate.mockImplementation(async () => {
-      rerender({ zipCode: "97400", delivery: served("97400") });
+      rerender({ zipCode: "97400", zone: "domtom1" });
     });
     await wait();
 
@@ -75,13 +66,11 @@ describe("useDeliveryShipping", () => {
     expect(result.current.status).toBe("ready");
   });
 
-  it("changement d'adresse → le port affiché n'est plus prêt", () => {
-    const { result, rerender } = setup({
-      zipCode: "75002",
-      delivery: served("75002"),
-    });
+  it("changement d'adresse → plus prêt, même si la zone du panier est connue", async () => {
+    const { result, rerender } = setup({ zipCode: "97400", zone: "domtom1" });
+    await wait();
     expect(result.current.status).toBe("ready");
-    rerender({ zipCode: "97400", delivery: served("75002") });
+    rerender({ zipCode: "75002", zone: "domtom1" });
     expect(result.current.status).toBe("pending");
   });
 
@@ -98,7 +87,7 @@ describe("useDeliveryShipping", () => {
 
   it("appel refusé → erreur sans boucle, puis nouvel essai à la demande", async () => {
     fetchMock.mockResolvedValue(new Response("", { status: 500 }));
-    const { result } = setup({ zipCode: "97400" });
+    const { result } = setup({ zipCode: "97400", zone: "domtom1" });
     await wait();
     await wait();
     expect(result.current.status).toBe("error");
@@ -111,8 +100,8 @@ describe("useDeliveryShipping", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("panier relu sans cette adresse → erreur, jamais prêt", async () => {
-    const { result } = setup({ zipCode: "97400" });
+  it("panier relu sur une autre zone → erreur, jamais prêt", async () => {
+    const { result } = setup({ zipCode: "97400", zone: "france" });
     await wait();
     expect(revalidate).toHaveBeenCalledTimes(1);
     expect(result.current.status).toBe("error");

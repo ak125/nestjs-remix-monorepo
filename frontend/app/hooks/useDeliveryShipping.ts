@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { useRevalidator } from "react-router";
 import { type CartSummary } from "~/schemas/cart.schemas";
 import { shippingAddressSchema } from "~/schemas/checkout.schemas";
@@ -11,8 +11,9 @@ const TYPING_DELAY_MS = 300;
  * Port du panier pour l'adresse saisie dans le tunnel.
  *
  * Le backend décide de la zone et du montant (`POST /api/cart/shipping`, puis
- * relecture du panier) : rien n'est calculé ici. `ready` signifie que le total
- * affiché vaut pour CETTE adresse ; le paiement n'est proposé que dans cet état.
+ * relecture du panier) : rien n'est calculé ici. `ready` signifie que cette
+ * adresse a été envoyée et que le panier relu porte la zone répondue ; le
+ * paiement n'est proposé que dans cet état.
  */
 export function useDeliveryShipping(
   address: { zipCode: string; country: string },
@@ -22,26 +23,25 @@ export function useDeliveryShipping(
   retry: () => void;
 } {
   const { revalidate } = useRevalidator();
-  const [failedKey, setFailedKey] = useState<string | null>(null);
+  // Réponse du dernier envoi ; `zone` nulle = envoi en échec.
+  const [answer, setAnswer] = useState<{
+    key: string;
+    zone: string | null;
+  } | null>(null);
 
   const zipCode = address.zipCode.trim();
   const country = address.country.trim();
+  const key = `${zipCode}|${country}`;
   const isComplete =
     shippingAddressSchema.shape.zipCode.safeParse(zipCode).success;
-  const isServed =
-    delivery?.postal_code === zipCode && delivery.country === country;
-  const pendingKey = isComplete && !isServed ? `${zipCode}|${country}` : null;
-  const hasFailed = pendingKey !== null && failedKey === pendingKey;
+  const isAnswered = answer?.key === key;
 
   useEffect(() => {
-    if (pendingKey === null) {
-      setFailedKey(null);
-      return;
-    }
-    if (hasFailed) return;
+    if (!isComplete || isAnswered) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      let zone: string | null = null;
       try {
         const response = await fetch("/api/cart/shipping", {
           method: "POST",
@@ -50,29 +50,27 @@ export function useDeliveryShipping(
           signal: controller.signal,
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        zone = (await response.json()).shipping.zone;
         await revalidate();
       } catch (error) {
         if (controller.signal.aborted) return;
         logger.error("[Checkout] Port non calculé pour l'adresse:", error);
       }
-      // Sans effet si le panier relu porte bien cette adresse (`isServed`).
-      if (!controller.signal.aborted) setFailedKey(pendingKey);
+      if (controller.signal.aborted) return;
+      // Transition : appliquée avec le panier relu, pas avant lui.
+      startTransition(() => setAnswer({ key, zone }));
     }, TYPING_DELAY_MS);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [pendingKey, hasFailed, zipCode, country, revalidate]);
+  }, [isComplete, isAnswered, key, zipCode, country, revalidate]);
 
-  const retry = useCallback(() => setFailedKey(null), []);
+  const retry = useCallback(() => setAnswer(null), []);
 
-  const status = !isComplete
-    ? "incomplete"
-    : isServed
-      ? "ready"
-      : hasFailed
-        ? "error"
-        : "pending";
-  return { status, retry };
+  if (!isComplete) return { status: "incomplete", retry };
+  if (!isAnswered) return { status: "pending", retry };
+  const isServed = answer.zone !== null && answer.zone === delivery?.zone;
+  return { status: isServed ? "ready" : "error", retry };
 }

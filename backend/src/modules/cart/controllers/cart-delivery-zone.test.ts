@@ -93,8 +93,6 @@ describe('Panier — port de la zone livrée', () => {
       expect(cart.totals.total).toBe(total);
       expect(cart.delivery).toEqual({
         zone,
-        postal_code: postalCode,
-        country,
         free_from_subtotal: SHIPPING_POLICY[zone].freeFromSubtotalTTC,
       });
     },

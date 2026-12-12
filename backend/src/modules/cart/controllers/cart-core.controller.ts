@@ -114,12 +114,11 @@ export class CartCoreController {
           weight_g: totalWeightG,
           weight_kg: +(totalWeightG / 1000).toFixed(2),
         },
-        // Adresse pour laquelle `totals.shipping` vaut, et seuil de sa zone.
+        // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité.
+        // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
         delivery: appliedShipping?.postal_code
           ? {
               zone,
-              postal_code: appliedShipping.postal_code,
-              country: appliedShipping.country ?? '',
               free_from_subtotal: SHIPPING_POLICY[zone].freeFromSubtotalTTC,
             }
           : null,

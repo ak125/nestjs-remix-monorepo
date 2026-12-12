@@ -33,13 +33,12 @@ beforeEach(() => {
   toastError.mockReset();
   action.mockReset().mockResolvedValue({ ok: false, error: "fin du test" });
   postShipping.mockReset().mockImplementation(async (init: RequestInit) => {
-    const { postalCode, country } = JSON.parse(String(init.body));
-    delivery = {
-      postal_code: postalCode,
-      country,
-      free_from_subtotal: 150,
-    };
-    return new Response("{}");
+    expect(JSON.parse(String(init.body))).toEqual({
+      postalCode: "97400",
+      country: "France",
+    });
+    delivery = { zone: "domtom1", free_from_subtotal: 150 };
+    return new Response(JSON.stringify({ shipping: { zone: "domtom1" } }));
   });
   vi.stubGlobal(
     "fetch",
