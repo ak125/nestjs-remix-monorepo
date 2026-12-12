@@ -18,7 +18,8 @@ fréquence ; « les plus posées » exige un comptage comparable.
 - Le top des mots-clés bruts (`__seo_keywords`) mesure la demande ; il ne définit ni un terme
   produit (CLAUDE.md, invariant 5) ni un fait. Les exports de RAW `sources/seo-keywords/` ne se
   lisent pas directement : ils entrent dans `__seo_keywords` par l'import gouverné de P53, non
-  câblé au 2026-12-12.
+  câblé au 2026-12-12. La base ne se lit que si le mandat l'autorise nommément (décision 224) ;
+  sinon « mesure non lue », sans tenter de requête.
 - Périmètre de la boucle éditoriale : gammes qui ont un fichier de mots-clés (décision 46).
 - Croiser avec les requêtes réelles avant de valider tout choix SEO (décision 157) ; Google.fr
   (décision 158), voir [collecte](collecte.md).

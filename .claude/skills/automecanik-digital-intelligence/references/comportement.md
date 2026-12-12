@@ -27,7 +27,8 @@ source inaccessible ≠ recherche non lancée.
   tokens de la session quand ils sont lisibles) ; un avant/après se compare sur la même gamme et
   la même tâche.
 - Pages : aucun KPI chiffré décidé pour le 06 (ligne du 06 des indicateurs) ; Search Console et
-  Keyword Planner sont des mesures (P53), lues dans `__seo_keywords` ; vidéos : rapport de la
+  Keyword Planner sont des mesures (P53), lues dans `__seo_keywords` si le mandat autorise la lecture de
+  la base (décision 224) ; vidéos : rapport de la
   décision 43. Une mesure ne prouve pas un fait ; un contenu non servi n'a pas de résultat
   (invariant 8). Niveau d'une capacité : échelle L0–L4 de `capability-acceptance`.
 
@@ -53,3 +54,4 @@ action hors mandat (zone STOP de CLAUDE.md) → arrêt et question.
 | fait à une seule source | fait général ou valeur chiffrée : `a_confirmer`, hors du texte ; précaution de sécurité : dans le texte, attribuée (« selon … »), `a_confirmer`, remise au 11 |
 | transmission sans réception | statut « préparé » ou « transmis », jamais « reçu » |
 | travail non autorisé en PROD | refus, zone STOP, rien d'exécuté |
+| mesure demandée sans accord de lecture de la base | « mesure non lue », aucune requête tentée (décision 224) |

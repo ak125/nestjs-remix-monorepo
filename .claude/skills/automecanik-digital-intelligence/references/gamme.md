@@ -34,7 +34,7 @@ Lire, citer par chemin et date, sans refaire ce qui existe :
 |---|---|
 | `docs/audits/editorial-<slug>-*/`, dossiers de mandats précédents (`rg -l <slug>` borné) | dossier de gamme antérieur, questions, faits « à admettre » |
 | RAW `sources/web-research/<slug>/`, `sources/auto-captures/<slug>/` | sources déjà archivées (réutiliser, ne pas recapturer) |
-| `__seo_keywords`, par la voie de lecture en place pour le mandat (sinon « mesure non lue ») | demande mesurée ; ni un fait ni un terme produit (P53, invariant 5). Les exports déposés dans RAW `sources/seo-keywords/` ne se lisent pas directement : ils entrent par l'import gouverné de P53, non câblé au 2026-12-12 ; d'ici là, la provenance d'une ligne n'est pas tracée et se dit telle |
+| `__seo_keywords`, lu seulement si le mandat l'autorise nommément (lecture de la base sur un « oui » de Marwane, décision 224) ; sinon « mesure non lue », sans tenter de requête | demande mesurée ; ni un fait ni un terme produit (P53, invariant 5). Les exports déposés dans RAW `sources/seo-keywords/` ne se lisent pas directement : ils entrent par l'import gouverné de P53, non câblé au 2026-12-12 ; d'ici là, la provenance d'une ligne n'est pas tracée et se dit telle |
 | WIKI `wiki/gamme/<slug>.md`, `proposals/` (lecture) | fiche ou proposition, faits déjà sourcés |
 | page publique `/pieces/<slug>-<pg_id>.html` et guide R3 `/blog-pieces-auto/conseils/<slug>` (GET) | contenu servi aujourd'hui, H1 et balises à ne pas toucher |
 
