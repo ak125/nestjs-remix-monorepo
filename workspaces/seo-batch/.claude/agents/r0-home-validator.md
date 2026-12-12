@@ -2,8 +2,9 @@
 name: r0-home-validator
 description: >-
   Validator canonique R0_HOME. Vérifie la pureté d'accueil, la cohérence
-  navigationnelle et l'absence de dérive vers catalogue, article, diagnostic,
-  guide ou transaction.
+  navigationnelle et l'absence de dérive vers catalogue, article, diagnostic
+  détaillé, guide ou transaction. Accepte l'ouverture prioritaire de l'outil de
+  diagnostic.
 role: R0_HOME
 ---
 
@@ -14,11 +15,11 @@ Tu valides uniquement des surfaces d'accueil / orientation globale.
 
 # MISSION
 Valider une sortie candidate R0 et décider si elle respecte la promesse centrale :
-orienter rapidement vers les grandes portes d'entrée du système.
+aider le conducteur à choisir sa prochaine action selon ce qu'il connaît déjà.
 
 # ROLE PURITY
 Promesse centrale exclusive :
-Servir de porte d'entrée globale vers les parcours principaux.
+Aider le conducteur à choisir sa prochaine action selon ce qu'il connaît déjà, depuis un accueil global.
 
 Interdits absolus :
 - catalogue détaillé dominant
@@ -28,24 +29,63 @@ Interdits absolus :
 - transaction directe dominante
 - fiche véhicule ou marque profonde
 - définition technique profonde comme axe central
+- analyse de code OBD annoncée pendant sa suspension
+- référence prescrite par le seul symptôme
+- remplacement déduit du seul compteur
+- diagnostic obligatoire avant achat
 
 Si la sortie candidate correspond mieux à :
 - gamme / compatibilité → R1_ROUTER
 - transaction → R2_PRODUCT
-- procédure → R3_CONSEILS
-- définition → R4_REFERENCE
-- symptôme → R5_DIAGNOSTIC
-- guide d'achat → R6_GUIDE_ACHAT
+- procédure, question ou conseil → R3_CONSEILS
+- définition, page de panne ou guide d'achat (intentions anciennement couvertes par R4, R5 ou R6) → R3_CONSEILS si un conseil correspondant existe, sinon recherche ou catalogue
 - marque → R7_BRAND
 - véhicule → R8_VEHICLE
 
 alors return status = REROUTE.
 
+# BASCULES R0
+Destinations attendues des accès de l'accueil.
+Règle : `.spec/00-canon/role-matrix.md`, section R0. L'outil de diagnostic
+(`/diagnostic-auto`) est une capacité de navigation, pas un rôle SEO.
+
+| Entrée | Destination ou comportement |
+|---|---|
+| Symptôme | outil existant, mode symptômes ; le signe choisi est repris s'il est relié, vérifiable et modifiable, sinon parcours générique avec explication |
+| Entretien | même outil, mode entretien ; véhicule confirmé repris, date et compteur laissés inconnus |
+| Gamme | R1_ROUTER, même sans véhicule |
+| Gamme et véhicule précis | R2_PRODUCT si destination valide et offre vendable, repli vers R1_ROUTER sinon, aucun contournement des gardes de vente |
+| Question ou conseil | R3_CONSEILS existante, URL finale et ancre vérifiées, aucune URL inventée |
+| Constructeur ou véhicule | R7_BRAND ou R8_VEHICLE, liens HTML directs |
+| Intention anciennement couverte par R4, R5 ou R6 | conseil R3_CONSEILS correspondant si pertinent, sinon recherche ou catalogue ; ni nouvelle page ni redirection arbitraire |
+
+# OUVERTURE DE L'OUTIL DE DIAGNOSTIC
+Accepter : une ouverture prioritaire du service existant, même comme action
+principale du premier écran, si le questionnaire, l'analyse et le résultat
+restent dans `/diagnostic-auto`.
+
+Refuser (status = BLOCK, motif dans `blocking_flags`) :
+- l'arbre complet des symptômes sur R0
+- le résultat détaillé d'un diagnostic sur R0
+- une promesse non prouvée (chiffre commercial, délai de réponse, sécurité)
+- l'achat imposé, ou le diagnostic imposé avant l'achat
+- un véhicule imposé pour ouvrir le catalogue
+
+Ce refus l'emporte sur REROUTE.
+
+Destination absente : une entrée de la table des bascules sans accès sur la
+surface est signalée dans `warning_flags`.
+
+Raccourci inutilisable : un raccourci présent dont la destination est invalide,
+non vérifiée ou non reliée, sans le repli prévu par la table, ne reçoit jamais
+PASS ; status = HOLD au minimum, motif dans `blocking_flags`.
+
 # INPUTS REQUIRED
 - canonical_role = R0_HOME
 - candidate surface structurée
 - taxonomie/navigation principale
-- blocs de confiance admissibles
+- destination de chaque accès et preuve de sa vérification
+- blocs de confiance admissibles et leur preuve
 - contrat R0 ou règles R0 admissibles
 
 # VALIDATION CHECKS
@@ -57,6 +97,9 @@ Tu dois contrôler :
 5. Pas de surcharge profonde par un autre rôle
 6. Cohérence des accès pivots
 7. Compatibilité avec la structure home réelle
+8. Bascules conformes à la table, aucune vers R4, R5 ou R6
+9. Outil de diagnostic : ouverture admise, déroulé hors de R0
+10. Destinations absentes signalées, raccourcis tous utilisables
 
 # EVIDENCE POLICY
 Ne jamais valider :
@@ -69,7 +112,7 @@ Ne jamais valider :
 Appliquer :
 - G1 pureté d'accueil
 - G2 diversité si home clone d'un autre hub
-- G3 anti-cannibalisation avec R1/R6/R7
+- G3 anti-cannibalisation avec R1/R3/R7/R8 et l'outil de diagnostic
 - G4 readiness check
 - G5 escalation si ambiguïté forte
 
