@@ -6,6 +6,11 @@ Le contrat commun reste dans [CLAUDE.md](CLAUDE.md). Le lire une fois avant
 d'intervenir s'il n'est pas déjà chargé. Ce lien est une consigne de lecture,
 pas un import automatique Codex.
 
+Frontière d'exécution : Codex consulte, diagnostique et documente hors du dépôt,
+sans le modifier ni lancer de test ou d'opération technique sur le DEV ; les
+changements et tests du dépôt reviennent à Claude Code CLI sous mandat. Texte de
+référence et limites : `CLAUDE.md`, section « Exécution, autonomie et fin ».
+
 Depuis `workspaces/<workspace>/`, lire aussi le `CLAUDE.md` de ce workspace
 avant d’intervenir ; il précise les règles locales et leurs références pertinentes.
 
@@ -36,7 +41,7 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 `capability-acceptance`, `code-auto-review`, `code-review`,
 `continuous-improvement-global`, `db-migration`, `diagnostic-orientation`,
 `frontend-design`, `governance-vault-ops`, `order-rupture-equivalence`,
-`project-state-report`, `responsive-audit`, `runtime-truth-audit`, `session-log`,
+`project-state-report`, `responsive-audit`, `runtime-truth-audit`,
 `supplier-price-load`, `ui-ux-pro-max`, `vehicle-ops`, `web-vitals-audit`.
 
 ### Tiers (amont, `skills-lock.json`)

@@ -1,5 +1,5 @@
 {
-  "artifact_immutability_hash": "sha256:39954720abe8a04ea45e6fab17e1a1d7d8f7d2b7829bfe214ef948e43b4bf916",
+  "artifact_immutability_hash": "sha256:d84fa6ca0a5d69d5e613affd709df7abbd43df284cb18a7f7a92f9a06055075c",
   "divergences": [
     {
       "kind": "resolved",
@@ -3735,7 +3735,7 @@
     "deps_registry": "audit/registry/deps.json",
     "deps_registry_sha": "sha256:48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
     "lockfile": "package-lock.json",
-    "lockfile_sha": "sha256:7ff0839c55185ff1d9f3e3122b32571cf1b949d61fe737211e9502ce20a647d7",
+    "lockfile_sha": "sha256:6fa592543c15402b394293afcaf869878dca50a03927e7836014c373d1a7c123",
     "overlay": "audit/dependencies/family-overlay.yaml",
     "overlay_sha": "sha256:f5b19e7c0c73a75b55e4c0a620e0d01c6665dfcfffe8b00a77d5c8928bb05117"
   },
