@@ -1657,7 +1657,7 @@ Aucun service privé n'a été lancé ; aucune ressource n'est à arrêter. Le D
 - `outils/cartes-c10.cjs` relève aussi « Début de fabrication : » et « Fin de fabrication : » depuis le complément n° 11.
 - `outils/bulle-c11.cjs` : `BULLE=chat|remonter URL_PATH=… node bulle-c11.cjs <base> <label> <dossier>` ; bouton flottant fixe à 390 px : lignes « Fabrication » dont l'étendue croise le bouton, preuve `elementFromPoint` ligne par ligne, captures recouverte / libre (complément n° 11).
 - `outils/coupure-c11.cjs` : `URL_PATH=… node coupure-c11.cjs <base> <label> <dossier>` ; lignes « Fabrication » coupées à 390 px, texte de chaque ligne affichée, capture de la carte (complément n° 11).
-- `outils/ssr-c12.cjs` : `URL_PATH=… node ssr-c12.cjs <base> <label> <dossier>` ; HTML servi sans JavaScript : cartes connues du loader, `<a href>` de cartes (visibles / repliées), cartes sans lien, taille du HTML (complément n° 12).
+- `outils/ssr-c12.cjs` : `URL_PATH=… node ssr-c12.cjs <base> <label> > <relevé.json>` (sortie standard depuis le complément n° 16) ; HTML servi sans JavaScript : cartes connues du loader, `<a href>` de cartes (visibles / repliées), cartes sans lien, taille du HTML (complément n° 12).
 - `outils/depli-c12.cjs` : `URL_PATH=… node depli-c12.cjs <base> <label> <dossier>` ; premier affichage, dépliage et repli des cartes à 390 et 1440 px, cartes non atteignables, capture de la section repliée (complément n° 12).
 - `outils/band-context.cjs` : `node band-context.cjs <base> <sortie.png>` ; bas du hero et bande à 1440 px.
 

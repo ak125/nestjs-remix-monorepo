@@ -75,6 +75,7 @@ import {
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { stripTags } from "~/utils/seo-clean.utils";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import {
   getVehicleClient,
@@ -720,11 +721,8 @@ export default function PiecesDetailPage() {
           identique empilée sur cette route. */}
       <GammeHero
         gammeName={
-          data.sectionPack?.sections.hero.data.h1Override?.replace(
-            /<[^>]*>/g,
-            "",
-          ) ||
-          data.content?.h1?.replace(/<[^>]*>/g, "") ||
+          stripTags(data.sectionPack?.sections.hero.data.h1Override ?? "") ||
+          stripTags(data.content?.h1 ?? "") ||
           data.content?.pg_name ||
           "Pièces auto"
         }

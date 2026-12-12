@@ -38,7 +38,7 @@ http.createServer((req, res) => {
       const h = { ...r.headers, "content-length": out.length, "x-mandat-ds-c5": "substitution-description" };
       delete h["content-encoding"]; delete h["transfer-encoding"];
       res.writeHead(r.statusCode, h); res.end(out);
-      console.log(`substitution pg ${m[1]} : total cartes substituées ${substituted}`);
+      console.log(`substitution : total cartes substituées ${substituted}`);
     });
   });
   up.on("error", () => { res.writeHead(502); res.end(); });
