@@ -45,6 +45,8 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useDeliveryShipping } from "~/hooks/useDeliveryShipping";
+import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
@@ -68,6 +70,7 @@ import { serverObservabilityContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import {
   getVehicleFromCookie,
   type VehicleCookie,
@@ -75,6 +78,9 @@ import {
 import { getOptionalUser } from "../auth/unified.server";
 import { getCart } from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
+
+const SHIPPING_ERROR_MESSAGE =
+  "Les frais de port n'ont pas pu être calculés pour cette adresse. Réessayez avant de payer.";
 
 export const handle = {
   hideGlobalFooter: true,
@@ -420,6 +426,7 @@ function clearCheckoutState() {
 
 export default function CheckoutPage() {
   const data = useLoaderData<typeof loader>();
+  const returnPolicy = useReturnPolicy();
   const { cart, user, userProfile, paymentMethods, vehicle, googleClientId } =
     data as {
       cart: { items: CartItemType[]; summary: CartSummaryType } | null;
@@ -502,6 +509,11 @@ export default function CheckoutPage() {
       savedState.current.shippingAddress?.country ||
       "France",
   });
+
+  const deliveryShipping = useDeliveryShipping(
+    shippingAddress,
+    cart?.summary.delivery,
+  );
 
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -711,6 +723,17 @@ export default function CheckoutPage() {
       return;
     }
 
+    // Jamais de paiement d'un port qui n'a pas été affiché pour cette adresse.
+    if (deliveryShipping.status !== "ready") {
+      toast.error(
+        deliveryShipping.status === "error"
+          ? SHIPPING_ERROR_MESSAGE
+          : "Calcul des frais de port en cours, veuillez patienter un instant.",
+      );
+      submitGuardRef.current = false;
+      return;
+    }
+
     setClientErrors(null);
     const fd = new FormData();
     if (guestEmail) fd.set("guestEmail", guestEmail);
@@ -759,6 +782,7 @@ export default function CheckoutPage() {
 
   const canSubmitOrder =
     addressValidated &&
+    deliveryShipping.status === "ready" &&
     acceptedTerms &&
     (cart?.items?.length ?? 0) > 0 &&
     total > 0 &&
@@ -773,10 +797,10 @@ export default function CheckoutPage() {
 
   // Track payment info when paiement section opens
   useEffect(() => {
-    if (addressValidated && total > 0) {
+    if (addressValidated && deliveryShipping.status === "ready" && total > 0) {
       trackAddPaymentInfo(total, "card");
     }
-  }, [addressValidated, total]);
+  }, [addressValidated, deliveryShipping.status, total]);
 
   // Empty cart state
   if (!cart || loaderError) {
@@ -922,22 +946,24 @@ export default function CheckoutPage() {
               </svg>
               Paiement securise
             </span>
-            <span className="flex items-center gap-1.5">
-              <svg
-                className="h-4 w-4 text-orange-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-              Retours 30 jours
-            </span>
+            {returnPolicy && (
+              <span className="flex items-center gap-1.5">
+                <svg
+                  className="h-4 w-4 text-orange-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                {returnWindowLabel(returnPolicy)}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <svg
                 className="h-4 w-4 text-slate-500"
@@ -984,6 +1010,22 @@ export default function CheckoutPage() {
           <div className="lg:col-span-2">
             {/* Vehicle context banner */}
             <CartVehicleBanner vehicle={vehicle || null} />
+
+            {deliveryShipping.status === "error" && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>{SHIPPING_ERROR_MESSAGE}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={deliveryShipping.retry}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            )}
 
             <Accordion
               type="single"
@@ -1178,7 +1220,12 @@ export default function CheckoutPage() {
 
           {/* Right column: Order summary sidebar */}
           <div className="lg:col-span-1">
-            <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
+            <CheckoutOrderSummary
+              cart={cart}
+              total={total}
+              vehicle={vehicle}
+              isShippingPending={deliveryShipping.status === "pending"}
+            />
           </div>
         </div>
       </Form>

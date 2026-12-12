@@ -43,6 +43,38 @@ describe("cartServerService.getCart — no silent fallback", () => {
     );
   });
 
+  it("transmet la zone pour laquelle le port a été calculé", async () => {
+    const delivery = { zone: "domtom1", free_from_subtotal: 150 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              items: [],
+              totals: {},
+              delivery,
+            }),
+          ),
+      ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toEqual(delivery);
+  });
+
+  it("aucune adresse connue (null) → aucune zone dans le panier", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ items: [], totals: {}, delivery: null }),
+          ),
+        ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toBeUndefined();
+  });
+
   it("traite un panier vide (200) comme un succès, pas une erreur", async () => {
     vi.stubGlobal(
       "fetch",
@@ -63,7 +95,10 @@ describe("cartServerService.getCart — no silent fallback", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        new Response("boom", { status: 500, statusText: "Internal Server Error" }),
+        new Response("boom", {
+          status: 500,
+          statusText: "Internal Server Error",
+        }),
       ),
     );
 

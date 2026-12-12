@@ -16,6 +16,7 @@ import {
 import { CartDataService } from '../../../database/services/cart-data.service';
 import { OptionalAuthGuard } from '../../../auth/guards/optional-auth.guard';
 import { ShippingCalculatorService } from '../services/shipping-calculator.service';
+import { SHIPPING_POLICY } from '../config/shipping-policy.config';
 import {
   RequestWithUser,
   getCartUserId,
@@ -69,8 +70,18 @@ export class CartCoreController {
         `Récupération panier pour: session=${sessionId}, user=${userId}`,
       );
 
-      const cartData =
-        await this.cartDataService.getCartWithMetadata(userIdForCart);
+      const [cartData, appliedShipping] = await Promise.all([
+        this.cartDataService.getCartWithMetadata(userIdForCart),
+        this.cartDataService.getAppliedShipping(userIdForCart),
+      ]);
+
+      // Zone de l'adresse transmise par le tunnel (POST /api/cart/shipping). Le
+      // port est recalculé à chaque lecture : le montant enregistré avec
+      // l'adresse ne suit pas les quantités. Sans adresse connue : métropole.
+      const zone = this.shippingCalculator.determineZone(
+        appliedShipping?.postal_code,
+        appliedShipping?.country,
+      );
 
       // Poids déjà pré-calculé dans getCartWithMetadata (enrichCartItemsBatch)
       // Pas de 2e requête DB — on réutilise stats.totalWeightG
@@ -78,6 +89,7 @@ export class CartCoreController {
       const shippingCost = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         cartData.stats.subtotal,
+        zone,
       );
 
       const { shippingFee, totalWithShipping } = computeShippingAndTotal({
@@ -102,6 +114,14 @@ export class CartCoreController {
           weight_g: totalWeightG,
           weight_kg: +(totalWeightG / 1000).toFixed(2),
         },
+        // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité.
+        // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
+        delivery: appliedShipping?.postal_code
+          ? {
+              zone,
+              free_from_subtotal: SHIPPING_POLICY[zone].freeFromSubtotalTTC,
+            }
+          : null,
         metadata: {
           currency: 'EUR',
           last_updated: new Date().toISOString(),

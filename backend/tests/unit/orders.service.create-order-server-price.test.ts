@@ -66,6 +66,7 @@ function makeService(
   };
   const shippingCalculator = {
     getCartItemsWeight: jest.fn().mockResolvedValue(1000),
+    determineZone: jest.fn().mockReturnValue('france'),
     calculateByWeight: jest.fn().mockReturnValue(11.19),
   };
   const eventEmitter = { emit: jest.fn() };
@@ -196,6 +197,7 @@ describe('OrdersService.createOrder — montants de l’autorité de prix', () =
     expect(shippingCalculator.calculateByWeight).toHaveBeenCalledWith(
       1000,
       62.48,
+      'france',
     );
   });
 

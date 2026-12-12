@@ -9,11 +9,13 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
+import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import { calculateDeliveryETA, type StockStatus } from "~/utils/delivery-eta";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import { type VehicleCookie } from "~/utils/vehicle-cookie";
 import { FreeShippingBar } from "./FreeShippingBar";
 import { PromoCodeInput } from "./PromoCodeInput";
@@ -25,6 +27,8 @@ interface Props {
   };
   total: number;
   vehicle?: VehicleCookie | null;
+  /** Le port affiché ne vaut pas encore pour l'adresse saisie. */
+  isShippingPending?: boolean;
   onCartUpdated?: () => void;
 }
 
@@ -39,8 +43,10 @@ export function CheckoutOrderSummary({
   cart,
   total,
   vehicle,
+  isShippingPending = false,
   onCartUpdated,
 }: Props) {
+  const returnPolicy = useReturnPolicy();
   const vehicleLabel = vehicle
     ? [vehicle.marque_name, vehicle.modele_name, vehicle.type_name]
         .filter(Boolean)
@@ -90,7 +96,10 @@ export function CheckoutOrderSummary({
       </div>
 
       {/* Free shipping progress bar */}
-      <FreeShippingBar subtotal={cart.summary.subtotal} />
+      <FreeShippingBar
+        subtotal={cart.summary.subtotal}
+        zoneThreshold={cart.summary.delivery?.free_from_subtotal}
+      />
 
       <div className="space-y-3">
         <div className="flex justify-between text-sm">
@@ -102,7 +111,9 @@ export function CheckoutOrderSummary({
 
         <div className="flex justify-between text-sm">
           <span className="text-slate-600">Livraison</span>
-          {cart.summary.shipping_cost > 0 ? (
+          {isShippingPending ? (
+            <span className="text-slate-500 italic">Calcul en cours…</span>
+          ) : cart.summary.shipping_cost > 0 ? (
             <span className="font-medium text-slate-900">
               {formatPrice(cart.summary.shipping_cost)}
             </span>
@@ -268,10 +279,12 @@ export function CheckoutOrderSummary({
           <CreditCard className="h-4 w-4 text-foreground shrink-0" />
           3D Secure
         </span>
-        <span className="flex items-center gap-1.5">
-          <RotateCcw className="h-4 w-4 text-orange-500 shrink-0" />
-          Retours 30 jours
-        </span>
+        {returnPolicy && (
+          <span className="flex items-center gap-1.5">
+            <RotateCcw className="h-4 w-4 text-orange-500 shrink-0" />
+            {returnWindowLabel(returnPolicy)}
+          </span>
+        )}
       </div>
     </div>
   );

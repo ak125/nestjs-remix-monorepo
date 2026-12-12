@@ -446,7 +446,12 @@ export default function CartPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
-            <FreeShippingProgress subtotal={cart.summary.subtotal} />
+            <FreeShippingProgress
+              subtotal={cart.summary.subtotal}
+              zoneThreshold={
+                (cart.summary as CartSummaryType).delivery?.free_from_subtotal
+              }
+            />
 
             {cart.items.map((item) => (
               <CartItemRow key={item.id} item={item as CartItemType} />
