@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -191,67 +191,125 @@ export class CompatibilityService extends SupabaseBaseService {
   }
 
   /**
-   * 🔍 Search vehicle by Type Mine code
+   * 🔍 Motorisations rattachées à un numéro de Type Mine (ou CNIT)
    *
-   * @param typeMine - The Type Mine code from the vehicle registration card
-   * @returns Vehicle info if found
+   * Un même numéro désigne souvent plusieurs motorisations (ex. BR2N06 :
+   * 1.5 dCi 86 ch et 106 ch) : elles sont toutes rendues, aucune n'est choisie
+   * ici. Une lecture en échec lève une 503, jamais une liste vide.
+   *
+   * @param typeMine - Numéro relevé sur le certificat d'immatriculation
    */
   async searchVehicleByTypeMine(
     typeMine: string,
-  ): Promise<VehicleSearchResult> {
-    const startTime = Date.now();
-    const cleanTypeMine = typeMine.replace(/\s/g, '').toUpperCase();
-    this.logger.log(`🔍 [MINE] Searching for Type Mine: ${cleanTypeMine}`);
+  ): Promise<TypeMineSearchResult> {
+    const code = typeMine.replace(/\s/g, '').toUpperCase();
 
-    try {
-      // Migrated from legacy types_vehicule → auto_type_number_code + auto_type
-      // Type Mine codes are stored as CNIT variants in auto_type_number_code
-      const { data: mineRow, error: mineError } = await this.client
+    // Les numéros sont dans `tnc_cnit` ; `tnc_code` porte le pays.
+    const rows = await this.readForTypeMine(
+      'auto_type_number_code',
+      this.client
         .from('auto_type_number_code')
-        .select('tnc_type_id, tnc_cnit')
-        .eq('tnc_cnit', cleanTypeMine)
-        .limit(1)
-        .maybeSingle();
-
-      if (mineError) {
-        this.logger.error(`❌ [MINE] DB error: ${mineError.message}`);
-        return { found: false, error: mineError.message };
-      }
-
-      if (!mineRow) {
-        const duration = Date.now() - startTime;
-        this.logger.log(`⚠️ [MINE] Not found in ${duration}ms`);
-        return { found: false };
-      }
-
-      const vehicleInfo = await this.getVehicleInfo(
-        Number(mineRow.tnc_type_id),
-      );
-      const duration = Date.now() - startTime;
-
-      if (!vehicleInfo) {
-        this.logger.log(
-          `⚠️ [MINE] Type ${mineRow.tnc_type_id} not found in ${duration}ms`,
-        );
-        return { found: false };
-      }
-
-      this.logger.log(
-        `✅ [MINE] Found: ${vehicleInfo.brandName} ${vehicleInfo.modelName} in ${duration}ms`,
-      );
-
-      return {
-        found: true,
-        vehicle: {
-          ...vehicleInfo,
-          typeMine: mineRow.tnc_cnit,
-        },
-      };
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`❌ [MINE] Exception: ${message}`);
-      return { found: false, error: message };
+        .select('tnc_type_id')
+        .eq('tnc_cnit', code),
+    );
+    const typeIds = distinct(rows.map((row) => row.tnc_type_id));
+    if (typeIds.length === 0) {
+      return { found: false, vehicles: [], unlisted: 0 };
     }
+
+    const types = await this.readForTypeMine(
+      'auto_type',
+      this.client
+        .from('auto_type')
+        .select(
+          'type_id, type_alias, type_name, type_modele_id, type_marque_id, type_power_ps, type_fuel, type_year_from, type_year_to',
+        )
+        .in('type_id', typeIds)
+        .eq('type_display', '1'),
+    );
+    const [models, brands] =
+      types.length === 0
+        ? [[], []]
+        : await Promise.all([
+            this.readForTypeMine(
+              'auto_modele',
+              this.client
+                .from('auto_modele')
+                .select('modele_id, modele_alias, modele_name')
+                .in('modele_id', distinct(types.map((t) => t.type_modele_id))),
+            ),
+            this.readForTypeMine(
+              'auto_marque',
+              this.client
+                .from('auto_marque')
+                .select('marque_id, marque_alias, marque_name')
+                .in('marque_id', distinct(types.map((t) => t.type_marque_id))),
+            ),
+          ]);
+    const modelById = new Map(models.map((m) => [String(m.modele_id), m]));
+    const brandById = new Map(brands.map((b) => [String(b.marque_id), b]));
+
+    const vehicles = types
+      .flatMap((type): TypeMineVehicle[] => {
+        const model = modelById.get(String(type.type_modele_id));
+        const brand = brandById.get(String(type.type_marque_id));
+        if (!model || !brand) return [];
+        return [
+          {
+            typeId: Number(type.type_id),
+            typeName: type.type_name,
+            typeAlias: type.type_alias || null,
+            powerPs: toPositiveInt(type.type_power_ps),
+            fuel: type.type_fuel || null,
+            yearFrom: toPositiveInt(type.type_year_from),
+            yearTo: toPositiveInt(type.type_year_to),
+            modelId: Number(model.modele_id),
+            modelName: model.modele_name,
+            modelAlias: model.modele_alias || null,
+            brandId: Number(brand.marque_id),
+            brandName: brand.marque_name,
+            brandAlias: brand.marque_alias || null,
+          },
+        ];
+      })
+      .sort(
+        (a, b) =>
+          a.brandName.localeCompare(b.brandName) ||
+          a.modelName.localeCompare(b.modelName) ||
+          a.typeName.localeCompare(b.typeName) ||
+          (a.powerPs ?? 0) - (b.powerPs ?? 0) ||
+          a.typeId - b.typeId,
+      );
+
+    return {
+      found: vehicles.length > 0,
+      vehicles,
+      // Le numéro les désigne, mais le catalogue ne les affiche pas : à dire au
+      // client, sinon la seule motorisation affichée passerait pour la sienne.
+      unlisted: typeIds.length - vehicles.length,
+    };
+  }
+
+  /** Lecture de la recherche Type Mine : une erreur devient une 503. */
+  private async readForTypeMine<T>(
+    table: string,
+    query: PromiseLike<{
+      data: T[] | null;
+      error: { message: string } | null;
+    }>,
+  ): Promise<T[]> {
+    let cause: string;
+    try {
+      const { data, error } = await query;
+      if (!error && data) return data;
+      cause = error?.message ?? 'réponse sans données';
+    } catch (error: unknown) {
+      cause = error instanceof Error ? error.message : String(error);
+    }
+    this.logger.error(`❌ [MINE] Lecture ${table} en échec : ${cause}`);
+    throw new ServiceUnavailableException(
+      'Recherche par Type Mine momentanément indisponible',
+    );
   }
 
   /**
@@ -314,7 +372,6 @@ export interface VehicleInfoResult {
   brandId?: number;
   brandName?: string;
   cnit?: string;
-  typeMine?: string;
 }
 
 export interface VehicleSearchResult {
@@ -323,7 +380,45 @@ export interface VehicleSearchResult {
   error?: string;
 }
 
+export interface TypeMineVehicle {
+  typeId: number;
+  typeName: string;
+  typeAlias: string | null;
+  powerPs: number | null;
+  fuel: string | null;
+  yearFrom: number | null;
+  yearTo: number | null;
+  modelId: number;
+  modelName: string;
+  modelAlias: string | null;
+  brandId: number;
+  brandName: string;
+  brandAlias: string | null;
+}
+
+export interface TypeMineSearchResult {
+  found: boolean;
+  /** Toutes les motorisations du numéro présentes au catalogue. */
+  vehicles: TypeMineVehicle[];
+  /** Motorisations du même numéro absentes du catalogue. */
+  unlisted: number;
+}
+
 export interface CompatibilityStats {
   compatibleVehiclesCount: number;
   error?: string;
+}
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function distinct<T>(values: T[]): T[] {
+  return [...new Set(values)];
+}
+
+/** Colonnes TEXT : vide, « 0 » ou illisible = inconnu. */
+function toPositiveInt(value: string | number | null): number | null {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return parsed > 0 ? parsed : null;
 }
