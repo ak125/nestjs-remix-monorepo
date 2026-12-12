@@ -1,10 +1,10 @@
 import { TABLES } from '@repo/database-types';
+import { normalizeAlias } from '@repo/seo-url-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import { buildRackImageUrl } from '../../catalog/utils/image-urls.utils';
-import { ilikeContains } from '@common/utils/postgrest-filter.util';
 
 type SearchFilters = {
   marqueIds?: number[];
@@ -61,6 +61,11 @@ interface PiecesGammeRow {
   pg_name: string;
   pg_alias: string | null;
 }
+
+/** Displayable gamme, as listed for the search by name */
+type GammeIndexRow = Pick<PiecesGammeRow, 'pg_name' | 'pg_alias'> & {
+  pg_id: number;
+};
 
 /** Row from pieces_media_img (shadow: pmi_piece_id_i) */
 interface PiecesMediaImgRow {
@@ -137,6 +142,7 @@ export class SearchSimpleService extends SupabaseBaseService {
   private readonly OEM_CACHE_PREFIX = 'search:v2:oem:';
   private readonly OEM_CACHE_TTL = 3600; // 1h
   private readonly GENERAL_CACHE_TTL = 1800; // 30min
+  private readonly GAMME_INDEX_CACHE_KEY = 'search:v2:gamme-index';
 
   constructor(private readonly redisCache: CacheService) {
     super();
@@ -855,27 +861,23 @@ export class SearchSimpleService extends SupabaseBaseService {
     // 1) Chercher gammes correspondantes - priorité aux catégories principales (pg_level=1)
     //    pg_level='1' = catégories principales (Amortisseur, Plaquette de frein, Filtre à air...)
     //    pg_level='0' = sous-catégories obscures (Kit adaptateur-amortisseur...)
-    const normalizedQuery = this.stripDiacritics(query);
-    const gammesResult = await this.client
-      .from(TABLES.pieces_gamme)
-      .select('pg_id, pg_name, pg_alias, pg_level')
-      .or(
-        `pg_name.ilike.${ilikeContains(query)},pg_name.ilike.${ilikeContains(normalizedQuery)}`,
-      )
-      .eq('pg_display', '1')
-      .order('pg_level', { ascending: false }) // Level 1 (main) avant level 0 (obscur)
-      .limit(10);
+    //    Saisie et noms passent par la même normalisation : `ilike` distingue les
+    //    accents et l'apostrophe typographique, la comparaison se fait donc ici.
+    const normalizedQuery = normalizeAlias(query);
+    const matches = normalizedQuery
+      ? (await this.loadGammeIndex())
+          .map((g) => ({ ...g, normalizedName: normalizeAlias(g.pg_name) }))
+          .filter((g) => g.normalizedName.includes(normalizedQuery))
+      : [];
+    // La première gamme est celle que /search propose : le nom exact passe devant.
+    const isExact = (g: (typeof matches)[number]) =>
+      g.normalizedName === normalizedQuery;
+    const gammes = [
+      ...matches.filter(isExact),
+      ...matches.filter((g) => !isExact(g)),
+    ].slice(0, 10);
 
-    if (gammesResult.error) {
-      this.logger.error(
-        `❌ Erreur Supabase gamme: ${JSON.stringify(gammesResult.error)}`,
-      );
-      return { pieces: [], matchedGammes: [] };
-    }
-
-    const gammes = gammesResult.data;
-
-    if (!gammes?.length) {
+    if (!gammes.length) {
       this.logger.log(`❌ Aucune gamme trouvée pour "${query}"`);
       return { pieces: [], matchedGammes: [] };
     }
@@ -957,6 +959,44 @@ export class SearchSimpleService extends SupabaseBaseService {
         alias: g.pg_alias,
       })),
     };
+  }
+
+  /**
+   * Gammes affichables (id, nom, alias), niveau le plus haut d'abord.
+   * Lue par pages : PostgREST plafonne une lecture à 1000 lignes.
+   * Une lecture en erreur est journalisée et n'est pas mise en cache.
+   */
+  private async loadGammeIndex(): Promise<GammeIndexRow[]> {
+    const cached = await this.redisCache.get<GammeIndexRow[]>(
+      this.GAMME_INDEX_CACHE_KEY,
+    );
+    if (cached) return cached;
+
+    const pageSize = 1000;
+    const gammes: GammeIndexRow[] = [];
+    for (;;) {
+      const { data, error } = await this.client
+        .from(TABLES.pieces_gamme)
+        .select('pg_id, pg_name, pg_alias')
+        .eq('pg_display', '1')
+        .order('pg_level', { ascending: false }) // Level 1 (main) avant level 0 (obscur)
+        .order('pg_id') // ordre total : les pages ne se recouvrent pas
+        .range(gammes.length, gammes.length + pageSize - 1);
+
+      if (error) {
+        this.logger.error(`❌ Erreur Supabase gamme: ${JSON.stringify(error)}`);
+        return [];
+      }
+      gammes.push(...(data ?? []));
+      if (!data || data.length < pageSize) break;
+    }
+
+    await this.redisCache.set(
+      this.GAMME_INDEX_CACHE_KEY,
+      gammes,
+      this.GENERAL_CACHE_TTL,
+    );
+    return gammes;
   }
 
   private generateFacets(

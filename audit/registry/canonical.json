@@ -56761,13 +56761,13 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@repo/seo-url-contract",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1002,
+      "loc": 1042,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -75247,6 +75247,26 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 261,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/sentry-sanitize-event.test.ts",
       "importedBy": [],
       "imports": [],
@@ -82941,13 +82961,14 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
+        "@repo/seo-url-contract",
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 375,
+      "loc": 389,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -83206,7 +83227,7 @@
         "@repo/database-types/family-registry"
       ],
       "kind": "config",
-      "loc": 343,
+      "loc": 345,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -92629,14 +92650,13 @@
       "id": "frontend/app/routes/admin.video-hub._index.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 796,
+      "loc": 789,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub._index.tsx",
       "risk": "medium",
@@ -92655,14 +92675,13 @@
       "id": "frontend/app/routes/admin.video-hub.assets.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 293,
+      "loc": 290,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.assets.tsx",
       "risk": "medium",
@@ -92681,14 +92700,13 @@
       "id": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 885,
+      "loc": 882,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "risk": "medium",
@@ -92707,7 +92725,6 @@
       "id": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -92716,7 +92733,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 335,
+      "loc": 333,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "risk": "medium",
@@ -92735,11 +92752,10 @@
       "id": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 1716,
+      "loc": 1713,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "risk": "medium",
@@ -92758,7 +92774,6 @@
       "id": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -92769,7 +92784,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 466,
+      "loc": 463,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "risk": "medium",
@@ -92788,13 +92803,12 @@
       "id": "frontend/app/routes/admin.video-hub.templates.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 166,
+      "loc": 164,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.templates.tsx",
       "risk": "medium",
@@ -92813,13 +92827,12 @@
       "id": "frontend/app/routes/admin.video-hub.tsx",
       "importedBy": [],
       "imports": [
-        "~/auth/unified.server",
         "~/lib/utils",
         "~/utils/internal-api.server",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 172,
+      "loc": 170,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.video-hub.tsx",
       "risk": "medium",
@@ -94566,7 +94579,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 931,
+      "loc": 953,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/diagnostic-auto.$slug.tsx",
       "risk": "medium",
@@ -97695,7 +97708,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 233,
+      "loc": 249,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -100918,6 +100931,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 136,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/diagnostic-wizard-recovery.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -101185,6 +101218,26 @@
       "loc": 34,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-schemas-howto.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/home-catalogue-search.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 145,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102625,26 +102678,6 @@
       "loc": 118,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-context.server.test.ts",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
-      "id": "frontend/tests/unit/video-hub-admin-guard.test.ts",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 112,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/video-hub-admin-guard.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -108338,9 +108371,29 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 433,
+      "loc": 963,
       "owner": "@ak125",
       "path": "scripts/ci/merge-circuit.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/ci/merge-train.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 456,
+      "owner": "@ak125",
+      "path": "scripts/ci/merge-train.mjs",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -112219,11 +112272,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "4d992208ef9aac7129528cf69ef5326be25b3cf3fc20e168645db518b31768fd",
+      "audit/registry/files.json": "921f1b5c543e773739dce1e73da42987667de0d4ff9c5ce0af6136f42f07efd6",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "8711bbd7289f"
+    "sotFingerprint": "97d01062626c"
   },
   "runtime": [
     {
