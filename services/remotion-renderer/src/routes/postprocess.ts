@@ -7,9 +7,9 @@
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { createReadStream, statSync, existsSync } from 'fs';
+import { createReadStream, statSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import pino from 'pino';
 import {
   resizeVideo,
@@ -29,8 +29,23 @@ const TIMEOUT_MS = parseInt(process.env.POSTPROCESS_TIMEOUT_MS ?? '300000', 10);
 
 // ── Request schema ──
 
+// A variant name becomes part of a local file path and of an S3 key.
+const variantNameSchema = z
+  .string()
+  .regex(/^[a-z0-9_]{1,40}$/, 'variant name must match ^[a-z0-9_]{1,40}$');
+
+// s3://bucket/key — bucket per the S3 naming rules, key made of plain path segments.
+const s3KeySchema = z
+  .string()
+  .max(1024)
+  .regex(
+    /^s3:\/\/[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/,
+    'S3 key must look like s3://bucket/path, with letters, digits, "_", "." and "-" only',
+  )
+  .refine((value) => !value.split('/').includes('..'), 'S3 key must not contain ".." segments');
+
 const variantSpecSchema = z.object({
-  name: z.string(),
+  name: variantNameSchema,
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   codec: z.enum(['h264', 'h265']).default('h264'),
@@ -45,8 +60,8 @@ const subtitleSegmentSchema = z.object({
 const postprocessRequestSchema = z.object({
   briefId: z.string().min(1),
   executionLogId: z.number().int().min(0),
-  inputS3Key: z.string().min(1),
-  audioS3Key: z.string().nullish(),
+  inputS3Key: s3KeySchema,
+  audioS3Key: s3KeySchema.nullish(),
   variants: z.array(variantSpecSchema).min(1),
   normalizeLoudness: z.boolean().default(true),
   loudnessTarget: z.number().default(-14),
@@ -206,14 +221,15 @@ async function downloadFromS3(s3Key: string, prefix: string): Promise<string> {
   const ext = key.endsWith('.mp3') ? '.mp3' : '.mp4';
   const localPath = join('/tmp/postprocess', `${prefix}${ext}`);
 
-  execSync(`mkdir -p /tmp/postprocess`);
+  mkdirSync('/tmp/postprocess', { recursive: true });
 
-  // Use AWS CLI or MinIO client to download
+  // Use AWS CLI to download — argument list, no shell
   const endpoint = process.env.S3_ENDPOINT;
-  const endpointFlag = endpoint ? `--endpoint-url ${endpoint}` : '';
+  const endpointArgs = endpoint ? ['--endpoint-url', endpoint] : [];
 
-  execSync(
-    `aws s3 cp "s3://${bucket}/${key}" "${localPath}" ${endpointFlag}`,
+  execFileSync(
+    'aws',
+    ['s3', 'cp', `s3://${bucket}/${key}`, localPath, ...endpointArgs],
     { timeout: 60_000, stdio: 'pipe' },
   );
 

@@ -5,8 +5,8 @@
  * Uses ffmpeg/ffprobe already available in the renderer container.
  */
 
-import { execSync, execFileSync } from 'child_process';
-import { existsSync, statSync, writeFileSync, unlinkSync } from 'fs';
+import { execFileSync, spawnSync } from 'child_process';
+import { existsSync, mkdirSync, statSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import pino from 'pino';
 
@@ -34,7 +34,7 @@ export interface PostprocessResult {
  * Ensure work directory exists.
  */
 function ensureWorkDir(): void {
-  execSync(`mkdir -p ${WORK_DIR}`);
+  mkdirSync(WORK_DIR, { recursive: true });
 }
 
 /**
@@ -102,22 +102,17 @@ export function normalizeAudio(
     '-f', 'null', '-',
   ];
 
-  let measured: string;
-  try {
-    // loudnorm prints to stderr
-    execFileSync(pass1Cmd[0], pass1Cmd.slice(1), {
-      timeout: 120_000,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    // If we get here, the command succeeded but we need stderr
-    // Re-run capturing stderr
-    measured = execSync(pass1Cmd.join(' ') + ' 2>&1 | tail -12', {
-      timeout: 120_000,
-    }).toString();
-  } catch {
+  // loudnorm prints its JSON report at the end of stderr (nothing goes to stdout with -f null)
+  const pass1 = spawnSync(pass1Cmd[0], pass1Cmd.slice(1), {
+    timeout: 120_000,
+    encoding: 'utf-8',
+  });
+  if (pass1.error || pass1.status !== 0) {
     logger.warn('Loudnorm pass 1 failed — skipping normalization');
     return inputPath;
   }
+  // Keep the last 12 lines only: the report itself, as `tail -12` did
+  const measured = pass1.stderr.replace(/\n$/, '').split('\n').slice(-12).join('\n');
 
   // Parse measured values
   let measuredI = targetLufs.toString();
@@ -234,8 +229,9 @@ export function writeSrtFile(srtContent: string, outputSuffix: string): string {
  */
 function probeDuration(filePath: string): number | null {
   try {
-    const out = execSync(
-      `ffprobe -v quiet -print_format json -show_format "${filePath}"`,
+    const out = execFileSync(
+      'ffprobe',
+      ['-v', 'quiet', '-print_format', 'json', '-show_format', filePath],
       { timeout: 10_000 },
     ).toString();
     const data = JSON.parse(out);
