@@ -1612,6 +1612,8 @@ Mandat : `complement-16.txt`, sha256 `959d3a8bcccca85b13a50c55177397de27dc18f6ab
 
 ### Partie 1 — essai à 390 px : non fait, API DEV arrêtée
 
+> Fait depuis : voir le complément n° 17, qui donne aussi la cause des arrêts du 8 déc. et remplace les verdicts ci-dessous.
+
 - Le 12 déc. 2026, `http://127.0.0.1:3000/health` refuse la connexion ; aucun processus n'écoute sur ce port.
 - `automecanik-dev.service` est `inactive (dead)` depuis le 8 déc. 23:55:41. Le journal montre deux plantages de l'application (23:55:22 et 23:55:29, sortie 1), une relance par systemd à 23:55:40, puis l'arrêt une seconde plus tard. Il ne donne pas la cause du plantage.
 - Le mandat interdit tout redémarrage d'un service partagé : le service n'a pas été démarré. Aucun backend privé n'a été lancé sur la base et le cache partagés.
@@ -1667,6 +1669,98 @@ Le contrôle de `6e765498dc` annonçait **7** alertes (5 hautes, 2 moyennes), et
 | `react-router typegen` puis `tsc --noEmit` | code 0 |
 
 `node_modules` avait été supprimé de ce worktree le 9 déc. par une autre session, pour libérer du disque. Il a été recopié depuis un worktree au `package-lock.json` identique, sans installation.
+
+## Complément n° 17 — essai réel à 390 px des deux Clio III (12 déc. 2026)
+
+Mandat : `complement-17.txt`, sha256 `ef331639f5f3554a794b982f109bb37b82e79203be2387766c2cbc9ef1a3f89c`. Marwane a autorisé un seul démarrage de `automecanik-dev.service`, sans réglage, pour faire la partie 1 du complément n° 16. Tête de départ : `06cd3bde130bc7313b97c5b41544f8ad4e4d40f6`.
+
+### Arrêts du 8 déc. : mémoire saturée
+
+Le journal du système (`earlyoom`, lu sans rien modifier) donne la cause que celui du service ne montrait pas. À 23:55:22, il restait 766 Mo de mémoire disponible sur 15,6 Go (4,91 %) et plus aucune mémoire d'échange. `earlyoom`, qui protège le serveur dans ce cas, a alors arrêté l'application (23:55:22), sa relance (23:55:29), puis le processus principal du service (23:55:41). Cet arrêt compte comme une sortie normale : systemd n'a donc pas relancé le service. Un contrôle TypeScript du backend et des navigateurs sans écran tournaient au même moment ; le journal ne dit pas lequel a rempli la mémoire. Rien n'a été corrigé : la même saturation peut se reproduire.
+
+### Démarrage
+
+- Un seul démarrage, le 12 déc. 2026 à **15:58:46** (Paris) ; `/health` répond 200 à 15:59:07.
+- À 16:06, après l'essai : `active (running)`, 0 relance, `/health` 200. Le service est laissé en marche.
+- Disque : 96 % au départ, 97 % à la fin. Les captures ont été arrêtées à ce moment-là.
+
+### Montage
+
+- Build exact de `c28470b995` (`server/index.js` sha256 `72caa701…`), servi sur un port privé et branché sur l'API DEV. Le sélecteur et ses libellés sont identiques à la tête.
+- Chromium sans écran, 390 × 844, tactile. Les listes sont natives : l'outil touche le champ, puis choisit l'option par sa valeur. Ce n'est pas un téléphone réel.
+- Aucune écriture transmise au DEV : les envois de mesure de la page s'arrêtent au proxy privé, et les deux seuls envois du serveur privé (`track-soft-404`) ont été bloqués.
+
+### Parcours
+
+| Étape | 19052 | 19053 |
+|---|---|---|
+| Libellé choisi dans le sélecteur (Renault, 2008, Clio III) | « 1.5 dCi 86 ch » | « 1.5 dCi 106 ch » |
+| Page R2 atteinte | `…/clio-iii-140004/1-5-dci-19052.html` | `…/clio-iii-140004/1-5-dci-19053.html` |
+| H1 | « … CLIO III 1.5 dCi 86 ch protéger le moteur » | « … CLIO III 1.5 dCi 106 ch retenir les particules » |
+| Véhicule selon l'API | 86 ch, 63 kW, K9K 766, 2005–2012 | 106 ch, 78 kW, K9K 764 et K9K 774, 2005–2014 |
+| Retour arrière | R1, sélecteur vidé | R1, sélecteur vidé |
+| Changement de motorisation | vers 19053 : bonne page, bon H1 | vers 19052 : bonne page, bon H1 |
+| Sans résultat (Fluence Z.E., électrique) | « non référencé pour votre RENAULT FLUENCE Z.E. », `noindex` | idem |
+| Erreur (liste des motorisations coupée dans le navigateur) | « Erreur chargement des motorisations. Réessayez. » | idem |
+
+Les 18 motorisations de la Clio III affichent leur puissance ; les six « 1.5 dCi » se distinguent.
+
+### Pièces retournées, face à la référence du 10
+
+La référence (`10-L4-TYPES-20261208`) est une archive d'octobre 2026. « — » : pièce non retournée pour ce type.
+
+| piece_id | Marque | Référence | 19052 : dans la référence du 10 | 19053 : dans la référence du 10 |
+|---|---|---|---|---|
+| 6381981 | BOSCH | F 026 407 022 | oui | oui |
+| 49884 | BOSCH | 0 451 103 336 | oui | oui |
+| 6245799 | MECAFILTER | ELH4391 | oui | oui |
+| 8934318 | MANN FILTER | W 75/3 | oui | oui |
+| 8934324 | MANN FILTER | W 79 | oui | oui |
+| 6494431 | MGA | FH1001 | oui | — |
+| 9654734 | MISFAT | Z691 | oui | oui |
+| 9654737 | MISFAT | Z692 | oui | oui |
+| 6494434 | MGA | FH1005 | oui | oui |
+| 6587085 | COOPERS FIAAM | FT5901 | oui | oui |
+| 7629198 | NPS | N131N02 | oui | oui |
+| 9573209 | WIX FILTERS | WL7254 | oui | oui |
+| 6587088 | COOPERS FIAAM | FT5902 | oui | oui |
+| 5204875 | BLUE PRINT | ADN12121 | oui | oui |
+| 9573278 | WIX FILTERS | WL7427 | oui | oui |
+| 5187522 | BLUE PRINT | ADC42115 | oui | oui |
+| 7326420 | PURFLUX | LS933 | oui | oui |
+| 2095849 | FEBI | 27155 | oui | oui |
+| 7326419 | PURFLUX | LS932 | oui | oui |
+| 2460708 | FEBI | 32398 | oui | oui |
+| 6245800 | MECAFILTER | ELH4392 | oui | oui |
+| 5858680 | CHAMPION | COF100136S | oui | **nouvelle** |
+
+- **19052** : 22 pièces, toutes visibles à 390 px (20, puis 2 après « Charger 2 produits de plus »). Les 22 figurent dans la référence, qui en compte 24. Absentes aujourd'hui : **6494357** et **6494336**. Le reçu du 3 déc. annonçait déjà 22 filtres.
+- **19053** : 21 pièces, toutes visibles. Les 20 de la référence sont là. En plus : **5858680** CHAMPION COF100136S. La même archive annonçait 23 pièces sans les nommer toutes : cet écart reste inexpliqué.
+- Les deux listes ont 21 pièces communes ; seule 6494431 (MGA FH1001) est propre à 19052.
+
+### Verdicts
+
+| Type | Parcours à 390 px | Pièces | Compatibilité mécanique |
+|---|---|---|---|
+| 19052 (86 ch) | **validé** | conformes, **2 absentes** | **non prouvée** |
+| 19053 (106 ch) | **validé** | conformes, **1 nouvelle** | **non prouvée** |
+
+La page montre ce que la base associe au véhicule. Elle ne prouve pas que chaque filtre se monte sur le moteur, même si elle affiche « Compatibilité véhicule confirmée ».
+
+### Accueil à 390 px
+
+Le sélecteur mobile de l'accueil affiche aussi la puissance (« 1.5 dCi 86 ch »), et le choix mène à la bonne page véhicule. Capture : `complement-17/accueil-selecteur-390.png`. Les données de l'accueil ont été lues directement sur le DEV, car son chargeur exige le serveur NestJS ; l'affichage est celui du build.
+
+### Vu au passage, hors de #2210 et non corrigé
+
+- **R2, en-tête coupé à 390 px** : le bloc mesure 28 px de trop ; la fin de la première ligne du H1 et le bord de l'image sont cachés. #2210 ne modifie aucun fichier de la R2.
+- **R2, puissance absente sous le H1** : « Compatible CLIO III 1.5 dCi » et « RENAULT CLIO III 1.5 dCi · Changer » ne distinguent pas 86 et 106 ch.
+- **Images** : quand certaines images du catalogue échouent, le navigateur les redemande sans fin (plusieurs centaines de fois en quelques secondes). Vu parce que l'essai coupait `www.automecanik.com` ; non vérifié en conditions normales.
+- **Page sans résultat** : les suggestions d'autres motorisations manquaient au premier passage et étaient là au second.
+
+### Fichiers
+
+`complement-17/` : neuf étapes en captures par type, une R2 entière par type et l'accueil. Le mandat limite l'envoi aux captures et à ce compte rendu : les relevés JSON et les deux scripts de l'essai (`parcours-c17.cjs`, `pieces-c17.cjs`) restent dans le worktree, non versionnés.
 
 ## Limites propres au complément n° 5
 
