@@ -620,7 +620,11 @@ const VehicleSelector = memo(function VehicleSelector({
               </option>
               {types.map((type) => (
                 <option key={type.type_id} value={type.type_id}>
-                  {type.type_name}
+                  {/* Puissance du catalogue (auto_type) : distingue les motorisations
+                      de même nom, ex. 1.5 dCi 86 ch (19052) et 106 ch (19053). */}
+                  {type.type_power_ps
+                    ? `${type.type_name} ${type.type_power_ps} ch`
+                    : type.type_name}
                 </option>
               ))}
             </select>
