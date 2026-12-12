@@ -67929,11 +67929,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/purchase-probe/probe-trace.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 283,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/purchase-probe/probe-trace.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 298,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -70349,6 +70368,25 @@
       "loc": 203,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/purchase-probe-network.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/purchase-probe-trace.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 360,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
