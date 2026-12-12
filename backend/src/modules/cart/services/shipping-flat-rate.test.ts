@@ -120,7 +120,7 @@ describe('Port — France métropolitaine : forfait, le poids ne compte pas', ()
     expect(service.calculateByWeight(0, 54.38, 'france')).toBe(9.9);
   });
 
-  it('la zone par défaut est la métropole (appels du panier et de la commande)', async () => {
+  it('la zone par défaut est la métropole (panier sans adresse connue)', async () => {
     const service = await avecGrilles(sujet(), GRILLES);
     expect(service.calculateByWeight(2018, 54.38)).toBe(9.9);
     expect(service.calculateByWeight(2018, 100)).toBe(0);
@@ -150,6 +150,31 @@ describe('Port — France métropolitaine : forfait, le poids ne compte pas', ()
     const service = sujet();
     expect(service.determineZone('75002')).toBe('france');
     expect(service.determineZone('69003')).toBe('france');
+  });
+});
+
+describe('Zone de livraison — code postal et pays de l’adresse', () => {
+  it.each<[string | undefined, string | null | undefined, ShippingZone]>([
+    // Le tunnel écrit « France », l'inscription « FR », une fiche peut être vide.
+    ['20200', 'France', 'corse'],
+    ['20200', 'FR', 'corse'],
+    ['20200', '', 'corse'],
+    ['20200', null, 'corse'],
+    ['20200', undefined, 'corse'],
+    ['97400', 'france', 'domtom1'],
+    ['97400', 'La Réunion', 'domtom1'],
+    ['97110', 'Guadeloupe', 'domtom1'],
+    ['97 400', 'France', 'domtom1'],
+    ['98800', 'Nouvelle-Calédonie', 'domtom2'],
+    // Métropole, adresse étrangère, code illisible ou absent : zone france.
+    ['75002', 'France', 'france'],
+    ['2000', 'Belgique', 'france'],
+    ['2000', 'France', 'france'],
+    ['20121', 'Italie', 'france'],
+    ['', 'France', 'france'],
+    [undefined, undefined, 'france'],
+  ])('%s, %s → %s', (codePostal, pays, zone) => {
+    expect(sujet().determineZone(codePostal, pays)).toBe(zone);
   });
 });
 

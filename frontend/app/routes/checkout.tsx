@@ -45,6 +45,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useDeliveryShipping } from "~/hooks/useDeliveryShipping";
 import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
@@ -77,6 +78,9 @@ import {
 import { getOptionalUser } from "../auth/unified.server";
 import { getCart } from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
+
+const SHIPPING_ERROR_MESSAGE =
+  "Les frais de port n'ont pas pu être calculés pour cette adresse. Réessayez avant de payer.";
 
 export const handle = {
   hideGlobalFooter: true,
@@ -506,6 +510,11 @@ export default function CheckoutPage() {
       "France",
   });
 
+  const deliveryShipping = useDeliveryShipping(
+    shippingAddress,
+    cart?.summary.delivery,
+  );
+
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [clientErrors, setClientErrors] = useState<CheckoutFieldErrors | null>(
@@ -714,6 +723,17 @@ export default function CheckoutPage() {
       return;
     }
 
+    // Jamais de paiement d'un port qui n'a pas été affiché pour cette adresse.
+    if (deliveryShipping.status !== "ready") {
+      toast.error(
+        deliveryShipping.status === "error"
+          ? SHIPPING_ERROR_MESSAGE
+          : "Calcul des frais de port en cours, veuillez patienter un instant.",
+      );
+      submitGuardRef.current = false;
+      return;
+    }
+
     setClientErrors(null);
     const fd = new FormData();
     if (guestEmail) fd.set("guestEmail", guestEmail);
@@ -762,6 +782,7 @@ export default function CheckoutPage() {
 
   const canSubmitOrder =
     addressValidated &&
+    deliveryShipping.status === "ready" &&
     acceptedTerms &&
     (cart?.items?.length ?? 0) > 0 &&
     total > 0 &&
@@ -776,10 +797,10 @@ export default function CheckoutPage() {
 
   // Track payment info when paiement section opens
   useEffect(() => {
-    if (addressValidated && total > 0) {
+    if (addressValidated && deliveryShipping.status === "ready" && total > 0) {
       trackAddPaymentInfo(total, "card");
     }
-  }, [addressValidated, total]);
+  }, [addressValidated, deliveryShipping.status, total]);
 
   // Empty cart state
   if (!cart || loaderError) {
@@ -990,6 +1011,22 @@ export default function CheckoutPage() {
             {/* Vehicle context banner */}
             <CartVehicleBanner vehicle={vehicle || null} />
 
+            {deliveryShipping.status === "error" && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>{SHIPPING_ERROR_MESSAGE}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={deliveryShipping.retry}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            )}
+
             <Accordion
               type="single"
               value={activeSection}
@@ -1183,7 +1220,12 @@ export default function CheckoutPage() {
 
           {/* Right column: Order summary sidebar */}
           <div className="lg:col-span-1">
-            <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
+            <CheckoutOrderSummary
+              cart={cart}
+              total={total}
+              vehicle={vehicle}
+              isShippingPending={deliveryShipping.status === "pending"}
+            />
           </div>
         </div>
       </Form>

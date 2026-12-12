@@ -350,9 +350,14 @@ export class OrdersService extends SupabaseBaseService {
       }));
       const totalWeightG =
         await this.shippingCalculator.getCartItemsWeight(orderItems);
+      // Zone de l'adresse livrée : le forfait ne vaut que pour la métropole.
       const shippingCost = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         subtotalForShipping,
+        this.shippingCalculator.determineZone(
+          orderData.shippingAddress?.zipCode,
+          orderData.shippingAddress?.country,
+        ),
       );
 
       // Calculer totaux

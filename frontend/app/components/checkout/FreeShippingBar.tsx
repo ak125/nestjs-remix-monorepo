@@ -10,14 +10,16 @@ function formatPrice(price: number): string {
 
 interface Props {
   subtotal: number;
+  /** Seuil de la zone livrée ; absent = métropole (règle servie par le backend). */
+  zoneThreshold?: number;
 }
 
-export function FreeShippingBar({ subtotal }: Props) {
+export function FreeShippingBar({ subtotal, zoneThreshold }: Props) {
   const shippingPolicy = useShippingPolicy();
   // Seuil inconnu : aucune promesse affichée.
   if (!shippingPolicy) return null;
 
-  const threshold = shippingPolicy.freeShippingThresholdTTC;
+  const threshold = zoneThreshold ?? shippingPolicy.freeShippingThresholdTTC;
   const progress = Math.min((subtotal / threshold) * 100, 100);
   const remaining = Math.max(threshold - subtotal, 0);
   const isEligible = subtotal >= threshold;

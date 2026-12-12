@@ -43,6 +43,42 @@ describe("cartServerService.getCart — no silent fallback", () => {
     );
   });
 
+  it("transmet l'adresse pour laquelle le port a été calculé", async () => {
+    const delivery = {
+      postal_code: "97400",
+      country: "France",
+      free_from_subtotal: 150,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              items: [],
+              totals: {},
+              delivery: { zone: "domtom1", ...delivery },
+            }),
+          ),
+      ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toEqual(delivery);
+  });
+
+  it("aucune adresse connue (null) → aucune zone dans le panier", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ items: [], totals: {}, delivery: null }),
+          ),
+        ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toBeUndefined();
+  });
+
   it("traite un panier vide (200) comme un succès, pas une erreur", async () => {
     vi.stubGlobal(
       "fetch",
@@ -62,9 +98,14 @@ describe("cartServerService.getCart — no silent fallback", () => {
   it("PROPAGE une erreur si le backend répond non-2xx (jamais de panier démo)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response("boom", { status: 500, statusText: "Internal Server Error" }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response("boom", {
+            status: 500,
+            statusText: "Internal Server Error",
+          }),
+        ),
     );
 
     await expect(getCart(makeRequest())).rejects.toThrow(/responded 500/);

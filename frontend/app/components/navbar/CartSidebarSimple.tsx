@@ -43,7 +43,11 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
   const rootCart = useRootCart();
   // Règle de port servie par le backend ; `null` = aucune promesse affichée.
   const shippingPolicy = useShippingPolicy();
-  const freeShippingThreshold = shippingPolicy?.freeShippingThresholdTTC;
+  // Seuil de la zone livrée si elle est connue, sinon celui de la métropole.
+  const zoneThreshold: number | undefined =
+    rootCart?.summary?.delivery?.free_from_subtotal;
+  const freeShippingThreshold =
+    zoneThreshold ?? shippingPolicy?.freeShippingThresholdTTC;
   // Drawer <dialog> natif, piloté par la prop contrôlée `isOpen`.
   const { open, close, dialogProps } = useNativeDialog({ onClose });
   useEffect(() => {
@@ -101,10 +105,14 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               <span className="text-2xl animate-pulse">🎉</span>
               <div>
                 <p className="font-bold text-lg">Livraison OFFERTE !</p>
-                <p className="text-xs opacity-90">
-                  Vous économisez{" "}
-                  {formatShippingAmount(shippingPolicy.flatFeeTTC)}
-                </p>
+                {/* Le forfait économisé est celui de la métropole. */}
+                {freeShippingThreshold ===
+                  shippingPolicy.freeShippingThresholdTTC && (
+                  <p className="text-xs opacity-90">
+                    Vous économisez{" "}
+                    {formatShippingAmount(shippingPolicy.flatFeeTTC)}
+                  </p>
+                )}
               </div>
             </div>
           ) : (

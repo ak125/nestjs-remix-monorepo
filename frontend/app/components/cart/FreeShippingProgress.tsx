@@ -4,16 +4,19 @@ import { formatPrice } from "./cart-utils";
 
 export function FreeShippingProgress({
   subtotal,
+  zoneThreshold,
   className = "",
 }: {
   subtotal: number;
+  /** Seuil de la zone livrée ; absent = métropole (règle servie par le backend). */
+  zoneThreshold?: number;
   className?: string;
 }) {
   const shippingPolicy = useShippingPolicy();
   // Seuil inconnu : aucune promesse affichée.
   if (!shippingPolicy) return null;
 
-  const threshold = shippingPolicy.freeShippingThresholdTTC;
+  const threshold = zoneThreshold ?? shippingPolicy.freeShippingThresholdTTC;
   const remaining = Math.max(threshold - subtotal, 0);
   const progress = Math.min((subtotal / threshold) * 100, 100);
   const unlocked = subtotal >= threshold;

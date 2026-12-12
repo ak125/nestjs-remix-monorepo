@@ -8,6 +8,7 @@
 import { type RouterContextProvider } from "react-router";
 import { logger } from "~/utils/logger";
 import {
+  cartSummarySchema,
   type CartItem,
   type CartSummary,
   type CartData,
@@ -467,6 +468,10 @@ class CartServerService {
           0,
         consigne_total: (totals?.consigne_total as number) || 0,
         currency: "EUR",
+        // Le backend envoie `null` tant qu'aucune adresse n'est connue.
+        delivery: cartSummarySchema.shape.delivery.parse(
+          backendData.delivery ?? undefined,
+        ),
       },
       metadata: {
         user_id: backendData.user_id as string | undefined,

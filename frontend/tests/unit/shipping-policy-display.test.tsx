@@ -68,6 +68,15 @@ describe("FreeShippingProgress", () => {
     expect(container.textContent).toContain("Livraison offerte débloquée");
   });
 
+  it("suit le seuil de la zone livrée quand il est connu", () => {
+    policy.current = SERVED;
+    const { container } = render(
+      <FreeShippingProgress subtotal={120} zoneThreshold={150} />,
+    );
+    expect(container.textContent).not.toContain("débloquée");
+    expect(container.textContent).toMatch(/30,00/);
+  });
+
   it("ne rend rien quand la règle est inconnue", () => {
     policy.current = null;
     const { container } = render(<FreeShippingProgress subtotal={54.38} />);

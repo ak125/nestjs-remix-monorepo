@@ -88,10 +88,49 @@ function makeService(poidsG: number | undefined, prixTarif: number) {
     configurable: true,
   });
 
-  return { service, callRpc };
+  return { service, callRpc, shippingCalculator };
 }
 
-function orderData(unitPrice: number, quantity = 1) {
+/** Grilles factices à un seul palier, lues par le chemin réel du calculateur. */
+async function chargerGrilles(
+  calculator: ShippingCalculatorService,
+): Promise<void> {
+  const ports: Record<string, number> = {
+    ___xtr_delivery_ape_france: 11.19,
+    ___xtr_delivery_ape_corse: 12.3,
+    ___xtr_delivery_ape_domtom1: 28.6,
+    ___xtr_delivery_ape_domtom2: 44.9,
+  };
+  Object.defineProperty(calculator, 'isReadOnlyMode', { value: false });
+  Object.defineProperty(calculator, 'supabase', {
+    value: {
+      from: (table: string) => ({
+        select: () => ({
+          order: async () => ({
+            data: [
+              {
+                tpg_min: '0',
+                tpg_max: '30001',
+                tpg_frais_port: String(ports[table]),
+                tpg_frais_port_ht: '0',
+              },
+            ],
+            error: null,
+          }),
+        }),
+      }),
+    },
+  });
+  await (
+    calculator as unknown as { loadAllZoneTiers(): Promise<void> }
+  ).loadAllZoneTiers();
+}
+
+function orderData(
+  unitPrice: number,
+  quantity = 1,
+  livraison: { zipCode?: string; country?: string } = {},
+) {
   const address = {
     firstName: 'Jean',
     lastName: 'Test',
@@ -114,7 +153,7 @@ function orderData(unitPrice: number, quantity = 1) {
       },
     ],
     billingAddress: address,
-    shippingAddress: address,
+    shippingAddress: { ...address, ...livraison },
   } as never;
 }
 
@@ -123,10 +162,15 @@ async function commandeEcrite(
   poidsG: number | undefined,
   unitPrice: number,
   quantity = 1,
+  livraison: { zipCode?: string; country?: string } = {},
 ): Promise<Record<string, string>> {
-  const { service, callRpc } = makeService(poidsG, unitPrice);
+  const { service, callRpc, shippingCalculator } = makeService(
+    poidsG,
+    unitPrice,
+  );
+  await chargerGrilles(shippingCalculator);
   await service
-    .createOrder(orderData(unitPrice, quantity))
+    .createOrder(orderData(unitPrice, quantity, livraison))
     .catch(() => undefined);
 
   expect(callRpc).toHaveBeenCalledTimes(1);
@@ -178,5 +222,29 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
 
     expect(commande.ord_shipping_fee_ttc).toBe('9.90');
     expect(commande.ord_total_ttc).toBe('89.90');
+  });
+
+  it.each([
+    ['Corse', '20200', 'France', '12.30', '66.68'],
+    ['La Réunion', '97400', 'FR', '28.60', '82.98'],
+    ['Nouvelle-Calédonie', '98800', 'France', '44.90', '99.28'],
+  ])(
+    '%s (%s) → port de SA grille, jamais le forfait de la métropole',
+    async (_nom, zipCode, country, port, total) => {
+      const commande = await commandeEcrite(2018, 54.38, 1, {
+        zipCode,
+        country,
+      });
+
+      expect(commande.ord_shipping_fee_ttc).toBe(port);
+      expect(commande.ord_total_ttc).toBe(total);
+    },
+  );
+
+  it('La Réunion à 120,00 € → port dû : le seuil de 100 € est celui de la métropole', async () => {
+    const commande = await commandeEcrite(2018, 120, 1, { zipCode: '97400' });
+
+    expect(commande.ord_shipping_fee_ttc).toBe('28.60');
+    expect(commande.ord_total_ttc).toBe('148.60');
   });
 });

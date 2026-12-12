@@ -101,6 +101,15 @@ export const cartSummarySchema = z.object({
   discount_amount: moneySchema.optional(),
   total_price: moneySchema,
   currency: currencySchema,
+  // Adresse pour laquelle `shipping_cost` a été calculé, et seuil de gratuité de
+  // sa zone. Absent : aucune adresse connue, le port est celui de la métropole.
+  delivery: z
+    .object({
+      postal_code: z.string(),
+      country: z.string(),
+      free_from_subtotal: moneySchema,
+    })
+    .optional(),
 });
 
 // ---------------------------------------------------------------------------

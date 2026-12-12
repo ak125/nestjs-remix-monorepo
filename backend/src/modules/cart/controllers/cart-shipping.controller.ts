@@ -48,11 +48,11 @@ export class CartShippingController {
   })
   async calculateShipping(
     @Req() req: RequestWithUser,
-    @Body() body: { postalCode: string },
+    @Body() body: { postalCode: string; country?: string },
   ) {
     try {
       const { userIdForCart } = getCartUserId(req, this.logger);
-      const { postalCode } = body;
+      const { postalCode, country } = body;
 
       if (!postalCode) {
         throw new BadRequestException('Code postal requis');
@@ -70,7 +70,7 @@ export class CartShippingController {
         await this.shippingCalculator.getCartItemsWeight(cartItems);
 
       // Zone géographique via code postal
-      const zone = this.shippingCalculator.determineZone(postalCode);
+      const zone = this.shippingCalculator.determineZone(postalCode, country);
       const fee = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         cart.stats.subtotal,
@@ -118,12 +118,13 @@ export class CartShippingController {
     @Body()
     body: {
       postalCode: string;
+      country?: string;
       address?: string;
     },
   ) {
     try {
       const { userIdForCart } = getCartUserId(req, this.logger);
-      const { postalCode, address } = body;
+      const { postalCode, country, address } = body;
 
       if (!postalCode) {
         throw new BadRequestException('Code postal requis');
@@ -139,7 +140,7 @@ export class CartShippingController {
       const totalWeightG =
         await this.shippingCalculator.getCartItemsWeight(cartItems);
 
-      const zone = this.shippingCalculator.determineZone(postalCode);
+      const zone = this.shippingCalculator.determineZone(postalCode, country);
       const fee = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         cart.stats.subtotal,
@@ -161,6 +162,7 @@ export class CartShippingController {
         cost: shippingInfo.cost,
         estimated_days: zone === 'france' || zone === 'corse' ? 2 : 7,
         postal_code: postalCode,
+        country,
         address,
       });
 

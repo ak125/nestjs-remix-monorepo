@@ -69,6 +69,30 @@ function weightGridRule(zone: ShippingZone): WeightGridShippingRule {
   return rule.mode === 'weight_grid' ? rule : SHIPPING_POLICY.corse;
 }
 
+/**
+ * Façons d'écrire « la France » dans une adresse enregistrée : le tunnel écrit
+ * `France`, l'inscription `FR` ; les fiches anciennes peuvent porter le nom ou le
+ * code ISO d'un territoire. Comparaison sans casse ni accent.
+ */
+const FRENCH_COUNTRY_LABELS: ReadonlySet<string> = new Set([
+  ...['FR', 'FRANCE', 'CORSE'],
+  ...['GP', 'GUADELOUPE', 'MQ', 'MARTINIQUE', 'GF', 'GUYANE'],
+  ...['GUYANE FRANCAISE', 'RE', 'REUNION', 'LA REUNION', 'YT', 'MAYOTTE'],
+  ...['PM', 'SAINT PIERRE ET MIQUELON', 'WF', 'WALLIS ET FUTUNA'],
+  ...['PF', 'POLYNESIE FRANCAISE', 'NC', 'NOUVELLE CALEDONIE'],
+]);
+
+/** Pays absent = France : seul pays que le tunnel de commande propose. */
+function isFrenchAddress(country?: string | null): boolean {
+  const label = (country ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[\s-]+/g, ' ')
+    .trim()
+    .toUpperCase();
+  return label === '' || FRENCH_COUNTRY_LABELS.has(label);
+}
+
 const ZONE_TABLES: Record<ShippingZone, string> = {
   france: '___xtr_delivery_ape_france',
   corse: '___xtr_delivery_ape_corse',
@@ -184,13 +208,20 @@ export class ShippingCalculatorService
   }
 
   /**
-   * Déterminer la zone de livraison depuis le code postal
+   * Déterminer la zone de livraison depuis le code postal et le pays de l'adresse.
+   *
+   * Un code postal français a cinq chiffres : « 2000 » (Anvers) n'est pas la Corse.
+   * Adresse étrangère ou code illisible → france, comme avant.
    */
-  determineZone(postalCode: string, country: string = 'FR'): ShippingZone {
-    if (country !== 'FR') return 'france'; // Fallback international → france
+  determineZone(
+    postalCode?: string | null,
+    country?: string | null,
+  ): ShippingZone {
+    const code = (postalCode ?? '').replace(/\s/g, '');
+    if (!isFrenchAddress(country) || !/^\d{5}$/.test(code)) return 'france';
 
-    const prefix2 = postalCode?.substring(0, 2) || '';
-    const prefix3 = postalCode?.substring(0, 3) || '';
+    const prefix2 = code.substring(0, 2);
+    const prefix3 = code.substring(0, 3);
 
     // Corse : 20xxx (2A + 2B)
     if (prefix2 === '20') return 'corse';

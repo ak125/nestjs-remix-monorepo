@@ -868,6 +868,7 @@ export class CartDataService extends SupabaseBaseService {
       cost: number;
       estimated_days: number;
       postal_code?: string;
+      country?: string;
       address?: string;
     },
   ): Promise<void> {

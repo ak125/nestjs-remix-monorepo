@@ -38,9 +38,13 @@ export function CartSummaryBlock({
       (summary.discount_amount || 0);
   const shippingPolicy = useShippingPolicy();
   const returnPolicy = useReturnPolicy();
+  // Seuil de la zone livrée si elle est connue, sinon celui de la métropole.
+  const freeShippingThreshold =
+    summary.delivery?.free_from_subtotal ??
+    shippingPolicy?.freeShippingThresholdTTC;
   const isEligibleFreeShipping =
-    shippingPolicy !== null &&
-    summary.subtotal >= shippingPolicy.freeShippingThresholdTTC;
+    freeShippingThreshold !== undefined &&
+    summary.subtotal >= freeShippingThreshold;
   const isLite =
     summary.total_items <= 3 &&
     !(summary.consigne_total > 0) &&
@@ -120,10 +124,9 @@ export function CartSummaryBlock({
             <span className="font-medium">
               {formatPrice(summary.shipping_cost)}
             </span>
-          ) : shippingPolicy ? (
+          ) : freeShippingThreshold !== undefined ? (
             <span className="text-sm text-slate-400 italic">
-              Offerte d{"\u00e8"}s{" "}
-              {formatPrice(shippingPolicy.freeShippingThresholdTTC)}
+              Offerte d{"\u00e8"}s {formatPrice(freeShippingThreshold)}
             </span>
           ) : (
             <span className="text-sm text-slate-400 italic">

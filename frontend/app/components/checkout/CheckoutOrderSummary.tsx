@@ -27,6 +27,8 @@ interface Props {
   };
   total: number;
   vehicle?: VehicleCookie | null;
+  /** Le port affiché ne vaut pas encore pour l'adresse saisie. */
+  isShippingPending?: boolean;
   onCartUpdated?: () => void;
 }
 
@@ -41,6 +43,7 @@ export function CheckoutOrderSummary({
   cart,
   total,
   vehicle,
+  isShippingPending = false,
   onCartUpdated,
 }: Props) {
   const returnPolicy = useReturnPolicy();
@@ -93,7 +96,10 @@ export function CheckoutOrderSummary({
       </div>
 
       {/* Free shipping progress bar */}
-      <FreeShippingBar subtotal={cart.summary.subtotal} />
+      <FreeShippingBar
+        subtotal={cart.summary.subtotal}
+        zoneThreshold={cart.summary.delivery?.free_from_subtotal}
+      />
 
       <div className="space-y-3">
         <div className="flex justify-between text-sm">
@@ -105,7 +111,9 @@ export function CheckoutOrderSummary({
 
         <div className="flex justify-between text-sm">
           <span className="text-slate-600">Livraison</span>
-          {cart.summary.shipping_cost > 0 ? (
+          {isShippingPending ? (
+            <span className="text-slate-500 italic">Calcul en cours…</span>
+          ) : cart.summary.shipping_cost > 0 ? (
             <span className="font-medium text-slate-900">
               {formatPrice(cart.summary.shipping_cost)}
             </span>
