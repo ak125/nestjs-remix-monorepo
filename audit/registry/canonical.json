@@ -42944,7 +42944,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "controller",
-      "loc": 308,
+      "loc": 307,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/controllers/cart-core.controller.ts",
       "risk": "high",
@@ -42972,7 +42972,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "test",
-      "loc": 117,
+      "loc": 115,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/controllers/cart-delivery-zone.test.ts",
       "risk": "high",
@@ -88856,7 +88856,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 79,
+      "loc": 77,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/useDeliveryShipping.ts",
       "risk": "low",
@@ -96291,7 +96291,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 174,
+      "loc": 173,
       "owner": "__unassigned__",
       "path": "frontend/app/schemas/cart.schemas.ts",
       "risk": "low",
@@ -100372,7 +100372,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 201,
+      "loc": 195,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "medium",
@@ -100592,7 +100592,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 142,
+      "loc": 141,
       "owner": "@ak125",
       "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
       "risk": "medium",
@@ -103032,7 +103032,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 121,
+      "loc": 110,
       "owner": "@ak125",
       "path": "frontend/tests/unit/use-delivery-shipping.test.tsx",
       "risk": "medium",
@@ -112709,11 +112709,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "9867198066bd840561638473e958d7dd38f0026ff0539a1bc42d4ab627526a9d",
+      "audit/registry/files.json": "07ade333e676bcdb9027f85c4a11bd6536d12c7c71063aae78c37a3c7909e89c",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "d11154d0a3d8"
+    "sotFingerprint": "dfb93d6c3fa0"
   },
   "runtime": [
     {
