@@ -1,3 +1,4 @@
+import { normalizeAlias } from "@repo/seo-url-contract";
 import { ChevronDown, ChevronUp, Loader2, Search, X } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -23,6 +24,8 @@ function isPopular(name: string): boolean {
 
 interface CatalogCardProps {
   cat: CatalogFamily;
+  /** Gammes found by the search: shown instead of the family's usual list */
+  matchedGammes?: CatalogFamily["gammes"];
   index: number;
   isOpen: boolean;
   onToggle: (name: string, familyId?: number) => void;
@@ -32,16 +35,18 @@ interface CatalogCardProps {
 
 const CatalogFamilyCard = memo(function CatalogFamilyCard({
   cat,
+  matchedGammes,
   index,
   isOpen,
   onToggle,
   className,
   isLoading,
 }: CatalogCardProps) {
-  const displayedGammes = isOpen ? cat.gammes : cat.gammes.slice(0, 4);
+  const displayedGammes =
+    matchedGammes ?? (isOpen ? cat.gammes : cat.gammes.slice(0, 4));
   const pop = isPopular(cat.n);
   const totalGammes = cat.gammes_count ?? cat.gammes.length;
-  const hasMore = totalGammes > 4;
+  const hasMore = !matchedGammes && totalGammes > 4;
 
   const isAboveFold = index < 4;
   const revealDelay = isAboveFold ? 0 : Math.min(index * 40, 400);
@@ -211,6 +216,24 @@ export default function CatalogueSection({
     [families, expandedGammes],
   );
 
+  // Search every gamme of each family, opened or not. The query and the names go
+  // through the same normalization (case, accents, apostrophes, spaces).
+  const searchResults = useMemo<
+    Array<{ cat: CatalogFamily; matchedGammes?: CatalogFamily["gammes"] }>
+  >(() => {
+    if (catSearch.trim() === "") return displayFamilies.map((cat) => ({ cat }));
+    const q = normalizeAlias(catSearch);
+    if (q === "") return [];
+    const matches = (text: string) => normalizeAlias(text).includes(q);
+    return displayFamilies.flatMap((cat) => {
+      const matchedGammes = (cat.searchGammes ?? cat.gammes).filter((g) =>
+        matches(g.name),
+      );
+      if (matchedGammes.length > 0) return [{ cat, matchedGammes }];
+      return matches(cat.n) || matches(cat.desc) ? [{ cat }] : [];
+    });
+  }, [displayFamilies, catSearch]);
+
   return (
     <Section variant="white" spacing="md" id="catalogue">
       <SectionHeader
@@ -295,21 +318,11 @@ export default function CatalogueSection({
         </div>
 
         {CATALOG_DOMAINS.map((domain) => {
-          const domainFiltered =
-            domain.familyIds === null
-              ? displayFamilies
-              : displayFamilies.filter((cat) =>
-                  domain.familyIds!.includes(cat.mf_id),
-                );
-          const q = catSearch.toLowerCase();
           const filtered =
-            q === ""
-              ? domainFiltered
-              : domainFiltered.filter(
-                  (cat) =>
-                    cat.n.toLowerCase().includes(q) ||
-                    cat.desc?.toLowerCase().includes(q) ||
-                    cat.gammes.some((g) => g.name.toLowerCase().includes(q)),
+            domain.familyIds === null
+              ? searchResults
+              : searchResults.filter(({ cat }) =>
+                  domain.familyIds!.includes(cat.mf_id),
                 );
           return (
             <TabsContent
@@ -328,7 +341,7 @@ export default function CatalogueSection({
               ) : (
                 <>
                   <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
-                    {filtered.map((cat, i) => {
+                    {filtered.map(({ cat, matchedGammes }, i) => {
                       // Domain tabs (≤8 families): show all. "Tout" (19): paginate.
                       const isDomainTab = domain.familyIds !== null;
                       const hiddenClass = isDomainTab
@@ -341,6 +354,7 @@ export default function CatalogueSection({
                         <CatalogFamilyCard
                           key={cat.n}
                           cat={cat}
+                          matchedGammes={matchedGammes}
                           index={i}
                           isOpen={expandedCats.has(cat.n)}
                           onToggle={toggleCat}
