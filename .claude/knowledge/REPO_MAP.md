@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 288d91e75dde9cb5145ca074cc8e34c69981091fe091a36508b055df8bdf9111
+source_sha256: 6bb45c839e1c2060446d314312c8b0f5c782562ddb2f2fa1034128be9812ebe1
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `81310b13290c`.
+Source sotFingerprint: `97d01062626c`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `81310b13290c`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 194 (test=176, service=13, config=4, controller=1)
+- **Files**: 195 (test=177, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (179), __unassigned__ (15)
+- **Top owners**: @ak125 (180), __unassigned__ (15)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=7, LIVE=8, UNKNOWN=179
+- **Status**: LEGACY=7, LIVE=8, UNKNOWN=180
 
 ### D3 — SEO & Sitemap
 
@@ -124,11 +124,11 @@ Source sotFingerprint: `81310b13290c`.
 
 ### D12 — Marketing & Video
 
-- **Files**: 84 (service=62, controller=12, test=5, config=5)
+- **Files**: 83 (service=62, controller=12, config=5, test=4)
 - **Runtime entrypoints**: 39
-- **Top owners**: @ak125/marketing-team (84)
+- **Top owners**: @ak125/marketing-team (83)
 - **Knowledge prose**: [`commercial`](modules/commercial.md), [`marketing`](modules/marketing.md), [`promo`](modules/promo.md)
-- **Status**: LIVE=53, UNKNOWN=31
+- **Status**: LIVE=53, UNKNOWN=30
 
 ### D13 — Config & System
 
