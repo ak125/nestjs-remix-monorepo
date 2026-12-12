@@ -7,12 +7,15 @@ name: 🚦 Circuit de fusion
 #            revue Codex ; authentification par le secret CLAUDE_CODE_OAUTH_TOKEN, mandat AR-5) ;
 #   élevé  : revue approuvante de l'owner enregistrée sur la tête exacte → fusion par l'App
 #            (décision 120 ; mandat BH). Une nouvelle tête invalide l'approbation : le check
-#            échoue et la fusion est désarmée.
+#            échoue et la fusion est désarmée. Seule exception (mandat HY) : la tête approuvée
+#            mise à jour par des fusions de main, sans retouche, à diff propre identique.
+#            scripts/ci/merge-train.mjs le vérifie (--accord) ; au moindre doute, accord refusé.
 #
 # Le circuit est calculé par scripts/ci/merge-circuit.mjs, lu sur le commit de BASE :
 # une PR ne peut pas abaisser son propre circuit en modifiant le classeur,
 # ownership.yaml ou CODEOWNERS (ces chemins sont eux-mêmes en zone CODEOWNERS).
 # Aucun code de la PR n'est exécuté ni extrait : la liste des fichiers et le diff viennent de l'API.
+# Pour l'accord reporté, la tête de la PR est lue comme objets Git, jamais extraite.
 #
 # Revue Claude (circuit moyen) : relecture seule. Le job a un jeton en lecture
 # (contents: read, pull-requests: read), aucun outil d'écriture, et ne pousse rien.
@@ -258,10 +261,33 @@ jobs:
             gh pr comment "$PR" --body-file /tmp/verdict-comment.md
           fi
 
+      # Circuit élevé : l'approbation vaut-elle encore après une mise à jour avec main ? (mandat HY)
+      # Panne de l'une de ces deux étapes : accord non reporté, la règle de la tête exacte reste seule.
+      - name: Code de la base et historique (jamais la tête de PR)
+        id: base
+        if: needs.classify.outputs.circuit == 'eleve' && github.event.pull_request.base.ref == 'main'
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Accord de l'owner reporté par empreinte
+        id: accord
+        if: steps.base.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/merge-train.mjs --accord --pr "$PR" --head "$HEAD_SHA"
+
       - name: Verdict ou approbation exigés sur la tête
         id: approval
         env:
           GH_TOKEN: ${{ github.token }}
+          ACCORD: ${{ steps.accord.outputs.accord }}
         run: |
           set -euo pipefail
           ok=false
@@ -284,7 +310,8 @@ jobs:
                 add | map(select(.commit_id == $sha and .user.login == $who
                                  and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")))
                 | last | (.state // "") == "APPROVED"' /tmp/reviews.json)
-              if [ "$approved" = "true" ]; then ok=true
+              # À défaut, accord donné sur une tête précédente et reporté par empreinte.
+              if [ "$approved" = "true" ] || [ "${ACCORD:-}" = "true" ]; then ok=true
               else echo "::error::Circuit élevé : approbation de l'owner absente sur $HEAD_SHA."; fi ;;
             *) echo "::error::Circuit inconnu : ${CIRCUIT:-vide}" ;;
           esac
