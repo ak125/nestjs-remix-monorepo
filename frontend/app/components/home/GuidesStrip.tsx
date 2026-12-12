@@ -21,14 +21,14 @@ const resources: ResourceCard[] = [
   {
     title: "Guides d'achat",
     description: "Comparatifs, critères de choix et aide à la sélection",
-    href: "/blog-pieces-auto/guide-achat",
+    href: "/blog-pieces-auto/conseils",
     icon: BookMarked,
     iconWrapperClassName: "bg-blue-50 text-blue-600 ring-1 ring-blue-100",
   },
   {
     title: "Réf. techniques",
     description: "Équivalences par numéro OE ou constructeur",
-    href: "/reference-auto",
+    href: "/recherche",
     icon: Layers,
     iconWrapperClassName: "bg-muted text-foreground ring-1 ring-violet-100",
   },

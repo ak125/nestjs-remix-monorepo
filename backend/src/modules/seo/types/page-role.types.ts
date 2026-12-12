@@ -100,6 +100,7 @@ export const PAGE_ROLE_HIERARCHY: PageRole[] = [
  * Clé = rôle source, Valeur = rôles cibles autorisés
  *
  * Schéma strict :
+ * - R0 Accueil → R1/R2/R3/R7/R8, jamais R4, R5 ni R6 (P55, role-matrix § R0)
  * - R4 Référence → R3/R5 + R1 (optionnel)
  * - R3 Blog → R4 + R2 (1-2 max)
  * - R5 Diagnostic → R4 + R1
@@ -111,10 +112,8 @@ export const ALLOWED_LINKS: Record<PageRole, PageRole[]> = {
     PageRole.R1_ROUTER,
     PageRole.R2_PRODUCT,
     PageRole.R3_BLOG,
-    PageRole.R4_REFERENCE,
-    PageRole.R5_DIAGNOSTIC,
-    PageRole.R6_GUIDE_ACHAT,
     PageRole.R7_BRAND,
+    PageRole.R8_VEHICLE,
   ],
   [PageRole.R4_REFERENCE]: [
     PageRole.R3_BLOG,
