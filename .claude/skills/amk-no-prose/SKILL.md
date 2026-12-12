@@ -77,6 +77,7 @@ Seulement si de la prose survit au §2 et si la question n'est pas déjà tranch
 `node scripts/governance/ablation-harness.js --help`.
 
 **Conditions**, identiques hors du texte étudié (`texte_etudie`, vérifié au sceau) :
+textes de tailles croissantes de C à A (`rule.order`, vérifié aussi) :
 A, toutes les instructions et tous les skills actuels ; B, celles du domaine seules ;
 C, le fichier racine minimal, zéro skill, zéro document. Réduire le plan à deux
 conditions se décide et s'écrit avant le sceau, qui refuse moins de deux conditions
@@ -90,7 +91,7 @@ ou un texte étudié identique.
   remplacent qu'un essai invalide de même condition et de même tâche.
 - Points des sondes sur 100 et seuil de gain d'au moins 2 points, imposés au sceau.
   Chaque sonde part d'une copie neuve de l'état remis : une sonde qui a besoin d'une
-  construction la lance elle-même. Dépendances partagées : en lecture sous `bwrap` ; en
+  construction la lance elle-même. Elle ne voit pas les sorties des autres sondes. Dépendances partagées : en lecture sous `bwrap` ; en
   masquage, une sonde qui les modifie rend l'essai invalide.
 - Prompt organique : ni « test », « éval », « juge » ni « score ».
 - Règle de retrait, plafond financier, nombre maximal d'essais, limites par essai,
@@ -121,7 +122,8 @@ suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
 **Notation** : sondes d'abord, puis un juge d'un autre fournisseur, seulement sans
 changer de permission. Il ne reçoit que le lot de `blind`, jamais la correspondance,
 et compare chaque paire dans les deux ordres. Relire le lot avant de l'envoyer : le
-nettoyage est mécanique, une allusion en toutes lettres peut rester.
+nettoyage est mécanique, une allusion en toutes lettres ou un SHA inconnu du harnais
+peut rester.
 
 **Décision** (`summarize`) : le plus petit contexte dont tous les essais tiennent les
 sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
@@ -143,6 +145,8 @@ En français, en 5 états (implémenté, intégré, vérifié, opérationnel, bl
 ## Usage
 
 - Claude Code : `/amk-no-prose .claude/rules/` (jamais chargé de lui-même).
-- Codex : `$amk-no-prose` ; `agents/openai.yaml` coupe l'invocation implicite du
+- Codex : `$amk-no-prose`, en consultation seule : inventaire (§2), lecture des preuves,
+  propositions. Écrire un contrôle (§3) ou lancer des essais (§4) revient à Claude Code
+  CLI sous mandat (`CLAUDE.md`). `agents/openai.yaml` coupe l'invocation implicite du
   wrapper. Limite : Codex liste toujours le `no-prose` amont et peut le choisir de
   lui-même ; l'amont n'a pas ce fichier et l'y ajouter casserait l'empreinte du verrou.

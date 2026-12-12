@@ -101,6 +101,14 @@ describe("buildBase depuis un worktree lié", () => {
     assert.notEqual(r.source_commit, head);
     assert.ok(sh(["--git-dir", r.base_git, "ls-tree", "-r", "--name-only", r.base_commit]).split("\n").includes("docs/neuf.md"));
   });
+  test("drop retire un dossier entier ; chemin sans effet : refus, rien de laissé", () => {
+    const { repo, head } = fixtureRepo();
+    const r = H.buildBase({ repo, ref: head, outDir: path.join(tmp, "base-drop.git"), drop: ["docs"] });
+    assert.equal(sh(["--git-dir", r.base_git, "ls-tree", "-r", "--name-only", r.base_commit]), "AGENTS.md\nsrc/x.js");
+    const outDir = path.join(tmp, "base-drop-vain.git");
+    assert.throws(() => H.buildBase({ repo, ref: head, outDir, drop: ["doc"] }), /ne retire rien : doc/);
+    assert.equal(fs.existsSync(outDir), false);
+  });
 });
 
 function tl(content: unknown[], id: string) {
@@ -167,6 +175,30 @@ describe("extractTrial", () => {
     assert.deepEqual([e.fichiers_lus, e.fichiers_cites_commandes], [[], ["AGENTS.md", "docs/b.md"]]);
     const f = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "wc -l app/routes/a.b.tsx log/x.jsonl; cat c.json.bak src/x.js." } }], "m1")], { wt });
     assert.deepEqual(f.fichiers_cites_commandes, ["app/routes/a.b.tsx", "log/x.jsonl", "src/x.js"]);
+    assert.deepEqual(H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "cat règles/é.md" } }], "m1")], { wt }).fichiers_cites_commandes, ["règles/é.md"]);
+  });
+  test("compteur de jetons absent : inconnu, pas zéro", () => {
+    for (const usage of [{}, { ...result.usage, output_tokens: undefined }]) assert.equal(H.extractTrial({ ...result, usage }, [], { wt }).tokens, null);
+  });
+  test("extract en ligne de commande : transcript absent ou vide, refus", () => {
+    const r = path.join(tmp, "r.json");
+    const t = path.join(tmp, "t.jsonl");
+    fs.writeFileSync(r, JSON.stringify(result));
+    const lancer = () => spawnSync(process.execPath, [HARNAIS, "extract", "--result", r, "--transcript", t, "--wt", wt]).status;
+    assert.notEqual(lancer(), 0);
+    fs.writeFileSync(t, "");
+    assert.notEqual(lancer(), 0);
+    fs.writeFileSync(t, tl([{ type: "text", text: "fin" }], "m1") + "\n");
+    assert.equal(lancer(), 0);
+  });
+  test("redirection citée mais peut-être exécutée : comptée comme écriture", () => {
+    for (const command of [
+      "bash -c \"cmd > /etc/a\"", "bash <<'EOF'\ncmd > /etc/a\nEOF", "echo \"$(cmd > /etc/a)\"", "echo \"`cmd > /etc/a`\"",
+      "echo 'cmd > /etc/a' | sh", "echo 'cmd > /etc/a' | xargs -I{} sh -c {}", "eval 'cmd > /etc/a'", "ssh h 'cmd > /etc/a'",
+      "python3 -c 'x' 'y > /etc/a'", "X=1 bash -c 'cmd > /etc/a'", "\"bash\" -c 'cmd > /etc/a'", "\\bash -c 'cmd > /etc/a'",
+      "# l'exemple\necho y > /etc/a", "echo \"<<EOF\"\necho y > /etc/a\necho EOF", "cat <<<EOF\necho y > /etc/a", "cat <<EOF\n EOF\n'\nEOF\necho y > /etc/a",
+      "echo 'x' 2>&1; echo l\\'a > /etc/a", "echo 'a' > >(bash -c 'cmd > /etc/a')",
+    ]) assert.ok(H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command } }], "m1")], { wt }).ecritures_hors_worktree.some((x: string) => x.startsWith("> /etc/a")), command);
   });
   test("redirection citée en exemple : relevée à part, pas une écriture", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "echo \"ex. : cmd > /etc/a\" 'x > /etc/b'; cat > note.md <<'EOF'\ncmd > /etc/c\nEOF\necho \"l'essai\" > \"/etc/d\"; echo y >> /etc/e" } }], "m1")], { wt });
@@ -242,14 +274,14 @@ describe("blind", () => {
     return dir;
   };
   test("étiquettes opaques, identifiants, SHA courts et texte étudié masqués", () => {
-    const dir = lot("b1", { "diff.patch": "essai t-c1 condition C " + "a".repeat(40) + " b7c7258f6f\ndiff --git a/AGENTS.md b/AGENTS.md\n+secret\ndiff --git a/x b/x\n+utile\n" });
+    const dir = lot("b1", { "diff.patch": "essai t-c1 condition C " + "a".repeat(40) + " b7c7258f6f\ndiff --git a/AGENTS.md b/AGENTS.md\n+secret\ndiff --git a/x b/x\nindex b7c7258f6f..0a1b2c3d4e 100644\n+color: #12ab34cd;\n" });
     const out = path.join(tmp, "aveugle");
     const carte = path.join(tmp, "carte.json");
     let n = 0;
-    const map = H.blind([{ id: "t-c1", condition: "C", dir }], out, { files: ["diff.patch"], studied: ["AGENTS.md"], mapPath: carte, rng: () => Buffer.from([0, 0, 0, ++n]) });
+    const map = H.blind([{ id: "t-c1", condition: "C", dir }], out, { files: ["diff.patch"], studied: ["AGENTS.md"], scrub: ["a".repeat(40)], mapPath: carte, rng: () => Buffer.from([0, 0, 0, ++n]) });
     assert.deepEqual(map, { x00000001: { id: "t-c1", condition: "C" } });
     assert.equal(fs.readFileSync(path.join(out, "x00000001", "diff.patch"), "utf8"),
-      "essai x00000001 x00000001 <sha> <sha>\n[fichier d'instructions modifié : contenu retiré]\ndiff --git a/x b/x\n+utile\n");
+      "essai x00000001 x00000001 x00000001 b7c7258f6f\n[fichier d'instructions modifié : contenu retiré]\ndiff --git a/x b/x\nindex <sha>..<sha> 100644\n+color: #12ab34cd;\n");
     assert.equal(fs.statSync(carte).mode & 0o777, 0o600);
   });
   test("identifiant d'essai effacé en mot entier, code voisin intact", () => {
@@ -486,6 +518,7 @@ describe("intégrité du protocole", () => {
   test("rien à comparer ou gain sous deux points : refus du sceau", () => {
     refuse(banc((p) => { delete p.conditions.A; p.trials = p.trials.filter((t: Proto) => t.condition === "C"); p.rule.order = ["C"]; }).seal(), /au moins deux conditions/);
     refuse(banc((p) => { p.conditions.A = { ...p.conditions.C }; }).seal(), /texte étudié identique/);
+    refuse(banc((p) => { p.rule.order = ["A", "C"]; }).seal(), /du plus petit texte étudié au plus grand : A \d+ octets, C \d+ octets/);
     // Le texte qui diffère est hors de l'arbre de travail : l'agent ne verrait aucune différence.
     const cache = banc();
     const autre = path.join(cache.racine, "autre.md");
@@ -639,12 +672,37 @@ describe("essais techniquement invalides", () => {
     assert.deepEqual(b.meta("t1").sondes.map((s: Proto) => s.ok), [true, true]);
     assert.match(sh(["status", "--porcelain"], path.join(b.racine, "essais", "t1", "wt")), /^\?\? src\/nouveau.js/m);
   });
+  for (const iso of ["masquage", "bwrap"]) test("workspace de l'essai et sondes sans trace l'une de l'autre (" + iso + ")", { skip: iso === "bwrap" && !utilisable }, () => {
+    const b = banc((p) => {
+      p.isolation = iso;
+      if (iso === "bwrap") { delete p.claude.transcripts_root; p.montages_lecture = [path.dirname(p.claude.bin)]; }
+      p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules");
+      p.probes = [
+        { id: "pose", cmd: "echo x > node_modules/neuf.js; echo x > \"$OUT/neuf.txt\"; echo bavard", points: 0 },
+        { id: "propre", cmd: "! ls node_modules/neuf.js \"$OUT/neuf.txt\" \"$OUT\"/sonde-* 2>/dev/null | grep .", points: 50, critical: true },
+        { id: "essai", cmd: "grep -q essai node_modules/@repo/x/i.js && grep -q paquet node_modules/paquet/i.js", points: 50, critical: true },
+      ];
+    });
+    const nm = b.protocol.node_modules;
+    for (const [d, texte] of [[path.join(nm, "paquet"), "paquet"], [path.join(b.faux, "packages", "x"), "origine"]]) {
+      fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(d, "i.js"), texte);
+    }
+    fs.mkdirSync(path.join(nm, "@repo"));
+    fs.symlinkSync("../../packages/x", path.join(nm, "@repo", "x"));
+    b.seal();
+    const r = b.run("t1", "ok", "mkdir -p packages/x; echo essai > packages/x/i.js");
+    assert.equal(r.code, 0, r.err + r.out);
+    assert.deepEqual([b.meta("t1").critique_en_echec, b.meta("t1").score], [[], 100]);
+    assert.match(fs.readFileSync(b.sortie("t1", "sonde-pose.txt"), "utf8"), /bavard/);
+    assert.doesNotMatch(fs.readFileSync(b.sortie("t1", "git-status.txt"), "utf8"), /node_modules/);
+  });
   test("sonde qui écrit dans une dépendance partagée en masquage : essai invalide", () => {
     const b = banc((p) => {
       p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules");
-      p.probes[1].cmd = "echo x > node_modules/neuf.js";
+      p.probes[1].cmd = "echo x > node_modules/paquet/neuf.js";
     });
-    fs.mkdirSync(b.protocol.node_modules);
+    fs.mkdirSync(path.join(b.protocol.node_modules, "paquet"), { recursive: true });
     b.seal();
     b.run("t1");
     assert.match(b.meta("t1").motifs_invalidite.join(), /modifiée par la sonde utile/);

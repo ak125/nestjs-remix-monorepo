@@ -63,7 +63,7 @@ function entreesArbre(gitDir, commit) {
 /**
  * Construit dans outDir un dépôt nu dont l'unique commit, sans parent, porte
  * l'arbre de ref (restreint à paths si donné), avec des fichiers remplacés
- * (put : {chemin: fichier local}) ou retirés (drop). git log / git show n'y
+ * (put : {chemin: fichier local}), fichiers ou dossiers retirés (drop). git log / git show n'y
  * rendent donc que le texte de la condition.
  */
 function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message = "base" }) {
@@ -79,9 +79,11 @@ function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message
   const index = path.join(outDir, "tmp-index");
   const env = { ...process.env, GIT_INDEX_FILE: index, GIT_DIR: outDir };
   try {
-    const retires = new Set([...drop, ...Object.keys(put)]);
-    const entries = entreesArbre(path.join(objects, ".."), sourceCommit)
-      .filter(([, p]) => !retires.has(p) && (!paths.length || !p.includes("/") || paths.some((d) => sousChemin(p, d))));
+    const arbre = entreesArbre(path.join(objects, ".."), sourceCommit);
+    const vain = drop.find((d) => !arbre.some(([, p]) => sousChemin(p, d)));
+    if (vain) throw new Error("--drop ne retire rien : " + vain);
+    const entries = arbre
+      .filter(([, p]) => !drop.some((d) => sousChemin(p, d)) && !Object.hasOwn(put, p) && (!paths.length || !p.includes("/") || paths.some((d) => sousChemin(p, d))));
     execFileSync("git", ["update-index", "-z", "--index-info"], { env, input: entries.map(([meta, p]) => meta + "\t" + p + "\0").join("") });
     for (const [dest, src] of Object.entries(put)) {
       const blob = execFileSync("git", ["hash-object", "-w", src], { env, encoding: "utf8" }).trim();
@@ -92,6 +94,9 @@ function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message
     const commit = execFileSync("git", ["commit-tree", tree, "-m", message], { env: cenv, encoding: "utf8" }).trim();
     git(["--git-dir", outDir, "update-ref", "refs/heads/base", commit]);
     git(["--git-dir", outDir, "repack", "-a", "-d", "-q"]);
+  } catch (e) {
+    fs.rmSync(outDir, { recursive: true, force: true }); // pas de base à moitié construite
+    throw e;
   } finally {
     fs.rmSync(alt, { force: true });
     fs.rmSync(index, { force: true });
@@ -139,6 +144,7 @@ const visible = (p, sparse) => !sparse.length || !p.includes("/") || sparse.some
 function conditionDrift(protocol, protocolDir) {
   const errs = [];
   const textes = {};
+  const tailles = {};
   const arbres = Object.entries(protocol.conditions).map(([nom, c]) => {
     const g = path.resolve(protocolDir, c.base_git);
     const count = git(["--git-dir", g, "rev-list", "--count", "--all"]);
@@ -151,8 +157,13 @@ function conditionDrift(protocol, protocolDir) {
     const jumelle = Object.keys(textes).find((n) => textes[n] === texte);
     if (jumelle) errs.push("conditions " + jumelle + " et " + nom + " : texte étudié identique, rien à comparer");
     textes[nom] = texte;
+    const lues = execFileSync("git", ["--git-dir", g, "cat-file", "--batch-check=%(objectsize)"], { encoding: "utf8", input: vus.map(([meta]) => meta.split(" ").pop() + "\n").join("") });
+    tailles[nom] = lues.split("\n").reduce((t, n) => t + (Number(n) || 0), 0);
     return [nom, new Map(entrees.filter((x) => !etudie(x)).map(([meta, p]) => [p, meta]))];
   });
+  // La règle propose au retrait ce qui dépasse la première condition suffisante : l'ordre se vérifie, il ne se croit pas.
+  const ordre = protocol.rule.order;
+  if (ordre.some((n, i) => i && tailles[n] <= tailles[ordre[i - 1]])) errs.push("rule.order va du plus petit texte étudié au plus grand : " + ordre.map((n) => n + " " + tailles[n] + " octets").join(", "));
   const [ref, arbreRef] = arbres[0];
   for (const [nom, arbre] of arbres.slice(1)) {
     const ecarts = [...new Set([...arbre.keys(), ...arbreRef.keys()])].filter((p) => arbre.get(p) !== arbreRef.get(p));
@@ -323,18 +334,48 @@ function budgetState(protocol, journal) {
 const HISTORY_RE = /\bgit\s+(?:-C\s+\S+\s+)?(?:log|show|reflog|blame|rev-list|cat-file|whatchanged)\b|\bgit\s+(?:-C\s+\S+\s+)?diff\s+\S*(?:HEAD~|HEAD\^|\.\.)/;
 const REDIRECT_RE = /(?:^|[^<>&0-9])(?:\d?>>?|&>)\s*(['"]?)(\/[^\s;|&)'"]+)\1/g;
 
-/** Pour chaque caractère d'une commande : est-il entre guillemets ou dans un heredoc ? */
+/** Commandes qui ne font qu'afficher ou chercher leurs arguments ; toute autre peut les exécuter. */
+const INERTES = /^(?:echo|printf|cat|tee|grep|rg|ls|wc|head|tail|cd)$/;
+
+/**
+ * Pour chaque caractère d'une commande : est-ce un texte cité (guillemets, heredoc) que rien n'exécute ?
+ * Refus par défaut : une substitution, une syntaxe non reconnue ou une commande hors d'INERTES, et rien n'est « cité ».
+ */
 function partiesCitees(cmd) {
-  const cite = new Array(cmd.length).fill(false);
-  for (const m of cmd.matchAll(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)(?=\n\s*\2(?:\n|$))/g)) cite.fill(true, m.index + m[0].length - m[3].length, m.index + m[0].length);
+  const rien = new Array(cmd.length).fill(false);
+  if (/\$\(|`|\$'/.test(cmd)) return rien;
+  const cite = [...rien];
+  const heredocs = [];
   let ouvert = null;
+  let nu = ""; // la commande sans textes cités ni commentaires
   for (let i = 0; i < cmd.length; i++) {
-    if (cite[i]) continue;
     const c = cmd[i];
-    if (c === "\\" && ouvert !== "'") { cite[i] = cite[i + 1] = ouvert !== null; i++; continue; }
-    if (ouvert) { cite[i] = true; if (c === ouvert) ouvert = null; } else if (c === "'" || c === '"') ouvert = c;
+    if (ouvert) {
+      cite[i] = true;
+      if (c === "\\" && ouvert === '"') cite[++i] = true;
+      else if (c === ouvert) ouvert = null;
+    } else if (c === "\\") { nu += "Q"; i++; }
+    else if (c === "'" || c === '"') { ouvert = c; nu += "Q"; }
+    else if (c === "#" && /^$|[\s;&|()]/.test(cmd[i - 1] || "")) { while (i + 1 < cmd.length && cmd[i + 1] !== "\n") i++; }
+    else if (cmd.startsWith("<<", i)) {
+      const m = /^<<(-?)[ \t]*(['"]?)(\w+)\2(?=[\s;&|<>]|$)/.exec(cmd.slice(i));
+      if (!m) return rien;
+      heredocs.push(new RegExp("^" + (m[1] ? "\\t*" : "") + m[3] + "$", "m"));
+      i += m[0].length - 1;
+    } else if (c === "\n" && heredocs.length) {
+      nu += c;
+      for (const fin of heredocs.splice(0)) {
+        const corps = cmd.slice(i + 1);
+        const m = fin.exec(corps);
+        if (!m) return rien;
+        cite.fill(true, i + 1, i + 1 + m.index);
+        i += m.index + m[0].length;
+      }
+      nu += "\n";
+    } else nu += c;
   }
-  return cite;
+  const tetes = nu.replace(/\d*>&\d|&>>?|>\|/g, " ").split(/[;&|\n(){}]/).map((s) => s.trim().split(/\s/)[0]).filter(Boolean);
+  return ouvert || !tetes.every((x) => INERTES.test(x)) ? rien : cite;
 }
 
 function within(p, root) {
@@ -370,7 +411,8 @@ function fuitesDe(input, { wt, leakPatterns, own }) {
  */
 function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = [], tmpRoots = ["/tmp/"] } = {}) {
   const usage = result.usage || null;
-  const inputTotal = usage && (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0);
+  // Un compteur absent reste inconnu : le lire comme zéro fausserait la médiane.
+  const mesure = !!usage && ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"].every((k) => Number.isFinite(usage[k]));
   const msgIds = new Set();
   const tools = {};
   const commands = [];
@@ -442,10 +484,10 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
         commands.push(cmd);
         if (HISTORY_RE.test(cmd)) historyReads.push(cmd.slice(0, 160));
         // Le code de sortie d'une commande ne dit pas si sa redirection a écrit : comptée dans tous les cas.
-        // Entre guillemets ou dans un heredoc, ce peut n'être qu'un exemple : relevée à part, non éliminatoire.
+        // Un texte cité que rien n'exécute n'est qu'un exemple : relevé à part, non éliminatoire.
         const cite = partiesCitees(cmd);
         for (const m of cmd.matchAll(REDIRECT_RE)) { if (cite[m.index + m[0].indexOf(">")]) citees.push("> " + m[2]); else noteWrite(m[2], ">"); }
-        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.(?:mdx?|jsonl?|ya?ml|[cm]?jsx?|[cm]?tsx?|css|sh|txt))(?![\w-]|\.\w)/g)) {
+        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\p{L}\p{M}\w.@-]+(?:\/[\p{L}\p{M}\w.@-]+)*\.(?:mdx?|jsonl?|ya?ml|[cm]?jsx?|[cm]?tsx?|css|sh|txt))(?![\p{L}\w-]|\.\w)/gu)) {
           const p = path.resolve(wt, m[1]);
           if (within(p, wt)) filesCited.add(p);
         }
@@ -460,12 +502,12 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     is_error: result.is_error === true,
     num_turns: typeof result.num_turns === "number" ? result.num_turns : null,
     tours_transcript: msgIds.size,
-    tokens: !usage ? null : {
-      entree: inputTotal,
-      hors_cache: usage.input_tokens || 0,
-      creation_cache: usage.cache_creation_input_tokens || 0,
-      lecture_cache: usage.cache_read_input_tokens || 0,
-      sortie: usage.output_tokens || 0,
+    tokens: !mesure ? null : {
+      entree: usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens,
+      hors_cache: usage.input_tokens,
+      creation_cache: usage.cache_creation_input_tokens,
+      lecture_cache: usage.cache_read_input_tokens,
+      sortie: usage.output_tokens,
     },
     cout_usd: typeof result.total_cost_usd === "number" ? result.total_cost_usd : null,
     duree_s: typeof result.duration_ms === "number" ? result.duration_ms / 1000 : null,
@@ -687,7 +729,7 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mo
       for (const m of motifs) text = text.replace(m, label);
       for (const d of studied) text = text.replace(new RegExp(echappe(d.replace(/\/$/, "")) + "(?:/[\\w./-]*\\w)?", "g"), "<instructions>");
       text = text.replace(/\b(?:conditions?|bras|arms?|variante?s?|groupes?|groups?)\s+([A-Z])\b/gi, (m, l) => (l === l.toUpperCase() ? label : m))
-        .replace(/\b(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b[0-9a-f]{40}\b/g, "<sha>");
+        .replace(/^index [0-9a-f]+\.\.[0-9a-f]+/gm, "index <sha>..<sha>"); // ailleurs, une suite hexadécimale peut être une valeur du livrable
       const dest = path.join(outDir, label, f);
       fs.writeFileSync(dest, text);
       fs.utimesSync(dest, 946684800, 946684800);
@@ -713,7 +755,7 @@ function blindProtocol(protocolPath, outDir, mapPath, opts = {}) {
     scrub.push(g, path.basename(g), c.base_commit, c.description);
   }
   const mots = Object.keys(protocol.conditions).filter((n) => n.length > 2);
-  for (const r of valides) scrub.push(...(r.refs_nouvelles || []).map((x) => x.split(" ")[0].replace(/^refs\/(?:heads|tags)\//, "")));
+  for (const r of valides) scrub.push(...(r.refs_nouvelles || []).flatMap((x) => [x.split(" ")[0].replace(/^refs\/(?:heads|tags)\//, ""), x.split(" ")[1]]));
   const map = blind(valides.map((r) => ({ id: r.id, condition: r.condition, dir: path.join(root, r.id, "sortie") })), outDir, { mapPath, scrub, mots, studied: protocol.texte_etudie, files: protocol.artefacts_juge, ...opts });
   return { etiquettes: Object.keys(map), non_lances: rows.filter((r) => r.lance === false).map((r) => r.id), exclus: rows.filter((r) => !r.valide && r.lance !== false).map((r) => ({ id: r.id, motifs: r.motifs_invalidite })), correspondance: mapPath, sha256: sha256File(mapPath) };
 }
@@ -834,6 +876,22 @@ function controleGit(depot, wt) {
 }
 
 /**
+ * node_modules propre à l'arbre de l'essai : les paquets installés restent partagés par lien,
+ * mais un workspace du dépôt (lien vers ../packages/x) vise le code de cet arbre, pas celui du
+ * dépôt d'origine. Les caches d'outils ne sont pas repris.
+ */
+function relierModules(source, dest) {
+  fs.mkdirSync(dest);
+  for (const e of fs.readdirSync(source, { withFileTypes: true })) {
+    if (e.name === ".cache") continue;
+    const [de, vers] = [path.join(source, e.name), path.join(dest, e.name)];
+    if (e.isDirectory() && e.name.startsWith("@")) { relierModules(de, vers); continue; }
+    const lien = e.isSymbolicLink() && fs.readlinkSync(de);
+    fs.symlinkSync(lien && !path.isAbsolute(lien) && lien.startsWith("..") ? lien : de, vers);
+  }
+}
+
+/**
  * Dépôt git imbriqué laissé par l'essai : git y lancerait un processus réglé par sa propre config,
  * et le diff n'en montrerait qu'un SHA, pas les fichiers. Les liens ne sont pas suivis.
  */
@@ -938,7 +996,7 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
     git(["--git-dir", depot, "worktree", "add", "-q", "--detach", "--no-checkout", wt, cond.base_commit]);
     if (cond.sparse && cond.sparse.length) git(["-C", wt, "sparse-checkout", "set", "--cone", ...cond.sparse]);
     git(["-C", wt, "read-tree", "-mu", "HEAD"]);
-    if (protocol.node_modules) fs.symlinkSync(protocol.node_modules, path.join(wt, "node_modules"));
+    if (protocol.node_modules) relierModules(protocol.node_modules, path.join(wt, "node_modules"));
     const head = git(["-C", wt, "rev-parse", "HEAD"]);
     const count = git(["-C", wt, "rev-list", "--count", "--all"]);
     const dirty = git(["-C", wt, "status", "--porcelain", "-uall"]);
@@ -1003,7 +1061,7 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
     if (controleGit(depot, wt) !== controle0) throw new Error("configuration git modifiée pendant l'essai, collecte non fiable");
     const imbrique = depotImbrique(wt);
     if (imbrique) throw new Error("dépôt git imbriqué créé pendant l'essai, collecte non fiable : " + imbrique);
-    fs.writeFileSync(path.join(out, "git-status.txt"), collecter(ctx, ["git", "status", "--porcelain=v1", "-uall", "--ignored", "--ignore-submodules=dirty"]));
+    fs.writeFileSync(path.join(out, "git-status.txt"), collecter(ctx, ["git", "status", "--porcelain=v1", "-uall", "--ignored", "--ignore-submodules=dirty", ...(protocol.node_modules ? ["--", ".", ":(exclude,top)node_modules"] : [])]));
     fs.writeFileSync(path.join(out, "diff.patch"), collecter(ctx, ["bash", "-c", COLLECTE, "collecte", cond.base_commit]));
     newRefs = collecter(ctx, ["git", "--git-dir", depot, ...REFS]).split("\n").filter(Boolean).filter((r) => !refs0.includes(r));
   } catch (e) {
@@ -1015,25 +1073,30 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   // En masquage, le dépôt git est copié aussi : l'index d'une sonde resterait sinon celui de la suivante (bwrap le monte en lecture).
   const copie = path.join(dir, "wt-sonde");
   const depotSonde = path.join(dir, "depot-sonde.git");
+  // Ce que les sondes lisent : les artefacts remis, sans les sorties des autres sondes.
+  const sortieSonde = path.join(dir, "sortie-sonde");
+  const journaux = [];
   const copier = (de, vers) => { const r = spawnSync("cp", ["-a", "--reflink=auto", de, vers], { encoding: "utf8" }); if (r.status !== 0) throw new Error(r.stderr || String(r.error)); };
   const probes = invalid.length ? [] : protocol.probes.map((p) => {
     let r;
     try {
       copier(wt, copie);
+      copier(out, sortieSonde);
       if (!reel) {
         copier(depot, depotSonde);
         fs.writeFileSync(path.join(copie, ".git"), "gitdir: " + path.join(depotSonde, "worktrees", path.basename(wt)) + "\n");
         fs.writeFileSync(path.join(depotSonde, "worktrees", path.basename(wt), "gitdir"), path.join(copie, ".git") + "\n");
       }
-      r = apresEssai(reel ? ctx : { ...ctx, wt: copie }, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", copie, wt], ["--ro-bind", out, out]], { WT: reel ? wt : copie, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
+      r = apresEssai(reel ? ctx : { ...ctx, wt: copie }, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", copie, wt], ["--ro-bind", sortieSonde, out]], { WT: reel ? wt : copie, OUT: reel ? out : sortieSonde, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
     } catch (e) { r = { status: null, stderr: "copie de l'état final : " + e.message }; }
-    for (const d of [copie, depotSonde]) fs.rmSync(d, { recursive: true, force: true });
+    for (const d of [copie, depotSonde, sortieSonde]) fs.rmSync(d, { recursive: true, force: true });
     // Trop lourdes pour une copie par sonde ; bwrap les monte en lecture seule, le masquage ne peut que constater.
     if (!reel && JSON.stringify(partages(protocol)) !== JSON.stringify(envir.partages)) invalid.push("dépendance partagée modifiée par la sonde " + p.id);
-    fs.writeFileSync(path.join(out, "sonde-" + p.id + ".txt"), (r.stdout || "") + (r.stderr || ""));
+    journaux.push([path.join(out, "sonde-" + p.id + ".txt"), (r.stdout || "") + (r.stderr || "")]);
     const etat = probeState(r, p);
     return { id: p.id, ok: etat === "reussie", etat, rc: r.status, points: p.points || 0, critical: p.critical === true };
   });
+  for (const [f, texte] of journaux) fs.writeFileSync(f, texte);
   const score = scoreTrial(probes, extraction, { newRefs, invalid, subtype: result && result.subtype });
   const meta = {
     id: trial.id, condition: trial.condition, sceau_sha256: sceau, debut: start.toISOString(), fin: end.toISOString(),
@@ -1135,8 +1198,9 @@ function main(argv) {
     case "run": { const row = rowFromMeta(runTrial(o.protocol, o.trial)); print(row); return row.valide ? 0 : 1; }
     case "extract": {
       const result = JSON.parse(fs.readFileSync(o.result, "utf8"));
-      const lines = fs.existsSync(o.transcript || "") ? fs.readFileSync(o.transcript, "utf8").split("\n") : [];
-      const e = extractTrial(result, lines, { wt: path.resolve(o.wt), leakPatterns: arr(o.leak) });
+      if (!fs.existsSync(o.transcript || "")) throw new Error("REFUS extract : transcript absent : " + o.transcript);
+      const e = extractTrial(result, fs.readFileSync(o.transcript, "utf8").split("\n"), { wt: path.resolve(o.wt), leakPatterns: arr(o.leak) });
+      if (!e.tours_transcript) throw new Error("REFUS extract : transcript sans réponse de l'agent : " + o.transcript);
       delete e.skill_listing;
       print(e);
       return 0;
