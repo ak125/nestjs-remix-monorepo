@@ -113,7 +113,8 @@ ou un texte étudié identique.
 - `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
   ce n'est pas une isolation de sécurité, l'écrire au rapport.
 - Harnais tué en cours d'essai : `restaurer` rend les droits et retire le verrou, une
-  fois l'agent arrêté lui aussi ; l'essai reste interrompu, donc invalide.
+  fois l'agent arrêté lui aussi ; l'essai reste interrompu, donc invalide. Tué pendant la
+  préparation : rien n'a été lancé ni dépensé, l'essai est effacé et reste à faire.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
 
 **Trace de chaque essai** : distinguer les fichiers ouverts par l'outil de lecture
@@ -132,8 +133,10 @@ peut rester.
 sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
 grand. Un texte qui manque cette barre est proposé au retrait sans plaider pour lui ;
 le retrait reste à Marwane (§1). `summarize` ne lit que les sondes : avant toute
-proposition, joindre le verdict du juge à l'aveugle ou le motif écrit de son absence. Un écart plus petit que l'étendue des répétitions
-est non concluant : le harnais ne retient alors aucune condition.
+proposition, joindre le verdict du juge à l'aveugle ou le motif écrit de son absence.
+Un écart plus petit que l'étendue des répétitions est non concluant : le harnais ne
+retient alors aucune condition. Avec deux tâches, il prend la moyenne des médianes par
+tâche et l'étendue la plus large d'une même tâche.
 
 ## 5. Rapport
 

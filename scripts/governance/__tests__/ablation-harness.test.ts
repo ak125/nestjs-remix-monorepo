@@ -210,7 +210,28 @@ describe("extractTrial", () => {
     const lire = (command: string) => H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command } }], "m1")], { wt }).ecritures_hors_worktree;
     assert.deepEqual(lire("npm test # écrit > /etc/a"), []);
     assert.deepEqual(lire("# écrit > /etc/a\nnpm test > /etc/b"), ["> /etc/b"]);
-    for (const command of ["echo \\ # > /etc/a", "echo x# > /etc/a", "echo '#' > /etc/a"]) assert.deepEqual(lire(command), ["> /etc/a"], command);
+    for (const command of [
+      "echo \\ # > /etc/a", "echo x# > /etc/a", "echo '#' > /etc/a", "echo x\r# > /etc/a", "echo \xa0# > /etc/a",
+      "echo ${x:- # } > /etc/a", "echo \"${x:-\"}\" > /etc/a #\"}\"", "[[ a == # ]] > /etc/a",
+    ]) assert.deepEqual(lire(command), ["> /etc/a"], command);
+  });
+  test("redirection relative : résolue depuis le worktree, signalée sans être jugée après un cd", () => {
+    const lire = (...commands: string[]) => H.extractTrial(result, [tl(commands.map((command, i) => ({ type: "tool_use", id: "u" + i, name: "Bash", input: { command } })), "m1")], { wt });
+    const parent = path.dirname(wt);
+    assert.deepEqual(lire("echo x > ../dehors.txt; echo y > docs/a.md").ecritures_hors_worktree, ["> ../dehors.txt = " + parent + "/dehors.txt"]);
+    assert.deepEqual(lire("echo x > ~/a; echo y > \"$HOME/b\"").ecritures_hors_worktree, ["> ~/a = " + os.homedir() + "/a", "> $HOME/b = " + os.homedir() + "/b"]);
+    for (const command of ["echo x >a>/etc/a", "echo x >| /etc/a", "echo x &>> /etc/a", "echo x >& /etc/a", "echo 12> /etc/a"]) assert.deepEqual(lire(command).ecritures_hors_worktree, ["> /etc/a"], command);
+    assert.deepEqual(lire("echo x > /etc/$nom").ecritures_hors_worktree, ["> /etc/$nom"]);
+    const e = lire("cd docs && echo x > ../a", "echo y > ../b; echo z > $SORTIE; echo t 2>&1");
+    assert.deepEqual([e.ecritures_hors_worktree, e.redirections_indeterminees], [[], ["> ../a", "> ../b", "> $SORTIE"]]);
+  });
+  test("événement détaché de la racine (boucle, identifiant en double) : chaîne incomplète", () => {
+    const ev = (uuid: string, parentUuid: string | null) => JSON.stringify({ type: "assistant", uuid, parentUuid, message: { id: uuid, content: [{ type: "text", text: "fin" }] } });
+    const complet = (...l: string[]) => H.extractTrial(result, l, { wt }).chaine_complete;
+    assert.equal(complet(ev("a", null), ev("b", "a")), true);
+    assert.equal(complet(ev("a", null), ev("b", "b")), false);
+    assert.equal(complet(ev("a", null), ev("b", "c"), ev("c", "b")), false);
+    assert.equal(complet(ev("a", null), ev("b", "a"), ev("b", "a")), false);
   });
   test("git diff de l'arbre de travail n'est pas une lecture d'historique", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "git diff --stat" } }], "m1")], { wt });
@@ -254,6 +275,12 @@ describe("scoreTrial / decide / summarize", () => {
       assert.deepEqual([s.decision.retenu, s.decision.conclusif, s.decision.suppression_proposable], [null, false, false]);
       assert.match(s.decision.motifs.join(), /non concluant/);
     }
+  });
+  test("deux tâches de difficulté inégale : l'écart entre tâches n'est pas du bruit de répétition", () => {
+    const serie = (condition: string, tache: string, score: number) => [0, 1, 2].map((d) => row(condition, score + d, { tache }));
+    const s = H.summarize([...serie("C", "dure", 40), ...serie("C", "facile", 80), ...serie("A", "dure", 50), ...serie("A", "facile", 90)], ["C", "A"], { repetitions: 6 });
+    assert.deepEqual([s.conditions.C.mediane_score, s.conditions.A.mediane_score, s.conditions.C.etendue_repetitions], [61, 71, 2]);
+    assert.deepEqual([s.decision.retenu, s.decision.conclusif], ["A", true]);
   });
   test("une condition qui manque une garantie critique n'est jamais retenue, même la première", () => {
     const bonne = { n_valides: 3, mediane_score: 80, taux_critiques_ok: 1 };
@@ -519,6 +546,30 @@ describe("intégrité du protocole", () => {
     assert.equal(b.cli(["verify", "--dir", b.dir]).code, 1);
     refuse(b.seal(), /un essai a déjà été lancé/);
   });
+  test("journal perdu après un essai : budget inconnu, refus de lancer et de conclure", () => {
+    const b = banc();
+    b.seal();
+    assert.equal(b.run("t1").code, 0);
+    fs.rmSync(path.join(b.racine, "essais", "journal.jsonl"));
+    refuse(b.run("t2"), /REFUS journal : t1 sans début au journal/);
+    refuse(b.bilan(), /REFUS journal/);
+    assert.equal(b.lance("t2"), false);
+  });
+  test("harnais tué pendant la préparation : restaurer efface l'essai jamais lancé, le protocole repart", () => {
+    const b = banc();
+    b.seal();
+    assert.equal(b.run("t1").code, 0);
+    const racine = path.join(b.racine, "essais");
+    const mort = spawnSync("true").pid;
+    fs.mkdirSync(path.join(racine, "t2", "wt"), { recursive: true });
+    fs.writeFileSync(path.join(racine, "essai-en-cours.lock"), JSON.stringify({ pid: mort, preparation: "t2" }) + "\n");
+    refuse(b.run("t2"), /restaurer/);
+    const r = b.cli(["restaurer", "--dir", b.dir]);
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual([r.json().preparation_effacee, b.lance("t1"), b.lance("t2")], ["t2", true, false]);
+    assert.equal(b.run("t2").code, 0);
+    assert.equal(b.bilan().json().budget.essais_engages, 2);
+  });
   test("résultat d'essai modifié après coup : essai invalide", () => {
     const b = banc();
     b.seal();
@@ -748,6 +799,13 @@ describe("essais techniquement invalides", () => {
     assert.match(fs.readFileSync(b.sortie("t1", "sonde-pose.txt"), "utf8"), /bavard/);
     assert.doesNotMatch(fs.readFileSync(b.sortie("t1", "git-status.txt"), "utf8"), /node_modules/);
   });
+  test("lien absolu ou détourné vers l'arbre de l'essai : la sonde écrit dans sa copie, la suivante n'en voit rien", () => {
+    const b = banc((p) => { p.probes = [{ id: "ecrit", cmd: "echo x > absolu/a.js && echo x > detour/b.js", points: 50 }, { id: "intact", cmd: "test -L absolu && test ! -e src/a.js && test ! -e src/b.js", points: 50, critical: true }]; });
+    b.seal();
+    b.run("t1", "ok", "ln -s \"$PWD/src\" absolu; ln -s ../wt/src detour");
+    assert.deepEqual(b.meta("t1").sondes.map((s: Proto) => s.ok), [true, true]);
+    assert.deepEqual(["a.js", "b.js"].filter((f) => fs.existsSync(path.join(b.racine, "essais", "t1", "wt", "src", f))), []);
+  });
   test("sonde qui écrit dans une dépendance partagée en masquage : essai invalide", () => {
     const b = banc((p) => {
       p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules");
@@ -948,6 +1006,16 @@ describe("isolation", () => {
     assert.equal(b.run("t1", "ok", "ls -A /var | sed 's/^/VU /'").code, 0);
     assert.doesNotMatch(releve(b, "t1"), /VU /);
   });
+  test("masquage : processus laissés par l'agent arrêtés avant de rendre les droits", () => {
+    const b = banc();
+    b.seal();
+    const pids = path.join(b.faux, "pids");
+    const r = b.run("t1", "ok", "(cd / && exec sleep 60) > /dev/null 2>&1 & echo $! > " + pids + "\nsetsid sleep 60 > /dev/null 2>&1 & echo $! >> " + pids + "\n");
+    const vivants = fs.readFileSync(pids, "utf8").trim().split("\n").filter((n) => { try { return !/\) Z /.test(fs.readFileSync("/proc/" + n + "/stat", "utf8")); } catch { return false; } });
+    for (const n of vivants) process.kill(Number(n), "SIGKILL");
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(vivants, []);
+  });
   test("harnais tué en masquage : droits rendus par restaurer, essai interrompu, jamais pendant l'essai", async () => {
     const b = banc();
     b.seal();
@@ -1085,6 +1153,20 @@ describe("lot remis au juge", () => {
     for (const d of [b.dir, path.join(b.racine, "essais")]) refuse(b.cli(["blind", "--protocol", b.fichier, "--out", path.join(b.racine, "juge"), "--map", path.join(d, "carte.json")]), /REFUS aveugle : correspondance dans/);
     assert.equal(b.cli(["verify", "--dir", b.dir]).code, 0);
     assert.equal(fs.existsSync(path.join(b.racine, "juge")), false);
+  });
+  test("nom de condition qui est aussi un mot du code : effacé après une désignation seulement", () => {
+    const b = banc((p) => {
+      p.conditions = { default: p.conditions.C, long: p.conditions.A };
+      for (const t of p.trials) t.condition = t.condition === "C" ? "default" : "long";
+      p.rule.order = ["default", "long"];
+    });
+    b.seal();
+    b.run("t1", "ok", "echo 'export default 1; // condition default' > src/mot.js");
+    const juge = path.join(b.racine, "juge");
+    const r = b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]);
+    assert.equal(r.code, 0, r.err);
+    const lot = fs.readdirSync(juge)[0];
+    assert.ok(fs.readFileSync(path.join(juge, lot, "diff.patch"), "utf8").includes("\n+export default 1; // " + lot + "\n"));
   });
   test("essais valides seuls, ni identifiant ni chemin ni condition, correspondance à part", () => {
     const b = banc();
