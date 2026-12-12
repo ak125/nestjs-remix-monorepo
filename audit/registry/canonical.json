@@ -65520,7 +65520,7 @@
         "backend/src/config/role-ids.ts"
       ],
       "kind": "config",
-      "loc": 471,
+      "loc": 470,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/types/page-role.types.ts",
       "risk": "high",
@@ -74591,7 +74591,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 325,
+      "loc": 362,
       "owner": "@ak125",
       "path": "backend/tests/unit/page-role-links.test.ts",
       "risk": "medium",
@@ -101251,6 +101251,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/home-role-links.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 144,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/home-role-links.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/internal-api-loopback.test.ts",
       "importedBy": [],
       "imports": [],
@@ -112272,11 +112292,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "921f1b5c543e773739dce1e73da42987667de0d4ff9c5ce0af6136f42f07efd6",
+      "audit/registry/files.json": "969e4514bc6bf4eefab0389079e2dd4c3439209d74fe778aaa5b92b3fcf303d6",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "97d01062626c"
+    "sotFingerprint": "15451d21b85f"
   },
   "runtime": [
     {

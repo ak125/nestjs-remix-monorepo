@@ -35246,7 +35246,7 @@
         "backend/src/config/role-ids.ts"
       ],
       "kind": "config",
-      "loc": 471,
+      "loc": 470,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/types/page-role.types.ts",
       "risk": "low",
@@ -43999,7 +43999,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 325,
+      "loc": 362,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/page-role-links.test.ts",
       "risk": "low",
@@ -69628,6 +69628,25 @@
       "loc": 145,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/home-role-links.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 144,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/home-role-links.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
