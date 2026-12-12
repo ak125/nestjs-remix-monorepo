@@ -87,7 +87,7 @@ ou un texte étudié identique.
 - 1 ou 2 tâches réelles du dépôt, chacune avec un barème objectif et des sondes
   automatiques, dont au moins une critique. Vérifier avant le sceau que les sondes
   refusent un résultat faux et que le barème ne plafonne pas dans toutes les conditions.
-- 3 répétitions par condition au moins, imposées au sceau, plus des réserves qui ne
+- 3 répétitions de chaque tâche par condition au moins, imposées au sceau, plus des réserves qui ne
   remplacent qu'un essai invalide de même condition et de même tâche.
 - Points des sondes sur 100 et seuil de gain d'au moins 2 points, imposés au sceau.
   Chaque sonde part d'une copie neuve de l'état remis : une sonde qui a besoin d'une
@@ -104,13 +104,14 @@ ou un texte étudié identique.
   refuse toute option de `claude` qui élargit permissions, dossiers ou connecteurs.
 
 **Isolation**, préenregistrée :
-- `bwrap` : espace de montage séparé. Le HOME (mémoires, réglages, historique), le
-  dépôt vivant, le protocole, les autres essais et les sockets de `/run` (docker,
-  systemd, éditeurs) n'y existent pas. Restent partagés le réseau, services locaux
+- `bwrap` : espace de montage séparé. Hors des dossiers du système (`/usr`, `/etc`,
+  lisibles), tout est vidé : HOME (mémoires, réglages, historique), dépôt vivant,
+  protocole, autres essais, `/var`, sockets de `/run` (docker, systemd, éditeurs). Restent partagés le réseau, services locaux
   compris, les identifiants de `claude` en lecture et les `montages_lecture`. La
   collecte et les sondes tournent dans un espace séparé, sans réseau ni identifiants.
 - `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
-  ce n'est pas une isolation de sécurité, l'écrire au rapport.
+  ce n'est pas une isolation de sécurité, l'écrire au rapport. Harnais tué en cours
+  d'essai : `restaurer` rend les droits ; l'essai reste interrompu.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
 
 **Trace de chaque essai** : distinguer les fichiers ouverts par l'outil de lecture

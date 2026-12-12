@@ -9,6 +9,7 @@
  *   base      dépôt nu d'un seul commit sans parent (historique fermé), un par condition
  *   seal      valide le protocole puis le scelle (sha256 + date) ; refusé après le premier essai
  *   verify    rejoue les empreintes scellées
+ *   restaurer rend leurs droits aux dossiers masqués par un harnais tué en cours d'essai
  *   run       un essai : sceau, budget et versions vérifiés, dépôt propre à l'essai, isolation
  *             préenregistrée, claude -p, collecte, validité technique, sondes, meta.json
  *   extract   mesures d'une trace : tours, tokens, coût, durée, fichiers lus,
@@ -80,8 +81,10 @@ function buildBase({ repo, ref, outDir, paths = [], put = {}, drop = [], message
   const env = { ...process.env, GIT_INDEX_FILE: index, GIT_DIR: outDir };
   try {
     const arbre = entreesArbre(path.join(objects, ".."), sourceCommit);
-    const vain = drop.find((d) => !arbre.some(([, p]) => sousChemin(p, d)));
-    if (vain) throw new Error("--drop ne retire rien : " + vain);
+    for (const [option, liste] of [["--drop", drop], ["--path", paths]]) {
+      const vain = liste.find((d) => !arbre.some(([, p]) => sousChemin(p, d)));
+      if (vain) throw new Error(option + " ne correspond à rien dans " + ref + " : " + vain);
+    }
     const entries = arbre
       .filter(([, p]) => !drop.some((d) => sousChemin(p, d)) && !Object.hasOwn(put, p) && (!paths.length || !p.includes("/") || paths.some((d) => sousChemin(p, d))));
     execFileSync("git", ["update-index", "-z", "--index-info"], { env, input: entries.map(([meta, p]) => meta + "\t" + p + "\0").join("") });
@@ -114,6 +117,7 @@ const SCEAU = "SCELLEMENT.sha256";
 const SCEAU_DATE = "SCELLEMENT.date";
 const PREMIER_ESSAI = "SCELLEMENT.premier-essai.json";
 const JOURNAL = "journal.jsonl";
+const VERROU = "essai-en-cours.lock";
 const ISOLATIONS = ["bwrap", "masquage"];
 // Posées par le harnais à partir du protocole : les redonner en extra_args créerait deux vérités.
 const ARGS_RESERVES = ["-p", "--print", "--model", "--max-turns", "--max-budget-usd", "--output-format", "--setting-sources", "--strict-mcp-config", "--resume", "--continue", "--no-session-persistence"];
@@ -213,6 +217,8 @@ function checkProtocol(protocol, protocolDir) {
     if (tachesDe(n).length !== protocol.repetitions) e.push("condition " + n + " : " + tachesDe(n).length + " essais prévus hors réserve, " + protocol.repetitions + " répétitions préenregistrées");
     if (JSON.stringify(tachesDe(n)) !== JSON.stringify(tachesDe(noms[0]))) e.push("condition " + n + " : tâches différentes de " + noms[0]);
   }
+  const parTache = noms.length ? Map.groupBy(tachesDe(noms[0]), (f) => f) : new Map();
+  if (parTache.size > 2 || [...parTache.values()].some((l) => l.length < REPETITIONS_MIN)) e.push("une ou deux tâches, chacune répétée " + REPETITIONS_MIN + " fois au moins par condition : des tâches différentes ne sont pas des répétitions");
   for (const f of new Set(essais.map((t) => t.prompt_file || protocol.prompt_file))) {
     const p = f && path.resolve(protocolDir, f);
     if (!p || !within(p, protocolDir) || !fs.existsSync(p)) e.push("prompt absent ou hors du dossier scellé : " + f);
@@ -267,7 +273,28 @@ function seal(dir, now = new Date()) {
   return { files: lines.length, date: now.toISOString(), sceau_sha256: sha256File(path.join(dir, SCEAU)) };
 }
 
+/** Modes d'avant masquage, hors du dossier masqué : sans ce relevé, un harnais tué laisserait tout à 0. */
+const releveMasques = (protocolDir) => path.resolve(protocolDir) + ".masques.json";
+
+function vivant(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
+}
+
+/** Après une interruption en masquage : rend leurs modes aux dossiers et retire le verrou ; l'essai reste interrompu, donc invalide. */
+function restaurer(protocolDir) {
+  const f = releveMasques(protocolDir);
+  if (!fs.existsSync(f)) throw new Error("REFUS restaurer : aucun masquage interrompu pour " + protocolDir);
+  fs.chmodSync(f, 0o600);
+  const { pid, verrou, masques } = JSON.parse(fs.readFileSync(f, "utf8"));
+  if (vivant(pid)) { fs.chmodSync(f, 0); throw new Error("REFUS restaurer : essai en cours (processus " + pid + ")"); }
+  for (const [p, mode] of masques) fs.chmodSync(p, mode);
+  fs.rmSync(verrou, { force: true });
+  fs.rmSync(f);
+  return { restaures: masques.map(([p]) => p) };
+}
+
 function verify(dir) {
+  if (fs.existsSync(releveMasques(dir))) throw new Error("REFUS : essai en cours ou interrompu en masquage ; s'il est interrompu : restaurer --dir " + dir);
   if (!fs.existsSync(path.join(dir, SCEAU))) return { ok: false, modified: [], added: [], motif: "protocole non scellé" };
   const bad = [];
   const seen = new Set();
@@ -444,6 +471,7 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     let ev;
     try { ev = JSON.parse(line); } catch { unreadable++; continue; }
     if (ev.version) versions.add(ev.version);
+    if (!ev.uuid && !ev.isSidechain && ["user", "assistant"].includes(ev.type)) parents.push(undefined);
     if (ev.uuid) { uuids.add(ev.uuid); if (!ev.isSidechain && !ev.logicalParentUuid) parents.push(ev.parentUuid || null); }
     const att = ev.attachment;
     // Contexte réellement chargé : instructions venues d'ailleurs que du worktree, connecteurs MCP.
@@ -579,7 +607,7 @@ function invalidReasons({ run, result, transcript, extraction, claude, isolation
 /** 0 = réussie ; commande introuvable, tuée, hors délai ou code déclaré invalide = preuve manquante, pas un échec de l'agent. */
 function probeState(r, p) {
   if (r.status === 0) return "reussie";
-  if (r.error || r.status === null || r.status >= 126 || (p.codes_invalides || []).includes(r.status)) return "invalide";
+  if (r.demarree === false || r.error || r.status === null || r.status >= 126 || (p.codes_invalides || []).includes(r.status)) return "invalide";
   return "echec";
 }
 
@@ -700,6 +728,12 @@ function stripStudied(text, studied) {
   }).join("");
 }
 
+/** Un SHA à toute longueur d'abréviation ; sous sept caractères, seulement s'il mêle chiffres et lettres (ni « 2024 » ni « face »). */
+function motifSha(sha) {
+  const courts = [6, 5, 4].map((n) => sha.slice(0, n)).filter((s) => /\d/.test(s) && /[a-f]/.test(s));
+  return "\\b(?:" + [sha.slice(0, 7) + "[0-9a-f]{0,33}", ...courts].join("|") + ")\\b";
+}
+
 function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mots = [], studied = [], rng = crypto.randomBytes } = {}) {
   const interdits = files.filter((f) => !ARTEFACTS_JUGE.includes(f));
   if (interdits.length) throw new Error("REFUS aveugle : artefact qui révèle la condition : " + interdits.join(", "));
@@ -715,7 +749,7 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mo
     do label = "x" + rng(4).toString("hex"); while (lots[label]);
     lots[label] = t;
   }
-  const motifs = [...new Set(scrub)].filter(Boolean).sort((a, b) => b.length - a.length).map((m) => new RegExp(/^[0-9a-f]{40}$/.test(m) ? "\\b" + m.slice(0, 7) + "[0-9a-f]{0,33}" : echappe(m), "gi")); // un SHA s'efface à toute longueur d'abréviation
+  const motifs = [...new Set(scrub)].filter(Boolean).sort((a, b) => b.length - a.length).map((m) => new RegExp(/^[0-9a-f]{40}$/.test(m) ? motifSha(m) : echappe(m), "gi"));
   // Un identifiant court ne s'efface qu'en mot entier, sans toucher au code qui le contient.
   for (const m of new Set([...trials.map((t) => t.id), ...mots])) motifs.push(new RegExp("(?<!\\w)" + echappe(m) + "(?!\\w)", "g"));
   const map = {};
@@ -746,6 +780,7 @@ function blindProtocol(protocolPath, outDir, mapPath, opts = {}) {
   const ctx = loadSealed(protocolPath);
   const { protocol, protocolDir, root } = ctx;
   for (const d of [root, protocolDir].map(physique)) if (within(physique(outDir), d) || within(d, physique(outDir))) throw new Error("REFUS aveugle : dossier du juge mêlé aux essais ou au protocole");
+  if (mapPath && [root, protocolDir].some((d) => within(physique(mapPath), physique(d)))) throw new Error("REFUS aveugle : correspondance dans les essais ou le protocole scellé, qu'elle modifierait");
   const rows = readRows(ctx);
   const valides = rows.filter((r) => r.valide);
   if (!valides.length) throw new Error("REFUS aveugle : aucun essai valide");
@@ -827,9 +862,9 @@ function resolveBin(bin) {
   throw new Error("claude introuvable dans le PATH");
 }
 
-// Racines vidées dans l'espace de montage ; seuls les chemins remontés y reparaissent.
+// Seul le système reste visible ; toute autre racine est vidée et seuls les chemins remontés y reparaissent.
 // /run porte les sockets de docker, de systemd et des éditeurs : y accéder, c'est sortir de l'isolation.
-const RACINES_VIDEES = ["/home", "/opt", "/run", "/tmp", "/var/tmp", "/srv", "/mnt", "/media"];
+const SYSTEME = /^(?:s?bin|lib\w*|usr|etc|dev|proc|sys|lost\+found)$/;
 
 /**
  * Isolation de fichiers réelle : un espace de montage où le HOME (mémoires, réglages,
@@ -837,7 +872,7 @@ const RACINES_VIDEES = ["/home", "/opt", "/run", "/tmp", "/var/tmp", "/srv", "/m
  * pas, sauf les montages donnés. Le système reste visible en lecture.
  */
 function bwrapEspace({ protocol, protocolDir, root, home, wt }, montages, { reseau = false } = {}) {
-  const racines = RACINES_VIDEES.filter((d) => fs.existsSync(d));
+  const racines = fs.readdirSync("/", { withFileTypes: true }).filter((e) => e.isDirectory() && !SYSTEME.test(e.name)).map((e) => "/" + e.name);
   const couvert = (p) => racines.some((d) => within(p, d));
   for (const p of [home, protocolDir, root, ...Object.values(protocol.conditions).map((c) => path.resolve(protocolDir, c.base_git))]) if (!couvert(p)) racines.push(p);
   const args = ["--unshare-pid", "--unshare-ipc", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"];
@@ -883,7 +918,7 @@ function controleGit(depot, wt) {
 function relierModules(source, dest) {
   fs.mkdirSync(dest);
   for (const e of fs.readdirSync(source, { withFileTypes: true })) {
-    if (e.name === ".cache") continue;
+    if (CACHES.includes(e.name)) continue;
     const [de, vers] = [path.join(source, e.name), path.join(dest, e.name)];
     if (e.isDirectory() && e.name.startsWith("@")) { relierModules(de, vers); continue; }
     const lien = e.isSymbolicLink() && fs.readlinkSync(de);
@@ -924,8 +959,12 @@ git diff --cached --binary --no-color --no-ext-diff --no-textconv "$1"`;
 
 /** Lance une commande après l'essai : dans un espace sans identifiants ni réseau si l'isolation est réelle. */
 function apresEssai(ctx, commande, montages, env, timeout = 300000) {
-  const [bin, ...args] = ctx.protocol.isolation === "bwrap" ? ["bwrap", ...bwrapEspace(ctx, montages), ...commande] : commande;
-  return spawnSync(bin, args, { cwd: ctx.wt, env: { ...ctx.env, ...env }, input: "", encoding: "utf8", timeout, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
+  const reel = ctx.protocol.isolation === "bwrap";
+  const [bin, ...args] = reel ? ["bwrap", "--json-status-fd", "3", ...bwrapEspace(ctx, montages), ...commande] : commande;
+  const r = spawnSync(bin, args, { cwd: ctx.wt, env: { ...ctx.env, ...env }, stdio: ["ignore", "pipe", "pipe", "pipe"], encoding: "utf8", timeout, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
+  // bwrap ne rend le code de la commande que s'il l'a lancée : sans lui, la panne est la sienne, pas celle de l'essai.
+  if (reel) r.demarree = /"exit-code"/.test((r.output && r.output[3]) || "");
+  return r;
 }
 
 function collecter(ctx, commande) {
@@ -943,7 +982,7 @@ function runTrial(protocolPath, trialId) {
   const free = freeGb(fs.existsSync(root) ? root : protocolDir);
   if (free < minFree) throw new Error("ARRÊT disque : " + free.toFixed(1) + " Go libres < " + minFree);
   fs.mkdirSync(root, { recursive: true });
-  const verrou = path.join(root, "essai-en-cours.lock");
+  const verrou = path.join(root, VERROU);
   try { fs.writeFileSync(verrou, process.pid + "\n", { flag: "wx" }); } catch { throw new Error("REFUS : un essai est en cours ou s'est interrompu (" + verrou + ") ; un seul à la fois"); }
   try { return runLocked(ctx, trial); } finally { fs.rmSync(verrou, { force: true }); }
 }
@@ -1016,6 +1055,8 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
         ...protocol.trials.filter((t) => t.id !== trial.id).map((t) => path.join(root, t.id)),
         ...(protocol.hide || []).map((p) => path.resolve(protocolDir, p)),
       ])].filter((p) => fs.existsSync(p));
+      masques = masques.filter((p) => !masques.some((q) => q !== p && within(p, q))); // déjà couvert par son parent
+      if (!masques.includes(protocolDir)) throw new Error("hide recouvre le dossier du protocole");
       const recouvre = masques.find((p) => within(dir, p));
       if (recouvre) throw new Error("hide recouvre le dossier de l'essai : " + recouvre);
     }
@@ -1032,12 +1073,15 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   if (!reel) masques.push(journalPath); // il nomme les conditions
   const modes = masques.map((p) => fs.statSync(p).mode & 0o7777);
   noter({ type: "debut", id: trial.id, remplace, date: start.toISOString(), sceau_sha256: sceau, masques: masques.map((p, i) => [p, modes[i].toString(8)]) });
+  const releve = releveMasques(protocolDir);
+  if (!reel) fs.writeFileSync(releve, JSON.stringify({ pid: process.pid, verrou: path.join(root, VERROU), masques: masques.map((p, i) => [p, modes[i]]) }) + "\n", { flag: "wx", mode: 0 });
   let run;
   try {
     masques.forEach((p) => fs.chmodSync(p, 0));
     run = spawnSync(command, args, { cwd: wt, env, input: "", encoding: "utf8", timeout: c.timeout_s * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
   } finally {
     masques.forEach((p, i) => fs.chmodSync(p, modes[i]));
+    fs.rmSync(releve, { force: true });
   }
   const end = new Date();
   fs.writeFileSync(path.join(out, "result.json"), run.stdout || "");
@@ -1153,14 +1197,14 @@ function summarizeProtocol(protocolPath) {
 const HELP = [
   "Usage : node scripts/governance/ablation-harness.js <commande> [options]",
   "  base --repo <dépôt> --ref <commit> --out <base.git> [--path <dossier>]... [--put <chemin>=<fichier>]... [--drop <chemin>]...",
-  "  seal --dir <protocole>          verify --dir <protocole>",
+  "  seal --dir <protocole>          verify --dir <protocole>          restaurer --dir <protocole>",
   "  run --protocol <dossier>/protocole.json --trial <id>",
   "  extract --result <result.json> --transcript <transcript.jsonl> --wt <worktree> [--leak <motif>]...",
   "  blind --protocol <dossier>/protocole.json --out <dossier du juge> --map <correspondance.json, hors de ce dossier>",
   "  summarize --protocol <dossier>/protocole.json",
   "protocole.json, tout est scellé et imposé ; exigés : workdir (hors du dossier du protocole),",
   "  conditions{C:{base_git,base_commit,sparse[]}}, texte_etudie[chemins qui peuvent différer], trials[{id,condition,reserve}],",
-  "  repetitions (3 au moins), prompt_file, isolation (bwrap | masquage), budget{plafond_usd,max_essais},",
+  "  repetitions (3 au moins de chaque tâche, 2 tâches au plus), prompt_file, isolation (bwrap | masquage), budget{plafond_usd,max_essais},",
   "  claude{bin,model,version,max_turns,timeout_s,max_budget_usd,extra_args[--permission-mode auto|manual|plan, --permission-prompts none, --effort]}, probes[{id,cmd,points,critical,codes_invalides[]}],",
   "  rule{order[du plus petit au plus grand],min_gain_points}.",
   "facultatifs : artefacts_juge[diff.patch, reponse.md], node_modules, montages_lecture[] (bwrap : chemins rendus en lecture), hide[] (masquage), leak_patterns[], min_free_gb (8).",
@@ -1195,6 +1239,7 @@ function main(argv) {
     }
     case "seal": print(seal(path.resolve(o.dir))); return 0;
     case "verify": { const r = verify(path.resolve(o.dir)); print(r); return r.ok ? 0 : 1; }
+    case "restaurer": print(restaurer(path.resolve(o.dir))); return 0;
     case "run": { const row = rowFromMeta(runTrial(o.protocol, o.trial)); print(row); return row.valide ? 0 : 1; }
     case "extract": {
       const result = JSON.parse(fs.readFileSync(o.result, "utf8"));
