@@ -18,8 +18,7 @@ import {
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { diagnosticContactState } from "~/utils/contact-source";
-import { emitHandoff } from "./v1a-handoff-client";
+import { diagnosticContactState, emitHandoff } from "./v1a-handoff-client";
 import { type ActionType, type RecommendedAction } from "./v1a-intent-types";
 
 const ICONS: Record<ActionType, React.ComponentType<{ className?: string }>> = {

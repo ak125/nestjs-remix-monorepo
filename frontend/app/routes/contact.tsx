@@ -22,13 +22,13 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import { toast } from "sonner";
+import { readContactSource } from "~/components/diagnostic-wizard/results/v1a-handoff-client";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 
-import { readContactSource } from "~/utils/contact-source";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";

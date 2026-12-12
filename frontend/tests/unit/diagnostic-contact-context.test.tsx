@@ -13,11 +13,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ActionCard } from "~/components/diagnostic-wizard/results/ActionCard";
 import { HumanEscalationCard } from "~/components/diagnostic-wizard/results/HumanEscalationCard";
-import ContactPage, { action } from "~/routes/contact";
 import {
   diagnosticContactState,
   readContactSource,
-} from "~/utils/contact-source";
+} from "~/components/diagnostic-wizard/results/v1a-handoff-client";
+import ContactPage, { action } from "~/routes/contact";
 
 vi.mock("~/utils/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), log: vi.fn(), debug: vi.fn() },
