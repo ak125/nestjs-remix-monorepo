@@ -75,6 +75,32 @@ Le format est décrit une seule fois, dans `workspaces/marketing/fafa-media-fact
 référence »), champs `analysis_method` et `reference_analysis_only` compris. Le skill écrit une ligne par pattern, sans retour à la
 ligne dans l'objet.
 
+Chaque source porte aussi `url`, `observed_at`, `author_or_company`, `platform`, `observable_audience`, `duration_s`,
+`content_category`, `data_provenance`, `confidence`, `usage_rights`, `analysis_method`, `limitations` et `observation_level`.
+
+### Niveau d'observation
+
+`observation_level` est le niveau le plus élevé réellement atteint :
+
+| Valeur | Ce qui a été observé |
+|---|---|
+| `metadata` | titre, auteur, date, durée, compteurs publics |
+| `thumbnail` | la miniature |
+| `description` | le texte de description publié avec la vidéo |
+| `transcript` | la transcription, sans l'image |
+| `sequences_viewed` | une partie de la vidéo, ou des images extraites (cas de `/watch`) |
+| `full_view` | la vidéo entière, image et son, du début à la fin |
+
+- `full_view` seulement si un visionnage intégral est prouvé : le compte rendu de l'analyse dit qui a visionné, quand, et de 0 s à
+  `duration_s`. Sans cette preuve, écrire le niveau inférieur atteint. Une description seule ne vaut jamais `full_view`.
+- Un champ que ce niveau ne permet pas d'observer (`pace`, `visual_patterns`, `structure`…) vaut `null` ; le manque va dans
+  `limitations`. Ne rien déduire d'un titre ou d'une miniature.
+- Les vues et les autres compteurs mesurent une audience, pas une efficacité : ils ne prouvent ni une vente, ni une conversion, ni
+  la qualité d'un pattern.
+- Aucun crédit vidIQ n'est dépensé sans l'accord de Marwane.
+
+Aucun schéma ni validateur ne contrôle ces champs : la relecture humaine tient ces règles.
+
 ## Verdict
 
 ```json

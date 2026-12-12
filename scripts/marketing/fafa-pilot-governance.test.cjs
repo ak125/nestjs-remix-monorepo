@@ -790,3 +790,88 @@ for (const [name, change, issue] of [
     assert.equal(result.readiness, 'NOT_READY');
   });
 }
+
+// Issue #2254: G3 tells the spoken text (hook, hook_variants, script_voice) from the displayed text. The
+// reviewer skill falls back on the entry table of its SKILL.md: both routes must give the same verdict.
+const reviewerSkill = path.join(root, 'workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md');
+const textsOf = (value) => typeof value === 'string' ? [value]
+  : value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
+function skillBrandGate(dir) {
+  require('ts-node').register({ project: path.join(root, 'backend/tsconfig.json'), transpileOnly: true });
+  const { VideoGatesService } = require(path.join(root, 'backend/src/modules/media-factory/services/video-gates.service.ts'));
+  const script = read(path.join(dir, 'script.json'));
+  const skill = fs.readFileSync(reviewerSkill, 'utf8');
+  const entry = (name) => {
+    const cell = skill.match(new RegExp(`^\\| \`${name}\` \\| (.*) \\|$`, 'm'))?.[1].split(' ; ')[0] ?? '';
+    const fields = [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((field) => field !== 'script.json');
+    return fields.flatMap((field) => textsOf(script[field])).join('\n') || undefined;
+  };
+  return new VideoGatesService().runBrandGate({
+    brief: { mode: read(path.join(dir, 'brief.json')).mode.toLowerCase() },
+    hookText: entry('hookText'), scriptText: entry('scriptText'), displayedText: entry('displayedText'),
+    disclaimerPlan: read(path.join(dir, 'disclaimer.json')), persona: 'fafa',
+  });
+}
+const brandRoutes = [
+  ['validator', (dir) => require('./fafa-pilot-governance.cjs').evaluateDossier(dir).brandGate],
+  ['reviewer skill', skillBrandGate],
+];
+function editScript(dir, change) {
+  const script = read(path.join(dir, 'script.json'));
+  change(script);
+  fs.writeFileSync(path.join(dir, 'script.json'), JSON.stringify(script));
+}
+
+for (const [route, brandGateOf] of brandRoutes) {
+  test(`#2254 (a) ${route}: displayed banner « Fafa est un mécano IA » is accepted`, (t) => {
+    const dir = readyDossier(t);
+    editScript(dir, (script) => { script.screen_text.push('Fafa est un mécano IA'); });
+    const gate = brandGateOf(dir);
+    assert.equal(gate.verdict, 'PASS', JSON.stringify(gate));
+    assert.deepEqual(fafaIssues(gate), []);
+  });
+
+  for (const [field, change] of [
+    ['hook', (script) => { script.hook = "Moi c'est Fafa, ton mécano IA."; }],
+    ['hook_variants', (script) => { script.hook_variants.push("Moi c'est Fafa, ton mécano IA."); }],
+  ]) {
+    test(`#2254 (b) ${route}: « mécano IA » said in ${field} is refused with a clean script_voice`, (t) => {
+      const dir = readyDossier(t);
+      editScript(dir, change);
+      const gate = brandGateOf(dir);
+      assert.equal(gate.verdict, 'FAIL', JSON.stringify(gate));
+      assert.equal(fafaIssues(gate).length, 1);
+      assert.match(fafaIssues(gate)[0].issue, /^ancienne_signature/);
+    });
+  }
+
+  test(`#2254 (c) ${route}: no « générée par IA » notice anywhere is refused`, (t) => {
+    const dir = readyDossier(t);
+    editScript(dir, (script) => { script.disclaimer = 'Conseil informatif.'; });
+    const disclaimer = read(path.join(dir, 'disclaimer.json'));
+    disclaimer.disclaimers = disclaimer.disclaimers.filter((d) => d.type !== 'ai_generated_notice');
+    fs.writeFileSync(path.join(dir, 'disclaimer.json'), JSON.stringify(disclaimer));
+    const gate = brandGateOf(dir);
+    assert.equal(gate.verdict, 'FAIL', JSON.stringify(gate));
+    assert.match(fafaIssues(gate)[0].issue, /^ai_notice_absent/);
+  });
+
+  test(`#2254 ${route}: forbidden patterns are still read in displayed text`, (t) => {
+    const dir = readyDossier(t);
+    editScript(dir, (script) => { script.screen_text.push('Promotion', 'Pas cher', 'En stock'); });
+    const gate = brandGateOf(dir);
+    assert.equal(gate.verdict, 'FAIL', JSON.stringify(gate));
+    assert.equal(gate.measured, 3);
+  });
+}
+
+test('#2254 a script without script_voice stays not measured, unless a said hook is refused', (t) => {
+  const { evaluateDossier } = require('./fafa-pilot-governance.cjs');
+  const dir = readyDossier(t);
+  editScript(dir, (script) => { delete script.script_voice; });
+  const { brandGate } = evaluateDossier(dir);
+  assert.equal(brandGate.verdict, 'WARN');
+  assert.equal(brandGate.measured, null);
+  editScript(dir, (script) => { script.hook = 'Fafa, ton mécano IA.'; });
+  assert.equal(evaluateDossier(dir).brandGate.verdict, 'FAIL');
+});

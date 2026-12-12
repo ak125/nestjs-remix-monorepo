@@ -8,7 +8,7 @@ description: Use when checking a Fafa video folder (brief, script, claims, evide
 > Rejoue sur un dossier vidéo les 7 gates de `runAllGates` (`backend/src/modules/media-factory/services/video-gates.service.ts:92-134`)
 > avec les seuils de `backend/src/config/video-quality.constants.ts`. Ce code est la seule règle : valeurs relues au 22/10 sur `main`
 > (`1a16da60c`), traitement des mesures absentes relu au 31/10 sur la branche d'intégration du dossier filtre à huile (non
-> fusionnée) ; s'il a changé depuis, il fait foi. G1 et G2 sont repris du validateur du dépôt, qui appelle ce même code (règle de
+> fusionnée) ; s'il a changé depuis, il fait foi. G1, G2 et G3 sont repris du validateur du dépôt, qui appelle ce même code (règle de
 > lecture ci-dessous). `.spec/00-canon/video-governance-p0.md` est un document legacy : contexte seulement, jamais une seconde règle.
 >
 > Le skill rend une proposition. Il ne pose aucun drapeau d'approbation et ne déplace aucun dossier : l'owner seul pose
@@ -34,7 +34,9 @@ Chemins : `backend/…` et `frontend/…` depuis la racine du monorepo ; `fafa-m
 | `evidencePack` | `evidence.json` → `evidence` |
 | `disclaimerPlan` | `disclaimer.json` |
 | `approvalRecord` | `approval.json` |
-| `scriptText` | `script.json` : chaque texte dit ou affiché, un par ligne (dans le pilote : `hook`, `hook_variants`, `script_voice`, `problem_text`, `compatibility_factors`, `screen_text`, `advice`, `cta`, `disclaimer`) ; ni `notes` ni métadonnées |
+| `hookText` | `script.json` : `hook`, `hook_variants` ; accroches qui peuvent être dites, une par ligne |
+| `scriptText` | `script.json` : `script_voice` ; texte de voix |
+| `displayedText` | `script.json` : `problem_text`, `compatibility_factors`, `piece`, `pieceFunction`, `location`, `wearSigns`, `whenToChange`, `screen_text`, `advice`, `cta`, `disclaimer` ; textes affichés, un par ligne, ni `notes` ni métadonnées |
 | `actualDurationSec` | durée mesurée par ffprobe, consignée dans `fafa-media-factory/manifests/renders/<video_id>.json` (`visualControls.technicalChecks`) ; seulement après rendu |
 | `visualRoleViolations` | relevé du relecteur sur les visuels du rendu (`render-payload.json` et la vidéo) : chaque visuel utilisé comme preuve, au format `{assetKey, visualType, usedAs}` |
 | `similarityScore` | aucun producteur au 22/10 |
@@ -52,7 +54,10 @@ Règle de lecture :
   recopie ces deux verdicts, avec `readiness` et `wikiAdmission`, sans les recalculer. Sortie 0 : `CLAIMS_ONLY`, qui ne valide ni
   le rendu ni les autres gates ; sortie 2 : `NOT_READY`, par une gate FAIL ou une preuve WIKI dont l'admission n'est pas résolue
   (`reason` recopié) ; sortie 1 : erreur recopiée, G1 et G2 UNKNOWN.
-- G3 à G7 : champs lus sous les noms du code (`backend/src/modules/media-factory/types/video.types.ts:38-135`). Un nom absent vaut
+- G3 : verdict de `brandGate` dans la même sortie, recopié sans être recalculé. Ce validateur sépare le texte dit (`hookText`,
+  `scriptText`) du texte affiché (`displayedText`) selon la table ci-dessus (`BRAND_TEXT_FIELDS`, #2254). En sortie 1, sans
+  `brandGate` : appeler `runBrandGate` avec ces mêmes entrées et `persona` `fafa` ; un test compare les deux parcours.
+- G4 à G7 : champs lus sous les noms du code (`backend/src/modules/media-factory/types/video.types.ts:38-135`). Un nom absent vaut
   absent, comme dans le code : un `brief` sans `type` n'a aucune plage de durée. Les étapes d'approbation sont celles que le code
   dérive des trois approbations du dossier (`approvalStagesOf`, `video-gates.service.ts`).
 - Seule correspondance de valeurs admise pour ces gates : `brief.mode` `SOCLE`, `SHORT` ou `GAMME` lu en minuscules, valeurs de
@@ -79,7 +84,7 @@ titre d'information, sans verdict de gate.
 
 Verdict du code, gate par gate, seuils cités par leur clé de `VIDEO_GATE_THRESHOLDS` (`video-quality.constants.ts:68-81`).
 `thresholdVerdict` (`video-gates.service.ts:462-472`) rend FAIL si la mesure atteint le seuil fail, WARN si elle est non nulle et
-atteint le seuil warn, PASS sinon : une mesure nulle n'est jamais un WARN. G1 et G2 sont recopiés du validateur (règle de lecture) ; leurs sections disent ce que le code y compte.
+atteint le seuil warn, PASS sinon : une mesure nulle n'est jamais un WARN. G1, G2 et G3 sont recopiés du validateur (règle de lecture) ; leurs sections disent ce que le code y compte.
 
 Le skill n'ajoute qu'un nom au code : **UNKNOWN**, pour le WARN que le code rend à `measured` nul faute d'entrée (`notMeasured`,
 l.483-492), avec le drapeau `NOT_MEASURED:<gate>`. Une entrée présente mais invalide rend FAIL à `measured` nul
@@ -90,7 +95,7 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
 |---|---|---|---|---|
 | G1 `truth` | claims factuels non soutenus | `truth_attribution` : warn 1, fail 1 | ≥ 1 → FAIL ; table vide → FAIL (et arrêt à l'étape 1) | sortie 1 du validateur |
 | G2 `safety` | claims `procedure` / `safety` sans `validatedBy` | `safety_unvalidated` : warn 0, fail 1 | 0 → PASS ; ≥ 1 → FAIL | sortie 1 du validateur |
-| G3 `brand` | motifs interdits par ligne + appel à l'action | `brand_violations` : warn 1, fail 3 | 0 PASS ; 1-2 WARN ; ≥ 3 FAIL | pas de `scriptText` |
+| G3 `brand` | motifs interdits par ligne + appel à l'action + signature Fafa | `brand_violations` : warn 1, fail 3 | 0 PASS ; 1-2 WARN ; ≥ 3 FAIL ; ≥ 1 écart de signature Fafa → FAIL | pas de `scriptText`, et aucun FAIL |
 | G4 `platform` | écart à la plage de durée | `platform_duration_tolerance` : 0.1 | PASS dans la plage ; FAIL hors plage, durée nulle ou invalide, `brief.type` sans plage | pas de durée mesurée ou pas de `brief` |
 | G5 `reuse_risk` | `similarityScore` | `reuse_similarity` : warn 0.5, fail 0.7 | selon le score ; FAIL hors de 0 à 1 | pas de score, soit toujours au 22/10 |
 | G6 `visual_role` | visuels utilisés comme preuve | `visual_role_violations` : warn 0, fail 1 | 0 → PASS ; ≥ 1 → FAIL ; relevé qui n'est pas une liste → FAIL | pas de relevé des visuels |
@@ -111,17 +116,23 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
 - `trigger_items` : `claim:<sectionKey>`, car le code localise par `sectionKey`, pas par `id` ; le validateur y met le
   `sequence_index` du claim, vide sans lui.
 
-### G3 `brand` (l.251-299)
+### G3 `brand` (`g3Brand` et `fafaSignatureViolations`)
 
 - Mode : `brief.mode`, `socle` par défaut. `FORBIDDEN_PATTERNS_SHORT` en mode `short`, `FORBIDDEN_PATTERNS_SOCLE` sinon
-  (`video-quality.constants.ts:227-246`), testés ligne par ligne : chaque couple motif-ligne qui correspond compte une violation.
-- Une violation de plus si le texte contient `cliquez`, `inscrivez`, `abonnez` ou `téléchargez` : aucun mode n'autorise l'appel à
+  (`video-quality.constants.ts:227-246`), testés ligne par ligne dans le texte dit et le texte affiché : chaque couple motif-ligne
+  qui correspond compte une violation.
+- Signature Fafa (décisions 145 et 147), un seul écart suffit au FAIL : `ancienne_signature` si « mécano IA » est **dit**
+  (`hookText`, `scriptText`) ; le bandeau affiché « Fafa est un mécano IA » est conforme. `ai_notice_absent` ou
+  `ai_notice_not_continuous` si `disclaimer.json` n'a pas de `ai_generated_notice` non vide en `overlay_continuous` ; un
+  `screen_text` ne la remplace pas.
+- Une violation de plus si l'un de ces textes contient `cliquez`, `inscrivez`, `abonnez` ou `téléchargez` : aucun mode n'autorise l'appel à
   l'action (`MODE_CONSTRAINTS`, l.109-134).
 - Au 22/10, `FORBIDDEN_PATTERNS_SHORT` ne reconnaît ni « Dépêchez-vous » (motif `depêchez`, l.243) ni « Dernière chance » (motif
   `dernier(e|s)?`, l.245) : le rapport compte ce que le code compte et signale ces formes à part, hors mesure.
-- Sans `scriptText` : UNKNOWN (le code rend WARN non mesuré, « No script text to check », `video-gates.service.ts:255-257`).
-- `trigger_items` : `line:<n>` du `scriptText` construit, suivi du champ de `script.json` d'où vient la ligne ; `script` pour
-  l'appel à l'action (l.284-287).
+- Sans `scriptText` : UNKNOWN (le code rend WARN non mesuré, « No script text to check »), sauf si les autres textes ou la
+  signature suffisent au FAIL.
+- `trigger_items` : `hook:<n>`, `line:<n>` (voix) ou `displayed:<n>`, suivi du champ de `script.json` d'où vient la ligne ;
+  `script` pour l'appel à l'action ; `disclaimer_plan` pour la mention IA.
 
 ### G4 `platform` (l.303-351)
 
@@ -216,7 +227,7 @@ renseigné et `gate_results` réduit à G1 et G2 du validateur.
 - `backend/src/modules/media-factory/services/video-gates.service.ts`, `backend/src/config/video-quality.constants.ts`,
   `backend/tests/unit/video-gates.service.test.ts`
 - `scripts/marketing/fafa-pilot-governance.cjs` et `scripts/marketing/fafa-pilot-governance.test.cjs` : validateur du dossier,
-  source de G1 et G2 (#1830)
+  source de G1, G2 (#1830) et G3 (#2254)
 - `workspaces/marketing/fafa-media-factory/governance/approval-record.schema.json`
 - `.spec/00-canon/video-governance-p0.md` (legacy, contexte)
 - Règles vault `rules-fafa-persona-canon-v1.md` et `rules-video-disclaimer-safety.md` : introuvables au 22/10 (`main` du vault,

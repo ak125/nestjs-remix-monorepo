@@ -216,7 +216,7 @@ function evaluateDossier(dir, options) {
   if (script && script.video_id !== claims.video_id) throw new Error('DOSSIER_ID_MISMATCH');
   const brandGate = gateService.runBrandGate({
     brief: { mode: String(brief.mode ?? '').toLowerCase() || undefined },
-    scriptText: typeof script?.script_voice === 'string' ? script.script_voice : undefined,
+    ...brandTextsOf(script),
     disclaimerPlan: disclaimer,
     persona: 'fafa',
   });
@@ -268,6 +268,22 @@ function prepareCorrection(record, review, relativePath, artifactPath, manifest)
   next.approval.render_sha256 = null;
   check('approval-record', next);
   return next; // Caller saves a new revision; the original is never overwritten here.
+}
+// Texts of script.json read by G3 (#2254): what Fafa says (hookText, scriptText) and what the screen shows.
+// The fafa-brand-safety-reviewer skill names the same fields; a test compares both routes.
+const BRAND_TEXT_FIELDS = {
+  hookText: ['hook', 'hook_variants'],
+  scriptText: ['script_voice'],
+  displayedText: ['problem_text', 'compatibility_factors', 'piece', 'pieceFunction', 'location', 'wearSigns',
+    'whenToChange', 'screen_text', 'advice', 'cta', 'disclaimer'],
+};
+function textsOf(value) {
+  if (typeof value === 'string') return [value];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
+}
+function brandTextsOf(script) {
+  return Object.fromEntries(Object.entries(BRAND_TEXT_FIELDS).map(([input, fields]) =>
+    [input, fields.flatMap((field) => textsOf(script?.[field])).join('\n') || undefined]));
 }
 module.exports = { evaluateDossier, checkExtract, validateRenderReview, prepareCorrection };
 if (require.main === module) {

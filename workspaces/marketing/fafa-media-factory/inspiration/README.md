@@ -42,12 +42,16 @@ fichier, chaque pattern tient sur une ligne.
 
 ```json
 {
-  "source_url": "https://www.tiktok.com/@example/video/123",
+  "url": "https://www.tiktok.com/@example/video/123",
   "platform": "tiktok|youtube|instagram|facebook",
+  "author_or_company": "nom public de la chaîne ou de l'entreprise",
   "niche": "auto repair|car parts|mechanic tips",
-  "discovered_at": "2026-05-28",
+  "content_category": "home_embedded|brand_ad|conversion_ad|service_demo|educational|viral|social|animation_3d",
+  "observed_at": "2026-05-28",
+  "observation_level": "metadata|thumbnail|description|transcript|sequences_viewed|full_view",
+  "observable_audience": { "views": 12000, "likes": null, "comments": null },
+  "duration_s": 31,
   "hook_type": "warning_before_purchase|symptom_reveal|piece_explained|...",
-  "duration_sec": 31,
   "structure": ["hook", "symptom", "causes", "advice", "cta"],
   "visual_patterns": ["facecam", "close-up part", "caption-heavy"],
   "pace": "fast|medium|slow",
@@ -59,10 +63,24 @@ fichier, chaque pattern tient sur une ligne.
   },
   "risk_flags": ["do_not_copy_visuals", "do_not_reuse_script", "no_person_imitation", "reference_analysis_only"],
   "analysis_method": "human|watch_tool_ephemeral",
+  "data_provenance": "page publique de la source, lue sans connexion",
+  "confidence": "high|medium|low",
+  "usage_rights": "référence seulement, aucun droit de réutilisation acquis",
+  "limitations": ["intervalles vus : 0-8 s et 20-31 s", "son non écouté"],
   "extracted_at": "2026-05-28",
   "extracted_by": "creative-pattern-extractor-v1"
 }
 ```
+
+Les champs suivent ces règles, détaillées dans le skill (« Niveau d'observation ») :
+
+- `url`, `observed_at` et `duration_s` remplacent `source_url`, `discovered_at` et `duration_sec` ; aucun pattern n'était écrit
+  avec les anciens noms au 12 déc. 2026.
+- `observation_level` dit ce qui a été réellement observé. `full_view` exige un visionnage intégral prouvé.
+- `observable_audience` recopie les compteurs publics à la date `observed_at`. Ils mesurent une audience, pas une efficacité.
+- Une valeur non observée vaut `null` et sa raison va dans `limitations`. Elle n'est jamais déduite.
+
+Aucun schéma ni validateur ne contrôle ces lignes : les règles sont tenues par la relecture.
 
 ## Fichiers attendus
 
