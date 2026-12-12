@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 30,
-      "loc_total": 5158,
+      "loc_total": 5155,
       "has_barrel": true
     },
     "catalog": {
@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 592,
-      "loc_total": 112844,
+      "loc_total": 112841,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -972,7 +972,7 @@
         "tests/registry"
       ],
       "files_count": 457,
-      "loc_total": 90879,
+      "loc_total": 90861,
       "has_barrel": true
     },
     "upload": {
