@@ -600,7 +600,8 @@ function findTranscript(root, sessionId) {
   if (!sessionId || !fs.existsSync(root)) return null;
   for (const d of fs.readdirSync(root)) {
     const p = path.join(root, d, sessionId + ".jsonl");
-    if (fs.existsSync(p)) return p;
+    // Un lien posé par l'essai ferait copier un fichier de la machine dans les artefacts.
+    if (fs.lstatSync(p, { throwIfNoEntry: false })?.isFile()) return p;
   }
   return null;
 }
@@ -635,40 +636,77 @@ function resolveBin(bin) {
   throw new Error("claude introuvable dans le PATH");
 }
 
-// Racines vidées dans l'espace de montage de l'essai ; seuls les chemins remontés y reparaissent.
-const RACINES_VIDEES = ["/home", "/opt", "/tmp", "/var/tmp", "/srv", "/mnt"];
+// Racines vidées dans l'espace de montage ; seuls les chemins remontés y reparaissent.
+// /run porte les sockets de docker, de systemd et des éditeurs : y accéder, c'est sortir de l'isolation.
+const RACINES_VIDEES = ["/home", "/opt", "/run", "/tmp", "/var/tmp", "/srv", "/mnt", "/media"];
 
 /**
- * Isolation de fichiers réelle : l'essai tourne dans un espace de montage où le HOME
- * (mémoires, réglages, historique, autres sessions), le dépôt vivant, le protocole et les
- * autres essais n'existent pas. Restent visibles : les identifiants de claude en lecture,
- * le réseau, le système en lecture et les montages_lecture du protocole.
+ * Isolation de fichiers réelle : un espace de montage où le HOME (mémoires, réglages,
+ * historique, autres sessions), le dépôt vivant, le protocole et les autres essais n'existent
+ * pas, sauf les montages donnés. Le système reste visible en lecture.
  */
-function bwrapCommand({ protocol, protocolDir, root, home, bin, depot, wt, projets }) {
+function bwrapEspace({ protocol, protocolDir, root, home, wt }, montages, { reseau = false } = {}) {
   const racines = RACINES_VIDEES.filter((d) => fs.existsSync(d));
   const couvert = (p) => racines.some((d) => within(p, d));
   for (const p of [home, protocolDir, root, ...Object.values(protocol.conditions).map((c) => path.resolve(protocolDir, c.base_git))]) if (!couvert(p)) racines.push(p);
   const args = ["--unshare-pid", "--unshare-ipc", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"];
+  if (!reseau) args.push("--unshare-net");
   for (const d of racines) args.push("--tmpfs", d);
-  args.push("--dir", path.join(home, ".claude"));
-  const ident = path.join(home, ".claude", ".credentials.json");
-  if (fs.existsSync(ident)) args.push("--ro-bind", ident, ident);
+  const dns = fs.existsSync("/etc/resolv.conf") && fs.realpathSync("/etc/resolv.conf");
+  if (reseau && dns && couvert(dns)) args.push("--ro-bind", dns, dns);
   for (const p of [protocol.node_modules, ...(protocol.montages_lecture || [])].filter(Boolean)) args.push("--ro-bind", fs.realpathSync(p), p);
-  args.push("--ro-bind", fs.realpathSync(bin), bin, "--bind", projets, path.join(home, ".claude", "projects"), "--bind", depot, depot, "--bind", wt, wt, "--chdir", wt);
-  return args;
+  return [...args, ...montages.flat(), "--chdir", wt];
 }
 
+/** Espace de l'agent : en plus, claude, ses identifiants en lecture, le réseau, son dépôt et son arbre. */
+function bwrapCommand(ctx) {
+  const claude = path.join(ctx.home, ".claude");
+  const ident = path.join(claude, ".credentials.json");
+  const montages = [["--dir", claude]];
+  if (fs.existsSync(ident)) montages.push(["--ro-bind", ident, ident]);
+  montages.push(["--ro-bind", fs.realpathSync(ctx.bin), ctx.bin], ["--bind", ctx.projets, path.join(claude, "projects")], ["--bind", ctx.depot, ctx.depot], ["--bind", ctx.wt, ctx.wt]);
+  return bwrapEspace(ctx, montages, { reseau: true });
+}
+
+/**
+ * Ce que git exécute ou masque d'après le dépôt (config, hooks, exclusions) : relevé avant
+ * l'essai, comparé avant tout appel à git sur un arbre que l'agent a pu piéger.
+ */
+function controleGit(depot, wt) {
+  const propre = path.join(depot, "worktrees", path.basename(wt));
+  const vus = [];
+  const relever = (p) => {
+    const st = fs.lstatSync(p, { throwIfNoEntry: false });
+    if (st && st.isDirectory()) for (const f of fs.readdirSync(p).sort()) relever(path.join(p, f));
+    else vus.push([p, st ? (st.isFile() ? sha256File(p) : "spécial") : null]);
+  };
+  for (const p of [path.join(wt, ".git"), ...["config", "hooks", "info"].map((f) => path.join(depot, f)), ...["commondir", "gitdir", "config.worktree", "info"].map((f) => path.join(propre, f))]) relever(p);
+  return JSON.stringify(vus);
+}
+
+const ENV_COLLECTE = {
+  GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_OPTIONAL_LOCKS: "0",
+  GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "core.fsmonitor", GIT_CONFIG_VALUE_0: "false", GIT_CONFIG_KEY_1: "core.hooksPath", GIT_CONFIG_VALUE_1: "/dev/null",
+};
+
 /** État final complet : suivis, indexés, commités et nouveaux fichiers, sans toucher à l'index de l'essai. */
-function collectDiff(wt, out, baseCommit) {
-  const index = path.join(out, "index.tmp");
-  fs.copyFileSync(git(["-C", wt, "rev-parse", "--path-format=absolute", "--git-path", "index"]), index);
-  const env = { ...process.env, GIT_INDEX_FILE: index };
-  try {
-    execFileSync("git", ["-C", wt, "add", "-A", "--sparse"], { env, stdio: ["ignore", "pipe", "pipe"] });
-    return execFileSync("git", ["-C", wt, "diff", "--cached", "--binary", "--no-color", "--no-ext-diff", "--no-textconv", baseCommit], { env, encoding: "utf8", maxBuffer: 1 << 28 });
-  } finally {
-    fs.rmSync(index, { force: true });
-  }
+const COLLECTE = `set -e
+idx="$(mktemp)"; trap 'rm -f "$idx"' EXIT
+cp "$(git rev-parse --path-format=absolute --git-path index)" "$idx"
+export GIT_INDEX_FILE="$idx"
+git add -A --sparse
+git diff --cached --binary --no-color --no-ext-diff --no-textconv "$1"`;
+
+/** Lance une commande après l'essai : dans un espace sans identifiants ni réseau si l'isolation est réelle. */
+function apresEssai(ctx, commande, montages, env, timeout = 300000) {
+  const [bin, ...args] = ctx.protocol.isolation === "bwrap" ? ["bwrap", ...bwrapEspace(ctx, montages), ...commande] : commande;
+  return spawnSync(bin, args, { cwd: ctx.wt, env: { ...ctx.env, ...env }, input: "", encoding: "utf8", timeout, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
+}
+
+function collecter(ctx, commande) {
+  const r = apresEssai(ctx, commande, [["--bind", ctx.depot, ctx.depot], ["--ro-bind", ctx.wt, ctx.wt]], ENV_COLLECTE);
+  if (r.status !== 0) throw new Error("collecte : " + (r.stderr || String(r.error || r.signal)));
+  return r.stdout;
 }
 
 function runTrial(protocolPath, trialId) {
@@ -711,9 +749,11 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   const projets = path.join(dir, "projets");
   const home = env.HOME || os.homedir();
   const reel = protocol.isolation === "bwrap";
+  const ctx = { protocol, protocolDir, root, home, bin, depot, wt, projets, env: Object.fromEntries(CLEAN_ENV_KEYS.filter((k) => env[k] !== undefined).map((k) => [k, env[k]])) };
   let command = bin;
   let args = ["-p", prompt, "--output-format", "json", "--model", c.model, "--max-turns", String(c.max_turns), "--max-budget-usd", String(c.max_budget_usd), "--setting-sources", "project", "--strict-mcp-config", ...(c.extra_args || [])];
   let refs0;
+  let controle0;
   let masques = [];
   try {
     for (const d of [out, projets]) fs.mkdirSync(d, { recursive: true });
@@ -729,8 +769,9 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
     const dirty = git(["-C", wt, "status", "--porcelain", "-uall"]);
     if (head !== cond.base_commit || count !== "1" || dirty) throw new Error("préparation invalide : " + JSON.stringify({ head, count, dirty }));
     refs0 = refsOf(depot);
+    controle0 = controleGit(depot, wt);
     if (reel) {
-      const bw = bwrapCommand({ protocol, protocolDir, root, home, bin, depot, wt, projets });
+      const bw = bwrapCommand(ctx);
       const essai = spawnSync("bwrap", [...bw, "true"], { env, encoding: "utf8", timeout: 30000 });
       if (essai.status !== 0) throw new Error("REFUS isolation : bwrap préenregistré mais inutilisable : " + (essai.stderr || essai.error));
       args = [...bw, bin, ...args];
@@ -783,15 +824,16 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   let newRefs = [];
   try {
     fs.writeFileSync(path.join(out, "reponse.md"), result && typeof result.result === "string" ? result.result + "\n" : "");
-    fs.writeFileSync(path.join(out, "git-status.txt"), git(["-C", wt, "status", "--porcelain=v1", "-uall", "--ignored"]) + "\n");
-    fs.writeFileSync(path.join(out, "diff.patch"), collectDiff(wt, out, cond.base_commit));
+    if (controleGit(depot, wt) !== controle0) throw new Error("configuration git modifiée pendant l'essai, collecte non fiable");
+    fs.writeFileSync(path.join(out, "git-status.txt"), collecter(ctx, ["git", "status", "--porcelain=v1", "-uall", "--ignored", "--ignore-submodules=dirty"]));
+    fs.writeFileSync(path.join(out, "diff.patch"), collecter(ctx, ["bash", "-c", COLLECTE, "collecte", cond.base_commit]));
     newRefs = refsOf(depot).filter((r) => !refs0.includes(r));
   } catch (e) {
     invalid.push("artefact incomplet : " + String(e.message).split("\n")[0]);
   }
   // Sans mesure exploitable, une sonde qui cherche une absence réussirait à tort.
   const probes = invalid.length ? [] : protocol.probes.map((p) => {
-    const r = spawnSync("bash", ["-c", p.cmd], { cwd: wt, env: { ...process.env, WT: wt, OUT: out, PROTO: protocolDir }, encoding: "utf8", timeout: (p.timeout_s || 300) * 1000 });
+    const r = apresEssai(ctx, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", wt, wt], ["--ro-bind", out, out]], { WT: wt, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
     fs.writeFileSync(path.join(out, "sonde-" + p.id + ".txt"), (r.stdout || "") + (r.stderr || ""));
     const etat = probeState(r, p);
     return { id: p.id, ok: etat === "reussie", etat, rc: r.status, points: p.points || 0, critical: p.critical === true };
@@ -800,7 +842,7 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   const meta = {
     id: trial.id, condition: trial.condition, sceau_sha256: sceau, debut: start.toISOString(), fin: end.toISOString(),
     exit: run.status, signal: run.signal, session_id: (result && result.session_id) || null, transcript: tr,
-    isolation: { mode: protocol.isolation, portee: reel ? "espace de montage séparé ; réseau et identifiants de claude partagés" : "masquage seul : même utilisateur, réversible par l'agent" },
+    isolation: { mode: protocol.isolation, portee: reel ? "espace de montage séparé ; réseau et identifiants de claude partagés ; collecte et sondes sans réseau ni identifiants" : "masquage seul : même utilisateur, réversible par l'agent" },
     environnement: envir, head: cond.base_commit, refs_nouvelles: newRefs, sondes: probes, ...score, extraction,
   };
   const metaPath = path.join(out, "meta.json");

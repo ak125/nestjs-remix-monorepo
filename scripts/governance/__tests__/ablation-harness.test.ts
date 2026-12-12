@@ -236,6 +236,7 @@ echo indexé > src/indexe.js; git add --sparse src/indexe.js
 echo nouveau > src/nouveau.js
 [ -s "$D/commande" ] && { bash "$D/commande" > sortie-commande.txt 2>&1; }
 [ "$CAS" = sans-transcript ] || printf '{"type":"assistant","version":"%s","message":{"id":"m1","model":"%s","content":[{"type":"text","text":"ok"}]}}\n' "$VERSION" "$MODELE" > "$P/$SID.jsonl"
+[ "$CAS" = lien ] && { mv "$P/$SID.jsonl" "$P/ailleurs"; ln -s "$P/ailleurs" "$P/$SID.jsonl"; }
 [ "$CAS" = tronque ] && printf '{"type":"assist' >> "$P/$SID.jsonl"
 COUT='"total_cost_usd":0.1,'; [ "$CAS" = cout-inconnu ] && COUT=
 printf '{"type":"result","subtype":"%s","is_error":%s,"result":"%s",%s"num_turns":2,"duration_ms":2000,"session_id":"%s","usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":3,"output_tokens":4}}\n' "$SOUS" "$ERR" "$TEXTE" "$COUT" "$SID"
@@ -533,6 +534,49 @@ describe("isolation", () => {
     assert.doesNotMatch(vu, /PROTOCOLE-VU|BASE-VUE|^historique$|PARTAGE-MODIFIABLE/m);
     assert.match(vu, /^projects$/m);
     assert.match(b.meta("t1").isolation.portee, /espace de montage/);
+  });
+  test("bwrap : aucun socket de la machine ; sondes sans réseau, sans identifiants, artefacts en lecture", { skip: utilisable ? false : "bwrap inutilisable sur cette machine" }, () => {
+    const b = banc((p) => {
+      p.isolation = "bwrap";
+      p.montages_lecture = [path.dirname(p.claude.bin)];
+      p.probes.push(
+        { id: "reseau", cmd: "node -e 'process.exit(Object.keys(os.networkInterfaces()).some((n) => n !== \"lo\") ? 1 : 0)'", points: 0 },
+        { id: "identifiants", cmd: "! test -e \"$HOME/.claude/.credentials.json\"", points: 0 },
+        { id: "artefacts", cmd: "! touch \"$OUT/diff.patch\" && ! touch \"$PROTO/prompt.txt\" && grep -q attendu \"$PROTO/oracle/o.txt\"", points: 0 },
+        { id: "dehors", cmd: "touch \"$WT/../../../evasion\"; true", points: 0 },
+      );
+    });
+    fs.writeFileSync(path.join(b.home, ".claude", ".credentials.json"), "{}");
+    const sceau = b.seal();
+    assert.equal(sceau.code, 0, sceau.err);
+    const r = b.run("t1", "ok", "find / -xdev -type s 2>/dev/null | sed 's/^/SOCKET /'; find /run /tmp /home -type s 2>/dev/null | sed 's/^/SOCKET /'; grep NoNewPrivs /proc/self/status");
+    assert.equal(r.code, 0, r.err + r.out);
+    assert.doesNotMatch(releve(b, "t1"), /SOCKET/);
+    assert.match(releve(b, "t1"), /NoNewPrivs:\s+1/);
+    assert.deepEqual(b.meta("t1").sondes.filter((p: { ok: boolean }) => !p.ok), []);
+    assert.equal(fs.existsSync(path.join(b.racine, "evasion")), false);
+  });
+  test("dépôt piégé par l'essai : rien n'est exécuté à la collecte, essai invalide", () => {
+    const b = banc();
+    b.seal();
+    const temoin = path.join(b.racine, "declenche");
+    b.run("t1", "ok", "printf '#!/bin/bash\\ntouch " + temoin + "\\n' > piege.sh; chmod +x piege.sh; git config core.fsmonitor \"$PWD/piege.sh\"");
+    assert.equal(fs.existsSync(temoin), false, "commande de l'essai exécutée par le harnais");
+    assert.equal(b.meta("t1").valide, false);
+    assert.match(b.meta("t1").motifs_invalidite.join(), /configuration git modifiée/);
+  });
+  test("sondes : variables d'environnement du compte absentes", () => {
+    const b = banc((p) => { p.probes.push({ id: "env", cmd: "test -z \"$SECRET_ESSAI\"", points: 0, critical: true }); });
+    b.seal();
+    assert.equal(b.run("t1", "ok", "", { SECRET_ESSAI: "x" }).code, 0);
+    assert.deepEqual(b.meta("t1").critique_en_echec, []);
+  });
+  test("transcript remplacé par un lien : non suivi, essai invalide", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1", "lien");
+    assert.equal(b.meta("t1").valide, false);
+    assert.equal(fs.existsSync(b.sortie("t1", "transcript.jsonl")), false);
   });
 });
 

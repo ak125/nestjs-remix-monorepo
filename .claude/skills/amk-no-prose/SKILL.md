@@ -96,8 +96,10 @@ conditions se décide et s'écrit avant le sceau.
 
 **Isolation**, préenregistrée :
 - `bwrap` : espace de montage séparé. Le HOME (mémoires, réglages, historique), le
-  dépôt vivant, le protocole et les autres essais n'y existent pas. Restent partagés
-  le réseau, les identifiants de `claude` en lecture et les `montages_lecture`.
+  dépôt vivant, le protocole, les autres essais et les sockets de `/run` (docker,
+  systemd, éditeurs) n'y existent pas. Restent partagés le réseau, services locaux
+  compris, les identifiants de `claude` en lecture et les `montages_lecture`. La
+  collecte et les sondes tournent dans un espace séparé, sans réseau ni identifiants.
 - `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
   ce n'est pas une isolation de sécurité, l'écrire au rapport.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
