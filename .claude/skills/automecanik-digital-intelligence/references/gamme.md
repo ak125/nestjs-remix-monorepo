@@ -23,7 +23,7 @@ Lire, citer par chemin et date, sans refaire ce qui existe :
 |---|---|
 | `docs/audits/editorial-<slug>-*/`, dossiers de mandats précédents (`rg -l <slug>` borné) | dossier de gamme antérieur, questions, faits « à admettre » |
 | RAW `sources/web-research/<slug>/`, `sources/auto-captures/<slug>/` | sources déjà archivées (réutiliser, ne pas recapturer) |
-| RAW `sources/seo-keywords/<slug>*.csv` | demande mesurée ; jamais un terme produit (invariant 5) |
+| RAW `sources/seo-keywords/gammes/<pg_id>/` (convention `docs/seo-keywords-convention.md` de RAW, gate K), fichiers antérieurs listés dans `manifests/seo-keywords-legacy.yaml` | demande mesurée ; jamais un terme produit (invariant 5) |
 | WIKI `wiki/gamme/<slug>.md`, `proposals/` (lecture) | fiche ou proposition, faits déjà sourcés |
 | page publique `/pieces/<slug>-<pg_id>.html` et guide R3 `/blog-pieces-auto/conseils/<slug>` (GET) | contenu servi aujourd'hui, H1 et balises à ne pas toucher |
 

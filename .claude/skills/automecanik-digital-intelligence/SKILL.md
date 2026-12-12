@@ -4,10 +4,10 @@ description: >
   Use when an AutoMecanik mission is about a product range (gamme), customer questions, search
   intent, Google expressions, competitors, SEO or the R pages, automotive knowledge, sources and
   evidence, images, videos, social networks or editorial content — collect only, research only,
-  build a sourced range dossier and draft, review a text submitted by hand, or prepare media
-  briefs. One session runs the method directly, without engine or timer, for department 06, and
+  build a sourced range dossier and draft, review a text submitted by hand, or analyse,
+  design or render media. One session runs the method directly, without engine or timer, for department 06, and
   ends with a WIKI proposal (qualification by department 11, Codex review and promotion follow
-  the existing circuit). Replaces seo-content-loop and contenu-gamme. Triggers — "gamme X",
+  the existing circuit). Replaces seo-content-loop. Triggers — "gamme X",
   "contenu de la gamme", "dossier de gamme", "collecte pour la gamme", "questions des
   internautes", "concurrence", "expressions Google", "V-Level", "images de la gamme",
   "script vidéo", "réseaux sociaux", "améliorer la page R3". Not for code, CI, database,
@@ -18,14 +18,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-11'
+last_verified: '2026-12-12'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.1"
+  version: "2.2"
   spec: agentskills.io/specification v1
 ---
 
@@ -62,12 +62,16 @@ d'une gamme seul (`seo-gamme-audit`, lecture seule). Une mission sans rapport n'
 | **Recherche / analyse** (questions, concurrence, SEO) | besoin → découverte → lecture → analyse | rapport : constats, schémas, manques, opportunités | sans rédaction |
 | **Dossier de gamme** (méthode directe) | toute la chaîne jusqu'à la proposition WIKI | dossier 00–06, preuves RAW, fiche WIKI proposée, remises au 11 et à Codex | à la PR WIKI en brouillon |
 | **Texte soumis à la main** | qualification du texte → preuves → relecture | table des faits du texte, relecture | sans le réécrire en fait admis |
-| **Médias** (image, vidéo, social) | besoin → sources → brief ou script préparé | brief, script, liste d'images avec droits | sans rendu, sans publication |
+| **Médias — recherche et analyse** | besoin → découverte → lecture des médias existants | rapport : pour chaque média, ce qu'il montre, sa source, ses droits, sa qualité | sans conception ni rendu |
+| **Médias — conception** | besoin → affirmations admises → brief, script, storyboard | brief, script, storyboard | sans rendu, sans publication |
+| **Médias — production** (seulement si le mandat l'autorise) | conception → rendu par un outil existant → contrôle « marque » → preuves | fichiers rendus en DEV, manifeste et empreintes, non publiés | au fichier rendu ; sans outil existant utilisable (payant, à installer, non prouvé) : au mode conception, motif écrit |
 
 Chaîne de référence : besoin → découverte des sources → collecte → extraction → qualification →
 preuves et connaissances → analyse des opportunités → production autorisée → validation →
-intégration autorisée → mesure. Une demande de collecte ne déclenche jamais une rédaction, une
-vidéo ni une modification du site.
+intégration autorisée → mesure. Une demande de collecte ne déclenche jamais une rédaction, un
+média ni une modification du site. Une mission de production autorisée ne s'arrête pas au brief
+quand un outil existant permet le rendu ([references/medias.md](references/medias.md)). Publication :
+jamais sans l'accord de Marwane.
 
 ## 3. Règles dures
 
@@ -135,7 +139,7 @@ Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, p
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
 | [references/preuves.md](references/preuves.md) | qualifier une source, compter les domaines, distinguer fait, témoignage et observation |
 | [references/seo-pages.md](references/seo-pages.md) | mots-clés, V-Level, signaux de recherche, concurrence, rôles R0–R8 |
-| [references/medias.md](references/medias.md) | images, vidéos, réseaux sociaux |
+| [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux |
 | [references/comportement.md](references/comportement.md) | distinctions, erreurs, arrêts, scénarios de test |
 
 Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/editorial-review.md`
@@ -146,7 +150,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 
 ## 7. Version
 
-2.1 (2026-12-11, mandat HE, complément 3) : circuit de qualification, relecture et WIKI au lieu
+2.2 (2026-12-12, mandat HE, complément 11) : trois modes médias (recherche et analyse,
+conception, production jusqu'au fichier rendu quand le mandat l'autorise et qu'un outil existant le
+permet) ; inventaire des capacités média dans references/medias.md. 2.1 (2026-12-11, mandat HE, complément 3) : circuit de qualification, relecture et WIKI au lieu
 d'une validation par contenu ; départements ; un checkout RAW en retard ne prouve pas l'absence
 d'une capture (scénario de test 08). 2.0 : consolide `contenu-gamme` 1.0 (même PR, jamais
 fusionné) et remplace `seo-content-loop` (neutralisé avec renvoi). Statut `experimental`
