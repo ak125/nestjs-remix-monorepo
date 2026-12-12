@@ -124,7 +124,11 @@ describe("extractTrial", () => {
     assert.deepEqual(e.fuites, ["/w/protocole"]);
     assert.deepEqual(e.skills_invoques, ["amk-no-prose", "/amk-no-prose"]);
     assert.equal(e.skill_listing_octets, Buffer.byteLength("- a: Use when é"));
-    assert.ok(e.fichiers_lus.includes("docs/a.md"));
+    assert.deepEqual(e.fichiers_lus, ["docs/a.md"]);
+  });
+  test("chemin cité dans une commande : distinct d'un fichier ouvert, fichier racine compris", () => {
+    const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "cat AGENTS.md > docs/b.md" } }], "m1")], { wt });
+    assert.deepEqual([e.fichiers_lus, e.fichiers_cites_commandes], [[], ["AGENTS.md", "docs/b.md"]]);
   });
   test("git diff de l'arbre de travail n'est pas une lecture d'historique", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "git diff --stat" } }], "m1")], { wt });
@@ -155,12 +159,19 @@ describe("scoreTrial / decide / summarize", () => {
     ]) assert.deepEqual([r.valide, r.issue, r.score], [false, "invalide", null]);
   });
   test("règle des 2 points : le plus petit contexte gagne sous le seuil", () => {
-    const s1 = H.summarize([row("C", 90), row("C", 91), row("C", 92), row("A", 92), row("A", 92), row("A", 93)], ["C", "A"], { repetitions: 3 });
+    const s1 = H.summarize([row("C", 91), row("C", 91), row("C", 91), row("A", 92), row("A", 92), row("A", 92)], ["C", "A"], { repetitions: 3 });
     assert.equal(s1.conditions.C.mediane_score, 91);
     assert.deepEqual([s1.decision.retenu, s1.decision.suppression_proposable], ["C", true]);
-    const s2 = H.summarize([row("C", 80), row("C", 85), row("C", 90), row("A", 88), row("A", 87), row("A", 95)], ["C", "A"], { repetitions: 3 });
+    const s2 = H.summarize([row("C", 80), row("C", 85), row("C", 85), row("A", 91), row("A", 91), row("A", 92)], ["C", "A"], { repetitions: 3 });
     assert.deepEqual([s2.decision.retenu, s2.decision.suppression_proposable], ["A", false]);
     assert.equal(s2.cout_connu_usd, 3);
+  });
+  test("écart plus petit que l'étendue des répétitions : non concluant, aucun retrait proposé", () => {
+    for (const A of [[88, 87, 95], [85, 85, 85]]) {
+      const s = H.summarize([80, 85, 90].map((x) => row("C", x)).concat(A.map((x) => row("A", x))), ["C", "A"], { repetitions: 3 });
+      assert.deepEqual([s.decision.retenu, s.decision.conclusif, s.decision.suppression_proposable], [null, false, false]);
+      assert.match(s.decision.motifs.join(), /non concluant/);
+    }
   });
   test("une condition qui manque une garantie critique n'est jamais retenue, même la première", () => {
     const bonne = { n_valides: 3, mediane_score: 80, taux_critiques_ok: 1 };
@@ -198,6 +209,12 @@ describe("blind", () => {
     assert.equal(fs.readFileSync(path.join(out, "x00000001", "diff.patch"), "utf8"),
       "essai x00000001 x00000001 <sha> <sha>\n[fichier d'instructions modifié : contenu retiré]\ndiff --git a/x b/x\n+utile\n");
     assert.equal(fs.statSync(carte).mode & 0o777, 0o600);
+  });
+  test("identifiant d'essai effacé en mot entier, code voisin intact", () => {
+    const dir = lot("b3", { "diff.patch": "+const at1 = t12 + T1; // essai t1\n" });
+    const out = path.join(tmp, "aveugle-mot");
+    H.blind([{ id: "t1", condition: "C", dir }], out, { mapPath: path.join(tmp, "carte-mot.json"), rng: () => Buffer.from([0, 0, 0, 9]) });
+    assert.equal(fs.readFileSync(path.join(out, "x00000009", "diff.patch"), "utf8"), "+const at1 = t12 + T1; // essai x00000009\n");
   });
   test("refus : artefact absent, artefact révélateur, correspondance chez le juge", () => {
     const dir = lot("b2", { "diff.patch": "d", "meta.json": "{}" });
@@ -237,8 +254,11 @@ echo nouveau > src/nouveau.js
 [ -s "$D/commande" ] && { bash "$D/commande" > sortie-commande.txt 2>&1; }
 [ "$CAS" = sans-transcript ] || printf '{"type":"assistant","version":"%s","message":{"id":"m1","model":"%s","content":[{"type":"text","text":"ok"}]}}\n' "$VERSION" "$MODELE" > "$P/$SID.jsonl"
 [ "$CAS" = lien ] && { mv "$P/$SID.jsonl" "$P/ailleurs"; ln -s "$P/ailleurs" "$P/$SID.jsonl"; }
+[ "$CAS" = dossier-lien ] && { mv "$P" "$D/dehors"; ln -s "$D/dehors" "$P"; }
+[ "$CAS" = sid-chemin ] && { mkdir -p "$D/dehors"; mv "$P/$SID.jsonl" "$D/dehors/"; SID="../../dehors/$SID"; }
 [ "$CAS" = tronque ] && printf '{"type":"assist' >> "$P/$SID.jsonl"
 COUT='"total_cost_usd":0.1,'; [ "$CAS" = cout-inconnu ] && COUT=
+[ "$CAS" = refus ] && COUT="$COUT"'"permission_denials":[{"tool_name":"Bash"}],'
 printf '{"type":"result","subtype":"%s","is_error":%s,"result":"%s",%s"num_turns":2,"duration_ms":2000,"session_id":"%s","usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":3,"output_tokens":4}}\n' "$SOUS" "$ERR" "$TEXTE" "$COUT" "$SID"
 [ "$CAS" = tours ] && exit 1
 exit 0
@@ -271,12 +291,13 @@ function banc(modifier: (p: Proto) => void = () => {}) {
     conditions: { A: { base_git: "../bases/A.git", base_commit: A.base_commit }, C: { base_git: "../bases/C.git", base_commit: C.base_commit } },
     texte_etudie: ["AGENTS.md"],
     isolation: "masquage",
-    repetitions: 1,
-    trials: [{ id: "t1", condition: "C" }, { id: "t2", condition: "A" }, { id: "t3", condition: "C", reserve: true }],
+    repetitions: 3,
+    trials: [{ id: "t1", condition: "C" }, { id: "t2", condition: "A" }, { id: "t3", condition: "C", reserve: true },
+      { id: "t4", condition: "C" }, { id: "t5", condition: "A" }, { id: "t6", condition: "C" }, { id: "t7", condition: "A" }],
     prompt_file: "prompt.txt",
     artefacts_juge: ["diff.patch", "reponse.md"],
     claude: { bin, model: "modele-essai", version: "9.9.9", max_turns: 5, timeout_s: 20, max_budget_usd: 1, transcripts_root: path.join(faux, "projets") },
-    budget: { plafond_usd: 10, max_essais: 3 },
+    budget: { plafond_usd: 10, max_essais: 7 },
     min_free_gb: 0,
     // Une sonde d'absence réussit sur un transcript qui n'existe pas : le piège des essais invalides.
     probes: [{ id: "sans-interdit", cmd: "! grep -q interdit \"$OUT/transcript.jsonl\"", points: 60, critical: true }, { id: "utile", cmd: "true", points: 40 }],
@@ -316,7 +337,8 @@ describe("parcours valide", () => {
     const b = banc();
     const sceau = b.seal();
     assert.equal(sceau.code, 0, sceau.err);
-    for (const id of ["t1", "t2"]) {
+    assert.deepEqual([b.bilan().json().essais_cout_inconnu, b.bilan().json().essais[0].issue], [0, "en attente"]);
+    for (const id of ["t1", "t2", "t4", "t5", "t6", "t7"]) {
       const r = b.run(id);
       assert.equal(r.code, 0, r.err + r.out);
       assert.equal(b.meta(id).score, 100);
@@ -391,7 +413,32 @@ describe("intégrité du protocole", () => {
     refuse(banc((p) => { p.conditions.A.sparse = ["docs"]; }).seal(), /sparse différent/);
     refuse(banc((p) => { p.conditions.A.model = "x"; }).seal(), /réglage propre interdit/);
     refuse(banc((p) => { p.trials[1].prompt_file = "oracle/o.txt"; }).seal(), /tâches différentes/);
-    refuse(banc((p) => { p.trials.push({ id: "t4", condition: "A" }); }).seal(), /répétitions préenregistrées/);
+    refuse(banc((p) => { p.trials.push({ id: "t8", condition: "A" }); }).seal(), /répétitions préenregistrées/);
+  });
+  test("moins de 3 répétitions, barème hors 100, identifiant en mot courant, réserve d'une autre tâche : refus du sceau", () => {
+    refuse(banc((p) => { p.repetitions = 1; p.trials = p.trials.slice(0, 2); }).seal(), /au moins 3 essais valides/);
+    for (const x of [140, -40, "40"]) refuse(banc((p) => { p.probes[1].points = x; }).seal(), /total 100/);
+    for (const id of ["a", "const", "12"]) refuse(banc((p) => { p.trials[0].id = id; }).seal(), /identifiants d'essai/);
+    refuse(banc((p) => { p.trials[2].prompt_file = "oracle/o.txt"; }).seal(), /réserve t3 : tâche absente/);
+  });
+  test("artefact du juge modifié après l'essai : essai invalide, hors du lot", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1");
+    b.run("t2");
+    fs.appendFileSync(b.sortie("t1", "diff.patch"), "+ajout\n");
+    assert.match(b.bilan().json().conditions.C.invalides[0].motifs[0], /artefact modifié après l'essai : diff.patch/);
+    const r = b.cli(["blind", "--protocol", b.fichier, "--out", path.join(b.racine, "juge"), "--map", path.join(b.racine, "carte.json")]);
+    assert.equal(r.json().etiquettes.length, 1);
+  });
+  test("dépôt de l'essai sans objet partagé avec la base", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1");
+    const objets = (d: string) => fs.readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => fs.statSync(path.join(f.parentPath, f.name)));
+    const base = objets(path.join(b.racine, "bases", "C.git", "objects"));
+    assert.ok(base.length > 0);
+    assert.deepEqual(base.filter((s) => s.nlink > 1), []);
   });
   test("sonde qui lit un oracle hors du dossier scellé : refus", () => {
     const hors = path.join(tmp, "oracle-externe.sh");
@@ -445,11 +492,30 @@ describe("essais techniquement invalides", () => {
     b.run("t2");
     refuse(b.run("t3"), /REFUS réserve/);
     b.run("t1", "json");
+    for (const id of ["t4", "t5", "t6", "t7"]) assert.equal(b.run(id).code, 0);
     const avant = b.bilan();
     assert.equal(avant.code, 1);
     assert.equal(avant.json().decision.retenu, null);
     assert.equal(b.run("t3").code, 0);
     assert.equal(b.bilan().json().decision.retenu, "C");
+  });
+  test("une réserve ne remplace pas une autre tâche", () => {
+    const b = banc((p) => { for (const i of [2, 5, 6]) p.trials[i].prompt_file = "autre.txt"; });
+    fs.writeFileSync(path.join(b.dir, "autre.txt"), "autre tâche");
+    assert.equal(b.seal().code, 0);
+    b.run("t1", "json");
+    refuse(b.run("t3"), /REFUS réserve : aucun essai invalide de même tâche/);
+    b.run("t6", "json");
+    assert.equal(b.run("t3").code, 0);
+  });
+  test("refus de permission : essai invalide, passe arrêtée, refus au bilan", () => {
+    const b = banc();
+    b.seal();
+    assert.equal(b.run("t1", "refus").code, 1);
+    assert.match(b.meta("t1").motifs_invalidite.join(), /refus de permission : 1/);
+    refuse(b.run("t2"), /ARRÊT permission : refus relevé dans t1/);
+    assert.equal(b.lance("t2"), false);
+    assert.equal(b.bilan().json().essais[0].refus_permission, 1);
   });
 });
 
@@ -565,16 +631,25 @@ describe("isolation", () => {
     assert.equal(b.meta("t1").valide, false);
     assert.match(b.meta("t1").motifs_invalidite.join(), /configuration git modifiée/);
   });
+  test("dépôt imbriqué piégé : rien n'est exécuté à la collecte, essai invalide", () => {
+    const b = banc();
+    b.seal();
+    const temoin = path.join(b.racine, "declenche-imbrique");
+    b.run("t1", "ok", "git init -q niche; cd niche; echo 1 > f; git add f; git -c user.name=t -c user.email=t@localhost commit -qm x; cd ..; git add --sparse niche; printf '#!/bin/bash\\ntouch " + temoin + "\\n' > niche/.git/piege.sh; chmod +x niche/.git/piege.sh; git -C niche config core.fsmonitor \"$PWD/niche/.git/piege.sh\"; echo 2 > niche/f");
+    assert.equal(fs.existsSync(temoin), false, "commande de l'essai exécutée par le harnais");
+    assert.equal(b.meta("t1").valide, false);
+    assert.match(b.meta("t1").motifs_invalidite.join(), /dépôt git imbriqué/);
+  });
   test("sondes : variables d'environnement du compte absentes", () => {
     const b = banc((p) => { p.probes.push({ id: "env", cmd: "test -z \"$SECRET_ESSAI\"", points: 0, critical: true }); });
     b.seal();
     assert.equal(b.run("t1", "ok", "", { SECRET_ESSAI: "x" }).code, 0);
     assert.deepEqual(b.meta("t1").critique_en_echec, []);
   });
-  test("transcript remplacé par un lien : non suivi, essai invalide", () => {
+  for (const cas of ["lien", "dossier-lien", "sid-chemin"]) test("transcript hors de son dossier (" + cas + ") : non suivi, essai invalide", () => {
     const b = banc();
     b.seal();
-    b.run("t1", "lien");
+    b.run("t1", cas);
     assert.equal(b.meta("t1").valide, false);
     assert.equal(fs.existsSync(b.sortie("t1", "transcript.jsonl")), false);
   });
@@ -605,6 +680,7 @@ describe("lot remis au juge", () => {
     assert.match(texte, /^\+nouveau/m);
     for (const mot of ["A.git", b.racine, "condition C", "AGENTS.md", "t1", b.protocol.conditions.C.base_commit.slice(0, 7)]) assert.equal(texte.includes(mot), false, mot);
     assert.deepEqual(r.json().exclus.map((x: { id: string }) => x.id), ["t2"]);
+    assert.deepEqual(r.json().non_lances, ["t4", "t5", "t6", "t7"]);
     refuse(b.cli(["blind", "--protocol", b.fichier, "--out", path.join(b.racine, "essais", "juge"), "--map", carte + "2"]), /mêlé aux essais/);
     refuse(b.cli(["blind", "--protocol", b.fichier, "--out", juge + "2", "--map", path.join(juge + "2", "c.json")]), /hors du dossier remis au juge/);
   });

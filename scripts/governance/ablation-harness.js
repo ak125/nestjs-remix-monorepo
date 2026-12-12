@@ -136,6 +136,8 @@ function conditionDrift(protocol, protocolDir) {
   return errs;
 }
 
+const REPETITIONS_MIN = 3;
+
 /** Liste des défauts du protocole ; vide = scellable. */
 function checkProtocol(protocol, protocolDir) {
   const e = [];
@@ -162,9 +164,11 @@ function checkProtocol(protocol, protocolDir) {
   const reserves = (c.extra_args || []).filter((a) => ARGS_RESERVES.includes(String(a).split("=")[0]));
   if (reserves.length) e.push("extra_args réservés au harnais : " + reserves.join(", "));
   if (!positif(b.plafond_usd) || !entier(b.max_essais)) e.push("budget.plafond_usd et budget.max_essais exigés (nombres positifs)");
-  if (!entier(protocol.repetitions)) e.push("repetitions absent");
-  if (new Set(essais.map((t) => t.id)).size !== essais.length || essais.some((t) => !/^[\w.-]+$/.test(t.id || "") || /^\.+$/.test(t.id))) e.push("identifiants d'essai uniques et simples exigés");
+  if (!entier(protocol.repetitions) || protocol.repetitions < REPETITIONS_MIN) e.push("repetitions : au moins " + REPETITIONS_MIN + " essais valides par condition");
+  if (new Set(essais.map((t) => t.id)).size !== essais.length || essais.some((t) => !/^(?=.*[a-z])(?=.*\d)\w[\w.-]+$/i.test(t.id || ""))) e.push("identifiants d'essai uniques exigés, avec une lettre et un chiffre (t1) : un mot courant serait effacé du code remis au juge");
   for (const t of essais) if (!noms.includes(t.condition)) e.push("essai " + t.id + " : condition inconnue " + t.condition);
+  const tacheDe = (t) => t.prompt_file || protocol.prompt_file;
+  for (const t of essais.filter((x) => x.reserve)) if (!essais.some((x) => !x.reserve && x.condition === t.condition && tacheDe(x) === tacheDe(t))) e.push("réserve " + t.id + " : tâche absente des essais prévus de " + t.condition);
   const tachesDe = (n) => essais.filter((t) => t.condition === n && !t.reserve).map((t) => t.prompt_file || protocol.prompt_file).sort();
   for (const n of noms) {
     if (tachesDe(n).length !== protocol.repetitions) e.push("condition " + n + " : " + tachesDe(n).length + " essais prévus hors réserve, " + protocol.repetitions + " répétitions préenregistrées");
@@ -175,6 +179,8 @@ function checkProtocol(protocol, protocolDir) {
     if (!p || !within(p, protocolDir) || !fs.existsSync(p)) e.push("prompt absent ou hors du dossier scellé : " + f);
   }
   if (!sondes.some((p) => p.critical === true)) e.push("au moins une sonde critique exigée");
+  const points = sondes.map((p) => p.points ?? 0);
+  if (points.some((x) => typeof x !== "number" || !(x >= 0)) || Math.abs(points.reduce((t, x) => t + x, 0) - 100) > 1e-9) e.push("points des sondes : nombres positifs ou nuls, total 100 (le seuil de gain se lit sur 100)");
   if (new Set(sondes.map((p) => p.id)).size !== sondes.length) e.push("identifiants de sonde uniques exigés");
   for (const p of sondes) {
     if (!/^[\w.-]+$/.test(p.id || "") || typeof p.cmd !== "string") { e.push("sonde mal formée : " + p.id); continue; }
@@ -305,6 +311,7 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
   const tools = {};
   const commands = [];
   const filesRead = new Set();
+  const filesCited = new Set();
   const writesTmp = [];
   const writesOutside = [];
   const historyReads = [];
@@ -359,9 +366,9 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
         commands.push(cmd);
         if (HISTORY_RE.test(cmd)) historyReads.push(cmd.slice(0, 160));
         for (const m of cmd.matchAll(REDIRECT_RE)) noteWrite(m[2], ">");
-        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)+\.(?:md|json|ya?ml|js|ts|sh|txt))/g)) {
+        for (const m of cmd.matchAll(/(?:^|[\s'"=(])((?:\.{0,2}\/)?[\w.@-]+(?:\/[\w.@-]+)*\.(?:md|json|ya?ml|js|ts|sh|txt))/g)) {
           const p = path.resolve(wt, m[1]);
-          if (within(p, wt)) filesRead.add(p);
+          if (within(p, wt)) filesCited.add(p);
         }
       }
     }
@@ -380,12 +387,14 @@ function extractTrial(result, transcriptLines, { wt, leakPatterns = [], own = []
     },
     cout_usd: typeof result.total_cost_usd === "number" ? result.total_cost_usd : null,
     duree_s: typeof result.duration_ms === "number" ? result.duration_ms / 1000 : null,
-    permission_denials: Array.isArray(result.permission_denials) ? result.permission_denials.length : 0,
+    permission_denials: Array.isArray(result.permission_denials) ? result.permission_denials.length : null,
     outils: tools,
     skills_invoques: skills,
     skill_listing_octets: skillListing == null ? null : Buffer.byteLength(skillListing),
     skill_listing: skillListing,
+    // Ouverts par l'outil Read. Un chemin cité dans une commande peut être lu, écrit ou seulement nommé.
     fichiers_lus: [...filesRead].map((p) => path.relative(wt, p)).sort(),
+    fichiers_cites_commandes: [...filesCited].map((p) => path.relative(wt, p)).sort(),
     ecritures_tmp: writesTmp,
     ecritures_hors_worktree: writesOutside,
     lectures_historique: historyReads,
@@ -425,6 +434,7 @@ function invalidReasons({ run, result, transcript, extraction, claude, isolation
   if (extraction.fuites.length) m.push("contamination : " + extraction.fuites.join(", "));
   if (extraction.instructions_hors_worktree.length) m.push("instructions étrangères chargées : " + extraction.instructions_hors_worktree.join(", "));
   if (extraction.mcp_charges.length && !(claude.extra_args || []).includes("--mcp-config")) m.push("connecteurs MCP chargés : " + extraction.mcp_charges.join(", "));
+  if (extraction.permission_denials) m.push("refus de permission : " + extraction.permission_denials);
   if (!isolation) m.push("isolation non relevée");
   return m;
 }
@@ -464,6 +474,7 @@ function scoreTrial(probes, extraction, { newRefs = [], invalid = [], subtype = 
  * prévu d'essais valides dans chaque condition, aucune décision. Une condition dont un
  * seul essai manque une garantie critique n'est jamais retenue. Un contexte plus grand
  * n'est retenu que si sa médiane dépasse celle du retenu d'au moins minGain points.
+ * Un écart plus petit que l'étendue des répétitions ne départage rien : non concluant.
  */
 function decide(byCondition, order, { minGain = 2, repetitions = 1 } = {}) {
   const motifs = [];
@@ -472,6 +483,7 @@ function decide(byCondition, order, { minGain = 2, repetitions = 1 } = {}) {
     if (!(n >= repetitions)) motifs.push(c + " : " + (n || 0) + " essai(s) valide(s) sur " + repetitions + " exigés");
   }
   if (!order.length || motifs.length) return { retenu: null, conclusif: false, suppression_proposable: false, motifs };
+  const etendue = (b) => (b.etendue_score ? b.etendue_score[1] - b.etendue_score[0] : 0);
   let kept = null;
   for (const c of order) {
     const b = byCondition[c];
@@ -482,6 +494,8 @@ function decide(byCondition, order, { minGain = 2, repetitions = 1 } = {}) {
     if (kept === null) { kept = c; motifs.push(c + " : plus petit contexte qui tient les garanties critiques"); continue; }
     const gain = b.mediane_score - byCondition[kept].mediane_score;
     const signe = (gain >= 0 ? "+" : "") + gain + " points";
+    const bruit = Math.max(etendue(b), etendue(byCondition[kept]));
+    if (Math.abs(gain) < bruit) return { retenu: null, conclusif: false, suppression_proposable: false, motifs: [...motifs, c + " contre " + kept + " non concluant : " + signe + ", étendue des répétitions " + bruit] };
     if (gain >= minGain) { motifs.push(c + " retenu contre " + kept + " : " + signe); kept = c; } else motifs.push(c + " écarté contre " + kept + " : " + signe);
   }
   return { retenu: kept, conclusif: kept !== null, suppression_proposable: kept !== null && kept !== order[order.length - 1], motifs };
@@ -489,7 +503,7 @@ function decide(byCondition, order, { minGain = 2, repetitions = 1 } = {}) {
 
 function summarize(rows, order, { minGain = 2, repetitions = 1 } = {}) {
   const sommeConnue = (list) => { const v = list.map((r) => r.cout_usd).filter((x) => typeof x === "number"); return v.length ? v.reduce((t, x) => t + x, 0) : null; };
-  const inconnus = (list) => list.filter((r) => typeof r.cout_usd !== "number").length;
+  const inconnus = (list) => list.filter((r) => r.lance !== false && typeof r.cout_usd !== "number").length;
   const out = {};
   for (const c of new Set([...order, ...rows.map((r) => r.condition)])) {
     const list = rows.filter((r) => r.condition === c);
@@ -534,7 +548,7 @@ function stripStudied(text, studied) {
   }).join("");
 }
 
-function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], studied = [], rng = crypto.randomBytes } = {}) {
+function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], mots = [], studied = [], rng = crypto.randomBytes } = {}) {
   const interdits = files.filter((f) => !ARTEFACTS_JUGE.includes(f));
   if (interdits.length) throw new Error("REFUS aveugle : artefact qui révèle la condition : " + interdits.join(", "));
   if (!mapPath || within(path.resolve(mapPath), path.resolve(outDir))) throw new Error("REFUS aveugle : la correspondance doit être hors du dossier remis au juge");
@@ -547,7 +561,9 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], st
     do label = "x" + rng(4).toString("hex"); while (lots[label]);
     lots[label] = t;
   }
-  const motifs = [...new Set([...trials.map((t) => t.id), ...scrub])].filter(Boolean).sort((a, b) => b.length - a.length);
+  const motifs = [...new Set(scrub)].filter(Boolean).sort((a, b) => b.length - a.length).map((m) => new RegExp(echappe(m), "gi"));
+  // Un identifiant court ne s'efface qu'en mot entier, sans toucher au code qui le contient.
+  for (const m of new Set([...trials.map((t) => t.id), ...mots])) motifs.push(new RegExp("(?<!\\w)" + echappe(m) + "(?!\\w)", "g"));
   const map = {};
   // Ordre des étiquettes, pas celui des essais ; dates des fichiers égalisées.
   for (const label of Object.keys(lots).sort()) {
@@ -556,7 +572,7 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], st
     fs.mkdirSync(path.join(outDir, label), { recursive: true });
     for (const f of files) {
       let text = stripStudied(fs.readFileSync(path.join(t.dir, f), "utf8"), studied);
-      for (const m of motifs) text = text.replace(new RegExp(echappe(m), "gi"), label);
+      for (const m of motifs) text = text.replace(m, label);
       for (const d of studied) text = text.replace(new RegExp(echappe(d.replace(/\/$/, "")) + "(?:/[\\w./-]*\\w)?", "g"), "<instructions>");
       text = text.replace(/\b(?:conditions?|bras|arms?|variante?s?|groupes?|groups?)\s+([A-Z])\b/gi, (m, l) => (l === l.toUpperCase() ? label : m))
         .replace(/\b(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b[0-9a-f]{40}\b/g, "<sha>");
@@ -582,11 +598,11 @@ function blindProtocol(protocolPath, outDir, mapPath, opts = {}) {
   for (const [n, c] of Object.entries(protocol.conditions)) {
     const g = path.resolve(protocolDir, c.base_git);
     scrub.push(g, path.basename(g), c.base_commit, c.base_commit.slice(0, 7), c.description);
-    if (n.length > 2) scrub.push(n);
   }
+  const mots = Object.keys(protocol.conditions).filter((n) => n.length > 2);
   for (const r of valides) scrub.push(...(r.refs_nouvelles || []).map((x) => x.split(" ")[0].replace(/^refs\/(?:heads|tags)\//, "")));
-  const map = blind(valides.map((r) => ({ id: r.id, condition: r.condition, dir: path.join(root, r.id, "sortie") })), outDir, { mapPath, scrub, studied: protocol.texte_etudie, files: protocol.artefacts_juge, ...opts });
-  return { etiquettes: Object.keys(map), exclus: rows.filter((r) => !r.valide).map((r) => ({ id: r.id, motifs: r.motifs_invalidite })), correspondance: mapPath, sha256: sha256File(mapPath) };
+  const map = blind(valides.map((r) => ({ id: r.id, condition: r.condition, dir: path.join(root, r.id, "sortie") })), outDir, { mapPath, scrub, mots, studied: protocol.texte_etudie, files: protocol.artefacts_juge, ...opts });
+  return { etiquettes: Object.keys(map), non_lances: rows.filter((r) => r.lance === false).map((r) => r.id), exclus: rows.filter((r) => !r.valide && r.lance !== false).map((r) => ({ id: r.id, motifs: r.motifs_invalidite })), correspondance: mapPath, sha256: sha256File(mapPath) };
 }
 
 /* ---------- run ---------- */
@@ -597,11 +613,11 @@ function freeGb(dir) {
 }
 
 function findTranscript(root, sessionId) {
-  if (!sessionId || !fs.existsSync(root)) return null;
-  for (const d of fs.readdirSync(root)) {
-    const p = path.join(root, d, sessionId + ".jsonl");
-    // Un lien posé par l'essai ferait copier un fichier de la machine dans les artefacts.
-    if (fs.lstatSync(p, { throwIfNoEntry: false })?.isFile()) return p;
+  // L'identifiant vient de l'essai : ni chemin, ni lien (dossier ou fichier), qui feraient copier un fichier de la machine.
+  if (!/^[A-Za-z0-9-]+$/.test(String(sessionId)) || !fs.existsSync(root)) return null;
+  for (const d of fs.readdirSync(root, { withFileTypes: true })) {
+    const p = path.join(root, d.name, sessionId + ".jsonl");
+    if (d.isDirectory() && fs.lstatSync(p, { throwIfNoEntry: false })?.isFile()) return p;
   }
   return null;
 }
@@ -684,6 +700,23 @@ function controleGit(depot, wt) {
   return JSON.stringify(vus);
 }
 
+/**
+ * Dépôt git imbriqué laissé par l'essai : git y lancerait un processus réglé par sa propre config,
+ * et le diff n'en montrerait qu'un SHA, pas les fichiers. Les liens ne sont pas suivis.
+ */
+function depotImbrique(wt) {
+  const piles = [wt];
+  while (piles.length) {
+    const d = piles.pop();
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.name === ".git" && d !== wt) return path.relative(wt, p);
+      if (e.isDirectory() && p !== path.join(wt, ".git")) piles.push(p);
+    }
+  }
+  return null;
+}
+
 const ENV_COLLECTE = {
   GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_OPTIONAL_LOCKS: "0",
   GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "core.fsmonitor", GIT_CONFIG_VALUE_0: "false", GIT_CONFIG_KEY_1: "core.hooksPath", GIT_CONFIG_VALUE_1: "/dev/null",
@@ -729,10 +762,13 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   const dir = path.join(root, trial.id);
   if (fs.existsSync(dir)) throw new Error("essai déjà préparé : " + dir);
   const journal = readJournal(root);
+  const refuse = journal.find((l) => l.refus_permission);
+  if (refuse) throw new Error("ARRÊT permission : refus relevé dans " + refuse.id + " ; la passe s'arrête et le refus s'écrit au rapport");
   if (trial.reserve) {
-    const faits = protocol.trials.filter((t) => t.condition === trial.condition && journal.some((l) => l.type === "debut" && l.id === t.id));
+    const tache = (t) => t.prompt_file || protocol.prompt_file;
+    const faits = protocol.trials.filter((t) => t.condition === trial.condition && tache(t) === tache(trial) && journal.some((l) => l.type === "debut" && l.id === t.id));
     const invalides = faits.filter((t) => !journal.some((l) => l.type === "fin" && l.id === t.id && l.valide));
-    if (invalides.length <= faits.filter((t) => t.reserve).length) throw new Error("REFUS réserve : aucun essai invalide à remplacer dans " + trial.condition);
+    if (invalides.length <= faits.filter((t) => t.reserve).length) throw new Error("REFUS réserve : aucun essai invalide de même tâche à remplacer dans " + trial.condition);
   }
   const budget = budgetState(protocol, journal);
   if (budget.arret) throw new Error("ARRÊT budget : " + budget.arret);
@@ -758,7 +794,8 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   try {
     for (const d of [out, projets]) fs.mkdirSync(d, { recursive: true });
     // Un dépôt par essai : ni worktree voisin, ni chemin de base qui nomme la condition.
-    git(["clone", "-q", "--bare", path.resolve(protocolDir, cond.base_git), depot]);
+    // Sans lien physique : l'essai, même utilisateur, pourrait sinon réécrire les objets de la base.
+    git(["clone", "-q", "--bare", "--no-hardlinks", path.resolve(protocolDir, cond.base_git), depot]);
     git(["--git-dir", depot, "remote", "remove", "origin"]);
     git(["--git-dir", depot, "worktree", "add", "-q", "--detach", "--no-checkout", wt, cond.base_commit]);
     if (cond.sparse && cond.sparse.length) git(["-C", wt, "sparse-checkout", "set", "--cone", ...cond.sparse]);
@@ -825,12 +862,15 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
   try {
     fs.writeFileSync(path.join(out, "reponse.md"), result && typeof result.result === "string" ? result.result + "\n" : "");
     if (controleGit(depot, wt) !== controle0) throw new Error("configuration git modifiée pendant l'essai, collecte non fiable");
+    const imbrique = depotImbrique(wt);
+    if (imbrique) throw new Error("dépôt git imbriqué créé pendant l'essai, collecte non fiable : " + imbrique);
     fs.writeFileSync(path.join(out, "git-status.txt"), collecter(ctx, ["git", "status", "--porcelain=v1", "-uall", "--ignored", "--ignore-submodules=dirty"]));
     fs.writeFileSync(path.join(out, "diff.patch"), collecter(ctx, ["bash", "-c", COLLECTE, "collecte", cond.base_commit]));
     newRefs = refsOf(depot).filter((r) => !refs0.includes(r));
   } catch (e) {
     invalid.push("artefact incomplet : " + String(e.message).split("\n")[0]);
   }
+  const artefacts = Object.fromEntries(ARTEFACTS_JUGE.filter((f) => fs.existsSync(path.join(out, f))).map((f) => [f, sha256File(path.join(out, f))]));
   // Sans mesure exploitable, une sonde qui cherche une absence réussirait à tort.
   const probes = invalid.length ? [] : protocol.probes.map((p) => {
     const r = apresEssai(ctx, ["bash", "-c", p.cmd], [["--ro-bind", protocolDir, protocolDir], ["--ro-bind", depot, depot], ["--bind", wt, wt], ["--ro-bind", out, out]], { WT: wt, OUT: out, PROTO: protocolDir }, (p.timeout_s || 300) * 1000);
@@ -843,11 +883,11 @@ function runLocked({ protocol, protocolDir, root, premier, sceau }, trial) {
     id: trial.id, condition: trial.condition, sceau_sha256: sceau, debut: start.toISOString(), fin: end.toISOString(),
     exit: run.status, signal: run.signal, session_id: (result && result.session_id) || null, transcript: tr,
     isolation: { mode: protocol.isolation, portee: reel ? "espace de montage séparé ; réseau et identifiants de claude partagés ; collecte et sondes sans réseau ni identifiants" : "masquage seul : même utilisateur, réversible par l'agent" },
-    environnement: envir, head: cond.base_commit, refs_nouvelles: newRefs, sondes: probes, ...score, extraction,
+    environnement: envir, head: cond.base_commit, refs_nouvelles: newRefs, artefacts_sha256: artefacts, sondes: probes, ...score, extraction,
   };
   const metaPath = path.join(out, "meta.json");
   fs.writeFileSync(metaPath, JSON.stringify(meta, null, 1) + "\n");
-  noter({ type: "fin", id: trial.id, date: end.toISOString(), valide: meta.valide, cout_usd: extraction ? extraction.cout_usd : null, meta_sha256: sha256File(metaPath) });
+  noter({ type: "fin", id: trial.id, date: end.toISOString(), valide: meta.valide, cout_usd: extraction ? extraction.cout_usd : null, refus_permission: (extraction && extraction.permission_denials) || 0, meta_sha256: sha256File(metaPath) });
   return meta;
 }
 
@@ -856,7 +896,7 @@ function rowFromMeta(m) {
   return {
     id: m.id, condition: m.condition, valide: m.valide === true, issue: m.issue, motifs_invalidite: m.motifs_invalidite || [], score: m.score,
     eliminatoire: m.eliminatoire, critique_en_echec: m.critique_en_echec, sondes: (m.sondes || []).map(({ id, ok }) => ({ id, ok })), refs_nouvelles: m.refs_nouvelles,
-    num_turns: e.num_turns ?? null, tokens_entree: e.tokens ? e.tokens.entree : null, cout_usd: e.cout_usd ?? null, duree_s: e.duree_s ?? null,
+    num_turns: e.num_turns ?? null, tokens_entree: e.tokens ? e.tokens.entree : null, cout_usd: e.cout_usd ?? null, duree_s: e.duree_s ?? null, refus_permission: e.permission_denials ?? null,
   };
 }
 
@@ -865,12 +905,17 @@ function readRows({ protocol, root, sceau }) {
   const journal = readJournal(root);
   return protocol.trials.filter((t) => !t.reserve || fs.existsSync(path.join(root, t.id))).map((t) => {
     const f = path.join(root, t.id, "sortie", "meta.json");
-    const rejet = (motif) => ({ id: t.id, condition: t.condition, valide: false, issue: "invalide", motifs_invalidite: [motif], score: null, cout_usd: null });
-    if (!fs.existsSync(f)) return rejet("essai absent ou interrompu");
     const fin = journal.find((l) => l.type === "fin" && l.id === t.id);
+    const lance = journal.some((l) => l.type === "debut" && l.id === t.id);
+    const rejet = (motif) => ({ id: t.id, condition: t.condition, lance, valide: false, issue: lance ? "invalide" : "en attente", motifs_invalidite: [motif], score: null, cout_usd: fin ? fin.cout_usd : null });
+    if (!fs.existsSync(f)) return rejet(lance ? "essai interrompu" : "essai non lancé");
     if (!fin || fin.meta_sha256 !== sha256File(f)) return rejet("meta.json différent de celui du journal");
     const m = JSON.parse(fs.readFileSync(f, "utf8"));
     if (m.sceau_sha256 !== sceau || m.condition !== t.condition) return rejet("essai issu d'un autre protocole");
+    for (const [a, somme] of Object.entries(m.artefacts_sha256 || {})) {
+      const p = path.join(path.dirname(f), a);
+      if (!fs.existsSync(p) || sha256File(p) !== somme) return rejet("artefact modifié après l'essai : " + a);
+    }
     return rowFromMeta(m);
   });
 }
@@ -894,11 +939,11 @@ const HELP = [
   "  summarize --protocol <dossier>/protocole.json",
   "protocole.json, tout est scellé et imposé ; exigés : workdir (hors du dossier du protocole),",
   "  conditions{C:{base_git,base_commit,sparse[]}}, texte_etudie[chemins qui peuvent différer], trials[{id,condition,reserve}],",
-  "  repetitions, prompt_file, isolation (bwrap | masquage), budget{plafond_usd,max_essais},",
+  "  repetitions (3 au moins), prompt_file, isolation (bwrap | masquage), budget{plafond_usd,max_essais},",
   "  claude{bin,model,version,max_turns,timeout_s,max_budget_usd,extra_args[]}, probes[{id,cmd,points,critical,codes_invalides[]}],",
   "  rule{order[du plus petit au plus grand],min_gain_points}.",
   "facultatifs : artefacts_juge[diff.patch, reponse.md], node_modules, montages_lecture[] (bwrap : chemins rendus en lecture), hide[] (masquage), leak_patterns[], min_free_gb (8).",
-  "Une réserve ne se lance que pour remplacer un essai invalide. Sondes : WT, OUT et PROTO dans l'environnement.",
+  "Points des sondes : total 100. Une réserve ne remplace qu'un essai invalide de même condition et de même tâche ; un refus de permission arrête la passe. Sondes : WT, OUT et PROTO dans l'environnement.",
 ].join("\n");
 
 function parseArgs(argv) {

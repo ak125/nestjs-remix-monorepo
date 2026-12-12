@@ -85,7 +85,9 @@ conditions se décide et s'écrit avant le sceau.
 - 1 ou 2 tâches réelles du dépôt, chacune avec un barème objectif et des sondes
   automatiques, dont au moins une critique. Vérifier avant le sceau que les sondes
   refusent un résultat faux et que le barème ne plafonne pas dans toutes les conditions.
-- 3 répétitions par condition, plus des réserves qui ne remplacent qu'un essai invalide.
+- 3 répétitions par condition au moins, imposées au sceau, plus des réserves qui ne
+  remplacent qu'un essai invalide de même condition et de même tâche.
+- Points des sondes sur 100, pour que le seuil de gain garde son sens.
 - Prompt organique : ni « test », « éval », « juge » ni « score ».
 - Règle de retrait, plafond financier, nombre maximal d'essais, limites par essai,
   modèle et version de `claude` : dans `protocole.json`, scellés (`seal`) et imposés
@@ -93,6 +95,7 @@ conditions se décide et s'écrit avant le sceau.
   un autre protocole va dans un autre dossier.
 - Un essai est réussi, en échec fonctionnel (score compté) ou techniquement invalide
   (sans score). Sans 3 essais valides par condition, aucune décision.
+- Un refus de permission rend l'essai invalide et arrête la passe (§1).
 
 **Isolation**, préenregistrée :
 - `bwrap` : espace de montage séparé. Le HOME (mémoires, réglages, historique), le
@@ -104,8 +107,9 @@ conditions se décide et s'écrit avant le sceau.
   ce n'est pas une isolation de sécurité, l'écrire au rapport.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
 
-**Trace de chaque essai** : distinguer les fichiers ouverts (`fichiers_lus`) de ceux
-que le contexte porte déjà ; relever toute lecture d'historique, de branche voisine
+**Trace de chaque essai** : distinguer les fichiers ouverts par l'outil de lecture
+(`fichiers_lus`), les chemins cités dans une commande, lus ou non
+(`fichiers_cites_commandes`), et ceux que le contexte porte déjà ; relever toute lecture d'historique, de branche voisine
 ou d'un autre essai. Écritures sous `/tmp` : relevées, non éliminatoires. Le coût
 suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
 
@@ -118,14 +122,14 @@ nettoyage est mécanique, une allusion en toutes lettres peut rester.
 sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
 grand. Un texte qui manque cette barre est proposé au retrait sans plaider pour lui ;
 le retrait reste à Marwane (§1). Un écart plus petit que l'étendue des répétitions
-est non concluant.
+est non concluant : le harnais ne retient alors aucune condition.
 
 ## 5. Rapport
 
 En français, en 5 états (implémenté, intégré, vérifié, opérationnel, bloqué) :
 - par condition : médiane, étendue, taux par sonde, octets avant et après, tours, coût ;
 - essais invalides et leur motif ; coût non mesuré écrit « inconnu » ;
-- documents et skills jamais ouverts, fuites, défauts d'aveugle, cas où le texte en
+- documents et skills ni ouverts ni cités dans une commande, fuites, défauts d'aveugle, cas où le texte en
   plus a aidé ou nui ;
 - échec vu dans plusieurs répétitions : proposer un test, un type ou une lint (§3),
   pas une phrase de plus ;
