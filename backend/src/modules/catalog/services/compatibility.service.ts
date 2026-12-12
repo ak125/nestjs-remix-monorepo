@@ -380,7 +380,7 @@ export interface VehicleSearchResult {
   error?: string;
 }
 
-export interface TypeMineVehicle {
+interface TypeMineVehicle {
   typeId: number;
   typeName: string;
   typeAlias: string | null;
