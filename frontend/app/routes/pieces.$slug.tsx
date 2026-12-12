@@ -785,10 +785,6 @@ export default function PiecesDetailPage() {
               Compatibilité vérifiée
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              Livraison 24-48h
-            </span>
-            <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               Retours 30 jours
             </span>

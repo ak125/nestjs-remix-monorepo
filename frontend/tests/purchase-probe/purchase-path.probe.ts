@@ -172,7 +172,14 @@ test.describe("Sonde du parcours d'achat", () => {
           .filter({ visible: true })
           .first()
           .selectOption(type);
-        await page.waitForURL(new RegExp(`^${origin}/constructeurs/[^/]+-${brand}/[^/]+-${model}/[^/]+-${type}\\.html$`));
+        // La motorisation choisie, c'est le bouton qui ouvre la page du véhicule. Une version
+        // déployée plus ancienne l'ouvre dès le choix : le clic échoue, l'essai suivant passe.
+        const target = new RegExp(`^${origin}/constructeurs/[^/]+-${brand}/[^/]+-${model}/[^/]+-${type}\\.html$`);
+        const submit = page.getByRole('button', { name: 'Rechercher des pièces' }).filter({ visible: true }).first();
+        await expect(async () => {
+          if (!target.test(page.url())) await submit.click({ timeout: 2_000 });
+          await page.waitForURL(target, { timeout: 10_000 });
+        }).toPass({ timeout: 25_000 });
         await expect(page.locator('h1')).toBeVisible();
       });
 

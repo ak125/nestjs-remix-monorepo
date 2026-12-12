@@ -268,7 +268,6 @@ export function buildHeroProps(params: {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
     "400 000+ pièces",
-    "Livraison 24-48h",
     "Paiement sécurisé",
     "Experts gratuits",
   ];

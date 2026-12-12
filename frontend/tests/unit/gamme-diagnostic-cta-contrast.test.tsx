@@ -14,7 +14,7 @@ afterEach(cleanup);
  * au passage du reflet ; et un <button> placé dans le <a> du lien (HTML invalide).
  *
  * Après : un seul élément interactif, le lien stylé en bouton, avec les couleurs
- * du bouton de l'accueil (fond cta, texte noir, survol cta-hover).
+ * du système (fond cta, survol cta-hover) ; texte navy depuis le complément 18 (P44).
  */
 describe("GammeDiagnosticCTA — bouton du diagnostic", () => {
   function renderCta() {
@@ -38,21 +38,21 @@ describe("GammeDiagnosticCTA — bouton du diagnostic", () => {
     ).toHaveLength(0);
   });
 
-  it("emploie les jetons cta et le texte noir, sans le dégradé orange par défaut", () => {
+  it("emploie les jetons cta et le texte navy, sans le dégradé orange par défaut", () => {
     renderCta();
 
     const link = screen.getByRole("link", { name: /lancer le diagnostic/i });
     const classes = link.className.split(/\s+/);
     expect(classes).toEqual(
-      expect.arrayContaining(["bg-cta", "hover:bg-cta-hover", "text-black"]),
+      expect.arrayContaining(["bg-cta", "hover:bg-cta-hover", "text-navy"]),
     );
-    expect(link.className).not.toMatch(/\btext-white\b/);
+    expect(link.className).not.toMatch(/\btext-(white|black)\b/);
     expect(link.className).not.toMatch(/\b(from|to|shadow)-orange-\d+/);
   });
 
-  it("garde le texte noir après visite : porte la classe no-visited", () => {
+  it("garde le texte navy après visite : porte la classe no-visited", () => {
     // global.css applique text-purple-600 à `a:visited:not(.no-visited)`, plus spécifique que
-    // text-black : sans cette classe, une fois /diagnostic-auto visité, le libellé passe au violet
+    // text-navy : sans cette classe, une fois /diagnostic-auto visité, le libellé passe au violet
     // sur l'orange (2,00:1 mesuré dans Chrome avec un historique réel, complément 7).
     renderCta();
 

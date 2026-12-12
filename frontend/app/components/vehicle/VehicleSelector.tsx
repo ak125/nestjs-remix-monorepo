@@ -17,6 +17,7 @@ import {
 import { memo, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
+import { formatVehicleTypeLabel } from "~/utils/vehicle-type-label";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -251,105 +252,113 @@ const VehicleSelector = memo(function VehicleSelector({
     [models, selectedYear],
   );
 
-  // ⚙️ Gestion sélection type avec navigation configurée
-  const handleTypeSelect = useCallback(
-    (type: VehicleType) => {
-      if (!selectedBrand || !selectedModel || !type) {
-        return;
-      }
-
-      setSelectedType(type);
-
-      // 📞 Callback si fourni - toujours appeler même si redirectOnSelect est false
-      if (selectedYear && onVehicleSelect) {
-        onVehicleSelect({
-          brand: selectedBrand,
-          year: selectedYear,
-          model: selectedModel,
-          type,
-        });
-      }
-
-      // 🧭 Navigation selon configuration avec format alias-id
-      if (redirectOnSelect) {
-        let url = "";
-        let brandSlug = "";
-        let modelSlug = "";
-        let typeSlug = "";
-
-        switch (redirectTo) {
-          case "vehicle-page":
-            // 🔧 Fonction helper pour créer un slug propre
-            const createSlug = (name: string): string => {
-              return name
-                .toLowerCase()
-                .normalize("NFD") // Normaliser les caractères accentués
-                .replace(/[\u0300-\u036f]/g, "") // Retirer les accents
-                .replace(/[^\w\s-]/g, "") // Garder uniquement lettres, chiffres, espaces et tirets
-                .trim()
-                .replace(/[\s_]+/g, "-") // Remplacer espaces et underscores par tirets
-                .replace(/-+/g, "-") // Éviter plusieurs tirets consécutifs
-                .replace(/^-+|-+$/g, ""); // Retirer tirets début/fin
-            };
-
-            // 🔧 Construire les slugs avec format alias-id requis par le loader
-            // Gérer les cas où les alias sont vides ou manquants
-            const brandAlias =
-              selectedBrand.marque_alias &&
-              selectedBrand.marque_alias.trim() !== ""
-                ? selectedBrand.marque_alias
-                : createSlug(selectedBrand.marque_name);
-
-            const modelAlias =
-              selectedModel.modele_alias &&
-              selectedModel.modele_alias.trim() !== ""
-                ? selectedModel.modele_alias
-                : createSlug(selectedModel.modele_name);
-
-            const typeAlias =
-              type.type_alias && type.type_alias.trim() !== ""
-                ? type.type_alias
-                : createSlug(type.type_name);
-
-            brandSlug = `${brandAlias}-${selectedBrand.marque_id}`;
-            modelSlug = `${modelAlias}-${selectedModel.modele_id}`;
-            typeSlug = `${typeAlias}-${type.type_id}`;
-
-            url = `/constructeurs/${brandSlug}/${modelSlug}/${typeSlug}.html`;
-            break;
-
-          case "search":
-            url = `/recherche?brand=${selectedBrand.marque_id}&model=${selectedModel.modele_id}&type=${type.type_id}`;
-            break;
-
-          case "custom":
-            url = customRedirectUrl
-              ? customRedirectUrl({
-                  brand: selectedBrand,
-                  model: selectedModel,
-                  type,
-                })
-              : "";
-            break;
-        }
-
-        if (url && !url.includes("undefined") && !url.includes("--")) {
-          // 🚀 Navigation client-side rapide via Remix (pas de rechargement complet)
-          navigate(url);
-        }
-      }
+  // ⚙️ Choisir une motorisation ne fait que la retenir : aucun changement de page
+  // sur un simple choix de liste (WCAG 3.2.2). L'envoi se fait par le bouton.
+  const handleTypeChange = useCallback(
+    (typeId: string) => {
+      setSelectedType(
+        types.find((t) => t.type_id.toString() === typeId) ?? null,
+      );
     },
-    [
-      selectedBrand,
-      selectedModel,
-      selectedYear,
-      onVehicleSelect,
-      redirectOnSelect,
-      redirectTo,
-      customRedirectUrl,
-      navigate,
-    ],
+    [types],
   );
+
+  // 🧭 Validation par le bouton : callback et navigation configurée
+  const handleValidate = useCallback(() => {
+    const type = selectedType;
+    if (!selectedBrand || !selectedModel || !type) {
+      return;
+    }
+
+    // 📞 Callback si fourni - toujours appeler même si redirectOnSelect est false
+    if (selectedYear && onVehicleSelect) {
+      onVehicleSelect({
+        brand: selectedBrand,
+        year: selectedYear,
+        model: selectedModel,
+        type,
+      });
+    }
+
+    // 🧭 Navigation selon configuration avec format alias-id
+    if (redirectOnSelect) {
+      let url = "";
+      let brandSlug = "";
+      let modelSlug = "";
+      let typeSlug = "";
+
+      switch (redirectTo) {
+        case "vehicle-page":
+          // 🔧 Fonction helper pour créer un slug propre
+          const createSlug = (name: string): string => {
+            return name
+              .toLowerCase()
+              .normalize("NFD") // Normaliser les caractères accentués
+              .replace(/[\u0300-\u036f]/g, "") // Retirer les accents
+              .replace(/[^\w\s-]/g, "") // Garder uniquement lettres, chiffres, espaces et tirets
+              .trim()
+              .replace(/[\s_]+/g, "-") // Remplacer espaces et underscores par tirets
+              .replace(/-+/g, "-") // Éviter plusieurs tirets consécutifs
+              .replace(/^-+|-+$/g, ""); // Retirer tirets début/fin
+          };
+
+          // 🔧 Construire les slugs avec format alias-id requis par le loader
+          // Gérer les cas où les alias sont vides ou manquants
+          const brandAlias =
+            selectedBrand.marque_alias &&
+            selectedBrand.marque_alias.trim() !== ""
+              ? selectedBrand.marque_alias
+              : createSlug(selectedBrand.marque_name);
+
+          const modelAlias =
+            selectedModel.modele_alias &&
+            selectedModel.modele_alias.trim() !== ""
+              ? selectedModel.modele_alias
+              : createSlug(selectedModel.modele_name);
+
+          const typeAlias =
+            type.type_alias && type.type_alias.trim() !== ""
+              ? type.type_alias
+              : createSlug(type.type_name);
+
+          brandSlug = `${brandAlias}-${selectedBrand.marque_id}`;
+          modelSlug = `${modelAlias}-${selectedModel.modele_id}`;
+          typeSlug = `${typeAlias}-${type.type_id}`;
+
+          url = `/constructeurs/${brandSlug}/${modelSlug}/${typeSlug}.html`;
+          break;
+
+        case "search":
+          url = `/recherche?brand=${selectedBrand.marque_id}&model=${selectedModel.modele_id}&type=${type.type_id}`;
+          break;
+
+        case "custom":
+          url = customRedirectUrl
+            ? customRedirectUrl({
+                brand: selectedBrand,
+                model: selectedModel,
+                type,
+              })
+            : "";
+          break;
+      }
+
+      if (url && !url.includes("undefined") && !url.includes("--")) {
+        // 🚀 Navigation client-side rapide via Remix (pas de rechargement complet)
+        navigate(url);
+      }
+    }
+  }, [
+    selectedBrand,
+    selectedModel,
+    selectedType,
+    selectedYear,
+    onVehicleSelect,
+    redirectOnSelect,
+    redirectTo,
+    customRedirectUrl,
+    navigate,
+  ]);
 
   // 🧹 Reset complet
   const handleReset = useCallback(() => {
@@ -371,6 +380,19 @@ const VehicleSelector = memo(function VehicleSelector({
     navigate(`/search/mine?code=${mineCode.toUpperCase()}`);
   }, [mineCode, navigate]);
 
+  // Bouton de validation, commun aux trois modes : inactif tant qu'aucune
+  // motorisation n'est choisie. Texte navy sur orange (principe P44).
+  const validateButton = (
+    <Button
+      type="button"
+      onClick={handleValidate}
+      disabled={!selectedType}
+      className="w-full h-12 bg-cta rounded-2xl text-navy text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+    >
+      Rechercher des pièces
+    </Button>
+  );
+
   // 🎨 Styles adaptatifs selon variant
   const containerClass = `
     ${variant === "card" ? "bg-white rounded-xl shadow-lg p-6" : ""}
@@ -382,96 +404,97 @@ const VehicleSelector = memo(function VehicleSelector({
   if (mode === "compact") {
     return (
       <div
-        className={`vehicle-selector-compact grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center ${containerClass}`}
+        className={`vehicle-selector-compact space-y-3 ${containerClass}`}
         data-nosnippet
         data-noindex
       >
-        <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center">
+          <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
 
-        {/* Marque */}
-        <select
-          id="brand-v2"
-          value={selectedBrand?.marque_id || ""}
-          onChange={(e) => handleBrandChange(Number(e.target.value))}
-          onFocus={onSelectorInteraction}
-          disabled={loadingBrands}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner la marque"
-        >
-          <option value="">{loadingBrands ? "Chargement..." : "Marque"}</option>
-          {brands.map((brand) => (
-            <option key={brand.marque_id} value={brand.marque_id}>
-              {brand.marque_name}
+          {/* Marque */}
+          <select
+            id="brand-v2"
+            value={selectedBrand?.marque_id || ""}
+            onChange={(e) => handleBrandChange(Number(e.target.value))}
+            onFocus={onSelectorInteraction}
+            disabled={loadingBrands}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner la marque"
+          >
+            <option value="">
+              {loadingBrands ? "Chargement..." : "Marque"}
             </option>
-          ))}
-        </select>
+            {brands.map((brand) => (
+              <option key={brand.marque_id} value={brand.marque_id}>
+                {brand.marque_name}
+              </option>
+            ))}
+          </select>
 
-        {/* Année */}
-        <select
-          value={selectedYear || ""}
-          onChange={(e) => handleYearChange(Number(e.target.value))}
-          disabled={!selectedBrand || loadingYears}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner l'année"
-        >
-          <option value="">Année</option>
-          {years.map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </select>
+          {/* Année */}
+          <select
+            value={selectedYear || ""}
+            onChange={(e) => handleYearChange(Number(e.target.value))}
+            disabled={!selectedBrand || loadingYears}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner l'année"
+          >
+            <option value="">Année</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
 
-        {/* Modèle */}
-        <select
-          value={selectedModel?.modele_id || ""}
-          onChange={(e) => handleModelChange(Number(e.target.value))}
-          disabled={!selectedYear || loadingModels}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner le modèle"
-        >
-          <option value="">Modèle</option>
-          {models.map((model) => (
-            <option key={model.modele_id} value={model.modele_id}>
-              {model.modele_name}
-            </option>
-          ))}
-        </select>
+          {/* Modèle */}
+          <select
+            value={selectedModel?.modele_id || ""}
+            onChange={(e) => handleModelChange(Number(e.target.value))}
+            disabled={!selectedYear || loadingModels}
+            className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner le modèle"
+          >
+            <option value="">Modèle</option>
+            {models.map((model) => (
+              <option key={model.modele_id} value={model.modele_id}>
+                {model.modele_name}
+              </option>
+            ))}
+          </select>
 
-        {/* Type */}
-        <select
-          value={selectedType?.type_id || ""}
-          onChange={(e) => {
-            const selectedType = types.find(
-              (t) => t.type_id.toString() === e.target.value,
-            );
-            if (selectedType) handleTypeSelect(selectedType);
-          }}
-          disabled={!selectedModel || loadingTypes}
-          className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
-          aria-label="Sélectionner la motorisation"
-        >
-          <option value="">Motorisation</option>
-          {types.map((type) => (
-            <option key={type.type_id} value={type.type_id}>
-              {type.type_name}
-            </option>
-          ))}
-        </select>
+          {/* Type */}
+          <select
+            value={selectedType?.type_id || ""}
+            onChange={(e) => handleTypeChange(e.target.value)}
+            disabled={!selectedModel || loadingTypes}
+            className="sm:flex-1 sm:w-0 sm:min-w-40 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            aria-label="Sélectionner la motorisation"
+          >
+            <option value="">Motorisation</option>
+            {types.map((type) => (
+              <option key={type.type_id} value={type.type_id}>
+                {formatVehicleTypeLabel(type)}
+              </option>
+            ))}
+          </select>
 
-        <Button
-          onClick={handleReset}
-          variant="outline"
-          size="sm"
-          className="col-span-2 sm:col-span-1 rounded-xl"
-          aria-label="Réinitialiser la sélection de véhicule"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </Button>
+          <Button
+            onClick={handleReset}
+            variant="outline"
+            size="sm"
+            className="col-span-2 sm:col-span-1 rounded-xl"
+            aria-label="Réinitialiser la sélection de véhicule"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {validateButton}
 
         {loadError && (
           <p
-            className="col-span-2 sm:col-span-full text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
+            className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
             onClick={onSelectorInteraction}
             role="alert"
           >
@@ -508,8 +531,6 @@ const VehicleSelector = memo(function VehicleSelector({
       if (activeField === index) return `${fieldBase} ${fieldActive}`;
       return `${fieldBase} ${fieldNeutral}`;
     };
-
-    const canSearch = !!selectedType;
 
     const labelClass = (disabled: boolean) =>
       `mb-1.5 block text-[13px] font-semibold ${disabled ? "text-slate-400" : "text-slate-800"}`;
@@ -605,12 +626,7 @@ const VehicleSelector = memo(function VehicleSelector({
             </span>
             <select
               value={selectedType?.type_id || ""}
-              onChange={(e) => {
-                const t = types.find(
-                  (t) => t.type_id.toString() === e.target.value,
-                );
-                if (t) handleTypeSelect(t);
-              }}
+              onChange={(e) => handleTypeChange(e.target.value)}
               disabled={!selectedModel || loadingTypes}
               className={getFieldClass(3, !selectedModel && !loadingTypes)}
               aria-label="Motorisation"
@@ -622,9 +638,7 @@ const VehicleSelector = memo(function VehicleSelector({
                 <option key={type.type_id} value={type.type_id}>
                   {/* Puissance du catalogue (auto_type) : distingue les motorisations
                       de même nom, ex. 1.5 dCi 86 ch (19052) et 106 ch (19053). */}
-                  {type.type_power_ps
-                    ? `${type.type_name} ${type.type_power_ps} ch`
-                    : type.type_name}
+                  {formatVehicleTypeLabel(type)}
                 </option>
               ))}
             </select>
@@ -632,15 +646,7 @@ const VehicleSelector = memo(function VehicleSelector({
         </div>
 
         {/* CTA */}
-        <Button
-          onClick={() => {
-            if (selectedType) handleTypeSelect(selectedType);
-          }}
-          disabled={!canSearch}
-          className="w-full h-12 bg-cta rounded-2xl text-black text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-        >
-          Rechercher des pièces
-        </Button>
+        {validateButton}
 
         {loadError && (
           <p
@@ -815,12 +821,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   <select
                     id="type-v2"
                     value={selectedType?.type_id || ""}
-                    onChange={(e) => {
-                      const selectedType = types.find(
-                        (t) => t.type_id.toString() === e.target.value,
-                      );
-                      if (selectedType) handleTypeSelect(selectedType);
-                    }}
+                    onChange={(e) => handleTypeChange(e.target.value)}
                     disabled={!selectedModel || loadingTypes}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base text-gray-900 bg-white disabled:bg-gray-100 disabled:text-gray-500"
                   >
@@ -829,8 +830,7 @@ const VehicleSelector = memo(function VehicleSelector({
                     </option>
                     {types.map((type) => (
                       <option key={type.type_id} value={type.type_id}>
-                        {type.type_name} ({type.type_fuel}) -{" "}
-                        {type.type_power_ps} PS
+                        {formatVehicleTypeLabel(type, { withFuel: true })}
                       </option>
                     ))}
                   </select>
@@ -842,6 +842,8 @@ const VehicleSelector = memo(function VehicleSelector({
                   )}
                 </div>
               </div>
+
+              {validateButton}
 
               {/* Indicateur de chargement */}
               {(loadingBrands ||

@@ -1,10 +1,11 @@
 /**
- * VehicleSelector, mode « mobile-premium » (sélecteur mobile du hero R1, GammeHero) :
- * deux motorisations de même nom se distinguent par la puissance du catalogue.
+ * VehicleSelector du hero R1 et de l'accueil (modes « mobile-premium » et « compact ») :
+ * deux motorisations de même nom se distinguent par la puissance du catalogue, et seul le
+ * bouton « Rechercher des pièces » valide le choix (complément n° 18 au mandat DS).
  *
  * Complément n° 15 au mandat DS (lot 4) : sur la Clio III, les types 19052 et 19053
- * s'appelaient tous deux « 1.5 dCi » dans la liste mobile. Le libellé reprend le format
- * déjà servi ailleurs (« {type_name} {type_power_ps} ch », fil d'Ariane et schéma R8).
+ * s'appelaient tous deux « 1.5 dCi » dans la liste mobile. Le libellé vient de
+ * formatVehicleTypeLabel (« {type_name} · {type_power_ps} ch »), repris du mandat IH (#2339).
  *
  * Données de test (fixtures, pas de base) : attributs relevés dans `auto_type` le
  * 20 nov. 2026 (docs/audit/maquette-r8-clio-iii-20261120/README.md §1.1) —
@@ -122,56 +123,78 @@ const libelles = (select: HTMLElement) =>
     .getAllByRole("option")
     .map((o) => [(o as HTMLOptionElement).value, o.textContent]);
 
-describe("VehicleSelector mobile-premium — libellés des motorisations", () => {
-  it("distingue 19052 (86 ch) et 19053 (106 ch) ; sans puissance, le nom seul", async () => {
-    const { motorisation } = await choisirJusquAuModele("mobile-premium");
-    expect(libelles(motorisation)).toEqual([
-      ["", "Sélectionner"],
-      ["19052", "1.5 dCi 86 ch"],
-      ["19053", "1.5 dCi 106 ch"],
-      ["1", "1.2 16V"],
-    ]);
-  });
+const bouton = () =>
+  screen.getByRole("button", {
+    name: "Rechercher des pièces",
+  }) as HTMLButtonElement;
 
-  it.each([
-    [T19052, "1.5 dCi 86 ch"],
-    [T19053, "1.5 dCi 106 ch"],
-  ])(
-    "le choix « %#» transmet le type du catalogue inchangé",
-    async (type, libelle) => {
+describe.each(["mobile-premium", "compact"] as const)(
+  "VehicleSelector %s — motorisations et bouton de validation",
+  (mode) => {
+    it("distingue 19052 (86 ch) et 19053 (106 ch) ; sans puissance, le nom seul", async () => {
+      const { motorisation } = await choisirJusquAuModele(mode);
+      expect(libelles(motorisation).slice(1)).toEqual([
+        ["19052", "1.5 dCi · 86 ch"],
+        ["19053", "1.5 dCi · 106 ch"],
+        ["1", "1.2 16V"],
+      ]);
+    });
+
+    it.each([
+      [86, T19052],
+      [106, T19053],
+    ])(
+      "%i ch : le choix seul n'envoie rien, le bouton transmet le type du catalogue inchangé",
+      async (puissance, type) => {
+        const { motorisation, onVehicleSelect } =
+          await choisirJusquAuModele(mode);
+        const option = within(motorisation).getByRole("option", {
+          name: `1.5 dCi · ${puissance} ch`,
+        }) as HTMLOptionElement;
+        fireEvent.change(motorisation, { target: { value: option.value } });
+        expect(
+          (motorisation as HTMLSelectElement).selectedOptions[0].textContent,
+        ).toBe(`1.5 dCi · ${puissance} ch`);
+        expect(onVehicleSelect).not.toHaveBeenCalled();
+
+        fireEvent.click(bouton());
+        expect(onVehicleSelect.mock.calls).toEqual([
+          [{ brand: RENAULT, year: 2008, model: CLIO_III, type }],
+        ]);
+      },
+    );
+
+    it("aucun choix silencieux : bouton inactif tant que rien n'est choisi, ou si le choix est retiré", async () => {
       const { motorisation, onVehicleSelect } =
-        await choisirJusquAuModele("mobile-premium");
-      fireEvent.change(motorisation, {
-        target: { value: String(type.type_id) },
-      });
-      expect(
-        (motorisation as HTMLSelectElement).selectedOptions[0].textContent,
-      ).toBe(libelle);
-      expect(onVehicleSelect).toHaveBeenCalledTimes(1);
-      const v = onVehicleSelect.mock.calls[0][0];
-      expect(v.type).toEqual(type);
-      expect(v.model).toEqual(CLIO_III);
-      expect(v.brand).toEqual(RENAULT);
-      expect(v.year).toBe(2008);
-    },
-  );
+        await choisirJusquAuModele(mode);
+      expect((motorisation as HTMLSelectElement).value).toBe("");
+      expect(bouton().disabled).toBe(true);
+      fireEvent.click(bouton());
 
-  it("le changement de motorisation retransmet le nouveau type", async () => {
-    const { motorisation, onVehicleSelect } =
-      await choisirJusquAuModele("mobile-premium");
-    fireEvent.change(motorisation, { target: { value: "19052" } });
-    fireEvent.change(motorisation, { target: { value: "19053" } });
-    expect(onVehicleSelect.mock.calls.map((c) => c[0].type.type_id)).toEqual([
-      19052, 19053,
-    ]);
-  });
+      fireEvent.change(motorisation, { target: { value: "19052" } });
+      expect(bouton().disabled).toBe(false);
+      fireEvent.change(motorisation, { target: { value: "" } });
+      expect(bouton().disabled).toBe(true);
+      fireEvent.click(bouton());
+      expect(onVehicleSelect).not.toHaveBeenCalled();
+    });
 
-  it("le mode compact garde le nom seul (autres modes inchangés)", async () => {
-    const { motorisation } = await choisirJusquAuModele("compact");
-    expect(libelles(motorisation).slice(1)).toEqual([
-      ["19052", "1.5 dCi"],
-      ["19053", "1.5 dCi"],
-      ["1", "1.2 16V"],
-    ]);
-  });
-});
+    it("changer d'avis avant de valider : seul le dernier choix part", async () => {
+      const { motorisation, onVehicleSelect } =
+        await choisirJusquAuModele(mode);
+      fireEvent.change(motorisation, { target: { value: "19052" } });
+      fireEvent.change(motorisation, { target: { value: "19053" } });
+      fireEvent.click(bouton());
+      expect(onVehicleSelect.mock.calls.map((c) => c[0].type.type_id)).toEqual([
+        19053,
+      ]);
+    });
+
+    it("texte navy sur le bouton orange (P44)", async () => {
+      await choisirJusquAuModele(mode);
+      expect(bouton().className).toMatch(/\bbg-cta\b/);
+      expect(bouton().className).toMatch(/\btext-navy\b/);
+      expect(bouton().className).not.toMatch(/\btext-(black|white)\b/);
+    });
+  },
+);

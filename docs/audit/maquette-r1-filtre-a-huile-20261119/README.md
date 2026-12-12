@@ -1762,6 +1762,51 @@ Le sélecteur mobile de l'accueil affiche aussi la puissance (« 1.5 dCi 86 ch �
 
 `complement-17/` : neuf étapes en captures par type, une R2 entière par type et l'accueil. Le mandat limite l'envoi aux captures et à ce compte rendu : les relevés JSON et les deux scripts de l'essai (`parcours-c17.cjs`, `pieces-c17.cjs`) restent dans le worktree, non versionnés.
 
+## Complément n° 18 — bouton de validation, puissance partout, délai retiré, texte navy (12 déc. 2026)
+
+Mandat : `complement-18.txt`, sha256 `990929e10d75f704ccd084123317c8e0fd57b7a29ebcfef345fdfd701f15c7ae`. Tête de départ : `e9626e96dbad19d2698542497c9b6587872e1d21`. Ordre des blocs et apparence inchangés par ailleurs.
+
+### Ce qui change
+
+| Point | Avant | Après |
+|---|---|---|
+| Choisir une motorisation | la page change aussitôt | rien ne part ; le bouton « Rechercher des pièces » ouvre la page (WCAG 3.2.2) |
+| Bouton de validation | téléphone seulement | téléphone et ordinateur, dans les trois modes du sélecteur ; inactif tant que rien n'est choisi |
+| Puissance dans la liste | téléphone seulement, « 1.5 dCi 86 ch » | partout, accueil et pages constructeur compris : « 1.5 dCi · 86 ch » |
+| « Livraison 24-48h » sur R1 | bandeau de réassurance, quatre cartes « Aller plus loin » et leurs infobulles | retiré |
+| Texte des boutons orange de R1 | noir | navy : diagnostic, sélecteur, deux « Rechercher » de l'onglet Type Mine |
+
+- Le libellé vient de `frontend/app/utils/vehicle-type-label.ts`, repris à l'identique de la PR #2339 (mandat IH), avec son test. Le test est adapté : il attendait la navigation dès le choix. #2339 devra donc être adaptée ou fermée si #2210 est fusionnée en premier.
+- Les descriptions des cartes viennent de la base. La mention y est retirée au rendu, sur R1 seulement (`stripDeliveryDelay`, `frontend/app/utils/r1-copy-gate.ts`) ; rien n'est écrit en base.
+- La sonde du parcours d'achat touche maintenant le bouton. Elle est écrite pour fonctionner aussi sur la version déployée avant ce changement ; elle n'a pas été lancée.
+
+### Mesures
+
+| Contrôle | Résultat |
+|---|---|
+| Navy `#0F1E38` sur orange `#F97316` (repos) | 5,93:1 |
+| Navy `#0F1E38` sur orange `#EA580C` (survol) | 4,67:1 (seuil 4,5:1) |
+| R1 et accueil, 390 et 1 440 px : page après le choix seul | inchangée dans les quatre cas |
+| R1 et accueil, 390 et 1 440 px : page après le bouton | bonne adresse 19052 dans les quatre cas |
+| Cartes véhicule dans le HTML servi, sans JavaScript | 19 connues, 19 vrais liens (12 visibles, 7 dépliables) |
+
+Parcours à 390 px, tactile, données DEV en lecture :
+
+| Étape | 19052 | 19053 |
+|---|---|---|
+| Libellé choisi (Renault, 2008, Clio III) | « 1.5 dCi · 86 ch » | « 1.5 dCi · 106 ch » |
+| 3 s après le choix | toujours sur R1 | toujours sur R1 |
+| Après le bouton | `…/clio-iii-140004/1-5-dci-19052.html` | `…/clio-iii-140004/1-5-dci-19053.html` |
+| Changement de motorisation | vers 19053 : bonne page | vers 19052 : bonne page |
+
+Captures dans `complement-18/` : `avant-*` et `apres-*` (R1 et accueil, 390 et 1 440 px), `parcours-*` (390 px). La photo du filtre y manque : l'outil bloque les images externes, ce n'est pas un défaut de la page.
+
+### Ce qui reste
+
+- Le délai figure encore dans des textes non modifiés ici : pied de page commun à tout le site (`components/home/Footer.tsx`), bandeau de l'accueil, texte éditorial de la gamme en base (« expédié le jour même… livraison sous 24 à 48h »), meta description. Il figure aussi dans les données brutes des cartes transmises à la page, non affichées.
+- `components/pieces/R1TrustStrip.tsx` porte la mention mais n'est utilisé nulle part.
+- Les essais portent sur un build privé de ce code branché sur l'API DEV, avec Chromium sans écran ; ce n'est pas un téléphone réel.
+
 ## Limites propres au complément n° 5
 
 - Le rendu après est mesuré sur la page R1 isolée, avec la substitution
@@ -1815,6 +1860,8 @@ Le sélecteur mobile de l'accueil affiche aussi la puissance (« 1.5 dCi 86 ch �
 - `outils/coupure-c11.cjs` : `URL_PATH=… node coupure-c11.cjs <base> <label> <dossier>` ; lignes « Fabrication » coupées à 390 px, texte de chaque ligne affichée, capture de la carte (complément n° 11).
 - `outils/ssr-c12.cjs` : `URL_PATH=… node ssr-c12.cjs <base> <label> > <relevé.json>` (sortie standard depuis le complément n° 16) ; HTML servi sans JavaScript : cartes connues du loader, `<a href>` de cartes (visibles / repliées), cartes sans lien, taille du HTML (complément n° 12).
 - `outils/depli-c12.cjs` : `URL_PATH=… node depli-c12.cjs <base> <label> <dossier>` ; premier affichage, dépliage et repli des cartes à 390 et 1440 px, cartes non atteignables, capture de la section repliée (complément n° 12).
+- `outils/captures-c18.cjs` : `node captures-c18.cjs <base> <avant|apres> <dossier> > relevé.json` ; R1 et accueil à 390 et 1440 px : libellés, page après le choix seul, page après le bouton, couleurs, délai affiché (complément n° 18).
+- `outils/parcours-c18.cjs` : `WT=<worktree> node parcours-c18.cjs <base> <type_id> <autre_type_id> <dossier> > relevé.json` ; parcours à 390 px avec le bouton de validation (complément n° 18).
 - `outils/band-context.cjs` : `node band-context.cjs <base> <sortie.png>` ; bas du hero et bande à 1440 px.
 
 Ces scripts chargent Playwright et sharp depuis le `node_modules` d'un worktree
