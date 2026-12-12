@@ -637,6 +637,54 @@ hors admin sauf mention.
   fichier, et rien ne refuse un `true` qui y serait posé ; aucun contrôle ne lit
   `.claude/settings.json` ; un autre plugin du même type n'est exclu que s'il y est déclaré.
   Aucune session du dépôt n'a été observée sous ce réglage : à relever après la fusion.
+- **P56.** Les consignes et les travaux se vérifient selon les deux tableaux ci-dessous, texte de
+  l'owner repris mot pour mot. Les numéros 01 à 12 sont ceux de ce texte, pas des numéros de
+  principe.
+
+  | Règle | Application |
+  |---|---|
+  | Source centrale des instructions | Éviter les contradictions entre documents |
+  | Chargement ciblé | Lire les règles nécessaires à la mission |
+  | Vérification des chemins | Détecter les fichiers référencés mais absents |
+  | Vérification des commandes | Détecter les commandes inexistantes |
+  | Vérification des workflows | Confirmer les opérations réellement effectuées |
+  | Réévaluation des blocages | Vérifier qu'une ancienne impossibilité est toujours réelle |
+  | Preuve discriminante | Démontrer qu'un contrôle détecte effectivement une erreur |
+  | Visibilité des skills | Vérifier leur accessibilité dans les différents outils |
+
+  | ID proposé | Règle | Contrôle attendu |
+  |---|---|---|
+  | 01 | Auditer avant de créer | Inventaire des capacités existantes |
+  | 02 | Une règle possède une source de référence | Source identifiable et accessible |
+  | 03 | Réutiliser avant de développer | Justification de toute création |
+  | 04 | Vérifier les skills disponibles | Résolution du chemin et chargement effectif |
+  | 05 | Séparer faits, observations et hypothèses | Qualification explicite |
+  | 06 | Relier chaque affirmation à ses preuves | Sources et version |
+  | 07 | Réévaluer les anciens blocages | Contrôle récent et daté |
+  | 08 | Éviter les traitements en double | Empreinte et déduplication |
+  | 09 | Tester les erreurs volontairement | Cas négatif réellement détecté |
+  | 10 | Identifier l'objectif commercial | Audience, intention et prochaine action |
+  | 11 | Mesurer le résultat réel | Indicateur, période et dénominateur |
+  | 12 | Améliorer après mesure | Décision documentée de conservation, correction ou abandon |
+
+  Source : message de l'owner du 12 déc. 2026, à 21:01:32 UTC ; carte de décision « Oui, et règles
+  au journal », le même jour à 21:16:52 UTC (mandat IW). Texte proposé par ce mandat et soumis à
+  l'approbation de l'owner par la PR qui l'ajoute.
+  Application, relevé du 2026-12-12 sur `main` `ce69d69cb` : intention seulement, sauf ce qui suit.
+  - Contrôle à l'état candidat, absent de `main` et lancé par aucun workflow :
+    `scripts/governance/check-instruction-refs.js` (PR #2354), testé sur des dépôts jetables. Il
+    couvre « Vérification des chemins » et « Vérification des commandes ». Il couvre en partie
+    « Source centrale des instructions » et 02 (`AGENTS.md` renvoie à `CLAUDE.md` sans le
+    recopier ; une contradiction de sens lui échappe), « Vérification des workflows » (le workflow
+    ou l'étape cités existent ; rien ne dit que l'opération a eu lieu), « Visibilité des skills » et
+    04 (emplacement du skill, déduit des règles de découverte de Claude Code et de Codex ; le
+    chargement effectif n'est pas observé). « Preuve discriminante » et 09 ne sont démontrés que
+    pour cette garde : chacun de ses contrôles, neutralisé, fait échouer ses tests.
+  - Tenu par la seule relecture : « Chargement ciblé », « Réévaluation des blocages » et 07 (même
+    sujet que G9, P28), 01 et 03 (même sujet que P23), 05, 06, 08 et 10, ainsi que
+    « Preuve discriminante » et 09 pour les autres contrôles.
+  - Aucun contrôle : 11 et 12. Pour la vidéo, rien n'est publié ni mesuré (constat du mandat IW,
+    non relevé dans la base).
 
 ## Règles en service entrées au journal
 
