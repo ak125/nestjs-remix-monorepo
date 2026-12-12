@@ -85,7 +85,8 @@ ou un texte étudié identique.
 
 **Protocole**
 - 1 ou 2 tâches réelles du dépôt, chacune avec un barème objectif et des sondes
-  automatiques, dont au moins une critique. Vérifier avant le sceau que les sondes
+  automatiques sur 100, dont au moins une critique ; avec deux tâches, `prompt_file`
+  rattache chaque sonde à la sienne. Vérifier avant le sceau que les sondes
   refusent un résultat faux et que le barème ne plafonne pas dans toutes les conditions.
 - 3 répétitions de chaque tâche par condition au moins, imposées au sceau, plus des réserves qui ne
   remplacent qu'un essai invalide de même condition et de même tâche.
@@ -110,8 +111,9 @@ ou un texte étudié identique.
   compris, les identifiants de `claude` en lecture et les `montages_lecture`. La
   collecte et les sondes tournent dans un espace séparé, sans réseau ni identifiants.
 - `masquage` : `chmod 0` le temps de l'essai. Le même utilisateur peut l'annuler :
-  ce n'est pas une isolation de sécurité, l'écrire au rapport. Harnais tué en cours
-  d'essai : `restaurer` rend les droits ; l'essai reste interrompu.
+  ce n'est pas une isolation de sécurité, l'écrire au rapport.
+- Harnais tué en cours d'essai : `restaurer` rend les droits et retire le verrou, une
+  fois l'agent arrêté lui aussi ; l'essai reste interrompu, donc invalide.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
 
 **Trace de chaque essai** : distinguer les fichiers ouverts par l'outil de lecture
@@ -129,7 +131,8 @@ peut rester.
 **Décision** (`summarize`) : le plus petit contexte dont tous les essais tiennent les
 sondes critiques, sauf gain médian d'au moins 2 points sur 100 d'un contexte plus
 grand. Un texte qui manque cette barre est proposé au retrait sans plaider pour lui ;
-le retrait reste à Marwane (§1). Un écart plus petit que l'étendue des répétitions
+le retrait reste à Marwane (§1). `summarize` ne lit que les sondes : avant toute
+proposition, joindre le verdict du juge à l'aveugle ou le motif écrit de son absence. Un écart plus petit que l'étendue des répétitions
 est non concluant : le harnais ne retient alors aucune condition.
 
 ## 5. Rapport
