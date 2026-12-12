@@ -79,6 +79,14 @@ describe("diagnostic-auto._index meta — promesse fidèle à l'outil (mandat GF
     );
   });
 
+  it("l'étape des voyants ne donne ni code couleur ni délai (décision 280)", () => {
+    const step = howTo().step[1];
+    expect(step.name).toBe("Lire les voyants du tableau de bord");
+    expect(step.text).not.toMatch(/rouge|orange|jaune/i);
+    expect(step.text).not.toMatch(/\d/);
+    expect(step.text).not.toMatch(/OBD|code/i);
+  });
+
   it("robots et canonique inchangés", () => {
     expect(nameOf("robots")).toBe("index, follow");
     expect(

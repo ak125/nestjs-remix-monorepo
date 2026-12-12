@@ -202,7 +202,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
             "@type": "HowToStep",
             position: 2,
             name: "Lire les voyants du tableau de bord",
-            text: "Voyant rouge = arrêt immédiat. Voyant orange = attention requise. Voyant jaune = information. Un voyant moteur orange nécessite la lecture d'un code OBD dans les 48h.",
+            text: "Les voyants sont le premier niveau de diagnostic embarqué. Relevez le voyant allumé et les symptômes qui l'accompagnent.",
           },
           {
             "@type": "HowToStep",
@@ -557,18 +557,6 @@ export default function DiagnosticAutoIndex() {
 
           {/* Sidebar stats */}
           <div className="space-y-4">
-            <div className="rounded-2xl border p-6 bg-white">
-              <p className="text-4xl font-extrabold text-gray-900 mb-1">193</p>
-              <p className="text-sm text-gray-500">
-                diagnostics disponibles avec causes et solutions
-              </p>
-              <Link
-                to="/diagnostic-auto?cluster=moteur"
-                className="mt-3 inline-flex items-center gap-1.5 text-sm text-cta font-medium hover:text-cta-hover transition-colors"
-              >
-                Explorer <ChevronRight className="h-4 w-4" />
-              </Link>
-            </div>
             <div className="rounded-2xl border p-6 bg-amber-50 border-amber-200">
               <Zap className="h-5 w-5 text-amber-600 mb-2" />
               <p className="text-sm font-semibold text-amber-900 mb-1">
