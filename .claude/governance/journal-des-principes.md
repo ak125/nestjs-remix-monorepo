@@ -232,6 +232,31 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 (migration `20261012_diag_projection_requires_review.sql`, contrainte
   `CHECK (reviewed)` ; `scripts/wiki/validate-gamme-diagnostic-relations.py` et son test). Les
   drapeaux de projection sont éteints par défaut.
+- **P55.** L'accueil (R0) aide le conducteur à choisir sa prochaine action selon ce qu'il connaît
+  déjà ; il reste un accueil global. L'outil de diagnostic peut y avoir la priorité visuelle tant que
+  le questionnaire, l'analyse et le résultat se déroulent dans `/diagnostic-auto` : c'est une
+  capacité de navigation, sans nouveau rôle SEO ni nouvelle URL indexable. Destinations : un symptôme
+  ou l'entretien ouvre l'outil ; une gamme mène à R1, sans véhicule imposé ; une gamme avec un
+  véhicule précis mène à R2 si la destination est valide et l'offre vendable, à R1 sinon ; une
+  question mène à une page R3 existante ; un constructeur ou un véhicule mène à R7 ou R8. R4, R5 et
+  R6 ne sont plus des destinations de l'accueil : leur intention mène au conseil R3 correspondant
+  s'il est pertinent, sinon à la recherche ou au catalogue, sans nouvelle page ni redirection
+  arbitraire. Pas de diagnostic détaillé sur R0, pas de diagnostic obligatoire avant achat, pas de
+  promesse sans preuve applicable. Premier écran, sources et exclusions : section R0 de
+  `.spec/00-canon/role-matrix.md`. Ce principe ne règle pas le sort des pages R4, R5 et R6 ; pour R5,
+  voir P49, proposé par la PR #2309 et non ratifié ici. Source : décision 53 de l'owner (2026-11-16,
+  07:17 heure de Tunis), « l'outil de diagnostic est le cœur de la stratégie et doit être approfondi,
+  pas gelé » ; décision 56 (2026-11-16, 07:30 heure de Tunis), « Le diagnostic mène du symptôme aux
+  pièces compatibles avec le véhicule ».
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : L0, matrice et agents
+  `r0-home-execution` et `r0-home-validator` ; aucun test ni contrôle CI ne porte la règle, et le
+  schéma `RoleContract` n'a pas de champ pour une destination. Écarts dans le code, non corrigés
+  ici : `ALLOWED_LINKS` (`backend/src/modules/seo/types/page-role.types.ts`) admet encore R4, R5 et
+  R6 depuis R0 et omet R8 ; dans `frontend/app/components/home/`, `QuickAccessGrid.tsx` et
+  `GuidesStrip.tsx` mènent au guide d'achat, `GuidesStrip.tsx` aussi à `/reference-auto`, et
+  `DiagnosticBanner.tsx` annonce « 2 min » sans preuve relevée ; l'accueil n'a pas d'accès « Vérifier
+  mon entretien », et aucun paramètre de lien n'ouvre l'outil en mode entretien. État servi non
+  vérifié.
 
 ## Interface et design system
 

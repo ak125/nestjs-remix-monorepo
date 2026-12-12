@@ -56,7 +56,7 @@ handoff_conditions, blocking_conditions.
 
 | Role | Nom | Promesse centrale | Intent | Decision mode | Dep. vehicule | Nature | Visibilite | Risque derive |
 |------|-----|-------------------|--------|---------------|---------------|--------|------------|---------------|
-| R0 | Home | orienter globalement | orientation | navigate | faible | hub global | public | hybridation excessive |
+| R0 | Home | aider a choisir sa prochaine action | orientation | navigate | faible | hub global | public | hybridation excessive |
 | R1 | Router gamme | trouver la bonne gamme pour le bon vehicule | navigation compatibilite | navigate | forte | navigation | public | glissement vers R2/R6 |
 | R2 | Product | acheter la bonne reference compatible | transaction | buy | tres forte | listing commercial | public | derive editoriale |
 | R3 | Conseils | intervenir correctement | agir | act | faible/moyenne | how-to | public | glissement vers R6/R5 |
@@ -72,17 +72,29 @@ La serie R* est ouverte : R9, R10, R11... peuvent etre ajoutes pour de futurs ro
 
 ### R0 — HOME / HUB GLOBAL
 
-- **Promesse** : orienter l'utilisateur vers le bon parcours
+- **Promesse** : aider le conducteur a choisir sa prochaine action selon ce qu'il connait deja
 - **Scope** : global
 - **Question** : "Par ou commencer selon mon besoin ?"
-- **Est** : porte d'entree, repartiteur de parcours, hub de decouverte
+- **Est** : accueil global, porte d'entree, repartiteur de parcours, hub de decouverte. L'outil de diagnostic peut y avoir la priorite visuelle tant que le questionnaire, l'analyse et le resultat se deroulent dans le service existant (`/diagnostic-auto`). Cet outil est une capacite de navigation : aucun nouveau role SEO, aucune nouvelle URL indexable
 - **N'est pas** : page gamme, page produit, page symptome, guide d'achat detaille
-- **Sources admissibles** : navigation globale, hubs metier, categories majeures, constructeurs
-- **Sorties autorisees** : hero d'orientation, acces catalogue/marque/diagnostic/blog/recherche
-- **Sorties interdites** : procedure detaillee, diagnostic detaille, transaction fine, definition technique profonde
+- **Premier ecran** : vehicule modifiable ou invitation a le choisir ; une action principale "Comprendre un symptome" ; un acces "Verifier mon entretien" ; une recherche directe par piece ou reference. Ne pas imposer un vehicule pour ouvrir le catalogue
+- **Sources admissibles** : taxonomie du catalogue, donnees vehicule verifiees, capacites reellement disponibles, contenus WIKI qualifies, liens canoniques. Aucun chiffre commercial, delai de reponse ou promesse de securite sans preuve applicable
+- **Sorties autorisees** : premier ecran ci-dessus, acces catalogue/recherche/conseils/constructeurs/vehicules, ouverture de l'outil de diagnostic en mode symptomes ou entretien
+- **Sorties interdites** : procedure detaillee, diagnostic detaille, transaction fine, definition technique profonde, guide d'achat detaille, analyse de code OBD annoncee pendant sa suspension, reference prescrite par le seul symptome, remplacement deduit du seul compteur, diagnostic obligatoire avant achat
 - **forbidden_dominant_signals** : `["detailed_procedure", "symptom_tree", "transactional_listing", "deep_glossary", "buying_checklist"]`
-- **Bascule** : besoin gamme → R1, besoin marque → R7, besoin vehicule → R8, besoin symptome → R5, besoin achat guide → R6
-- **handoff_targets** : `[{target: R1, condition: "besoin gamme"}, {target: R7, condition: "besoin marque"}, {target: R8, condition: "besoin vehicule"}, {target: R5, condition: "besoin symptome"}, {target: R6, condition: "besoin guide achat"}]`
+- **Bascule** :
+
+| Entree | Destination ou comportement |
+|--------|-----------------------------|
+| Symptome | outil existant, mode symptomes ; le signe choisi est repris s'il est relie, verifiable et modifiable, sinon parcours generique avec explication |
+| Entretien | meme outil, mode entretien ; vehicule confirme repris, date et compteur laisses inconnus |
+| Gamme | R1, meme sans vehicule |
+| Gamme et vehicule precis | R2 si destination valide et offre vendable, repli vers R1 sinon, aucun contournement des gardes de vente |
+| Question ou conseil | R3 existante, URL finale et ancre verifiees, aucune URL inventee |
+| Constructeur ou vehicule | R7 ou R8, liens HTML directs |
+| Intention anciennement couverte par R4, R5 ou R6 | conseil R3 correspondant si pertinent, sinon recherche ou catalogue ; ni nouvelle page ni redirection arbitraire |
+
+- **handoff_targets** : `[{target: outil, condition: "symptome ou entretien"}, {target: R1, condition: "besoin gamme"}, {target: R2, condition: "gamme et vehicule precis, destination valide et offre vendable"}, {target: R3, condition: "question ou conseil"}, {target: R7, condition: "besoin constructeur"}, {target: R8, condition: "besoin vehicule"}]` (`outil` = `/diagnostic-auto`, pas un role)
 
 ### R1 — ROUTER GAMME / NAVIGATION COMPATIBILITE
 
@@ -200,7 +212,7 @@ La serie R* est ouverte : R9, R10, R11... peuvent etre ajoutes pour de futurs ro
 
 | Role | Promesse centrale exclusive | Entrees minimales | Sorties attendues | Interdits majeurs | Garde-fous G* | Bascule prioritaire | Contexte |
 |------|---------------------------|-------------------|-------------------|-------------------|---------------|--------------------|----|
-| R0 Home | orienter rapidement l'utilisateur vers les grandes portes d'entree du systeme | taxonomie principale, acces catalogue, acces marques, acces blog, acces diagnostic, signaux de reassurance, priorites business | page d'accueil de cadrage, navigation primaire, raccourcis de parcours, preuves de confiance, liens vers surfaces pivots | devenir page catalogue detaillee, article profond, page diagnostic, guide d'achat detaille | G1, G3, G4 | R1 / R7 / R8 / R5 / R6 | global |
+| R0 Home | aider le conducteur a choisir sa prochaine action selon ce qu'il connait deja | taxonomie du catalogue, donnees vehicule verifiees, capacites reellement disponibles, contenus WIKI qualifies, liens canoniques | page d'accueil de cadrage, vehicule modifiable ou invitation a le choisir, ouverture prioritaire de l'outil de diagnostic, acces entretien, recherche directe, acces catalogue sans vehicule impose | devenir page catalogue detaillee, article profond, page diagnostic, guide d'achat detaille, imposer un diagnostic avant achat, annoncer un chiffre, un delai ou une securite sans preuve | G1, G3, G4 | outil / R1 / R2 / R3 / R7 / R8 | global |
 | R1 Router gamme | aider a trouver la bonne gamme pour le bon vehicule | gamme identifiee, criteres de compatibilite, logique de selection vehicule, variantes principales, wording de selection | page de routage gamme, orientation vers selection vehicule, acces vers R2, maillage vers R3/R4/R5/R6 | prix/stock pousses comme R2, diagnostic comme R5, definition encyclopedique comme R4, procedure de montage comme R3, guide d'achat complet comme R6 | G1, G3, G4 | R2 / R3 / R4 / R5 / R6 | vehicule/gamme |
 | R2 Product | permettre d'acheter la bonne reference compatible | vehicule ou contexte compatible, donnees produit, prix, stock, specs, equivalences, preuves transactionnelles | page produit ou listing transactionnel, CTA d'achat, prix, stock, compatibilite, attributs produit, cross-sell encadre | devenir routeur R1, faire du how-to R3, faire de la definition R4, faire du diagnostic R5 | G1, G3, G4 | R1 / R3 / R4 / R6 | transaction compatible |
 | R3 Conseils | expliquer comment agir, remplacer, controler ou entretenir correctement | matiere procedurale fiable, etapes, outils, securite, erreurs frequentes, verifications finales, compatibilite minimale | contenu how-to, procedure structuree, checklist, FAQ maintenance, CTA doux vers gamme | definition pure R4, diagnostic oriente causes R5, page achat R6, push commercial R2, dependance forte au vehicule individuel non justifiee | G1, G2, G3, G4 | R4 / R5 / R6 | operation |
@@ -212,7 +224,7 @@ La serie R* est ouverte : R9, R10, R11... peuvent etre ajoutes pour de futurs ro
 
 ## Lecture canonique par role
 
-**R0** : orienter dans l'ecosysteme.
+**R0** : aider a choisir sa prochaine action.
 **R1** : trouver la bonne gamme pour le bon vehicule.
 **R2** : acheter la bonne reference compatible.
 **R3** : agir correctement sur la piece.
