@@ -15,12 +15,14 @@ import {
   useLoaderData,
   useActionData,
   Form,
+  useLocation,
   useNavigation,
   Link,
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
 import { toast } from "sonner";
+import { readContactSource } from "~/components/diagnostic-wizard/results/v1a-handoff-client";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { Alert } from "~/components/ui/alert";
@@ -307,14 +309,16 @@ export default function ContactPage() {
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Mini-CRM V0 — capture document.referrer côté CSR uniquement.
+  // Mini-CRM V0 — diagnostic d'origine transmis par le lien, sinon
+  // document.referrer, côté CSR uniquement.
   // null si arrivée directe ; PAS '/contact' (faux signal).
+  // Lu au montage seulement : l'envoi du formulaire remplace l'état du lien.
+  const { state: linkState } = useLocation();
+  const [diagnosticSource] = useState(() => readContactSource(linkState));
   const [sourcePage, setSourcePage] = useState<string>("");
   useEffect(() => {
-    if (typeof document !== "undefined" && document.referrer) {
-      setSourcePage(document.referrer);
-    }
-  }, []);
+    setSourcePage(diagnosticSource ?? document.referrer);
+  }, [diagnosticSource]);
 
   const isSubmitting = navigation.state === "submitting";
 
@@ -564,8 +568,13 @@ export default function ContactPage() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow p-6">
               <Form ref={formRef} method="post" className="space-y-6">
-                {/* Mini-CRM V0 — page d'origine (document.referrer côté CSR) */}
+                {/* Mini-CRM V0 — page d'origine (diagnostic ou document.referrer) */}
                 <input type="hidden" name="source_page" value={sourcePage} />
+                {sourcePage.startsWith("/diagnostic-auto?") && (
+                  <p className="text-sm text-gray-600">
+                    Le lien vers votre diagnostic sera joint à votre demande.
+                  </p>
+                )}
 
                 {/* Erreur générale */}
                 {actionData?.error && (
