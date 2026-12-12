@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116121,
+      "loc_total": 116071,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -342,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 590,
-      "loc_total": 112286,
+      "files_count": 591,
+      "loc_total": 112672,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 235,
-      "loc_total": 59850,
+      "files_count": 237,
+      "loc_total": 61183,
       "has_barrel": true
     },
     "search": {
@@ -958,6 +958,7 @@
         "frontend/tests/qa-audit/helpers",
         "frontend/tests/qa-audit/suites",
         "frontend/tests/unit",
+        "frontend/tests/unit/fixtures",
         "frontend/tests/unit/utils",
         "frontend/tests/visual",
         "migrations",
@@ -970,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 451,
-      "loc_total": 90042,
+      "files_count": 454,
+      "loc_total": 91023,
       "has_barrel": true
     },
     "upload": {
