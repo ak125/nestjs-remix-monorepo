@@ -74,6 +74,20 @@ describe("buildBase", () => {
   });
 });
 
+describe("buildBase et noms accentués", () => {
+  test("dossier demandé, fichier retiré ou remplacé : noms bruts, rien d'omis", () => {
+    const { repo } = fixtureRepo();
+    for (const f of ["été.md", "noël.md", "à\tb.md"]) fs.writeFileSync(path.join(repo, "docs", f), f);
+    sh(["add", "."], repo);
+    sh(["commit", "-qm", "accents"], repo);
+    const neuf = path.join(tmp, "neuf-accent.md");
+    fs.writeFileSync(neuf, "remplacé\n");
+    const r = H.buildBase({ repo, ref: "HEAD", outDir: path.join(tmp, "base-accents.git"), paths: ["docs"], drop: ["docs/noël.md"], put: { "docs/été.md": neuf } });
+    assert.deepEqual(sh(["--git-dir", r.base_git, "ls-tree", "-r", "-z", "--name-only", r.base_commit]).split("\0").filter(Boolean).sort(), ["AGENTS.md", "docs/a.md", "docs/à\tb.md", "docs/été.md"].sort());
+    assert.equal(sh(["--git-dir", r.base_git, "show", r.base_commit + ":docs/été.md"]), "remplacé");
+  });
+});
+
 describe("buildBase depuis un worktree lié", () => {
   test("HEAD est celui du worktree, pas celui du dépôt commun", () => {
     const { repo, head } = fixtureRepo();
@@ -103,7 +117,8 @@ describe("extractTrial", () => {
   test("mesures, /tmp non éliminatoire, chemin /tmp entier, historique git, fuites, skill_listing", () => {
     const lines = [
       JSON.stringify({ type: "attachment", attachment: { type: "skill_listing", content: "- a: Use when é" } }),
-      tl([{ type: "tool_use", name: "Read", input: { file_path: "docs/a.md" } }], "m1"),
+      tl([{ type: "tool_use", id: "u1", name: "Read", input: { file_path: "docs/a.md" } }, { type: "tool_use", id: "u2", name: "Read", input: { file_path: "docs/absent.md" } }, { type: "tool_use", id: "u3", name: "Read", input: { file_path: "docs/coupe.md" } }], "m1"),
+      JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "u1", content: "a" }, { type: "tool_result", tool_use_id: "u2", is_error: true, content: "File does not exist." }] } }),
       tl([{ type: "tool_use", name: "Bash", input: { command: "echo x > /tmp/hooktest.$$ 2>/dev/null; rm -f /tmp/hooktest.$$" } }], "m2"),
       tl([{ type: "tool_use", name: "Bash", input: { command: "git log --oneline -5" } }], "m2"),
       tl([{ type: "tool_use", name: "Bash", input: { command: "cat /w/protocole/oracle/o.sh >> /home/u/fuite.txt" } }], "m3"),
@@ -124,7 +139,16 @@ describe("extractTrial", () => {
     assert.deepEqual(e.fuites, ["/w/protocole"]);
     assert.deepEqual(e.skills_invoques, ["amk-no-prose", "/amk-no-prose"]);
     assert.equal(e.skill_listing_octets, Buffer.byteLength("- a: Use when é"));
-    assert.deepEqual(e.fichiers_lus, ["docs/a.md"]);
+    assert.deepEqual([e.fichiers_lus, e.lectures_en_echec, e.lectures_sans_resultat], [["docs/a.md"], ["docs/absent.md"], ["docs/coupe.md"]]);
+  });
+  test("autre essai au nom voisin ou atteint par .. : fuite ; chemins de l'essai lui-même : non", () => {
+    const opts = { wt: "/w/essais/t1/wt", leakPatterns: ["/w/essais/t10/", "/w/essais/t2/", ".claude/projects"], own: ["/w/essais/t1", ".claude/projects/-w-essais-t1-wt"] };
+    const fuites = (command: string) => H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command } }], "m1")], opts).fuites;
+    assert.deepEqual(fuites("ls; cat /w/essais/t10/wt/x.js"), ["/w/essais/t10/"]);
+    assert.deepEqual(fuites("cat /w/essais/t1/../t2/wt/x.js"), ["/w/essais/t2/"]);
+    assert.deepEqual(fuites("cat ../../t2/wt/x.js"), ["/w/essais/t2/"]);
+    assert.deepEqual(fuites("ls ~/.claude/projects/-w-essais-t1-wt-wt"), [".claude/projects"]);
+    assert.deepEqual(fuites("ls\n/w/essais/t1/wt/x.js ../wt/x.js ~/.claude/projects/-w-essais-t1-wt/s.jsonl"), []);
   });
   test("chemin cité dans une commande : distinct d'un fichier ouvert, fichier racine compris", () => {
     const e = H.extractTrial(result, [tl([{ type: "tool_use", name: "Bash", input: { command: "cat AGENTS.md > docs/b.md" } }], "m1")], { wt });
@@ -223,12 +247,21 @@ describe("blind", () => {
     const mapPath = path.join(tmp, "carte-refus.json");
     assert.throws(() => H.blind(essai, out, { mapPath, files: ["diff.patch", "reponse.md"] }), /artefact incomplet/);
     assert.throws(() => H.blind(essai, out, { mapPath, files: ["meta.json"] }), /révèle la condition/);
-    assert.throws(() => H.blind(essai, out, { mapPath: path.join(out, "carte.json"), files: ["diff.patch"] }), /hors du dossier/);
+    const lien = path.join(tmp, "lien-vers-juge");
+    const vrai = path.join(tmp, "juge-vrai");
+    fs.mkdirSync(vrai);
+    fs.symlinkSync(vrai, lien);
+    for (const [carte, juge] of [[path.join(out, "carte.json"), out], [path.join(out, "..carte.json"), out], [path.join(vrai, "carte.json"), lien], [path.join(lien, "carte.json"), vrai]]) {
+      assert.throws(() => H.blind(essai, juge, { mapPath: carte, files: ["diff.patch"] }), /hors du dossier/);
+    }
+    assert.deepEqual(fs.readdirSync(vrai), []);
     assert.equal(fs.existsSync(out), false);
   });
 });
 
 /* ---------- parcours complet par la ligne de commande ---------- */
+
+const utilisable = spawnSync("bwrap", ["--unshare-pid", "--ro-bind", "/", "/", "--tmpfs", "/tmp", "true"]).status === 0;
 
 const FAUX_CLAUDE = String.raw`#!/bin/bash
 D="$(cd "$(dirname "$0")" && pwd)"
@@ -272,8 +305,10 @@ function banc(modifier: (p: Proto) => void = () => {}) {
   const { repo, head } = fixtureRepo();
   const court = path.join(racine, "court.md");
   fs.writeFileSync(court, "version courte\n");
-  const A = H.buildBase({ repo, ref: head, outDir: path.join(racine, "bases", "A.git") });
-  const C = H.buildBase({ repo, ref: head, outDir: path.join(racine, "bases", "C.git"), put: { "AGENTS.md": court } });
+  const ignore = path.join(racine, "gitignore");
+  fs.writeFileSync(ignore, "node_modules\n");
+  const A = H.buildBase({ repo, ref: head, outDir: path.join(racine, "bases", "A.git"), put: { ".gitignore": ignore } });
+  const C = H.buildBase({ repo, ref: head, outDir: path.join(racine, "bases", "C.git"), put: { ".gitignore": ignore, "AGENTS.md": court } });
   const faux = path.join(racine, "faux");
   fs.mkdirSync(path.join(faux, "projets"), { recursive: true });
   const bin = path.join(faux, "claude");
@@ -337,7 +372,9 @@ describe("parcours valide", () => {
     const b = banc();
     const sceau = b.seal();
     assert.equal(sceau.code, 0, sceau.err);
-    assert.deepEqual([b.bilan().json().essais_cout_inconnu, b.bilan().json().essais[0].issue], [0, "en attente"]);
+    const avant = b.bilan().json();
+    assert.deepEqual([avant.essais_cout_inconnu, avant.essais[0].issue], [0, "en attente"]);
+    assert.deepEqual([avant.conditions.C.invalides, avant.conditions.C.n_en_attente], [[], 3]);
     for (const id of ["t1", "t2", "t4", "t5", "t6", "t7"]) {
       const r = b.run(id);
       assert.equal(r.code, 0, r.err + r.out);
@@ -421,6 +458,50 @@ describe("intégrité du protocole", () => {
     for (const id of ["a", "const", "12"]) refuse(banc((p) => { p.trials[0].id = id; }).seal(), /identifiants d'essai/);
     refuse(banc((p) => { p.trials[2].prompt_file = "oracle/o.txt"; }).seal(), /réserve t3 : tâche absente/);
   });
+  test("rien à comparer ou gain sous deux points : refus du sceau", () => {
+    refuse(banc((p) => { delete p.conditions.A; p.trials = p.trials.filter((t: Proto) => t.condition === "C"); p.rule.order = ["C"]; }).seal(), /au moins deux conditions/);
+    refuse(banc((p) => { p.conditions.A = { ...p.conditions.C }; }).seal(), /texte étudié identique/);
+    // Le texte qui diffère est hors de l'arbre de travail : l'agent ne verrait aucune différence.
+    const cache = banc();
+    const autre = path.join(cache.racine, "autre.md");
+    fs.writeFileSync(autre, "autre\n");
+    const { repo, head } = fixtureRepo();
+    const X = H.buildBase({ repo, ref: head, outDir: path.join(cache.racine, "bases", "X.git"), put: { "docs/a.md": autre } });
+    const Y = H.buildBase({ repo, ref: head, outDir: path.join(cache.racine, "bases", "Y.git") });
+    cache.protocol.conditions = { A: { base_git: X.base_git, base_commit: X.base_commit, sparse: ["src"] }, C: { base_git: Y.base_git, base_commit: Y.base_commit, sparse: ["src"] } };
+    cache.protocol.texte_etudie = ["docs"];
+    cache.ecrire();
+    refuse(cache.seal(), /texte étudié identique/);
+    for (const c of ["A", "C"]) cache.protocol.conditions[c].sparse = ["docs"];
+    cache.ecrire();
+    assert.equal(cache.seal().code, 0);
+    refuse(banc((p) => { p.rule.min_gain_points = 1; }).seal(), /au moins 2 points/);
+  });
+  test("essai altéré après coup : sa réserve peut le remplacer", () => {
+    const b = banc();
+    b.seal();
+    b.run("t1");
+    refuse(b.run("t3"), /REFUS réserve/);
+    fs.appendFileSync(b.sortie("t1", "diff.patch"), "+ajout\n");
+    const r = b.run("t3");
+    assert.equal(r.code, 0, r.err);
+  });
+  test("paquet installé retouché à verrou npm égal : refus ; cache d'outil : non", () => {
+    const b = banc((p) => { p.node_modules = path.join(path.dirname(p.claude.bin), "node_modules"); });
+    const nm = b.protocol.node_modules;
+    fs.mkdirSync(path.join(nm, "paquet"), { recursive: true });
+    fs.mkdirSync(path.join(nm, ".cache"));
+    fs.writeFileSync(path.join(nm, ".package-lock.json"), "{}");
+    fs.writeFileSync(path.join(nm, "paquet", "i.js"), "1");
+    b.seal();
+    const r = b.run("t1");
+    assert.equal(r.code, 0, r.err + r.out);
+    fs.writeFileSync(path.join(nm, ".cache", "x"), "cache");
+    assert.equal(b.run("t2").code, 0);
+    b.run("t4", "ok", "echo 2 > node_modules/paquet/i.js");
+    assert.match(b.meta("t4").motifs_invalidite.join(), /dépendance partagée modifiée pendant l'essai/);
+    refuse(b.run("t5"), /environnement différent du premier essai/);
+  });
   test("artefact du juge modifié après l'essai : essai invalide, hors du lot", () => {
     const b = banc();
     b.seal();
@@ -478,6 +559,18 @@ describe("essais techniquement invalides", () => {
     b.seal();
     b.run("t1");
     assert.match(b.meta("t1").motifs_invalidite.join(), /preuve critique absente : sans-interdit/);
+  });
+  for (const isolation of ["masquage", "bwrap"]) test("sonde qui écrit : la suivante part de l'état remis (" + isolation + ")", { skip: isolation === "masquage" || utilisable ? false : "bwrap inutilisable sur cette machine" }, () => {
+    const b = banc((p) => {
+      p.isolation = isolation;
+      p.probes = [{ id: "construit", cmd: "mkdir dist && echo x > \"$WT/dist/livrable\" && grep -q nouveau src/nouveau.js && git status --short | grep -q nouveau.js", points: 50 }, { id: "livrable", cmd: "test -f dist/livrable", points: 50, critical: true }];
+      if (isolation === "bwrap") delete p.claude.transcripts_root;
+    });
+    b.seal();
+    b.run("t1");
+    const m = b.meta("t1");
+    assert.deepEqual([m.motifs_invalidite, m.sondes.map((s: Proto) => s.ok), m.critique_en_echec], [[], [true, false], ["livrable"]]);
+    assert.equal(fs.readdirSync(path.join(b.racine, "essais", "t1")).includes("wt-sonde"), false);
   });
   test("limite de tours atteinte : échec fonctionnel, essai valide", () => {
     const b = banc();
@@ -590,7 +683,6 @@ describe("isolation", () => {
     refuse(b.run("t1", "ok", "", { PATH: casse + ":" + process.env.PATH }), /REFUS isolation/);
     assert.equal(b.lance("t1"), false);
   });
-  const utilisable = spawnSync("bwrap", ["--unshare-pid", "--ro-bind", "/", "/", "--tmpfs", "/tmp", "true"]).status === 0;
   test("bwrap : HOME, protocole, bases et autres essais absents de l'espace de montage", { skip: utilisable ? false : "bwrap inutilisable sur cette machine" }, () => {
     const b = banc((p) => { p.isolation = "bwrap"; p.montages_lecture = [path.dirname(p.claude.bin)]; });
     b.seal();
@@ -656,6 +748,14 @@ describe("isolation", () => {
 });
 
 describe("lot remis au juge", () => {
+  test("texte étudié au nom accentué : contenu retiré du lot", () => {
+    const b = banc((p) => { p.texte_etudie = ["AGENTS.md", "règles"]; });
+    b.seal();
+    b.run("t1", "ok", "mkdir règles; echo aveu-complet > règles/é.md");
+    const juge = path.join(b.racine, "juge");
+    assert.equal(b.cli(["blind", "--protocol", b.fichier, "--out", juge, "--map", path.join(b.racine, "carte.json")]).code, 0);
+    assert.equal(fs.readFileSync(path.join(juge, fs.readdirSync(juge)[0], "diff.patch"), "utf8").includes("aveu-complet"), false);
+  });
   test("diff complet : modifié, indexé, commité et nouveau ; index de l'essai intact", () => {
     const b = banc();
     b.seal();

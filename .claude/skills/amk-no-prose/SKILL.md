@@ -79,7 +79,8 @@ Seulement si de la prose survit au §2 et si la question n'est pas déjà tranch
 **Conditions**, identiques hors du texte étudié (`texte_etudie`, vérifié au sceau) :
 A, toutes les instructions et tous les skills actuels ; B, celles du domaine seules ;
 C, le fichier racine minimal, zéro skill, zéro document. Réduire le plan à deux
-conditions se décide et s'écrit avant le sceau.
+conditions se décide et s'écrit avant le sceau, qui refuse moins de deux conditions
+ou un texte étudié identique.
 
 **Protocole**
 - 1 ou 2 tâches réelles du dépôt, chacune avec un barème objectif et des sondes
@@ -87,7 +88,9 @@ conditions se décide et s'écrit avant le sceau.
   refusent un résultat faux et que le barème ne plafonne pas dans toutes les conditions.
 - 3 répétitions par condition au moins, imposées au sceau, plus des réserves qui ne
   remplacent qu'un essai invalide de même condition et de même tâche.
-- Points des sondes sur 100, pour que le seuil de gain garde son sens.
+- Points des sondes sur 100 et seuil de gain d'au moins 2 points, imposés au sceau.
+  Chaque sonde part d'une copie neuve de l'état remis : une sonde qui a besoin d'une
+  construction la lance elle-même.
 - Prompt organique : ni « test », « éval », « juge » ni « score ».
 - Règle de retrait, plafond financier, nombre maximal d'essais, limites par essai,
   modèle et version de `claude` : dans `protocole.json`, scellés (`seal`) et imposés
@@ -108,7 +111,7 @@ conditions se décide et s'écrit avant le sceau.
 - Le harnais ne passe jamais de l'un à l'autre de lui-même.
 
 **Trace de chaque essai** : distinguer les fichiers ouverts par l'outil de lecture
-(`fichiers_lus`), les chemins cités dans une commande, lus ou non
+(`fichiers_lus` ; échecs et appels sans résultat comptés à part), les chemins cités dans une commande, lus ou non
 (`fichiers_cites_commandes`), et ceux que le contexte porte déjà ; relever toute lecture d'historique, de branche voisine
 ou d'un autre essai. Écritures sous `/tmp` : relevées, non éliminatoires. Le coût
 suit le nombre de tours plus que la taille du texte : lire `num_turns` d'abord.
