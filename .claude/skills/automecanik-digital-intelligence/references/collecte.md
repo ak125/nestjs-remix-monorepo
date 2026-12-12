@@ -23,7 +23,7 @@ n'arrête pas les autres : le noter et continuer.
 | Capture native d'une page HTML d'un domaine `allow` | RAW `_scripts/auto-capture-runner.py`, `manifests/ingestion-allowlist.yaml` | allowlist et `discovery` du manifeste (P51) |
 | Collecteur des sources découvertes | RAW `_scripts/collecteur.py` | qui l'appelle (minuterie, appelant) ; sinon non actif |
 | Index de sources par gamme | RAW `sources/web-research/<slug>/*-source-index.json` | format du fichier le plus récent |
-| Fichiers de mots-clés | RAW `sources/seo-keywords/gammes/<pg_id>/` (convention `docs/seo-keywords-convention.md` de RAW) et liste close `manifests/seo-keywords-legacy.yaml` | heure UTC dans le nom ou date du fichier |
+| Dépôt des exports de mots-clés | RAW `sources/seo-keywords/gammes/<pg_id>/` (convention `docs/seo-keywords-convention.md` de RAW, gate K) et liste close `manifests/seo-keywords-legacy.yaml` | dépôt seul : la mesure se lit dans `__seo_keywords`, jamais dans ces fichiers (P53 ; import gouverné non câblé au 2026-12-12) |
 | PAA Google | skill `seo-paa-scraper` | navigateur disponible sur la machine |
 | Vidéo | skill `automecanik-video` (département 08) ; fabrique média du backend | drapeau de la fabrique |
 | Relecture | `.claude/prompts/_shared/editorial-review.md` | version en tête |

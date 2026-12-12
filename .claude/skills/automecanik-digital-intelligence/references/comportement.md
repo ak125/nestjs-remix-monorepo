@@ -21,6 +21,16 @@ source inaccessible ≠ recherche non lancée.
 - Erreur ou blocage : le dire, avec la commande ou l'URL et la sortie ; ne pas masquer par un
   résultat vide ou un succès.
 
+## Mesure des résultats
+
+- Méthode : `mesures.json` par gamme (heures UTC, sources, faits retenus, à confirmer, écartés,
+  tokens de la session quand ils sont lisibles) ; un avant/après se compare sur la même gamme et
+  la même tâche.
+- Pages : aucun KPI chiffré décidé pour le 06 (ligne du 06 des indicateurs) ; Search Console et
+  Keyword Planner sont des mesures (P53), lues dans `__seo_keywords` ; vidéos : rapport de la
+  décision 43. Une mesure ne prouve pas un fait ; un contenu non servi n'a pas de résultat
+  (invariant 8). Niveau d'une capacité : échelle L0–L4 de `capability-acceptance`.
+
 ## Arrêts
 
 Besoin couvert · passe sans nouveauté · limite d'accès ou de ressource · fin de la mission ·

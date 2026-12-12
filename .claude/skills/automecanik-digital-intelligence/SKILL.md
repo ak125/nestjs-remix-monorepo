@@ -10,7 +10,7 @@ description: >
   the existing circuit). Replaces seo-content-loop. Triggers — "gamme X",
   "contenu de la gamme", "dossier de gamme", "collecte pour la gamme", "questions des
   internautes", "concurrence", "expressions Google", "V-Level", "images de la gamme",
-  "script vidéo", "réseaux sociaux", "améliorer la page R3". Not for code, CI, database,
+  "script vidéo", "réseaux sociaux", "améliorer la page R3", "cannibalisation", "maillage". Not for code, CI, database,
   payment, pricing, stock, orders, deployment or vehicle-data maintenance tasks.
 type: technique
 status: experimental
@@ -25,7 +25,7 @@ allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.2"
+  version: "2.3"
   spec: agentskills.io/specification v1
 ---
 
@@ -106,7 +106,10 @@ jamais sans l'accord de Marwane.
    pilotage l'envoie au fil Codex (décision de Marwane du 2026-11-14). La session ne l'envoie pas.
 4. **Fiche WIKI** : la session propose la mise à jour de la fiche de la gamme
    (`wiki-proposal-writer`, révision déclarée si la fiche est promue), lance les contrôles du dépôt
-   WIKI et ouvre une PR en brouillon. La promotion suit P10 ; la session ne la force jamais.
+   WIKI et ouvre une PR en brouillon. La promotion suit P10 ; la session ne la force jamais. Un
+   changement de forme d'une fiche déjà promue relève de P54 : contrôles en code, relecteur
+   indépendant (l'autoreview de la session ne compte pas), renvoi à l'owner des cas de sécurité, de
+   chiffre sans deux sources, de désaccord ou de changement d'identité ; non câblé au 2026-12-12.
 5. **Pages** : la fiche promue atteint la page par la projection existante, gamme par gamme
    (décision 32) ; l'intégration relève du 07, à qui la session remonte les affirmations servies
    sans preuve.
@@ -130,17 +133,30 @@ rédige » (archive) n'est pas repris.
 
 Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
 
-## 6. Références, à charger selon la mission
+## 6. Amélioration de la méthode
+
+Quand le skill donne un résultat faux ou inefficace sur un essai ou une mission (pas pour chaque
+action mineure) : (1) défaut observable, (2) cause réelle, (3) à qui il appartient — skill,
+données, outils, mandat ou code ; seul le skill se corrige ici, le reste se remonte à son
+propriétaire —, (4) correction minimale, (5) bilan `continuous-improvement-global` si la
+correction change le process, (6) avant/après sur les mêmes scénarios et le même harnais
+([comportement](references/comportement.md)), (7) conformité aux règles du §3 et tokens comparés,
+(8) preuve soumise au contrôle indépendant applicable (relecture Codex, `code-review`, CI),
+(9) version (§8) et PR en brouillon, registre régénéré par son producteur. Niveau de la capacité :
+`capability-acceptance` (L0–L4). Le skill propose ; il ne change lui-même ni ses autorisations, ni
+ses protections, ni ses critères de réussite (§3, scénarios) : c'est une décision de Marwane.
+
+## 7. Références, à charger selon la mission
 
 | Fichier | Quand |
 |---|---|
-| [references/gamme.md](references/gamme.md) | dossier de gamme : existant, recherche, preuves, table, rédaction, relecture, présentation |
+| [references/gamme.md](references/gamme.md) | dossier de gamme : arbre de décision, existant à optimiser d'abord, recherche, preuves, table, rédaction, relecture, présentation |
 | [references/gabarit-dossier.md](references/gabarit-dossier.md) | structure des fichiers du dossier |
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
 | [references/preuves.md](references/preuves.md) | qualifier une source, compter les domaines, distinguer fait, témoignage et observation |
-| [references/seo-pages.md](references/seo-pages.md) | mots-clés, V-Level, signaux de recherche, concurrence, rôles R0–R8 |
+| [references/seo-pages.md](references/seo-pages.md) | priorité des gammes, mots-clés (P53), V-Level, concurrence, rôles R0–R8, intention → route, cannibalisation, SERP, maillage |
 | [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux |
-| [references/comportement.md](references/comportement.md) | distinctions, erreurs, arrêts, scénarios de test |
+| [references/comportement.md](references/comportement.md) | distinctions, erreurs, mesure des résultats, arrêts, scénarios de test |
 
 Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/editorial-review.md`
 (relecture), `seo-paa-scraper` (PAA, navigateur), `automecanik-video` (vidéo, département 08),
@@ -148,9 +164,11 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 `packages/seo-role-contracts/` (rôles R), RAW `_scripts/auto-capture-runner.py` et le collecteur
 (`_scripts/collecteur.py`, P51).
 
-## 7. Version
+## 8. Version
 
-2.2 (2026-12-12, mandat HE, complément 11) : trois modes médias (recherche et analyse,
+2.3 (2026-12-12, mandat HE, complément 12) : mesures lues dans `__seo_keywords`, jamais dans
+RAW (P53) ; P54 et P55 ; priorité des gammes, intention → route, cannibalisation, SERP, maillage,
+arbre de décision, existant d'abord, mesure des résultats ; amélioration de la méthode (§6). 2.2 (2026-12-12, mandat HE, complément 11) : trois modes médias (recherche et analyse,
 conception, production jusqu'au fichier rendu quand le mandat l'autorise et qu'un outil existant le
 permet) ; inventaire des capacités média dans references/medias.md. 2.1 (2026-12-11, mandat HE, complément 3) : circuit de qualification, relecture et WIKI au lieu
 d'une validation par contenu ; départements ; un checkout RAW en retard ne prouve pas l'absence

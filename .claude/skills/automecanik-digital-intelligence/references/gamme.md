@@ -3,6 +3,17 @@
 Mode « dossier de gamme » du skill. Ordre fixe ; chaque étape écrit son fichier du [gabarit](gabarit-dossier.md).
 Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [collecte.md](collecte.md).
 
+## Arbre de décision
+
+1. Collecte seule demandée → [collecte](collecte.md), arrêt avant la table et la rédaction.
+2. Couple `<slug> <pg_id>` non vérifié → arrêt, question.
+3. Existant (contenu servi, fiche ou proposition WIKI, dossier antérieur) → l'améliorer d'abord (§1) ;
+   jamais de nouvelle page ni d'URL (CLAUDE.md, invariant 6 ; P55).
+4. Chaque question → le rôle qui la porte ([seo-pages](seo-pages.md), « Intention → route ») ; une
+   question d'une autre page part au 07.
+5. Chaque fait → règle des deux domaines ([preuves](preuves.md)) ; médias → mode autorisé par le
+   mandat ([medias](medias.md)) ; action hors mandat ou zone STOP → arrêt ([comportement](comportement.md)).
+
 ## 0. Préparation
 
 - Mission demandée par le 06 (le dossier de gamme lui appartient).
@@ -23,11 +34,15 @@ Lire, citer par chemin et date, sans refaire ce qui existe :
 |---|---|
 | `docs/audits/editorial-<slug>-*/`, dossiers de mandats précédents (`rg -l <slug>` borné) | dossier de gamme antérieur, questions, faits « à admettre » |
 | RAW `sources/web-research/<slug>/`, `sources/auto-captures/<slug>/` | sources déjà archivées (réutiliser, ne pas recapturer) |
-| RAW `sources/seo-keywords/gammes/<pg_id>/` (convention `docs/seo-keywords-convention.md` de RAW, gate K), fichiers antérieurs listés dans `manifests/seo-keywords-legacy.yaml` | demande mesurée ; jamais un terme produit (invariant 5) |
+| `__seo_keywords`, par la voie de lecture en place pour le mandat (sinon « mesure non lue ») | demande mesurée ; ni un fait ni un terme produit (P53, invariant 5). Les exports déposés dans RAW `sources/seo-keywords/` ne se lisent pas directement : ils entrent par l'import gouverné de P53, non câblé au 2026-12-12 ; d'ici là, la provenance d'une ligne n'est pas tracée et se dit telle |
 | WIKI `wiki/gamme/<slug>.md`, `proposals/` (lecture) | fiche ou proposition, faits déjà sourcés |
 | page publique `/pieces/<slug>-<pg_id>.html` et guide R3 `/blog-pieces-auto/conseils/<slug>` (GET) | contenu servi aujourd'hui, H1 et balises à ne pas toucher |
 
 Résultat : `00-existant.md` — ce qui est réutilisable, ce qui manque, ce qui est faux ou non sourcé.
+
+Optimiser l'existant avant toute création : une section servie juste mais non sourcée se source ;
+fausse, elle se corrige par la fiche WIKI ; une section nouvelle ne se propose que pour un besoin
+qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation »).
 
 ## 2. Rechercher
 
