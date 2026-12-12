@@ -1,5 +1,6 @@
-import { type LoaderFunctionArgs, data, useLoaderData } from "react-router";
 import { FileVideo, Clock, Film } from "lucide-react";
+import { type LoaderFunctionArgs, data, useLoaderData } from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
@@ -17,7 +18,8 @@ interface VideoTemplate {
   createdAt: string;
 }
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
 
