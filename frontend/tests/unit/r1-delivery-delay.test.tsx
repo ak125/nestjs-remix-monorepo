@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FAQ_DATA } from "~/components/home/constants";
 import Footer from "~/components/home/Footer";
 import CatalogueSection from "~/components/pieces/CatalogueSection";
-import { SITE_CONFIG } from "~/config/site";
 import { buildHeroProps } from "~/utils/r1-builders";
 import { sanitizeForR1Router, toShippingDelay } from "~/utils/r1-copy-gate";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 afterEach(cleanup);
 
@@ -23,7 +23,7 @@ const LIVRAISON = /livraison[^.·]*24/i;
 
 describe("délai d'expédition", () => {
   it("libellé exact, commun au site", () => {
-    expect(SITE_CONFIG.shippingDelay).toBe(DELAI);
+    expect(SHIPPING_DELAY).toBe(DELAI);
   });
 
   it.each([

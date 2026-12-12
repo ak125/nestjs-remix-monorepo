@@ -41,7 +41,6 @@ import EquipementiersSection from "~/components/pieces/EquipementiersSection";
 import MotorisationsSection from "~/components/pieces/MotorisationsSection";
 import { R1RelatedBlocks } from "~/components/pieces/R1RelatedBlocks";
 import { R1SlotImage } from "~/components/pieces/R1SlotImage";
-import { SITE_CONFIG } from "~/config/site";
 import { fetchGammePageData } from "~/services/api/gamme-api.service";
 import {
   type GammePageDataV1,
@@ -77,6 +76,7 @@ import {
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import {
   getVehicleClient,
@@ -787,7 +787,7 @@ export default function PiecesDetailPage() {
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              {SITE_CONFIG.shippingDelay}
+              {SHIPPING_DELAY}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />

@@ -2,12 +2,12 @@
  * R1 ROUTER — Fonctions pures pour construire les données de la page gamme.
  * Extraits de pieces.$slug.tsx pour testabilité et lisibilité.
  */
-import { SITE_CONFIG } from "~/config/site";
 import { type GammePagePurchaseGuideData } from "~/types/gamme-page-contract.types";
 import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
 import { resolveR1Faq } from "~/utils/r1-faq-merge";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -269,7 +269,7 @@ export function buildHeroProps(params: {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
     "400 000+ pièces",
-    SITE_CONFIG.shippingDelay,
+    SHIPPING_DELAY,
     "Paiement sécurisé",
     "Experts gratuits",
   ];

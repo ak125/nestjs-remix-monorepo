@@ -6,7 +6,7 @@
  * (états de la pièce, contrôles, intervalles et gestes de R3 et R5).
  */
 
-import { SITE_CONFIG } from "~/config/site";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const R1_FORBIDDEN_PATTERNS = [
   /\b(vérifier|contrôler|remplacer)\s+(si|s[''']|en cas|l[''']état|leurs?|régulièrement)/i,
@@ -26,8 +26,8 @@ export function isR3R5Content(text: string): boolean {
 
 /**
  * Délai de réception annoncé (24-48h, 24/48h, 24 à 48h…), interdit sur R1. Seul le délai
- * d'expédition est vrai (décision du 12 déc. 2026) : la mention devient le libellé de
- * SITE_CONFIG, qui n'est pas visé ici.
+ * d'expédition est vrai (décision du 12 déc. 2026) : la mention devient le libellé
+ * SHIPPING_DELAY, qui n'est pas visé ici.
  */
 const R1_DELIVERY_DELAY =
   /\b(?:avec\s+)?livraison\s+(?:(?:en|sous|rapide|express)\s+)*24\s*h?\s*(?:[-–/]|à)\s*48\s*h(?:eures)?\b/gi;
@@ -35,11 +35,10 @@ const R1_DELIVERY_DELAY =
 /** Remplace un délai de réception par le délai d'expédition, sans toucher au reste. */
 export function toShippingDelay(text: string): string {
   return text.replace(R1_DELIVERY_DELAY, (mention) => {
-    const label = SITE_CONFIG.shippingDelay;
     // Même casse que la mention remplacée, pour rester juste en milieu de phrase.
     return /^\p{Lu}/u.test(mention)
-      ? label
-      : label.charAt(0).toLowerCase() + label.slice(1);
+      ? SHIPPING_DELAY
+      : SHIPPING_DELAY.charAt(0).toLowerCase() + SHIPPING_DELAY.slice(1);
   });
 }
 

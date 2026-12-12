@@ -5,7 +5,7 @@ import {
 } from "@repo/database-types/family-registry";
 import { type LucideIcon, Car, Cog, Shield, Wrench, Zap } from "lucide-react";
 
-import { SITE_CONFIG } from "~/config/site";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 // ─── Image proxy paths ───────────────────────────────────
 export const IMG_PROXY_LOGOS =
@@ -298,7 +298,7 @@ export const FAQ_DATA = [
   },
   {
     q: "Quels sont les délais de livraison ?",
-    a: `${SITE_CONFIG.shippingDelay} via Colissimo, DHL ou GLS. Point relais disponible. Livraison gratuite dès 50€ d'achat.`,
+    a: `${SHIPPING_DELAY} via Colissimo, DHL ou GLS. Point relais disponible. Livraison gratuite dès 50€ d'achat.`,
   },
   {
     q: "Les pièces sont-elles garanties ?",

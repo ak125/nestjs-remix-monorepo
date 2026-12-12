@@ -18,9 +18,6 @@ export const SITE_CONFIG = {
     email: "contact@automecanik.com", // Vérifier si domaine actif
   },
 
-  // Délai d'expédition (pas de livraison) : décision du 12 déc. 2026, libellé exact.
-  shippingDelay: "Expédié sous 24-48h",
-
   promo: {
     enabled: true,
     icon: "🚚",
