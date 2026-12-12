@@ -10,6 +10,7 @@ import { UserRound, AlertCircle } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { diagnosticContactState } from "~/utils/contact-source";
 import { emitHandoff } from "./v1a-handoff-client";
 import { type HumanEscalation } from "./v1a-intent-types";
 
@@ -68,7 +69,12 @@ export function HumanEscalationCard({ escalation, sessionId }: Props) {
         {isExternal ? (
           <a href={escalation.target}>Contacter</a>
         ) : (
-          <Link to={escalation.target}>Contacter</Link>
+          <Link
+            to={escalation.target}
+            state={diagnosticContactState(escalation.target, sessionId)}
+          >
+            Contacter
+          </Link>
         )}
       </Button>
     </Card>

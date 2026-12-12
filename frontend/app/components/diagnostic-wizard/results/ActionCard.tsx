@@ -18,6 +18,7 @@ import {
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { diagnosticContactState } from "~/utils/contact-source";
 import { emitHandoff } from "./v1a-handoff-client";
 import { type ActionType, type RecommendedAction } from "./v1a-intent-types";
 
@@ -100,7 +101,12 @@ export function ActionCard({
         {isExternal ? (
           <a href={action.target}>Aller</a>
         ) : (
-          <Link to={action.target}>Aller</Link>
+          <Link
+            to={action.target}
+            state={diagnosticContactState(action.target, sessionId)}
+          >
+            Aller
+          </Link>
         )}
       </Button>
     </Card>
