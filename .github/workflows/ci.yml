@@ -643,6 +643,14 @@ jobs:
       - name: 🚦 Classeur des circuits de fusion (tests)
         run: node --test scripts/ci/merge-circuit.test.mjs
 
+      # Sans filtre de chemins : la PR qui supprime un fichier cité par une consigne doit échouer
+      # elle aussi. Les écarts antérieurs sont gelés dans audit/baselines/instruction-refs-baseline.json.
+      - name: 📎 Garde des consignes (tests, mandat IW)
+        run: node --test scripts/governance/__tests__/check-instruction-refs.test.mjs
+
+      - name: 📎 Consignes, chemins, commandes et workflows cités (bloquant, mandat IW)
+        run: node scripts/governance/check-instruction-refs.js
+
   # ============================================
   # Security & Safety Gates (Phase 2)
   # ============================================
