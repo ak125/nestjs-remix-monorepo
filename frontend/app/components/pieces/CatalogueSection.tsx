@@ -1,6 +1,6 @@
 import React, { useState, memo } from "react";
 import { Link } from "react-router";
-import { sanitizeForR1Router, stripDeliveryDelay } from "~/utils/r1-copy-gate";
+import { sanitizeForR1Router, toShippingDelay } from "~/utils/r1-copy-gate";
 
 interface CatalogueItem {
   name: string;
@@ -205,7 +205,7 @@ const CatalogueSection = memo(function CatalogueSection({
                 key={index}
                 to={item.link}
                 className="group bg-neutral-50 rounded-lg p-3 md:p-4 hover:bg-white hover:shadow-md border border-neutral-200 hover:border-semantic-action transition-all duration-200 hover:-translate-y-1"
-                title={isR1 ? stripDeliveryDelay(linkTitle) : linkTitle}
+                title={isR1 ? toShippingDelay(linkTitle) : linkTitle}
                 data-seo-link="true"
                 data-link-type="catalogue-famille"
               >

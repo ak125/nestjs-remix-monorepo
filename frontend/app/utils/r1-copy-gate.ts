@@ -6,6 +6,8 @@
  * (états de la pièce, contrôles, intervalles et gestes de R3 et R5).
  */
 
+import { SITE_CONFIG } from "~/config/site";
+
 const R1_FORBIDDEN_PATTERNS = [
   /\b(vérifier|contrôler|remplacer)\s+(si|s[''']|en cas|l[''']état|leurs?|régulièrement)/i,
   /\b(bruit|vibration|crissement|grincement|frotte|fuit|fuite|claque|grince|lâche)/i,
@@ -23,14 +25,22 @@ export function isR3R5Content(text: string): boolean {
 }
 
 /**
- * Délai annoncé en fin de texte (« … 24-48h. »).
- * Décision du 12 déc. 2026 : non affiché sur R1 tant que le délai réel n'est pas prouvé.
+ * Délai de réception annoncé (24-48h, 24/48h, 24 à 48h…), interdit sur R1. Seul le délai
+ * d'expédition est vrai (décision du 12 déc. 2026) : la mention devient le libellé de
+ * SITE_CONFIG, qui n'est pas visé ici.
  */
-const R1_DELIVERY_DELAY = /\s*\bLivraison\s+24\s*[-–]\s*48\s*h\b\.?/gi;
+const R1_DELIVERY_DELAY =
+  /\b(?:avec\s+)?livraison\s+(?:(?:en|sous|rapide|express)\s+)*24\s*h?\s*(?:[-–/]|à)\s*48\s*h(?:eures)?\b/gi;
 
-/** Retire cette mention de délai d'un texte de carte, sans toucher au reste. */
-export function stripDeliveryDelay(text: string): string {
-  return text.replace(R1_DELIVERY_DELAY, "").trim();
+/** Remplace un délai de réception par le délai d'expédition, sans toucher au reste. */
+export function toShippingDelay(text: string): string {
+  return text.replace(R1_DELIVERY_DELAY, (mention) => {
+    const label = SITE_CONFIG.shippingDelay;
+    // Même casse que la mention remplacée, pour rester juste en milieu de phrase.
+    return /^\p{Lu}/u.test(mention)
+      ? label
+      : label.charAt(0).toLowerCase() + label.slice(1);
+  });
 }
 
 /** Nettoie un texte pour R1 : retourne null si diagnostic détecté */
@@ -38,5 +48,5 @@ export function sanitizeForR1Router(
   text: string | null | undefined,
 ): string | null {
   if (!text?.trim()) return null;
-  return isR3R5Content(text) ? null : stripDeliveryDelay(text) || null;
+  return isR3R5Content(text) ? null : toShippingDelay(text);
 }
