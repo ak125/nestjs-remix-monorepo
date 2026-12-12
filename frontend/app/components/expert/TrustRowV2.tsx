@@ -73,7 +73,7 @@ const TRUST_COLORS = {
 // Types
 // ============================================================================
 
-export interface TrustBadgeV2 {
+interface TrustBadgeV2 {
   type:
     | "warranty"
     | "returns"
@@ -90,7 +90,7 @@ export interface TrustBadgeV2 {
   highlighted?: boolean;
 }
 
-export interface TrustRowV2Props {
+interface TrustRowV2Props {
   badges?: TrustBadgeV2[];
   rating?: number;
   reviewCount?: number;

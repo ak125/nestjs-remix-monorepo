@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import TrustPage from "~/components/ecommerce/TrustPage";
+import { TrustPage } from "~/components/ecommerce/TrustPage";
 import { FooterTrustRowV2 } from "~/components/expert/TrustRowV2";
 import { buildFaqFallback } from "~/components/home/constants";
 import { R1TrustStrip } from "~/components/pieces/R1TrustStrip";

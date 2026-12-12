@@ -50,8 +50,16 @@ function benignSupabase(): unknown {
 }
 
 /** `poidsG` : poids connu de la pièce ; `undefined` = pièce sans poids en base. */
-function makeService(poidsG: number | undefined) {
+function makeService(poidsG: number | undefined, prixTarif: number) {
   const piecePriceData = {
+    // Tarif vendable relu par createOrder : ici, égal au prix annoncé.
+    findSellablePrices: jest
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [4242, { pri_vente_ttc_n: prixTarif, pri_consigne_ttc_n: 0 }],
+        ]),
+      ),
     findWeightsInGrams: jest
       .fn()
       .mockResolvedValue(new Map(poidsG === undefined ? [] : [[4242, poidsG]])),
@@ -67,7 +75,7 @@ function makeService(poidsG: number | undefined) {
     shippingCalculator,
     { emit: jest.fn() } as never,
     {} as never, // mailService — guarded out (benign supabase → no customer email)
-    {} as never, // piecePriceData — unused on the createOrder path
+    piecePriceData as never,
   );
 
   Object.defineProperty(service, 'supabase', {
@@ -116,7 +124,7 @@ async function commandeEcrite(
   unitPrice: number,
   quantity = 1,
 ): Promise<Record<string, string>> {
-  const { service, callRpc } = makeService(poidsG);
+  const { service, callRpc } = makeService(poidsG, unitPrice);
   await service
     .createOrder(orderData(unitPrice, quantity))
     .catch(() => undefined);

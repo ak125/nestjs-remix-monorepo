@@ -17,11 +17,7 @@ import {
   returnWindowLabel,
 } from "~/utils/return-policy-wording";
 
-export type AssuranceType =
-  | "return"
-  | "secure-payment"
-  | "satisfaction"
-  | "support";
+type AssuranceType = "return" | "secure-payment" | "satisfaction" | "support";
 
 interface FrictionReducerProps {
   type: AssuranceType;

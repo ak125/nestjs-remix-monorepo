@@ -27,7 +27,7 @@ import {
 /**
  * Équipementier/fournisseur partenaire
  */
-export interface PartnerBrand {
+interface PartnerBrand {
   /** Identifiant unique */
   id: string;
   /** Nom de la marque */
@@ -41,7 +41,7 @@ export interface PartnerBrand {
 /**
  * Badge de sécurité/garantie
  */
-export interface SecurityBadge {
+interface SecurityBadge {
   /** Identifiant unique */
   id: string;
   /** Type de badge */
@@ -59,7 +59,7 @@ export interface SecurityBadge {
 /**
  * Avis client avec véhicule
  */
-export interface CustomerReview {
+interface CustomerReview {
   /** Identifiant unique */
   id: string;
   /** Nom du client */
@@ -88,7 +88,7 @@ export interface CustomerReview {
 /**
  * Props du composant TrustPage
  */
-export interface TrustPageProps {
+interface TrustPageProps {
   /** Liste des marques partenaires */
   partnerBrands?: PartnerBrand[];
   /** Liste des badges sécurité */
@@ -508,9 +508,3 @@ const CustomerReviewCard: React.FC<{ review: CustomerReview }> = ({
     </div>
   );
 };
-
-// ============================================================================
-// Export
-// ============================================================================
-
-export default TrustPage;
