@@ -32,12 +32,17 @@
  * navigation_trace (mandat HL, probe-trace.ts) : navigations, requêtes échouées,
  * console et vite:preloadError autour des étapes ajout_panier et panier, en
  * chemins sans paramètres ; ni en-tête, ni cookie, ni corps.
+ *
+ * Rechargement de version (mandat IO, rapport IB § 3) : après une mise en
+ * production, une page de l'ancienne version encore en cache se recharge et coupe
+ * l'ouverture du panier. Dans ce seul cas, prouvé par la trace, /cart est rouvert
+ * une fois et version_reload le note (null sinon). Voir runCartStep.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Response } from '@playwright/test';
 import { apiOptions, guardWrites, readBypassToken, redact, watchRedirectLeaks } from './probe-network';
-import { NavigationTrace, installPreloadErrorProbe, watchNavigation } from './probe-trace';
+import { NavigationTrace, installPreloadErrorProbe, watchNavigation, type TraceEvent } from './probe-trace';
 
 export const PROBE_UA_TOKEN = 'AutoMecanik-PurchaseProbe-bot/1.0';
 
@@ -108,6 +113,75 @@ async function pick(page: Page, label: string, value: string, next: string | nul
   }
 }
 
+/**
+ * Console de React Router quand il recharge la page pour passer à la version en
+ * ligne (react-router, lib/dom/ssr/fog-of-war.js). L'autre message, « Detected a
+ * manifest version mismatch during eager route discovery », n'annonce aucun
+ * rechargement : il ne compte pas.
+ */
+export const VERSION_RELOAD_TEXT = 'Detected manifest version mismatch, reloading...';
+/** Le message suit la coupure de 1 ms environ (run 48881909249) : attente courte. */
+export const RELOAD_NOTICE_MS = 2_000;
+/** Rechargement annoncé : délai laissé à la page pour revenir. */
+export const RELOAD_COMMIT_MS = 10_000;
+
+export type VersionReload = { step: StepId; error: string; reloaded_path: string };
+
+/**
+ * Lit un rechargement de version dans la trace : annonce de React Router, et
+ * document d'une autre page que /cart demandé puis affiché dans le cadre principal
+ * pendant l'étape panier. reloadedPath reste null tant que la page n'est pas revenue.
+ */
+export function findVersionReload(events: readonly TraceEvent[]): { announced: boolean; reloadedPath: string | null } {
+  const announced = events.some((e) => e.kind === 'console' && String(e.text).includes(VERSION_RELOAD_TEXT));
+  const main = events.filter((e) => e.frame === 'principal' && e.path !== '/cart');
+  const back = main.find(
+    (e, i) =>
+      e.kind === 'frame_navigated' &&
+      e.step === 'panier' &&
+      main.slice(0, i).some((r) => r.kind === 'navigation_request' && r.path === e.path),
+  );
+  return { announced, reloadedPath: announced && back ? String(back.path) : null };
+}
+
+/** Chemin de la page rechargée, ou null si la trace ne prouve pas un rechargement de version. */
+async function waitForVersionReload(trace: NavigationTrace): Promise<string | null> {
+  const t0 = Date.now();
+  for (;;) {
+    const { announced, reloadedPath } = findVersionReload(trace.snapshot().events);
+    if (reloadedPath !== null) return reloadedPath;
+    if (Date.now() - t0 >= (announced ? RELOAD_COMMIT_MS : RELOAD_NOTICE_MS)) return null;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/**
+ * Étape panier. Une seule reprise de l'ouverture, et seulement si elle a été coupée
+ * (net::ERR_ABORTED) par un rechargement de version prouvé par la trace ; toute
+ * autre erreur remonte telle quelle. Les contrôles du panier sont les mêmes après
+ * une reprise : un panier vide reste un échec.
+ */
+export async function runCartStep(
+  page: Page,
+  trace: NavigationTrace,
+  onVersionReload: (reload: VersionReload) => void,
+): Promise<void> {
+  let response: Response | null;
+  try {
+    response = await page.goto('/cart');
+  } catch (error) {
+    const message = shortError(error);
+    const reloadedPath = message.includes('net::ERR_ABORTED') ? await waitForVersionReload(trace) : null;
+    if (reloadedPath === null) throw error;
+    // Noté avant la reprise : le cas reste visible si elle échoue.
+    onVersionReload({ step: 'panier', error: message, reloaded_path: reloadedPath });
+    response = await page.goto('/cart');
+  }
+  expect(response?.status(), 'GET /cart').toBe(200);
+  await expect(page.locator('main')).not.toContainText(/panier est vide/i);
+  await expect(page.getByRole('link', { name: /Continuer vers la livraison/ })).toBeVisible();
+}
+
 test.describe("Sonde du parcours d'achat", () => {
   test('accueil → paiement, sans payer', async ({ browser, baseURL }) => {
     expect(baseURL, 'PURCHASE_PROBE_BASE_URL requis').toBeTruthy();
@@ -143,6 +217,7 @@ test.describe("Sonde du parcours d'achat", () => {
     const steps: StepResult[] = [];
     let failedStep: StepId | null = null;
     let failure: string | null = null;
+    let versionReload: VersionReload | null = null;
 
     async function run(step: StepId, body: () => Promise<void>) {
       if (failedStep) return;
@@ -213,12 +288,11 @@ test.describe("Sonde du parcours d'achat", () => {
         expect(response.status(), 'POST /api/cart/items').toBeLessThan(300);
       });
 
-      await run('panier', async () => {
-        const response = await page.goto('/cart');
-        expect(response?.status(), 'GET /cart').toBe(200);
-        await expect(page.locator('main')).not.toContainText(/panier est vide/i);
-        await expect(page.getByRole('link', { name: /Continuer vers la livraison/ })).toBeVisible();
-      });
+      await run('panier', () =>
+        runCartStep(page, trace, (reload) => {
+          versionReload = reload;
+        }),
+      );
 
       await run('commande', async () => {
         await expect(async () => {
@@ -299,6 +373,7 @@ test.describe("Sonde du parcours d'achat", () => {
         total_ms: steps.reduce((sum, s) => sum + s.ms, 0),
         blocked_writes: [...blocked.entries()].map(([request, count]) => ({ request, count })),
         bypass_header_leaks: [...leaks],
+        version_reload: versionReload,
         navigation_trace: trace.snapshot(),
       };
       mkdirSync(dirname(RESULT_PATH), { recursive: true });

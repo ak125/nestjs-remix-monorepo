@@ -5,9 +5,10 @@
  * et lecture du code de la sonde.
  */
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REDACTED } from '../purchase-probe/probe-network';
 import {
   NavigationTrace,
@@ -19,6 +20,34 @@ import {
   toPath,
   watchNavigation,
 } from '../purchase-probe/probe-trace';
+import {
+  RELOAD_COMMIT_MS,
+  RELOAD_NOTICE_MS,
+  VERSION_RELOAD_TEXT,
+  runCartStep,
+  type VersionReload,
+} from '../purchase-probe/purchase-path.probe';
+
+// La sonde lit son jeton au chargement et déclare son test Playwright : jeton factice,
+// test.describe neutre, et un expect réduit aux trois contrôles de l'étape panier.
+vi.hoisted(() => {
+  process.env.PURCHASE_PROBE_BYPASS_TOKEN = 'factice-'.repeat(5);
+});
+vi.mock('@playwright/test', () => {
+  const must = (ok: boolean, message: string) => {
+    if (!ok) throw new Error(message);
+  };
+  return {
+    test: { describe: () => undefined },
+    expect: (actual: unknown, label = '') => ({
+      toBe: (wanted: unknown) => must(actual === wanted, `${label} : ${String(actual)}`),
+      toBeVisible: async () => must((actual as { visible: boolean }).visible, 'lien de livraison absent'),
+      not: {
+        toContainText: async (re: RegExp) => must(!re.test((actual as { text: string }).text), 'panier vide'),
+      },
+    }),
+  };
+});
 
 const ORIGIN = 'https://www.automecanik.com';
 // Valeur factice à faible entropie, construite à l'exécution (pas un secret).
@@ -325,6 +354,132 @@ describe('vite:preloadError', () => {
   });
 });
 
+// ── Étape panier (mandat IO). Séquence du run 48881909249 : /cart demandé, coupé ;
+// message de React Router juste après l'erreur du goto ; page précédente revenue.
+describe('étape panier : reprise après un rechargement de version', () => {
+  const ABORTED = `page.goto: net::ERR_ABORTED at ${ORIGIN}/cart\nCall log:\n  - navigating to "${ORIGIN}/cart"`;
+  const PRODUCT = '/pieces/plaquette-de-frein-402/x/1-6-57414.html';
+  const FULL_CART = { text: 'Votre panier : 1 article', visible: true };
+  const EMPTY_CART = { text: 'Votre panier est vide', visible: false };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  type Opening = { error?: string; status?: number; during?: (trace: NavigationTrace) => void };
+
+  /** Joue runCartStep contre une suite d'ouvertures de /cart ; toute ouverture en trop échoue. */
+  async function play(openings: Opening[], cart = FULL_CART) {
+    const trace = new NavigationTrace(ORIGIN, TOKEN);
+    trace.enterStep('ajout_panier');
+    trace.enterStep('panier');
+    const reloads: VersionReload[] = [];
+    const goto = vi.fn(async (_path: string) => {
+      const opening = openings[goto.mock.calls.length - 1];
+      if (!opening) throw new Error('ouverture en trop');
+      trace.record({ kind: 'navigation_request', frame: 'principal', method: 'GET', path: '/cart' });
+      opening.during?.(trace);
+      if (opening.error) throw new Error(opening.error);
+      return { status: () => opening.status ?? 200 };
+    });
+    const page = { goto, locator: () => cart, getByRole: () => cart };
+    const t0 = Date.now();
+    let failure: string | null = null;
+    const done = runCartStep(page as never, trace, (r) => reloads.push(r)).catch((e: Error) => {
+      failure = e.message;
+    });
+    await vi.runAllTimersAsync();
+    await done;
+    return { failure: failure as string | null, opened: goto.mock.calls.map(([path]) => path), reloads, waited: Date.now() - t0 };
+  }
+
+  const announce = (trace: NavigationTrace, text = VERSION_RELOAD_TEXT) =>
+    trace.record({ kind: 'console', level: 'warning', text });
+  const ask = (trace: NavigationTrace, path = PRODUCT, frame = 'principal') =>
+    trace.record({ kind: 'navigation_request', frame, method: 'GET', path });
+  const show = (trace: NavigationTrace, path = PRODUCT, frame = 'principal') =>
+    trace.record({ kind: 'frame_navigated', frame, path });
+  /** Les événements arrivent après l'erreur du goto, comme dans le run observé. */
+  const versionReload = (trace: NavigationTrace) => {
+    setTimeout(() => announce(trace), 1);
+    setTimeout(() => ask(trace), 4);
+    setTimeout(() => show(trace), 62);
+  };
+
+  it('ouverture coupée par un rechargement de version : une reprise, notée, parcours poursuivi', async () => {
+    const r = await play([{ error: ABORTED, during: versionReload }, {}]);
+    expect(r.failure).toBeNull();
+    expect(r.opened).toEqual(['/cart', '/cart']);
+    expect(r.reloads).toEqual([{ step: 'panier', error: expect.stringContaining('net::ERR_ABORTED'), reloaded_path: PRODUCT }]);
+    expect(r.waited).toBeLessThan(200);
+  });
+
+  it('panier vide après la reprise : échec, rechargement noté quand même', async () => {
+    const r = await play([{ error: ABORTED, during: versionReload }, {}], EMPTY_CART);
+    expect(r.failure).toBe('panier vide');
+    expect(r.opened).toHaveLength(2);
+    expect(r.reloads).toHaveLength(1);
+  });
+
+  it.each<[string, Opening, string]>([
+    ['nouvelle coupure', { error: ABORTED, during: versionReload }, 'net::ERR_ABORTED'],
+    ['HTTP 500', { status: 500 }, 'GET /cart : 500'],
+  ])('reprise en échec (%s) : échec, jamais de troisième ouverture', async (_, second, message) => {
+    const r = await play([{ error: ABORTED, during: versionReload }, second, {}]);
+    expect(r.failure).toContain(message);
+    expect(r.opened).toHaveLength(2);
+    expect(r.reloads).toHaveLength(1);
+  });
+
+  it.each<[string, Opening]>([
+    ['net::ERR_CONNECTION_RESET', { error: `page.goto: net::ERR_CONNECTION_RESET at ${ORIGIN}/cart` }],
+    ['délai dépassé', { error: 'page.goto: Timeout 20000ms exceeded.' }],
+    ['HTTP 503', { status: 503 }],
+  ])('autre erreur (%s) : échec immédiat, même si la trace montre un rechargement', async (_, opening) => {
+    const during = (trace: NavigationTrace) => {
+      announce(trace);
+      ask(trace);
+      show(trace);
+    };
+    const r = await play([{ ...opening, during }, {}]);
+    expect(r.failure).toContain(opening.error ?? 'GET /cart : 503');
+    expect(r.opened).toHaveLength(1);
+    expect(r.reloads).toEqual([]);
+    expect(r.waited).toBe(0);
+  });
+
+  it('panier vide dès la première ouverture : échec immédiat', async () => {
+    const r = await play([{}, {}], EMPTY_CART);
+    expect(r).toMatchObject({ failure: 'panier vide', opened: ['/cart'], reloads: [], waited: 0 });
+  });
+
+  const EAGER = 'Detected a manifest version mismatch during eager route discovery. The next navigation will reload.';
+  it.each<[string, (trace: NavigationTrace) => void, number]>([
+    ['rien dans la trace', () => undefined, RELOAD_NOTICE_MS],
+    ['navigation sans message de version', (t) => { ask(t); show(t); }, RELOAD_NOTICE_MS],
+    ['autre message de React Router, sans rechargement', (t) => { announce(t, EAGER); ask(t); show(t); }, RELOAD_NOTICE_MS],
+    ['message sans page revenue', (t) => { announce(t); ask(t); }, RELOAD_COMMIT_MS],
+    ['message, puis seulement un cadre secondaire', (t) => { announce(t); ask(t, '/x', 'secondaire'); show(t, '/x', 'secondaire'); }, RELOAD_COMMIT_MS],
+    ['message, puis changement d’adresse sans document demandé', (t) => { announce(t); show(t); }, RELOAD_COMMIT_MS],
+  ])("ouverture coupée sans preuve de rechargement (%s) : l'erreur d'origine remonte", async (_, during, wait) => {
+    const r = await play([{ error: ABORTED, during }, {}]);
+    expect(r.failure).toBe(ABORTED);
+    expect(r.opened).toHaveLength(1);
+    expect(r.reloads).toEqual([]);
+    expect(r.waited).toBeGreaterThanOrEqual(wait);
+    expect(r.waited).toBeLessThan(wait + 100);
+  });
+
+  it('le message attendu est celui de la version de React Router installée', () => {
+    const { dir } = createRequire(import.meta.url).resolve('react-router/package.json').match(/^(?<dir>.*)\/package\.json$/)!.groups!;
+    const source = readFileSync(resolve(dir, 'dist/development/lib/dom/ssr/fog-of-war.js'), 'utf8');
+    expect(source).toContain(VERSION_RELOAD_TEXT);
+  });
+});
+
 describe('code de la sonde et de la trace', () => {
   const probe = readFileSync(resolve(PROBE_DIR, 'purchase-path.probe.ts'), 'utf8');
   const traceSource = readFileSync(resolve(PROBE_DIR, 'probe-trace.ts'), 'utf8');
@@ -338,7 +493,8 @@ describe('code de la sonde et de la trace', () => {
   });
 
   it("lance le goto du panier sans attente ajoutée avant (elle masquerait le défaut)", () => {
-    expect(probe).toMatch(/run\('panier', async \(\) => \{\s*const response = await page\.goto\('\/cart'\);/);
+    expect(probe).toMatch(/run\('panier', \(\) =>\s*runCartStep\(page, trace,/);
+    expect(probe).toMatch(/\): Promise<void> \{\s*let response: Response \| null;\s*try \{\s*response = await page\.goto\('\/cart'\);/);
     expect(probe).toMatch(/if \(failedStep\) return;\s*trace\.enterStep\(step\);\s*const t0 = Date\.now\(\);/);
     expect(probe).not.toMatch(/await trace\./);
   });
@@ -348,6 +504,11 @@ describe('code de la sonde et de la trace', () => {
     expect(probe).toMatch(/writeFileSync\(RESULT_PATH, `\$\{redact\(JSON\.stringify\(result, null, 2\), BYPASS_TOKEN\)\}/);
     // Observation arrêtée avant la fermeture du contexte (qui annule ses requêtes).
     expect(probe).toMatch(/trace\.stop\(\);\s*await context\.close\(\);/);
+  });
+
+  it('écrit version_reload dans le résultat (null sans rechargement)', () => {
+    expect(probe).toContain('let versionReload: VersionReload | null = null;');
+    expect(probe).toContain('version_reload: versionReload,');
   });
 
   it("garde le schéma v1 lu par scripts/ops/purchase-path-probe.sh (champ ajouté, rien de retiré)", () => {
