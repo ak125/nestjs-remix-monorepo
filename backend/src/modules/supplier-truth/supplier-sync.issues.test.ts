@@ -187,6 +187,7 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
       });
       expect(t.fabrique).not.toHaveBeenCalled();
       expect(t.evenements).toEqual([]);
+      expect(logs.join('\n')).toContain('"status":"no_eligible_target"');
     },
   );
 
@@ -200,6 +201,7 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
       offersInserted: 4,
     });
     expect(t.evenements).toEqual([]);
+    expect(logs.join('\n')).toContain('"status":"succeeded"');
   });
 
   it('4. un succès et un délai dépassé : succès conservé, aucune fausse rupture', async () => {
@@ -222,6 +224,16 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
       [DCA, true],
       [DCA, true],
     ]);
+    expect(t.evenements.at(-1)).toMatchObject({
+      name: 'supplier.sync.run_partial',
+      payload: {
+        status: 'partial',
+        outcomes: [
+          { supplierId: DCA, kind: 'succeeded' },
+          { supplierId: CAL, kind: 'failed', stage: 'sync' },
+        ],
+      },
+    });
   });
 
   it('5. tous les connecteurs échouent : un événement par fournisseur, le job se termine', async () => {
@@ -239,10 +251,11 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
     expect(
       t.noms().filter((n) => n === 'supplier.sync.connector_failed'),
     ).toHaveLength(2);
+    expect(t.noms().at(-1)).toBe('supplier.sync.run_failed');
     expect(t.offres).toEqual([]);
   });
 
-  it('5 bis. AVANT : portail muet après connexion, aucune référence lue, compté comme un succès', async () => {
+  it('5 bis. portail muet après connexion : compteurs inchangés, lot signalé en échec, aucune rupture affirmée', async () => {
     const muet = (id: string) =>
       connecteur(id, {
         fetchAvailability: async (refs) => refs.map((r) => illisible(id, r)),
@@ -254,7 +267,12 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
       offersInserted: 4,
     });
     expect(t.offres.every((o) => o.parse_confidence === 'UNKNOWN')).toBe(true);
-    expect(t.evenements).toEqual([]);
+    expect(t.evenements).toMatchObject([
+      {
+        name: 'supplier.sync.run_failed',
+        payload: { outcomes: [{ kind: 'unreadable' }, { kind: 'unreadable' }] },
+      },
+    ]);
   });
 
   it('6. authentification refusée : une seule tentative', async () => {
@@ -267,32 +285,44 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
     await t.job.handle();
     expect(t.connecteurs[CAL].login).toHaveBeenCalledTimes(1);
     expect(t.connecteurs[CAL].fetchAvailability).not.toHaveBeenCalled();
-    expect(t.evenements).toEqual([
+    expect(t.evenements).toMatchObject([
       {
         name: 'supplier.sync.connector_failed',
-        payload: expect.objectContaining({
-          supplierId: CAL,
-          error: 'login refusé',
-        }),
+        payload: { supplierId: CAL, stage: 'login', error: 'login refusé' },
       },
+      { name: 'supplier.sync.run_partial' },
     ]);
   });
 
-  it('6 bis. AVANT : le mot de passe recopié par Playwright part dans les logs', async () => {
+  it('6 bis. réponse mal formée : cause visible, aucune relance', async () => {
+    const fetchAvailability = rejette(new Error('réponse invalide : marq'));
     const t = monter({
       connecteurs: {
         [DCA]: connecteur(DCA),
-        [CAL]: connecteur(CAL, {
-          login: rejette(
-            new Error(
-              `locator.fill: Timeout 1500ms exceeded.\nCall log:\n  - fill("${PASSWORD}")`,
-            ),
-          ),
-        }),
+        [CAL]: connecteur(CAL, { fetchAvailability }),
       },
     });
     await t.job.handle();
-    expect(JSON.stringify([logs, t.evenements])).toContain(PASSWORD);
+    expect(fetchAvailability).toHaveBeenCalledTimes(1);
+    expect(t.evenements[0]).toMatchObject({
+      payload: { stage: 'sync', error: 'réponse invalide : marq' },
+    });
+  });
+
+  it('6 ter. le mot de passe recopié par Playwright ne part ni dans les logs ni dans les événements', async () => {
+    const fuite = new Error(
+      `locator.fill: Timeout 1500ms exceeded (${PASSWORD})\nCall log:\n  - fill("${PASSWORD}")`,
+    );
+    const t = monter({
+      connecteurs: {
+        [DCA]: connecteur(DCA, { close: rejette(fuite) }),
+        [CAL]: connecteur(CAL, { login: rejette(fuite) }),
+      },
+    });
+    await t.job.handle();
+    const trace = JSON.stringify([logs, t.evenements]);
+    expect(trace).toContain('Timeout 1500ms exceeded');
+    expect(trace).not.toContain(PASSWORD);
   });
 
   it('7. rupture confirmée et lecture en erreur restent distinctes dans l’offre écrite', async () => {
@@ -330,31 +360,49 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
     expect(t.offres).toEqual([]);
   });
 
-  it('9 bis. AVANT : une erreur hors connexion perd le bilan et le rejeu réécrit le premier fournisseur', async () => {
+  it('9 bis. erreur inattendue chez un fournisseur : bilan conservé, cause visible, le job ne rejoue pas le lot', async () => {
     const t = monter({
       marques: (id) => {
         if (id === CAL) throw new Error('marques illisibles');
         return [59];
       },
     });
-    await expect(t.job.handle()).rejects.toThrow('marques illisibles');
-    expect(t.offres).toHaveLength(2);
-    await expect(t.job.handle()).rejects.toThrow('marques illisibles');
-    expect(t.offres).toHaveLength(4);
+    await expect(t.job.handle()).resolves.toMatchObject({
+      suppliersRun: 1,
+      suppliersFailed: 1,
+      offersInserted: 2,
+    });
+    expect(t.evenements[0]).toMatchObject({
+      name: 'supplier.sync.connector_failed',
+      payload: { stage: 'brand_lookup', error: 'marques illisibles' },
+    });
   });
 
-  it('9 ter. AVANT : une fermeture en erreur interrompt le lot', async () => {
+  it('9 quinquies. cause levée sans objet Error : conservée', async () => {
+    const t = monter({
+      connecteurs: {
+        [DCA]: connecteur(DCA, { login: rejette('panne brute') }),
+        [CAL]: connecteur(CAL),
+      },
+    });
+    await t.job.handle();
+    expect(t.evenements[0]).toMatchObject({
+      payload: { error: 'panne brute' },
+    });
+  });
+
+  it('9 ter. fermeture en erreur : signalée, le lot continue', async () => {
     const t = monter({
       connecteurs: {
         [DCA]: connecteur(DCA, { close: rejette(new Error('close KO')) }),
         [CAL]: connecteur(CAL),
       },
     });
-    await expect(t.job.handle()).rejects.toThrow('close KO');
-    expect(t.connecteurs[CAL].login).not.toHaveBeenCalled();
+    await expect(t.job.handle()).resolves.toMatchObject({ suppliersRun: 2 });
+    expect(logs.join('\n')).toContain('close KO');
   });
 
-  it('9 quater. AVANT : une écriture refusée en cours de lot perd le compte des offres écrites', async () => {
+  it('9 quater. écriture refusée en cours de lot : les offres déjà écrites restent au bilan', async () => {
     const t = monter({
       insertOffer: async (o) => {
         if (o.supplier_id === CAL && o.supplier_ref === 'REF2') {
@@ -365,8 +413,12 @@ describe('synchronisation fournisseurs : issues d’un passage', () => {
     await expect(t.job.handle()).resolves.toMatchObject({
       suppliersRun: 1,
       suppliersFailed: 1,
-      offersInserted: 2,
+      offersInserted: 3,
     });
     expect(t.offres).toHaveLength(3);
+    expect(t.evenements.at(-1)).toMatchObject({
+      name: 'supplier.sync.run_partial',
+      payload: { outcomes: [{}, { kind: 'failed', offersInserted: 1 }] },
+    });
   });
 });
