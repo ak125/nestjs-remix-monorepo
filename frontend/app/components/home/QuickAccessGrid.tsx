@@ -70,7 +70,7 @@ const SHORTCUTS: Shortcut[] = [
   {
     icon: BookMarked,
     title: "Guides & conseils",
-    href: "/blog-pieces-auto/guide-achat",
+    href: "/blog-pieces-auto/conseils",
     desc: "Comparatifs et aide au choix",
   },
 ];

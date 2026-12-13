@@ -773,7 +773,7 @@
         "scripts/seo/lib"
       ],
       "files_count": 301,
-      "loc_total": 65365,
+      "loc_total": 65364,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 451,
-      "loc_total": 90042,
+      "files_count": 452,
+      "loc_total": 90223,
       "has_barrel": true
     },
     "upload": {

@@ -9,6 +9,7 @@
 import { PageRoleValidatorService } from '../../src/modules/seo/validation/page-role-validator.service';
 import {
   PageRole,
+  getPageRoleFromUrl,
   isLinkAllowed,
   isRoleAbove,
 } from '../../src/modules/seo/types/page-role.types';
@@ -24,6 +25,42 @@ describe('PageRole Link Hierarchy', () => {
   // HELPER FUNCTION TESTS
   // ═══════════════════════════════════════════════════════════════
   describe('isLinkAllowed helper', () => {
+    // P55 (journal des principes) et role-matrix.md § R0 : constructeur ou
+    // véhicule → R7 ou R8 ; R4, R5 et R6 ne sont plus des destinations.
+    describe('R0 Home allowed links', () => {
+      it.each([
+        PageRole.R1_ROUTER,
+        PageRole.R2_PRODUCT,
+        PageRole.R3_BLOG,
+        PageRole.R7_BRAND,
+        PageRole.R8_VEHICLE,
+      ])('R0 → %s is allowed', (target) => {
+        expect(isLinkAllowed(PageRole.R0_HOME, target)).toBe(true);
+      });
+
+      it.each([
+        PageRole.R4_REFERENCE,
+        PageRole.R5_DIAGNOSTIC,
+        PageRole.R6_GUIDE_ACHAT,
+        PageRole.R6_SUPPORT,
+      ])('R0 → %s is NOT allowed', (target) => {
+        expect(isLinkAllowed(PageRole.R0_HOME, target)).toBe(false);
+      });
+
+      it('R0 → reference, diagnostic page and buying guide URLs are refused by the validator', () => {
+        for (const target of [
+          '/reference-auto/definition-abs',
+          '/diagnostic-auto/bruit-freinage',
+          '/blog-pieces-auto/guide-achat/filtre-a-air',
+        ]) {
+          expect(getPageRoleFromUrl(target)).not.toBeNull();
+          expect(validator.validateLink('/', target)?.type).toBe(
+            'invalid_link',
+          );
+        }
+      });
+    });
+
     describe('R4 Reference allowed links', () => {
       it('R4 → R3 (reference → blog) is allowed', () => {
         expect(isLinkAllowed(PageRole.R4_REFERENCE, PageRole.R3_BLOG)).toBe(

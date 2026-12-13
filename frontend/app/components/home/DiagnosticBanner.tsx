@@ -28,7 +28,7 @@ export default function DiagnosticBanner() {
             </h2>
             <p className="mt-1.5 text-[14px] text-white/60 font-body">
               Décrivez vos symptômes pour identifier les causes et pièces
-              concernées. Gratuit, 2 min.
+              concernées. Gratuit.
             </p>
             <div className="flex flex-wrap gap-2 mt-3 justify-center lg:justify-start">
               {SYMPTOM_TAGS.map((s) => (
