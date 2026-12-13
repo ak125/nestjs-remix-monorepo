@@ -1,7 +1,6 @@
-import type { DomainId } from '@repo/registry';
-
 /**
- * VehicleOfferPort — DiagnosticDomain → R2 read model (module `rm`).
+ * VehicleOfferPort — DiagnosticDomain → R2 read model (module `rm`, registry
+ * domain D2).
  *
  * Answers one question before the diagnostic links a suggested family to its
  * vehicle page (R2) : does that page carry at least one sellable offer for
@@ -36,5 +35,3 @@ export interface VehicleOfferPort {
 export const VEHICLE_OFFER_PORT = Symbol.for(
   'DiagnosticDomain.VehicleOfferPort',
 );
-
-export const TARGET_DOMAIN: DomainId = 'D2';
