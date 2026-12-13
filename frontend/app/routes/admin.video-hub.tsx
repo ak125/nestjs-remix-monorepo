@@ -1,13 +1,4 @@
 import {
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  data,
-  Outlet,
-  Link,
-  useLocation,
-  useLoaderData,
-} from "react-router";
-import {
   LayoutDashboard,
   Film,
   Activity,
@@ -16,6 +7,16 @@ import {
   ChevronRight,
   Settings,
 } from "lucide-react";
+import {
+  type LoaderFunctionArgs,
+  type MetaFunction,
+  data,
+  Outlet,
+  Link,
+  useLocation,
+  useLoaderData,
+} from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { cn } from "~/lib/utils";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
@@ -55,7 +56,8 @@ const navItems = [
 
 export const meta: MetaFunction = () => createNoIndexMeta("Video Hub - Admin");
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
 

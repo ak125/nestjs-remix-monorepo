@@ -1,12 +1,4 @@
 import {
-  type LoaderFunctionArgs,
-  data,
-  useLoaderData,
-  Link,
-  useSearchParams,
-  Form,
-} from "react-router";
-import {
   Activity,
   Search,
   ChevronLeft,
@@ -15,6 +7,15 @@ import {
   ExternalLink,
   Layers,
 } from "lucide-react";
+import {
+  type LoaderFunctionArgs,
+  data,
+  useLoaderData,
+  Link,
+  useSearchParams,
+  Form,
+} from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
@@ -65,7 +66,8 @@ function formatDuration(ms: number | null): string {
   return `${(ms / 1000).toFixed(1)}s`;
 }
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const url = new URL(request.url);

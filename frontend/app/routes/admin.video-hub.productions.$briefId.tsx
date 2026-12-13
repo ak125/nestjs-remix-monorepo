@@ -1,13 +1,4 @@
 import {
-  type LoaderFunctionArgs,
-  type ActionFunctionArgs,
-  data,
-  redirect,
-  useLoaderData,
-  Link,
-  useFetcher,
-} from "react-router";
-import {
   ArrowLeft,
   CheckCircle,
   XCircle,
@@ -30,6 +21,16 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
+import {
+  type LoaderFunctionArgs,
+  type ActionFunctionArgs,
+  data,
+  redirect,
+  useLoaderData,
+  Link,
+  useFetcher,
+} from "react-router";
+import { requireAdmin } from "~/auth/unified.server";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // ─── Types ───────────────────────────────────────────────────
@@ -170,7 +171,8 @@ function getPipelineSteps(
 
 // ─── Loader (unchanged) ─────────────────────────────────────
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
+export async function loader({ request, params, context }: LoaderFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const briefId = params.briefId;
@@ -228,7 +230,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 // ─── Action (unchanged) ─────────────────────────────────────
 
-export async function action({ request, params }: ActionFunctionArgs) {
+export async function action({ request, params, context }: ActionFunctionArgs) {
+  await requireAdmin({ context });
   const backendUrl = getInternalApiUrl("");
   const cookieHeader = request.headers.get("Cookie") || "";
   const briefId = params.briefId!;

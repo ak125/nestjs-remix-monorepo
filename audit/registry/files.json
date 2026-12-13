@@ -61344,13 +61344,14 @@
       "id": "frontend/app/routes/admin.video-hub._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 789,
+      "loc": 796,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub._index.tsx",
       "risk": "low",
@@ -61368,13 +61369,14 @@
       "id": "frontend/app/routes/admin.video-hub.assets.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 290,
+      "loc": 293,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.assets.tsx",
       "risk": "low",
@@ -61392,13 +61394,14 @@
       "id": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 882,
+      "loc": 885,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.executions.$executionLogId.tsx",
       "risk": "low",
@@ -61416,6 +61419,7 @@
       "id": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -61424,7 +61428,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 333,
+      "loc": 335,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.executions._index.tsx",
       "risk": "low",
@@ -61442,10 +61446,11 @@
       "id": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 1713,
+      "loc": 1716,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.productions.$briefId.tsx",
       "risk": "low",
@@ -61463,6 +61468,7 @@
       "id": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card",
@@ -61473,7 +61479,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 463,
+      "loc": 466,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.productions._index.tsx",
       "risk": "low",
@@ -61491,12 +61497,13 @@
       "id": "frontend/app/routes/admin.video-hub.templates.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/components/ui/badge",
         "~/components/ui/card",
         "~/utils/internal-api.server"
       ],
       "kind": "route",
-      "loc": 164,
+      "loc": 166,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.templates.tsx",
       "risk": "low",
@@ -61514,12 +61521,13 @@
       "id": "frontend/app/routes/admin.video-hub.tsx",
       "importedBy": [],
       "imports": [
+        "~/auth/unified.server",
         "~/lib/utils",
         "~/utils/internal-api.server",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 170,
+      "loc": 172,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.video-hub.tsx",
       "risk": "low",
@@ -70996,6 +71004,25 @@
       "loc": 118,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-context.server.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/video-hub-admin-guard.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 112,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/video-hub-admin-guard.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
