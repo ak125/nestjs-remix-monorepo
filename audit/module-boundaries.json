@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 157,
-      "loc_total": 44748,
+      "loc_total": 44761,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -602,8 +602,8 @@
       "dirs": [
         "packages/seo-types/src"
       ],
-      "files_count": 20,
-      "loc_total": 4292,
+      "files_count": 21,
+      "loc_total": 4460,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 235,
-      "loc_total": 59850,
+      "files_count": 237,
+      "loc_total": 61183,
       "has_barrel": true
     },
     "search": {
@@ -796,8 +796,8 @@
         "backend/src/modules/seo-logs/dto",
         "backend/src/modules/seo-logs/services"
       ],
-      "files_count": 18,
-      "loc_total": 5216,
+      "files_count": 20,
+      "loc_total": 5736,
       "has_barrel": false
     },
     "seo-monitoring": {
@@ -810,8 +810,8 @@
         "backend/src/modules/seo-monitoring/processors",
         "backend/src/modules/seo-monitoring/services"
       ],
-      "files_count": 52,
-      "loc_total": 11580,
+      "files_count": 53,
+      "loc_total": 12125,
       "has_barrel": false
     },
     "seo-projection": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 451,
-      "loc_total": 90042,
+      "loc_total": 90131,
       "has_barrel": true
     },
     "upload": {

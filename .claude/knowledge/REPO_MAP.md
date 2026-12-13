@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 6bb45c839e1c2060446d314312c8b0f5c782562ddb2f2fa1034128be9812ebe1
+source_sha256: f8f305c3374d67a16fc0b57f13f047e8b2cad9672893f6ba518d93525e852599
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3346 |
+| Files (Layer 1) | 3352 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `97d01062626c`.
+Source sotFingerprint: `0fe24e43db97`.
 
 ## Comment l'utiliser
 
@@ -53,11 +53,11 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D3 — SEO & Sitemap
 
-- **Files**: 457 (service=222, test=144, controller=34, config=31, script=26)
+- **Files**: 461 (service=223, test=147, controller=34, config=31, script=26)
 - **Runtime entrypoints**: 170
-- **Top owners**: @ak125/seo-team (457)
+- **Top owners**: @ak125/seo-team (461)
 - **Knowledge prose**: [`merchant-center`](modules/merchant-center.md), [`seo`](modules/seo.md), [`seo-control-plane`](modules/seo-control-plane.md), [`seo-logs`](modules/seo-logs.md), [`seo-monitoring`](modules/seo-monitoring.md), [`seo-shadow-observatory`](modules/seo-shadow-observatory.md)
-- **Status**: LIVE=228, UNKNOWN=229
+- **Status**: LIVE=229, UNKNOWN=232
 
 ### D4 — Vehicle / Compatibility
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D13 — Config & System
 
-- **Files**: 263 (script=97, service=75, config=54, test=37)
+- **Files**: 265 (script=98, service=75, config=54, test=38)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (263)
-- **Status**: LIVE=93, UNKNOWN=170
+- **Top owners**: @ak125 (265)
+- **Status**: LIVE=93, UNKNOWN=172
 
 ### D14 — Gamme Aggregates & V-Level
 

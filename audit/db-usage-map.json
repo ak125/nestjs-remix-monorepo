@@ -22,7 +22,7 @@
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
     "migrations_scanned": 468,
-    "backend_files_scanned": 1590
+    "backend_files_scanned": 1593
   },
   "tables": {
     "___config": {
@@ -15606,7 +15606,7 @@
     },
     {
       "file": "backend/src/modules/admin/services/seo-control.service.ts",
-      "line": 618,
+      "line": 631,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"

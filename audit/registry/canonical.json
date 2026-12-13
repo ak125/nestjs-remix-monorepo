@@ -39958,7 +39958,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 626,
+      "loc": 639,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/seo-control.service.ts",
       "risk": "medium",
@@ -57611,7 +57611,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts"
       ],
       "kind": "controller",
-      "loc": 295,
+      "loc": 318,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
       "risk": "medium",
@@ -57894,15 +57894,40 @@
         "manual"
       ],
       "domain": "D3",
+      "id": "backend/src/modules/seo-logs/services/crawl-budget-audit.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts"
+      ],
+      "kind": "test",
+      "loc": 174,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo-logs/services/crawl-budget-audit.service.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D3",
       "id": "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts",
       "importedBy": [
         "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
         "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
-        "backend/src/modules/seo-logs/seo-logs.module.ts"
+        "backend/src/modules/seo-logs/seo-logs.module.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-audit.service.test.ts"
       ],
-      "imports": [],
+      "imports": [
+        "@repo/seo-types"
+      ],
       "kind": "service",
-      "loc": 469,
+      "loc": 550,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts",
       "risk": "medium",
@@ -57942,10 +57967,35 @@
         "manual"
       ],
       "domain": "D3",
+      "id": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@common/exceptions",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
+      ],
+      "kind": "test",
+      "loc": 214,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D3",
       "id": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
       "importedBy": [
         "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
-        "backend/src/modules/seo-logs/seo-logs.module.ts"
+        "backend/src/modules/seo-logs/seo-logs.module.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -57954,7 +58004,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "service",
-      "loc": 400,
+      "loc": 428,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
       "risk": "medium",
@@ -57975,6 +58025,7 @@
         "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
         "backend/src/modules/seo-logs/seo-logs.module.ts",
         "backend/src/modules/seo-logs/services/crawl-budget-experiment.service.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
         "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts"
       ],
       "imports": [
@@ -58845,13 +58896,14 @@
         "@common/utils",
         "@config/site.constants",
         "@repo/seo-types",
+        "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
         "backend/src/modules/seo-monitoring/services/google-credentials.service.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-date-planner.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-error-classifier.ts",
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
-      "loc": 674,
+      "loc": 679,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
       "risk": "medium",
@@ -58872,11 +58924,12 @@
       "imports": [
         "@config/site.constants",
         "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
+        "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
         "backend/src/modules/seo-monitoring/services/google-credentials.service.ts",
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 300,
+      "loc": 695,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.test.ts",
       "risk": "medium",
@@ -58884,6 +58937,32 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D3",
+      "id": "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
+      "importedBy": [
+        "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
+        "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.test.ts"
+      ],
+      "imports": [
+        "@repo/seo-types"
+      ],
+      "kind": "service",
+      "loc": 145,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -73491,7 +73570,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 855,
+      "loc": 882,
       "owner": "@ak125",
       "path": "backend/tests/unit/command-center-actions.service.test.ts",
       "risk": "medium",
@@ -75331,7 +75410,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 485,
+      "loc": 525,
       "owner": "@ak125",
       "path": "backend/tests/unit/seo-control/seo-control.service.conversion.test.ts",
       "risk": "medium",
@@ -75631,7 +75710,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 771,
+      "loc": 793,
       "owner": "@ak125",
       "path": "backend/tests/unit/seo-monitoring/seo-monitoring.controller.test.ts",
       "risk": "medium",
@@ -106407,11 +106486,31 @@
         "manual"
       ],
       "domain": "D3",
+      "id": "packages/seo-types/src/observability.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 110,
+      "owner": "@ak125/seo-team",
+      "path": "packages/seo-types/src/observability.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D3",
       "id": "packages/seo-types/src/observability.ts",
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 276,
+      "loc": 334,
       "owner": "@ak125/seo-team",
       "path": "packages/seo-types/src/observability.ts",
       "risk": "medium",
@@ -109207,6 +109306,26 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 375,
+      "owner": "@ak125",
+      "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/governance/__tests__/check-role-purity.test.ts",
       "importedBy": [],
       "imports": [],
@@ -109318,6 +109437,26 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/governance/check-instruction-refs.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 958,
+      "owner": "@ak125",
+      "path": "scripts/governance/check-instruction-refs.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
       "status": "UNKNOWN"
     },
     {
@@ -112272,11 +112411,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "921f1b5c543e773739dce1e73da42987667de0d4ff9c5ce0af6136f42f07efd6",
+      "audit/registry/files.json": "3b40c35e421a7ee12d1aa21225d159b0df899a2c8d95b5527fd3b87244f51fdf",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "97d01062626c"
+    "sotFingerprint": "0fe24e43db97"
   },
   "runtime": [
     {
