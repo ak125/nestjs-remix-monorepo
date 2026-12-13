@@ -290,7 +290,7 @@ refus "commit RAW abrégé" commit_raw_invalide refus "${BASE:0:12}"
 echo "── Base cible"
 cible() { local lib="$1" motif="$2"; DSN_FORCE="$3" refus "$lib" "$motif" refus "$BASE" "${PETIT[@]}"; }
 cible "[27] base non désignée" base_non_designee ""
-cible "[27] hôte distant" base_distante_refusee "postgresql://u:motdepasse@db.example.invalid:5432/postgres"
+cible "[27] hôte distant" base_distante_refusee "host=db.example.invalid port=5432 user=u password=motdepasse dbname=postgres"
 egal "[27] le mot de passe n'est pas affiché" 0 "$(grep -c motdepasse "$TMP/sortie")"
 cible "[27] adresse Supabase" base_partagee_refusee "postgresql://u@aws-0-eu-west-3.pooler.supabase.com:6543/postgres"
 cible "[27] hôte implicite" dsn_incomplet "dbname=refus"

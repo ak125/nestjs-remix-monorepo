@@ -7,7 +7,7 @@
  *
  * À appeler avant de créer le client Supabase : rien ne part sur le réseau en cas de refus.
  */
-export const CODE_REFUS = 2;
+const CODE_REFUS = 2;
 
 export function refuserEcritureHorsRaw(script: string, args: string[]): void {
   // Sans argument utile, le script affiche son mode d'emploi et s'arrête : rien à refuser.
