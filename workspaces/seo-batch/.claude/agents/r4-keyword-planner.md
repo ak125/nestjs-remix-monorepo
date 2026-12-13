@@ -495,7 +495,7 @@ Si une validation echoue, logger le detail et mettre `r4kp_status = 'draft'`.
 
 ## Pipeline downstream
 
-Apres validation du keyword plan (status = `validated`), le contenu R4 passe par la boucle `seo-content-loop` (RAW → WIKI → projection). L'agent `r4-content-batch` est retiré depuis le 2026-12-11 (mandat HH).
+Apres validation du keyword plan (status = `validated`), le contenu R4 passe par le skill `automecanik-digital-intelligence` (RAW → WIKI → projection). L'agent `r4-content-batch` est retiré depuis le 2026-12-11 (mandat HH).
 
 ## Contrat de sortie obligatoire
 

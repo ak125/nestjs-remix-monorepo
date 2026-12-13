@@ -11,7 +11,7 @@ INTERDITE par ADR-031 / ADR-046 — le RAG est un retrieval chatbot, jamais une 
 contenu/SEO. La vérité contenu vient du WIKI (RAW → WIKI → projection → R*). L'appel
 Anthropic en HTTP direct contournait aussi la gouvernance (rate-limit / observabilité).
 
-Remplacement : skill /seo-content-loop (méthode boucle no-RAG).
+Remplacement : skill /automecanik-digital-intelligence (méthode directe, P52, no-RAG).
 
 Corps retiré volontairement : aucune lecture RAG, aucune écriture DB, aucun appel
 LLM/HTTP. Sort en erreur pour empêcher toute exécution accidentelle.
@@ -22,6 +22,6 @@ import sys
 
 sys.stderr.write(
     "NEUTRALISÉ (PR-C) — script inerte. RAG != source de contenu (ADR-031/046). "
-    "Utiliser le skill /seo-content-loop. Voir audit/rag-legacy-inventory-2026-07-02.md.\n"
+    "Utiliser le skill /automecanik-digital-intelligence. Voir audit/rag-legacy-inventory-2026-07-02.md.\n"
 )
 sys.exit(1)
