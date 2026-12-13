@@ -50011,9 +50011,28 @@
         "~/utils/funnel-beacon"
       ],
       "kind": "config",
-      "loc": 1009,
+      "loc": 1026,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "config",
+      "loc": 13,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -63249,6 +63268,7 @@
       "importedBy": [],
       "imports": [
         "~/components/diagnostic-wizard/DiagnosticWizard",
+        "~/components/diagnostic-wizard/diagnostic-entry",
         "~/components/errors/ErrorGeneric",
         "~/components/heroes",
         "~/components/layout/Container",
@@ -63262,7 +63282,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 955,
+      "loc": 961,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "low",
@@ -69121,6 +69141,25 @@
       "loc": 178,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-params.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 154,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
