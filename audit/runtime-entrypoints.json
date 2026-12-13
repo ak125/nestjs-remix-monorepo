@@ -1401,6 +1401,7 @@
       "RmController",
       "RmModule",
       "RmSoft404TrackerService",
+      "RmVehicleOfferAdapter",
       "RobotsTxtController",
       "RobotsTxtService",
       "RpcGateModule",
@@ -1908,6 +1909,7 @@
       "backend/src/modules/diagnostic-engine/services/kg-shadow.service.ts",
       "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
       "backend/src/modules/diagnostic-engine/services/outcome-emitter.service.ts",
+      "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
       "backend/src/modules/errors/controllers/error.controller.ts",
       "backend/src/modules/errors/controllers/internal-error-log.controller.ts",
       "backend/src/modules/errors/errors.module.ts",
@@ -3101,7 +3103,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1683,
+  "runtime_files_count": 1684,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3470,6 +3472,7 @@
     "backend/src/modules/diagnostic-engine/services/kg-shadow.service.ts",
     "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
     "backend/src/modules/diagnostic-engine/services/outcome-emitter.service.ts",
+    "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
     "backend/src/modules/errors/controllers/error.controller.ts",
     "backend/src/modules/errors/controllers/internal-error-log.controller.ts",
     "backend/src/modules/errors/errors.module.ts",
