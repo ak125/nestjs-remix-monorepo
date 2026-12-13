@@ -152,6 +152,9 @@ export const SuggestedGammeSchema = z.object({
   gamme_label: z.string().min(1), // ex: 'Plaquette de frein'
   pg_id: z.number().optional(), // ex: 402 (from gammes/*.md frontmatter)
   confidence: ConfidenceLevelEnum,
+  // Sellable offer for the identified vehicle on the R2 page ; absent when
+  // no vehicle is identified. Only 'available' justifies a vehicle link.
+  vehicle_offer: z.enum(['available', 'none', 'unknown']).optional(),
 });
 export type SuggestedGamme = z.infer<typeof SuggestedGammeSchema>;
 

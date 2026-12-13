@@ -11,12 +11,13 @@
  * Pipeline :
  *   Input → Validation → Signal → Scoring → Risk → Catalog → Maintenance → EvidencePack
  */
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   AnalyzeInputSchema,
   type AnalyzeMaintenanceInput,
   type AnalyzeDiagnosticInput,
   type UsageContextInput,
+  type VehicleContextInput,
 } from './types/diagnostic-input.schema';
 import type { CatalogGuard, EvidencePack } from './types/evidence-pack.schema';
 import {
@@ -26,7 +27,10 @@ import {
 import { SignalInterpretationEngine } from './engines/signal-interpretation.engine';
 import { HypothesisScoringEngine } from './engines/hypothesis-scoring.engine';
 import { RiskSafetyEngine } from './engines/risk-safety.engine';
-import { CatalogOrientationEngine } from './engines/catalog-orientation.engine';
+import {
+  CatalogOrientationEngine,
+  type CatalogGuardResult,
+} from './engines/catalog-orientation.engine';
 import { MaintenanceIntelligenceEngine } from './engines/maintenance-intelligence.engine';
 import { KgShadowService } from './services/kg-shadow.service';
 import {
@@ -34,6 +38,11 @@ import {
   type RankedWithProvenance,
 } from './services/diagnostic-provenance.service';
 import { CAUSE_GAMME_MAP } from './constants/gamme-map.constants';
+import {
+  VEHICLE_OFFER_PORT,
+  type VehicleOfferPort,
+  type VehicleOfferState,
+} from './ports/vehicle-offer.port';
 
 // Wording shown to the user; same labels as the wizard's usage step
 // (frontend StepVehicle USAGE_PROFILES).
@@ -61,6 +70,8 @@ export class DiagnosticEngineOrchestrator {
     private readonly maintenanceEngine: MaintenanceIntelligenceEngine,
     private readonly kgShadow: KgShadowService, // PR-E — fire-and-forget shadow
     private readonly provenance: DiagnosticProvenanceService,
+    @Inject(VEHICLE_OFFER_PORT)
+    private readonly vehicleOffers: VehicleOfferPort,
   ) {}
 
   /**
@@ -269,9 +280,13 @@ export class DiagnosticEngineOrchestrator {
         );
       }
     }
-    const catalog = this.catalogEngine.restrictToCataloguePages(
-      orientation,
-      cataloguePageIds,
+    const catalog = await this.checkVehicleOffers(
+      this.catalogEngine.restrictToCataloguePages(
+        orientation,
+        cataloguePageIds,
+      ),
+      input.vehicle_context,
+      degraded,
     );
     let maintenance: Awaited<
       ReturnType<MaintenanceIntelligenceEngine['assess']>
@@ -356,6 +371,46 @@ export class DiagnosticEngineOrchestrator {
       success: true,
       data: { evidence: evidencePack, session_id: sessionId },
     };
+  }
+
+  /**
+   * A suggested family is linked to its vehicle page (R2) only when that page
+   * carries a sellable offer for the identified vehicle. Read only ; a check
+   * that cannot run leaves the family page (R1) and says so.
+   */
+  private async checkVehicleOffers(
+    catalog: CatalogGuardResult,
+    vehicle: VehicleContextInput,
+    degraded: string[],
+  ): Promise<CatalogGuardResult> {
+    const typeId = vehicle.type_id;
+    if (
+      typeof typeId !== 'number' ||
+      !Number.isInteger(typeId) ||
+      typeId <= 0 ||
+      catalog.suggested_gammes.length === 0
+    ) {
+      return catalog;
+    }
+
+    let states: ReadonlyMap<number, VehicleOfferState> | null = null;
+    try {
+      const checks = await this.vehicleOffers.checkSellableOffers(
+        typeId,
+        catalog.suggested_gammes.map((g) => g.pg_id),
+      );
+      states = new Map(checks.map((c) => [c.pg_id, c.state]));
+    } catch (error) {
+      this.logger.warn('Diagnostic vehicle offer check unavailable', error);
+    }
+
+    const annotated = this.catalogEngine.annotateVehicleOffers(catalog, states);
+    if (annotated.suggested_gammes.some((g) => g.vehicle_offer === 'unknown')) {
+      degraded.push(
+        'Disponibilité des pièces pour ce véhicule non vérifiée : les liens mènent à la page de la famille.',
+      );
+    }
+    return annotated;
   }
 
   /**

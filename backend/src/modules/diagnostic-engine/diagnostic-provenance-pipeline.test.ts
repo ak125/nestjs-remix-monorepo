@@ -187,6 +187,7 @@ function setup(
     } as never,
     shadow as never,
     new DiagnosticProvenanceService(data, flags, new EventEmitter2()),
+    { checkSellableOffers: jest.fn().mockResolvedValue([]) } as never,
   );
   return { engine, getLiveLinkProvenance, saveSession, shadow };
 }

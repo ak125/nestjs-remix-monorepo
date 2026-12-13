@@ -32,6 +32,8 @@ import { HumanEscalationBuilderService } from './services/human-escalation-build
 import { InvariantAsserterService } from './services/invariant-asserter.service';
 import { OutcomeEmitterService } from './services/outcome-emitter.service';
 import { DiagnosticResolutionPipelineService } from './services/diagnostic-resolution-pipeline.service';
+import { RmVehicleOfferAdapter } from './services/rm-vehicle-offer.adapter';
+import { VEHICLE_OFFER_PORT } from './ports/vehicle-offer.port';
 
 @Module({
   imports: [
@@ -58,6 +60,11 @@ import { DiagnosticResolutionPipelineService } from './services/diagnostic-resol
     InvariantAsserterService,
     OutcomeEmitterService,
     DiagnosticResolutionPipelineService,
+    // Offer check before a vehicle link (R2), read only. The adapter looks the
+    // R2 read model up in the application container : RmModule is not imported
+    // here (it brings SeoModule and WorkerModule).
+    RmVehicleOfferAdapter,
+    { provide: VEHICLE_OFFER_PORT, useExisting: RmVehicleOfferAdapter },
   ],
   exports: [
     DiagnosticEngineOrchestrator,

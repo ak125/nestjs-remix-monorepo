@@ -169,6 +169,7 @@ function pipeline(service: DiagnosticEngineDataService) {
       new FeatureFlagsService({ get: () => undefined } as never),
       new EventEmitter2(),
     ),
+    { checkSellableOffers: jest.fn().mockResolvedValue([]) } as never,
   );
   return { engine, saved, enriched };
 }

@@ -12,6 +12,7 @@ direct imports of peer modules. Enforced by `dependency-cruiser` rule
 | `MaintenancePort` | D16 Maintenance | `getRelatedSchedule(vehicleCtx, causes)` |
 | `EditorialPort` | D6 RAG & AI Engine | `enrich(causes)` |
 | `VehicleContextPort` | D4 Vehicle / Compatibility | `get()`, `persist(ctx, response)` |
+| `VehicleOfferPort` | D2 Legacy/XTR Migration (module `rm`, R2 read model, looked up in the application container) | `checkSellableOffers(vehicleTypeId, gammeIds)` |
 
 ## Rules (AST-enforced bloquant CI)
 

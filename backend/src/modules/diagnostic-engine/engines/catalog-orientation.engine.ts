@@ -9,6 +9,7 @@ import type { ScoredHypothesis } from './hypothesis-scoring.engine';
 import type { RiskAssessment } from './risk-safety.engine';
 import type { VehicleContextInput } from '../types/diagnostic-input.schema';
 import { CAUSE_GAMME_MAP } from '../constants/gamme-map.constants';
+import type { VehicleOfferState } from '../ports/vehicle-offer.port';
 
 export interface CatalogGuardResult {
   ready_for_catalog: boolean;
@@ -28,6 +29,11 @@ export interface SuggestedGamme {
   pg_id: number;
   confidence: 'high' | 'medium' | 'low';
   from_hypothesis: string;
+  /**
+   * Sellable offer for the identified vehicle on the family's vehicle page
+   * (R2). Absent when no vehicle is identified : nothing was checked.
+   */
+  vehicle_offer?: VehicleOfferState;
 }
 
 @Injectable()
@@ -148,6 +154,24 @@ export class CatalogOrientationEngine {
       allowed_output_mode: 'none',
       reason,
       suggested_gammes: [],
+    };
+  }
+
+  /**
+   * Tell, for each suggested family, whether its vehicle page (R2) carries a
+   * sellable offer. A family without an answer, or `null` (the check could
+   * not run), is `unknown` : only `available` justifies the vehicle link.
+   */
+  annotateVehicleOffers(
+    result: CatalogGuardResult,
+    offerStates: ReadonlyMap<number, VehicleOfferState> | null,
+  ): CatalogGuardResult {
+    return {
+      ...result,
+      suggested_gammes: result.suggested_gammes.map((g) => ({
+        ...g,
+        vehicle_offer: offerStates?.get(g.pg_id) ?? 'unknown',
+      })),
     };
   }
 
