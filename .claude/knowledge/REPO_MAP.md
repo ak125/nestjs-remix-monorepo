@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 6bb45c839e1c2060446d314312c8b0f5c782562ddb2f2fa1034128be9812ebe1
+source_sha256: 1fbe28bb0510e7757ffd1270aa52e37033de3b7fdb82f8846cf6483578d4600d
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3346 |
+| Files (Layer 1) | 3356 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `97d01062626c`.
+Source sotFingerprint: `fb1f5eca90b0`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 195 (test=177, service=13, config=4, controller=1)
+- **Files**: 201 (test=182, service=14, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (180), __unassigned__ (15)
+- **Top owners**: @ak125 (186), __unassigned__ (15)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=7, LIVE=8, UNKNOWN=180
+- **Status**: LEGACY=7, LIVE=8, UNKNOWN=186
 
 ### D3 — SEO & Sitemap
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 949 (config=460, route=248, service=178, controller=39, test=24)
+- **Files**: 951 (config=462, route=248, service=178, controller=39, test=24)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (680), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (682), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=515, UNKNOWN=434
+- **Status**: LIVE=515, UNKNOWN=436
 
 ### D9 — Import / ETL / Normalisation
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D13 — Config & System
 
-- **Files**: 263 (script=97, service=75, config=54, test=37)
+- **Files**: 265 (script=98, service=75, config=54, test=38)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (263)
-- **Status**: LIVE=93, UNKNOWN=170
+- **Top owners**: @ak125 (265)
+- **Status**: LIVE=93, UNKNOWN=172
 
 ### D14 — Gamme Aggregates & V-Level
 

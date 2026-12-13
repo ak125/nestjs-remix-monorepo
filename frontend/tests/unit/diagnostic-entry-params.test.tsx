@@ -166,15 +166,12 @@ describe("category links open the matching system or ask for a choice", () => {
 });
 
 describe("symptom links", () => {
-  it("says a ?symptome= link is not applied rather than guessing a system", async () => {
+  // What the link then opens: diagnostic-symptom-link.test.tsx.
+  it("keeps a ?symptome= link for the symptom step instead of guessing at the vehicle step", async () => {
     open("?symptome=bruit-freinage");
     expect(
-      await screen.findByText(/Le symptôme indiqué par le lien n’est pas/),
+      await screen.findByText(/Le symptôme indiqué par le lien sera repris/),
     ).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByText(
-      "Choisissez d’abord le système concerné ci-dessus.",
-    );
     expect(requests.some((url) => url.includes("/symptoms"))).toBe(false);
   });
 });

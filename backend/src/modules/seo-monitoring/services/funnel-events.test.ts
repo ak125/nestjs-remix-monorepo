@@ -43,6 +43,43 @@ describe('FunnelEventInputSchema', () => {
     expect(r.success).toBe(true);
   });
 
+  it.each([
+    ['diag_hub_view', { session_id: 's1', device: 'mobile' }],
+    ['diag_wizard_start', { session_id: 's1', device: 'mobile' }],
+    [
+      'diag_analyze_complete',
+      {
+        session_id: 's1',
+        hypothesis_count: 2,
+        has_suggested_gammes: true,
+        vehicle_known: true,
+      },
+    ],
+  ])(
+    'keeps the path and the entry source sent with %s',
+    (event_type, payload) => {
+      const r = FunnelEventInputSchema.safeParse({
+        event_type,
+        payload: { ...payload, mode: 'maintenance', entry_source: 'r0' },
+      });
+      expect(r.success && r.data.payload).toMatchObject({
+        mode: 'maintenance',
+        entry_source: 'r0',
+      });
+    },
+  );
+
+  it.each([{ mode: 'admin' }, { entry_source: '/recherche?q=1' }])(
+    'rejects %j: only the known paths and sources are stored',
+    (extra) => {
+      const r = FunnelEventInputSchema.safeParse({
+        event_type: 'diag_hub_view',
+        payload: { session_id: 's1', ...extra },
+      });
+      expect(r.success).toBe(false);
+    },
+  );
+
   it('rejects an unknown event_type', () => {
     const r = FunnelEventInputSchema.safeParse({
       event_type: 'totally_unknown',

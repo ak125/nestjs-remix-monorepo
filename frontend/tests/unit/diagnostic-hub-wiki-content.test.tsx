@@ -199,4 +199,26 @@ describe("Diagnostic hub wiki content availability", () => {
     expect(screen.queryByText(/temporairement indisponibles/)).toBeNull();
     expect(screen.queryByText(/en cours de population/)).toBeNull();
   });
+
+  // The free-text entry lives in the wizard's symptom step: the page keeps no
+  // second field that filters the category cards.
+  it("keeps every category and no search field outside the wizard", async () => {
+    const clusters = ["freinage", "moteur"].map((id) => ({
+      id,
+      label: "Catégorie " + id,
+      icon: "Disc3",
+      description: id,
+      color: "from-red-500 to-red-700",
+    }));
+    stubFetch({
+      ...allWiki(() => entry({ clusters, signs: [], faq: [] })),
+    });
+    renderHub();
+    await screen.findByText("Catégorie freinage");
+    expect(screen.getByText("Catégorie moteur")).toBeTruthy();
+    const tool = document.getElementById("outil-diagnostic")!;
+    for (const input of document.querySelectorAll('input[type="search"]'))
+      expect(tool.contains(input)).toBe(true);
+    expect(screen.queryByPlaceholderText(/Décrivez votre problème/)).toBeNull();
+  });
 });

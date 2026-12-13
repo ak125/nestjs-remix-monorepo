@@ -8,6 +8,7 @@
  * Slice 11: Enhanced UX — transitions, loading progress, print, stepper
  */
 /* eslint-disable no-restricted-syntax */ // print:hidden is intentional (print media query)
+import { type DiagEntrySource } from "@repo/seo-types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -41,6 +42,11 @@ import {
 
 const STORAGE_KEY = "diag-wizard-draft";
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
+// Last `?symptome=` link applied in this tab: a refresh does not apply it
+// again over what the visitor chose since.
+const SYMPTOM_LINK_KEY = "diag-wizard-symptom-link";
+// Last navigation whose named path was applied in this tab, for the same reason.
+const ENTRY_KEY = "diag-wizard-entry";
 
 interface StepEntry {
   id: number;
@@ -90,7 +96,7 @@ const DTC_FORMAT = /^[PCBU][0-9A-F]{4}$/;
 
 type EntryNotice =
   | { kind: "dtc_standby"; code: string | null }
-  | { kind: "symptom_not_linked" };
+  | { kind: "symptom_link"; text: string };
 
 // The local draft is a resumable input snapshot, never a stored diagnosis.
 const DraftSchema = z.object({
@@ -121,6 +127,32 @@ const DraftSchema = z.object({
     )
     .optional(),
 });
+
+/**
+ * A code notice stays until the result. A symptom link is announced at the
+ * vehicle step, then searched at the symptom step.
+ */
+function showsEntryNotice(notice: EntryNotice, state: WizardState) {
+  return notice.kind === "dtc_standby"
+    ? state.step < 3
+    : state.step === 1 && state.analysisMode !== "maintenance";
+}
+
+function readApplied(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function rememberApplied(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // Storage refused: applied again after a refresh.
+  }
+}
 
 /** Restore draft from localStorage (steps 1-2 only, with TTL) */
 function loadDraft(): Partial<WizardState> | null {
@@ -230,7 +262,11 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
 // Funnel step 3 (internal event log) and the GA4 `diagnostic_completed`
 // event (ADR-027 Phase B), sent only for an analysis run now — never for a
 // reopened session. GA4 needs an identified system, which maintenance lacks.
-function reportAnalysis(state: WizardState, pack: EvidencePack) {
+function reportAnalysis(
+  state: WizardState,
+  pack: EvidencePack,
+  entrySource: DiagEntrySource,
+) {
   const hypothesisCount = pack.candidate_hypotheses.length;
   emitFunnel({
     event_type: "diag_analyze_complete",
@@ -239,6 +275,8 @@ function reportAnalysis(state: WizardState, pack: EvidencePack) {
       hypothesis_count: hypothesisCount,
       has_suggested_gammes: hasSuggestedGammes(pack.catalog_guard),
       vehicle_known: Boolean(state.vehicle.brand && state.vehicle.model),
+      mode: state.analysisMode ?? "diagnostic",
+      entry_source: entrySource,
     },
   });
   if (state.analysisMode !== "maintenance") {
@@ -250,7 +288,15 @@ function reportAnalysis(state: WizardState, pack: EvidencePack) {
   }
 }
 
-export function DiagnosticWizard() {
+export function DiagnosticWizard({
+  entry,
+  entrySource = "other",
+}: {
+  /** Path named by the link that led here, and the navigation it belongs to. */
+  entry?: { mode: NonNullable<WizardState["analysisMode"]>; key: string };
+  /** How the visit of the tool started; sent with the funnel events only. */
+  entrySource?: DiagEntrySource;
+}) {
   const [state, dispatch] = useReducer(wizardReducer, initialState);
   const [linkCopy, setLinkCopy] = useState<
     { status: "copied" } | { status: "failed"; url: string } | null
@@ -353,6 +399,16 @@ export function DiagnosticWizard() {
     const cluster = params.get("cluster")?.trim().toLowerCase();
     if (cluster && cluster !== draft?.systemScope)
       dispatch({ type: "SET_SYSTEM", payload: cluster });
+    // A link that names a path is an explicit choice: it wins over the draft,
+    // once. A refresh or a return keeps what the visitor chose since.
+    let mode = draft?.analysisMode ?? "diagnostic";
+    if (entry && entry.key !== readApplied(ENTRY_KEY)) {
+      rememberApplied(ENTRY_KEY, entry.key);
+      if (entry.mode !== mode) {
+        mode = entry.mode;
+        dispatch({ type: "SET_MODE", payload: mode });
+      }
+    }
     const dtc = params.get("dtc");
     if (dtc !== null) {
       const code = dtc.trim().toUpperCase();
@@ -360,8 +416,18 @@ export function DiagnosticWizard() {
         kind: "dtc_standby",
         code: DTC_FORMAT.test(code) ? code : null,
       });
-    } else if (params.has("symptome")) {
-      setEntryNotice({ kind: "symptom_not_linked" });
+    } else {
+      // A symptom link is searched at the symptom step like words typed there.
+      // It is an explicit choice: it wins over a draft left on maintenance.
+      const text = (params.get("symptome") ?? "")
+        .replace(/[-_\s]+/g, " ")
+        .trim()
+        .slice(0, 120);
+      if (text && text !== readApplied(SYMPTOM_LINK_KEY)) {
+        if (mode === "maintenance")
+          dispatch({ type: "SET_MODE", payload: "diagnostic" });
+        setEntryNotice({ kind: "symptom_link", text });
+      }
     }
     setDraftReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -520,11 +586,13 @@ export function DiagnosticWizard() {
         payload: {
           session_id: getFunnelSessionId(),
           device: getFunnelDevice(),
+          mode: state.analysisMode ?? "diagnostic",
+          entry_source: entrySource,
         },
       });
     }
     handleStepChange({ type: "NEXT_STEP" });
-  }, [handleStepChange]);
+  }, [handleStepChange, state.analysisMode, entrySource]);
 
   const submitDiagnostic = useCallback(async () => {
     dispatch({ type: "SET_LOADING", payload: true });
@@ -584,7 +652,8 @@ export function DiagnosticWizard() {
 
       if (response.ok && data?.success) {
         dispatch({ type: "SET_RESULT", payload: data });
-        if (data.evidence_pack) reportAnalysis(state, data.evidence_pack);
+        if (data.evidence_pack)
+          reportAnalysis(state, data.evidence_pack, entrySource);
       } else {
         dispatch({
           type: "SET_ERROR",
@@ -601,7 +670,7 @@ export function DiagnosticWizard() {
         payload: "Erreur de connexion au serveur. Reessayez.",
       });
     }
-  }, [state]);
+  }, [state, entrySource]);
 
   const copySessionLink = useCallback(() => {
     const sessionId = state.result?.session_id;
@@ -751,7 +820,7 @@ export function DiagnosticWizard() {
         </div>
       )}
 
-      {entryNotice && state.step < 3 && (
+      {entryNotice && showsEntryNotice(entryNotice, state) && (
         <div
           className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden"
           role="status"
@@ -778,22 +847,24 @@ export function DiagnosticWizard() {
             </>
           ) : (
             <p>
-              Le symptôme indiqué par le lien n’est pas encore relié à l’outil.
-              Choisissez le système puis les symptômes constatés.
+              Le symptôme indiqué par le lien sera repris à l’étape suivante :
+              vous pourrez le vérifier ou le modifier.
             </p>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (state.analysisMode !== "diagnostic")
-                dispatch({ type: "SET_MODE", payload: "diagnostic" });
-              setEntryNotice(null);
-            }}
-          >
-            Continuer avec les symptômes
-          </Button>
+          {entryNotice.kind === "dtc_standby" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (state.analysisMode !== "diagnostic")
+                  dispatch({ type: "SET_MODE", payload: "diagnostic" });
+                setEntryNotice(null);
+              }}
+            >
+              Continuer avec les symptômes
+            </Button>
+          )}
         </div>
       )}
 
@@ -824,6 +895,16 @@ export function DiagnosticWizard() {
               state={state}
               dispatch={dispatch}
               onAvailabilityChange={setSymptomsAvailable}
+              initialText={
+                entryNotice?.kind === "symptom_link"
+                  ? entryNotice.text
+                  : undefined
+              }
+              onInitialTextUsed={() => {
+                if (entryNotice?.kind !== "symptom_link") return;
+                rememberApplied(SYMPTOM_LINK_KEY, entryNotice.text);
+                setEntryNotice(null);
+              }}
             />
           ))}
         {state.step === 3 && (

@@ -28791,7 +28791,7 @@
         "@repo/seo-types"
       ],
       "kind": "test",
-      "loc": 62,
+      "loc": 99,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/funnel-events.test.ts",
       "risk": "low",
@@ -49998,6 +49998,7 @@
       "id": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/seo-types",
         "frontend/app/components/diagnostic-wizard/hooks/use-diagnostic-vehicle-selector.ts",
         "frontend/app/components/diagnostic-wizard/results/DiagnosticResults.tsx",
         "frontend/app/components/diagnostic-wizard/results/ResultCatalog.tsx",
@@ -50011,9 +50012,30 @@
         "~/utils/funnel-beacon"
       ],
       "kind": "config",
-      "loc": 958,
+      "loc": 1039,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/seo-types"
+      ],
+      "kind": "config",
+      "loc": 21,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -50437,13 +50459,16 @@
         "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx"
       ],
       "imports": [
+        "frontend/app/components/diagnostic-wizard/symptom-text-match.ts",
         "frontend/app/components/diagnostic-wizard/types.ts",
         "~/components/ui/badge",
         "~/components/ui/button",
-        "~/components/ui/card"
+        "~/components/ui/card",
+        "~/components/ui/input",
+        "~/components/ui/label"
       ],
       "kind": "config",
-      "loc": 460,
+      "loc": 734,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/steps/StepSymptom.tsx",
       "risk": "low",
@@ -50474,6 +50499,29 @@
       "loc": 265,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/steps/StepVehicle.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/diagnostic-wizard/symptom-text-match.ts",
+      "importedBy": [
+        "frontend/app/components/diagnostic-wizard/steps/StepSymptom.tsx"
+      ],
+      "imports": [
+        "@repo/seo-url-contract"
+      ],
+      "kind": "config",
+      "loc": 160,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/diagnostic-wizard/symptom-text-match.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -63223,6 +63271,7 @@
       "importedBy": [],
       "imports": [
         "~/components/diagnostic-wizard/DiagnosticWizard",
+        "~/components/diagnostic-wizard/diagnostic-entry",
         "~/components/errors/ErrorGeneric",
         "~/components/heroes",
         "~/components/layout/Container",
@@ -63230,14 +63279,13 @@
         "~/components/ui/accordion",
         "~/components/ui/alert",
         "~/components/ui/badge",
-        "~/components/ui/input",
         "~/components/ui/separator",
         "~/utils/funnel-beacon",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1003,
+      "loc": 975,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "low",
@@ -69093,9 +69141,47 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 181,
+      "loc": 178,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-params.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 160,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 154,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -69112,7 +69198,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 309,
+      "loc": 370,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-funnel-events.test.tsx",
       "risk": "low",
@@ -69131,7 +69217,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 203,
+      "loc": 225,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-hub-wiki-content.test.tsx",
       "risk": "low",
@@ -69355,6 +69441,63 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-symptom-free-text.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 333,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-symptom-free-text.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-symptom-link.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 229,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-symptom-link.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/diagnostic-symptom-text-match.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 166,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/diagnostic-symptom-text-match.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/diagnostic-wizard-recovery.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -69476,6 +69619,25 @@
       "loc": 110,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/errors-log-client-address.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/fixtures/diagnostic-vocabulary.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 529,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/fixtures/diagnostic-vocabulary.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -74527,7 +74689,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 410,
+      "loc": 431,
       "owner": "__unassigned__",
       "path": "packages/seo-types/src/intelligence.ts",
       "risk": "low",
@@ -77202,6 +77364,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 375,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/governance/__tests__/check-role-purity.test.ts",
       "importedBy": [],
       "imports": [],
@@ -77304,6 +77485,25 @@
       "loc": 195,
       "owner": "__unassigned__",
       "path": "scripts/governance/build-skills-registry.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/governance/check-instruction-refs.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 958,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/check-instruction-refs.js",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

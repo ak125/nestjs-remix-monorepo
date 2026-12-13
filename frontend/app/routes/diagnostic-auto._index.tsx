@@ -18,7 +18,6 @@ import {
   HelpCircle,
   Phone,
   ScanLine,
-  Search,
   Shield,
   ThermometerSun,
   Volume2,
@@ -27,17 +26,22 @@ import {
   BookOpen,
   type LucideIcon,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
   Link,
   useLoaderData,
+  useLocation,
   useRouteError,
   useSearchParams,
   isRouteErrorResponse,
 } from "react-router";
 
+import {
+  readDiagnosticEntryMode,
+  readDiagnosticEntrySource,
+} from "~/components/diagnostic-wizard/diagnostic-entry";
 import { DiagnosticWizard } from "~/components/diagnostic-wizard/DiagnosticWizard";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { HeroDiagnostic } from "~/components/heroes";
@@ -50,7 +54,6 @@ import {
 } from "~/components/ui/accordion";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
-import { Input } from "~/components/ui/input";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Separator } from "~/components/ui/separator";
 import {
@@ -301,38 +304,29 @@ function SectionUnavailable({ children }: { children: string }) {
 export default function DiagnosticAutoIndex() {
   const { featured, clusters, perceptionIcons, signs, faq, riskLevels } =
     useLoaderData<typeof loader>();
-  const [searchQuery, setSearchQuery] = useState("");
   // Category links stay on this page: the wizard restarts to read the new one.
   const [searchParams] = useSearchParams();
+  // A link may name the path to open in its navigation state.
+  const location = useLocation();
+  const entryMode = readDiagnosticEntryMode(location.state);
+  // How this visit of the tool started: read once, so that a link followed
+  // inside the page neither renames the source nor counts a second view.
+  const [arrival] = useState(() => ({
+    entry_source: readDiagnosticEntrySource(location.state),
+    ...(entryMode && { mode: entryMode }),
+  }));
 
   // Commerce-Loop V1 étape 4-A — entrée du funnel outil diagnostic.
   useEffect(() => {
     emitFunnel({
       event_type: "diag_hub_view",
-      payload: { session_id: getFunnelSessionId(), device: getFunnelDevice() },
+      payload: {
+        session_id: getFunnelSessionId(),
+        device: getFunnelDevice(),
+        ...arrival,
+      },
     });
-  }, []);
-
-  const filteredClusters = (clusters ?? []).filter(
-    (c) =>
-      c.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.description.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
-
-  // Recherche libre trackée au blur si ≥ 3 chars (évite events spammy
-  // pendant la frappe). PII sanitize via `safeGtag`. La saisie de code OBD
-  // est retirée tant que la lecture des codes défaut est en pause.
-  const handleSearchBlur = () => {
-    const query = searchQuery.trim();
-    if (query.length < 3) return;
-    void import("~/utils/analytics").then(({ trackSymptomSearch }) => {
-      trackSymptomSearch(
-        query,
-        "other",
-        clusters === null ? undefined : filteredClusters.length,
-      );
-    });
-  };
+  }, [arrival]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -357,25 +351,11 @@ export default function DiagnosticAutoIndex() {
       <section id="outil-diagnostic" className="bg-white border-b py-8">
         <Container>
           <div className="max-w-2xl mx-auto">
-            <DiagnosticWizard key={searchParams.get("cluster") ?? ""} />
-          </div>
-        </Container>
-      </section>
-      {/* ═══ RECHERCHE ═══ */}
-      <section className="bg-white border-b py-4">
-        <Container>
-          <div className="flex flex-col sm:flex-row gap-3 max-w-2xl">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-              <Input
-                type="search"
-                placeholder="Décrivez votre problème (ex: bruit au freinage...)"
-                className="pl-11 h-11 rounded-xl text-base"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onBlur={handleSearchBlur}
-              />
-            </div>
+            <DiagnosticWizard
+              key={`${searchParams.get("cluster") ?? ""}|${searchParams.get("symptome") ?? ""}`}
+              entry={entryMode && { mode: entryMode, key: location.key }}
+              entrySource={arrival.entry_source}
+            />
           </div>
         </Container>
       </section>
@@ -391,42 +371,34 @@ export default function DiagnosticAutoIndex() {
             Catégories de diagnostic temporairement indisponibles.
           </SectionUnavailable>
         ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {filteredClusters.map((cluster) => {
-                const Icon = ICON_MAP[cluster.icon] ?? Disc3;
-                return (
-                  <Link
-                    key={cluster.id}
-                    to={`/diagnostic-auto?cluster=${cluster.id}`}
-                    className="group block"
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {clusters.map((cluster) => {
+              const Icon = ICON_MAP[cluster.icon] ?? Disc3;
+              return (
+                <Link
+                  key={cluster.id}
+                  to={`/diagnostic-auto?cluster=${cluster.id}`}
+                  className="group block"
+                >
+                  <div
+                    className={`relative rounded-2xl p-5 bg-gradient-to-br ${cluster.color} text-white overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}
                   >
                     <div
-                      className={`relative rounded-2xl p-5 bg-gradient-to-br ${cluster.color} text-white overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}
-                    >
-                      <div
-                        className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -translate-x-4 -translate-y-4"
-                        aria-hidden="true"
-                      />
-                      <Icon className="h-8 w-8 mb-3 relative z-10" />
-                      <p className="font-bold text-sm relative z-10">
-                        {cluster.label}
-                      </p>
-                      <p className="text-[11px] text-white/70 mt-1 leading-tight relative z-10">
-                        {cluster.description}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {filteredClusters.length === 0 && searchQuery && (
-              <p className="text-center text-gray-500 py-8">
-                Aucune catégorie ne correspond à « {searchQuery} »
-              </p>
-            )}
-          </>
+                      className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -translate-x-4 -translate-y-4"
+                      aria-hidden="true"
+                    />
+                    <Icon className="h-8 w-8 mb-3 relative z-10" />
+                    <p className="font-bold text-sm relative z-10">
+                      {cluster.label}
+                    </p>
+                    <p className="text-[11px] text-white/70 mt-1 leading-tight relative z-10">
+                      {cluster.description}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         )}
       </Container>
       {/* ═══ GUIDE : COMMENT IDENTIFIER SA PANNE ═══ */}
