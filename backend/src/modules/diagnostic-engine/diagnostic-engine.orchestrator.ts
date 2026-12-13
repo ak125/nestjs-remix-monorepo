@@ -383,6 +383,10 @@ export class DiagnosticEngineOrchestrator {
       ];
       if (input.vehicle_context.mileage_km === undefined)
         missing.push('Kilométrage actuel non renseigné.');
+      if (input.vehicle_context.type_id !== undefined)
+        missing.push(
+          'Opérations et intervalles du calendrier d’entretien du site, selon le carburant de la motorisation : préconisation propre au moteur à confirmer.',
+        );
       for (const rec of maintenance.recommendations) {
         if (rec.interval_km && rec.last_service_km === undefined)
           missing.push(

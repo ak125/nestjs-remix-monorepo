@@ -1,0 +1,444 @@
+{
+  "_source": {
+    "environment": "DEV localhost:3000, backend checkout 35c1131a93, base partagée DEV/PROD lue sans écriture",
+    "schedule_essence": "GET /api/diagnostic-engine/maintenance-schedule?type_id=19047 à 2026-11-29T21:57:36Z (réponse identique pour type_id=19045)",
+    "schedule_diesel": "GET /api/diagnostic-engine/maintenance-schedule?type_id=19051 à 2026-11-29T22:00:24Z",
+    "diag_operations": "GET /api/diagnostic-engine/maintenance-operations à 2026-11-29T21:57:36Z (slug, label, description servis ; intervalles non exposés par l’endpoint)",
+    "auto_type_fuel": "SELECT type_id, type_fuel FROM auto_type WHERE type_id IN ('19045','19047','19051') à 2026-11-29T21:59Z"
+  },
+  "auto_type_fuel": {
+    "19045": "Essence",
+    "19047": "Essence",
+    "19051": "Diesel"
+  },
+  "schedule_by_fuel": {
+    "essence": [
+      {
+        "rule_alias": "controle-freinage",
+        "rule_label": "Contrôle freinage",
+        "maintenance_priority": "critique",
+        "km_interval": 20000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "distribution",
+        "rule_label": "Remplacement courroie distribution",
+        "maintenance_priority": "critique",
+        "km_interval": 120000,
+        "month_interval": 72,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "remplacement-disques-frein-avant",
+        "rule_label": "Remplacement disques de frein avant",
+        "maintenance_priority": "critique",
+        "km_interval": 70000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "filtre-huile",
+        "rule_label": "Remplacement filtre à huile",
+        "maintenance_priority": "critique",
+        "km_interval": 15000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "liquide-frein",
+        "rule_label": "Remplacement liquide de frein",
+        "maintenance_priority": "critique",
+        "km_interval": null,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "remplacement-plaquettes-frein-avant",
+        "rule_label": "Remplacement plaquettes de frein avant",
+        "maintenance_priority": "critique",
+        "km_interval": 40000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "pneu",
+        "rule_label": "Remplacement pneus",
+        "maintenance_priority": "critique",
+        "km_interval": 45000,
+        "month_interval": 60,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "amortisseur",
+        "rule_label": "Remplacement amortisseurs",
+        "maintenance_priority": "important",
+        "km_interval": 90000,
+        "month_interval": 72,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "batterie",
+        "rule_label": "Remplacement batterie",
+        "maintenance_priority": "important",
+        "km_interval": null,
+        "month_interval": 60,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "bougies-essence",
+        "rule_label": "Remplacement bougies essence",
+        "maintenance_priority": "important",
+        "km_interval": 60000,
+        "month_interval": null,
+        "applies_to_fuel": "essence"
+      },
+      {
+        "rule_alias": "liquide-refroidissement",
+        "rule_label": "Remplacement liquide refroidissement",
+        "maintenance_priority": "important",
+        "km_interval": 60000,
+        "month_interval": 48,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-bva",
+        "rule_label": "Vidange boîte automatique",
+        "maintenance_priority": "important",
+        "km_interval": 60000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-essence",
+        "rule_label": "Vidange moteur essence",
+        "maintenance_priority": "important",
+        "km_interval": 15000,
+        "month_interval": 12,
+        "applies_to_fuel": "essence"
+      },
+      {
+        "rule_alias": "filtre-air",
+        "rule_label": "Remplacement filtre à air",
+        "maintenance_priority": "normal",
+        "km_interval": 30000,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "filtre-habitacle",
+        "rule_label": "Remplacement filtre habitacle",
+        "maintenance_priority": "normal",
+        "km_interval": 15000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-bvm",
+        "rule_label": "Vidange boîte manuelle",
+        "maintenance_priority": "normal",
+        "km_interval": 60000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "recharge-clim",
+        "rule_label": "Recharge climatisation",
+        "maintenance_priority": "normal",
+        "km_interval": null,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      }
+    ],
+    "diesel": [
+      {
+        "rule_alias": "controle-freinage",
+        "rule_label": "Contrôle freinage",
+        "maintenance_priority": "critique",
+        "km_interval": 20000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "distribution",
+        "rule_label": "Remplacement courroie distribution",
+        "maintenance_priority": "critique",
+        "km_interval": 120000,
+        "month_interval": 72,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "remplacement-disques-frein-avant",
+        "rule_label": "Remplacement disques de frein avant",
+        "maintenance_priority": "critique",
+        "km_interval": 70000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "filtre-huile",
+        "rule_label": "Remplacement filtre à huile",
+        "maintenance_priority": "critique",
+        "km_interval": 15000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "liquide-frein",
+        "rule_label": "Remplacement liquide de frein",
+        "maintenance_priority": "critique",
+        "km_interval": null,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "remplacement-plaquettes-frein-avant",
+        "rule_label": "Remplacement plaquettes de frein avant",
+        "maintenance_priority": "critique",
+        "km_interval": 40000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "pneu",
+        "rule_label": "Remplacement pneus",
+        "maintenance_priority": "critique",
+        "km_interval": 45000,
+        "month_interval": 60,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "amortisseur",
+        "rule_label": "Remplacement amortisseurs",
+        "maintenance_priority": "important",
+        "km_interval": 90000,
+        "month_interval": 72,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "batterie",
+        "rule_label": "Remplacement batterie",
+        "maintenance_priority": "important",
+        "km_interval": null,
+        "month_interval": 60,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "bougies-prechauffage",
+        "rule_label": "Remplacement bougies préchauffage diesel",
+        "maintenance_priority": "important",
+        "km_interval": 100000,
+        "month_interval": null,
+        "applies_to_fuel": "diesel"
+      },
+      {
+        "rule_alias": "liquide-refroidissement",
+        "rule_label": "Remplacement liquide refroidissement",
+        "maintenance_priority": "important",
+        "km_interval": 60000,
+        "month_interval": 48,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-bva",
+        "rule_label": "Vidange boîte automatique",
+        "maintenance_priority": "important",
+        "km_interval": 60000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-diesel",
+        "rule_label": "Vidange moteur diesel",
+        "maintenance_priority": "important",
+        "km_interval": 20000,
+        "month_interval": 24,
+        "applies_to_fuel": "diesel"
+      },
+      {
+        "rule_alias": "filtre-air",
+        "rule_label": "Remplacement filtre à air",
+        "maintenance_priority": "normal",
+        "km_interval": 30000,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "filtre-habitacle",
+        "rule_label": "Remplacement filtre habitacle",
+        "maintenance_priority": "normal",
+        "km_interval": 15000,
+        "month_interval": 12,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "vidange-bvm",
+        "rule_label": "Vidange boîte manuelle",
+        "maintenance_priority": "normal",
+        "km_interval": 60000,
+        "month_interval": null,
+        "applies_to_fuel": null
+      },
+      {
+        "rule_alias": "recharge-clim",
+        "rule_label": "Recharge climatisation",
+        "maintenance_priority": "normal",
+        "km_interval": null,
+        "month_interval": 24,
+        "applies_to_fuel": null
+      }
+    ]
+  },
+  "diag_operations": [
+    {
+      "slug": "alternator_check",
+      "label": "Contrôle alternateur",
+      "description": "Vérification tension de charge (13.5-14.5V moteur tournant)"
+    },
+    {
+      "slug": "coolant_hose_inspection",
+      "label": "Contrôle durites de refroidissement",
+      "description": "Inspection : craquelures, gonflements, suintements"
+    },
+    {
+      "slug": "controle_eclairage",
+      "label": "Contrôle éclairage complet",
+      "description": "Test tous feux, réglage phares, remplacement ampoules"
+    },
+    {
+      "slug": "controle_echappement",
+      "label": "Contrôle ligne d'échappement",
+      "description": "Inspection visuelle silencieux, catalyseur, collecteur"
+    },
+    {
+      "slug": "battery_terminal_cleaning",
+      "label": "Nettoyage bornes batterie",
+      "description": "Nettoyage des cosses et application de graisse diélectrique"
+    },
+    {
+      "slug": "injecteur_nettoyage",
+      "label": "Nettoyage/remplacement injecteurs",
+      "description": "Nettoyage ultrasons ou échange standard diesel"
+    },
+    {
+      "slug": "brake_fluid_change",
+      "label": "Purge/remplacement liquide de frein",
+      "description": "Remplacement du liquide de frein (hygroscopique, absorbe l'humidité)"
+    },
+    {
+      "slug": "recharge_clim",
+      "label": "Recharge climatisation",
+      "description": "Recharge gaz R134a/R1234yf + recherche fuite"
+    },
+    {
+      "slug": "amortisseur_replacement",
+      "label": "Remplacement amortisseurs",
+      "description": "Par paire (essieu), avec kit butée et soufflet"
+    },
+    {
+      "slug": "battery_replacement",
+      "label": "Remplacement batterie",
+      "description": "Remplacement de la batterie (durée de vie moyenne 4-5 ans)"
+    },
+    {
+      "slug": "bougie_allumage_replacement",
+      "label": "Remplacement bougies d'allumage",
+      "description": "Essence uniquement, selon type (standard/iridium)"
+    },
+    {
+      "slug": "glow_plug_replacement",
+      "label": "Remplacement bougies de préchauffage",
+      "description": "Remplacement des bougies de préchauffage (diesel uniquement)"
+    },
+    {
+      "slug": "courroie_accessoires_replacement",
+      "label": "Remplacement courroie accessoires",
+      "description": "Courroie poly-V et galet tendeur accessoires"
+    },
+    {
+      "slug": "brake_disc_replacement",
+      "label": "Remplacement disques de frein",
+      "description": "Remplacement des disques de frein (souvent en meme temps que les plaquettes)"
+    },
+    {
+      "slug": "filtre_air_replacement",
+      "label": "Remplacement filtre à air",
+      "description": "Inspection et remplacement régulier"
+    },
+    {
+      "slug": "filtre_carburant_replacement",
+      "label": "Remplacement filtre à carburant",
+      "description": "Surtout diesel, inclure purge eau"
+    },
+    {
+      "slug": "filtre_huile_replacement",
+      "label": "Remplacement filtre à huile",
+      "description": "À chaque vidange moteur"
+    },
+    {
+      "slug": "filtre_habitacle_replacement",
+      "label": "Remplacement filtre habitacle",
+      "description": "Pollen et particules, 1-2x/an"
+    },
+    {
+      "slug": "filtre_habitacle_clim",
+      "label": "Remplacement filtre habitacle (clim)",
+      "description": "Essentiel pour qualité air et performance clim"
+    },
+    {
+      "slug": "kit_distribution_replacement",
+      "label": "Remplacement kit de distribution",
+      "description": "Courroie + galets + pompe à eau, selon préco constructeur"
+    },
+    {
+      "slug": "kit_embrayage_replacement",
+      "label": "Remplacement kit embrayage",
+      "description": "Disque + mécanisme + butée, contrôle volant moteur"
+    },
+    {
+      "slug": "brake_pads_replacement",
+      "label": "Remplacement plaquettes de frein",
+      "description": "Remplacement des plaquettes de frein avant/arrière"
+    },
+    {
+      "slug": "water_pump_replacement",
+      "label": "Remplacement pompe à eau",
+      "description": "Remplacement préventif avec kit distribution"
+    },
+    {
+      "slug": "pompe_direction_replacement",
+      "label": "Remplacement pompe DA",
+      "description": "Pompe de direction assistée, purge circuit"
+    },
+    {
+      "slug": "silentbloc_replacement",
+      "label": "Remplacement silentblocs",
+      "description": "Silentblocs triangle de suspension, géométrie après"
+    },
+    {
+      "slug": "soufflet_cardan_replacement",
+      "label": "Remplacement soufflet cardan",
+      "description": "Soufflet + regraissage, ou cardan complet si usé"
+    },
+    {
+      "slug": "thermostat_replacement",
+      "label": "Remplacement thermostat",
+      "description": "Remplacement du calorstat si défaillant"
+    },
+    {
+      "slug": "volant_moteur_replacement",
+      "label": "Remplacement volant moteur",
+      "description": "Volant moteur bimasse, lors du changement embrayage"
+    },
+    {
+      "slug": "brake_caliper_overhaul",
+      "label": "Revision étrier de frein",
+      "description": "Nettoyage, graissage, remplacement joints si nécessaire"
+    },
+    {
+      "slug": "coolant_flush",
+      "label": "Vidange liquide de refroidissement",
+      "description": "Remplacement du liquide (G12/G13)"
+    }
+  ]
+}
