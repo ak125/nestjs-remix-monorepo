@@ -37,8 +37,8 @@ beforeEach(() => {
   for (const level of ['log', 'warn', 'error'] as const) {
     jest
       .spyOn(Logger.prototype, level)
-      .mockImplementation((message: unknown) => {
-        logs.push(`${level} ${String(message)}`);
+      .mockImplementation((...args: unknown[]) => {
+        logs.push(`${level} ${String(args[0])}`);
       });
   }
 });
