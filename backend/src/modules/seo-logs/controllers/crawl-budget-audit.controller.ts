@@ -2,7 +2,10 @@ import { Controller, Get, Query, Logger, UseGuards } from '@nestjs/common';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
-import { CrawlBudgetAuditService } from '../services/crawl-budget-audit.service';
+import {
+  CrawlBudgetAuditService,
+  fictitiousAuditNotice,
+} from '../services/crawl-budget-audit.service';
 
 /**
  * 🔍 CONTRÔLEUR AUDIT CRAWL BUDGET
@@ -174,8 +177,25 @@ export class CrawlBudgetAuditController {
         com_urls_in_fr_gsc: comResults.comparison.domain_mismatch.length,
         fr_urls_in_com_gsc: frResults.comparison.domain_mismatch.length,
       },
+      fictitious_sources: [
+        ...new Set([
+          ...comResults.fictitious_sources,
+          ...frResults.fictitious_sources,
+        ]),
+      ],
       recommendations: [] as string[],
     };
+
+    // Source fictive : les taux ci-dessus ne mesurent rien, aucune recommandation.
+    if (report.fictitious_sources.length > 0) {
+      report.recommendations.push(
+        fictitiousAuditNotice(report.fictitious_sources),
+      );
+      return {
+        success: true,
+        data: report,
+      };
+    }
 
     // Recommandations
     if (report.com_domain.match_rate < 50) {
@@ -287,6 +307,9 @@ export class CrawlBudgetAuditController {
         metric,
         limit: parseInt(limit),
         order,
+        // Classement non implémenté : `results` est une structure d'exemple,
+        // aucune valeur ni recommandation n'y est mesurée.
+        fictitious: true,
         results: mockResults,
       },
     };

@@ -28,6 +28,7 @@ import {
   addDaysIso,
   assessPeriodComparability,
   computeDayCoverage,
+  isGa4UrlPagePath,
   LowCtrCoverageSchema,
   SeoControlSnapshotSchema,
   type ConversionAttribution,
@@ -195,6 +196,18 @@ export class SeoControlService extends SupabaseBaseService {
       );
     }
 
+    // Chemin GA4 absent (`(not set)`, chaîne vide à partir de 2027) ou agrégé
+    // (`(other)`) : ce n'est pas une page, aucune commande ne peut s'y
+    // rattacher. Ni ligne ni décision de conversion pour ces sessions.
+    const conversionRows = (conversionArr ?? []).filter((r: any) =>
+      isGa4UrlPagePath(r?.page),
+    );
+    if (conversionArr != null && conversionRows.length < conversionArr.length) {
+      this.logger.warn(
+        `Conversion (${range}) : ${conversionArr.length - conversionRows.length} ligne(s) GA4 sans page écartée(s)`,
+      );
+    }
+
     const enriched = {
       gscComparability,
       conversionAttribution,
@@ -215,7 +228,7 @@ export class SeoControlService extends SupabaseBaseService {
       conversionGap:
         conversionArr == null || !conversionAttribution.measured
           ? null
-          : conversionArr.map((r: any) => ({
+          : conversionRows.map((r: any) => ({
               ...r,
               decisions: this.decisions.deriveConversion(r),
             })),

@@ -47,6 +47,7 @@ import {
   isSystemicIngestionError,
   type IngestionErrorClass,
 } from './ingestion-error-classifier';
+import { reconcileGa4DayRows, type Ga4ReportCell } from './ga4-day-rows';
 
 export interface Ga4FetchOptions {
   date: string; // YYYY-MM-DD
@@ -414,7 +415,8 @@ export class Ga4DailyFetcherService {
 
   /**
    * Lignes GA4 d'une date, paginées (`offset` jusqu'à `rowCount`), filtrées sur
-   * le hostname de PROD. `warnings` reçoit le repli keyEvents→conversions.
+   * le hostname de PROD. `warnings` reçoit le repli keyEvents→conversions et
+   * les collisions de clé résolues ou écartées (`ga4-day-rows.ts`).
    */
   private async fetchDate(
     client: Ga4Client,
@@ -428,7 +430,7 @@ export class Ga4DailyFetcherService {
     apiCalls: number;
     emptyReason: string | null;
   }> {
-    const allRows: Array<Record<string, unknown>> = [];
+    const cells: Ga4ReportCell[] = [];
     let apiCalls = 0;
     let emptyReason: string | null = null;
 
@@ -524,15 +526,16 @@ export class Ga4DailyFetcherService {
         for (const row of rows) {
           const dims = row.dimensionValues ?? [];
           const mets = row.metricValues ?? [];
-          allRows.push({
-            date,
-            page: dims[0]?.value ?? '',
-            channel: (dims[1]?.value ?? 'organic').toLowerCase(),
+          // Dimensions brutes : une valeur absente (`(not set)`, chaîne vide
+          // dès 2027, ou manquante) n'est jamais lue comme un canal organique.
+          cells.push({
+            rawPage: dims[0]?.value,
+            rawChannel: dims[1]?.value,
             sessions: parseInt(mets[0]?.value ?? '0', 10),
             // colonne `conversions` = nb de GA4 key events (source : metric keyEvents).
             conversions: parseInt(mets[1]?.value ?? '0', 10),
-            bounce_rate: mets[2]?.value ? parseFloat(mets[2].value) : null,
-            avg_session_duration: mets[3]?.value
+            bounceRate: mets[2]?.value ? parseFloat(mets[2].value) : null,
+            avgSessionDuration: mets[3]?.value
               ? parseFloat(mets[3].value)
               : null,
           });
@@ -546,7 +549,9 @@ export class Ga4DailyFetcherService {
         if (!Number.isFinite(rowCount) || offset >= rowCount) break;
       }
     }
-    return { rows: allRows, apiCalls, emptyReason };
+    const day = reconcileGa4DayRows(date, cells);
+    warnings.push(...day.warnings);
+    return { rows: day.rows, apiCalls, emptyReason };
   }
 
   /** Upsert idempotent `(date, page, channel)`, `fetched_at` rafraîchi. */

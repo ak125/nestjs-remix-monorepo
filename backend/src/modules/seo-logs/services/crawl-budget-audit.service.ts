@@ -2,6 +2,48 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { google } from 'googleapis';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
+import { isGa4UrlPagePath } from '@repo/seo-types';
+
+/** Source de l'audit rendue par un jeu d'exemple et non par une mesure. */
+type CrawlAuditSource = 'app_urls' | 'gsc_urls' | 'ga4_urls';
+
+/** Message unique rendu à la place des recommandations quand une source est fictive. */
+export function fictitiousAuditNotice(sources: CrawlAuditSource[]): string {
+  return `⛔ NON MESURÉ : source(s) fictive(s) (${sources.join(', ')}). Aucune recommandation de crawl n'est calculée sur des données d'exemple.`;
+}
+
+/**
+ * Lignes d'un rapport GA4 par `pagePath` → pages auditables + total du rapport.
+ *
+ * Un chemin absent (`(not set)`, chaîne vide à partir de 2027) ou agrégé
+ * (`(other)`) n'est pas une URL : il n'entre ni dans les pages comparées ni
+ * dans une décision de crawl, et ne se confond jamais avec l'accueil `/`.
+ * Ses sessions restent comptées dans le total du rapport.
+ */
+export function splitGa4PageRows(
+  rows: Array<{ path: string | null | undefined; sessions: number }>,
+  domain: 'com' | 'fr',
+): {
+  pages: Array<{ url: string; sessions: number }>;
+  totalSessions: number;
+  sessionsWithoutUrl: number;
+} {
+  const pages: Array<{ url: string; sessions: number }> = [];
+  let totalSessions = 0;
+  let sessionsWithoutUrl = 0;
+  for (const row of rows) {
+    totalSessions += row.sessions;
+    if (isGa4UrlPagePath(row.path)) {
+      pages.push({
+        url: `https://www.automecanik.${domain}${row.path}`,
+        sessions: row.sessions,
+      });
+    } else {
+      sessionsWithoutUrl += row.sessions;
+    }
+  }
+  return { pages, totalSessions, sessionsWithoutUrl };
+}
 
 /**
  * 🔍 SERVICE D'AUDIT CRAWL BUDGET
@@ -48,9 +90,14 @@ export class CrawlBudgetAuditService {
         sample: [] as string[],
       },
       ga4_urls: {
+        // Somme des lignes du rapport, chemins absents ou agrégés compris.
         total_sessions: 0,
+        // Part de ce total sans URL (chemin absent ou agrégé).
+        sessions_without_url: 0,
         top_pages: [] as Array<{ url: string; sessions: number }>,
       },
+      // Sources rendues par un jeu d'exemple : l'audit n'est alors pas une mesure.
+      fictitious_sources: [] as CrawlAuditSource[],
       comparison: {
         app_only: [] as string[], // URLs dans app mais pas dans GSC/GA4
         gsc_only: [] as string[], // URLs dans GSC mais pas générées par app
@@ -62,7 +109,9 @@ export class CrawlBudgetAuditService {
 
     try {
       // 1. Récupérer URLs générées par l'app
+      // getAppGeneratedUrls rend toujours un jeu d'exemple (requête réelle non écrite).
       const appUrls = await this.getAppGeneratedUrls(gammeIds, sampleSize);
+      results.fictitious_sources.push('app_urls');
       results.app_urls.total = appUrls.length;
       results.app_urls.sample = appUrls.slice(0, 10); // Premiers 10 pour debug
 
@@ -77,17 +126,19 @@ export class CrawlBudgetAuditService {
       });
 
       // 2. Récupérer URLs de Google Search Console
-      const gscUrls = await this.getGSCUrls(domain);
+      const gsc = await this.getGSCUrls(domain);
+      const gscUrls = gsc.urls;
+      if (gsc.fictitious) results.fictitious_sources.push('gsc_urls');
       results.gsc_urls.total = gscUrls.length;
       results.gsc_urls.sample = gscUrls.slice(0, 10);
 
       // 3. Récupérer top pages de Google Analytics
-      const ga4Pages = await this.getGA4TopPages(domain);
+      const ga4 = await this.getGA4TopPages(domain);
+      const ga4Pages = ga4.pages;
       results.ga4_urls.top_pages = ga4Pages;
-      results.ga4_urls.total_sessions = ga4Pages.reduce(
-        (sum, p) => sum + p.sessions,
-        0,
-      );
+      results.ga4_urls.total_sessions = ga4.totalSessions;
+      results.ga4_urls.sessions_without_url = ga4.sessionsWithoutUrl;
+      if (ga4.fictitious) results.fictitious_sources.push('ga4_urls');
 
       // 4. Normaliser les domaines pour comparaison
       const normalizedAppUrls = appUrls.map((url) =>
@@ -181,7 +232,9 @@ export class CrawlBudgetAuditService {
   /**
    * Récupérer URLs crawlées par Google Search Console
    */
-  private async getGSCUrls(domain: 'com' | 'fr'): Promise<string[]> {
+  private async getGSCUrls(
+    domain: 'com' | 'fr',
+  ): Promise<{ urls: string[]; fictitious: boolean }> {
     this.logger.log('🔍 Récupération URLs Google Search Console...');
 
     try {
@@ -195,7 +248,7 @@ export class CrawlBudgetAuditService {
         this.logger.warn(
           '⚠️ Credentials GSC non configurées, retour mock data',
         );
-        return this.getMockGSCUrls(domain);
+        return { urls: this.getMockGSCUrls(domain), fictitious: true };
       }
 
       // Authentification
@@ -237,20 +290,23 @@ export class CrawlBudgetAuditService {
         analyticsResponse.data.rows?.map((row) => row.keys?.[0] || '') || [];
       this.logger.log(`✅ ${urls.length} URLs récupérées depuis GSC`);
 
-      return urls;
+      return { urls, fictitious: false };
     } catch (error) {
       this.logger.error('❌ Erreur GSC API:', error);
       this.logger.warn('Retour sur mock data GSC');
-      return this.getMockGSCUrls(domain);
+      return { urls: this.getMockGSCUrls(domain), fictitious: true };
     }
   }
 
   /**
    * Récupérer top pages de Google Analytics 4
    */
-  private async getGA4TopPages(
-    domain: 'com' | 'fr',
-  ): Promise<Array<{ url: string; sessions: number }>> {
+  private async getGA4TopPages(domain: 'com' | 'fr'): Promise<{
+    pages: Array<{ url: string; sessions: number }>;
+    totalSessions: number;
+    sessionsWithoutUrl: number;
+    fictitious: boolean;
+  }> {
     this.logger.log('📊 Récupération top pages GA4...');
 
     try {
@@ -299,14 +355,18 @@ export class CrawlBudgetAuditService {
         limit: 1000,
       });
 
-      const pages =
-        response.rows?.map((row) => ({
-          url: `https://www.automecanik.${domain}${row.dimensionValues?.[0]?.value || ''}`,
+      const report = splitGa4PageRows(
+        (response.rows ?? []).map((row) => ({
+          path: row.dimensionValues?.[0]?.value,
           sessions: parseInt(row.metricValues?.[0]?.value || '0'),
-        })) || [];
+        })),
+        domain,
+      );
 
-      this.logger.log(`✅ ${pages.length} pages récupérées depuis GA4`);
-      return pages;
+      this.logger.log(
+        `✅ ${report.pages.length} pages récupérées depuis GA4 (${report.sessionsWithoutUrl} session(s) sans URL hors comparaison)`,
+      );
+      return { ...report, fictitious: false };
     } catch (error) {
       this.logger.error('❌ Erreur GA4 API:', error);
       this.logger.warn('Retour sur mock data GA4');
@@ -343,6 +403,14 @@ export class CrawlBudgetAuditService {
    */
   private generateRecommendations(results: any) {
     const { app_urls, comparison } = results;
+
+    // Une source fictive suffit : le taux de matching ne mesure rien.
+    if (results.fictitious_sources.length > 0) {
+      results.recommendations.push(
+        fictitiousAuditNotice(results.fictitious_sources),
+      );
+      return;
+    }
 
     // Taux de matching
     const matchRate = (comparison.perfect_match.length / app_urls.total) * 100;
@@ -404,19 +472,22 @@ export class CrawlBudgetAuditService {
   /**
    * Mock data pour GA4 (quand API pas configurée)
    */
-  private getMockGA4Pages(
-    domain: 'com' | 'fr',
-  ): Array<{ url: string; sessions: number }> {
-    const baseUrl = `https://www.automecanik.${domain}`;
-    return [
-      { url: `${baseUrl}/`, sessions: 12500 },
-      {
-        url: `${baseUrl}/pieces/accumulateur-de-pression-de-carburant-1303.html`,
-        sessions: 850,
-      },
-      { url: `${baseUrl}/pieces/filtre-a-huile-5234.html`, sessions: 720 },
-      { url: `${baseUrl}/constructeurs/renault`, sessions: 650 },
-    ];
+  private getMockGA4Pages(domain: 'com' | 'fr') {
+    return {
+      ...splitGa4PageRows(
+        [
+          { path: '/', sessions: 12500 },
+          {
+            path: '/pieces/accumulateur-de-pression-de-carburant-1303.html',
+            sessions: 850,
+          },
+          { path: '/pieces/filtre-a-huile-5234.html', sessions: 720 },
+          { path: '/constructeurs/renault', sessions: 650 },
+        ],
+        domain,
+      ),
+      fictitious: true,
+    };
   }
 
   /**
@@ -432,6 +503,7 @@ export class CrawlBudgetAuditService {
       ga4_sessions: 0,
       avg_position: null,
       crawl_rate: null,
+      fictitious_sources: [] as CrawlAuditSource[],
       recommendations: [] as string[],
     };
 
@@ -446,6 +518,15 @@ export class CrawlBudgetAuditService {
     results.ga4_sessions = fullAudit.ga4_urls.top_pages
       .filter((p) => p.url.includes(`-${gammeId}.html`))
       .reduce((sum, p) => sum + p.sessions, 0);
+
+    // Source fictive : ni taux de crawl ni recommandation d'exclusion/inclusion.
+    results.fictitious_sources = fullAudit.fictitious_sources;
+    if (results.fictitious_sources.length > 0) {
+      results.recommendations.push(
+        fictitiousAuditNotice(results.fictitious_sources),
+      );
+      return results;
+    }
 
     if (results.app_urls_count > 0) {
       results.crawl_rate =
