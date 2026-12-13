@@ -32,11 +32,13 @@ import {
   type MetaFunction,
   Link,
   useLoaderData,
+  useLocation,
   useRouteError,
   useSearchParams,
   isRouteErrorResponse,
 } from "react-router";
 
+import { readDiagnosticEntryMode } from "~/components/diagnostic-wizard/diagnostic-entry";
 import { DiagnosticWizard } from "~/components/diagnostic-wizard/DiagnosticWizard";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { HeroDiagnostic } from "~/components/heroes";
@@ -301,6 +303,9 @@ export default function DiagnosticAutoIndex() {
     useLoaderData<typeof loader>();
   // Category links stay on this page: the wizard restarts to read the new one.
   const [searchParams] = useSearchParams();
+  // A link may name the path to open in its navigation state.
+  const location = useLocation();
+  const entryMode = readDiagnosticEntryMode(location.state);
 
   // Commerce-Loop V1 étape 4-A — entrée du funnel outil diagnostic.
   useEffect(() => {
@@ -335,6 +340,7 @@ export default function DiagnosticAutoIndex() {
           <div className="max-w-2xl mx-auto">
             <DiagnosticWizard
               key={`${searchParams.get("cluster") ?? ""}|${searchParams.get("symptome") ?? ""}`}
+              entry={entryMode && { mode: entryMode, key: location.key }}
             />
           </div>
         </Container>

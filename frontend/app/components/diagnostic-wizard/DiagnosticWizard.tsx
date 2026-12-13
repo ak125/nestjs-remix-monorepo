@@ -44,6 +44,8 @@ const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 // Last `?symptome=` link applied in this tab: a refresh does not apply it
 // again over what the visitor chose since.
 const SYMPTOM_LINK_KEY = "diag-wizard-symptom-link";
+// Last navigation whose named path was applied in this tab, for the same reason.
+const ENTRY_KEY = "diag-wizard-entry";
 
 interface StepEntry {
   id: number;
@@ -135,19 +137,19 @@ function showsEntryNotice(notice: EntryNotice, state: WizardState) {
     : state.step === 1 && state.analysisMode !== "maintenance";
 }
 
-function readAppliedSymptomLink(): string | null {
+function readApplied(key: string): string | null {
   try {
-    return sessionStorage.getItem(SYMPTOM_LINK_KEY);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function rememberAppliedSymptomLink(text: string) {
+function rememberApplied(key: string, value: string) {
   try {
-    sessionStorage.setItem(SYMPTOM_LINK_KEY, text);
+    sessionStorage.setItem(key, value);
   } catch {
-    // Storage refused: the link is applied again after a refresh.
+    // Storage refused: applied again after a refresh.
   }
 }
 
@@ -279,7 +281,12 @@ function reportAnalysis(state: WizardState, pack: EvidencePack) {
   }
 }
 
-export function DiagnosticWizard() {
+export function DiagnosticWizard({
+  entry,
+}: {
+  /** Path named by the link that led here, and the navigation it belongs to. */
+  entry?: { mode: NonNullable<WizardState["analysisMode"]>; key: string };
+}) {
   const [state, dispatch] = useReducer(wizardReducer, initialState);
   const [linkCopy, setLinkCopy] = useState<
     { status: "copied" } | { status: "failed"; url: string } | null
@@ -382,6 +389,16 @@ export function DiagnosticWizard() {
     const cluster = params.get("cluster")?.trim().toLowerCase();
     if (cluster && cluster !== draft?.systemScope)
       dispatch({ type: "SET_SYSTEM", payload: cluster });
+    // A link that names a path is an explicit choice: it wins over the draft,
+    // once. A refresh or a return keeps what the visitor chose since.
+    let mode = draft?.analysisMode ?? "diagnostic";
+    if (entry && entry.key !== readApplied(ENTRY_KEY)) {
+      rememberApplied(ENTRY_KEY, entry.key);
+      if (entry.mode !== mode) {
+        mode = entry.mode;
+        dispatch({ type: "SET_MODE", payload: mode });
+      }
+    }
     const dtc = params.get("dtc");
     if (dtc !== null) {
       const code = dtc.trim().toUpperCase();
@@ -396,8 +413,8 @@ export function DiagnosticWizard() {
         .replace(/[-_\s]+/g, " ")
         .trim()
         .slice(0, 120);
-      if (text && text !== readAppliedSymptomLink()) {
-        if (draft?.analysisMode === "maintenance")
+      if (text && text !== readApplied(SYMPTOM_LINK_KEY)) {
+        if (mode === "maintenance")
           dispatch({ type: "SET_MODE", payload: "diagnostic" });
         setEntryNotice({ kind: "symptom_link", text });
       }
@@ -872,7 +889,7 @@ export function DiagnosticWizard() {
               }
               onInitialTextUsed={() => {
                 if (entryNotice?.kind !== "symptom_link") return;
-                rememberAppliedSymptomLink(entryNotice.text);
+                rememberApplied(SYMPTOM_LINK_KEY, entryNotice.text);
                 setEntryNotice(null);
               }}
             />
