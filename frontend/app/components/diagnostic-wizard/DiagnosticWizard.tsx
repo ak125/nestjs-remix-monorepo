@@ -8,6 +8,7 @@
  * Slice 11: Enhanced UX — transitions, loading progress, print, stepper
  */
 /* eslint-disable no-restricted-syntax */ // print:hidden is intentional (print media query)
+import { type DiagEntrySource } from "@repo/seo-types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -261,7 +262,11 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
 // Funnel step 3 (internal event log) and the GA4 `diagnostic_completed`
 // event (ADR-027 Phase B), sent only for an analysis run now — never for a
 // reopened session. GA4 needs an identified system, which maintenance lacks.
-function reportAnalysis(state: WizardState, pack: EvidencePack) {
+function reportAnalysis(
+  state: WizardState,
+  pack: EvidencePack,
+  entrySource: DiagEntrySource,
+) {
   const hypothesisCount = pack.candidate_hypotheses.length;
   emitFunnel({
     event_type: "diag_analyze_complete",
@@ -270,6 +275,8 @@ function reportAnalysis(state: WizardState, pack: EvidencePack) {
       hypothesis_count: hypothesisCount,
       has_suggested_gammes: hasSuggestedGammes(pack.catalog_guard),
       vehicle_known: Boolean(state.vehicle.brand && state.vehicle.model),
+      mode: state.analysisMode ?? "diagnostic",
+      entry_source: entrySource,
     },
   });
   if (state.analysisMode !== "maintenance") {
@@ -283,9 +290,12 @@ function reportAnalysis(state: WizardState, pack: EvidencePack) {
 
 export function DiagnosticWizard({
   entry,
+  entrySource = "other",
 }: {
   /** Path named by the link that led here, and the navigation it belongs to. */
   entry?: { mode: NonNullable<WizardState["analysisMode"]>; key: string };
+  /** How the visit of the tool started; sent with the funnel events only. */
+  entrySource?: DiagEntrySource;
 }) {
   const [state, dispatch] = useReducer(wizardReducer, initialState);
   const [linkCopy, setLinkCopy] = useState<
@@ -576,11 +586,13 @@ export function DiagnosticWizard({
         payload: {
           session_id: getFunnelSessionId(),
           device: getFunnelDevice(),
+          mode: state.analysisMode ?? "diagnostic",
+          entry_source: entrySource,
         },
       });
     }
     handleStepChange({ type: "NEXT_STEP" });
-  }, [handleStepChange]);
+  }, [handleStepChange, state.analysisMode, entrySource]);
 
   const submitDiagnostic = useCallback(async () => {
     dispatch({ type: "SET_LOADING", payload: true });
@@ -640,7 +652,8 @@ export function DiagnosticWizard({
 
       if (response.ok && data?.success) {
         dispatch({ type: "SET_RESULT", payload: data });
-        if (data.evidence_pack) reportAnalysis(state, data.evidence_pack);
+        if (data.evidence_pack)
+          reportAnalysis(state, data.evidence_pack, entrySource);
       } else {
         dispatch({
           type: "SET_ERROR",
@@ -657,7 +670,7 @@ export function DiagnosticWizard({
         payload: "Erreur de connexion au serveur. Reessayez.",
       });
     }
-  }, [state]);
+  }, [state, entrySource]);
 
   const copySessionLink = useCallback(() => {
     const sessionId = state.result?.session_id;

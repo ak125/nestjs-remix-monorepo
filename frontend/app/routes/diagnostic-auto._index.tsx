@@ -26,7 +26,7 @@ import {
   BookOpen,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -38,7 +38,10 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 
-import { readDiagnosticEntryMode } from "~/components/diagnostic-wizard/diagnostic-entry";
+import {
+  readDiagnosticEntryMode,
+  readDiagnosticEntrySource,
+} from "~/components/diagnostic-wizard/diagnostic-entry";
 import { DiagnosticWizard } from "~/components/diagnostic-wizard/DiagnosticWizard";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { HeroDiagnostic } from "~/components/heroes";
@@ -306,14 +309,24 @@ export default function DiagnosticAutoIndex() {
   // A link may name the path to open in its navigation state.
   const location = useLocation();
   const entryMode = readDiagnosticEntryMode(location.state);
+  // How this visit of the tool started: read once, so that a link followed
+  // inside the page neither renames the source nor counts a second view.
+  const [arrival] = useState(() => ({
+    entry_source: readDiagnosticEntrySource(location.state),
+    ...(entryMode && { mode: entryMode }),
+  }));
 
   // Commerce-Loop V1 étape 4-A — entrée du funnel outil diagnostic.
   useEffect(() => {
     emitFunnel({
       event_type: "diag_hub_view",
-      payload: { session_id: getFunnelSessionId(), device: getFunnelDevice() },
+      payload: {
+        session_id: getFunnelSessionId(),
+        device: getFunnelDevice(),
+        ...arrival,
+      },
     });
-  }, []);
+  }, [arrival]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -341,6 +354,7 @@ export default function DiagnosticAutoIndex() {
             <DiagnosticWizard
               key={`${searchParams.get("cluster") ?? ""}|${searchParams.get("symptome") ?? ""}`}
               entry={entryMode && { mode: entryMode, key: location.key }}
+              entrySource={arrival.entry_source}
             />
           </div>
         </Container>

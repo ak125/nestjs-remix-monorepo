@@ -156,16 +156,34 @@ export type DigestSentPayload = z.infer<typeof DigestSentPayloadSchema>;
 // ─── Funnel payload variants (étape 4-A) ────────────────────────────────────
 // session_id stitche les marches du funnel pour un même visiteur.
 
+/** Parcours de l'outil diagnostic : symptôme ou entretien. */
+export const DiagModeSchema = z.enum(["diagnostic", "maintenance"]);
+export type DiagMode = z.infer<typeof DiagModeSchema>;
+
+/**
+ * Entrée de l'outil diagnostic : lien de l'accueil (R0), ou toute autre
+ * arrivée (adresse saisie, moteur de recherche, autre page du site).
+ */
+export const DiagEntrySourceSchema = z.enum(["r0", "other"]);
+export type DiagEntrySource = z.infer<typeof DiagEntrySourceSchema>;
+
+// `mode` et `entry_source` sont absents des lignes antérieures à leur ajout.
 export const DiagHubViewPayloadSchema = z.object({
   session_id: z.string().min(1),
   referrer_source: FunnelReferrerSchema.optional(),
   device: FunnelDeviceSchema.default("unknown"),
+  /** Parcours demandé par le lien d'entrée ; absent si le lien n'en nomme pas. */
+  mode: DiagModeSchema.optional(),
+  entry_source: DiagEntrySourceSchema.optional(),
 });
 export type DiagHubViewPayload = z.infer<typeof DiagHubViewPayloadSchema>;
 
 export const DiagWizardStartPayloadSchema = z.object({
   session_id: z.string().min(1),
   device: FunnelDeviceSchema.default("unknown"),
+  /** Parcours en cours quand le visiteur quitte l'étape véhicule. */
+  mode: DiagModeSchema.optional(),
+  entry_source: DiagEntrySourceSchema.optional(),
 });
 export type DiagWizardStartPayload = z.infer<typeof DiagWizardStartPayloadSchema>;
 
@@ -174,6 +192,9 @@ export const DiagAnalyzeCompletePayloadSchema = z.object({
   hypothesis_count: z.number().int().nonnegative(),
   has_suggested_gammes: z.boolean(),
   vehicle_known: z.boolean(),
+  /** Parcours de l'analyse terminée. */
+  mode: DiagModeSchema.optional(),
+  entry_source: DiagEntrySourceSchema.optional(),
 });
 export type DiagAnalyzeCompletePayload = z.infer<typeof DiagAnalyzeCompletePayloadSchema>;
 

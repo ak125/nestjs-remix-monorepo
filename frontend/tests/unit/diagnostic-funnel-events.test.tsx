@@ -167,7 +167,12 @@ describe("diagnostic funnel: wizard start", () => {
     expect(funnelEvents("diag_wizard_start")).toEqual([
       {
         event_type: "diag_wizard_start",
-        payload: { session_id: "sid", device: "desktop" },
+        payload: {
+          session_id: "sid",
+          device: "desktop",
+          mode: "diagnostic",
+          entry_source: "other",
+        },
       },
     ]);
   });
@@ -188,6 +193,8 @@ describe("diagnostic funnel: analysis completion", () => {
       hypothesis_count: 2,
       has_suggested_gammes: true,
       vehicle_known: true,
+      mode: "diagnostic",
+      entry_source: "other",
     });
     expect(trackDiagnosticCompleted).toHaveBeenCalledWith({
       systemId: "freinage",
@@ -249,6 +256,60 @@ describe("diagnostic funnel: analysis completion", () => {
       has_suggested_gammes: false,
     });
     expect(trackDiagnosticCompleted).not.toHaveBeenCalled();
+  });
+});
+
+describe("diagnostic funnel: path and entry source", () => {
+  it("sends the path in use and the source given by the page at wizard start", async () => {
+    render(<DiagnosticWizard entrySource="r0" />);
+    fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+    await screen.findByRole("button", { name: "Lancer le diagnostic" });
+
+    expect(funnelEvents("diag_wizard_start")[0].payload).toMatchObject({
+      mode: "diagnostic",
+      entry_source: "r0",
+    });
+  });
+
+  it("sends the maintenance path and the source with a completed check", async () => {
+    analyzeResponse = {
+      success: true,
+      evidence_pack: evidencePack({
+        analysis_kind: "maintenance",
+        candidate_hypotheses: [],
+        catalog_guard: { ...catalogGuard("none"), suggested_gammes: [] },
+        maintenance_recommendations: [],
+      }),
+    };
+    saveDraft({
+      analysisMode: "maintenance",
+      maintenanceRecords: [{ operation_slug: "oil" }],
+    });
+    render(<DiagnosticWizard entrySource="r0" />);
+    await submit("Estimer les échéances");
+    await waitFor(() =>
+      expect(funnelEvents("diag_analyze_complete")).toHaveLength(1),
+    );
+
+    expect(funnelEvents("diag_analyze_complete")[0].payload).toMatchObject({
+      mode: "maintenance",
+      entry_source: "r0",
+    });
+  });
+
+  it("names the source other when the page gives none", async () => {
+    analyzeResponse = { success: true, evidence_pack: evidencePack() };
+    saveDraft();
+    render(<DiagnosticWizard />);
+    await submit("Lancer le diagnostic");
+    await waitFor(() =>
+      expect(funnelEvents("diag_analyze_complete")).toHaveLength(1),
+    );
+
+    expect(funnelEvents("diag_analyze_complete")[0].payload).toMatchObject({
+      mode: "diagnostic",
+      entry_source: "other",
+    });
   });
 });
 
