@@ -68,13 +68,19 @@ devient une archive.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
-- Frontière d'exécution, rappel de la consigne 5 du pilotage de l'owner (tenue hors
-  dépôt) : Codex et ChatGPT consultent, diagnostiquent et documentent hors du dépôt,
-  sans le modifier ni lancer de test ou d'opération technique sur le DEV. Sous mandat,
-  Claude Code CLI est le seul exécutant de ces changements et tests, skills, règles,
-  documentation et préparation de PR compris ; indisponible, le signaler et conserver
-  l'état. PROD : Marwane seul (invariant 9). Ce rappel n'accorde aucun droit et ne
-  modifie ni la gouvernance ni les règles propres à Hermes et au contrôleur Codex
+- **Exécution DEV sous mandat** (journal des principes, P21). Claude Code CLI,
+  Codex ou tout autre assistant habilité peut coder, documenter, préparer une PR
+  et réaliser les tests et opérations DEV autorisés. Un seul exécutant par lot.
+  En cas de relais, reprendre le dossier existant, identifier la session sortante,
+  vérifier la fin de ses écritures et consigner le successeur avant de poursuivre.
+  Utiliser `scripts/agents/worktree-claim.sh` pour les worktrees gérés par cet outil.
+  Vérifier branche, SHA, diff, fichiers non suivis, preuves et prochaine action.
+  En cas de doute sur le détenteur, rester en lecture sur ce lot.
+- Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
+  les protections et permissions effectives de chaque outil. Si une protection
+  nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
+  de droits de publication ou de fusion. PROD reste réservée à Marwane.
+  Les limites propres à Hermes et au contrôleur Codex restent applicables
   (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
