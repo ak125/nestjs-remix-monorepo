@@ -36278,6 +36278,7 @@
       "id": "backend/src/modules/supplier-truth/connectors/cal.connector.ts",
       "importedBy": [
         "backend/src/modules/supplier-truth/connectors/cal.connector.test.ts",
+        "backend/src/modules/supplier-truth/connectors/connector-log-secrets.test.ts",
         "backend/src/modules/supplier-truth/supplier-live-quote.service.test.ts",
         "backend/src/modules/supplier-truth/supplier-live-quote.service.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.ts",
@@ -36285,13 +36286,15 @@
         "backend/src/workers/supplier-price-verify.ts"
       ],
       "imports": [
+        "@common/utils/error.utils",
         "backend/src/modules/supplier-truth/connectors/cal-parse.ts",
         "backend/src/modules/supplier-truth/connectors/inoshop-search-parse.ts",
         "backend/src/modules/supplier-truth/connectors/portal-read-only-guard.ts",
-        "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts"
+        "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts",
+        "backend/src/modules/supplier-truth/domain/sync-outcome.ts"
       ],
       "kind": "service",
-      "loc": 423,
+      "loc": 428,
       "owner": "__unassigned__",
       "path": "backend/src/modules/supplier-truth/connectors/cal.connector.ts",
       "risk": "low",
@@ -36299,6 +36302,28 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/supplier-truth/connectors/connector-log-secrets.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/supplier-truth/connectors/cal.connector.ts",
+        "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts"
+      ],
+      "kind": "test",
+      "loc": 71,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/supplier-truth/connectors/connector-log-secrets.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -36430,6 +36455,7 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts",
       "importedBy": [
+        "backend/src/modules/supplier-truth/connectors/connector-log-secrets.test.ts",
         "backend/src/modules/supplier-truth/connectors/inoshop.connector.test.ts",
         "backend/src/modules/supplier-truth/supplier-live-quote.service.test.ts",
         "backend/src/modules/supplier-truth/supplier-live-quote.service.ts",
@@ -36438,13 +36464,15 @@
         "backend/src/workers/supplier-price-verify.ts"
       ],
       "imports": [
+        "@common/utils/error.utils",
         "backend/src/modules/supplier-truth/connectors/inoshop-parse.ts",
         "backend/src/modules/supplier-truth/connectors/inoshop-search-parse.ts",
         "backend/src/modules/supplier-truth/connectors/portal-read-only-guard.ts",
-        "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts"
+        "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts",
+        "backend/src/modules/supplier-truth/domain/sync-outcome.ts"
       ],
       "kind": "service",
-      "loc": 326,
+      "loc": 328,
       "owner": "__unassigned__",
       "path": "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts",
       "risk": "low",
@@ -36556,6 +36584,7 @@
         "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts",
         "backend/src/modules/supplier-truth/connectors/supplier-registry.test.ts",
         "backend/src/modules/supplier-truth/supplier-live-quote.service.test.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.test.ts",
@@ -36905,6 +36934,53 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/supplier-truth/domain/sync-outcome.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/supplier-truth/domain/sync-outcome.ts"
+      ],
+      "kind": "test",
+      "loc": 86,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/supplier-truth/domain/sync-outcome.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/supplier-truth/domain/sync-outcome.ts",
+      "importedBy": [
+        "backend/src/modules/supplier-truth/connectors/cal.connector.ts",
+        "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts",
+        "backend/src/modules/supplier-truth/domain/sync-outcome.test.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.runner.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 137,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/supplier-truth/domain/sync-outcome.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/supplier-truth/domain/truth-engine.test.ts",
       "importedBy": [],
       "imports": [
@@ -37231,8 +37307,35 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.job.processor.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.runner.ts",
+        "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
+        "net"
+      ],
+      "kind": "test",
+      "loc": 425,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/supplier-truth/supplier-sync.job.processor.ts",
       "importedBy": [
+        "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.scheduler.test.ts",
         "backend/src/workers/worker.module.ts"
       ],
@@ -37283,6 +37386,7 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
       "importedBy": [
+        "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.ts",
@@ -37290,12 +37394,14 @@
         "backend/src/workers/worker.module.ts"
       ],
       "imports": [
+        "@common/utils/error.utils",
         "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts",
         "backend/src/modules/supplier-truth/domain/ref-resolver.ts",
+        "backend/src/modules/supplier-truth/domain/sync-outcome.ts",
         "backend/src/modules/supplier-truth/supplier-truth.repository.ts"
       ],
       "kind": "service",
-      "loc": 119,
+      "loc": 134,
       "owner": "__unassigned__",
       "path": "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
       "risk": "low",
@@ -37338,6 +37444,7 @@
       "id": "backend/src/modules/supplier-truth/supplier-sync.runner.ts",
       "importedBy": [
         "backend/src/modules/supplier-truth/supplier-live-quote.service.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.job.processor.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.scheduler.test.ts",
@@ -37346,16 +37453,18 @@
         "backend/src/workers/worker.module.ts"
       ],
       "imports": [
+        "@common/utils/error.utils",
         "backend/src/modules/supplier-truth/connectors/cal.connector.ts",
         "backend/src/modules/supplier-truth/connectors/inoshop.connector.ts",
         "backend/src/modules/supplier-truth/connectors/supplier-connector.interface.ts",
         "backend/src/modules/supplier-truth/connectors/supplier-registry.ts",
+        "backend/src/modules/supplier-truth/domain/sync-outcome.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
         "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
         "crypto"
       ],
       "kind": "service",
-      "loc": 176,
+      "loc": 245,
       "owner": "__unassigned__",
       "path": "backend/src/modules/supplier-truth/supplier-sync.runner.ts",
       "risk": "low",
@@ -37587,6 +37696,7 @@
       "importedBy": [
         "backend/src/modules/orders/services/order-line-supplier.service.ts",
         "backend/src/modules/supplier-truth/index.ts",
+        "backend/src/modules/supplier-truth/supplier-sync.issues.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.test.ts",
         "backend/src/modules/supplier-truth/supplier-sync.processor.ts",
         "backend/src/modules/supplier-truth/supplier-sync.runner.test.ts",
@@ -77202,6 +77312,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 375,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/governance/__tests__/check-role-purity.test.ts",
       "importedBy": [],
       "imports": [],
@@ -77304,6 +77433,25 @@
       "loc": 195,
       "owner": "__unassigned__",
       "path": "scripts/governance/build-skills-registry.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/governance/check-instruction-refs.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 958,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/check-instruction-refs.js",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
