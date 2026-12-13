@@ -58817,7 +58817,7 @@
         "@repo/seo-types"
       ],
       "kind": "test",
-      "loc": 62,
+      "loc": 99,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/funnel-events.test.ts",
       "risk": "medium",
@@ -80866,6 +80866,7 @@
       "id": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/seo-types",
         "frontend/app/components/diagnostic-wizard/hooks/use-diagnostic-vehicle-selector.ts",
         "frontend/app/components/diagnostic-wizard/results/DiagnosticResults.tsx",
         "frontend/app/components/diagnostic-wizard/results/ResultCatalog.tsx",
@@ -80879,7 +80880,7 @@
         "~/utils/funnel-beacon"
       ],
       "kind": "config",
-      "loc": 1026,
+      "loc": 1039,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
       "risk": "low",
@@ -80897,9 +80898,11 @@
       "domain": "D8",
       "id": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "@repo/seo-types"
+      ],
       "kind": "config",
-      "loc": 13,
+      "loc": 21,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
@@ -94660,7 +94663,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 961,
+      "loc": 975,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "medium",
@@ -100738,6 +100741,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 160,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -100762,7 +100785,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 309,
+      "loc": 370,
       "owner": "@ak125",
       "path": "frontend/tests/unit/diagnostic-funnel-events.test.tsx",
       "risk": "medium",
@@ -106538,7 +106561,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 410,
+      "loc": 431,
       "owner": "@ak125/seo-team",
       "path": "packages/seo-types/src/intelligence.ts",
       "risk": "medium",
@@ -112459,11 +112482,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "8a0d7460077d7bb0476659e74269fd10fe4fc13aeb49297740438b044436db84",
+      "audit/registry/files.json": "6d910207e1834dd8763decc07427bcc82aa83f172e4b93afa35a19b62ca3ff18",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "66c786a760ac"
+    "sotFingerprint": "fb1f5eca90b0"
   },
   "runtime": [
     {
