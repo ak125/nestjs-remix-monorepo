@@ -291,6 +291,100 @@ test("chemin ignoré par .gitignore : compté non mesurable, sans écart", (t) =
   assert.deepEqual(r.json.nonMesurables, ["CLAUDE.md : docs/local/x.md"]);
 });
 
+// --- Citation d'un autre dépôt ---------------------------------------------------------------
+
+const ailleurs = (r) =>
+  r.json.autresDepots.map((a) => [a.ligne, a.cible, a.depot, a.marque]);
+
+test("autre dépôt nommé dans le chemin, sur la ligne ou dans le titre : listé à part, jamais mesuré", (t) => {
+  const temoin = garde(t, {}).json.mesures;
+  const r = garde(t, {
+    ".claude/skills/demo/SKILL.md":
+      SKILL +
+      "Voir `automecanik-wiki/_scripts/a.py` et `ak125/governance-vault/ledger/b.md`.\n" +
+      "\nAllowlist de `ak125/automecanik-raw` : `manifests/c.yaml`.\n" +
+      "\n## Collecte (dépôt automecanik-raw)\n\nLire `_scripts/d.py`.\n" +
+      "\n```bash\n# commentaire, pas un titre\npython3 _scripts/e.py\n```\n",
+  });
+  vert(r);
+  assert.deepEqual(ailleurs(r), [
+    [6, "automecanik-wiki/_scripts/a.py", "automecanik-wiki", "dans le chemin"],
+    [
+      6,
+      "ak125/governance-vault/ledger/b.md",
+      "governance-vault",
+      "dans le chemin",
+    ],
+    [8, "manifests/c.yaml", "automecanik-raw", "sur la ligne"],
+    [12, "_scripts/d.py", "automecanik-raw", "dans le titre"],
+    [16, "_scripts/e.py", "automecanik-raw", "dans le titre"],
+  ]);
+  assert.deepEqual(r.json.mesures, temoin, "une citation exemptée est mesurée");
+  assert.deepEqual(r.json.nonMesurables, []);
+  assert.match(
+    r.lancer().stdout,
+    /Autre dépôt : non mesuré \(5\)[\s\S]*manifests\/c\.yaml : automecanik-raw, nommé sur la ligne[\s\S]*autre dépôt, non mesuré : 5/,
+  );
+});
+
+test("même chemin sans marque : signalé, même si une autre ligne ou une autre section le marque", (t) => {
+  rouge(garde(t, { "CLAUDE.md": "Allowlist RAW (`manifests/c.yaml`).\n" }), [
+    "CHEMIN manifests/c.yaml",
+  ]);
+  const r = garde(t, {
+    "CLAUDE.md":
+      "## ak125/automecanik-raw\n\n`manifests/c.yaml`\n\n## Suite\n\nDans automecanik-raw,\nlire `manifests/c.yaml`.\n",
+  });
+  rouge(r, ["CHEMIN manifests/c.yaml"]);
+  assert.equal(r.json.nouveaux[0].ligne, 8);
+});
+
+test("dépôt hors liste ou mention vague : signalé", (t) => {
+  rouge(
+    garde(t, {
+      "CLAUDE.md":
+        "Dans `ak125/automecanik-inconnu` : `manifests/a.yaml`.\n\nDans un autre dépôt, côté wiki : `manifests/b.yaml`.\n\nSkill governance-vault-ops : `manifests/c.yaml`.\n\n`automecanik-inconnu/manifests/d.yaml`\n\nDans tiers/automecanik-raw : `manifests/e.yaml`.\n",
+    }),
+    [
+      "CHEMIN manifests/a.yaml",
+      "CHEMIN manifests/b.yaml",
+      "CHEMIN manifests/c.yaml",
+      "CHEMIN automecanik-inconnu/manifests/d.yaml",
+      "CHEMIN manifests/e.yaml",
+    ],
+  );
+});
+
+test("un chemin préfixé ne marque que lui-même, pas ses voisins de ligne", (t) => {
+  rouge(
+    garde(t, {
+      "CLAUDE.md":
+        "| `vieux/script.py` | copie vers `automecanik-wiki/exports/a.md` |\n",
+    }),
+    ["CHEMIN vieux/script.py"],
+  );
+});
+
+test("la marque de ligne ne couvre pas ce qui peut être d'ici : dossier connu, nom seul, chemin relatif", (t) => {
+  rouge(
+    garde(t, {
+      ".claude/skills/demo/references/ok.md": "ok\n",
+      ".claude/skills/demo/SKILL.md":
+        SKILL +
+        "Vers ak125/automecanik-wiki : `docs/absent.md`, `resync-pr.sh`, `./local/a.md`, `references/b.md`, `.github/workflows/c.yml`, `d.yml`, `bash scripts/e.sh`.\n",
+    }),
+    [
+      "CHEMIN docs/absent.md",
+      "CHEMIN resync-pr.sh",
+      "CHEMIN ./local/a.md",
+      "CHEMIN references/b.md",
+      "WORKFLOW .github/workflows/c.yml",
+      "WORKFLOW d.yml",
+      "LANCE scripts/e.sh",
+    ],
+  );
+});
+
 test("absence dite par la phrase : exemptée, mais seulement pour la chose dont elle parle", (t) => {
   vert(
     garde(t, {
