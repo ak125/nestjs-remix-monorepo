@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116079,
+      "loc_total": 116093,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 592,
-      "loc_total": 112801,
+      "loc_total": 112822,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -603,7 +603,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 20,
-      "loc_total": 4292,
+      "loc_total": 4313,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -811,7 +811,7 @@
         "backend/src/modules/seo-monitoring/services"
       ],
       "files_count": 52,
-      "loc_total": 11580,
+      "loc_total": 11617,
       "has_barrel": false
     },
     "seo-projection": {
@@ -971,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 456,
-      "loc_total": 91472,
+      "files_count": 457,
+      "loc_total": 91693,
       "has_barrel": true
     },
     "upload": {
