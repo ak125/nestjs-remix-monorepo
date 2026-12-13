@@ -6,10 +6,9 @@ Le contrat commun reste dans [CLAUDE.md](CLAUDE.md). Le lire une fois avant
 d'intervenir s'il n'est pas déjà chargé. Ce lien est une consigne de lecture,
 pas un import automatique Codex.
 
-Frontière d'exécution : Codex consulte, diagnostique et documente hors du dépôt,
-sans le modifier ni lancer de test ou d'opération technique sur le DEV ; les
-changements et tests du dépôt reviennent à Claude Code CLI sous mandat. Texte de
-référence et limites : `CLAUDE.md`, section « Exécution, autonomie et fin ».
+Pour reprendre un lot DEV, appliquer la section « Exécution, autonomie et fin »
+de [CLAUDE.md](CLAUDE.md), quel que soit l’assistant. Vérifier le mandat et
+l’attribution du worktree avant toute écriture.
 
 Depuis `workspaces/<workspace>/`, lire aussi le `CLAUDE.md` de ce workspace
 avant d’intervenir ; il précise les règles locales et leurs références pertinentes.
@@ -27,7 +26,9 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 - `.agents/skills` pointe vers `.claude/skills` dans ce dépôt. Vérifier la
   destination réelle avant édition. Les skills de workspace se trouvent sous
   `workspaces/<workspace>/.claude/skills/` ; leur présence ne prouve pas leur
-  découverte par Codex. Lire explicitement le skill pertinent si nécessaire.
+  découverte par Codex. Si un skill pertinent n’est pas proposé, lire son
+  `SKILL.md` à la source et ses références dans ce même workspace. Signaler
+  toute protection ou capacité manquante avant le geste qui en dépend.
 - Les politiques `agents/openai.yaml` des skills sensibles restent applicables.
   Un skill ne lève ni une zone STOP ni une permission système.
 - Relecture française : `.claude/prompts/_shared/editorial-review.md`.
