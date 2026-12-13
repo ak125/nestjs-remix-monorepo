@@ -57,6 +57,16 @@ interface VehicleSelectorProps {
   context?: "homepage" | "detail" | "pieces" | "search";
 }
 
+// Les variantes mobile et bureau montent ensemble. Ne partager que la requête en cours.
+let pendingBrands: Promise<VehicleBrand[]> | undefined;
+
+function requestBrands() {
+  pendingBrands ??= enhancedVehicleApi.getBrands().finally(() => {
+    pendingBrands = undefined;
+  });
+  return pendingBrands;
+}
+
 const VehicleSelector = memo(function VehicleSelector({
   mode = "full",
   enableTypeMineSearch = false,
@@ -80,7 +90,7 @@ const VehicleSelector = memo(function VehicleSelector({
   const [selectedModel, setSelectedModel] = useState<VehicleModel | null>(null);
   const [selectedType, setSelectedType] = useState<VehicleType | null>(null);
 
-  const [loadingBrands, setLoadingBrands] = useState(false);
+  const [loadingBrands, setLoadingBrands] = useState(true);
   const [loadingYears, setLoadingYears] = useState(false);
   const [loadingModels, setLoadingModels] = useState(false);
   const [loadingTypes, setLoadingTypes] = useState(false);
@@ -92,73 +102,66 @@ const VehicleSelector = memo(function VehicleSelector({
 
   const navigate = useNavigate();
 
-  // P1 perf: état pour lazy-load des marques
-  const [brandsRequested, setBrandsRequested] = useState(false);
+  const [brandAttempt, setBrandAttempt] = useState(0);
+  const initialBrandId = currentVehicle?.brand?.id;
 
-  const loadBrands = useCallback(async () => {
-    if (loadingBrands || brands.length > 0) return;
-
-    setLoadingBrands(true);
-    setLoadError(null);
-    try {
-      const brandsData = await enhancedVehicleApi.getBrands();
-      setBrands(brandsData);
-
-      if (brandsData.length === 0) {
-        setLoadError("Aucune marque disponible. Réessayez.");
-      }
-
-      // 🎯 Pré-sélectionner la marque si fournie dans currentVehicle
-      if (currentVehicle?.brand?.id && brandsData.length > 0) {
-        const preselectedBrand = brandsData.find(
-          (b) => b.marque_id === currentVehicle.brand!.id,
-        );
-        if (preselectedBrand) {
-          setSelectedBrand(preselectedBrand);
-
-          // Charger les années pour cette marque
-          try {
-            const yearsData = await enhancedVehicleApi.getYearsByBrand(
-              preselectedBrand.marque_id,
-            );
-            setYears(yearsData.sort((a, b) => b - a));
-          } catch (error) {
-            logger.warn(
-              "❌ Erreur chargement années pour marque pré-sélectionnée:",
-              error,
-            );
-          }
-        }
-      }
-    } catch (error) {
-      logger.error("❌ Erreur chargement marques:", error);
-      setBrands([]);
-      setLoadError("Erreur de chargement. Cliquez pour réessayer.");
-    } finally {
-      setLoadingBrands(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadingBrands, brands.length, currentVehicle?.brand?.id]);
-
-  // Charger les marques au premier focus/interaction (P1 perf: évite fetch au mount)
-  // Retry si erreur précédente
-  const onSelectorInteraction = useCallback(() => {
-    if (!brandsRequested) {
-      setBrandsRequested(true);
-      loadBrands();
-    } else if (loadError && brands.length === 0 && !loadingBrands) {
-      loadBrands();
-    }
-  }, [brandsRequested, loadBrands, loadError, brands.length, loadingBrands]);
-
-  // Si un véhicule est pré-sélectionné, charger les marques immédiatement
+  // Le focus doit ouvrir le menu natif, sans le désactiver en cours de clic.
   useEffect(() => {
-    if (currentVehicle?.brand?.id && !brandsRequested) {
-      setBrandsRequested(true);
-      loadBrands();
+    let cancelled = false;
+
+    async function loadBrands() {
+      setLoadingBrands(true);
+      setLoadError(null);
+      try {
+        const data = await requestBrands();
+        if (cancelled) return;
+        setBrands(data);
+        if (!data.length) {
+          setLoadError("Aucune marque disponible. Réessayez.");
+          return;
+        }
+
+        const brand = data.find((item) => item.marque_id === initialBrandId);
+        if (!brand) return;
+        setSelectedBrand(brand);
+        try {
+          const years = await enhancedVehicleApi.getYearsByBrand(
+            brand.marque_id,
+          );
+          if (!cancelled) setYears(years.sort((a, b) => b - a));
+        } catch (error) {
+          logger.warn(
+            "❌ Erreur chargement années pour marque pré-sélectionnée:",
+            error,
+          );
+        }
+      } catch (error) {
+        if (cancelled) return;
+        logger.error("❌ Erreur chargement marques:", error);
+        setBrands([]);
+        setLoadError("Erreur de chargement. Cliquez pour réessayer.");
+      } finally {
+        if (!cancelled) setLoadingBrands(false);
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentVehicle?.brand?.id]);
+
+    void loadBrands();
+    return () => {
+      cancelled = true;
+    };
+  }, [brandAttempt, initialBrandId]);
+
+  const errorMessage =
+    loadError && !brands.length ? (
+      <button
+        type="button"
+        onClick={() => setBrandAttempt((attempt) => attempt + 1)}
+      >
+        {loadError}
+      </button>
+    ) : (
+      loadError
+    );
 
   // 🏷️ Gestion sélection marque
   const handleBrandChange = useCallback(
@@ -393,8 +396,7 @@ const VehicleSelector = memo(function VehicleSelector({
           id="brand-v2"
           value={selectedBrand?.marque_id || ""}
           onChange={(e) => handleBrandChange(Number(e.target.value))}
-          onFocus={onSelectorInteraction}
-          disabled={loadingBrands}
+          disabled={loadingBrands || !brands.length}
           className="sm:flex-1 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
           aria-label="Sélectionner la marque"
         >
@@ -472,10 +474,9 @@ const VehicleSelector = memo(function VehicleSelector({
         {loadError && (
           <p
             className="col-span-2 sm:col-span-full text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
-            onClick={onSelectorInteraction}
             role="alert"
           >
-            {loadError}
+            {errorMessage}
           </p>
         )}
       </div>
@@ -528,8 +529,7 @@ const VehicleSelector = memo(function VehicleSelector({
               <select
                 value={selectedBrand?.marque_id || ""}
                 onChange={(e) => handleBrandChange(Number(e.target.value))}
-                onFocus={onSelectorInteraction}
-                disabled={loadingBrands}
+                disabled={loadingBrands || !brands.length}
                 className={`${getFieldClass(0, false)} pl-8`}
                 aria-label="Marque"
               >
@@ -641,10 +641,9 @@ const VehicleSelector = memo(function VehicleSelector({
         {loadError && (
           <p
             className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 text-center cursor-pointer hover:bg-red-100 transition-colors"
-            onClick={onSelectorInteraction}
             role="alert"
           >
-            {loadError}
+            {errorMessage}
           </p>
         )}
 
@@ -725,8 +724,7 @@ const VehicleSelector = memo(function VehicleSelector({
                     id="brand-v2"
                     value={selectedBrand?.marque_id || ""}
                     onChange={(e) => handleBrandChange(Number(e.target.value))}
-                    onFocus={onSelectorInteraction}
-                    disabled={loadingBrands}
+                    disabled={loadingBrands || !brands.length}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base text-gray-900 bg-white disabled:bg-gray-100 disabled:text-gray-500"
                   >
                     <option value="">
@@ -856,10 +854,9 @@ const VehicleSelector = memo(function VehicleSelector({
               {loadError && (
                 <p
                   className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 text-center cursor-pointer hover:bg-red-100 transition-colors"
-                  onClick={onSelectorInteraction}
                   role="alert"
                 >
-                  {loadError}
+                  {errorMessage}
                 </p>
               )}
             </>
