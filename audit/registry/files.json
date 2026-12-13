@@ -57359,12 +57359,11 @@
       "id": "frontend/app/hooks/useContentLinkTracking.ts",
       "importedBy": [],
       "imports": [
-        "~/utils/analytics-sanitize",
         "~/utils/beacon",
         "~/utils/safe-storage"
       ],
       "kind": "config",
-      "loc": 291,
+      "loc": 290,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/useContentLinkTracking.ts",
       "risk": "low",
@@ -68267,7 +68266,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 264,
+      "loc": 221,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/analytics-url-sans-requete.test.tsx",
       "risk": "low",
