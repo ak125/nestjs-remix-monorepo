@@ -23786,7 +23786,7 @@
         "backend/src/modules/pricing/services/price-import.dry-run.ts"
       ],
       "kind": "test",
-      "loc": 245,
+      "loc": 334,
       "owner": "__unassigned__",
       "path": "backend/src/modules/pricing/services/price-guard-signal.core.test.ts",
       "risk": "low",
@@ -23814,7 +23814,7 @@
         "backend/src/modules/pricing/services/pricing.repository.ts"
       ],
       "kind": "service",
-      "loc": 193,
+      "loc": 205,
       "owner": "__unassigned__",
       "path": "backend/src/modules/pricing/services/price-guard-signal.core.ts",
       "risk": "low",

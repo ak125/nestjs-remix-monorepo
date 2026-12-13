@@ -13,7 +13,8 @@
  *    `failed_rows > 0` : des lignes refusées par validatePriceChain
  *    (PricingInvariantError). `failed_rows` est écrit par PriceImportService
  *    (countInvariantRejections) ; un nouveau lot propre du fournisseur clôt
- *    l'incident.
+ *    l'incident. « Dernier » = heure d'écriture (completed_at) pour un lot
+ *    COMMITTED, heure de simulation (started_at) pour un DRY_RUN_OK.
  *  - `arret51:<fournisseur>` — le dernier lot de retrait de dispo du fournisseur
  *    est un arrêt du garde-fou (décision 51, OPERATION_ARRET_GARDE_FOU, FAILED) :
  *    le lot attend Marwane. Un retrait accepté ensuite (COMMITTED) le clôt.
@@ -89,21 +90,30 @@ export function guardKey(prefix: string, id: string): string {
 
 const IMPORT_STATUSES = new Set(['DRY_RUN_OK', 'COMMITTED']);
 
-const startedMs = (b: GuardBatchRow): number => {
-  const t = Date.parse(b.started_at ?? '');
+const toMs = (iso: string | null): number => {
+  const t = Date.parse(iso ?? '');
   return Number.isFinite(t) ? t : -Infinity;
 };
 
-/** Dernier lot par fournisseur parmi ceux que `keep` retient. */
+const startedMs = (b: GuardBatchRow): number => toMs(b.started_at);
+
+/** Lot d'import : heure d'écriture s'il est écrit, heure de simulation sinon. */
+const importMs = (b: GuardBatchRow): number =>
+  b.status === 'COMMITTED'
+    ? toMs(b.completed_at ?? b.started_at)
+    : startedMs(b);
+
+/** Dernier lot par fournisseur, selon `rank`, parmi ceux que `keep` retient. */
 function latestPerSupplier(
   batches: GuardBatchRow[],
   keep: (b: GuardBatchRow) => boolean,
+  rank: (b: GuardBatchRow) => number,
 ): Map<string, GuardBatchRow> {
   const latest = new Map<string, GuardBatchRow>();
   for (const b of batches) {
     if (!b.supplier_id || !keep(b)) continue;
     const prev = latest.get(b.supplier_id);
-    if (!prev || startedMs(b) > startedMs(prev)) latest.set(b.supplier_id, b);
+    if (!prev || rank(b) > rank(prev)) latest.set(b.supplier_id, b);
   }
   return latest;
 }
@@ -123,6 +133,7 @@ export function buildGardePrix(input: {
   const imports = latestPerSupplier(
     batches,
     (b) => b.operation == null && IMPORT_STATUSES.has(b.status),
+    importMs,
   );
   for (const [supplier, b] of imports) {
     if ((b.failed_rows ?? 0) > 0) {
@@ -139,6 +150,7 @@ export function buildGardePrix(input: {
       (b.operation === OPERATION_ARRET_GARDE_FOU && b.status === 'FAILED') ||
       (b.operation === DISPO_DEACTIVATION_OPERATION &&
         b.status === 'COMMITTED'),
+    startedMs,
   );
   for (const [supplier, b] of withdrawals) {
     if (b.operation === OPERATION_ARRET_GARDE_FOU) {
