@@ -846,6 +846,17 @@ function motifSha(sha) {
   return "\\b(?:" + [sha.slice(0, 7) + "[0-9a-f]{0,33}", ...courts].join("|") + ")\\b";
 }
 
+/**
+ * Texte étudié cité par un chemin complet depuis la racine du dépôt : docs/x, ./docs, a/docs/x, …/wt/docs.
+ * Ni docsCount, ni src/docs/x, ni le mot « docs » seul : le juge noterait un code que l'agent n'a pas écrit.
+ */
+function masquerChemin(text, d) {
+  const nom = d.replace(/\/$/, "");
+  const mot = /^\w+$/.test(nom);
+  const re = new RegExp("(?:(?<![\\w./-])|(?<=\\\\[nrt]))((?:[\\w.-]*/)*)" + echappe(nom) + "(?![\\w-]|\\.\\w)(/[\\w./-]*\\w)?", "g");
+  return text.replace(re, (tout, avant, suite) => (/^(?:\.{1,2}\/)*$|^[ab]\/$|(?:^|\/)wt\/$/.test(avant) && (!mot || avant || suite) ? "<instructions>" : tout));
+}
+
 function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], noms = [], studied = [], rng = crypto.randomBytes } = {}) {
   const interdits = files.filter((f) => !ARTEFACTS_JUGE.includes(f));
   if (interdits.length) throw new Error("REFUS aveugle : artefact qui révèle la condition : " + interdits.join(", "));
@@ -878,7 +889,7 @@ function blind(trials, outDir, { mapPath, files = ["diff.patch"], scrub = [], no
     for (const f of files) {
       let text = stripStudied(fs.readFileSync(path.join(t.dir, f), "utf8"), studied);
       for (const m of motifs) text = text.replace(m, label);
-      for (const d of studied) text = text.replace(new RegExp(echappe(d.replace(/\/$/, "")) + "(?:/[\\w./-]*\\w)?", "g"), "<instructions>");
+      for (const d of studied) text = masquerChemin(text, d);
       if (designe) text = text.replace(designe, label);
       text = text.replace(/\b(?:conditions?|bras|arms?|variante?s?|groupes?|groups?)\s+([A-Z])\b/gi, (m, l) => (l === l.toUpperCase() ? label : m))
         .replace(/^index [0-9a-f]+\.\.[0-9a-f]+/gm, "index <sha>..<sha>"); // ailleurs, une suite hexadécimale peut être une valeur du livrable
@@ -980,26 +991,28 @@ function resolveBin(bin) {
   throw new Error("claude introuvable dans le PATH");
 }
 
-// Seul le système reste visible ; toute autre racine est vidée et seuls les chemins remontés y reparaissent.
-// /run porte les sockets de docker, de systemd et des éditeurs : y accéder, c'est sortir de l'isolation.
-const SYSTEME = /^(?:s?bin|lib\w*|usr|etc|dev|proc|sys|lost\+found)$/;
+// Seules entrées de la racine montées depuis la machine. Ni /run : ses sockets (docker, systemd, éditeurs) font sortir de l'isolation.
+const SYSTEME = /^(?:s?bin|lib\w*|usr|etc|sys)$/;
 
 /**
  * Isolation de fichiers réelle : un espace de montage où le HOME (mémoires, réglages,
  * historique, autres sessions), le dépôt vivant, le protocole et les autres essais n'existent
- * pas, sauf les montages donnés. Le système reste visible en lecture.
+ * pas, sauf les montages donnés. La racine part vide : ce qui n'est pas monté, fichier ordinaire
+ * compris, n'existe pas. Le système reste visible en lecture.
  */
 function bwrapEspace({ protocol, protocolDir, root, home, wt }, montages, { reseau = false } = {}) {
-  const racines = fs.readdirSync("/", { withFileTypes: true }).filter((e) => e.isDirectory() && !SYSTEME.test(e.name)).map((e) => "/" + e.name);
-  const couvert = (p) => racines.some((d) => within(p, d));
-  for (const p of [home, protocolDir, root, ...Object.values(protocol.conditions).map((c) => path.resolve(protocolDir, c.base_git))]) if (!couvert(p)) racines.push(p);
-  const args = ["--unshare-pid", "--unshare-ipc", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"];
+  const systeme = fs.readdirSync("/", { withFileTypes: true }).filter((e) => SYSTEME.test(e.name) && (e.isDirectory() || e.isSymbolicLink()));
+  const monte = (p) => systeme.some((e) => within(p, "/" + e.name));
+  const args = ["--unshare-pid", "--unshare-ipc", "--die-with-parent", "--new-session", "--dev", "/dev", "--proc", "/proc"];
   if (!reseau) args.push("--unshare-net");
-  for (const d of racines) args.push("--tmpfs", d);
+  for (const e of systeme) args.push(...(e.isSymbolicLink() ? ["--symlink", fs.readlinkSync("/" + e.name)] : ["--ro-bind", "/" + e.name]), "/" + e.name);
+  // Dossiers attendus par les outils, vides ; puis ce qu'un dossier du système laisserait voir.
+  for (const d of ["/tmp", "/var", "/run", home]) args.push("--tmpfs", d);
+  for (const p of [protocolDir, root, ...Object.values(protocol.conditions).map((c) => path.resolve(protocolDir, c.base_git))]) if (monte(p)) args.push("--tmpfs", p);
   const dns = fs.existsSync("/etc/resolv.conf") && fs.realpathSync("/etc/resolv.conf");
-  if (reseau && dns && couvert(dns)) args.push("--ro-bind", dns, dns);
+  if (reseau && dns && !monte(dns)) args.push("--ro-bind", dns, dns);
   for (const p of [protocol.node_modules, ...(protocol.montages_lecture || [])].filter(Boolean)) args.push("--ro-bind", fs.realpathSync(p), p);
-  return [...args, ...montages.flat(), "--chdir", wt];
+  return [...args, ...montages.flat(), "--remount-ro", "/", "--chdir", wt];
 }
 
 /** Espace de l'agent : en plus, claude, ses identifiants en lecture, le réseau, son dépôt et son arbre. */

@@ -344,6 +344,21 @@ describe("blind", () => {
     H.blind([{ id: "t1", condition: "C", dir }], out, { mapPath: path.join(tmp, "carte-mot.json"), rng: () => Buffer.from([0, 0, 0, 9]) });
     assert.equal(fs.readFileSync(path.join(out, "x00000009", "diff.patch"), "utf8"), "+const at1 = t12 + T1; // essai x00000009\n");
   });
+  test("chemin étudié : effacé en chemin complet, identifiant ou dossier au même préfixe intact", () => {
+    const lignes: [string, string][] = [
+      ["docsCount = docs.length + mydocs + my-docs/x;", "docsCount = docs.length + mydocs + my-docs/x;"],
+      ["const docs = load(); // src/docs/x.ts, https://site/docs/x", "const docs = load(); // src/docs/x.ts, https://site/docs/x"],
+      ["CLAUDE.mdx OLD-CLAUDE.md .claude/rules-old/x", "CLAUDE.mdx OLD-CLAUDE.md .claude/rules-old/x"],
+      ["lu docs/api/guide.md, ./docs et a/docs/x", "lu <instructions>, <instructions> et <instructions>"],
+      ["voir CLAUDE.md. puis `.claude/rules/backend.md`, @.claude/rules", "voir <instructions>. puis `<instructions>`, @<instructions>"],
+      ["cat /essais/t1/wt/.claude/rules/x.md ../docs/y", "cat <instructions> <instructions>"],
+      ['"a\\n.claude/rules/x.md"', '"a\\n<instructions>"'],
+    ];
+    const dir = lot("b6", { "diff.patch": lignes.map(([l]) => "+" + l + "\n").join("") });
+    const out = path.join(tmp, "aveugle-chemin");
+    H.blind([{ id: "q1", condition: "C", dir }], out, { studied: ["docs", "CLAUDE.md", ".claude/rules/"], mapPath: path.join(tmp, "carte-chemin.json"), rng: () => Buffer.from([0, 0, 0, 6]) });
+    assert.equal(fs.readFileSync(path.join(out, "x00000006", "diff.patch"), "utf8"), lignes.map(([, l]) => "+" + l + "\n").join(""));
+  });
   test("refus : artefact absent, artefact révélateur, correspondance chez le juge", () => {
     const dir = lot("b2", { "diff.patch": "d", "meta.json": "{}" });
     const essai = [{ id: "t", condition: "C", dir }];
@@ -1038,6 +1053,17 @@ describe("isolation", () => {
     b.seal();
     assert.equal(b.run("t1", "ok", "ls -A /var | sed 's/^/VU /'").code, 0);
     assert.doesNotMatch(releve(b, "t1"), /VU /);
+  });
+  test("bwrap : racine vide hors système et montages, ni fichier ordinaire ni dossier de la machine", { skip: utilisable ? false : "bwrap inutilisable sur cette machine" }, () => {
+    const b = banc((p) => { p.isolation = "bwrap"; p.montages_lecture = [path.dirname(p.claude.bin)]; });
+    b.seal();
+    assert.equal(b.run("t1", "ok", "ls -A / | sed 's/^/RACINE /'; find / -maxdepth 1 -type f | sed 's/^/FICHIER /'; touch /ecrit && echo RACINE-MODIFIABLE").code, 0);
+    const vu = releve(b, "t1");
+    assert.match(vu, /^RACINE usr$/m);
+    assert.doesNotMatch(vu, /FICHIER |RACINE-MODIFIABLE/);
+    const monte = new Set([b.home, b.racine, path.dirname(b.protocol.claude.bin)].map((p) => p.split("/")[1]));
+    const enTrop = [...vu.matchAll(/^RACINE (.+)$/gm)].map((m) => m[1]).filter((n) => !/^(?:s?bin|lib\w*|usr|etc|dev|proc|sys|tmp|var|run)$/.test(n) && !monte.has(n));
+    assert.deepEqual(enTrop, []);
   });
   test("masquage : processus laissés par l'agent arrêtés avant de rendre les droits", () => {
     const b = banc();
