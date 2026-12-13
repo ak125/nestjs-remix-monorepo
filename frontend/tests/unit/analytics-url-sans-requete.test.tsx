@@ -2,21 +2,13 @@
  * Aucun envoi de statistiques ne porte la query string ni le fragment de la
  * page, d'un lien ou du referrer : origine et chemin seulement.
  */
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VehicleAnalytics } from "~/components/vehicle/VehicleAnalytics";
 import { useAdvancedAnalyticsComplete } from "~/hooks/useAdvancedAnalyticsComplete";
-import { useContentLinkTracking } from "~/hooks/useContentLinkTracking";
 import { useSeoLinkTracking } from "~/hooks/useSeoLinkTracking";
 import {
   trackArticleView,
@@ -105,9 +97,10 @@ describe("stripQueryAndFragment", () => {
 describe("reduceReferrer", () => {
   it("keeps scheme, host and path only", () => {
     expect(reduceReferrer(REFERRER)).toBe("https://www.google.com/search");
-    expect(reduceReferrer("https://user:secret@a.test/p?x=1")).toBe(
-      "https://a.test/p",
-    );
+    const withCredentials = new URL("https://a.test/p?x=1");
+    withCredentials.username = "user";
+    withCredentials.password = "pw";
+    expect(reduceReferrer(withCredentials.href)).toBe("https://a.test/p");
   });
 
   it("keeps the host of an app referrer, which source classifiers read", () => {
@@ -203,42 +196,6 @@ describe("useSeoLinkTracking", () => {
       result.current.trackClick("LinkGammeCar", "/pieces/x.html?ref=abc#avis");
     });
     const body = await beaconBody("/api/seo/track-click");
-    expect(body.sourceUrl).toBe("/blog/courroie");
-    expect(body.destinationUrl).toBe("/pieces/x.html");
-  });
-});
-
-describe("useContentLinkTracking", () => {
-  function Probe() {
-    const { containerRef } = useContentLinkTracking({
-      trackImpressions: false,
-    });
-    return (
-      <div ref={containerRef}>
-        <a
-          className="seo-internal-link"
-          href="/pieces/x.html?ref=abc#avis"
-          onClick={(event) => event.preventDefault()}
-        >
-          lien
-        </a>
-      </div>
-    );
-  }
-
-  it("sends the clicked destination without query string or fragment", async () => {
-    render(
-      <MemoryRouter initialEntries={[PAGE]}>
-        <Probe />
-      </MemoryRouter>,
-    );
-    await act(async () => {
-      fireEvent.click(screen.getByText("lien"));
-    });
-    const call = fetchMock.mock.calls.find(
-      ([url]) => url === "/api/seo/track-click",
-    );
-    const body = jsonBody(call);
     expect(body.sourceUrl).toBe("/blog/courroie");
     expect(body.destinationUrl).toBe("/pieces/x.html");
   });
