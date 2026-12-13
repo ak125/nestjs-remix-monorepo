@@ -35,7 +35,10 @@ Niveaux selon `capability-acceptance` (L0 documentée … L4 opérationnelle). R
 
 ## 3. Images
 
-Rattachement à un département : à établir par le 02 (le contrat du 08 ne couvre que les vidéos).
+Départements : le 06 exprime le besoin ; le 08 produit les images éditoriales et générées et tient
+inventaire, sources et fichiers ; le 07 garde emplacements, prompts et écran `admin.r1-images`
+(décision 316). Droits : le 10 fournit ceux des images fournisseurs, le 18 les qualifie, le 08 tient
+le registre (décision 319).
 
 - Analyser des images existantes, pas seulement écrire des prompts. Pour chaque image : ce
   qu'elle montre, le besoin, la source, la provenance, les droits, l'usage prévu, la qualité.
@@ -53,7 +56,9 @@ Rattachement à un département : à établir par le 02 (le contrat du 08 ne cou
 
 ## 5. Réseaux sociaux
 
-Rattachement à un département : à établir par le 02.
+Départements : le 04 tient comptes, calendrier et publications hors vidéo ; le 08, la vidéo et ses
+déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque publication (décision
+317). Carrousel : produit par le 08, publié par le 04 (décision 318).
 
 - Comptes existants (décision 65). Les réseaux sont des **signaux** (questions, formats, angles) ;
   la popularité ne valide rien.

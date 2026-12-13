@@ -25,7 +25,7 @@ allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.4"
+  version: "2.5"
   spec: agentskills.io/specification v1
 ---
 
@@ -127,11 +127,11 @@ rédige » (archive) n'est pas repris.
 
 | Département | Dans cette méthode | Contrat (`.spec/00-canon/ai-registry/agent-operating-map.yaml`) |
 |---|---|---|
-| 06 Contenu éditorial | demande la mission, possède le dossier de gamme, rédige (par la session) | `content` : article par gamme aligné sur la fiche (décisions 46, 47) ; la possession du dossier n'y est pas écrite |
+| 06 Contenu éditorial | demande la mission, possède le dossier de gamme, rédige (par la session) | `content` : article par gamme aligné sur la fiche (décisions 46, 47), possession du dossier (267), besoin d'image (316), renvoi des faits juridiques au 18 (320) |
 | 09 Knowledge RAW et WIKI | preuves en RAW, fiche WIKI, admission des sources | `wiki` (décisions 31, 42, 46) |
 | 11 Expertise technique | qualification des faits de sécurité et des valeurs chiffrées | `diagnostic` : passage de « proposée » à « qualifiée » (décision 31) |
-| 07 Pages et SEO | intégration dans les pages, V-Level, correction des affirmations servies sans preuve | `seo` : ni le V-Level ni cette correction n'y sont écrits |
-| 08 Media et Fafa | vidéos seulement ; images et réseaux sociaux : à établir par le 02 | `media` : vidéos seulement (décision 43) |
+| 07 Pages et SEO | intégration dans les pages, V-Level (mis en œuvre avec le 03, avis V1 du 04, V1 décidé par Marwane), correction des affirmations servies sans preuve, emplacements et prompts d'image | `seo` : correction (décision 267), emplacements et prompts (316), V-Level (321) |
+| 08 Media et Fafa | vidéos et déclinaisons, images éditoriales et générées, carrousels ; registre des droits ; les autres publications relèvent du 04 | `media` : vidéos (décisions 43, 317), images et carrousels (316, 318), registre des droits (319) ; `media.images` est décidée, pas construite |
 | 02 Gouvernance | le principe au journal | `governance` : contrats et contradictions ; le journal relève de CLAUDE.md §Gouvernance |
 
 Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
@@ -169,7 +169,8 @@ collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
 
-2.4 (2026-12-13, mandat HE, complément 16) : `seo-content-loop` retiré du workspace seo-batch ;
+2.5 (2026-12-13, mandat IX, complément 3) : départements des images, des réseaux sociaux et du
+V-Level selon les décisions 316 à 321 (§5, references/medias.md §3 et §5). 2.4 (2026-12-13, mandat HE, complément 16) : `seo-content-loop` retiré du workspace seo-batch ;
 sa carte du circuit est déplacée dans references/circuit.md. 2.3 (2026-12-12, mandat HE, complément 12) : mesures lues dans `__seo_keywords`, jamais dans
 RAW (P53) ; P54 et P55 ; priorité des gammes, intention → route, cannibalisation, SERP, maillage,
 arbre de décision, existant d'abord, mesure des résultats ; amélioration de la méthode (§6). 2.2 (2026-12-12, mandat HE, complément 11) : trois modes médias (recherche et analyse,
