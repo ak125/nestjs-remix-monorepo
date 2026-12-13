@@ -28,9 +28,9 @@ Renvois amont non copiés, remplacés ici :
   lint, un test, un script ou un type s'y encode ; si la correction est
   structurelle, on garde la seule correction structurelle ; un jugement
   irréductible reste en prose, en évidence, avec un exemple d'échec.
-- `../poteto-mode/playbooks/eval.md` (propre à Cursor : arena, `agent-transcripts`) :
-  remplacé par le harnais `scripts/governance/ablation-harness.js` (§4). Le lien
-  relatif de l'amont est donc mort dans ce dépôt, sans effet.
+- Le [guide d’évaluation de Cursor](https://github.com/cursor/plugins/blob/8b41f6814e682e6c9614ab8537724a0dc72bdc3a/pstack/skills/poteto-mode/playbooks/eval.md)
+  décrit les essais dans Arena et les traces `agent-transcripts`. Dans ce dépôt,
+  utiliser le harnais `scripts/governance/ablation-harness.js` (§4).
 
 ## 1. Protections non négociables
 
@@ -154,9 +154,11 @@ En français, en 5 états (implémenté, intégré, vérifié, opérationnel, bl
 
 ## Usage
 
-- Claude Code : `/amk-no-prose .claude/rules/` (jamais chargé de lui-même).
-- Codex : `$amk-no-prose`, en consultation seule : inventaire (§2), lecture des preuves,
-  propositions. Écrire un contrôle (§3) ou lancer des essais (§4) revient à Claude Code
-  CLI sous mandat (`CLAUDE.md`). `agents/openai.yaml` coupe l'invocation implicite du
-  wrapper. Limite : Codex liste toujours le `no-prose` amont et peut le choisir de
-  lui-même ; l'amont n'a pas ce fichier et l'y ajouter casserait l'empreinte du verrou.
+- Dans Claude Code, appeler `/amk-no-prose .claude/rules/`.
+- Dans Codex, appeler `$amk-no-prose`. Le fichier `agents/openai.yaml` du wrapper
+  interdit son invocation implicite. Cette protection ne couvre pas le skill
+  amont `no-prose`, dont le dossier doit rester conforme au verrou.
+
+Les deux entrées suivent la même méthode. Pour écrire un contrôle (§3), vérifier
+le mandat DEV et l’attribution du lot selon `CLAUDE.md`. Les essais payants (§4)
+exigent en plus un accord explicite sur le budget et utilisent la CLI `claude`.
