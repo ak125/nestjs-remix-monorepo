@@ -105,6 +105,8 @@ export interface SuggestedGamme {
   pg_id: number;
   confidence: "high" | "medium" | "low";
   from_hypothesis?: string;
+  /** Offer check for the chosen vehicle. Absent on sessions recorded before the check. */
+  vehicle_offer?: "available" | "none" | "unknown";
 }
 
 export interface MaintenanceRecommendation {

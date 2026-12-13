@@ -55,8 +55,11 @@ export function ResultCatalog({ catalogGuard, vehicle }: Props) {
     CONFIDENCE_LABELS.low;
 
   const hasGammes = hasSuggestedGammes(catalogGuard);
+  // The vehicle page is linked only when the engine confirmed an offer on it.
   const vehicleHref = (g: SuggestedGamme) =>
-    vehicle ? buildGammeVehicleUrl(g.gamme_slug, g.pg_id, vehicle) : undefined;
+    vehicle && g.vehicle_offer === "available"
+      ? buildGammeVehicleUrl(g.gamme_slug, g.pg_id, vehicle)
+      : undefined;
   const linksCarryVehicle =
     hasGammes && catalogGuard.suggested_gammes.some((g) => vehicleHref(g));
 

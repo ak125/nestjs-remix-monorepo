@@ -1,7 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiagnosticResults } from "~/components/diagnostic-wizard/results/DiagnosticResults";
-import { type WizardState } from "~/components/diagnostic-wizard/types";
+import {
+  type SuggestedGamme,
+  type WizardState,
+} from "~/components/diagnostic-wizard/types";
 
 afterEach(cleanup);
 
@@ -12,6 +15,7 @@ function renderResults(
   maintenancePgId = pgId,
   maintenanceSlug = slug,
   vehicle: WizardState["vehicle"] = { brand: "Renault", model: "Clio" },
+  vehicleOffer?: SuggestedGamme["vehicle_offer"],
 ) {
   const state: WizardState = {
     step: 3,
@@ -42,6 +46,7 @@ function renderResults(
               gamme_label: "Plaquettes de frein",
               pg_id: pgId as number,
               confidence: "medium",
+              ...(vehicleOffer ? { vehicle_offer: vehicleOffer } : {}),
             },
           ],
         },
@@ -168,6 +173,7 @@ describe("Diagnostic results links for a chosen motorisation", () => {
       402,
       undefined,
       clio19047,
+      "available",
     );
     expect(linkHrefs()).toEqual([r2Url, r2Url]);
     expect(
@@ -210,6 +216,7 @@ describe("Diagnostic results links for a chosen motorisation", () => {
       479,
       "liquide-de-frein",
       clio19047,
+      "available",
     );
     expect(screen.queryByRole("link", { name: "Voir les pièces" })).toBeNull();
     expect(screen.getAllByRole("link")[0].getAttribute("href")).toBe(
@@ -219,6 +226,40 @@ describe("Diagnostic results links for a chosen motorisation", () => {
 
   it("honors none with a chosen motorisation", () => {
     renderResults("none", 402, undefined, 402, undefined, clio19047);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it.each([
+    ["no sellable offer for the vehicle", "none" as const],
+    ["an offer check that could not run", "unknown" as const],
+    ["no offer check in the session", undefined],
+  ])("falls back to the gamme page with %s", (_case, vehicleOffer) => {
+    renderResults(
+      "catalog_family_with_caution",
+      402,
+      undefined,
+      402,
+      undefined,
+      clio19047,
+      vehicleOffer,
+    );
+    expect(linkHrefs()).toEqual([
+      "/pieces/plaquette-de-frein-402.html",
+      "/pieces/plaquette-de-frein-402.html",
+    ]);
+    expect(screen.queryByText(/Pièces proposées pour/)).toBeNull();
+  });
+
+  it("honors none even when an offer exists for the vehicle", () => {
+    renderResults(
+      "none",
+      402,
+      undefined,
+      402,
+      undefined,
+      clio19047,
+      "available",
+    );
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });

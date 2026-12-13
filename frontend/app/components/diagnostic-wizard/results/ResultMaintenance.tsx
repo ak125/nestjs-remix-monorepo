@@ -100,6 +100,7 @@ export function ResultMaintenance({
               : undefined;
           const gammeUrl = catalogGamme
             ? (vehicle &&
+                catalogGamme.vehicle_offer === "available" &&
                 buildGammeVehicleUrl(
                   catalogGamme.gamme_slug,
                   catalogGamme.pg_id,
