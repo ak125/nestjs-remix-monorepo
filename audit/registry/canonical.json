@@ -94613,7 +94613,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1003,
+      "loc": 989,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "medium",
@@ -100651,6 +100651,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/diagnostic-auto-meta.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 97,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/diagnostic-auto-meta.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/diagnostic-critical-urgency.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -100715,7 +100735,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 203,
+      "loc": 211,
       "owner": "@ak125",
       "path": "frontend/tests/unit/diagnostic-hub-wiki-content.test.tsx",
       "risk": "medium",
@@ -109207,6 +109227,26 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 375,
+      "owner": "@ak125",
+      "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/governance/__tests__/check-role-purity.test.ts",
       "importedBy": [],
       "imports": [],
@@ -109318,6 +109358,26 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/governance/check-instruction-refs.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 958,
+      "owner": "@ak125",
+      "path": "scripts/governance/check-instruction-refs.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
       "status": "UNKNOWN"
     },
     {
@@ -112272,11 +112332,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "921f1b5c543e773739dce1e73da42987667de0d4ff9c5ce0af6136f42f07efd6",
+      "audit/registry/files.json": "54ac6fd69f4d2a68a4f4a511af7326269fe298f9c2ece4b5ad92acf3082a88aa",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "97d01062626c"
+    "sotFingerprint": "55f8a32f2b80"
   },
   "runtime": [
     {

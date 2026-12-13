@@ -138,6 +138,14 @@ describe("Diagnostic hub wiki content availability", () => {
 
   // ADR-112 D14 (1): the page itself states no percentage; any figure must come
   // from sourced content, so with empty wiki content none is left.
+  it("states no count of available diagnostics", async () => {
+    stubFetch(allWiki(() => entry({})));
+    renderHub();
+    await screen.findByText("Diagnostics électroniques");
+    expect(screen.queryByText("193")).toBeNull();
+    expect(screen.queryByText(/diagnostics disponibles/)).toBeNull();
+  });
+
   it("states no percentage of its own", async () => {
     stubFetch(allWiki(() => entry({ clusters: [], signs: [], faq: [] })));
     renderHub();
