@@ -7,7 +7,13 @@
  *
  * Identifiants fictifs : aucune donnée client.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createRoutesStub, type ActionFunctionArgs } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -154,7 +160,8 @@ describe("contact ouvert depuis un diagnostic", () => {
     renderFrom(escalation(null));
     fireEvent.click(screen.getByRole("link", { name: "Contacter" }));
     await screen.findByLabelText(/Nom/);
-    expect(sourceField()).toBe("/diagnostic-auto");
+    // Le champ est renseigné par un effet au montage : attendre sa valeur.
+    await waitFor(() => expect(sourceField()).toBe("/diagnostic-auto"));
     expect(screen.queryByText(JOINED)).toBeNull();
   });
 
