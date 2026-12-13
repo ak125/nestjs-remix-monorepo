@@ -1183,9 +1183,10 @@ departments:
           - { path: "backend/src/modules/admin/controllers/admin-gammes-seo-list.controller.ts" }
           - { path: "workspaces/seo-batch/.claude/skills/seo-gamme-audit/SKILL.md" }
           - { path: "packages/seo-roles/src/vlevel-invariants.ts" }
-        decisions: [192, 228]
+        decisions: [192, 228, 321]
         gaps:
           - "Définition V-Level V1 à V6 (décision 192) : calculateurs de main pas encore alignés ; premier mandat limité au code et aux tests (décision 228), PR #2285 ouverte."
+          - "Pilotage du V-Level : porté par le 07, mis en œuvre par le 03 avec lui ; le 04 donne l'avis V1 et Marwane décide du V1 (tranché par Marwane le 2026-12-13 à 07:23 UTC)."
       - id: seo.keyword-briefs
         name: "Plans de mots-clés, clusters et briefs de page"
         owner: seo-lead
@@ -1205,6 +1206,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/admin/controllers/admin-keyword-planner.controller.ts" }
           - { path: "backend/src/modules/admin/controllers/admin-page-brief.controller.ts" }
+          - { path: "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts" }
+        decisions: [316]
+        gaps:
+          - "Images éditoriales et générées : le 07 garde les emplacements, les prompts et l'écran admin.r1-images ; le 08 les produit (media.images), le 06 exprime le besoin (tranché par Marwane le 2026-12-13 à 07:19 UTC)."
       - id: seo.monitoring
         name: "Surveillance SEO : indexation, logs de crawl, observatoire, plan de contrôle"
         owner: seo-lead
@@ -1341,9 +1346,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/catalog/services/catalog-data-integrity.service.ts" }
           - { path: "scripts/recover-tecdoc-images.py" }
-        decisions: [49, 165]
+        decisions: [49, 165, 319]
         gaps:
           - "Images importées seulement pour les pièces vendues sur le site (décision 165) : le script de main filtre sur piece_display, pas sur le lot vendable ; PR #2200 ouverte."
+          - "Droits des images fournisseurs : fournis par le 10, qualifiés par le 18, inscrits au registre tenu par le 08 (tranché par Marwane le 2026-12-13 à 07:22 UTC) ; les imports gardent l'origine TecDoc de l'image (fournisseur, numéro), aucun droit d'usage."
       - id: catalog.stock
         name: "Stock affiché (back-office et espace commercial)"
         owner: catalog-lead
@@ -1463,9 +1469,11 @@ departments:
           - { path: "backend/src/modules/marketing/controllers/marketing-backlinks.controller.ts" }
           - { path: "backend/src/modules/marketing/marketing-scoring.config.test.ts" }
           - { path: "backend/src/modules/marketing/controllers/marketing-social-posts.controller.ts" }
-        decisions: [45]
+        decisions: [45, 317, 318, 321]
         gaps:
           - "Chaque publication passe le contrôle de marque (décision 45) : l'approbation d'un post (posts/:id/approve, bulk-approve) ne vérifie pas que le contrôle est passé."
+          - "Comptes, calendrier et publications hors vidéo tenus par le 04, carrousels produits par le 08 compris ; chaque publication est validée par Marwane (tranché par Marwane le 2026-12-13 à 07:20 UTC) : aucun envoi vers un réseau dans le dépôt, aucun inventaire des comptes (le site n'affiche que trois liens)."
+          - "Avis V1 du V-Level donné par le 04, V1 décidé par Marwane (tranché par Marwane le 2026-12-13 à 07:23 UTC) ; V-Level porté par le 07 (seo.gamme-audit)."
       - id: marketing.merchant-feed
         name: "Flux Google Shopping (Merchant Center)"
         owner: marketing-lead
@@ -1613,10 +1621,12 @@ departments:
           - { path: "backend/src/modules/blog/controllers/blog.controller.ts" }
           - { path: "backend/src/modules/blog/services/blog-article-data.service.adjacent.test.ts" }
           - { path: ".claude/prompts/_shared/editorial-review.md" }
-        decisions: [42, 46, 47, 267]
+        decisions: [42, 46, 47, 267, 316, 320]
         gaps:
           - "Possession du dossier de chaque gamme et de sa mission par le 06 (décision 267, point 5) : le skill automecanik-digital-intelligence fournit le gabarit ; le dossier se tient hors du dépôt, sans suivi rattaché à cette fonction."
           - "Tri unique des 223 guides (décision 46) : aucune trace de ce tri dans le dépôt (recherche du 2026-12-12)."
+          - "Besoin d'image exprimé par le 06, image produite par le 08 (media.images ; tranché par Marwane le 2026-12-13 à 07:19 UTC) : aucune demande formalisée dans le dépôt."
+          - "Fait juridique cité dans un contenu : qualifié par le 18 (legal.fact-qualification ; tranché par Marwane le 2026-12-13 à 07:22 UTC) ; la relecture éditoriale ne prévoit pas ce renvoi."
       - id: content.ai-content
         name: "Génération de contenu assistée et gabarits"
         owner: content-lead
@@ -1671,10 +1681,11 @@ departments:
         evidence:
           - { path: "backend/src/modules/media-factory/controllers/video-production.controller.ts" }
           - { path: "workspaces/marketing/fafa-media-factory" }
-        decisions: [42, 43, 45, 147]
+        decisions: [42, 43, 45, 147, 317]
         gaps:
           - "Drapeau media-factory.flag.ts ; activation en service non vérifiée."
           - "Publication d'abord en YouTube Shorts et sur la page de la gamme, validée par Marwane, autres réseaux ensuite par déclinaison (décision 43) : le module s'arrête à l'accord de publication, sans envoi vers YouTube ni vers la page de gamme."
+          - "Vidéo et ses déclinaisons au 08 ; comptes, calendrier et publications hors vidéo au 04 (marketing.backlinks-briefs) ; chaque publication validée par Marwane (tranché par Marwane le 2026-12-13 à 07:20 UTC)."
           - "Contrôle de marque de chaque média (décision 45) : la gate vidéo G3 vérifie la signature Fafa (décision 147), pas les 22 règles de brand-compliance-gate."
       - id: media.script-generator
         name: "Scripts vidéo Fafa"
@@ -1688,6 +1699,15 @@ departments:
         decisions: [42, 43]
         gaps:
           - "Script limité aux affirmations confirmées par deux domaines (décision 43) : règle absente du skill ; la gate vidéo G1 accepte une seule source."
+      - id: media.images
+        name: "Images éditoriales et générées, carrousels : production, inventaire, sources, fichiers, registre des droits"
+        owner: media-lead
+        status: missing
+        level: L0
+        justification: "Décidée (réponses de Marwane du 2026-12-13, 07:19, 07:20 et 07:22 UTC) : le 08 produit les images et les carrousels, et tient inventaire, sources, fichiers et registre des droits ; le 07 garde emplacements, prompts et écran admin.r1-images, le 04 publie les carrousels, le 18 qualifie les droits."
+        evidence:
+          - { absent: "aucune production d'image ni de carrousel, aucun inventaire ni registre des droits trouvé le 2026-12-13 ; seuls existent les prompts et l'envoi d'un fichier déjà fait" }
+        decisions: [316, 318, 319]
 
   - id: support
     business_number: 14
@@ -2126,8 +2146,10 @@ departments:
         evidence:
           - { path: "backend/src/modules/admin/services/quality-scoring-engine.service.ts" }
           - { path: "backend/src/modules/admin/services/gamme-aggregator.service.ts" }
+        decisions: [321]
         gaps:
           - "Règle provisoire du contrat (ventes 12 mois, clics perdus) non relue dans ces services."
+          - "V-Level mis en œuvre par le 03 avec le 07, qui le porte (seo.gamme-audit ; tranché par Marwane le 2026-12-13 à 07:23 UTC)."
 
   # #23 of audit/automecanik-departments-map.md (Vue 1). Groundable but missed in
   # PR #848's seed — the agent-governance machinery (operating map + skills registry)
@@ -2306,6 +2328,24 @@ departments:
           - { path: "frontend/app/routes/account.settings.tsx", lines: "112-126" }
         gaps:
           - "Export des données personnelles (droit d'accès) non trouvé."
+      - id: legal.usage-rights
+        name: "Qualification des droits d'usage des images et médias"
+        owner: legal-lead
+        status: missing
+        level: L0
+        justification: "Décidée (réponse de Marwane du 2026-12-13, 07:22 UTC) : le 18 qualifie les droits d'usage ; le 10 fournit les droits des images fournisseurs, le 08 tient le registre (media.images)."
+        evidence:
+          - { absent: "aucune qualification des droits d'usage trouvée le 2026-12-13 ; seul existe un champ license facultatif dans le type du sitemap images" }
+        decisions: [319]
+      - id: legal.fact-qualification
+        name: "Qualification des faits juridiques cités dans un contenu"
+        owner: legal-lead
+        status: missing
+        level: L0
+        justification: "Décidée (réponse de Marwane du 2026-12-13, 07:22 UTC) : le 18 qualifie le fait ; la validation d'un professionnel est requise quand le texte engage."
+        evidence:
+          - { absent: "aucune étape de qualification d'un fait juridique dans un contenu trouvée le 2026-12-13 ; seul l'avis juridique avant une vidéo Fafa est écrit (personas/fafa.md)" }
+        decisions: [320]
 
   - id: risk-audit
     business_number: 19
