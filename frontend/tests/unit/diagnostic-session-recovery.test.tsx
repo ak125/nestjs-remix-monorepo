@@ -176,7 +176,7 @@ describe("saved diagnostic links", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Copier le lien" }),
     );
-    await screen.findByText("Lien copie");
+    await screen.findByText("Lien copié");
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/diagnostic-auto?session=${id}`,
     );
@@ -205,7 +205,7 @@ describe("saved diagnostic links", () => {
           `${window.location.origin}/diagnostic-auto?session=${id}`,
         ),
       ).toBeTruthy();
-      expect(screen.queryByText("Lien copie")).toBeNull();
+      expect(screen.queryByText("Lien copié")).toBeNull();
     },
   );
   it("retries a failed read and preserves the stored result", async () => {

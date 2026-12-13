@@ -57,17 +57,17 @@ interface WizardStepsContent {
 // AND if /api/diagnostic-engine/wizard-steps endpoint is unreachable.
 // Wiki source: automecanik-wiki/wiki/diagnostic/wizard-steps.md
 const FALLBACK_STEPS: StepEntry[] = [
-  { id: 1, label: "Vehicule", description: "Identifiez votre vehicule" },
-  { id: 2, label: "Symptome", description: "Decrivez le probleme" },
-  { id: 3, label: "Diagnostic", description: "Resultat et recommandations" },
+  { id: 1, label: "Véhicule", description: "Identifiez votre véhicule" },
+  { id: 2, label: "Symptôme", description: "Décrivez le problème" },
+  { id: 3, label: "Diagnostic", description: "Résultat et recommandations" },
 ];
 
 const FALLBACK_LOADING_STEPS: string[] = [
-  "Analyse des symptomes...",
-  "Evaluation des hypotheses...",
-  "Verification securite...",
+  "Analyse des symptômes...",
+  "Évaluation des hypothèses...",
+  "Vérification sécurité...",
   "Consultation documentation...",
-  "Preparation du rapport...",
+  "Préparation du rapport...",
 ];
 
 // No system is preselected: an absent or unknown entry asks the visitor to
@@ -598,7 +598,7 @@ export function DiagnosticWizard() {
     } catch {
       dispatch({
         type: "SET_ERROR",
-        payload: "Erreur de connexion au serveur. Reessayez.",
+        payload: "Erreur de connexion au serveur. Réessayez.",
       });
     }
   }, [state]);
@@ -932,7 +932,7 @@ export function DiagnosticWizard() {
               {linkCopy?.status === "copied" ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-green-600" />
-                  <span className="text-green-600">Lien copie</span>
+                  <span className="text-green-600">Lien copié</span>
                 </>
               ) : (
                 <>
