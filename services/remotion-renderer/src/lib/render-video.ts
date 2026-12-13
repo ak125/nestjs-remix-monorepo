@@ -5,7 +5,7 @@ import {
   makeCancelSignal,
 } from '@remotion/renderer';
 import { statSync, unlinkSync, readFileSync } from 'fs';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { join } from 'path';
 import pino from 'pino';
@@ -159,8 +159,9 @@ export async function renderVideo(
   // P7b: Validate duration with ffprobe
   let durationSecs: number | null = null;
   try {
-    const probeOut = execSync(
-      `ffprobe -v quiet -print_format json -show_format "${outputLocation}"`,
+    const probeOut = execFileSync(
+      'ffprobe',
+      ['-v', 'quiet', '-print_format', 'json', '-show_format', outputLocation],
       { timeout: 10000 },
     ).toString();
     const probeData = JSON.parse(probeOut);
