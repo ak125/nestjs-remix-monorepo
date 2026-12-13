@@ -1788,7 +1788,7 @@ function ContentGenButton({
   imported: number;
 }) {
   const alias = gammes?.[0]?.pg_alias ?? "";
-  const command = `/seo-content-loop ${alias}`;
+  const command = `/automecanik-digital-intelligence ${alias}`;
 
   return (
     <div className="flex flex-col gap-2">

@@ -27,7 +27,7 @@ Référentiel comportemental : **`packages/seo-role-contracts/`**, présent dans
 
 **Note R5** : déprécié par [[ADR-027-r5-consolidation-into-r3-s2-diag]]. Aucun générateur LIVE.
 
-**Note R1** : les deux producteurs RAG→R1 (`R1EnricherService` slots DB, `R1ContentFromRagService` page HTML) ont été **retirés** — le RAG n'a aucune autorité d'écriture contenu (ADR-031/046). Les lignes `__seo_r1_gamme_slots` existantes restent **servies en lecture** ; aucun producteur WIKI→R1 n'existe encore. Méthode canon de production : skill `seo-content-loop` (NO-RAG).
+**Note R1** : les deux producteurs RAG→R1 (`R1EnricherService` slots DB, `R1ContentFromRagService` page HTML) ont été **retirés** — le RAG n'a aucune autorité d'écriture contenu (ADR-031/046). Les lignes `__seo_r1_gamme_slots` existantes restent **servies en lecture** ; aucun producteur WIKI→R1 n'existe encore. Méthode canon de production : skill `automecanik-digital-intelligence` (NO-RAG).
 
 ---
 
@@ -48,7 +48,7 @@ Les agents `.claude/agents/` de ce workspace orchestrent le LLM Claude Code pour
 
 | Path | Type | Raison sunset | Remplacement |
 |------|------|---------------|--------------|
-| `scripts/seo/generate-content-r1.py` | Python script | Anthropic API direct (non-canon, hors gouvernance rate-limit) | Skill `seo-content-loop` (NO-RAG) — `R1EnricherService` retiré 2026-07 |
+| `scripts/seo/generate-content-r1.py` | Python script | Anthropic API direct (non-canon, hors gouvernance rate-limit) | Skill `automecanik-digital-intelligence` (NO-RAG) — `R1EnricherService` retiré 2026-07 |
 | `scripts/rag/rag-enrich-from-web-corpus.py` | Python script | Écrit `rag/knowledge/` direct (bypass wiki/exports — viole ADR-031) | Phase 3B PR-O `wiki-to-rag-exporter.py` |
 | `scripts/seo/materialize-db-to-md.py` | Python script | Écrit `rag/knowledge/diagnostic/` direct | Phase 3B promotion gate |
 | `workspaces/seo-batch/.claude/agents/phase5-vague{4,5,6}-*.md` | Claude Code agent | Curation humaine direct rag/ (avant pivot ADR-033) | Phase 3A PR-K `legacy-rag-importer.py` (passage par wiki/proposals/) |

@@ -30,71 +30,6 @@
     },
     {
       "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_schemas/recycled-frontmatter.schema.json"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_scripts/build_exports_seo.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_scripts/promote.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_scripts/promotion_decision.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_scripts/quality-gates.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "_scripts/validate-frontmatter.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "app/audit/content-loop-method-confusion-and-hardening-2026-06-22.md"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "compare-proposal-versions.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "compute-confidence-score.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "manifests/ingestion-allowlist.yaml"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "regen-manifests.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "shadow_score.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/.claude/skills/surgical-cleaner/SKILL.md",
-      "cible": "references/cleaning-history.md"
-    },
-    {
-      "controle": "CHEMIN",
       "fichier": "workspaces/seo-batch/AGENTS.md",
       "cible": "legacy-rag-importer.py"
     },
@@ -250,11 +185,6 @@
     },
     {
       "controle": "SKILL",
-      "fichier": "workspaces/seo-batch/.claude/skills/legacy-recycler/SKILL.md",
-      "cible": "racine"
-    },
-    {
-      "controle": "SKILL",
       "fichier": "workspaces/seo-batch/.claude/skills/pipeline-orchestrator/SKILL.md",
       "cible": "racine"
     },
@@ -270,22 +200,7 @@
     },
     {
       "controle": "SKILL",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md",
-      "cible": "racine"
-    },
-    {
-      "controle": "SKILL",
       "fichier": "workspaces/seo-batch/.claude/skills/seo-gamme-audit/SKILL.md",
-      "cible": "racine"
-    },
-    {
-      "controle": "SKILL",
-      "fichier": "workspaces/seo-batch/.claude/skills/seo-vault-verify/SKILL.md",
-      "cible": "racine"
-    },
-    {
-      "controle": "SKILL",
-      "fichier": "workspaces/seo-batch/.claude/skills/surgical-cleaner/SKILL.md",
       "cible": "racine"
     },
     {
