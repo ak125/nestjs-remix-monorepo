@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 78,
+      "loc_total": 17228,
       "has_barrel": false
     },
     "errors": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 590,
-      "loc_total": 112286,
+      "loc_total": 112856,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 235,
-      "loc_total": 59850,
+      "files_count": 237,
+      "loc_total": 61183,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 451,
-      "loc_total": 90042,
+      "files_count": 455,
+      "loc_total": 91165,
       "has_barrel": true
     },
     "upload": {

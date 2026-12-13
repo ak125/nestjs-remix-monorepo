@@ -30,7 +30,7 @@ async function assess(
   usage: unknown,
   mileage = 100000,
 ) {
-  const engine = new MaintenanceIntelligenceEngine({} as never);
+  const engine = new MaintenanceIntelligenceEngine({} as never, {} as never);
   // Only the persistence boundary is mocked; assess and deadline calculation are real.
   Object.assign(engine, {
     fetchLinkedOperations: async () =>

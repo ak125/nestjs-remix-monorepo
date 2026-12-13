@@ -29,12 +29,16 @@ import { IsAdminGuard } from '@auth/is-admin.guard';
 import { DiagnosticEngineOrchestrator } from './diagnostic-engine.orchestrator';
 import { DiagnosticEngineDataService } from './diagnostic-engine.data-service';
 import { MaintenanceCalculatorService } from './services/maintenance-calculator.service';
+import { loadDeclarableOperations } from './engines/maintenance-intelligence.engine';
 import { DiagnosticContentService } from './services/diagnostic-content.service';
 import {
   VEHICLE_CONTEXT_PORT,
   type VehicleContextPort,
 } from './ports/vehicle-context.port';
-import { mapAnalyzeInputToVehicleContextPayload } from './vehicle-context-mapping';
+import {
+  keepKnownMotorisation,
+  mapAnalyzeInputToVehicleContextPayload,
+} from './vehicle-context-mapping';
 import { FeatureFlagsService } from '../../config/feature-flags.service';
 // V1A.0 — Intent Resolution layer
 import { DiagnosticResolutionPipelineService } from './services/diagnostic-resolution-pipeline.service';
@@ -139,18 +143,31 @@ export class DiagnosticEngineController {
    * ADR-032 D2/D3 — schedule fuel-aware par véhicule.
    */
   @Get('maintenance-operations')
-  async getMaintenanceOperations() {
+  async getMaintenanceOperations(@Query('type_id') typeId?: string) {
+    const parsed = MaintenanceCalendarQuerySchema.pick({
+      type_id: true,
+    }).safeParse({ type_id: typeId });
+    if (!parsed.success)
+      throw new BadRequestException('Motorisation (type_id) invalide.');
     try {
-      const operations = await this.dataService.getMaintenanceOperations();
+      // Même règle que le bilan : calendrier avec un type_id, sinon référentiel.
+      const { source, operations } = await loadDeclarableOperations(
+        parsed.data.type_id,
+        this.dataService,
+        this.maintenanceCalculator,
+      );
       return {
         success: true,
+        interval_source: source,
+        applicability: 'unverified' as const,
         operations: operations.map(({ slug, label, description }) => ({
           slug,
           label,
           description,
         })),
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException(
         'Liste des opérations d’entretien indisponible',
       );
@@ -411,7 +428,9 @@ export class DiagnosticEngineController {
   /**
    * Maps the analyze input via the pure helper, then persists the JWS via
    * the port. Silent : malformed / partial / missing data → no-op (never
-   * breaks the happy path of the diagnostic response).
+   * breaks the happy path of the diagnostic response). An input without
+   * motorisation keeps the type_id already held for the same brand and
+   * model (keepKnownMotorisation, mandat GE).
    */
   private async persistVehicleContextIfPresent(
     body: unknown,
@@ -420,8 +439,18 @@ export class DiagnosticEngineController {
     const payload = mapAnalyzeInputToVehicleContextPayload(body);
     if (payload === null) return;
 
+    let existing: ReturnType<VehicleContextPort['get']> = null;
     try {
-      await this.vehicleContext.persist(payload, res);
+      existing = res.req ? this.vehicleContext.get(res.req) : null;
+    } catch (err) {
+      this.logger.warn(`vehicle_ctx read skipped: ${(err as Error).message}`);
+    }
+
+    try {
+      await this.vehicleContext.persist(
+        keepKnownMotorisation(existing, payload),
+        res,
+      );
     } catch (err) {
       this.logger.warn(
         `vehicle_ctx persist skipped: ${(err as Error).message}`,

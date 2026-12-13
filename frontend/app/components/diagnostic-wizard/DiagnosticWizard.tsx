@@ -26,6 +26,7 @@ import {
   getFunnelDevice,
   getFunnelSessionId,
 } from "~/utils/funnel-beacon";
+import { getVehicleClient } from "~/utils/vehicle-cookie";
 import { useDiagnosticVehicleSelector } from "./hooks/use-diagnostic-vehicle-selector";
 import { DiagnosticResults } from "./results/DiagnosticResults";
 import { hasSuggestedGammes } from "./results/ResultCatalog";
@@ -92,6 +93,54 @@ type EntryNotice =
   | { kind: "dtc_standby"; code: string | null }
   | { kind: "symptom_not_linked" };
 
+// Vehicle chosen with the site's shared selector (cookie `selected_vehicle`,
+// written by `storeVehicleClient`). Ids are required: a name alone does not
+// tell apart engines of one model.
+const SiteVehicleSchema = z.object({
+  marque_id: z.number().int().positive(),
+  marque_name: z.string().min(1),
+  marque_alias: z.string().optional(),
+  modele_id: z.number().int().positive(),
+  modele_name: z.string().min(1),
+  modele_alias: z.string().optional(),
+  type_id: z.number().int().positive(),
+  type_name: z.string().optional(),
+  type_alias: z.string().optional(),
+});
+
+function readSiteVehicle() {
+  const parsed = SiteVehicleSchema.safeParse(getVehicleClient());
+  if (!parsed.success) return null;
+  const v = parsed.data;
+  return {
+    brand: v.marque_name,
+    brandId: v.marque_id,
+    brandAlias: v.marque_alias || undefined,
+    model: v.modele_name,
+    modelId: v.modele_id,
+    modelAlias: v.modele_alias || undefined,
+    typeId: v.type_id,
+    typeName: v.type_name || undefined,
+    typeAlias: v.type_alias || undefined,
+  };
+}
+
+type SiteVehicle = NonNullable<ReturnType<typeof readSiteVehicle>>;
+
+// The draft and the site name two motorisations: both are shown, and the
+// draft stays in use until the driver picks the other one.
+interface VehicleConflict {
+  draftTypeId?: number;
+  draftModelId?: number;
+  draftLabel: string;
+  siteLabel: string;
+  site: SiteVehicle;
+}
+
+function vehicleLabel(brand: string, model: string, detail?: string) {
+  return [brand, model, detail].filter(Boolean).join(" ");
+}
+
 // The local draft is a resumable input snapshot, never a stored diagnosis.
 const DraftSchema = z.object({
   version: z.literal(1).optional(), // Existing unversioned drafts remain readable.
@@ -102,7 +151,13 @@ const DraftSchema = z.object({
     brand: z.string(),
     model: z.string(),
     brandId: z.number().int().positive().optional(),
+    brandAlias: z.string().min(1).optional(),
     modelId: z.number().int().positive().optional(),
+    modelAlias: z.string().min(1).optional(),
+    typeId: z.number().int().positive().optional(),
+    typeName: z.string().min(1).optional(),
+    typeAlias: z.string().min(1).optional(),
+    engine: z.string().min(1).optional(),
     year: z.number().int().min(1970).max(2030).optional(),
     mileage_km: z.number().finite().nonnegative().optional(),
     fuel: z.string().optional(),
@@ -186,6 +241,23 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
       return { ...state, maintenanceRecords: action.payload };
     case "SET_VEHICLE":
       return { ...state, vehicle: action.payload };
+    case "SET_TYPE_DETAILS":
+      // Only for the motorisation it was looked up for. One missing from the
+      // model's list is dropped: the driver could not see what is sent.
+      if (state.vehicle.typeId !== action.payload.typeId) return state;
+      return {
+        ...state,
+        vehicle: {
+          ...state.vehicle,
+          ...(action.payload.details ?? {
+            typeId: undefined,
+            typeName: undefined,
+            typeAlias: undefined,
+            engine: undefined,
+            fuel: undefined,
+          }),
+        },
+      };
     case "SET_USAGE":
       return {
         ...state,
@@ -274,6 +346,43 @@ export function DiagnosticWizard() {
 
   // Vehicle selector (lifted from StepVehicle for draft restore)
   const vehicleSelector = useDiagnosticVehicleSelector();
+  const [vehicleConflict, setVehicleConflict] =
+    useState<VehicleConflict | null>(null);
+
+  // Put the vehicle chosen on the site in the wizard. Year, mileage and
+  // answers already entered stay; the engine and fuel of the previous
+  // motorisation go.
+  const { fetchModels, fetchTypes } = vehicleSelector;
+  const applySiteVehicle = useCallback(
+    (siteVehicle: SiteVehicle, base: WizardState["vehicle"]) => {
+      dispatch({
+        type: "SET_VEHICLE",
+        payload: {
+          ...base,
+          engine: undefined,
+          fuel: undefined,
+          ...siteVehicle,
+        },
+      });
+      fetchModels(siteVehicle.brandId);
+      void fetchTypes(siteVehicle.modelId).then((items) => {
+        const item = items.find((t) => t.value === String(siteVehicle.typeId));
+        dispatch({
+          type: "SET_TYPE_DETAILS",
+          payload: {
+            typeId: siteVehicle.typeId,
+            details: item && {
+              typeName: item.typeName,
+              typeAlias: item.typeAlias,
+              engine: item.engine,
+              fuel: item.fuel,
+            },
+          },
+        });
+      });
+    },
+    [fetchModels, fetchTypes],
+  );
 
   // Fetch wizard content from wiki/diagnostic/wizard-steps.md (ADR-032).
   // Client-side fetch keeps DiagnosticWizard parent-agnostic (used in 2+ pages).
@@ -307,6 +416,7 @@ export function DiagnosticWizard() {
       return;
     }
     const draft = loadDraft();
+    let draftTypes: ReturnType<typeof fetchTypes> | null = null;
     if (draft) {
       if (draft.analysisMode === "maintenance")
         dispatch({ type: "SET_MODE", payload: "maintenance" });
@@ -330,6 +440,9 @@ export function DiagnosticWizard() {
         if (draft.vehicle.brandId) {
           vehicleSelector.fetchModels(draft.vehicle.brandId);
         }
+        if (draft.vehicle.modelId) {
+          draftTypes = vehicleSelector.fetchTypes(draft.vehicle.modelId);
+        }
       }
       if (draft.usageProfile || draft.lastServiceKm != null) {
         dispatch({
@@ -347,6 +460,49 @@ export function DiagnosticWizard() {
       }
       if (draft.step && draft.step === 2)
         dispatch({ type: "SET_STEP", payload: 2 });
+    }
+    // No draft names a vehicle: open on the one already chosen on the site,
+    // so the driver does not enter it again. A draft keeps its own vehicle;
+    // when the site names another motorisation, both are shown and the driver
+    // chooses.
+    const siteVehicle = readSiteVehicle();
+    const draftVehicle = draft?.vehicle?.brand ? draft.vehicle : null;
+    if (siteVehicle && !draftVehicle) {
+      applySiteVehicle(
+        siteVehicle,
+        (draft?.vehicle ?? initialState.vehicle) as WizardState["vehicle"],
+      );
+    } else if (
+      siteVehicle &&
+      draftVehicle &&
+      draftVehicle.typeId !== siteVehicle.typeId
+    ) {
+      const showConflict = (items: Awaited<ReturnType<typeof fetchTypes>>) => {
+        const detail = (typeId?: number) =>
+          items.find((t) => t.value === String(typeId))?.engine;
+        setVehicleConflict({
+          draftTypeId: draftVehicle.typeId,
+          draftModelId: draftVehicle.modelId,
+          draftLabel: vehicleLabel(
+            draftVehicle.brand,
+            draftVehicle.model,
+            detail(draftVehicle.typeId) ??
+              draftVehicle.engine ??
+              draftVehicle.typeName,
+          ),
+          siteLabel: vehicleLabel(
+            siteVehicle.brand,
+            siteVehicle.model,
+            detail(siteVehicle.typeId) ?? siteVehicle.typeName,
+          ),
+          site: siteVehicle,
+        });
+      };
+      // Engines of one model often share a name: their power, read from the
+      // list of the model, tells them apart.
+      if (draftTypes && draftVehicle.modelId === siteVehicle.modelId)
+        void draftTypes.then(showConflict);
+      else showConflict([]);
     }
     // A category link names the system to open; StepSymptom checks it against
     // the offered systems and asks for a choice when it names none of them.
@@ -535,8 +691,10 @@ export function DiagnosticWizard() {
         intent_type: "diagnostic_symptom",
         system_scope: state.systemScope,
         vehicle_context: {
+          type_id: state.vehicle.typeId,
           brand: state.vehicle.brand || undefined,
           model: state.vehicle.model || undefined,
+          engine: state.vehicle.engine || undefined,
           year: state.vehicle.year || undefined,
           mileage_km: state.vehicle.mileage_km ?? undefined,
           fuel: state.vehicle.fuel || undefined,
@@ -797,6 +955,55 @@ export function DiagnosticWizard() {
         </div>
       )}
 
+      {vehicleConflict &&
+        state.step < 3 &&
+        state.vehicle.typeId === vehicleConflict.draftTypeId &&
+        state.vehicle.modelId === vehicleConflict.draftModelId && (
+          <div
+            className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden"
+            role="status"
+            aria-label="Véhicule du brouillon différent du véhicule sélectionné"
+          >
+            <p className="font-medium">
+              Deux véhicules sont connus : lequel utiliser ?
+            </p>
+            <p>
+              Votre saisie en cours porte sur {vehicleConflict.draftLabel}. Le
+              véhicule sélectionné sur le site est {vehicleConflict.siteLabel}.
+              L’outil utilise celui de votre saisie tant que vous ne choisissez
+              pas l’autre ; vos réponses déjà saisies sont conservées dans les
+              deux cas.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-[44px] whitespace-normal text-left"
+                onClick={() => setVehicleConflict(null)}
+              >
+                {vehicleConflict.draftLabel === vehicleConflict.siteLabel
+                  ? "Garder le véhicule de ma saisie"
+                  : `Garder ${vehicleConflict.draftLabel}`}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-[44px] whitespace-normal text-left"
+                onClick={() => {
+                  applySiteVehicle(vehicleConflict.site, state.vehicle);
+                  setVehicleConflict(null);
+                }}
+              >
+                {vehicleConflict.draftLabel === vehicleConflict.siteLabel
+                  ? "Utiliser le véhicule sélectionné sur le site"
+                  : `Utiliser ${vehicleConflict.siteLabel}`}
+              </Button>
+            </div>
+          </div>
+        )}
+
       {/* Step content with transition */}
       <div
         className={`min-h-[400px] transition-opacity duration-150 ${
@@ -813,6 +1020,8 @@ export function DiagnosticWizard() {
         {state.step === 2 &&
           (state.analysisMode === "maintenance" ? (
             <StepMaintenance
+              typeId={state.vehicle.typeId}
+              currentKm={state.vehicle.mileage_km}
               records={state.maintenanceRecords ?? []}
               onChange={(records) =>
                 dispatch({ type: "SET_MAINTENANCE_RECORDS", payload: records })
