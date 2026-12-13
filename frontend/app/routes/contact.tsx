@@ -15,17 +15,20 @@ import {
   useLoaderData,
   useActionData,
   Form,
+  useLocation,
   useNavigation,
   Link,
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
 import { toast } from "sonner";
+import { readContactSource } from "~/components/diagnostic-wizard/results/v1a-handoff-client";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
+import { SITE_CONFIG } from "~/config/site";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
@@ -167,7 +170,7 @@ interface LoaderData {
   supportConfig: {
     phone: string;
     email: string;
-    address: string;
+    address?: string;
     workingHours: string;
   };
 }
@@ -182,10 +185,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     userName: session.get("userName"),
     userId: userId,
     supportConfig: {
-      phone: "+33 1 23 45 67 89",
-      email: "support@votre-entreprise.com",
-      address: "123 Rue de l'Exemple\n75001 Paris\nFrance",
-      workingHours: "Lun-Ven 9h-18h",
+      phone: SITE_CONFIG.contact.phone.display,
+      email: SITE_CONFIG.contact.email,
+      workingHours: SITE_CONFIG.contact.phone.hours,
     },
   };
 
@@ -307,14 +309,16 @@ export default function ContactPage() {
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Mini-CRM V0 — capture document.referrer côté CSR uniquement.
+  // Mini-CRM V0 — diagnostic d'origine transmis par le lien, sinon
+  // document.referrer, côté CSR uniquement.
   // null si arrivée directe ; PAS '/contact' (faux signal).
+  // Lu au montage seulement : l'envoi du formulaire remplace l'état du lien.
+  const { state: linkState } = useLocation();
+  const [diagnosticSource] = useState(() => readContactSource(linkState));
   const [sourcePage, setSourcePage] = useState<string>("");
   useEffect(() => {
-    if (typeof document !== "undefined" && document.referrer) {
-      setSourcePage(document.referrer);
-    }
-  }, []);
+    setSourcePage(diagnosticSource ?? document.referrer);
+  }, [diagnosticSource]);
 
   const isSubmitting = navigation.state === "submitting";
 
@@ -516,33 +520,37 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="flex items-start">
-                  <svg
-                    className="w-5 h-5 text-gray-400 mt-1 mr-3 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">Adresse</p>
-                    <pre className="text-sm text-gray-600 whitespace-pre-line">
-                      {supportConfig.address}
-                    </pre>
+                {supportConfig.address ? (
+                  <div className="flex items-start">
+                    <svg
+                      className="w-5 h-5 text-gray-400 mt-1 mr-3 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        Adresse
+                      </p>
+                      <pre className="text-sm text-gray-600 whitespace-pre-line">
+                        {supportConfig.address}
+                      </pre>
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
 
@@ -564,8 +572,13 @@ export default function ContactPage() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow p-6">
               <Form ref={formRef} method="post" className="space-y-6">
-                {/* Mini-CRM V0 — page d'origine (document.referrer côté CSR) */}
+                {/* Mini-CRM V0 — page d'origine (diagnostic ou document.referrer) */}
                 <input type="hidden" name="source_page" value={sourcePage} />
+                {sourcePage.startsWith("/diagnostic-auto?") && (
+                  <p className="text-sm text-gray-600">
+                    Le lien vers votre diagnostic sera joint à votre demande.
+                  </p>
+                )}
 
                 {/* Erreur générale */}
                 {actionData?.error && (
