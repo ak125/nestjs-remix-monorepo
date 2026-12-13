@@ -137,6 +137,18 @@ describe("free-text entry of the symptom step (validated vocabulary only)", () =
     expect(result.systems.length).toBeGreaterThanOrEqual(atLeast);
   });
 
+  it("never joins two sources of one system into a sentence nobody wrote", () => {
+    // The clutch parts list names « volant moteur » and its WIKI category
+    // « vibrations pédale » : read together they would open the clutch for a
+    // steering-wheel vibration. Each source is matched on its own.
+    const result = match("vibrations dans le volant");
+    expect(result.kind).toBe("choices");
+    if (result.kind !== "choices") return;
+    expect(result.systems).toEqual(
+      expect.arrayContaining(["freinage", "embrayage", "direction"]),
+    );
+  });
+
   it("only ever returns systems the engine offers", () => {
     const offered = new Set(SYSTEMS.map((system) => system.slug));
     for (const text of ["bruit", "moteur", "voyant", "fuite", "vibration"]) {

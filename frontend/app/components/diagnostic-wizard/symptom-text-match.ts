@@ -79,8 +79,9 @@ const count = (query: Set<string>, entry: Set<string>) =>
  * Systems matching a free text, in the order the engine lists them.
  *
  * A system scores the largest number of typed terms found together in one of
- * its validated entries: its own name and description, or one symptom's label
- * and description. The best-scoring systems are kept. When the visitor wrote
+ * its validated entries: its own name and description, its WIKI category, or
+ * one symptom's label and description. Two entries are never read as one
+ * sentence. The best-scoring systems are kept. When the visitor wrote
  * a system's own name, that system always stays, and among equal scores a
  * match read in a label wins over one read only in a description (« bruit au
  * freinage » is braking, although a suspension symptom mentions braking as a
@@ -99,13 +100,20 @@ export function matchSymptomText(
     const category = vocabulary.categories.find(
       (item) => item.slug === system.slug,
     );
+    const name = [system.slug, system.label].join(" ");
     const entries = [
-      {
-        label: [system.slug, system.label, category?.label ?? ""].join(" "),
-        description: [system.description, category?.description ?? ""].join(
-          " ",
-        ),
-      },
+      { label: name, description: system.description },
+      // The WIKI category is a source of its own, read with the system's name
+      // but never with the engine's description: joined, « volant moteur »
+      // and « vibrations pédale » would describe a fault neither source states.
+      ...(category
+        ? [
+            {
+              label: [name, category.label].join(" "),
+              description: category.description,
+            },
+          ]
+        : []),
       ...(vocabulary.symptomsBySystem[system.slug] ?? []),
     ];
     let total = 0;

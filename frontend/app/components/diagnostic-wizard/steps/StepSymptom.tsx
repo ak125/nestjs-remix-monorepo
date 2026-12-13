@@ -259,6 +259,14 @@ export function StepSymptom({
     openSystem.current = state.systemScope;
   }, [state.systemScope]);
 
+  // The system the last search opened, until the visitor answers it. Words
+  // typed next that no longer name it alone close it again: the message and
+  // the open system never disagree.
+  const proposal = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.symptomSlugs.length > 0) proposal.current = null;
+  }, [state.symptomSlugs]);
+
   const selectSystem = (slug: string) => {
     if (initialText) onInitialTextUsed?.();
     if (slug === openSystem.current) return;
@@ -328,7 +336,18 @@ export function StepSymptom({
     setTextSearch({ status: "done", match });
     // A single match opens its system. No symptom is ever ticked from the
     // typed words: the visitor answers the questionnaire.
-    if (match.kind === "single") selectSystem(match.system);
+    if (match.kind === "single") {
+      if (match.system !== openSystem.current) proposal.current = match.system;
+      selectSystem(match.system);
+    } else if (proposal.current && proposal.current === openSystem.current) {
+      proposal.current = null;
+      dispatch({ type: "SET_SYSTEM", payload: "" });
+    }
+  };
+  // A system picked in a list is the visitor's own choice.
+  const chooseSystem = (slug: string) => {
+    proposal.current = null;
+    selectSystem(slug);
   };
   // An entry link is searched once the systems are read. Unreadable systems
   // or vocabulary leave it pending: the next opening of the step tries again.
@@ -454,7 +473,7 @@ export function StepSymptom({
                   variant="outline"
                   size="sm"
                   aria-pressed={state.systemScope === slug}
-                  onClick={() => selectSystem(slug)}
+                  onClick={() => chooseSystem(slug)}
                   className="min-h-[44px]"
                 >
                   {systemLabel(slug)}
@@ -513,7 +532,7 @@ export function StepSymptom({
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => selectSystem(sys.slug)}
+                onClick={() => chooseSystem(sys.slug)}
                 className={`flex items-start gap-3 p-4 rounded-lg border text-left transition-all min-h-[56px] ${
                   active
                     ? "border-blue-500 bg-blue-50 ring-1 ring-blue-200"

@@ -262,6 +262,60 @@ describe("free-text entry of the symptom step", () => {
     );
   });
 
+  it("closes the system it proposed when the next words no longer name it", async () => {
+    stubVocabulary();
+    render(<Step />);
+    await describeProblem("embrayage");
+    await waitFor(() =>
+      expect(checkedSystems()).toEqual([
+        expect.stringContaining("Système d'embrayage"),
+      ]),
+    );
+    await describeProblem("zzz qwerty");
+    await screen.findByText(/Aucun système ne correspond à ces mots/);
+    await waitFor(() => expect(checkedSystems()).toEqual([]));
+    await describeProblem("embrayage");
+    await screen.findByText(/Système proposé/);
+    await describeProblem("pas de bruit au freinage");
+    await screen.findByText(/contient une négation/);
+    await waitFor(() => expect(checkedSystems()).toEqual([]));
+  });
+
+  it("keeps a proposed system the visitor has answered or confirmed", async () => {
+    stubVocabulary();
+    render(<Step />);
+    await describeProblem("freinage");
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: /Grincement aigu/ }),
+    );
+    await describeProblem("zzz qwerty");
+    await screen.findByText(/Aucun système ne correspond à ces mots/);
+    expect(checkedSystems()).toEqual([
+      expect.stringContaining("Système de freinage"),
+    ]);
+    expect(screen.getByTestId("selection").textContent).not.toBe("");
+
+    cleanup();
+    render(<Step />);
+    await describeProblem("embrayage");
+    await screen.findByText(/Système proposé/);
+    fireEvent.click(screen.getByRole("radio", { name: /Système d'embrayage/ }));
+    await describeProblem("zzz qwerty");
+    await screen.findByText(/Aucun système ne correspond à ces mots/);
+    expect(checkedSystems()).toEqual([
+      expect.stringContaining("Système d'embrayage"),
+    ]);
+  });
+
+  it("never closes a system the visitor chose by hand", async () => {
+    stubVocabulary();
+    render(<Step />);
+    fireEvent.click(await screen.findByRole("radio", { name: /^Direction/ }));
+    await describeProblem("zzz qwerty");
+    await screen.findByText(/Aucun système ne correspond à ces mots/);
+    expect(checkedSystems()).toEqual([expect.stringContaining("Direction")]);
+  });
+
   it("sends the typed words nowhere", async () => {
     const calls = stubVocabulary();
     render(<Step />);
