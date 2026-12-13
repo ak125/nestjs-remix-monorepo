@@ -1081,7 +1081,9 @@ departments:
         evidence:
           - { path: "backend/src/modules/seo/dynamic-seo.controller.ts" }
           - { path: "backend/src/modules/gamme-rest/gamme-rest-rpc-v2.controller.ts" }
-        decisions: [48]
+        decisions: [48, 267]
+        gaps:
+          - "Correction des affirmations servies sans preuve, avec le 06 (décision 267, skill automecanik-digital-intelligence §5) : aucun contrôle des pages déjà servies rattaché ; seul le gabarit ai-content signale unverified_claim, à partir du RAG."
       - id: seo.projection
         name: "Projection des contenus validés vers les pages"
         owner: seo-lead
@@ -1611,8 +1613,9 @@ departments:
           - { path: "backend/src/modules/blog/controllers/blog.controller.ts" }
           - { path: "backend/src/modules/blog/services/blog-article-data.service.adjacent.test.ts" }
           - { path: ".claude/prompts/_shared/editorial-review.md" }
-        decisions: [42, 46, 47]
+        decisions: [42, 46, 47, 267]
         gaps:
+          - "Possession du dossier de chaque gamme et de sa mission par le 06 (décision 267, point 5) : le skill automecanik-digital-intelligence fournit le gabarit ; le dossier se tient hors du dépôt, sans suivi rattaché à cette fonction."
           - "Tri unique des 223 guides (décision 46) : aucune trace de ce tri dans le dépôt (recherche du 2026-12-12)."
       - id: content.ai-content
         name: "Génération de contenu assistée et gabarits"
