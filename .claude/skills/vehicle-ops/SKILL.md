@@ -139,7 +139,7 @@ Identifier ou le probleme se situe dans la chaine.
 
 1. Rafraichir `gamme_aggregates` pour la gamme
 2. Verifier que les compteurs V2/V3/V4 sont coherents avec les keywords
-3. Si enrichissement SEO impacte → le signaler (méthode contenu : `/seo-content-loop`)
+3. Si enrichissement SEO impacte → le signaler (méthode contenu : `/automecanik-digital-intelligence`)
 
 ---
 

@@ -2,7 +2,7 @@
  * R4ContentEnricherService — 0-LLM audit & orchestration pipeline for R4 Reference pages.
  *
  * No content is generated here: R4 content comes from the WIKI through the
- * seo-content-loop (RAW → WIKI → projection). This service provides:
+ * automecanik-digital-intelligence (RAW → WIKI → projection). This service provides:
  * - Section audit (identifies what needs improvement)
  * - KW loading (data preparation)
  * - Lint gates (post-write quality validation)
@@ -131,11 +131,11 @@ export class R4ContentEnricherService extends SupabaseBaseService {
       }
 
       // ── Step 3: Delegate to skill ──
-      // No generator is invoked: R4 content comes from the seo-content-loop.
+      // No generator is invoked: R4 content comes from the automecanik-digital-intelligence skill.
       // This service returns the audit data only.
 
       this.logger.log(
-        `[R4] ${sectionsToImprove.length} sections to improve for ${pgAlias}; no generator invoked (seo-content-loop)`,
+        `[R4] ${sectionsToImprove.length} sections to improve for ${pgAlias}; no generator invoked (automecanik-digital-intelligence)`,
       );
 
       await this.logRun(existing.pg_id, pgAlias, {
