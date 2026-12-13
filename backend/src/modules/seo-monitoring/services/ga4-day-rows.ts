@@ -36,7 +36,7 @@ export type Ga4ReportCell = {
 };
 
 /** Ligne écrite dans `__seo_ga4_daily` (hors `fetched_at`). */
-export type Ga4DailyRowWrite = {
+type Ga4DailyRowWrite = {
   date: string;
   page: string;
   channel: string;
@@ -46,7 +46,7 @@ export type Ga4DailyRowWrite = {
   avg_session_duration: number | null;
 };
 
-export type Ga4DayRows = { rows: Ga4DailyRowWrite[]; warnings: string[] };
+type Ga4DayRows = { rows: Ga4DailyRowWrite[]; warnings: string[] };
 
 /**
  * Moyenne pondérée par les sessions. `null` si une cellule porteuse de

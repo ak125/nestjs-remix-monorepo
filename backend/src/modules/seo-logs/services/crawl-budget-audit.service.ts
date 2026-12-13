@@ -5,7 +5,7 @@ import { BetaAnalyticsDataClient } from '@google-analytics/data';
 import { isGa4UrlPagePath } from '@repo/seo-types';
 
 /** Source de l'audit rendue par un jeu d'exemple et non par une mesure. */
-export type CrawlAuditSource = 'app_urls' | 'gsc_urls' | 'ga4_urls';
+type CrawlAuditSource = 'app_urls' | 'gsc_urls' | 'ga4_urls';
 
 /** Message unique rendu à la place des recommandations quand une source est fictive. */
 export function fictitiousAuditNotice(sources: CrawlAuditSource[]): string {
