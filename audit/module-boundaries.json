@@ -240,7 +240,7 @@
         "backend/src/modules/diagnostic-engine/types"
       ],
       "files_count": 82,
-      "loc_total": 17412,
+      "loc_total": 17409,
       "has_barrel": false
     },
     "errors": {
