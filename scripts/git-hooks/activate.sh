@@ -51,6 +51,19 @@ status() {
   echo "worktrees non couverts (config.worktree) : $n"
 }
 
+# Comparer l'inclusion à la sortie de Git avant toute modification ou suppression.
+# Le fichier temporaire est créé sur le même volume pour une publication exclusive.
+prepare() {
+  tmp=$(mktemp "$common/git-hooks.XXXXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  printf '%s\n' '# scripts/git-hooks/activate.sh' > "$tmp"
+  git config --file "$tmp" core.hooksPath "$runner"
+}
+check_managed() {
+  [[ -f $inc && ! -L $inc ]] && cmp -s "$tmp" "$inc" \
+    || die "inclusion absente, étrangère ou modifiée ($inc) : rien n'est changé"
+}
+
 case "$mode" in
   --status) status ;;
   --install)
@@ -59,19 +72,36 @@ case "$mode" in
     for h in pre-commit commit-msg pre-push; do
       [[ -x $runner/$h ]] || die "$runner/$h absent ou non exécutable : rien n'est changé"
     done
-    git config --file "$inc" core.hooksPath "$runner"
-    has_include || git config --file "$cfg" --add include.path "$inc_name"
+    prepare
+    if has_include; then
+      check_managed
+      [[ $(effective) == "$runner" ]] || die "inclusion masquée par un autre réglage : rien n'est changé"
+      status
+      exit 0
+    fi
+    [[ ! -e $inc && ! -L $inc ]] || die "fichier déjà présent ($inc) : rien n'est changé"
+    ln -T "$tmp" "$inc" || die "création exclusive impossible"
+    if ! git config --file "$cfg" --add include.path "$inc_name"; then
+      check_managed
+      rm -- "$inc"
+      die "ajout de l'inclusion impossible"
+    fi
     if [[ $(effective) != "$runner" ]]; then
       echo "activate.sh: core.hooksPath effectif = $(effective), attendu $runner : include annulé" >&2
-      git config --file "$cfg" --fixed-value --unset-all include.path "$inc_name" || true
-      rm -f "$inc"
+      check_managed
+      git config --file "$cfg" --fixed-value --unset-all include.path "$inc_name"
+      rm -- "$inc"
       exit 1
     fi
     status
     ;;
   --undo)
-    if has_include; then git config --file "$cfg" --fixed-value --unset-all include.path "$inc_name"; fi
-    rm -f "$inc"
+    if has_include; then
+      prepare
+      check_managed
+      git config --file "$cfg" --fixed-value --unset-all include.path "$inc_name"
+      rm -- "$inc"
+    fi
     status
     ;;
   *) die "usage: activate.sh [--status | --undo]" ;;

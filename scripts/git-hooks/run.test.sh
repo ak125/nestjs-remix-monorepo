@@ -147,6 +147,49 @@ for f in "$SRC"/.husky/*; do
 done
 if [[ -z $miss ]]; then ok "C9 chaque hook de .husky/ a son lanceur dans scripts/git-hooks/"; else ko "C9 lanceur absent pour :$miss"; fi
 
+# ── C11 : seuls les hooks facultatifs absents peuvent être ignorés ──
+for hook in pre-commit commit-msg pre-push; do
+  mv "$W/.husky/$hook" "$T/saved-hook"
+  out=$(git -C "$W" hook run "$hook" 2>&1); r=$?
+  mv "$T/saved-hook" "$W/.husky/$hook"
+  if [[ $r != 0 && $out == *"hook obligatoire"* ]]; then ok "C11 $hook absent : refus explicite"
+  else ko "C11 $hook absent" "$out"; fi
+done
+
+mv "$W/.husky/commit-msg" "$T/saved-hook" || exit 1
+for kind in vide lié; do
+  if [[ $kind = vide ]]; then : > "$W/.husky/commit-msg"; else ln -s "$T/saved-hook" "$W/.husky/commit-msg" || exit 1; fi
+  out=$(git -C "$W" hook run commit-msg 2>&1); r=$?
+  rm -- "$W/.husky/commit-msg" || exit 1
+  if [[ $r != 0 && $out == *"hook obligatoire"* ]]; then ok "C11 commit-msg $kind : refus explicite"
+  else ko "C11 commit-msg $kind" "$out"; fi
+done
+mv "$T/saved-hook" "$W/.husky/commit-msg" || exit 1
+
+# ── C12 : un outillage incomplet ne doit pas entraîner de résolution implicite par npm ──
+mv "$M/node_modules/.bin/lint-staged" "$T/saved-lint"
+out=$(git -C "$W" hook run pre-commit 2>&1); r=$?
+mv "$T/saved-lint" "$M/node_modules/.bin/lint-staged"
+if [[ $r != 0 && $out == *"outil requis indisponible : lint-staged"* ]]; then ok "C12 outillage incomplet : refus avant npx"
+else ko "C12 outil requis absent" "$out"; fi
+
+# ── C13 : activation répétée, puis refus de toucher un fichier modifié ──
+cfg="$M/.git/git-hooks-runner.gitconfig"
+if (cd "$M" && bash scripts/git-hooks/activate.sh >/dev/null) && [[ $(git -C "$M" config --local --get-all include.path) = git-hooks-runner.gitconfig ]]; then
+  ok "C13 activation idempotente"
+else ko "C13 réactivation"; fi
+cp "$cfg" "$T/managed" || exit 1
+printf '\n# réglage du propriétaire\n' >> "$cfg"
+cp "$cfg" "$T/edited"
+for mode in --install --undo; do
+  cp "$T/edited" "$cfg"
+  out=$(cd "$M" && bash scripts/git-hooks/activate.sh "$mode" 2>&1); r=$?
+  if [[ $r != 0 ]] && cmp -s "$T/edited" "$cfg" && [[ $(git -C "$W" config core.hooksPath) = "$M/scripts/git-hooks" ]]; then
+    ok "C14 $mode préserve un réglage modifié"
+  else ko "C14 $mode sur fichier modifié" "$out"; fi
+done
+cp "$T/managed" "$cfg"
+
 # ── C10 : --undo rend la main à husky ────────────────────────────────────────────────────────
 if [[ -x $M/scripts/git-hooks/activate.sh ]]; then
   (cd "$M" && bash scripts/git-hooks/activate.sh --undo > /dev/null 2>&1)
@@ -154,6 +197,13 @@ if [[ -x $M/scripts/git-hooks/activate.sh ]]; then
   if [[ $eff = .husky/_ && ! -e $M/.git/git-hooks-runner.gitconfig ]]; then ok "C10 --undo : core.hooksPath revient à .husky/_"
   else ko "C10 --undo (core.hooksPath = $eff)"; fi
 else ko "C10 --undo : activate.sh absent de SRC"; fi
+
+# ── C15 : aucun écrasement lors d'une première installation ──
+cp "$T/edited" "$cfg"
+out=$(cd "$M" && bash scripts/git-hooks/activate.sh 2>&1); r=$?
+if [[ $r != 0 && $(git -C "$W" config core.hooksPath) = .husky/_ ]] && cmp -s "$T/edited" "$cfg"; then
+  ok "C15 fichier préexistant préservé"
+else ko "C15 collision à l’installation" "$out"; fi
 
 echo "---"
 if [[ $fails = 0 ]]; then echo "OK — tous les cas passent"; else echo "ÉCHEC — $fails cas en échec"; fi

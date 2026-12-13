@@ -36,13 +36,21 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) || {
   exit 1
 }
 s="$top/.husky/$n"
-[ -f "$s" ] || exit 0
+case "$n" in
+  pre-commit|commit-msg|pre-push)
+    if [ ! -f "$s" ] || [ ! -s "$s" ] || [ -L "$s" ]; then
+      echo "git-hooks - hook obligatoire absent, vide ou lié : $n. Opération refusée." >&2
+      exit 1
+    fi ;;
+  *) [ -f "$s" ] || exit 0 ;;
+esac
 
 i="${XDG_CONFIG_HOME:-$HOME/.config}/husky/init.sh"
 # shellcheck disable=SC1090
 [ -f "$i" ] && . "$i"
 [ "${HUSKY-}" = "0" ] && exit 0
 
+bin="$top/node_modules/.bin"
 emprunt=""
 if [ -d "$top/node_modules/.bin" ]; then
   PATH="$top/node_modules/.bin:$PATH"
@@ -58,7 +66,8 @@ else
     npm_config_prefix="$emprunt"
     NODE_PATH="$main/node_modules${NODE_PATH:+:$NODE_PATH}"
     export npm_config_prefix NODE_PATH
-    PATH="$main/node_modules/.bin:$PATH"
+    bin="$main/node_modules/.bin"
+    PATH="$bin:$PATH"
     echo "git-hooks - $n : ce worktree n'a pas de node_modules ; outils lus dans $main/node_modules (lecture seule)." >&2
     cmp -s "$top/package-lock.json" "$main/package-lock.json" \
       || echo "git-hooks - $n : package-lock.json diffère du checkout principal ; les versions des outils peuvent différer de celles de la branche." >&2
@@ -67,6 +76,22 @@ else
   fi
 fi
 export PATH
+
+# Ne pas laisser npx installer un outil manquant. Le pre-push reste autonome en shell.
+case "$n" in
+  pre-commit) tools="lint-staged ast-grep tsx" ;;
+  commit-msg) tools="commitlint" ;;
+  *) tools="" ;;
+esac
+if [ -n "$tools" ]; then
+  for tool in $tools; do
+    if [ ! -f "$bin/$tool" ] || [ ! -x "$bin/$tool" ]; then
+      echo "git-hooks - $n : outil requis indisponible : $tool. Opération refusée." >&2
+      exit 1
+    fi
+  done
+  export npm_config_offline=true npm_config_yes=false
+fi
 
 sh -e "$s" "$@"
 c=$?
