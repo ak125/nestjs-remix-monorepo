@@ -643,6 +643,10 @@ jobs:
       - name: 🚦 Classeur des circuits de fusion (tests)
         run: node --test scripts/ci/merge-circuit.test.mjs
 
+      - name: 🧪 Harnais d'ablation des instructions (tests, mandat HF)
+        # Hors ligne, sans modèle. Les tests bwrap se sautent, en le disant, où bwrap est inutilisable.
+        run: npx tsx --test scripts/governance/__tests__/ablation-harness.test.ts
+
   # ============================================
   # Security & Safety Gates (Phase 2)
   # ============================================
