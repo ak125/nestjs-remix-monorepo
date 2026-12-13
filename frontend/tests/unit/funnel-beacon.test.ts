@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { classifyReferrer } from "~/utils/funnel-beacon";
+import { classifyReferrer, emitFunnel } from "~/utils/funnel-beacon";
 
 describe("classifyReferrer", () => {
   // Cleanup avant ET après chaque test : évite leak de stub entre tests
@@ -54,5 +54,52 @@ describe("classifyReferrer", () => {
   it('returns "direct" in SSR (no window)', () => {
     vi.stubGlobal("window", undefined);
     expect(classifyReferrer()).toBe("direct");
+  });
+});
+
+describe("emitFunnel", () => {
+  let sendBeacon: ReturnType<typeof vi.fn>;
+
+  async function sentBody(): Promise<Record<string, unknown>> {
+    expect(sendBeacon).toHaveBeenCalledTimes(1);
+    const [endpoint, blob] = sendBeacon.mock.lastCall as [string, Blob];
+    expect(endpoint).toBe("/api/seo/funnel/event");
+    return JSON.parse(await blob.text()) as Record<string, unknown>;
+  }
+
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    sendBeacon = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "sendBeacon", {
+      value: sendBeacon,
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "sendBeacon");
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("sends origin and path as the default entity_url, without query string or fragment", async () => {
+    window.history.replaceState({}, "", "/diagnostic-auto?session=1b4e28ba&utm_source=google#resultat");
+    emitFunnel({
+      event_type: "diag_hub_view",
+      payload: { session_id: "sid-12345678", device: "desktop" },
+    });
+
+    expect((await sentBody()).entity_url).toBe(`${window.location.origin}/diagnostic-auto`);
+  });
+
+  it("keeps an entity_url given by the caller", async () => {
+    window.history.replaceState({}, "", "/diagnostic-auto?session=1b4e28ba");
+    emitFunnel({
+      event_type: "diag_hub_view",
+      entity_url: "https://www.automecanik.com/diagnostic-auto",
+      payload: { session_id: "sid-12345678", device: "desktop" },
+    });
+
+    expect((await sentBody()).entity_url).toBe("https://www.automecanik.com/diagnostic-auto");
   });
 });

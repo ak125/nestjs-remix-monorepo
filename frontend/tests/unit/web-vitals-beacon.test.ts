@@ -257,6 +257,14 @@ describe("web-vitals beacon enrichment", () => {
     expect(attributionOf(payload).attr_start_url).toBe(`${window.location.origin}${START_PATH}`);
   });
 
+  it("sends the page URL without query string or fragment", async () => {
+    webVitals.handlers.FCP(fcpMetric());
+    const payload = await lastBeaconPayload();
+
+    expect(payload.url).toBe(`${window.location.origin}${START_PATH}`);
+    expect(CwvBeaconClientPayloadSchema.safeParse(payload).error?.issues ?? []).toEqual([]);
+  });
+
   it("re-captures the start URL when the page is restored from the back/forward cache", async () => {
     window.history.pushState({}, "", "/pieces/filtre-a-huile-7.html");
     window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));

@@ -84,6 +84,23 @@ export function sanitizeParams<T = unknown>(input: T, depth = 0): T {
 }
 
 /**
+ * Origine + chemin, sans query string ni fragment. Une source hors web
+ * (extension, blob…) est réduite à son schéma : aucun identifiant n'est émis.
+ */
+export function reduceToOriginAndPath(
+  raw: string | undefined,
+): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return u.protocol;
+    return `${u.origin}${u.pathname}`.slice(0, 2000);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Sentry `beforeSend` callback — sanitize les request data + breadcrumbs.
  *
  * Compatible `@sentry/react` (ErrorEvent) et `@sentry/nestjs`. Le param est
