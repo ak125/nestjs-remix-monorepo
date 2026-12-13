@@ -1,0 +1,385 @@
+#!/usr/bin/env bash
+# Prouve l'import gouverné des mesures SEO (P53) sur une base Postgres jetable : la migration
+# 20261213_seo_keyword_measure_provenance.sql (MIGRATION=<chemin> si elle n'est pas encore dans
+# backend/supabase/migrations/), l'importeur
+# scripts/seo/import_seo_keywords_raw.py et la fermeture des anciennes voies. Les libellés
+# [n] renvoient aux 32 cas du mandat JC.
+#
+# Fixtures : schéma et petit référentiel réels (scripts/db/seo-keywords-import-fixture.sql) ; lot RAW
+# réel extrait du commit demandé dans un dépôt git temporaire, où le banc committe des copies altérées.
+# Le dépôt RAW est privé : il est lu, jamais modifié, et ce banc ne tourne pas en CI publique.
+#
+# Environnement : docker (image locale, port 127.0.0.1 seulement), git, python3 + psycopg2 + PyYAML +
+# jsonschema, tsx. Le conteneur et le dossier temporaire sont détruits en sortie.
+#
+# Usage : SEO_RAW_REPO=<dépôt RAW> SEO_RAW_COMMIT=<commit> bash scripts/db/test-seo-keywords-import.sh
+#         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
+# Sortie : 0 tout passe, 1 au moins un échec, 2 environnement insuffisant.
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+IMAGE="${PGIMAGE:-postgres:17-alpine}"
+MIGRATION="${MIGRATION:-$ROOT/backend/supabase/migrations/20261213_seo_keyword_measure_provenance.sql}"
+RETOUR="${MIGRATION%.sql}.down.sql"
+FIXTURE="$ROOT/scripts/db/seo-keywords-import-fixture.sql"
+IMPORTEUR="$ROOT/scripts/seo/import_seo_keywords_raw.py"
+DOC="$ROOT/docs/seo/import-mesures-seo-raw.md"
+TSX="${TSX:-$ROOT/node_modules/.bin/tsx}"
+MARQUEUR="automecanik:seo-keywords-import:jetable"
+
+insuffisant() { echo "ENVIRONNEMENT : $1" >&2; exit 2; }
+for outil in docker git python3 psql tar; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
+docker image inspect "$IMAGE" >/dev/null 2>&1 || insuffisant "image $IMAGE absente (rien n'est téléchargé)"
+python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "module python manquant"
+[ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
+[ -x "$TSX" ] || insuffisant "tsx absent : renseigner TSX"
+[ -n "${SEO_RAW_REPO:-}" ] && [ -n "${SEO_RAW_COMMIT:-}" ] || insuffisant "SEO_RAW_REPO et SEO_RAW_COMMIT exigés"
+git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "commit RAW introuvable"
+
+CONTENEUR="seo-import-banc-$$"
+TMP="$(mktemp -d)"
+nettoyer() { docker rm -f "$CONTENEUR" >/dev/null 2>&1; rm -rf "$TMP"; }
+trap nettoyer EXIT
+
+ok=0; ko=0
+passe() { ok=$((ok + 1)); echo "  ok  $1"; }
+echec() { ko=$((ko + 1)); echo "  KO  $1"; shift; printf '        %s\n' "$@" | head -20; }
+egal() { if [ "$2" = "$3" ]; then passe "$1"; else echec "$1" "attendu : $2" "obtenu  : $3"; fi; }
+
+# ── Base jetable ─────────────────────────────────────────────────────────────
+docker run -d --rm --name "$CONTENEUR" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_HOST_AUTH_METHOD=trust "$IMAGE" -c fsync=off -c full_page_writes=off >/dev/null || insuffisant "conteneur"
+PORT="$(docker port "$CONTENEUR" 5432/tcp | head -1 | sed 's/.*://')"
+url() { echo "postgresql://postgres@127.0.0.1:$PORT/$1"; }
+for _ in $(seq 60); do psql "$(url postgres)" -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+sleep 1
+q() { psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 -c "$2" 2>&1; }
+fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt" 2>&1; }
+base() { q postgres "CREATE DATABASE $1 TEMPLATE modele" && q postgres "COMMENT ON DATABASE $1 IS '$MARQUEUR'"; }
+# Nombre de lignes et empreinte de chaque table : une ligne par table.
+tables() {
+  psql "$(url "$1")" -X -Atq <<'SQL'
+SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, ''|'' ORDER BY t::text), '''')) FROM public.%I t',
+  relname, relname) FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
+SQL
+}
+modifiees() { comm -13 <(sort "$1") <(sort "$2") | cut -d'|' -f1 | paste -sd' '; }
+schema() { docker exec "$CONTENEUR" pg_dump -U postgres -s "$1" | grep -vE '^\\(un)?restrict'; }
+
+q postgres "CREATE DATABASE avant" ; fichier avant "$FIXTURE" || insuffisant "fixture : $(cat "$TMP/psql.txt")"
+q postgres "CREATE DATABASE modele TEMPLATE avant"
+fichier modele "$MIGRATION" && passe "migration appliquée" || { echec "migration" "$(cat "$TMP/psql.txt")"; exit 1; }
+schema modele >"$TMP/schema1"; fichier modele "$MIGRATION"; schema modele >"$TMP/schema2"
+egal "migration rejouée sans effet" "" "$(diff "$TMP/schema1" "$TMP/schema2" | head -5)"
+
+# ── Dépôt RAW d'essai ────────────────────────────────────────────────────────
+RAW="$TMP/raw"; mkdir "$RAW"
+git -C "$SEO_RAW_REPO" archive "$SEO_RAW_COMMIT" sources/seo-keywords normalized/seo-keywords manifests _scripts _schemas \
+  | tar -x -C "$RAW" || insuffisant "extraction du commit RAW"
+g() { git -C "$RAW" -c user.name=banc -c user.email=banc@example.invalid "$@"; }
+cat >"$TMP/atelier.py" <<'PY'
+"""Fabrique dans le dépôt RAW d'essai les exports altérés dont le banc a besoin."""
+import hashlib, subprocess, sys
+from pathlib import Path
+import yaml
+
+racine, action = Path(sys.argv[1]), sys.argv[2]
+KW = racine / "sources/seo-keywords/gammes"
+
+
+def export(pg):
+    return next(iter(sorted((KW / str(pg)).glob("*.csv"))))
+
+
+def fiche_de(csv):
+    return Path(f"{csv}.manifest.yaml")
+
+
+def lire(csv):
+    return yaml.safe_load(fiche_de(csv).read_text(encoding="utf-8"))
+
+
+def poser(csv, octets, fiche):
+    csv.parent.mkdir(parents=True, exist_ok=True)
+    csv.write_bytes(octets)
+    fiche["sha256"] = hashlib.sha256(octets).hexdigest()
+    fiche_de(csv).write_text(yaml.safe_dump(fiche, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def inventaires():
+    for script in ("regen-manifests.py", "normalize-seo-keywords.py"):
+        subprocess.run([sys.executable, f"_scripts/{script}", "--fix"], cwd=racine, capture_output=True, check=False)
+
+
+csv = export(1067)
+fiche, octets = lire(csv), csv.read_bytes()
+if action == "inventaires":
+    pass
+elif action == "sans_fiche":
+    fiche_de(csv).unlink()
+elif action == "sha_different":
+    csv.write_bytes(octets + "\n".encode("utf-16-le"))
+elif action in ("manifest_id", "sans_motif"):
+    if action == "manifest_id":
+        fiche["manifest_id"] = fiche["manifest_id"].replace("g1067", "g1068")
+    else:
+        del fiche["motif_inconnu"]["pays"]
+    fiche_de(csv).write_text(yaml.safe_dump(fiche, allow_unicode=True, sort_keys=False), encoding="utf-8")
+elif action == "encodage":
+    poser(csv, b"\xff\xfe\x00\xd8\x41", fiche)
+elif action == "entete":
+    poser(csv, octets.decode("utf-16").replace("Keyword\t", "Terme\t", 1).encode("utf-16"), fiche)
+elif action == "octets_changes":
+    poser(csv, octets.decode("utf-16").replace("\t500\t", "\t5000\t", 1).encode("utf-16"), fiche)
+elif action == "gamme_inconnue":
+    neuf = KW / "999999" / csv.name
+    fiche["cible"]["pg_id"] = 999999
+    fiche["manifest_id"] = fiche["manifest_id"].replace("g1067", "g999999")
+    poser(neuf, octets, fiche)
+    derive = racine / "normalized" / csv.relative_to(racine / "sources").with_suffix(".jsonl")
+    for f in (csv, fiche_de(csv), derive):
+        f.unlink()
+elif action == "periode":
+    # Même gamme, période suivante : volumes changés, un volume vide, un zéro, un doublon exact,
+    # un doublon aux mesures différentes.
+    lignes = octets.decode("utf-16").split("\n")
+    lignes[0] = "Keyword Stats 2026-12-12 at 10_00_00"
+    lignes[1] = lignes[1].replace("1 novembre 2025 - 31 octobre 2026", "1 décembre 2025 - 30 novembre 2026")
+    lignes[2] = lignes[2].replace("Searches: Nov 2025", "Searches: Nov 2026")
+    cellules = [ligne.split("\t") for ligne in lignes[3:] if ligne]
+    for rang, valeur in enumerate(("5000", "", "0")):
+        cellules[rang][2] = valeur
+    conflit = list(cellules[4])
+    conflit[2] = "50000"
+    cellules += [list(cellules[3]), conflit]
+    texte = "\n".join(lignes[:3] + ["\t".join(c) for c in cellules]) + "\n"
+    fiche.update(manifest_id="seo-kw-g1067-20261212t090000z-google-ads-keyword-planner",
+                 exporte_le_utc="2026-12-12T09:00:00Z", depose_le_utc="2026-12-12T10:00:00Z",
+                 fichier_origine="Keyword Stats 2026-12-12 at 10_00_00.csv",
+                 export_local={"horodatage": "2026-12-12 10:00:00", "fuseau": "Europe/Paris"},
+                 periode={"debut": "2025-12-01", "fin": "2026-11-30", "libelle": "1 décembre 2025 - 30 novembre 2026"})
+    poser(csv.with_name("20261212T090000Z-google-ads-keyword-planner.csv"), texte.encode("utf-16"), fiche)
+else:
+    sys.exit(f"action inconnue : {action}")
+if action not in ("sha_different",):
+    inventaires()
+PY
+atelier() { python3 "$TMP/atelier.py" "$RAW" "$1"; }
+commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
+g init -q -b main; atelier inventaires; BASE="$(commit base)"; g update-ref refs/remotes/origin/main "$BASE"
+# variante <action> : committe une altération sur une branche à part, rend le commit, revient à la base.
+variante() { g checkout -q -b "v-$1" "$BASE" && atelier "$1" && commit "$1"; g checkout -q main; }
+
+P1067="$(cd "$RAW" && ls sources/seo-keywords/gammes/1067/*.csv)"
+P1123="$(cd "$RAW" && ls sources/seo-keywords/gammes/1123/*.csv)"
+P685="$(cd "$RAW" && ls sources/seo-keywords/gammes/685/*.csv)"
+PETIT=(--export "$P1067" --export "$P1123" --export "$P685")
+# imp <base> <commit> <options…> : sortie dans $TMP/sortie, code dans $code, bilan dans $TMP/bilan.json.
+imp() {
+  local b="$1" c="$2"; shift 2; rm -f "$TMP/bilan.json"
+  SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
+    --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1; code=$?
+}
+plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
+champ() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
+for c in sys.argv[2].split("."): v=v.get(c, "absent") if isinstance(v, dict) else "absent"
+print(v)' "$TMP/bilan.json" "$1" 2>/dev/null || echo "bilan absent"; }
+# ecrire <base> <commit> <options…> : essai à blanc, puis exécution du même plan.
+ecrire() { imp "$@" ; local p; p="$(plan)"; imp "$@" --executer --plan-empreinte "${p:-aucun}"; }
+# refus <libellé> <motif> <base> <commit> <options…> : sortie 2, motif annoncé, aucune table modifiée.
+refus() {
+  local lib="$1" motif="$2" b="$3"; shift 2; tables "$b" >"$TMP/r1"; imp "$@"; tables "$b" >"$TMP/r2"
+  if [ "$code" = 2 ] && grep -q "$motif" "$TMP/sortie" && cmp -s "$TMP/r1" "$TMP/r2"; then passe "$lib"
+  else echec "$lib" "code $code, motif attendu $motif" "$(tail -3 "$TMP/sortie")"; fi
+}
+
+echo "── Premier import, réimport, essai à blanc"
+base simple; tables simple >"$TMP/t0"
+imp simple "$BASE" "${PETIT[@]}"; PLAN="$(plan)"; tables simple >"$TMP/t1"
+egal "[28] essai à blanc : sortie 0" 0 "$code"
+egal "[28] essai à blanc : aucune table modifiée" "" "$(modifiees "$TMP/t0" "$TMP/t1")"
+egal "[1] 171 observations proposées" 171 "$(champ totaux.observations_nouvelles)"
+refus "exécution sans empreinte refusée" plan_non_relu simple "$BASE" "${PETIT[@]}" --executer
+refus "plan d'un autre lot refusé" plan_different simple "$BASE" --export "$P1067" --executer --plan-empreinte "$PLAN"
+imp simple "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"; tables simple >"$TMP/t2"
+egal "[1] premier import : sortie 0" 0 "$code"
+egal "[1] trois exports, 171 observations" "3 171" "$(q simple 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
+egal "[25][31][32] seules les deux tables de mesures changent" "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/t0" "$TMP/t2")"
+imp simple "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"; tables simple >"$TMP/t3"
+egal "[2] réimport identique : sortie 0" 0 "$code"
+egal "[2] réimport : aucune table modifiée (dates et agrégats compris)" "" "$(modifiees "$TMP/t2" "$TMP/t3")"
+egal "[2] réimport : 0 nouvelle, 171 déjà présentes" "0 171" "$(champ totaux.observations_nouvelles) $(champ totaux.observations_deja_presentes)"
+
+echo "── Autre commit RAW, autre période, conflit"
+(cd "$RAW" && echo "note" >sources/seo-keywords/../../manifests/note-banc.txt); ULTERIEUR="$(commit "commit ultérieur")"
+g update-ref refs/remotes/origin/main "$ULTERIEUR"
+ecrire simple "$ULTERIEUR" "${PETIT[@]}"; tables simple >"$TMP/t4"
+egal "[5] même fichier à un commit ultérieur : rien d'écrit" "0 " "$code $(modifiees "$TMP/t3" "$TMP/t4")"
+NEUVE="$(variante periode)"
+refus "commit RAW hors origin/main refusé sans option" commit_raw_non_fusionne simple "$NEUVE"
+P1067B=sources/seo-keywords/gammes/1067/20261212T090000Z-google-ads-keyword-planner.csv
+avant="$(q simple "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keyword_observations t")"
+ecrire simple "$NEUVE" --autoriser-raw-non-fusionne --export "$P1067B"
+egal "[6] nouvelle période : importée" "0 1" "$code $(champ exports_par_etat.importe)"
+egal "[6] observations antérieures intactes" "$avant" "$(q simple "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keyword_observations t WHERE export_id <= 3")"
+N="(SELECT id FROM __seo_keyword_measure_exports WHERE raw_path = '$P1067B')"
+egal "[6] la vue rend la période récente, sans somme" 5000 "$(q simple "SELECT v.volume FROM v_seo_keyword_measures_latest v JOIN __seo_keyword_observations o ON o.pg_id = v.pg_id AND o.keyword_normalized = v.keyword_normalized WHERE o.export_id = $N AND o.source_line = 4")"
+egal "[6] une seule mesure par gamme, mot-clé et outil" 0 "$(q simple 'SELECT count(*) FROM (SELECT 1 FROM v_seo_keyword_measures_latest GROUP BY pg_id, keyword_normalized, tool HAVING count(*) > 1) x')"
+egal "[15] volume vide : NULL, jamais 0" "vide " "$(q simple "SELECT volume_status, volume FROM __seo_keyword_observations WHERE export_id = $N AND source_line = 5" | tr '|' ' ')"
+egal "[15] volume zéro : 0" "zero 0" "$(q simple "SELECT volume_status, volume FROM __seo_keyword_observations WHERE export_id = $N AND source_line = 6" | tr '|' ' ')"
+egal "[16] doublon exact ignoré, doublon conflictuel rejeté" "1 1" "$(champ totaux.doublons_exacts) $(champ totaux.rejetees)"
+egal "[16] variantes accentuées : 4 lignes reliées à leur forme principale" 4 "$(q simple 'SELECT count(*) FROM __seo_keyword_observations v JOIN __seo_keyword_observations p ON p.export_id = v.export_id AND p.source_line = v.variant_of_line AND p.keyword_normalized = v.keyword_normalized AND p.keyword <> v.keyword WHERE v.export_id <= 3')"
+CHANGE="$(variante octets_changes)"; tables simple >"$TMP/t5"
+ecrire simple "$CHANGE" --autoriser-raw-non-fusionne "${PETIT[@]}"; tables simple >"$TMP/t6"
+egal "octets changés sous le même identifiant : conflit, rien d'écrit" "1 1 " "$code $(champ exports_par_etat.conflit) $(modifiees "$TMP/t5" "$TMP/t6")"
+
+base scope
+q scope "CREATE OR REPLACE FUNCTION check_agent_write_allowed(p_table text, p_operation text) RETURNS boolean LANGUAGE sql STABLE SET search_path TO 'public' AS \$\$ SELECT p_table <> '__seo_keyword_observations' \$\$"
+imp scope "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"
+egal "périmètre d'écriture des agents respecté : refus, rien d'écrit" "3 0" "$code $(q scope 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports) + (SELECT count(*) FROM __seo_keyword_observations)')"
+
+echo "── Interruption et concurrence"
+base coupe; tables coupe >"$TMP/c0"
+q coupe "CREATE FUNCTION panne() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.pg_id = 1123 AND NEW.source_line > 40 THEN RAISE EXCEPTION 'panne simulée'; END IF; RETURN NEW; END \$\$; CREATE TRIGGER panne BEFORE INSERT ON __seo_keyword_observations FOR EACH ROW EXECUTE FUNCTION panne()"
+imp coupe "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"
+egal "[3] panne au milieu du 2e export : sortie 3" 3 "$code"
+egal "[3] 1er export complet, 2e absent en entier" "1067:47:47" "$(q coupe "SELECT string_agg(e.target_pg_id || ':' || e.accepted_lines || ':' || (SELECT count(*) FROM __seo_keyword_observations o WHERE o.export_id = e.id), ' ') FROM __seo_keyword_measure_exports e")"
+q coupe "DROP TRIGGER panne ON __seo_keyword_observations; CREATE FUNCTION lent() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN PERFORM pg_sleep(4); RETURN NULL; END \$\$; CREATE TRIGGER lent AFTER INSERT ON __seo_keyword_observations FOR EACH STATEMENT EXECUTE FUNCTION lent()"
+SEO_IMPORT_DATABASE_URL="$(url coupe)" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN" >/dev/null 2>&1 &
+pid=$!
+for _ in $(seq 100); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")" = 1 ] && break; sleep 0.2; done
+egal "[3] processus surpris pendant l'écriture" 1 "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")"
+kill -9 "$pid"; wait "$pid" 2>/dev/null
+for _ in $(seq 50); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'import_seo_keywords_raw'")" = 0 ] && break; sleep 0.2; done
+egal "[3] processus tué : aucun export partiel" "1 47" "$(q coupe 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
+q coupe "DROP TRIGGER lent ON __seo_keyword_observations"
+imp coupe "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"
+egal "[3] reprise : 2 exports ajoutés, 171 observations" "0 2 171" "$code $(champ exports_par_etat.importe) $(q coupe 'SELECT count(*) FROM __seo_keyword_observations')"
+
+base course
+q course "CREATE FUNCTION lent() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN PERFORM pg_sleep(0.7); RETURN NULL; END \$\$; CREATE TRIGGER lent AFTER INSERT ON __seo_keyword_measure_exports FOR EACH STATEMENT EXECUTE FUNCTION lent()"
+for n in 1 2; do
+  ( SEO_IMPORT_DATABASE_URL="$(url course)" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$BASE" "${PETIT[@]}" \
+      --executer --plan-empreinte "$PLAN" --json "$TMP/course$n.json" >"$TMP/course$n.txt" 2>&1; echo $? >"$TMP/course$n.code" ) &
+done
+wait
+egal "[4] deux imports simultanés : deux sorties 0" "0 0" "$(cat "$TMP/course1.code" "$TMP/course2.code" | paste -sd' ')"
+egal "[4] chaque export écrit une seule fois" "3 3 171" "$(python3 - "$TMP" <<'PY'
+import json, sys
+a, b = (json.load(open(f"{sys.argv[1]}/course{n}.json")) for n in (1, 2))
+etats = [sorted((x["etat"], y["etat"])) for x, y in zip(a["exports"], b["exports"], strict=True)]
+print(sum(e == ["deja_present", "importe"] for e in etats), end=" ")
+PY
+)$(q course 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
+
+echo "── Lots RAW refusés"
+base refus
+refus "[8] fiche absente" metadata_sidecar_missing refus "$(variante sans_fiche)" --autoriser-raw-non-fusionne
+refus "[9] empreinte différente" sha256_mismatch refus "$(variante sha_different)" --autoriser-raw-non-fusionne
+refus "[10] manifest_id incohérent" manifest_id_expected refus "$(variante manifest_id)" --autoriser-raw-non-fusionne
+refus "[11] gamme inexistante" gamme_inconnue_ou_non_affichee refus "$(variante gamme_inconnue)" --autoriser-raw-non-fusionne
+refus "[13] inconnu sans motif" 'metadata:/' refus "$(variante sans_motif)" --autoriser-raw-non-fusionne
+refus "[14] encodage illisible" planner_export_not_decodable refus "$(variante encodage)" --autoriser-raw-non-fusionne
+ENTETE="$(variante entete)"
+imp refus "$ENTETE" --autoriser-raw-non-fusionne --export "$P1067"
+egal "[14] en-tête inconnu : jamais importé" "non 0" "$([ "$code" = 0 ] && echo oui || echo non) $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
+refus "CSV local sans rattachement RAW" export_absent_du_lot refus "$ULTERIEUR" --export /tmp/local.csv
+refus "commit RAW abrégé" commit_raw_invalide refus "${BASE:0:12}"
+
+echo "── Base cible"
+cible() { local lib="$1" motif="$2"; DSN_FORCE="$3" refus "$lib" "$motif" refus "$BASE" "${PETIT[@]}"; }
+cible "[27] base non désignée" base_non_designee ""
+cible "[27] hôte distant" base_distante_refusee "postgresql://u:motdepasse@db.example.invalid:5432/postgres"
+egal "[27] le mot de passe n'est pas affiché" 0 "$(grep -c motdepasse "$TMP/sortie")"
+cible "[27] adresse Supabase" base_partagee_refusee "postgresql://u@aws-0-eu-west-3.pooler.supabase.com:6543/postgres"
+cible "[27] hôte implicite" dsn_incomplet "dbname=refus"
+cible "[27] base locale sans marqueur (tunnel)" base_non_jetable "$(url avant)"
+q postgres "CREATE ROLE supabase_admin"
+cible "[27] base Supabase derrière un hôte local" base_non_jetable "$(url refus)"
+q postgres "DROP ROLE supabase_admin"
+
+echo "── Les 8 exports réels"
+base tout; tables tout >"$TMP/a0"; niveaux="$(q tout "SELECT md5(string_agg(id || coalesce(v_level, '-'), '|' ORDER BY id)) FROM __seo_keywords")"
+ecrire tout "$BASE"; tables tout >"$TMP/a1"
+egal "huit exports, 5 318 observations" "0 8 5318" "$code $(champ exports_verifies) $(champ totaux.observations_nouvelles)"
+egal "[24][25][31][32] V-Level, agrégats, référentiel et __seo_keywords inchangés" "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/a0" "$TMP/a1")"
+egal "[12] inconnus gardés NULL avec motif, jamais FR ou fr" 8 "$(q tout "SELECT count(*) FROM __seo_keyword_measure_exports WHERE country IS NULL AND language IS NULL AND seed_keywords IS NULL AND unknown_reasons ?& array['pays', 'langue', 'mots_cles_depart']")"
+# lu <pg_id> <mot-clé normalisé> : pertinence, motif, statut véhicule, motif, nombre de motorisations.
+lu() { q tout "SELECT concat_ws(' ', relevance_status, coalesce(relevance_reason, '-'), vehicle_status, coalesce(vehicle_reason, '-'), cardinality(candidate_type_ids)) FROM __seo_keyword_observations WHERE pg_id = $1 AND keyword_normalized = '$2' ORDER BY source_line LIMIT 1"; }
+egal "[7] même demande dans deux gammes : deux observations" "243 686" "$(q tout "SELECT string_agg(DISTINCT pg_id::text, ' ') FROM __seo_keyword_observations WHERE keyword_normalized = 'bougie beru'")"
+egal "[17] disque chez les plaquettes" "hors_perimetre autre_gamme:82 generique - 0" "$(lu 402 'disque frein prix')"
+egal "[17] plaquette et disque : à qualifier" "a_qualifier autre_gamme:82 generique - 0" "$(lu 402 'plaquette et disque de frein')"
+egal "[17] préchauffage chez l'allumage" "hors_perimetre autre_gamme:243" "$(lu 686 'bougie de prechauffage defectueuse' | cut -d' ' -f1,2)"
+egal "[17] bobine chez le faisceau" "a_qualifier autre_gamme:689 generique - 0" "$(lu 685 'faisceau bobine d allumage')"
+egal "[18] moto" "hors_perimetre hors_auto:yamaha generique - 0" "$(lu 689 'bobine allumage yamaha')"
+egal "[19] véhicule unique prouvé" "unique {76376}" "$(q tout "SELECT vehicle_status, candidate_type_ids FROM __seo_keyword_observations WHERE keyword_normalized = 'bougie 208 1.2 puretech 110'" | tr '|' ' ')"
+egal "[20][23] 1.3 Multijet Doblò : 16 candidats, aucun choisi" "pertinent - candidats - 16" "$(lu 1123 'chaine de distribution fiat doblo 1.3 multijet')"
+egal "[23] 1.3 Multijet seul : motorisation sans véhicule" "pertinent - motorisation_seule - 0" "$(lu 1123 '1.3 multijet chaine distribution')"
+# 10 motorisations diesel de la 206 dans le petit référentiel (11 en base partagée, avec la 206+).
+egal "[21] motorisation incompatible avec la gamme" "a_qualifier terme_incomplet:allumage incompatible aucune_piece_de_la_gamme 10" "$(lu 686 'bougie 206 diesel')"
+egal "[22] énergies contradictoires : non résolu" "pertinent - non_resolu energies_contradictoires 0" "$(lu 686 'bougie d allumage diesel ou essence')"
+egal "[22] désaccord avec la RPC : non résolu" "pertinent - non_resolu modele_rpc_different 0" "$(lu 243 'bougie prechauffage scenic 2 1.9 dci 120cv')"
+egal "[19] « unique » a toujours une motorisation affichée et vendue" 0 "$(q tout "SELECT count(*) FROM __seo_keyword_observations o WHERE vehicle_status = 'unique' AND NOT EXISTS (SELECT 1 FROM auto_type t JOIN pieces_relation_type r ON r.rtp_type_id = t.type_id::int AND r.rtp_pg_id = o.pg_id WHERE t.type_id::bigint = o.candidate_type_ids[1] AND t.type_display = '1')")"
+egal "[29] chaque observation relue dans les octets RAW" "8 exports 5318 lignes 0 écart" "$(python3 - "$RAW" "$(url tout)" <<'PY'
+import csv, hashlib, io, subprocess, sys
+import psycopg2
+raw, dsn = sys.argv[1:]
+cur = psycopg2.connect(dsn).cursor()
+cur.execute("SELECT id, raw_commit, raw_path, source_sha256, accepted_lines FROM __seo_keyword_measure_exports")
+exports, lignes, ecarts = cur.fetchall(), 0, 0
+for cle, commit, chemin, sha, attendu in exports:
+    octets = subprocess.run(["git", "-C", raw, "show", f"{commit}:{chemin}"], capture_output=True, check=True).stdout
+    ecarts += hashlib.sha256(octets).hexdigest() != sha
+    texte = octets.decode("utf-16").split("\n")
+    cur.execute("SELECT source_line, keyword, volume FROM __seo_keyword_observations WHERE export_id = %s", (cle,))
+    trouvees = cur.fetchall()
+    ecarts += len(trouvees) != attendu
+    for numero, mot, volume in trouvees:
+        cellules = next(csv.reader(io.StringIO(texte[numero - 1]), delimiter="\t"))
+        lignes += 1
+        ecarts += cellules[0] != mot or cellules[2] != ("" if volume is None else str(volume))
+print(f"{len(exports)} exports {lignes} lignes {ecarts} écart")
+PY
+)"
+
+echo "── Option --avec-mots-cles"
+base mots; tables mots >"$TMP/m0"
+anciennes="SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keywords t WHERE id <= (SELECT 72533)"
+a1="$(q mots "$anciennes")"; maxi="$(q mots 'SELECT max(id) FROM __seo_keywords')"
+ecrire mots "$BASE" --avec-mots-cles; tables mots >"$TMP/m1"
+egal "mots-clés ajoutés dans la seule table prévue" "__seo_keyword_measure_exports __seo_keyword_observations __seo_keywords gamme_aggregates" "$(modifiees "$TMP/m0" "$TMP/m1")"
+egal "[24] lignes existantes et niveaux intacts" "72533 $a1" "$maxi $(q mots "$anciennes")"
+egal "[24] aucun niveau V donné aux nouvelles lignes" 0 "$(q mots "SELECT count(*) FROM __seo_keywords WHERE id > $maxi AND v_level IS NOT NULL")"
+egal "type_id posé seulement depuis un véhicule unique" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k WHERE id > $maxi AND type_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM __seo_keyword_observations o WHERE o.keyword_id = k.id AND o.vehicle_status = 'unique' AND o.candidate_type_ids[1] = k.type_id)")"
+egal "aucun mot-clé douteux ou hors périmètre ajouté" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k JOIN __seo_keyword_observations o ON o.keyword_id = k.id WHERE k.id > $maxi AND o.relevance_status <> 'pertinent'")"
+imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$(plan)"; tables mots >"$TMP/m2"
+egal "[2] réimport avec mots-clés : aucune table modifiée" "0 " "$code $(modifiees "$TMP/m1" "$TMP/m2")"
+
+echo "── Droits, garde et retour arrière"
+interdit() { local r; r="$(q mots "$2")"; if grep -qE "$3" <<<"$r"; then passe "$1"; else echec "$1" "$r"; fi; }
+interdit "anon ne lit pas les mesures" "SET ROLE anon; SELECT count(*) FROM __seo_keyword_observations" 'permission denied'
+interdit "authenticated ne lit pas la vue" "SET ROLE authenticated; SELECT count(*) FROM v_seo_keyword_measures_latest" 'permission denied'
+interdit "service_role ne réécrit pas un volume" "SET ROLE service_role; UPDATE __seo_keyword_observations SET volume = 1" 'permission denied'
+interdit "même le propriétaire ne réécrit pas un volume" "UPDATE __seo_keyword_observations SET volume = 1, volume_status = 'mesure'" 'ne se réécrit pas'
+interdit "suppression refusée" "DELETE FROM __seo_keyword_measure_exports" 'ne se réécrit pas'
+interdit "vidage refusé" "TRUNCATE __seo_keyword_observations" 'ne se réécrit pas'
+awk '/^## Retour arrière/{s=1} s && /^```sql/{p=1; next} p && /^```/{exit} p' "$DOC" >"$TMP/retrait.sql"
+fichier mots "$TMP/retrait.sql"; tables mots >"$TMP/m3"
+egal "[26] mots-clés ajoutés retirés, __seo_keywords comme avant" "$(grep '^__seo_keywords|' "$TMP/m0")" "$(grep '^__seo_keywords|' "$TMP/m3")"
+egal "[26] compteurs d'agrégats comme avant" "$(q avant "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")" "$(q mots "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")"
+fichier mots "$RETOUR" || echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"
+egal "[26] .down.sql : schéma d'origine" "" "$(diff <(schema avant) <(schema mots) | head -5)"
+fichier mots "$MIGRATION"; ecrire mots "$BASE"
+egal "[26] migration puis import rejoués après retour arrière" "0 5318" "$code $(champ totaux.observations_nouvelles)"
+
+echo "── Anciennes voies"
+echo "Keyword,Volume" >"$TMP/local.csv"
+ancienne() { "$@" >"$TMP/sortie" 2>&1; code=$?; egal "[30] $(basename "$2") refuse d'écrire" "2 1" "$code $(grep -q import_seo_keywords_raw.py "$TMP/sortie" && echo 1)"; }
+ancienne "$TSX" "$ROOT/scripts/import-keyword-volume.ts" "$TMP/local.csv" 402
+ancienne "$TSX" "$ROOT/scripts/import-keyword-json.ts" "$TMP/local.csv" 402
+ancienne "$TSX" "$ROOT/scripts/insert-missing-keywords.ts" "$TMP/local.csv" 402
+ancienne python3 "$ROOT/scripts/seo/import-gads-kp.py" "$TMP/local.csv" --pg-id 402
+
+echo "$ok réussis, $ko en échec"
+[ "$ko" = 0 ]

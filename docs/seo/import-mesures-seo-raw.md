@@ -1,0 +1,98 @@
+# Import des mesures SEO depuis RAW (principe P53)
+
+Seule voie d'écriture des volumes de mots-clés : un export versionné dans
+`ak125/automecanik-raw` (`sources/seo-keywords/`), contrôlé, normalisé dans ce même dépôt,
+puis importé par `scripts/seo/import_seo_keywords_raw.py`. Une mesure n'est ni un fait ni un
+terme de contenu, et aucun autre script ne lit RAW.
+
+## État
+
+L'importeur n'accepte qu'une base locale jetable qui porte le marqueur
+`automecanik:seo-keywords-import:jetable`. Il refuse la base partagée, donc la PROD. L'ouvrir
+à la base partagée exige trois décisions de Marwane : fusion du commit RAW et de la PR, application
+de la migration ci-dessous par le workflow manuel, levée du refus dans le code.
+
+## Circuit
+
+1. RAW : l'export et sa fiche passent la gate K ; `_scripts/normalize-seo-keywords.py --fix` écrit
+   le dérivé `normalized/seo-keywords/…jsonl` et le relie dans `manifests/lineage-map.json`.
+2. Essai à blanc (défaut) : l'importeur extrait le commit RAW demandé, rejoue la gate K et le
+   normaliseur de ce commit, recalcule les empreintes, rattache gamme et véhicule, affiche le bilan
+   et l'empreinte du plan. Il n'écrit rien.
+3. Exécution : la même commande avec `--executer --plan-empreinte <empreinte>`. Un plan différent
+   est refusé. Une transaction par export : un export est écrit en entier ou pas du tout.
+
+```bash
+export SEO_IMPORT_DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<base jetable>
+python3 scripts/seo/import_seo_keywords_raw.py --raw-repo <dépôt RAW> --raw-commit <40 caractères>
+```
+
+`--autoriser-raw-non-fusionne` sert à essayer une proposition RAW. L'importeur exécute alors les
+contrôles Python de ce commit non fusionné, sans accès à la base ni au dossier personnel, mais sans
+bac à sable : relire `_scripts/` du commit avant, et ne désigner qu'un commit de confiance.
+
+Sorties : 0 conforme, 1 conflit ou export en attente, 2 refus (rien d'écrit), 3 erreur de base
+(export en cours annulé, les précédents restent ; relancer la même commande reprend).
+
+## Où vont les données
+
+Migration `20261213_seo_keyword_measure_provenance.sql` et son `.down.sql`, proposés hors branche : la
+garde « Block-new » n'admet une migration qu'avec son entrée dans `ownership.yaml`, réservé à l'owner.
+Leur texte est dans la description de la PR. Elle crée :
+
+| Objet | Contenu |
+|---|---|
+| `__seo_keyword_measure_exports` | un export : fichier, commit et empreinte RAW, `manifest_id`, outil, période, fiche entière, champs inconnus avec leur motif |
+| `__seo_keyword_observations` | une ligne acceptée : numéro de ligne source, mesures, pertinence, véhicule et candidats |
+| `v_seo_keyword_measures_latest` | la mesure retenue par gamme, mot-clé et outil : période la plus récente, puis export le plus récent |
+
+Deux exports ne s'additionnent jamais et une observation ne se réécrit pas (trigger de garde).
+`__seo_keywords` n'est pas modifiée par défaut. `--avec-mots-cles` y ajoute les mots-clés
+pertinents absents, sans niveau V, et ne modifie jamais une ligne existante. Cette option change
+`gamme_aggregates.keyword_total` et le compte lu par `rpc_seo_ready_gammes`, et peut changer la description servie des pages pièce-véhicule
+(`loadGammeKeywordModifier`) : elle touche au SEO indexé et demande l'accord de Marwane.
+
+## Rattachements
+
+`scripts/seo/seo_keywords_matching.py` rend un statut, jamais une supposition.
+
+- Pertinence : `pertinent`, `a_qualifier` (gardé, hors exploitation automatique) ou
+  `hors_perimetre` (autre gamme, moto, tondeuse…), avec motif.
+- Véhicule : `unique` seulement s'il reste une motorisation affichée, compatible avec la gamme et
+  non contredite par la RPC `match_keyword_text_to_vehicle_batch`. Sinon `candidats`,
+  `modele_seul`, `marque_seule`, `motorisation_seule`, `generique`, `incompatible` ou
+  `non_resolu`. Aucune URL ni page ne se crée à partir d'un candidat.
+
+## Anciennes voies
+
+`import-keyword-volume.ts`, `import-keyword-json.ts`, `insert-missing-keywords.ts` et
+`import-gads-kp.py` refusent d'écrire (sortie 2). Leur mode `--dry-run` reste utilisable.
+
+## Vérifier
+
+```bash
+SEO_RAW_REPO=<dépôt RAW> SEO_RAW_COMMIT=<commit> bash scripts/db/test-seo-keywords-import.sh
+python3 -m pytest scripts/seo/__tests__/test_seo_keywords_import.py -q
+npx tsx --test scripts/seo/__tests__/refus-import-hors-raw.test.ts
+```
+
+`MIGRATION=<chemin>` désigne la migration au banc tant qu'elle n'est pas dans
+`backend/supabase/migrations/`. Aucun de ces trois contrôles ne tourne en CI.
+
+## Retour arrière
+
+Dans cet ordre, et seulement sur décision de Marwane en base partagée.
+
+1. Retirer les mots-clés ajoutés par `--avec-mots-cles`. Ils portent l'horodatage exact de la
+   transaction de leur export ; une ligne modifiée ou classée depuis est laissée en place.
+
+```sql
+DELETE FROM public.__seo_keywords AS k
+USING public.__seo_keyword_observations AS o, public.__seo_keyword_measure_exports AS e
+WHERE o.keyword_id = k.id AND e.id = o.export_id
+  AND k.collected_at = e.imported_at AND k.updated_at = e.imported_at AND k.v_level IS NULL;
+```
+
+2. Lancer `20261213_seo_keyword_measure_provenance.down.sql` : vue, tables et garde disparaissent.
+   Les mesures se réimportent depuis RAW.
+3. Annuler la PR. Les exports RAW ne bougent pas.
