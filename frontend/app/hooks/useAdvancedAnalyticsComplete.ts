@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { reduceToOriginAndPath } from "~/utils/analytics-sanitize";
 import { logger } from "~/utils/logger";
+import { safeLocalStorage } from "~/utils/safe-storage";
 
 interface ABTestConfig {
   name: string;
@@ -61,7 +63,7 @@ export function useAdvancedAnalyticsComplete() {
       setActiveTests((prev) => new Map(prev).set(testId, test));
 
       // Stocker localement pour persistance
-      localStorage.setItem(`ab_test_${testId}`, JSON.stringify(test));
+      safeLocalStorage.setItem(`ab_test_${testId}`, JSON.stringify(test));
 
       logger.log(
         `🧪 A/B Test démarré: ${testId} -> variante ${selectedVariant}`,
@@ -82,7 +84,7 @@ export function useAdvancedAnalyticsComplete() {
     }
 
     // Vérifier dans localStorage
-    const stored = localStorage.getItem(`ab_test_${testId}`);
+    const stored = safeLocalStorage.getItem(`ab_test_${testId}`);
     if (stored) {
       try {
         const test = JSON.parse(stored);
@@ -107,7 +109,7 @@ export function useAdvancedAnalyticsComplete() {
         timestamp: Date.now(),
         sessionId: currentSessionId,
         data,
-        url: window.location.href,
+        url: reduceToOriginAndPath(window.location.href),
         userAgent: navigator.userAgent,
       };
 
@@ -199,7 +201,7 @@ export function useAdvancedAnalyticsComplete() {
     );
     keys.forEach((key) => {
       try {
-        const test = JSON.parse(localStorage.getItem(key) || "{}");
+        const test = JSON.parse(safeLocalStorage.getItem(key) || "{}");
         if (test.id) {
           setActiveTests((prev) => new Map(prev).set(test.id, test));
         }

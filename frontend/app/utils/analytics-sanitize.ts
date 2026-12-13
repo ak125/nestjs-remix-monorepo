@@ -101,6 +101,30 @@ export function reduceToOriginAndPath(
 }
 
 /**
+ * Chemin ou URL sans query string ni fragment, forme conservée : un chemin
+ * relatif reste relatif, une URL absolue garde son origine.
+ */
+export function stripQueryAndFragment(raw: string): string {
+  const cut = raw.search(/[?#]/);
+  return (cut === -1 ? raw : raw.slice(0, cut)).slice(0, 2000);
+}
+
+/**
+ * Referrer réduit à schéma, hôte et chemin. L'hôte d'un schéma hors web est
+ * conservé (`android-app://<paquet>/`) : les classements de source le lisent.
+ */
+export function reduceReferrer(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const u = new URL(raw);
+    if (!u.host) return u.protocol;
+    return `${u.protocol}//${u.host}${u.pathname}`.slice(0, 2000);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Sentry `beforeSend` callback — sanitize les request data + breadcrumbs.
  *
  * Compatible `@sentry/react` (ErrorEvent) et `@sentry/nestjs`. Le param est

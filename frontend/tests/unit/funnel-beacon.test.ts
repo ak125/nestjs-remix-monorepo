@@ -102,4 +102,32 @@ describe("emitFunnel", () => {
 
     expect((await sentBody()).entity_url).toBe("https://www.automecanik.com/diagnostic-auto");
   });
+
+  it("reduces an entity_url given by the caller to origin and path", async () => {
+    emitFunnel({
+      event_type: "diag_hub_view",
+      entity_url:
+        "https://www.automecanik.com/diagnostic-auto?session=1b4e28ba#resultat",
+      payload: { session_id: "sid-12345678", device: "desktop" },
+    });
+
+    expect((await sentBody()).entity_url).toBe("https://www.automecanik.com/diagnostic-auto");
+  });
+
+  it("sends payload.source_url as a path, without query string or fragment", async () => {
+    emitFunnel({
+      event_type: "r2_add_to_cart",
+      payload: {
+        session_id: "sid-12345678",
+        product_id: "7282494",
+        quantity: 1,
+        unit_price_cents: 1990,
+        source_url: "/pieces/a-1/b-2/c-3/d-4.html?session=1b4e28ba#avis",
+      },
+    });
+
+    const payload = (await sentBody()).payload as Record<string, unknown>;
+    expect(payload.source_url).toBe("/pieces/a-1/b-2/c-3/d-4.html");
+    expect(payload.product_id).toBe("7282494");
+  });
 });
