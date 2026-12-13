@@ -3,7 +3,15 @@ import { SITE_ORIGIN } from '../../../config/app.config';
 import { CrawlBudgetSupabaseService } from './crawl-budget-supabase.service';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { CreateCrawlBudgetExperimentDto } from '../dto/crawl-budget-experiment.dto';
-import { DatabaseException, ErrorCodes } from '@common/exceptions';
+import {
+  DatabaseException,
+  ErrorCodes,
+  ExternalServiceException,
+} from '@common/exceptions';
+
+/** Motif rendu tant que la collecte GSC/GA4 de ce module n'est pas branchée. */
+export const CRAWL_BUDGET_NOT_MEASURED =
+  'Collecte GSC/GA4 du crawl budget non branchée : non mesuré';
 
 /**
  * 🔌 Intégration Google Search Console API
@@ -19,6 +27,8 @@ export class GoogleSearchConsoleService {
    * - Nombre de pages crawlées
    * - Fréquence de crawl
    * - Indexation status
+   *
+   * Non branchée : rend `null` (non mesuré), jamais de valeurs d'exemple.
    */
   async getCrawlStats(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -33,19 +43,13 @@ export class GoogleSearchConsoleService {
     avgCrawlRate: number;
     indexedUrls: number;
     indexationRate: number;
-  }> {
+  } | null> {
     // TODO: Implémenter avec googleapis
     // Requires: OAuth2 credentials + Search Console API enabled
 
-    this.logger.warn('🚧 GSC API not yet implemented, returning mock data');
+    this.logger.warn('🚧 GSC API not yet implemented: no crawl stats (null)');
 
-    return {
-      totalCrawledUrls: 1200,
-      crawlRequestsCount: 450,
-      avgCrawlRate: 1.5,
-      indexedUrls: 1050,
-      indexationRate: 87.5,
-    };
+    return null;
   }
 
   /**
@@ -69,6 +73,8 @@ export class GoogleAnalyticsService {
 
   /**
    * 🔍 Récupérer le trafic organique via GA4 API
+   *
+   * Non branchée : rend `null` (non mesuré), jamais de valeurs d'exemple.
    */
   async getOrganicTraffic(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -81,17 +87,13 @@ export class GoogleAnalyticsService {
     organicSessions: number;
     organicConversions: number;
     organicRevenue?: number;
-  }> {
+  } | null> {
     // TODO: Implémenter avec @google-analytics/data
     // Requires: Service Account credentials + GA4 API enabled
 
-    this.logger.warn('🚧 GA4 API not yet implemented, returning mock data');
+    this.logger.warn('🚧 GA4 API not yet implemented: no traffic (null)');
 
-    return {
-      organicSessions: 4500,
-      organicConversions: 125,
-      organicRevenue: 15000,
-    };
+    return null;
   }
 }
 
@@ -287,6 +289,9 @@ export class CrawlBudgetOrchestratorService {
       families,
       crawl: gscStats,
       traffic: gaStats,
+      // Provenance : sans `measured` à true, la baseline n'alimente aucune
+      // recommandation (y compris les baselines écrites avant ce marqueur).
+      measured: { crawl: gscStats !== null, traffic: gaStats !== null },
       collectedAt: new Date().toISOString(),
     };
   }
@@ -308,6 +313,16 @@ export class CrawlBudgetOrchestratorService {
       today,
       today,
     );
+
+    // Aucune ligne écrite sans mesure : un 0 ou une valeur d'exemple en base
+    // serait lu comme un vrai résultat d'expérience.
+    if (gscStats === null || gaStats === null) {
+      throw new ExternalServiceException({
+        code: ErrorCodes.EXTERNAL.SERVICE_ERROR,
+        serviceName: gscStats === null ? 'google-search-console' : 'ga4',
+        message: `${CRAWL_BUDGET_NOT_MEASURED}, aucune métrique écrite`,
+      });
+    }
 
     return this.supabase.addMetric({
       experiment_id: experimentId,
@@ -342,6 +357,19 @@ export class CrawlBudgetOrchestratorService {
         {
           action: 'WAIT',
           reason: 'Pas encore de données collectées',
+          confidence: 1.0,
+        },
+      ];
+    }
+
+    // Baseline sans provenance mesurée (dont celles écrites avec les valeurs
+    // d'exemple d'avant ce marqueur) : aucun delta, aucune recommandation.
+    const measured = experiment.baseline?.measured;
+    if (measured?.crawl !== true || measured?.traffic !== true) {
+      return [
+        {
+          action: 'WAIT',
+          reason: `${CRAWL_BUDGET_NOT_MEASURED} (baseline), aucune recommandation calculée`,
           confidence: 1.0,
         },
       ];
