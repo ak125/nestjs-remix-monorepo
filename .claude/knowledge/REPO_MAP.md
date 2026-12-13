@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 6bb45c839e1c2060446d314312c8b0f5c782562ddb2f2fa1034128be9812ebe1
+source_sha256: e78d6229629348c72827c818ef147141df6714f96ff371c6c3ceec327dc4eae9
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3346 |
+| Files (Layer 1) | 3354 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
-| Runtime entrypoints (Layer 1) | 1023 |
+| Runtime entrypoints (Layer 1) | 1024 |
 
-Source sotFingerprint: `97d01062626c`.
+Source sotFingerprint: `32e47db1f60c`.
 
 ## Comment l'utiliser
 
@@ -61,11 +61,11 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 118 (service=67, test=33, config=12, controller=6)
-- **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (40)
+- **Files**: 124 (service=70, test=36, config=12, controller=6)
+- **Runtime entrypoints**: 48
+- **Top owners**: @ak125/vehicle-team (84), @ak125 (40)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=71, UNKNOWN=47
+- **Status**: LIVE=74, UNKNOWN=50
 
 ### D5 — Blog / Content
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `97d01062626c`.
 
 ### D13 — Config & System
 
-- **Files**: 263 (script=97, service=75, config=54, test=37)
+- **Files**: 265 (script=98, service=75, config=54, test=38)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (263)
-- **Status**: LIVE=93, UNKNOWN=170
+- **Top owners**: @ak125 (265)
+- **Status**: LIVE=93, UNKNOWN=172
 
 ### D14 — Gamme Aggregates & V-Level
 

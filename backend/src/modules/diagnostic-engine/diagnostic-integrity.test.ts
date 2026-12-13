@@ -114,6 +114,7 @@ function orchestrator() {
       new FeatureFlagsService({ get: () => undefined } as never),
       new EventEmitter2(),
     ),
+    { checkSellableOffers: jest.fn().mockResolvedValue([]) } as never,
   );
   return { engine, data, signal, maintenance };
 }

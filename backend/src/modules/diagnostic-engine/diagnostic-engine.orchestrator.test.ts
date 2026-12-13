@@ -16,6 +16,7 @@ import { CatalogOrientationEngine } from './engines/catalog-orientation.engine';
 import { MaintenanceIntelligenceEngine } from './engines/maintenance-intelligence.engine';
 import { KgShadowService } from './services/kg-shadow.service';
 import { DiagnosticProvenanceService } from './services/diagnostic-provenance.service';
+import { VEHICLE_OFFER_PORT } from './ports/vehicle-offer.port';
 import { EvidencePackSchema } from './types/evidence-pack.schema';
 
 const input = {
@@ -127,6 +128,10 @@ describe('Diagnostic without RAG content authority', () => {
           useValue: new FeatureFlagsService({ get: () => undefined } as never),
         },
         { provide: EventEmitter2, useValue: new EventEmitter2() },
+        {
+          provide: VEHICLE_OFFER_PORT,
+          useValue: { checkSellableOffers: jest.fn().mockResolvedValue([]) },
+        },
       ],
     }).compile();
     orchestrator = module.get(DiagnosticEngineOrchestrator);

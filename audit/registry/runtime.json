@@ -3000,6 +3000,7 @@
         "runtime:backend/src/modules/diagnostic-engine/services/kg-shadow.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/outcome-emitter.service.ts",
+        "runtime:backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
         "runtime:backend/src/modules/vehicle-context/vehicle-context.module.ts"
       ],
       "id": "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
@@ -3249,6 +3250,17 @@
       "id": "runtime:backend/src/modules/diagnostic-engine/services/outcome-emitter.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/diagnostic-engine/services/outcome-emitter.service.ts",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "dependsOn": [
+        "runtime:backend/src/modules/rm/services/rm-builder.service.ts"
+      ],
+      "id": "runtime:backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
+      "kind": "other",
+      "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
