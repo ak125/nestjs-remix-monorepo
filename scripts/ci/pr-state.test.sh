@@ -139,7 +139,8 @@ o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
   git switch -qc lot; echo lot > lot; git add lot; git commit -qm lot
   approved=$(git rev-parse HEAD)
   git switch -q main; echo autre > autre; git add autre; git commit -qm autre
-  export BASE_SHA=$(git rev-parse HEAD)
+  BASE_SHA=$(git rev-parse HEAD)
+  export BASE_SHA
   git switch -q lot; git merge -q --no-edit main
   for n in 19 20; do
     if [ "$n" = 20 ]; then echo modification >> lot; git commit -qam suite; fi
@@ -156,5 +157,7 @@ o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
     fi
   done
   exit "$fail"
-) || fail=1
+)
+fixture_status=$?
+if [ "$fixture_status" -ne 0 ]; then fail=1; fi
 exit $fail
