@@ -16129,11 +16129,9 @@
         "backend/src/modules/diagnostic-engine/engines/catalog-orientation.engine.ts",
         "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts"
       ],
-      "imports": [
-        "@repo/registry"
-      ],
+      "imports": [],
       "kind": "service",
-      "loc": 41,
+      "loc": 38,
       "owner": "__unassigned__",
       "path": "backend/src/modules/diagnostic-engine/ports/vehicle-offer.port.ts",
       "risk": "low",
