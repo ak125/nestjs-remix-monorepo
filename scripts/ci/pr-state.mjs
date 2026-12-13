@@ -1,0 +1,427 @@
+// Lecture seule. Le train reste seul juge de l'admission. Aucun checkout, fetch ou armement.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  carriedApproval,
+  createGit,
+  ownerApproval,
+  requiredState,
+} from "./merge-train.mjs";
+
+const [, , repo, wait, interval, format, ...ids] = process.argv;
+const [owner, name] = repo.split("/");
+const circuitCheck = "🚦 Circuit de fusion";
+const sha = /^[0-9a-f]{40}$/;
+const fields = `number title state isDraft isCrossRepository headRefOid baseRefName baseRef{target{oid}}
+  mergeable mergeStateStatus reviewDecision autoMergeRequest{mergeMethod}
+  labels(first:50){totalCount nodes{name}}
+  reviews(author:$owner,first:100){totalCount nodes{state author{login} submittedAt commit{oid}}}
+  commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){totalCount nodes{
+    __typename ...on CheckRun{databaseId name conclusion status checkSuite{app{databaseId} workflowRun{workflow{name}}}}
+    ...on StatusContext{context state createdAt}
+  }}}}}}`;
+
+function api(...args) {
+  const raw = execFileSync("gh", ["api", ...args], {
+    encoding: "utf8",
+    maxBuffer: 32 << 20,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return JSON.parse(raw);
+}
+
+function read() {
+  if (
+    !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
+    ids.some((id) => !/^[1-9][0-9]*$/.test(id))
+  )
+    throw Error("arguments invalides");
+  const rows = [];
+  const chunk = 15;
+  const all = ids.length === 0;
+  let count;
+  for (let i = 0; all || i < ids.length; i += chunk) {
+    const selection = all
+      ? `pullRequests(states:OPEN,first:${chunk},after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{${fields}}}`
+      : ids
+          .slice(i, i + chunk)
+          .map((n) => `p${n}:pullRequest(number:${n}){${fields}}`)
+          .join("\n");
+    const query = `query($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
+      repository(owner:$owner,name:$name){${selection}}}`;
+    const data = api(
+      "graphql",
+      ...(all ? ["--paginate", "--slurp"] : []),
+      "-f",
+      "query=" + query,
+      "-f",
+      "owner=" + owner,
+      "-f",
+      "name=" + name,
+    );
+    for (const page of all ? data : [data]) {
+      if (page.errors?.length) throw Error("réponse GraphQL partielle");
+      const r = page.data.repository;
+      if (!all) rows.push(...ids.slice(i, i + chunk).map((n) => r["p" + n]));
+      else {
+        count ??= r.pullRequests.totalCount;
+        if (count !== r.pullRequests.totalCount)
+          throw Error("file modifiée pendant la lecture");
+        rows.push(...r.pullRequests.nodes);
+      }
+    }
+    if (all) break;
+  }
+  if (
+    rows.length !== (all ? count : ids.length) ||
+    new Set(rows.map((r) => r.number)).size !== rows.length
+  )
+    throw Error("file incomplète");
+  return rows;
+}
+
+// Les objets provisoires de merge-tree n'entrent jamais dans le magasin partagé du dépôt.
+function carry(from, head, main) {
+  const dir = mkdtempSync(join(tmpdir(), "pr-state-"));
+  const saved = { ...process.env };
+  try {
+    const objects = createGit(process.cwd()).text([
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-path",
+      "objects",
+    ]);
+    Object.assign(process.env, {
+      GIT_NO_LAZY_FETCH: "1",
+      GIT_OBJECT_DIRECTORY: dir,
+      GIT_ALTERNATE_OBJECT_DIRECTORIES: [
+        objects,
+        saved.GIT_ALTERNATE_OBJECT_DIRECTORIES,
+      ]
+        .filter(Boolean)
+        .join(delimiter),
+    });
+    return carriedApproval(createGit(process.cwd()), from, head, main);
+  } catch {
+    return { ok: false, unread: true, reason: "objets Git indisponibles" };
+  } finally {
+    for (const key of [
+      "GIT_NO_LAZY_FETCH",
+      "GIT_OBJECT_DIRECTORY",
+      "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    ]) {
+      if (Object.hasOwn(saved, key)) process.env[key] = saved[key];
+      else delete process.env[key];
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function complete(connection) {
+  if (
+    !Array.isArray(connection?.nodes) ||
+    connection.totalCount !== connection.nodes.length
+  )
+    throw Error("liste absente ou tronquée");
+  return connection.nodes;
+}
+
+function checks(contexts, required) {
+  const runs = [];
+  const latest = new Map();
+  let failures = 0;
+  for (const c of contexts) {
+    const run = c.__typename === "CheckRun";
+    const app = c.checkSuite?.app?.databaseId;
+    const key = JSON.stringify([
+      app,
+      c.checkSuite?.workflowRun?.workflow?.name,
+      c.name ?? c.context,
+    ]);
+    const id = run ? c.databaseId : Date.parse(c.createdAt);
+    if (!Number.isSafeInteger(id) || !(c.name ?? c.context))
+      throw Error("contrôle illisible");
+    const status =
+      run && c.status !== "COMPLETED"
+        ? "PENDING"
+        : run
+          ? c.conclusion
+          : c.state;
+    const state =
+      c.name === circuitCheck && ["NEUTRAL", "SKIPPED"].includes(status)
+        ? "failed"
+        : ["EXPECTED", "PENDING"].includes(status)
+          ? "pending"
+          : ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(status)
+            ? "ok"
+            : "failed";
+    if (state === "failed") failures++;
+    if (run)
+      runs.push({
+        id,
+        name: c.name,
+        app: { id: app },
+        status: c.status.toLowerCase(),
+        conclusion: state === "failed" ? "failure" : status?.toLowerCase(),
+      });
+    if (!latest.has(key) || id >= latest.get(key).id)
+      latest.set(key, { id, name: c.name ?? c.context, state, status });
+  }
+  const selected = [...latest.values()];
+  const red = selected.filter((c) => c.state === "failed");
+  const pending = selected
+    .filter((c) => c.state === "pending")
+    .map((c) => c.name);
+  const result = requiredState(required, runs);
+  const missing = [...result.missing];
+  if (result.circuit === "pending") missing.push(circuitCheck);
+  return {
+    circuit: result.circuit,
+    failed: [
+      ...result.failed,
+      ...(result.circuit === "failure" ? [circuitCheck] : []),
+    ],
+    optional: red
+      .filter((c) => !required.some((r) => r.context === c.name))
+      .map((c) => c.name),
+    pending,
+    missing: missing.filter((n) => !pending.includes(n)),
+    replaced: failures - red.length,
+    total: selected.length,
+    required: required.length,
+    dod: selected.filter((c) => c.name.includes("DoD")).map((c) => c.status),
+  };
+}
+
+function inspect(p, bases) {
+  const {
+    number,
+    title,
+    state,
+    isDraft: draft,
+    headRefOid: head,
+    baseRefName: base,
+    mergeStateStatus: merge,
+  } = p;
+  const row = {
+    number,
+    title,
+    head,
+    base,
+    draft,
+    merge,
+    state,
+    armed: !!p.autoMergeRequest,
+    decision: p.reviewDecision,
+  };
+  if (state !== "OPEN")
+    return {
+      ...row,
+      verdict: state === "MERGED" ? "FUSIONNÉE" : "ÉCARTÉE",
+      reasons: [
+        state === "MERGED"
+          ? "fusion confirmée, livraison à vérifier séparément"
+          : "PR fermée",
+      ],
+    };
+  if (base !== "main" || p.isCrossRepository)
+    return {
+      ...row,
+      verdict: "ÉCARTÉE",
+      reasons: [
+        "hors du train de main, examiner la base et la provenance séparément",
+      ],
+    };
+  if (p.isCrossRepository !== false || typeof draft !== "boolean")
+    throw Error("provenance incertaine");
+  const main = p.baseRef?.target?.oid;
+  if (!sha.test(head) || !sha.test(main)) throw Error("référence absente");
+  const commit = p.commits.nodes[0].commit;
+  if (commit.oid !== head) throw Error("tête modifiée");
+  const labels = complete(p.labels)
+    .map((l) => l.name)
+    .filter((n) => n.startsWith("circuit:"));
+  const circuit = labels.length === 1 ? labels[0].slice(8) : "";
+  const reviews = complete(p.reviews).map((r) => ({
+    user: r.author,
+    commit_id: r.commit?.oid,
+    state: r.state,
+    submitted_at: r.submittedAt,
+  }));
+  const approval = ownerApproval({
+    reviews,
+    head,
+    owner,
+    carry: (from, to) =>
+      circuit === "eleve"
+        ? carry(from, to, main)
+        : { ok: false, reason: "report hors périmètre" },
+  });
+  if (!bases.has(base)) {
+    const ref = api(
+      "--method",
+      "GET",
+      `repos/${repo}/branches/${encodeURIComponent(base)}`,
+    );
+    const required = ref.protection?.required_status_checks?.checks;
+    if (
+      !Array.isArray(required) ||
+      !required.some((r) => r.context === circuitCheck) ||
+      required.some((r) => !r.context || !Object.hasOwn(r, "app_id"))
+    )
+      throw Error("protection illisible");
+    bases.set(base, { oid: ref.commit.sha, required });
+  }
+  if (main !== bases.get(base).oid) throw Error("base modifiée");
+  const contexts = commit.statusCheckRollup
+    ? complete(commit.statusCheckRollup.contexts)
+    : [];
+  const ci = checks(contexts, bases.get(base).required);
+  const stop = [],
+    pending = [];
+  if (p.mergeable === "CONFLICTING" || merge === "DIRTY")
+    stop.push("conflit avec " + base);
+  if (p.reviewDecision === "CHANGES_REQUESTED")
+    stop.push("modifications demandées");
+  if (ci.failed.length) stop.push("requis en échec : " + ci.failed.join(", "));
+  if (ci.optional.length)
+    stop.push("hors requis en échec : " + ci.optional.join(", "));
+  if (circuit === "eleve" && !approval.valid) {
+    if (approval.from && !approval.cancelled)
+      pending.push("report non vérifiable, relire les objets Git");
+    else
+      stop.push(
+        approval.cancelled
+          ? "approbation périmée, revoir le diff"
+          : "approbation owner absente ou retirée",
+      );
+  }
+  if (draft)
+    stop.push(
+      "brouillon, vérifier le périmètre et les preuves avant toute décision",
+    );
+  if (merge === "BLOCKED" || p.reviewDecision === "REVIEW_REQUIRED")
+    stop.push("protection ou revue à vérifier");
+  if (!["faible", "moyen", "eleve"].includes(circuit))
+    pending.push("circuit à confirmer");
+  if (ci.pending.length)
+    pending.push("contrôle(s) en attente : " + ci.pending.join(", "));
+  if (ci.missing.length)
+    pending.push("requis non enregistré(s) : " + ci.missing.join(", "));
+  if (
+    !["MERGEABLE", "CONFLICTING"].includes(p.mergeable) ||
+    !["CLEAN", "HAS_HOOKS", "BEHIND", "BLOCKED", "DIRTY", "UNSTABLE"].includes(
+      merge,
+    )
+  )
+    pending.push("mergeabilité à confirmer");
+  if (!row.armed && !draft && ci.circuit === "success" && circuit !== "eleve")
+    pending.push("fusion non armée, vérifier le dernier événement du circuit");
+  return {
+    ...row,
+    main,
+    circuit,
+    approval,
+    ci,
+    reasons: [...stop, ...pending],
+    verdict: stop.length ? "ÉCARTÉE" : pending.length ? "ATTENDRE" : "PRÊTE",
+  };
+}
+
+function display(r) {
+  const lines = [
+    `#${r.number}  ${r.verdict}  — ${r.title?.slice(0, 70) ?? ""}`,
+  ];
+  if (!r.ci && r.base)
+    lines.push(
+      `   tête ${r.head} · base ${r.base} · brouillon ${r.draft ? "oui" : "non"}`,
+    );
+  if (r.ci) {
+    const { ci, approval: a } = r;
+    lines.push(
+      `   tête ${r.head}  base ${r.base}${r.distance ?? ""}`,
+      `   ${r.merge} · circuit ${r.circuit || "?"} · fusion auto ${r.armed ? "ARMÉE" : "non armée"}`,
+      `   revue GitHub ${r.decision || "-"} · owner ${a.mode || "sans accord vérifié"} ${a.from ?? ""} · ${a.reason}`,
+      `   ${ci.total} contrôles distincts · ${ci.required} requis · DoD ${ci.dod.join(", ") || "absent"} · ${ci.replaced} échec(s) antérieur(s) remplacé(s)`,
+    );
+  }
+  lines.push(
+    "   " +
+      (r.reasons.join(" | ") ||
+        "contrôles relevés satisfaits, admission à confirmer par le train"),
+  );
+  console.log(lines.map((s) => s.replace(/[\p{Cc}\p{Cf}]/gu, " ")).join("\n"));
+}
+
+async function run() {
+  const deadline = Date.now() + Number(wait) * 1000;
+  let rows;
+  for (;;) {
+    const bases = new Map();
+    rows = read().map((p) => {
+      try {
+        return inspect(p, bases);
+      } catch (e) {
+        return {
+          number: p.number,
+          head: p.headRefOid,
+          verdict: "ILLISIBLE",
+          reasons: [
+            e.message.startsWith("Command failed")
+              ? "lecture GitHub impossible"
+              : e.message,
+          ],
+        };
+      }
+    });
+    const left = Math.ceil((deadline - Date.now()) / 1000);
+    if (
+      left <= 0 ||
+      !rows.some((r) => r.ci?.pending.length) ||
+      rows.some((r) => r.verdict === "ILLISIBLE")
+    )
+      break;
+    const s = Math.min(left, Number(interval));
+    console.error(`relecture dans ${s} s`);
+    await sleep(s * 1000);
+  }
+  // Les distances sont informatives. Une seule comparaison, après l'attente, par PR ciblée.
+  for (const r of rows.filter((r) => ids.length && r.ci)) {
+    try {
+      const c = api(
+        "--method",
+        "GET",
+        `repos/${repo}/compare/${r.main}...${r.head}?per_page=1`,
+      );
+      if (![c.behind_by, c.ahead_by].every(Number.isSafeInteger)) throw Error();
+      r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
+    } catch {
+      r.verdict = "ILLISIBLE";
+      r.reasons.push("comparaison indisponible");
+    }
+  }
+  const at = new Date().toISOString();
+  if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
+  else {
+    console.log(`# État des PR — ${at} — ${repo}`);
+    rows.forEach(display);
+  }
+  const has = (verdict) => rows.some((r) => r.verdict === verdict);
+  process.exitCode = has("ILLISIBLE")
+    ? 2
+    : has("ÉCARTÉE")
+      ? 1
+      : has("ATTENDRE")
+        ? 3
+        : 0;
+}
+
+run().catch(() => {
+  console.error(
+    "Relevé incomplet ou illisible. Vérifier gh et les références.",
+  );
+  process.exitCode = 2;
+});

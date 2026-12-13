@@ -9,37 +9,56 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; D="$T/bin"; mkdir -p "$D"; fail=0
 
 cat > "$D/gh" <<'STUB'
 #!/usr/bin/env bash
-# faux gh : « pr view N » rend la fixture N.<k> (k = rang de l'appel, la dernière ensuite) ; « api » rend
-# une protection de base (requis : A, DoD x) ou une comparaison (retard 2, avance 1), filtrée par --jq.
-D="$(dirname "$0")"; jqarg=.; prev=; for a in "$@"; do [ "$prev" = --jq ] && jqarg=$a; prev=$a; done
-case "$1 $2" in
-  "pr view")
-    k=$(cat "$STUB_STATE/n.$3" 2>/dev/null || echo 0); echo $((k+1)) > "$STUB_STATE/n.$3"
-    f="$D/pr$3.$k.json"; [ -f "$f" ] || f=$(ls "$D"/pr$3.*.json 2>/dev/null | sort | tail -1)
-    [ -n "$f" ] && [ -f "$f" ] || exit 1; cat "$f" ;;
-  api\ *)
-    case "$*" in
-      *branches/*) echo '{"protection":{"required_status_checks":{"contexts":["A","DoD x"]}}}' ;;
-      *compare/*)  echo '{"behind_by":2,"ahead_by":1}' ;;
-    esac | jq -r "$jqarg" ;;
-  *) echo "faux gh : appel inattendu : $*" >&2; exit 9 ;;
+set -eu
+D="$(dirname "$0")"
+[ "$1" = api ] || exit 9
+case "$2" in
+  graphql)
+    if [[ "$*" == *"--paginate"* ]]; then
+      jq -s '[{data:{repository:{pullRequests:{totalCount:length,nodes:.}}}}]' "$D/pr5.0.json" "$D/pr6.0.json"
+      exit
+    fi
+    results=()
+    while read -r n; do
+      k=$(cat "$STUB_STATE/n.$n" 2>/dev/null || echo 0)
+      echo $((k+1)) > "$STUB_STATE/n.$n"
+      f="$D/pr$n.$k.json"; [ -f "$f" ] || f="$D/pr$n.0.json"
+      results+=("$f")
+    done < <(grep -oE 'p[0-9]+:pullRequest' <<<"$*" | tr -cd '0-9\n')
+    jq -s '{data:{repository:map({key:("p"+(.number|tostring)),value:.})|from_entries}}' "${results[@]}" ;;
+  --method)
+    [ "$3" = GET ] || exit 9
+    case "$4" in
+      *branches/*) [ -z "${BAD_BASE:-}" ] || exit 1
+        jq -n '{commit:{sha:(env.BASE_SHA // ("b"*40))}, protection:{required_status_checks:{checks:[
+          {context:"A",app_id:1},{context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}}' ;;
+      *compare/*) [ -z "${BAD_CMP:-}" ] || exit 1; echo '{"behind_by":2,"ahead_by":1}' ;;
+      *) exit 9 ;;
+    esac ;;
+  *) exit 9 ;;
 esac
 STUB
 chmod +x "$D/gh"
 
 # pr <n> <k> <surcharges jq> <rollup JSON> : écrit la fixture n.k
 pr() {
-  jq -n --argjson n "$1" --argjson roll "$4" '{number:$n, title:("t\($n)"), state:"OPEN", isDraft:false, baseRefName:"main",
-    headRefOid:("a"*40), mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:[{name:"circuit:faible"}],
-    autoMergeRequest:null, reviewDecision:"", latestReviews:[], statusCheckRollup:$roll} | '"$3" > "$D/pr$1.$2.json"
+  jq -n --argjson n "$1" --argjson roll "$4" '{
+    number:$n, title:("t\($n)"), state:"OPEN", isDraft:false, isCrossRepository:false,
+    baseRefName:"main", baseRef:{target:{oid:("b"*40)}},headRefOid:("a"*40),
+    mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:{totalCount:1,nodes:[{name:"circuit:faible"}]},
+    autoMergeRequest:{mergeMethod:"SQUASH"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
+    commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
+      totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
+        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1}}}))}}}}]}
+  } | '"$3" > "$D/pr$1.$2.json" || exit 2
 }
-ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","startedAt":"%s"}' "$@"; }
+ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
 DOD_KO=$(ck "DoD x" COMPLETED FAILURE 2026-01-01T00:00:00Z); DOD_OK=$(ck "DoD x" COMPLETED SUCCESS 2026-01-01T01:00:00Z)
 # 1 : échec DoD relancé avec succès ; A en cours au premier relevé, réussi au second
 pr 1 0 . "[$DOD_KO,$DOD_OK,$(ck A IN_PROGRESS '' 2026-01-01T01:00:00Z)]"
 pr 1 1 . "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 2 : circuit élevé sans approbation, statut externe en erreur, requis A non enregistré
-pr 2 0 '.labels=[{name:"circuit:eleve"}]' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"startedAt\":\"2026-01-01T01:00:00Z\"}]"
+pr 2 0 '.labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
 # 3 : requis A non enregistré seulement
 pr 3 0 . "[$DOD_OK]"
 # 5 : brouillon, fusion automatique armée
@@ -61,10 +80,10 @@ o=$(run 2);                              chk "$o" "rc=1" "écartée : code 1"
                                          chk "$o" "en échec : ext" "statut externe en échec"
                                          chk "$o" "requis non enregistré(s) : A" "requis non enregistré"
 o=$(run 3);                              chk "$o" "rc=3" "requis non enregistré seul : code 3"
-o=$(run 5);                              chk "$o" "la passer prête" "brouillon"
+o=$(run 5);                              chk "$o" "brouillon, vérifier" "brouillon"
                                          chk "$o" "ARMÉE" "fusion automatique armée"
 o=$(run 6);                              chk "$o" "rc=0" "fusionnée : code 0"
-                                         chk "$o" "rien (déjà fusionnée)" "fusionnée : rien ne manque"
+                                         chk "$o" "livraison à vérifier séparément" "fusion distincte de la livraison"
 o=$(run 1 2);                            chk "$o" "rc=1" "plusieurs PR : l'écartée l'emporte"
 o=$(run 4);                              chk "$o" "rc=2" "PR illisible : code 2"
 o=$(run --intervalle 1 1);               chk "$o" "rc=2" "intervalle < 5 : code 2"
@@ -81,4 +100,61 @@ done
 o=$(LIMITE=5 run --repo a/b --attendre 5 --intervalle 5 6)
                                          chk "$o" "rc=0" "les trois options avec leur valeur : code 0"
                                          chk "$o" "— a/b" "valeur de --repo prise en compte"
+green="[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+exact='.labels.nodes[0].name="circuit:eleve" | .reviews={totalCount:1,nodes:[{author:{login:"ak125"},state:"APPROVED",commit:{oid:.headRefOid},submittedAt:"2026-01-01T00:00:00Z"}]}'
+pr 7 0 "$exact" "$green"
+pr 8 0 "$exact | .reviews.nodes[0].author.login=\"autre\"" "$green"
+pr 9 0 "$exact | .reviews.nodes[0].state=\"DISMISSED\"" "$green"
+pr 10 0 "$exact | .reviews.nodes[0].commit.oid=(\"c\"*40)" "$green"
+pr 11 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.totalCount=101' "$green"
+pr 12 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].checkSuite.app.databaseId=2' "$green"
+pr 13 0 '.autoMergeRequest=null | .labels.nodes[0].name="circuit:moyen"' "$green"
+pr 14 0 '.reviews.totalCount=101' "$green"
+pr 15 0 '.commits.nodes[0].commit.oid=("b"*40)' "$green"
+pr 16 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].conclusion="STALE"' "$green"
+pr 17 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].conclusion="SKIPPED"' "$green"
+pr 18 0 '.baseRefName="branche-amont"' "$green"
+o=$(run 17); chk "$o" "rc=1" "circuit sauté"
+o=$(run 18); chk "$o" "hors du train" "PR empilée"
+o=$(run 7); chk "$o" "owner exact" "approbation sur la tête"; chk "$o" "rc=0" "accord exact"
+for n in 8 9; do o=$(run "$n"); chk "$o" "rc=1" "autre auteur ou retrait ($n)"; done
+o=$(run 10); chk "$o" "rc=3" "objet Git indisponible"; chk "$o" "report non vérifiable" "aucun report présumé"
+for n in 11 14 15; do o=$(run "$n"); chk "$o" "rc=2" "relevé incomplet ou tête mobile ($n)"; done
+o=$(run 12); chk "$o" "rc=3" "App inattendue"
+o=$(run 13); chk "$o" "fusion non armée" "circuit vert sans armement"; chk "$o" "rc=3" "armement en attente"
+o=$(run 16); chk "$o" "rc=1" "contrôle périmé"
+o=$(BAD_BASE=1 run 7); chk "$o" "rc=2" "protection inaccessible"
+o=$(BAD_CMP=1 run 7); chk "$o" "rc=2" "comparaison inaccessible"
+o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=1" "pas de comparaison globale"
+o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
+# Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
+(
+  set -e
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+  export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+  git init -q -b main "$T/repo"; cd "$T/repo"
+  echo base > base; git add base; git commit -qm base
+  git switch -qc lot; echo lot > lot; git add lot; git commit -qm lot
+  approved=$(git rev-parse HEAD)
+  git switch -q main; echo autre > autre; git add autre; git commit -qm autre
+  export BASE_SHA=$(git rev-parse HEAD)
+  git switch -q lot; git merge -q --no-edit main
+  for n in 19 20; do
+    if [ "$n" = 20 ]; then echo modification >> lot; git commit -qam suite; fi
+    head=$(git rev-parse HEAD)
+    pr "$n" 0 "$exact | .headRefOid=\"$head\" | .commits.nodes[0].commit.oid=.headRefOid |
+        .baseRef.target.oid=\"$BASE_SHA\" | .reviews.nodes[0].commit.oid=\"$approved\"" "$green"
+    o=$(run "$n")
+    if [ "$n" = 19 ]; then
+      chk "$o" "owner empreinte" "synchronisation pure, accord réutilisé"
+      chk "$o" "rc=0" "accord reporté"
+    else
+      chk "$o" "approbation périmée" "modification réelle, accord périmé"
+      chk "$o" "rc=1" "nouvelle revue requise"
+    fi
+  done
+  exit "$fail"
+) || fail=1
 exit $fail
