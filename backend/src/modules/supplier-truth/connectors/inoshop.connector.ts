@@ -18,6 +18,8 @@
  */
 
 import { Logger } from '@nestjs/common';
+import { getErrorMessage } from '@common/utils/error.utils';
+import { publicErrorMessage } from '../domain/sync-outcome';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import {
   type SupplierConnector,
@@ -123,7 +125,7 @@ export class InoshopConnector implements SupplierConnector {
           out.push(...(await this.searchOne(page, ref)));
         } catch (e) {
           this.logger.warn(
-            `inoshop fetch '${ref}' failed: ${(e as Error).message}`,
+            `inoshop fetch '${ref}' failed: ${publicErrorMessage(getErrorMessage(e))}`,
           );
           // safe degradation: emit a parseError observation, never a false in-stock
           out.push(

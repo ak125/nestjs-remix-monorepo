@@ -1,8 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { SupplierTruthRepository } from './supplier-truth.repository';
+import { getErrorMessage } from '@common/utils/error.utils';
+import {
+  assertNever,
+  batchStatus,
+  classifyCounts,
+  publicErrorMessage,
+  tally,
+  type SupplierOutcome,
+  type SyncStage,
+} from './domain/sync-outcome';
+import {
+  SupplierTruthRepository,
+  type WorkingSetRef,
+} from './supplier-truth.repository';
 import {
   SupplierSyncProcessor,
+  SyncInterruptedError,
   type EventSink,
   noopSink,
 } from './supplier-sync.processor';
@@ -72,7 +86,7 @@ export function envMaxRefsPerRun(): number {
 
 export interface RunSummary {
   suppliersRun: number;
-  /** Connector threw (auth/site-down/anti-ban/crash) — a broken supplier, NOT idle. */
+  /** Supplier pass threw (brand lookup, connector, auth, site down, write) — NOT idle. */
   suppliersFailed: number;
   /** Benign skip: no credentials configured, or none of the working-set brands carried. */
   suppliersSkipped: number;
@@ -80,6 +94,8 @@ export interface RunSummary {
   /** Rows appended to the canonical `supplier_offer_snapshot` this run. */
   offersInserted: number;
 }
+
+type IdentifiedOutcome = SupplierOutcome & { supplierId: string };
 
 @Injectable()
 export class SupplierSyncRunner {
@@ -97,25 +113,34 @@ export class SupplierSyncRunner {
   async runSync(): Promise<RunSummary> {
     const runId = randomUUID();
     const workingSet = await this.repo.getWorkingSet();
-    const summary: RunSummary = {
-      suppliersRun: 0,
-      suppliersFailed: 0,
-      suppliersSkipped: 0,
-      refs: workingSet.length,
-      offersInserted: 0,
-    };
-    if (workingSet.length === 0) return summary;
-
-    for (const cfg of listConnectableSuppliers()) {
-      const creds = this.credResolver(cfg);
-      if (!creds) {
-        this.logger.warn(
-          `skip ${cfg.supplierName} (${cfg.supplierId}): no credentials in env`,
-        );
-        summary.suppliersSkipped++;
-        continue;
+    const outcomes: IdentifiedOutcome[] = [];
+    if (workingSet.length > 0) {
+      for (const cfg of listConnectableSuppliers()) {
+        const outcome = await this.syncSupplier(cfg, workingSet, runId);
+        outcomes.push({ supplierId: cfg.supplierId, ...outcome });
       }
+    }
+    this.reportBatch(runId, outcomes);
+    return { refs: workingSet.length, ...tally(outcomes) };
+  }
 
+  /** Un fournisseur en erreur ne doit ni arrêter les suivants ni perdre le bilan. */
+  private async syncSupplier(
+    cfg: SupplierConnectorConfig,
+    workingSet: WorkingSetRef[],
+    runId: string,
+  ): Promise<SupplierOutcome> {
+    const creds = this.credResolver(cfg);
+    if (!creds) {
+      this.logger.warn(
+        `skip ${cfg.supplierName} (${cfg.supplierId}): no credentials in env`,
+      );
+      return { kind: 'skipped', reason: 'no_credentials' };
+    }
+
+    let stage: SyncStage = 'brand_lookup';
+    let connector: SupplierConnector | undefined;
+    try {
       // Only query this supplier for the brands it actually carries
       // (DistriCash does not sell every brand/family/piece — ___xtr_supplier_link_pm).
       const carriedBrands = new Set(
@@ -140,36 +165,80 @@ export class SupplierSyncRunner {
         this.logger.log(
           `skip ${cfg.supplierName}: none of the working-set brands are carried`,
         );
-        summary.suppliersSkipped++;
-        continue;
+        return { kind: 'skipped', reason: 'no_carried_brand' };
       }
 
-      const connector = this.connectorFactory(cfg);
-      try {
-        await connector.login(creds);
-        const res = await this.processor.syncRefs(connector, refs);
-        summary.offersInserted += res.offersInserted;
-        summary.suppliersRun++;
-        this.logger.log(
-          `synced ${cfg.supplierName}: ${res.offersInserted} offers, ${res.unresolved} unresolved`,
-        );
-      } catch (e) {
-        const message = (e as Error).message;
-        this.logger.error(`sync failed for ${cfg.supplierName}: ${message}`);
-        // A broken connector must be observable, NOT conflated into the benign
-        // suppliersSkipped counter (no silent fallback). Distinct count + event.
-        summary.suppliersFailed++;
-        this.emit('supplier.sync.connector_failed', {
-          supplierId: cfg.supplierId,
-          supplierName: cfg.supplierName,
-          connector: cfg.platform,
-          error: message,
-          runId,
-        });
-      } finally {
-        await connector.close?.();
-      }
+      stage = 'connector_init';
+      connector = this.connectorFactory(cfg);
+      stage = 'login';
+      await connector.login(creds);
+      stage = 'sync';
+      const res = await this.processor.syncRefs(connector, refs);
+      this.logger.log(
+        `synced ${cfg.supplierName}: ${res.offersInserted} offers, ${res.unresolved} unresolved`,
+      );
+      return classifyCounts(res);
+    } catch (e) {
+      const error = publicErrorMessage(getErrorMessage(e), [creds.password]);
+      const offersInserted =
+        e instanceof SyncInterruptedError ? e.counts.offersInserted : 0;
+      this.logger.error(
+        `sync failed for ${cfg.supplierName} (${stage}): ${error}`,
+      );
+      // A broken connector must be observable, NOT conflated into the benign
+      // suppliersSkipped counter (no silent fallback). Distinct count + event.
+      this.emit('supplier.sync.connector_failed', {
+        supplierId: cfg.supplierId,
+        supplierName: cfg.supplierName,
+        connector: cfg.platform,
+        error,
+        runId,
+        stage,
+      });
+      return { kind: 'failed', stage, error, offersInserted };
+    } finally {
+      await this.closeQuietly(cfg, connector, creds);
     }
-    return summary;
+  }
+
+  /** Une fermeture en erreur est signalée ; elle ne change pas l'issue du passage. */
+  private async closeQuietly(
+    cfg: SupplierConnectorConfig,
+    connector: SupplierConnector | undefined,
+    creds: SupplierCredentials,
+  ): Promise<void> {
+    try {
+      await connector?.close?.();
+    } catch (e) {
+      this.logger.warn(
+        `close failed for ${cfg.supplierName}: ${publicErrorMessage(getErrorMessage(e), [creds.password])}`,
+      );
+    }
+  }
+
+  /**
+   * Publie l'état du lot. Le job Bull se termine même en échec total : c'est cet
+   * événement, au niveau ERROR du sink, qui le rend visible.
+   */
+  private reportBatch(
+    runId: string,
+    outcomes: readonly IdentifiedOutcome[],
+  ): void {
+    const status = batchStatus(outcomes);
+    const payload = { runId, status, outcomes };
+    switch (status) {
+      case 'failed':
+        this.emit('supplier.sync.run_failed', payload);
+        break;
+      case 'partial':
+        this.emit('supplier.sync.run_partial', payload);
+        break;
+      case 'succeeded':
+      case 'no_eligible_target':
+        this.logger.log(`supplier.sync.run ${JSON.stringify(payload)}`);
+        break;
+      default:
+        assertNever(status);
+    }
   }
 }

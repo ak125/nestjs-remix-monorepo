@@ -28,6 +28,8 @@
  */
 
 import { Logger } from '@nestjs/common';
+import { getErrorMessage } from '@common/utils/error.utils';
+import { publicErrorMessage } from '../domain/sync-outcome';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import {
   type SupplierConnector,
@@ -197,7 +199,10 @@ export class CalConnector implements SupplierConnector {
           this.logger.warn(`CAL lookup '${ref}': no article (${lookup.kind})`);
         out.push(calLookupToObservation(this.supplierId, lookup));
       } catch (e) {
-        this.logger.warn(`CAL lookup '${ref}' failed: ${(e as Error).message}`);
+        // L'URL d'autocomplétion porte `privatepwd` : jamais de message brut dans les logs.
+        this.logger.warn(
+          `CAL lookup '${ref}' failed: ${publicErrorMessage(getErrorMessage(e), [this.privatePwd])}`,
+        );
         out.push(
           calLookupToObservation(this.supplierId, {
             ref,
