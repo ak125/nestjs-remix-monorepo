@@ -1,32 +1,9 @@
----
-name: seo-content-loop
-disable-model-invocation: true
-description: "[REMPLACÉ 2026-12-11 → /automecanik-digital-intelligence] Méthode opératoire retirée : le contenu éditorial d'une gamme se produit désormais par une session sous le skill racine automecanik-digital-intelligence (décision de Marwane du 2026-12-11, principe P52 du journal). Ce fichier ne garde que la carte du circuit RAW → WIKI → projection, qui reste en place et décrite ici pour les registres qui y renvoient."
-license: Internal - Automecanik
-version: "2.0"
-allowed-tools: Read
----
+# Carte du circuit — une pièce canon par étape
 
-# seo-content-loop — REMPLACÉ (2026-12-11)
-
-La méthode opératoire de ce skill (boucle scraping → RAW → WIKI → projection → score, itérée) est
-**retirée comme méthode**. Constat qui a motivé la décision : la boucle ne sortait aucune fiche
-(run `knowledge-jobs` du 2026-12-10 : 13 propositions WIKI bloquées, 0 promue ; même état le
-2026-11-29).
-
-## Remplacement
-
-- **Méthode** : skill racine `/automecanik-digital-intelligence` (`.claude/skills/automecanik-digital-intelligence/`),
-  chargé depuis la racine du dépôt et depuis ce workspace (les skills des dossiers parents sont
-  découverts).
-- **Règle** : principe P52 de `.claude/governance/journal-des-principes.md` ; P10 et P11
-  restent en vigueur.
-- Rien n'est arrêté ni retiré par ce remplacement : `knowledge-jobs`, le collecteur RAW, le
-  WIKI et ses exports tournent comme avant. La carte ci-dessous les décrit.
-
-Rollback : `git revert` du commit de remplacement.
-
-## Carte du circuit — une pièce canon par étape
+Déplacée le 2026-12-13 depuis le skill `seo-content-loop`, retiré (mandat HE, complément 16), sans
+changement de contenu. Relevé daté du 2026-11-15 (mandat AD) : les preuves d'usage sont celles de
+cette date, à relire dans le dépôt avant de s'y fier. La méthode qui exécute les étapes 2 à 4 est
+celle du [SKILL](../SKILL.md) (P52) ; les étapes suivantes restent celles du circuit existant.
 
 > **Carte unique** des pièces du circuit (mandat AD, 2026-11-15). Les règles en vigueur sont au journal des principes (origine : ADR-031/046/059/083/114/119, archive du vault) ;
 > cette carte nomme seulement la pièce qui exécute chaque étape. Les autres registres pointent ici :
