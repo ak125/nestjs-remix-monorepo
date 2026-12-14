@@ -64879,7 +64879,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 341,
+      "loc": 385,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -71060,7 +71060,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 507,
+      "loc": 547,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "low",
