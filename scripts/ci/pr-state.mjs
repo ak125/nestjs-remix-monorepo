@@ -10,6 +10,9 @@ import {
   requiredState,
 } from "./merge-train.mjs";
 
+import yaml from "js-yaml";
+import { classifyCircuit, parseCodeowners } from "./merge-circuit.mjs";
+
 const [, , repo, wait, interval, format, ...ids] = process.argv;
 const [owner, name] = repo.split("/");
 const circuitCheck = "🚦 Circuit de fusion";
@@ -29,6 +32,11 @@ const fields = `
   mergeStateStatus
   reviewDecision
   autoMergeRequest { mergeMethod }
+  changedFiles
+  files(first: 100) {
+    totalCount
+    nodes { path changeType }
+  }
   labels(first: 50) {
     totalCount
     nodes { name }
@@ -374,6 +382,56 @@ function checks(contexts, required) {
   };
 }
 
+// Le train lit les règles de main. Ne jamais charger les règles de la PR
+// ou de l’arbre de travail pour réduire le niveau de revue.
+function readRules(main) {
+  const blob = (path) =>
+    execFileSync(
+      "git",
+      ["--no-replace-objects", "cat-file", "blob", main + ":" + path],
+      {
+        ...timeLimit(),
+        env: {
+          ...process.env,
+          GIT_NO_LAZY_FETCH: "1",
+          GIT_TERMINAL_PROMPT: "0",
+        },
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 8 << 20,
+      },
+    );
+  const { entries } = yaml.load(
+    blob(".spec/00-canon/repository-registry/ownership.yaml"),
+  );
+  const zones = parseCodeowners(blob(".github/CODEOWNERS"));
+  if (!Array.isArray(entries) || !entries.length || !zones.length)
+    throw Error("règles de circuit illisibles");
+  return { entries, zones };
+}
+
+function classify(p, rules) {
+  const files = p.files?.nodes;
+  // GraphQL ne fournit pas l’ancien chemin des renommages. Une liste
+  // tronquée ou ambiguë ne permet pas de reproduire la décision du train.
+  if (
+    !rules ||
+    !Array.isArray(files) ||
+    files.length !== p.changedFiles ||
+    files.length !== p.files.totalCount ||
+    files.some(
+      (file) =>
+        !file?.path ||
+        typeof file.path !== "string" ||
+        !["ADDED", "MODIFIED", "DELETED"].includes(file.changeType),
+    )
+  )
+    return "";
+  const paths = new Set(files.map((file) => file.path));
+  if (paths.size !== files.length) return "";
+  return classifyCircuit([...paths], rules.entries, rules.zones).circuit;
+}
+
 function inspect(p, bases) {
   const {
     number,
@@ -422,22 +480,7 @@ function inspect(p, bases) {
   const labels = complete(p.labels)
     .map((l) => l.name)
     .filter((n) => n.startsWith("circuit:"));
-  const circuit = labels.length === 1 ? labels[0].slice(8) : "";
-  const reviews = complete(p.reviews).map((r) => ({
-    user: r.author,
-    commit_id: r.commit?.oid,
-    state: r.state,
-    submitted_at: r.submittedAt,
-  }));
-  const approval = ownerApproval({
-    reviews,
-    head,
-    owner,
-    carry: (from, to) =>
-      circuit === "eleve"
-        ? carry(from, to, main)
-        : { ok: false, reason: "report hors périmètre" },
-  });
+  const label = labels.length === 1 ? labels[0].slice(8) : "";
   if (!bases.has(base)) {
     const ref = api(
       "--method",
@@ -456,9 +499,34 @@ function inspect(p, bases) {
       )
     )
       throw Error("protection illisible");
-    bases.set(base, { oid: ref.commit.sha, required });
+    if (main !== ref.commit.sha) throw Error("base modifiée");
+    let rules;
+    try {
+      rules = readRules(main);
+    } catch {
+      if (remaining() <= 0) throw Error("délai Git épuisé");
+      // Sans les objets locaux, garder les résultats CI mais refuser PRÊTE.
+    }
+    bases.set(base, { oid: ref.commit.sha, required, rules });
   }
   if (main !== bases.get(base).oid) throw Error("base modifiée");
+  const { rules } = bases.get(base);
+  const circuit = classify(p, rules);
+  const reviews = complete(p.reviews).map((r) => ({
+    user: r.author,
+    commit_id: r.commit?.oid,
+    state: r.state,
+    submitted_at: r.submittedAt,
+  }));
+  const approval = ownerApproval({
+    reviews,
+    head,
+    owner,
+    carry: (from, to) =>
+      circuit === "eleve"
+        ? carry(from, to, main)
+        : { ok: false, reason: "report hors périmètre" },
+  });
   const contexts = commit.statusCheckRollup
     ? complete(commit.statusCheckRollup.contexts)
     : [];
@@ -492,8 +560,11 @@ function inspect(p, bases) {
     );
   if (merge === "BLOCKED" || p.reviewDecision === "REVIEW_REQUIRED")
     stop.push("protection ou revue à vérifier");
-  if (!["faible", "moyen", "eleve"].includes(circuit))
-    pending.push("circuit à confirmer");
+  if (!rules) pending.push("circuit à confirmer, règles de main indisponibles");
+  else if (!circuit)
+    pending.push("circuit à confirmer, chemins incomplets ou renommés");
+  else if (label !== circuit)
+    pending.push("étiquette de circuit absente ou incohérente");
   if (ci.pending.length)
     pending.push("contrôle(s) en attente : " + ci.pending.join(", "));
   if (ci.missing.length)
@@ -510,6 +581,7 @@ function inspect(p, bases) {
   return {
     ...row,
     main,
+    label,
     circuit,
     approval,
     ci,

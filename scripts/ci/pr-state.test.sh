@@ -80,11 +80,30 @@ esac
 STUB
 chmod +x "$D/gh"
 
+# Règles de la base dans un vrai dépôt privé. Ne jamais lire celles du candidat.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+policies() {
+  local dir=.spec/00-canon/repository-registry
+  mkdir -p "$dir" .github &&
+  echo 'entries: [{glob: "**", owner: test, domain: test, risk: low}]' > "$dir/ownership.yaml" &&
+  echo '/prive @ak125' > .github/CODEOWNERS &&
+  git add .github/CODEOWNERS "$dir/ownership.yaml"
+}
+git init -q -b main "$T/base" && cd "$T/base" && policies && git commit -qm règles || exit 2
+BASE_SHA=$(git rev-parse HEAD) || exit 2
+export BASE_SHA
+# L’arbre modifié n’a aucune autorité sur le classement.
+echo '/public @ak125' > .github/CODEOWNERS
+
 # pr <n> <k> <surcharges jq> <rollup JSON> : écrit la fixture n.k
 pr() {
   jq -n --argjson n "$1" --argjson roll "$4" '{
     number:$n, title:("t\($n)"), state:"OPEN", isDraft:false, isCrossRepository:false,
-    baseRefName:"main", baseRef:{target:{oid:("b"*40)}},headRefOid:("a"*40),
+    baseRefName:"main", baseRef:{target:{oid:env.BASE_SHA}},headRefOid:("a"*40),
+    changedFiles:1, files:{totalCount:1,nodes:[{path:"public",changeType:"MODIFIED"}]},
     mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:{totalCount:1,nodes:[{name:"circuit:faible"}]},
     autoMergeRequest:{mergeMethod:"SQUASH"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
     commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
@@ -98,7 +117,7 @@ DOD_KO=$(ck "DoD x" COMPLETED FAILURE 2026-01-01T00:00:00Z); DOD_OK=$(ck "DoD x"
 pr 1 0 . "[$DOD_KO,$DOD_OK,$(ck A IN_PROGRESS '' 2026-01-01T01:00:00Z)]"
 pr 1 1 . "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 2 : circuit élevé sans approbation, statut externe en erreur, requis A non enregistré
-pr 2 0 '.labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
+pr 2 0 '.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
 # 3 : requis A non enregistré seulement
 pr 3 0 . "[$DOD_OK]"
 # 5 : brouillon, fusion automatique armée
@@ -192,7 +211,19 @@ o=$(LIMITE=5 run --repo a/b --attendre 5 --intervalle 5 6)
                                          chk "$o" "rc=0" "les trois options avec leur valeur : code 0"
                                          chk "$o" "— a/b" "valeur de --repo prise en compte"
 green="[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
-exact='.labels.nodes[0].name="circuit:eleve" | .reviews={totalCount:1,nodes:[{author:{login:"ak125"},state:"APPROVED",commit:{oid:.headRefOid},submittedAt:"2026-01-01T00:00:00Z"}]}'
+exact='.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve" | .reviews={totalCount:1,nodes:[{author:{login:"ak125"},state:"APPROVED",commit:{oid:.headRefOid},submittedAt:"2026-01-01T00:00:00Z"}]}'
+pr 40 0 '.labels.nodes[0].name="circuit:moyen" | .files.nodes[0].path="prive"' "$green"
+pr 41 0 '.files.nodes[0].changeType="RENAMED"' "$green"
+pr 42 0 '.files.totalCount=2 | .changedFiles=2' "$green"
+pr 43 0 '.changedFiles=2' "$green"
+pr 44 0 '.labels.nodes[0].name="circuit:moyen"' "$green"
+o=$(run 40 --json)
+chk "$o" '"circuit":"eleve"' "zone réservée malgré le label moyen et l’arbre local modifié"
+chk "$o" "approbation owner absente" "pas de feu vert sans avis propriétaire"
+chk "$o" "rc=1" "PR armée mais classée élevée"
+for n in 41 42 43 44; do
+  o=$(run "$n"); chk "$o" "rc=3" "renommage, liste partielle ou étiquette incohérente ($n)"
+done
 pr 7 0 "$exact" "$green"
 pr 8 0 "$exact | .reviews.nodes[0].author.login=\"autre\"" "$green"
 pr 9 0 "$exact | .reviews.nodes[0].state=\"DISMISSED\"" "$green"
@@ -335,6 +366,7 @@ chmod +x "$D/git"
   export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
   export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
   git init -q -b main "$T/repo"; cd "$T/repo"
+  policies
   echo base > base; git add base; git commit -qm base
   git switch -qc lot; echo lot > lot; git add lot; git commit -qm lot
   approved=$(git rev-parse HEAD)

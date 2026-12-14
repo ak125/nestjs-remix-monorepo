@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
  # pr-state.sh [--repo owner/dépôt] [--attendre s] [--intervalle s] [--json] (--toutes | PR...)
- # Diagnostic en lecture seule avec gh et Node. Exécuter depuis le dépôt de confiance.
+ # Diagnostic en lecture seule avec gh, Git et les dépendances Node du dépôt de confiance.
  # --toutes inclut les brouillons et omet les distances. --json produit {at, repo, rows}.
  # Les revues et contrôles sont relus à chaque passage. Seul le circuit élevé de main
  # peut reporter un accord via le moteur du train et les objets Git disponibles.
- # Le propriétaire attendu est le compte du dépôt (ak125), le label est indicatif.
+ # Le propriétaire attendu est le compte du dépôt (ak125), calcul sur les règles Git de main. Sans objets ou chemins complets, aucune PR prête.
  # Une PR hors requis en échec reste écartée ici, indépendamment de la politique du train.
  # 0 prête pour examen ou fusionnée, 1 écartée, 2 usage/lecture, 3 attente.
  # --attendre 0 fait un relevé unique. Sinon le budget inclut lectures GitHub, Git et pauses.
