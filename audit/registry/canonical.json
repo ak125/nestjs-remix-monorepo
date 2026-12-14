@@ -89397,12 +89397,13 @@
         "frontend/app/styles/animations.css",
         "~/components/LazyBoundary",
         "~/components/home/LazyFooter",
+        "~/utils/analytics-sanitize",
         "~/utils/load-context",
         "~/utils/logger",
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 595,
+      "loc": 613,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -101478,7 +101479,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 234,
+      "loc": 310,
       "owner": "@ak125",
       "path": "frontend/tests/unit/ga4-bootstrap.test.ts",
       "risk": "medium",
@@ -112775,11 +112776,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "c8902028ed542a321cf1adbb1922facb3b6c7dd92c5d93de5734ff3b8a9de194",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "6190eb60d2d880ccb96e344fb0e4939ee20e001ce0b30407e9e5fe3b3e8c1d17",
+      "audit/registry/files.json": "bc5d2ca0dece96a4203085836506dc211830c725e86f069a72d0b463519a71d8",
       "audit/registry/rpc.json": "4f30f886a0fd08a413cd1da0919140b49b96604d81ce6af27d9fc806142393a7",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "ba49a57c2f86"
+    "sotFingerprint": "cb7a5bbf8c03"
   },
   "runtime": [
     {
