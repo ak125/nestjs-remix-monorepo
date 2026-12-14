@@ -17,6 +17,7 @@ vi.mock("~/services/api/enhanced-vehicle.api", () => ({
     getBrands: vi.fn(),
     getYearsByBrand: vi.fn(),
     getModels: vi.fn(),
+    getTypes: vi.fn(),
   },
 }));
 
@@ -184,6 +185,48 @@ describe("VehicleSelector – marques", () => {
     expect(screen.queryByText(/Erreur chargement des modèles/)).toBeNull();
   });
 
+  it("ignore une erreur tardive de motorisations après le changement de modèle", async () => {
+    let fail!: (reason: Error) => void;
+    const pending = new Promise<never>((_, reject) => {
+      fail = reject;
+    });
+    vi.mocked(enhancedVehicleApi.getTypes)
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce([]);
+    vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue(
+      ["CLIO", "MEGANE"].map((modele_name, i) => ({
+        modele_id: i + 1,
+        modele_marque_id: 140,
+        modele_name,
+        modele_display: 1,
+      })),
+    );
+    render(
+      <MemoryRouter>
+        <VehicleSelector
+          mode="compact"
+          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByText("2011");
+    fireEvent.change(screen.getByRole("combobox", { name: /année/i }), {
+      target: { value: "2011" },
+    });
+    await screen.findByText("CLIO");
+    const model = screen.getByRole("combobox", { name: /modèle/i });
+    fireEvent.change(model, { target: { value: "1" } });
+    fireEvent.change(model, { target: { value: "2" } });
+    expect(enhancedVehicleApi.getTypes).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      fail(new Error("HTTP 503"));
+      await pending.catch(() => undefined);
+    });
+    expect(
+      screen.queryByText(/Erreur chargement des motorisations/),
+    ).toBeNull();
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {
@@ -195,7 +238,9 @@ describe("VehicleSelector – marques", () => {
         </MemoryRouter>,
       );
       expect(getBrands).toHaveBeenCalledTimes(1);
-      fireEvent.click(await screen.findByText(/réessay/i));
+      await screen.findByText(/réessay/i);
+      fireEvent.click(screen.getByRole("button", { name: /réinitialiser/i }));
+      fireEvent.click(screen.getByText(/réessay/i));
       await screen.findByText("RENAULT");
       expect(screen.queryByRole("alert")).toBeNull();
       expect(getBrands).toHaveBeenCalledTimes(2);

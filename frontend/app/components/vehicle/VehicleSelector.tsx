@@ -271,6 +271,7 @@ function VehicleSelectorForm({
           });
           if (version === selectionVersion.current) setTypes(typesData);
         } catch (error) {
+          if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement types:", error);
           setTypes([]);
           setLoadError("Erreur chargement des motorisations. Réessayez.");
@@ -384,9 +385,9 @@ function VehicleSelectorForm({
 
   // 🧹 Reset complet
   const handleReset = useCallback(() => {
-    handleBrandChange(0);
+    if (brands.length) handleBrandChange(0);
     setSearchQuery("");
-  }, [handleBrandChange]);
+  }, [brands.length, handleBrandChange]);
 
   // 🔍 Handler recherche par Type Mine
   const handleMineSearch = useCallback(() => {
