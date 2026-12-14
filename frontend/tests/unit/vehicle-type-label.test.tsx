@@ -163,7 +163,10 @@ describe("VehicleSelector : liste des motorisations", () => {
   ] as const)(
     "mode %s : nom et puissance en ch, valeur et URL inchangées",
     async (mode, suffix) => {
-      const { container } = render(<VehicleSelector mode={mode} />);
+      const onVehicleSelect = vi.fn();
+      const { container } = render(
+        <VehicleSelector mode={mode} onVehicleSelect={onVehicleSelect} />,
+      );
       const select = (index: number) =>
         container.querySelectorAll("select")[index] as HTMLSelectElement;
 
@@ -187,7 +190,21 @@ describe("VehicleSelector : liste des motorisations", () => {
         ["99992", `1.5 dCi${suffix}`],
       ]);
 
-      fireEvent.change(select(3), { target: { value: "19052" } });
+      for (const id of ["99991", "99992", "19052"]) {
+        fireEvent.change(select(3), { target: { value: id } });
+        expect(onVehicleSelect).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            type: expect.objectContaining({
+              type_id: Number(id),
+              type_name: "1.5 dCi",
+              type_alias: "1-5-dci",
+              type_fuel: "Diesel",
+              type_power_ps: id === "19052" ? 86 : undefined,
+            }),
+          }),
+        );
+      }
+      expect(onVehicleSelect).toHaveBeenCalledTimes(3);
       expect(navigate).toHaveBeenCalledWith(
         "/constructeurs/renault-140/clio-iii-140004/1-5-dci-19052.html",
       );

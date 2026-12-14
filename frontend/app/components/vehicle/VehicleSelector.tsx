@@ -17,8 +17,8 @@ import {
 import { memo, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
-import { formatVehicleTypeLabel } from "~/utils/vehicle-type-label";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
+import { formatVehicleTypeLabel } from "../../utils/vehicle-type-label";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
