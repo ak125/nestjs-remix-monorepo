@@ -89,7 +89,7 @@ pr() {
     autoMergeRequest:{mergeMethod:"SQUASH"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
     commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
       totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
-        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1},workflowRun:{event:"pull_request",workflow:{name:"W",id:"W_1"}}}}))}}}}]}
+        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1},workflowRun:{event:"pull_request",runNumber:(.key+1),workflow:{name:"W",id:"W_1"}}}}))}}}}]}
   } | '"$3" > "$D/pr$1.$2.json" || exit 2
 }
 ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
@@ -226,14 +226,14 @@ for bad in merged duplicate missing count cursor extra partial; do
 done
 # Deux événements peuvent porter le même contrôle requis sur la même tête (#2370).
 events='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
-  .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit",id:"W_2"},event:"pull_request_target"} |
+  .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit",id:"W_2"},event:"pull_request_target",runNumber:7} |
   .nodes += [(.nodes[2] | .databaseId=4 | .checkSuite.workflowRun.event="pull_request_review")] |
   .totalCount=4)'
 target='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2]'
 failed="$events | $target.conclusion=\"FAILURE\""
 pr 19 0 "$exact | $failed" "$green"
 pr 20 0 "$failed | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
-  .nodes += [(.nodes[2] | .databaseId=5 | .conclusion=\"SUCCESS\")] |
+  .nodes += [(.nodes[2] | .databaseId=5 | .checkSuite.workflowRun.runNumber=8 | .conclusion=\"SUCCESS\")] |
   .nodes |= reverse | .totalCount=5)" "$green"
 pr 21 0 "$events | $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
 pr 22 0 "$failed | $target.checkSuite.app.databaseId=2" "$green"
@@ -252,10 +252,18 @@ chk "$o" "rc=1" "un nom requis ne masque pas une autre application en échec"
 second='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[3].checkSuite.workflowRun'
 sameEvent="$failed | $second.event=\"pull_request_target\""
 pr 29 0 "$sameEvent | $second.workflow.id=\"W_3\"" "$green"
-pr 30 0 "$sameEvent | $second.workflow.name=\"Autre nom\"" "$green"
+pr 30 0 "$sameEvent | $second.runNumber=8 | $second.workflow.name=\"Autre nom\"" "$green"
 pr 31 0 "$sameEvent | $second.workflow.id=null | $target.checkSuite.workflowRun.workflow.id=null" "$green"
 pr 32 0 "$sameEvent | $second.workflow.id=\"W_3\" | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |= reverse" "$green"
-for n in 29 31 32; do
+# Un numéro d’exécution identique ne départage pas deux tâches homonymes.
+pr 33 0 "$sameEvent" "$green"
+pr 34 0 "$sameEvent | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |= reverse" "$green"
+pr 35 0 "$sameEvent | $target.checkSuite.workflowRun.runNumber=null | $second.runNumber=8" "$green"
+pr 36 0 "$sameEvent | $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
+pr 37 0 "$sameEvent | $target.databaseId=8 | $second.runNumber=8" "$green"
+o=$(run 36 --json); chk "$o" '"circuit":"pending"' "homonyme en cours dans une même exécution"
+o=$(run 37 --json); chk "$o" "rc=0" "l’ordre des exécutions prime sur l’identifiant des tâches"
+for n in 29 31 32 33 34 35; do
   o=$(run "$n" --json)
   chk "$o" '"circuit":"failure"' "homonyme ou source inconnue, échec conservé ($n)"
   chk "$o" 'rc=1' "aucun faux vert sur les workflows ($n)"

@@ -60,6 +60,7 @@ const fields = `
                   app { databaseId }
                   workflowRun {
                     event
+                    runNumber
                     workflow { id }
                   }
                 }
@@ -263,7 +264,10 @@ function checks(contexts, required) {
     // Un nom de workflow est modifiable et non unique. Sans identité
     // complète, conserver chaque check au lieu de supposer une relance.
     const workflow = c.checkSuite?.workflowRun?.workflow?.id;
-    const distinct = run && !(workflow && event && app);
+    const number = c.checkSuite?.workflowRun?.runNumber;
+    const distinct =
+      run &&
+      !(workflow && event && app && Number.isSafeInteger(number) && number > 0);
     const key = JSON.stringify([
       c.__typename,
       event,
@@ -290,18 +294,25 @@ function checks(contexts, required) {
             ? "ok"
             : "failed";
     if (state === "failed") failures++;
-    if (!latest.has(key) || id >= latest.get(key).id)
-      latest.set(key, {
-        id,
-        name: c.name ?? c.context,
-        state,
-        status,
-        event,
-        app,
-        run,
-      });
+    // Le numéro croît par workflow. L’ID de tâche peut être plus grand
+    // sur une ancienne exécution relancée. Conserver tous les homonymes
+    // de la dernière exécution, même si GitHub les renvoie à l’envers.
+    const order = run && !distinct ? number : id;
+    const check = {
+      id,
+      name: c.name ?? c.context,
+      state,
+      status,
+      event,
+      app,
+      run,
+    };
+    const previous = latest.get(key);
+    if (!previous || order > previous.order)
+      latest.set(key, { order, checks: [check] });
+    else if (order === previous.order) previous.checks.push(check);
   }
-  const selected = [...latest.values()];
+  const selected = [...latest.values()].flatMap((group) => group.checks);
   const red = selected.filter((c) => c.state === "failed");
   const pending = selected
     .filter((c) => c.state === "pending")
