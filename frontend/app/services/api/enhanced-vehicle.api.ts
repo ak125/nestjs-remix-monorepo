@@ -2,7 +2,7 @@
  * Enhanced Vehicle API Service (v2)
  * - Unifié: utilisable côté Remix (client/loader) et côté Nest si besoin
  * - Typage via @repo/database-types
- * - Backend retourne { data, page, limit, total } (sans "success") → mapping standardisé
+ * - Backend retourne { data, page, limit, total } ("success" optionnel) → mapping standardisé
  */
 
 import {
@@ -18,7 +18,7 @@ type VehicleResponse<T> = {
   limit?: number;
   total?: number;
   message?: string;
-  // Pas de "success" attendu côté backend
+  success?: boolean;
 };
 
 // --- Helpers ---
@@ -53,6 +53,17 @@ async function httpJSON<T>(
   } finally {
     clearTimeout(id);
   }
+}
+
+// Une réponse mal formée ne prouve pas l’absence de véhicules.
+function vehicleRows<T>(response: VehicleResponse<T[]>): T[] {
+  if (
+    (response?.success !== undefined && response.success !== true) ||
+    !Array.isArray(response?.data)
+  ) {
+    throw new Error("Réponse véhicule invalide");
+  }
+  return response.data;
 }
 
 function toSearchParams(
@@ -148,8 +159,7 @@ class EnhancedVehicleApiService {
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands${params.toString() ? `?${params}` : ""}`;
     const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapBrand);
+    return vehicleRows(res).map(mapBrand);
   }
 
   async getFeaturedBrands(): Promise<VehicleBrand[]> {
@@ -176,8 +186,7 @@ class EnhancedVehicleApiService {
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/models${params.toString() ? `?${params}` : ""}`;
     const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapModel);
+    return vehicleRows(res).map(mapModel);
   }
 
   async searchModels(brandId: number, query: string): Promise<VehicleModel[]> {
@@ -203,8 +212,7 @@ class EnhancedVehicleApiService {
     const params = toSearchParams(options);
     const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types${params.toString() ? `?${params}` : ""}`;
     const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapType);
+    return vehicleRows(res).map(mapType);
   }
 
   // -------- Search / VIN --------
@@ -246,11 +254,10 @@ class EnhancedVehicleApiService {
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
     const res =
-      await httpJSON<VehicleResponse<{ year: number }[] | number[]>>(url);
-    const payload = res.data ?? [];
-    if (Array.isArray(payload) && typeof payload[0] === "number")
-      return payload as number[];
-    return (payload as { year: number }[]).map((r) => Number(r.year));
+      await httpJSON<VehicleResponse<({ year: number } | number)[]>>(url);
+    return vehicleRows(res).map((row) =>
+      typeof row === "number" ? row : Number(row.year),
+    );
   }
 
   async getStats(): Promise<{

@@ -381,7 +381,9 @@ describe("VehicleSelector – marques", () => {
         target: { value: "2011" },
       });
       fireEvent.click(
-        await screen.findByRole("button", { name: /modèles indisponibles/i }),
+        await screen.findByRole("button", {
+          name: /erreur chargement des modèles/i,
+        }),
       );
       await screen.findByText("CLIO");
       fireEvent.change(screen.getByRole("combobox", { name: /modèle/i }), {
@@ -389,7 +391,7 @@ describe("VehicleSelector – marques", () => {
       });
       fireEvent.click(
         await screen.findByRole("button", {
-          name: /motorisations indisponibles/i,
+          name: /erreur chargement des motorisations/i,
         }),
       );
       await screen.findByText("1.5 dCi");
@@ -417,13 +419,11 @@ describe("VehicleSelector – marques", () => {
     );
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          Response.json({
-            data: [{ type_name: "Invalide", type_modele_id: 1 }],
-          }),
-        ),
+      vi.fn().mockResolvedValueOnce(
+        Response.json({
+          data: [{ type_name: "Invalide", type_modele_id: 1 }],
+        }),
+      ),
     );
     try {
       render(
@@ -449,6 +449,36 @@ describe("VehicleSelector – marques", () => {
           name: /motorisation/i,
         }).options,
       ).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("distingue une liste vide des enveloppes invalides pour les quatre requêtes", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    try {
+      for (const load of [
+        () => api.getBrands(),
+        () => api.getYearsByBrand(140),
+        () => api.getModels(140),
+        () => api.getTypes(1),
+      ]) {
+        for (const body of [
+          {},
+          { data: null },
+          { data: {} },
+          { success: false, data: [] },
+        ]) {
+          request.mockResolvedValueOnce(Response.json(body));
+          await expect(load()).rejects.toThrow();
+        }
+        request.mockResolvedValueOnce(Response.json({ data: [] }));
+        await expect(load()).resolves.toEqual([]);
+      }
     } finally {
       vi.unstubAllGlobals();
     }

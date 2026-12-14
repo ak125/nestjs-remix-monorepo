@@ -148,10 +148,10 @@ const VehicleSelector = memo(function VehicleSelector({
 
   const brandVersion = useRef(0);
   const [yearAttempt, setYearAttempt] = useState(0);
-  const [yearError, setYearError] = useState(false);
+  const [yearError, setYearError] = useState<string | null>(null);
   useEffect(() => {
     setYears([]);
-    setYearError(false);
+    setYearError(null);
     setLoadingYears(Boolean(selectedBrand));
     if (!selectedBrand) return;
     const version = brandVersion.current;
@@ -163,11 +163,11 @@ const VehicleSelector = memo(function VehicleSelector({
         if (!data.every((y) => Number.isSafeInteger(y) && y > 0))
           throw new Error("Données invalides pour les années");
         setYears([...data].sort((a, b) => b - a));
-        setYearError(data.length === 0);
+        if (!data.length) setYearError("Aucune année disponible. Réessayez.");
       } catch (error) {
         if (cancelled || version !== brandVersion.current) return;
         logger.warn("❌ Erreur chargement années:", error);
-        setYearError(true);
+        setYearError("Années indisponibles. Cliquez pour réessayer.");
       } finally {
         if (!cancelled && version === brandVersion.current)
           setLoadingYears(false);
@@ -189,7 +189,7 @@ const VehicleSelector = memo(function VehicleSelector({
       if (next !== selectedBrand) {
         brandVersion.current++;
         setYears([]);
-        setYearError(false);
+        setYearError(null);
         setLoadingYears(Boolean(next));
       }
       selectionVersion.current++;
@@ -251,7 +251,7 @@ const VehicleSelector = memo(function VehicleSelector({
             throw new Error("Données invalides pour les modèles");
           setModels(modelsData);
           if (!modelsData.length)
-            setLoadError("Modèles indisponibles. Cliquez pour réessayer.");
+            setLoadError("Aucun modèle pour cette année. Réessayez.");
         } catch (error) {
           if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement modèles:", error);
@@ -293,9 +293,7 @@ const VehicleSelector = memo(function VehicleSelector({
             throw new Error("Données invalides pour les motorisations");
           setTypes(typesData);
           if (!typesData.length)
-            setLoadError(
-              "Motorisations indisponibles. Cliquez pour réessayer.",
-            );
+            setLoadError("Aucune motorisation pour ce modèle. Réessayez.");
         } catch (error) {
           if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement types:", error);
@@ -311,7 +309,7 @@ const VehicleSelector = memo(function VehicleSelector({
 
   const errorMessage = yearError ? (
     <button type="button" onClick={() => setYearAttempt((n) => n + 1)}>
-      Années indisponibles. Cliquez pour réessayer.
+      {yearError}
     </button>
   ) : loadError && !brands.length ? (
     <button type="button" onClick={() => setBrandAttempt((n) => n + 1)}>
