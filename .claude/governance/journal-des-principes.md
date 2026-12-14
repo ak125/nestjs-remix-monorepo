@@ -478,7 +478,12 @@ hors admin sauf mention.
   preuve, aucun n'en emporte un autre. Le mandat explicite couvre son exécution et sa vérification,
   dans ses limites : il ne lève aucune permission technique, aucune validation propre à un domaine,
   aucune restriction de fusion, de publication ou de déploiement. Source : ADR-121.
-  Application : intention seulement. La séparation de la fusion est portée par P20.
+  L’owner peut confier ou transférer un mandat DEV à tout assistant habilité, avec un seul
+  exécutant en écriture par lot. La passation conserve le périmètre, les changements locaux,
+  la version et les preuves. Un changement d’outil ne transfère aucun accès et ne dispense
+  d’aucun contrôle. Source : décision de l’owner du 13 décembre 2026 sur la reprise DEV.
+  Application : consigne de travail. L’attribution locale du worktree est coopérative.
+  La séparation de la fusion reste portée par P20 et la validité des revues par P22.
 - **P22.** La preuve de revue est liée au SHA de tête de la PR : un push qui change la tête la rend
   périmée. Source : ADR-120.
   Application : L2. Le workflow des circuits lie l'approbation et l'armement au SHA de tête
