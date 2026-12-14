@@ -20,11 +20,10 @@ export function formatVehicleTypeLabel(
   type: VehicleTypeLabelFields,
   { withFuel = false }: { withFuel?: boolean } = {},
 ): string {
-  // L'API peut renvoyer les chevaux en texte. Les CV peuvent être fiscaux.
-  const rawPower = String(type.type_power_ps ?? "").trim();
-  const power = Number(rawPower);
+  // Seule la puissance moteur en ch compte. Les CV peuvent être fiscaux.
+  const power = type.type_power_ps;
   const hasPower =
-    /^\d+$/.test(rawPower) && Number.isSafeInteger(power) && power > 0;
+    typeof power === "number" && Number.isSafeInteger(power) && power > 0;
   const nameHasPower =
     hasPower &&
     new RegExp(`(^|[^\\d.,])${power}\\s*ch\\b(?!\\s*fisc)`, "i").test(

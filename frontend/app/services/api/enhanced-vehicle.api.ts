@@ -164,6 +164,16 @@ function mapModel(raw: any): VehicleModel {
   } as VehicleModel;
 }
 
+// Champ facultatif. Une puissance illisible ne doit pas écarter la motorisation.
+function enginePower(value: unknown): number | undefined {
+  const text = typeof value === "string" ? value.trim() : value;
+  const power =
+    typeof text === "string" && /^[0-9]+$/.test(text) ? Number(text) : text;
+  return typeof power === "number" && Number.isSafeInteger(power) && power > 0
+    ? power
+    : undefined;
+}
+
 function mapType(raw: any): VehicleType {
   return {
     type_id: Number(raw.type_id),
@@ -173,7 +183,7 @@ function mapType(raw: any): VehicleType {
       raw.type_alias ?? raw.type_name?.toLowerCase().replace(/\s+/g, "-"),
     ),
     type_fuel: raw.type_fuel,
-    type_power_ps: raw.type_power_ps ? Number(raw.type_power_ps) : undefined,
+    type_power_ps: enginePower(raw.type_power_ps),
     type_liter: raw.type_liter ? Number(raw.type_liter) : undefined,
     type_engine: raw.type_engine,
     year_from: raw.type_year_from ? Number(raw.type_year_from) : undefined,

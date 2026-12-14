@@ -114,8 +114,14 @@ describe("VehicleSelector : liste des motorisations", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         let data: unknown[] = [];
-        if (url.includes("/models/140004/types")) data = CLIO_III_15_DCI;
-        else if (url.includes("/years")) data = [2010];
+        if (url.includes("/models/140004/types")) {
+          data = [
+            ...CLIO_III_15_DCI,
+            // Ligne synthétique. La conversion Number("0x56") inventerait 86 ch.
+            { ...CLIO_III_15_DCI[0], type_id: "99991", type_power_ps: "0x56" },
+            { ...CLIO_III_15_DCI[0], type_id: "99992", type_power_ps: [86] },
+          ];
+        } else if (url.includes("/years")) data = [2010];
         else if (url.includes("/models"))
           data = [
             {
@@ -164,16 +170,18 @@ describe("VehicleSelector : liste des motorisations", () => {
       fireEvent.change(select(1), { target: { value: "2010" } });
       await screen.findByRole("option", { name: "CLIO III" });
       fireEvent.change(select(2), { target: { value: "140004" } });
-      await waitFor(() => expect(select(3).options).toHaveLength(7));
+      await waitFor(() => expect(select(3).options).toHaveLength(9));
 
       const options = [...select(3).options].slice(1);
       expect(select(3).textContent).not.toMatch(/\b(PS|kW)\b/i);
-      expect(options.map((o) => [o.value, o.textContent])).toEqual(
-        CLIO_III_15_DCI.map((t) => [
+      expect(options.map((o) => [o.value, o.textContent])).toEqual([
+        ...CLIO_III_15_DCI.map((t) => [
           t.type_id,
           `1.5 dCi · ${t.type_power_ps} ch${suffix}`,
         ]),
-      );
+        ["99991", `1.5 dCi${suffix}`],
+        ["99992", `1.5 dCi${suffix}`],
+      ]);
 
       fireEvent.change(select(3), { target: { value: "19052" } });
       expect(navigate).toHaveBeenCalledWith(
