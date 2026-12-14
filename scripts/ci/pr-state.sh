@@ -7,8 +7,8 @@
  # Le propriétaire attendu est le compte du dépôt (ak125), le label est indicatif.
  # Une PR hors requis en échec reste écartée ici, indépendamment de la politique du train.
  # 0 prête pour examen ou fusionnée, 1 écartée, 2 usage/lecture, 3 attente.
- # --attendre 0 fait un relevé unique. Sinon le budget inclut lectures GitHub et pauses.
- # Chaque appel gh est limité à 60 s. Après expiration, pas de nouvelle lecture
+ # --attendre 0 fait un relevé unique. Sinon le budget inclut lectures GitHub, Git et pauses.
+ # Chaque appel gh ou git est limité à 60 s. Après expiration, pas de nouvelle lecture
  # ni de distance. Les durées vont jusqu’à 2147483 s, intervalle de 5 s minimum.
  # Aucun verdict ne donne de droit de fusion, de clôture ou de déploiement.
  set -uo pipefail

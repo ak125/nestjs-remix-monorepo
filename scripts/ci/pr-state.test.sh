@@ -232,6 +232,18 @@ o=$(ANY_APP=1 run 23 --json); chk "$o" '"failed":["A"]' "statut rouge et check v
 o=$(ANY_APP=1 run 26 --json); chk "$o" '"failed":["A"]' "check rouge et statut vert, même exigence de source libre"
 pr 28 0 "$statusOnly | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].state=\"PENDING\"" "$green"
 o=$(ANY_APP=1 run 28); chk "$o" "rc=3" "statut requis en attente"
+# Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
+export REAL_GIT
+REAL_GIT=$(command -v git) || exit 2
+cat > "$D/git" <<'STUB'
+#!/usr/bin/env bash
+if [ "$1" = "${SLOW_GIT:-}" ]; then
+  trap '' TERM
+  exec sleep 8
+fi
+exec "$REAL_GIT" "$@"
+STUB
+chmod +x "$D/git"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e
@@ -256,6 +268,10 @@ o=$(ANY_APP=1 run 28); chk "$o" "rc=3" "statut requis en attente"
     if [ "$n" = 19 ]; then
       chk "$o" "owner empreinte" "synchronisation pure, accord réutilisé"
       chk "$o" "rc=0" "accord reporté"
+      for op in rev-parse merge-tree diff-tree; do
+        o=$(SLOW_GIT=$op LIMITE=3 run --attendre 1 "$n")
+        chk "$o" "rc=2" "Git bloqué pendant $op, délai respecté et lecture refusée"
+      done
     else
       chk "$o" "approbation périmée" "modification réelle, accord périmé"
       chk "$o" "rc=1" "nouvelle revue requise"

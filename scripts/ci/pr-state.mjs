@@ -1,12 +1,11 @@
 // Lecture seule. Le train reste seul juge de l'admission. Aucun checkout, fetch ou armement.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   carriedApproval,
-  createGit,
   ownerApproval,
   requiredState,
 } from "./merge-train.mjs";
@@ -82,12 +81,15 @@ const fields = `
 let deadline = Infinity;
 const remaining = () => Math.floor(deadline - performance.now());
 
-function api(...args) {
+function timeLimit() {
   const timeout = Math.min(60_000, remaining());
   if (timeout <= 0) throw Error("délai de lecture épuisé");
+  return { timeout, killSignal: "SIGKILL" };
+}
+
+function api(...args) {
   const raw = execFileSync("gh", ["api", ...args], {
-    timeout,
-    killSignal: "SIGKILL",
+    ...timeLimit(),
     env: { ...process.env, GH_PROMPT_DISABLED: "1" },
     encoding: "utf8",
     maxBuffer: 32 << 20,
@@ -146,41 +148,77 @@ function read() {
   return rows;
 }
 
-// Les objets provisoires de merge-tree n'entrent jamais dans le magasin partagé du dépôt.
+// Adaptateur borné pour carriedApproval. La décision et le calcul de
+// l'empreinte restent ceux du train. L'environnement est privé à ces appels.
 function carry(from, head, main) {
   const dir = mkdtempSync(join(tmpdir(), "pr-state-"));
-  const saved = { ...process.env };
+  const env = {
+    ...process.env,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_NO_REPLACE_OBJECTS: "1",
+    GIT_NO_LAZY_FETCH: "1",
+    LC_ALL: "C",
+  };
+  let expired = false;
+  function run(args, allowed = [0]) {
+    if (remaining() <= 0) {
+      expired = true;
+      throw Error("délai Git épuisé");
+    }
+    const r = spawnSync("git", args, {
+      env,
+      ...timeLimit(),
+      maxBuffer: 1 << 29,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    if (r.error?.code === "ETIMEDOUT") expired = true;
+    if (r.error || !allowed.includes(r.status))
+      throw Error("lecture Git impossible");
+    return { status: r.status, out: r.stdout };
+  }
+  const text = (args) => run(args).out.toString("utf8").trim();
+  const git = {
+    run,
+    text,
+    parents: (c) =>
+      text(["rev-list", "--parents", "-n", "1", c]).split(" ").slice(1),
+    isAncestor: (a, b) =>
+      run(["merge-base", "--is-ancestor", a, b], [0, 1]).status === 0,
+    mergeTree(a, b) {
+      const r = run(
+        ["merge-tree", "--write-tree", "--no-messages", a, b],
+        [0, 1],
+      );
+      return r.status === 0 ? r.out.toString("utf8").trim() : null;
+    },
+  };
+  let result;
   try {
-    const objects = createGit(process.cwd()).text([
+    const objects = text([
       "rev-parse",
       "--path-format=absolute",
       "--git-path",
       "objects",
     ]);
-    Object.assign(process.env, {
-      GIT_NO_LAZY_FETCH: "1",
-      GIT_OBJECT_DIRECTORY: dir,
-      GIT_ALTERNATE_OBJECT_DIRECTORIES: [
-        objects,
-        saved.GIT_ALTERNATE_OBJECT_DIRECTORIES,
-      ]
-        .filter(Boolean)
-        .join(delimiter),
-    });
-    return carriedApproval(createGit(process.cwd()), from, head, main);
+    env.GIT_OBJECT_DIRECTORY = dir;
+    env.GIT_ALTERNATE_OBJECT_DIRECTORIES = [
+      objects,
+      env.GIT_ALTERNATE_OBJECT_DIRECTORIES,
+    ]
+      .filter(Boolean)
+      .join(delimiter);
+    result = carriedApproval(git, from, head, main);
   } catch {
-    return { ok: false, unread: true, reason: "objets Git indisponibles" };
+    result = { ok: false, unread: true, reason: "objets Git indisponibles" };
   } finally {
-    for (const key of [
-      "GIT_NO_LAZY_FETCH",
-      "GIT_OBJECT_DIRECTORY",
-      "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    ]) {
-      if (Object.hasOwn(saved, key)) process.env[key] = saved[key];
-      else delete process.env[key];
-    }
     rmSync(dir, { recursive: true, force: true });
   }
+  // Le moteur traite une erreur git comme une preuve manquante.
+  // Distinguer un dépassement du délai d'un objet absent.
+  if (expired || remaining() <= 0) throw Error("délai Git épuisé");
+  return result;
 }
 
 function complete(connection) {
