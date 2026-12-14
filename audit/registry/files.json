@@ -56603,8 +56603,8 @@
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/services/api/enhanced-vehicle.api.ts",
-        "~/utils/logger",
-        "~/utils/vehicle-type-label"
+        "frontend/app/utils/vehicle-type-label.ts",
+        "~/utils/logger"
       ],
       "kind": "config",
       "loc": 1008,
@@ -67485,11 +67485,14 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise"
+        "depcruise",
+        "reachability"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/vehicle-type-label.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/components/vehicle/VehicleSelector.tsx"
+      ],
       "imports": [
         "@repo/database-types"
       ],
@@ -67501,7 +67504,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "UNKNOWN"
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -71101,7 +71104,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 197,
+      "loc": 214,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",

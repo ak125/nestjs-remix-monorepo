@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: cb947c585f4b3018061e6c26654adcb314c225841b47dc0362f15f324b7d9280
+source_sha256: f2dd730344835d6c456298f2a4e06d9a1dc17812205ec04059ad5c1a18993dac
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `751e82dba47c`.
+Source sotFingerprint: `d05bfcbbf043`.
 
 ## Comment l'utiliser
 
@@ -97,7 +97,7 @@ Source sotFingerprint: `751e82dba47c`.
 - **Runtime entrypoints**: 347
 - **Top owners**: @ak125/frontend-team (681), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=515, UNKNOWN=435
+- **Status**: LIVE=516, UNKNOWN=434
 
 ### D9 — Import / ETL / Normalisation
 
