@@ -64880,7 +64880,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 459,
+      "loc": 469,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -67494,7 +67494,7 @@
         "@repo/database-types"
       ],
       "kind": "service",
-      "loc": 41,
+      "loc": 40,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/vehicle-type-label.ts",
       "risk": "low",
@@ -71101,7 +71101,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 185,
+      "loc": 193,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",
