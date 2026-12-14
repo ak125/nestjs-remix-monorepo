@@ -1,6 +1,6 @@
 import React, { useState, memo } from "react";
 import { Link } from "react-router";
-import { sanitizeForR1Router } from "~/utils/r1-copy-gate";
+import { sanitizeForR1Router, toShippingDelay } from "~/utils/r1-copy-gate";
 
 interface CatalogueItem {
   name: string;
@@ -198,13 +198,14 @@ const CatalogueSection = memo(function CatalogueSection({
               hasDescription && (safeDescription?.length ?? 0) > 120;
             // 🔗 Ancre SEO variée pour maillage interne
             const anchorText = getAnchorText(item, index);
+            const linkTitle = `${anchorText} - ${item.meta_description || item.name}`;
 
             return (
               <Link
                 key={index}
                 to={item.link}
                 className="group bg-neutral-50 rounded-lg p-3 md:p-4 hover:bg-white hover:shadow-md border border-neutral-200 hover:border-semantic-action transition-all duration-200 hover:-translate-y-1"
-                title={`${anchorText} - ${item.meta_description || item.name}`}
+                title={isR1 ? toShippingDelay(linkTitle) : linkTitle}
                 data-seo-link="true"
                 data-link-type="catalogue-famille"
               >
@@ -222,7 +223,9 @@ const CatalogueSection = memo(function CatalogueSection({
                         onError={(e) => {
                           const fallback = "/images/default-piece.svg";
                           // A failed fallback must not issue another request.
-                          if (e.currentTarget.getAttribute("src") !== fallback) {
+                          if (
+                            e.currentTarget.getAttribute("src") !== fallback
+                          ) {
                             e.currentTarget.src = fallback;
                           }
                         }}
@@ -257,7 +260,7 @@ const CatalogueSection = memo(function CatalogueSection({
                         })()}
 
                       {/* Ancre SEO variée */}
-                      <div className="flex items-center text-xs text-semantic-action font-medium group-hover:text-semantic-action/80">
+                      <div className="flex items-center text-xs text-cta-700 font-medium group-hover:text-cta-800">
                         {anchorText}
                         <svg
                           className="w-3 h-3 ml-0.5 group-hover:translate-x-0.5 transition-transform"
@@ -285,7 +288,7 @@ const CatalogueSection = memo(function CatalogueSection({
                       {needsTruncation && (
                         <button
                           onClick={(e) => toggleDescription(index, e)}
-                          className="text-xs text-semantic-action/70 hover:text-semantic-action mt-1 font-medium"
+                          className="inline-flex items-center min-h-6 text-xs text-cta-700 hover:text-cta-800 mt-1 font-medium"
                         >
                           {isExpanded ? "Voir moins" : "Lire plus"}
                         </button>

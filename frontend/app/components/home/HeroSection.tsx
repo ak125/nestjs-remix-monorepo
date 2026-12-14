@@ -13,11 +13,12 @@ import { useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const HERO_TRUST = [
   { icon: CheckCircle, label: "Compatibilité vérifiée" },
   { icon: Award, label: "Pièces neuves de grandes marques" },
-  { icon: Truck, label: "Livraison 24\u201348h" },
+  { icon: Truck, label: SHIPPING_DELAY },
 ];
 
 const TAB_ITEMS = [

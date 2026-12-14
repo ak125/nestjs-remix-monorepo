@@ -7,6 +7,7 @@ import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
 import { resolveR1Faq } from "~/utils/r1-faq-merge";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -268,7 +269,7 @@ export function buildHeroProps(params: {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
     "400 000+ pièces",
-    "Livraison 24-48h",
+    SHIPPING_DELAY,
     "Paiement sécurisé",
     "Experts gratuits",
   ];
@@ -282,4 +283,18 @@ export function buildHeroProps(params: {
         ? `${motorisationsCount} motorisations compatibles`
         : undefined,
   };
+}
+
+/**
+ * Retire les balises d'un libellé rendu comme texte (titre principal R1), sans décodage ni
+ * troncature. Répété jusqu'à stabilité : aucune balise ne peut se reconstituer.
+ */
+export function stripTags(html: string): string {
+  let text = html;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  return text;
 }

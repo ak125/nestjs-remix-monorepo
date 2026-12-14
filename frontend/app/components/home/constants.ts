@@ -5,6 +5,8 @@ import {
 } from "@repo/database-types/family-registry";
 import { type LucideIcon, Car, Cog, Shield, Wrench, Zap } from "lucide-react";
 
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
+
 // ─── Image proxy paths ───────────────────────────────────
 export const IMG_PROXY_LOGOS =
   "/img/uploads/constructeurs-automobiles/marques-logos";
@@ -296,7 +298,7 @@ export const FAQ_DATA = [
   },
   {
     q: "Quels sont les délais de livraison ?",
-    a: "Les commandes passées avant 15h sont expédiées le jour même. Livraison en 24-48h ouvrées via Colissimo, DHL ou GLS. Point relais disponible. Livraison gratuite dès 50€ d'achat.",
+    a: `${SHIPPING_DELAY} via Colissimo, DHL ou GLS. Point relais disponible. Livraison gratuite dès 50€ d'achat.`,
   },
   {
     q: "Les pièces sont-elles garanties ?",
