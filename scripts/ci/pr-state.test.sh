@@ -39,7 +39,7 @@ case "$2" in
     case "$4" in
       *branches/*) [ -z "${BAD_BASE:-}" ] || exit 1
         jq -n '{commit:{sha:(env.BASE_SHA // ("b"*40))}, protection:{required_status_checks:{checks:[
-          {context:"A",app_id:1},{context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}}' ;;
+          {context:"A",app_id:(if env.ANY_APP=="1" then null else 1 end)},{context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}}' ;;
       *compare/*) [ -z "${BAD_CMP:-}" ] || exit 1; echo '{"behind_by":2,"ahead_by":1}' ;;
       *) exit 9 ;;
     esac ;;
@@ -222,6 +222,16 @@ pr 26 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |=
   .[1].checkSuite.app=null | .[1].conclusion=\"FAILURE\" | .[3].state=\"SUCCESS\")" "$green"
 o=$(run 26 --json); chk "$o" '"optional":["A"]' "un statut vert ne remplace pas un check sans application"
 chk "$o" "rc=1" "l’échec du check sans application reste visible"
+# Seule une règle sans application imposée accepte un statut classique à lui seul.
+statusOnly="$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes[3].state=\"SUCCESS\" | del(.nodes[1]) | .totalCount=3)"
+pr 27 0 "$statusOnly" "$green"
+o=$(ANY_APP=1 run 27); chk "$o" "rc=0" "statut classique seul et source libre"
+o=$(run 27); chk "$o" "rc=3" "statut seul insuffisant si une application est imposée"
+o=$(ANY_APP=1 run 23 --json); chk "$o" '"failed":["A"]' "statut rouge et check vert, même exigence de source libre"
+o=$(ANY_APP=1 run 26 --json); chk "$o" '"failed":["A"]' "check rouge et statut vert, même exigence de source libre"
+pr 28 0 "$statusOnly | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].state=\"PENDING\"" "$green"
+o=$(ANY_APP=1 run 28); chk "$o" "rc=3" "statut requis en attente"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e

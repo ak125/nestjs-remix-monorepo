@@ -248,11 +248,12 @@ function checks(contexts, required) {
   // Un statut classique ou une autre application peut porter le même nom.
   const matched = new Set();
   for (const rule of required) {
+    // Un statut classique ne prouve jamais l'identité d'une application.
+    // Si la source est libre, statut et check homonymes doivent tous deux réussir.
     const matches = selected.filter(
       (x) =>
-        x.run &&
         x.name === rule.context &&
-        (rule.app_id == null || x.app === rule.app_id),
+        (rule.app_id === null || (x.run && x.app === rule.app_id)),
     );
     const worst =
       matches.find((x) => x.state === "failed") ??
@@ -371,7 +372,12 @@ function inspect(p, bases) {
     if (
       !Array.isArray(required) ||
       !required.some((r) => r.context === circuitCheck) ||
-      required.some((r) => !r.context || !Object.hasOwn(r, "app_id"))
+      required.some(
+        (r) =>
+          !r.context ||
+          (r.app_id !== null &&
+            (!Number.isSafeInteger(r.app_id) || r.app_id <= 0)),
+      )
     )
       throw Error("protection illisible");
     bases.set(base, { oid: ref.commit.sha, required });
