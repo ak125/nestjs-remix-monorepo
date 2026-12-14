@@ -1,5 +1,30 @@
 # Mandat DO — projections générées : régénérées sur main, plus dans chaque PR
 
+## Reprise du 14 décembre 2026
+
+**Brouillon de travail. Ne pas appliquer les patches historiques tels quels.**
+Le workflow proposé dans `patches/01-workflows-generes-sur-main.patch` calcule
+puis indexe les projections avant le contrôle de fraîcheur I6 sur PR et push.
+Dans cet ordre, I6 lit le résultat du calcul et ne peut plus détecter un registre
+périmé dans le commit. Garder le contrôle du registre commité avant toute
+régénération. Les étapes proposées en novembre restent ci-dessous à titre historique.
+
+La garde compare les chemins Git sans normaliser les espaces et contrôle aussi
+les modes de fichier. Le robot peut réécrire le contenu des projections ordinaires
+existantes. Une création, une suppression, un changement de type ou de mode sort
+du périmètre. Les anomalies Git et les arguments ambigus interrompent le contrôle.
+
+Sur la base `a01cfa1e3112`, un essai isolé a repris les huit sources de #2353
+à `7dfdfcb751d2` sans leurs projections. Après contrôle préalable du registre
+de la base, deux passes des générateurs officiels ont produit les mêmes empreintes
+sur les 17 chemins et modifié six projections. Les huit sources sont restées
+identiques. Ce résultat couvre cet essai seulement. Le contrôle de fraîcheur
+sur le candidat complet reste obligatoire avant toute fusion.
+
+Aucun changement de workflow, de responsabilité, de tâche planifiée ou
+d’autorisation dans cette reprise. Pour revenir à la garde précédente, annuler
+le seul commit de cette reprise sur la branche du mandat.
+
 Département 21 (Plateforme et exploitation), 2026-11-19. Base : `origin/main`
 `1c4bbf4b25fe8cba38ce3564fd211997afa1859f`. Branche :
 `ci/mandat-do-projections-generees-20261119`.

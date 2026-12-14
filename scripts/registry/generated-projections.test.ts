@@ -121,3 +121,57 @@ test('CLI sur un dépôt jetable : pr, staged, bot, worktree, base illisible', (
   assert.equal(run(dir, 'check', '--scope', 'nope').status, 2);
   assert.equal(run(dir, 'list').stdout.split('\n').filter(Boolean).length, mod.GENERATED_PROJECTIONS.length);
 });
+
+test('les arguments absents ou ambigus sont refusés avant Git', () => {
+  for (const argv of [
+    ['check', '--scope', 'worktree', '--base'],
+    ['check', '--scope', 'worktree', '--base', '--warn'],
+    ['check', '--scope', 'pr', '--scope', 'worktree'],
+    ['check', '--scope', 'bot', '--warn'],
+    ['list', '--scope', 'pr'],
+    ['check', '--scope', 'staged', '--base', 'HEAD..HEAD'],
+  ]) assert.equal(run(REPO_ROOT, ...argv).status, 2, argv.join(' '));
+});
+
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'projection-git-'));
+  sh(dir, 'init', '-q', '-b', 'main');
+  sh(dir, 'config', 'user.email', 'test@example.invalid');
+  sh(dir, 'config', 'user.name', 'test');
+  sh(dir, 'config', 'commit.gpgsign', 'false');
+  put(dir, 'audit/registry/files.json', '{}\n');
+  sh(dir, 'add', '-A');
+  sh(dir, 'commit', '-qm', 'base');
+  sh(dir, 'branch', 'base');
+  return dir;
+}
+
+test('un nom commençant par une espace n’est pas une projection', (t) => {
+  const dir = fixture();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = ' audit/registry/files.json';
+  put(dir, file, 'source');
+  sh(dir, 'add', '--', file);
+  sh(dir, 'commit', '-qm', 'fichier distinct');
+  assert.equal(run(dir, 'check', '--scope', 'bot', '--base', 'base').status, 1);
+});
+
+test('un changement de mode seul reste une divergence, même à blob constant', (t) => {
+  const dir = fixture();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  sh(dir, 'update-index', '--chmod=+x', 'audit/registry/files.json');
+  assert.equal(run(dir, 'check', '--scope', 'staged', '--base', 'base').status, 1);
+  sh(dir, 'commit', '-qm', 'mode');
+  for (const scope of ['pr', 'bot']) {
+    assert.equal(run(dir, 'check', '--scope', scope, '--base', 'base').status, 1);
+  }
+});
+
+test('une suppression par le robot ne peut pas passer pour une régénération', (t) => {
+  const dir = fixture();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  sh(dir, 'rm', '-q', 'audit/registry/files.json');
+  assert.equal(run(dir, 'check', '--scope', 'worktree').status, 1);
+  sh(dir, 'commit', '-qm', 'suppression');
+  assert.equal(run(dir, 'check', '--scope', 'bot', '--base', 'base').status, 1);
+});

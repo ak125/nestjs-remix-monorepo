@@ -23,11 +23,11 @@
  *              être identique à celui de la base. Une branche peut donc reprendre la
  *              version de main, jamais en diverger.
  *   staged   : même règle, appliquée à l'index (hook pre-commit).
- *   bot      : la branche ne touche QUE des fichiers générés (PR de régénération).
+ *   bot      : la branche ne réécrit que des projections existantes, ordinaires et sans changement de mode (PR de régénération).
  *   worktree : les modifications non commitées ne touchent QUE des fichiers générés
  *              (garde de portée du workflow de régénération, avant commit).
  *
- * Sorties : 0 = conforme ; 1 = écart (0 avec --warn, écart imprimé en avertissement) ;
+ * Sorties : 0 = conforme ; 1 = écart (0 avec --warn pour pr et staged, écart imprimé en avertissement) ;
  * 2 = usage ou base illisible (jamais masqué par --warn).
  */
 'use strict';
@@ -94,43 +94,50 @@ function git(args, opts = {}) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
 }
 
-function lines(text) {
-  return text.split('\n').map((l) => l.trim()).filter(Boolean);
+function changed(...args) {
+  return git(['diff', '--name-only', '-z', '--no-renames', ...args, '--']).split('\0').filter(Boolean);
 }
 
-function blobAt(ref, path) {
-  try {
-    return git(['rev-parse', `${ref}:${path}`]).trim();
-  } catch {
-    return null; // absent à cette révision
+// Les producteurs ne peuvent que réécrire des fichiers ordinaires déjà suivis.
+// Les suppressions, ajouts, types, modes et conflits restent hors périmètre.
+function producerChanges(args) {
+  const records = git(['diff', '--raw', '--no-renames', '-z', ...args, '--']).split('\0');
+  if (records.pop() !== '' || records.length % 2) throw new Error('diff Git incomplet');
+  const invalid = [];
+  for (let i = 0; i < records.length; i += 2) {
+    if (!/^:100644 100644 [a-f0-9]+ [a-f0-9]+ M$/.test(records[i])) invalid.push(records[i + 1]);
   }
-}
-
-function indexBlob(path) {
-  const out = git(['ls-files', '--stage', '--', path]).trim();
-  return out ? out.split(/\s+/)[1] : null; // supprimé de l'index
+  return invalid;
 }
 
 function collect(scope, base) {
   if (scope === 'worktree') {
-    // -z : chemins bruts, sans guillemets ; « XY chemin », un renommage ajoute l'ancien nom à part.
     const entries = git(['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames']).split('\0');
-    return { touched: entries.filter((e) => e.length > 3).map((e) => e.slice(3)), sameAsBase: () => false };
+    const touched = entries.filter(Boolean).map((e) => e.slice(3));
+    const invalid = producerChanges(['HEAD']);
+    for (const entry of entries.filter(Boolean)) {
+      if (![' M', 'M '].includes(entry.slice(0, 2))) invalid.push(entry.slice(3));
+    }
+    return { touched, invalid };
   }
-  git(['rev-parse', '--verify', '--quiet', `${base}^{commit}`]);
-  if (scope === 'staged') {
-    const touched = lines(git(['diff', '--cached', '--name-only', '--no-renames']));
-    return { touched, sameAsBase: (p) => indexBlob(p) === blobAt(base, p) };
+  const ref = git(['rev-parse', '--verify', '--end-of-options', base + '^{commit}']).trim();
+  if (!/^[a-f0-9]{40,64}$/.test(ref)) throw new Error('base ambiguë');
+  if (scope === 'bot') {
+    const range = ref + '...HEAD';
+    return { touched: changed(range), invalid: producerChanges([range]) };
   }
-  const touched = lines(git(['diff', '--name-only', '--no-renames', `${base}...HEAD`]));
-  return { touched, sameAsBase: (p) => blobAt('HEAD', p) === blobAt(base, p) };
+  // Git compare aussi le mode et le type. Une erreur Git ne signifie jamais « absent ».
+  const staged = scope === 'staged';
+  const touched = staged ? changed('--cached') : changed(ref + '...HEAD');
+  const different = new Set(staged ? changed('--cached', ref) : changed(ref, 'HEAD'));
+  return { touched, sameAsBase: (path) => !different.has(path) };
 }
 
 const MESSAGES = {
   pr: 'fichiers générés modifiés par la branche (différents de la base)',
   staged: "fichiers générés indexés, différents de la base",
-  bot: 'chemins non générés dans une PR de régénération',
-  worktree: 'chemins non générés modifiés par la régénération',
+  bot: 'chemins ou opérations hors périmètre dans la PR de régénération',
+  worktree: 'chemins ou opérations hors périmètre pendant la régénération',
 };
 
 const REMEDY = {
@@ -142,13 +149,25 @@ const REMEDY = {
 
 function parseArgs(argv) {
   const args = { cmd: argv[0], scope: null, base: 'origin/main', warn: false };
+  if (args.cmd === 'list' && argv.length === 1) return args;
+  if (args.cmd !== 'check') throw new Error('commande attendue : list ou check');
+  const seen = new Set();
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a === '--scope') args.scope = argv[++i];
-    else if (a === '--base') args.base = argv[++i];
-    else if (a === '--warn') args.warn = true;
-    else throw new Error(`argument inconnu : ${a}`);
+    if (seen.has(a)) throw new Error('option répétée : ' + a);
+    seen.add(a);
+    if (a === '--warn') args.warn = true;
+    else if (a === '--scope' || a === '--base') {
+      const value = argv[++i];
+      if (!value || value.startsWith('-')) throw new Error('valeur manquante : ' + a);
+      if (a === '--scope') args.scope = value;
+      else args.base = value;
+    } else throw new Error('argument inconnu : ' + a);
   }
+  if (!Object.hasOwn(MESSAGES, args.scope)) throw new Error('portée inconnue');
+  if (args.warn && !['pr', 'staged'].includes(args.scope)) throw new Error('avertissement interdit pour cette portée');
+  if (args.scope === 'worktree' && seen.has('--base')) throw new Error('base sans effet pour worktree');
+  if (args.base.includes('..') || /\s/.test(args.base)) throw new Error('référence Git invalide');
   return args;
 }
 
@@ -170,8 +189,12 @@ function main(argv) {
   }
   let verdict;
   try {
-    const { touched, sameAsBase } = collect(args.scope, args.base);
+    const { touched, sameAsBase, invalid = [] } = collect(args.scope, args.base);
     verdict = evaluate(args.scope, touched, sameAsBase);
+    if (invalid.length) {
+      verdict.ok = false;
+      verdict.offending = [...new Set([...verdict.offending, ...invalid])];
+    }
   } catch (e) {
     console.error(`[generated-projections] base « ${args.base} » illisible ou git en échec : ${e.message.split('\n')[0]}`);
     return 2;
@@ -182,7 +205,7 @@ function main(argv) {
   }
   const level = args.warn ? 'AVERTISSEMENT' : 'ERREUR';
   console.error(`[generated-projections] ${level} — ${MESSAGES[args.scope]} :`);
-  for (const p of verdict.offending) console.error(`  - ${p}`);
+  for (const p of verdict.offending) console.error(`  - ${JSON.stringify(p)}`);
   console.error(`  ${REMEDY[args.scope]}`);
   return args.warn ? 0 : 1;
 }
