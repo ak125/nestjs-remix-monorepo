@@ -23,6 +23,10 @@ import {
 
 import { LazyFooter } from "~/components/home/LazyFooter";
 import { LazyBoundary } from "~/components/LazyBoundary";
+import {
+  reduceReferrer,
+  reduceToOriginAndPath,
+} from "~/utils/analytics-sanitize";
 import { cspNonceContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { safeLazy } from "~/utils/resilient-lazy";
@@ -230,13 +234,22 @@ function AppShell({ children }: { children: React.ReactNode }) {
     if (currentUrl === prevUrlRef.current) return;
     // Snapshot this committed view before idle work: another navigation may
     // change document.title/location before the callback runs.
+    // Origine et chemin seulement : ni requête ni fragment vers la mesure.
     const pageView = {
-      page_path: currentUrl,
-      page_title: document.title,
-      page_location: new URL(currentUrl, window.location.origin).href,
+      page_path: location.pathname,
+      // Le titre de recherche reprend la saisie. Il peut encore être affiché
+      // au début de la navigation suivante, même après disparition de q.
+      page_title:
+        new window.URLSearchParams(location.search).has("q") ||
+        document.title.startsWith("Recherche: ")
+          ? "Recherche"
+          : document.title,
+      page_location: reduceToOriginAndPath(
+        window.location.origin + location.pathname,
+      ),
       page_referrer: prevUrlRef.current
-        ? new URL(prevUrlRef.current, window.location.origin).href
-        : document.referrer,
+        ? reduceToOriginAndPath(window.location.origin + prevUrlRef.current)
+        : (reduceReferrer(document.referrer) ?? ""),
     };
     prevUrlRef.current = currentUrl;
 
@@ -454,8 +467,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               // Only the network download is deferred, not configuration.
               gtag('js', new Date());
               gtag('config', '${gaMeasurementId}', {
-                page_title: document.title,
-                page_location: window.location.href,
+                // Même règle que pour les vues SPA, avant l’hydratation.
+                page_title: new URLSearchParams(window.location.search).has('q') ||
+                  document.title.startsWith('Recherche: ') ? 'Recherche' : document.title,
+                page_location: window.location.origin + window.location.pathname,
+                // Le référent du navigateur est déjà une URL sans identifiants.
+                // Renseigner aussi la valeur vide pour éviter un repli sur la valeur brute.
+                page_referrer: document.referrer.split(/[?#]/, 1)[0],
                 send_page_view: false
               });
 
