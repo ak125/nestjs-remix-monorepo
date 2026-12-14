@@ -79,6 +79,17 @@ function positiveInteger(value: unknown): number {
   return number;
 }
 
+// Même convention que VehicleModelsService.getModelsByBrand pour une borne ouverte.
+function productionBound(value: unknown, fallback: number) {
+  if (
+    value == null ||
+    value === 0 ||
+    (typeof value === "string" && /^0*$/.test(value.trim()))
+  )
+    return fallback;
+  return positiveInteger(value);
+}
+
 function optionRow(row: unknown, level: "marque" | "modele" | "type") {
   if (!row || typeof row !== "object" || Array.isArray(row))
     throw new Error("Choix véhicule invalide");
@@ -268,12 +279,9 @@ class EnhancedVehicleApiService {
         if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
         seen.add(type.type_id);
         if (year !== undefined) {
-          const from = positiveInteger(value.type_year_from);
-          const to =
-            value.type_year_to == null || value.type_year_to === ""
-              ? undefined
-              : positiveInteger(value.type_year_to);
-          if (year < from || (to !== undefined && year > to)) continue;
+          const from = productionBound(value.type_year_from, 0);
+          const to = productionBound(value.type_year_to, 9999);
+          if (year < from || year > to) continue;
         }
         result.push(type);
       }
