@@ -5,6 +5,11 @@ import { JSDOM } from "jsdom";
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 
+import {
+  reduceReferrer,
+  reduceToOriginAndPath,
+} from "../../app/utils/analytics-sanitize";
+
 // Execute the inline script shipped by Layout, not a copied bootstrap. The DOM
 // has no resource loader: gtag.js and analytics collection never leave the test.
 const source = ts.createSourceFile(
@@ -50,9 +55,9 @@ afterEach(() => {
 
 function start(hasIdleCallback = true, automated = false) {
   const dom = new JSDOM("<!doctype html><title>Pièces auto</title>", {
-    url: "https://automecanik.example/pieces?marque=renault",
+    url: "https://automecanik.example/pieces?marque=renault#position",
     runScripts: "outside-only",
-    referrer: "https://search.example/",
+    referrer: "https://search.example/resultats?q=origine#ancre",
   });
   doms.push(dom);
   const { window } = dom;
@@ -82,12 +87,22 @@ function start(hasIdleCallback = true, automated = false) {
 }
 
 describe("GA4 deferred bootstrap", () => {
+  it("removes queries and fragments before the initial configuration is queued", () => {
+    const { commands } = start();
+    const config = commands().find(([command]) => command === "config");
+    expect(config?.[2]).toMatchObject({
+      page_location: "https://automecanik.example/pieces",
+      page_referrer: "https://search.example/resultats",
+      send_page_view: false,
+    });
+  });
+
   it.each([true, false])(
     "configures the destination before a page view queued ahead of the script (idle=%s)",
     (idle) => {
       const { window, commands } = start(idle);
       window.gtag("event", "page_view", {
-        page_location: window.location.href,
+        page_location: window.location.origin + window.location.pathname,
         page_title: window.document.title,
       });
       const queue = commands();
@@ -177,6 +192,8 @@ describe("SPA page view attribution", () => {
         window,
         document: window.document,
         URL: window.URL,
+        reduceToOriginAndPath,
+        reduceReferrer,
         location: {
           pathname: window.location.pathname,
           search: window.location.search,
@@ -186,7 +203,7 @@ describe("SPA page view attribution", () => {
       });
     };
     visit("/pieces?marque=renault", "Catalogue Renault");
-    visit("/blog", "Conseils auto");
+    visit("/blog?utm_source=test#ancre", "Conseils auto");
     flush();
     expect(
       commands()
@@ -196,25 +213,36 @@ describe("SPA page view attribution", () => {
         .map(([, , params]) => params),
     ).toEqual([
       {
-        page_path: "/pieces?marque=renault",
+        page_path: "/pieces",
         page_title: "Catalogue Renault",
-        page_location: "https://automecanik.example/pieces?marque=renault",
-        page_referrer: "https://search.example/",
+        page_location: "https://automecanik.example/pieces",
+        page_referrer: "https://search.example/resultats",
       },
       {
         page_path: "/blog",
         page_title: "Conseils auto",
         page_location: "https://automecanik.example/blog",
-        page_referrer: "https://automecanik.example/pieces?marque=renault",
+        page_referrer: "https://automecanik.example/pieces",
       },
     ]);
-    visit("/blog", "Conseils auto");
+    visit("/blog?utm_source=test#ancre", "Conseils auto");
     flush();
     expect(
       commands().filter(
         ([command, name]) => command === "event" && name === "page_view",
       ),
     ).toHaveLength(2);
+    visit("/blog?utm_source=autre", "Conseils auto");
+    flush();
+    const views = commands().filter(
+      ([command, action]) => command === "event" && action === "page_view",
+    );
+    expect(views).toHaveLength(3);
+    expect(views[2]?.[2]).toMatchObject({
+      page_path: "/blog",
+      page_location: "https://automecanik.example/blog",
+      page_referrer: "https://automecanik.example/blog",
+    });
     visit("/pieces?marque=renault", "Catalogue Renault");
     flush();
     expect(
@@ -224,9 +252,9 @@ describe("SPA page view attribution", () => {
         )
         .slice(-1)[0]?.[2],
     ).toEqual({
-      page_path: "/pieces?marque=renault",
+      page_path: "/pieces",
       page_title: "Catalogue Renault",
-      page_location: "https://automecanik.example/pieces?marque=renault",
+      page_location: "https://automecanik.example/pieces",
       page_referrer: "https://automecanik.example/blog",
     });
   });
