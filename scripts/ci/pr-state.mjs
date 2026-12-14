@@ -343,7 +343,10 @@ function checks(contexts, required) {
       matches.find((x) => x.state === "failed") ??
       matches.find((x) => x.state === "pending") ??
       matches[0];
-    if (!worst) continue;
+    // Le train lit /check-runs. Un statut classique peut bloquer,
+    // mais ne peut fournir à lui seul le contrôle que le train attend.
+    if (!worst || (worst.state === "ok" && !matches.some((x) => x.run)))
+      continue;
     runs.push({
       id: worst.id,
       name: rule.context,

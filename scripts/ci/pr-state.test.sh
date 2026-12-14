@@ -336,11 +336,15 @@ pr 26 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |=
   .[1].checkSuite.app=null | .[1].conclusion=\"FAILURE\" | .[3].state=\"SUCCESS\")" "$green"
 o=$(run 26 --json); chk "$o" '"optional":["A"]' "un statut vert ne remplace pas un check sans application"
 chk "$o" "rc=1" "l’échec du check sans application reste visible"
-# Seule une règle sans application imposée accepte un statut classique à lui seul.
+# Le train de main ne reçoit que des CheckRun. Un statut seul ne suffit jamais.
 statusOnly="$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes[3].state=\"SUCCESS\" | del(.nodes[1]) | .totalCount=3)"
 pr 27 0 "$statusOnly" "$green"
-o=$(ANY_APP=1 run 27); chk "$o" "rc=0" "statut classique seul et source libre"
+o=$(ANY_APP=1 run 27 --json); chk "$o" "rc=3" "statut seul insuffisant même sans application imposée"
+chk "$o" '"missing":["A"]' "CheckRun manquant comme dans le train"
+o=$(ANY_APP=1 run 24); chk "$o" "rc=0" "statut et CheckRun verts, source libre"
+pr 45 0 "$statusOnly | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].state=\"FAILURE\"" "$green"
+o=$(ANY_APP=1 run 45 --json); chk "$o" '"failed":["A"]' "un statut seul en échec reste bloquant"
 o=$(run 27); chk "$o" "rc=3" "statut seul insuffisant si une application est imposée"
 o=$(ANY_APP=1 run 23 --json); chk "$o" '"failed":["A"]' "statut rouge et check vert, même exigence de source libre"
 o=$(ANY_APP=1 run 26 --json); chk "$o" '"failed":["A"]' "check rouge et statut vert, même exigence de source libre"
