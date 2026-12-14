@@ -265,6 +265,7 @@ class EnhancedVehicleApiService {
       fuel?: string;
       year?: number;
     },
+    onIncomplete?: () => void,
   ): Promise<VehicleType[]> {
     // Le service des motorisations pagine par modèle sans appliquer l'année.
     const year = options?.year;
@@ -275,6 +276,7 @@ class EnhancedVehicleApiService {
     const limit = options?.limit ?? (allPages ? 100 : 50);
     let page = options?.page ?? 0;
     const result: VehicleType[] = [];
+    let incomplete = false;
     const seen = new Set<number>();
     for (;;) {
       const params = toSearchParams({ ...options, page, limit });
@@ -290,15 +292,32 @@ class EnhancedVehicleApiService {
         if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
         seen.add(type.type_id);
         if (year !== undefined) {
-          type.year_from = productionBound(value.type_year_from);
-          type.year_to = productionBound(value.type_year_to);
+          try {
+            type.year_from = productionBound(value.type_year_from);
+            type.year_to = productionBound(value.type_year_to);
+          } catch {
+            incomplete = true;
+            continue;
+          }
           const from = type.year_from ?? 0;
           const to = type.year_to ?? 9999;
+          if (from > to) {
+            incomplete = true;
+            continue;
+          }
           if (year < from || year > to) continue;
         }
         result.push(type);
       }
-      if (!allPages || rows.length < limit) return result;
+      if (!allPages || rows.length < limit) {
+        if (incomplete) {
+          // Une réponse partielle ne peut pas être assimilée à une liste vide.
+          if (!result.length || !onIncomplete)
+            throw new Error("Dates de production invalides");
+          onIncomplete();
+        }
+        return result;
+      }
       // Borne défensive si le serveur ne termine jamais la pagination.
       if (page >= 99)
         throw new Error("Pagination des motorisations incomplète");

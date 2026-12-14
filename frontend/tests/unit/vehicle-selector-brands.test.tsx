@@ -368,6 +368,31 @@ describe("VehicleSelector – marques", () => {
               type_id: 2,
               type_name: "1.5 dCi",
               type_modele_id: 1,
+              type_year_from: "2009-06-30",
+            },
+            {
+              type_id: 3,
+              type_name: "Date invalide",
+              type_modele_id: 1,
+              type_year_to: "inconnue",
+            },
+            {
+              type_id: 4,
+              type_name: "Période inversée",
+              type_modele_id: 1,
+              type_year_from: "2013",
+              type_year_to: "2010",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [
+            {
+              type_id: 2,
+              type_name: "1.5 dCi",
+              type_modele_id: 1,
               type_year_from: "2009",
             },
           ],
@@ -402,7 +427,13 @@ describe("VehicleSelector – marques", () => {
         }),
       );
       await screen.findByText("1.5 dCi");
-      expect(request).toHaveBeenCalledTimes(4);
+      expect(screen.queryByText("Date invalide")).toBeNull();
+      expect(screen.queryByText("Période inversée")).toBeNull();
+      fireEvent.click(
+        await screen.findByRole("button", { name: /liste incomplète/i }),
+      );
+      await screen.findByText("1.5 dCi");
+      expect(request).toHaveBeenCalledTimes(5);
       expect(screen.queryByRole("alert")).toBeNull();
     } finally {
       vi.unstubAllGlobals();
@@ -586,6 +617,19 @@ describe("VehicleSelector – marques", () => {
         year_from: 2011,
         year_to: 2013,
       });
+      request.mockResolvedValueOnce(
+        Response.json({
+          data: [
+            {
+              ...type,
+              type_id: 15,
+              type_year_from: "2013",
+              type_year_to: "2010",
+            },
+          ],
+        }),
+      );
+      await expect(api.getTypes(140003, { year: 2011 })).rejects.toThrow();
       for (const bound of [
         "inconnue",
         "2011abc",

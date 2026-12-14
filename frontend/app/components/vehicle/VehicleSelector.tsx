@@ -279,9 +279,16 @@ const VehicleSelector = memo(function VehicleSelector({
       if (model && selectedYear) {
         setLoadingTypes(true);
         try {
-          const typesData = await enhancedVehicleApi.getTypes(model.modele_id, {
-            year: selectedYear,
-          });
+          let incomplete = false;
+          const typesData = await enhancedVehicleApi.getTypes(
+            model.modele_id,
+            {
+              year: selectedYear,
+            },
+            () => {
+              incomplete = true;
+            },
+          );
           if (version !== selectionVersion.current) return;
           if (
             !typesData.every(
@@ -292,7 +299,11 @@ const VehicleSelector = memo(function VehicleSelector({
           )
             throw new Error("Données invalides pour les motorisations");
           setTypes(typesData);
-          if (!typesData.length)
+          if (incomplete)
+            setLoadError(
+              "Liste incomplète. Certaines dates de production sont invalides. Réessayer.",
+            );
+          else if (!typesData.length)
             setLoadError("Aucune motorisation pour ce modèle. Réessayez.");
         } catch (error) {
           if (version !== selectionVersion.current) return;
