@@ -585,11 +585,13 @@ function inspect(p, bases) {
     pending.push("contrôle(s) en attente : " + ci.pending.join(", "));
   if (ci.missing.length)
     pending.push("requis non enregistré(s) : " + ci.missing.join(", "));
-  if (
+  // BEHIND peut entrer dans le train qui met la branche à jour. Les
+  // autres états non conclusifs ne prouvent pas que la PR est prête.
+  if (merge === "UNSTABLE")
+    pending.push("GitHub UNSTABLE, vérifier les contrôles");
+  else if (
     !["MERGEABLE", "CONFLICTING"].includes(p.mergeable) ||
-    !["CLEAN", "HAS_HOOKS", "BEHIND", "BLOCKED", "DIRTY", "UNSTABLE"].includes(
-      merge,
-    )
+    !["CLEAN", "BEHIND", "BLOCKED", "DIRTY"].includes(merge)
   )
     pending.push("mergeabilité à confirmer");
   if (!row.armed && !draft && ci.circuit === "success" && circuit !== "eleve")
@@ -661,7 +663,12 @@ async function run() {
     const left = remaining();
     if (
       !Number(wait) ||
-      !rows.some((r) => r.ci?.pending.length || r.ci?.missing.length) ||
+      !rows.some(
+        (r) =>
+          r.ci?.pending.length ||
+          r.ci?.missing.length ||
+          (r.merge === "UNSTABLE" && r.verdict === "ATTENDRE"),
+      ) ||
       rows.some((r) => r.verdict === "ILLISIBLE")
     )
       break;

@@ -236,6 +236,23 @@ o=$(LIMITE=5 run --repo a/b --attendre 5 --intervalle 5 6)
                                          chk "$o" "— a/b" "valeur de --repo prise en compte"
 green="[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 exact='.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve" | .reviews={totalCount:1,nodes:[{author:{login:"ak125"},state:"APPROVED",commit:{oid:.headRefOid},submittedAt:"2026-01-01T00:00:00Z"}]}'
+# La liste de contrôles peut précéder la mise à jour du statut GitHub.
+pr 52 0 '.mergeStateStatus="UNSTABLE"' "$green"
+pr 52 1 . "$green"
+pr 53 0 '.mergeStateStatus="UNKNOWN"' "$green"
+pr 54 0 '.mergeStateStatus="BLOCKED"' "$green"
+pr 55 0 '.mergeStateStatus="DIRTY"' "$green"
+pr 56 0 '.mergeable="UNKNOWN"' "$green"
+pr 57 0 '.mergeStateStatus="HAS_HOOKS"' "$green"
+o=$(run 52 --json); chk "$o" 'rc=3' "UNSTABLE malgré des contrôles verts, aucun feu vert"
+chk "$o" 'GitHub UNSTABLE' "statut contradictoire identifié"
+o=$(run --attendre 20 --intervalle 5 52); chk "$o" "rc=0" "attendre la confirmation de GitHub après UNSTABLE"
+for n in 53 56 57; do
+  o=$(run "$n"); chk "$o" 'rc=3' "état GitHub à confirmer ($n)"
+done
+for n in 54 55; do
+  o=$(run "$n"); chk "$o" 'rc=1' "blocage GitHub malgré les contrôles verts ($n)"
+done
 pr 40 0 '.labels.nodes[0].name="circuit:moyen" | .files.nodes[0].path="prive"' "$green"
 pr 41 0 '.files.nodes[0].changeType="RENAMED"' "$green"
 pr 42 0 '.files.totalCount=2 | .changedFiles=2' "$green"
