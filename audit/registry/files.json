@@ -56606,7 +56606,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 936,
+      "loc": 941,
       "owner": "__unassigned__",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -71060,7 +71060,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 305,
+      "loc": 326,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "low",
