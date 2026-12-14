@@ -137,15 +137,37 @@ export function ownerApproval({ reviews, head, owner, carry }) {
 
 // ─── Sélection : fonctions pures ───
 
-const ECHECS = new Set(["failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"]);
+// Une relance ne supplante que le même contrôle de la même source.
+// Sans identité de workflow complète, conserver chaque résultat.
+function currentChecks(runs) {
+  const latest = new Map();
+  const distinct = [];
+  for (const run of runs) {
+    if (run.classic || !run.workflow || !run.event || !run.app?.id) {
+      distinct.push(run);
+      continue;
+    }
+    const key = JSON.stringify([run.name, run.app.id, run.workflow, run.event]);
+    const previous = latest.get(key);
+    if (!previous || run.id > previous.id) latest.set(key, run);
+  }
+  return [...distinct, ...latest.values()];
+}
 
 /** Contrôles requis sur une tête : { failed[], missing[], circuit: "success"|"failure"|"pending" } */
 export function requiredState(required, runs) {
-  const etat = (c) => {
-    const run = runs.filter((r) => r.name === c.context && (c.app_id == null || r.app?.id === c.app_id))
-      .sort((a, b) => a.id - b.id).at(-1);
-    if (!run || run.status !== "completed") return "pending";
-    return ECHECS.has(run.conclusion) ? "failure" : "success";
+  const current = currentChecks(runs);
+  const etat = (rule) => {
+    const circuit = rule.context === CHECK_CIRCUIT;
+    const matches = current.filter((r) => r.name === rule.context &&
+      (rule.app_id == null || (!r.classic && r.app?.id === rule.app_id)));
+    let pending = !matches.length || (circuit && !matches.some((r) => !r.classic));
+    for (const run of matches) {
+      if (run.status !== "completed") pending = true;
+      else if (run.conclusion !== "success" &&
+        (circuit || run.classic || !["skipped", "neutral"].includes(run.conclusion))) return "failure";
+    }
+    return pending ? "pending" : "success";
   };
   const autres = required.filter((c) => c.context !== CHECK_CIRCUIT);
   return {
@@ -245,6 +267,72 @@ export const writeAllowed = (method, path) => ECRITURES.some(([m, re]) => m === 
 
 const OPEN_PULLS = `query($repoOwner:String!,$name:String!,$owner:String!,$endCursor:String){repository(owner:$repoOwner,name:$name){pullRequests(states:OPEN,first:50,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number isDraft baseRefName headRefOid isCrossRepository autoMergeRequest{enabledAt} reviews(author:$owner){totalCount} commits(last:1){nodes{commit{committedDate}}}}}}}`;
 
+// Lecture bornée aux contextes du commit demandé. Un nom de workflow n'est pas un identifiant.
+const CHECKS = `query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $endCursor:String) {
+  repository(owner:$repoOwner, name:$name) {
+    object(oid:$sha) {
+      ... on Commit {
+        oid
+        statusCheckRollup {
+          contexts(first:100, after:$endCursor) {
+            totalCount
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              __typename
+              ... on CheckRun {
+                databaseId name status conclusion
+                checkSuite { app { databaseId } workflowRun { event workflow { id } } }
+              }
+              ... on StatusContext { context state }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+export function readChecks(sha, pages) {
+  const invalid = () => { throw new Error("contrôles GitHub incomplets ou incohérents"); };
+  if (!SHA.test(sha) || !Array.isArray(pages) || !pages.length) invalid();
+  const ids = new Set();
+  const cursors = new Set();
+  const runs = [];
+  let total;
+  for (const [i, page] of pages.entries()) {
+    const commit = page.data?.repository?.object;
+    if (page.errors?.length || commit?.oid !== sha) invalid();
+    if (commit.statusCheckRollup === null && pages.length === 1) return [];
+    const ctx = commit.statusCheckRollup?.contexts;
+    const next = i + 1 < pages.length;
+    if (!Number.isSafeInteger(ctx?.totalCount) || !Array.isArray(ctx.nodes) ||
+      ctx.pageInfo?.hasNextPage !== next || (i && ctx.totalCount !== total)) invalid();
+    total = ctx.totalCount;
+    const cursor = ctx.pageInfo.endCursor;
+    if (next && (!ctx.nodes.length || !cursor || cursors.has(cursor))) invalid();
+    cursors.add(cursor);
+    for (const node of ctx.nodes) {
+      if (node?.__typename === "StatusContext") {
+        if (!node.context || !node.state) invalid();
+        const pending = ["EXPECTED", "PENDING"].includes(node.state);
+        runs.push({ classic: true, name: node.context, status: pending ? "pending" : "completed",
+          conclusion: node.state.toLowerCase() });
+        continue;
+      }
+      const id = node?.databaseId;
+      if (node?.__typename !== "CheckRun" || !node.name || !node.status ||
+        !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) invalid();
+      ids.add(id);
+      const workflow = node.checkSuite?.workflowRun;
+      runs.push({ id, name: node.name, status: node.status.toLowerCase(),
+        conclusion: node.conclusion?.toLowerCase(), app: { id: node.checkSuite?.app?.databaseId },
+        event: workflow?.event, workflow: workflow?.workflow?.id });
+    }
+  }
+  if (runs.length !== total) invalid();
+  return runs;
+}
+
 export function createGitHub({ repo, bot, readOnly = true }) {
   const gh = (args, input) => {
     const r = spawnSync("gh", args, { encoding: "utf8", input, maxBuffer: 1 << 28 });
@@ -283,7 +371,12 @@ export function createGitHub({ repo, bot, readOnly = true }) {
       if (!checks.some((c) => c.context === CHECK_CIRCUIT)) throw new Error(`contrôles requis de main illisibles, ou sans « ${CHECK_CIRCUIT} »`);
       return checks;
     },
-    checkRuns: (sha) => JSON.parse(gh(["api", "--paginate", "--slurp", `${R}/commits/${sha}/check-runs?per_page=100`])).flatMap((p) => p.check_runs),
+    checkRuns(sha) {
+      if (!SHA.test(sha)) throw new Error("tête de PR invalide");
+      const [repoOwner, name] = repo.split("/");
+      return readChecks(sha, JSON.parse(gh(["api", "graphql", "--paginate", "--slurp",
+        "-f", `query=${CHECKS}`, "-f", `repoOwner=${repoOwner}`, "-f", `name=${name}`, "-f", `sha=${sha}`])));
+    },
     // PR fusionnées depuis "since" : sert seulement à clore leur commentaire.
     mergedSince: (since) => get(`${R}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`)
       .filter((p) => p.merged_at && Date.parse(p.merged_at) >= since).map((p) => p.number),
