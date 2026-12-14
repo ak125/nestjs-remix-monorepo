@@ -12,7 +12,11 @@ import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { enhancedVehicleApi } from "~/services/api/enhanced-vehicle.api";
 
 vi.mock("~/services/api/enhanced-vehicle.api", () => ({
-  enhancedVehicleApi: { getBrands: vi.fn(), getYearsByBrand: vi.fn() },
+  enhancedVehicleApi: {
+    getBrands: vi.fn(),
+    getYearsByBrand: vi.fn(),
+    getModels: vi.fn(),
+  },
 }));
 
 const brand = {
@@ -73,6 +77,30 @@ describe("VehicleSelector – marques", () => {
       screen.getByRole<HTMLSelectElement>("combobox", { name: /marque/i })
         .value,
     ).toBe("140");
+  });
+
+  it("réinitialise la cascade quand la marque présélectionnée change", async () => {
+    getBrands.mockResolvedValue([
+      brand,
+      { ...brand, marque_id: 55, marque_name: "FIAT" },
+    ]);
+    vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue([]);
+    const form = (id: number, name: string) => (
+      <MemoryRouter>
+        <VehicleSelector currentVehicle={{ brand: { id, name } }} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(form(140, "RENAULT"));
+    await screen.findByText("2011");
+    const select = (name: RegExp) =>
+      screen.getByRole<HTMLSelectElement>("combobox", { name });
+    fireEvent.change(select(/année/i), { target: { value: "2011" } });
+    await waitFor(() => expect(select(/modèle/i).disabled).toBe(false));
+    rerender(form(55, "FIAT"));
+    await waitFor(() => expect(select(/marque/i).value).toBe("55"));
+    expect(select(/année/i).value).toBe("");
+    expect(select(/modèle/i).disabled).toBe(true);
+    expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenLastCalledWith(55);
   });
 
   it.each(["empty", "error"])(

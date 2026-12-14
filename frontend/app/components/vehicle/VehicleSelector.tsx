@@ -67,7 +67,19 @@ function requestBrands() {
   return pendingBrands;
 }
 
-const VehicleSelector = memo(function VehicleSelector({
+const VehicleSelector = memo(function VehicleSelector(
+  props: VehicleSelectorProps,
+) {
+  // Une nouvelle présélection invalide toute la cascade, requêtes en vol comprises.
+  return (
+    <VehicleSelectorForm
+      key={props.currentVehicle?.brand?.id ?? "none"}
+      {...props}
+    />
+  );
+});
+
+function VehicleSelectorForm({
   mode = "full",
   enableTypeMineSearch = false,
   onVehicleSelect,
@@ -922,6 +934,6 @@ const VehicleSelector = memo(function VehicleSelector({
       </CardContent>
     </Card>
   );
-});
+}
 
 export default VehicleSelector;
