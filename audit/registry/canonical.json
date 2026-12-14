@@ -56761,13 +56761,13 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@repo/seo-url-contract",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1002,
+      "loc": 1042,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -71372,7 +71372,7 @@
         "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 715,
+      "loc": 716,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "high",
@@ -75247,6 +75247,26 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 261,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/search-gamme-normalization.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/sentry-sanitize-event.test.ts",
       "importedBy": [],
       "imports": [],
@@ -76271,7 +76291,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 284,
+      "loc": 285,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "medium",
@@ -82941,13 +82961,14 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
+        "@repo/seo-url-contract",
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 375,
+      "loc": 389,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -83206,7 +83227,7 @@
         "@repo/database-types/family-registry"
       ],
       "kind": "config",
-      "loc": 343,
+      "loc": 345,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -87593,11 +87614,12 @@
       "importedBy": [],
       "imports": [
         "~/types/vehicle.types",
+        "~/utils/analytics-sanitize",
         "~/utils/logger",
         "~/utils/safe-storage"
       ],
       "kind": "config",
-      "loc": 166,
+      "loc": 170,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleAnalytics.tsx",
       "risk": "low",
@@ -87718,7 +87740,7 @@
         "~/utils/vehicle-type-label"
       ],
       "kind": "config",
-      "loc": 931,
+      "loc": 1008,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -88403,10 +88425,12 @@
         "frontend/app/routes/admin.optimization-summary.tsx"
       ],
       "imports": [
-        "~/utils/logger"
+        "~/utils/analytics-sanitize",
+        "~/utils/logger",
+        "~/utils/safe-storage"
       ],
       "kind": "config",
-      "loc": 232,
+      "loc": 234,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/useAdvancedAnalyticsComplete.ts",
       "risk": "low",
@@ -88797,12 +88821,13 @@
         "frontend/app/components/pieces/PiecesRelatedArticles.tsx"
       ],
       "imports": [
+        "~/utils/analytics-sanitize",
         "~/utils/beacon",
         "~/utils/logger",
         "~/utils/safe-storage"
       ],
       "kind": "config",
-      "loc": 312,
+      "loc": 319,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/useSeoLinkTracking.ts",
       "risk": "low",
@@ -89039,12 +89064,13 @@
         "frontend/app/styles/animations.css",
         "~/components/LazyBoundary",
         "~/components/home/LazyFooter",
+        "~/utils/analytics-sanitize",
         "~/utils/load-context",
         "~/utils/logger",
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 595,
+      "loc": 613,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -94559,7 +94585,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 931,
+      "loc": 953,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/diagnostic-auto.$slug.tsx",
       "risk": "medium",
@@ -96279,7 +96305,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 334,
+      "loc": 459,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -96568,10 +96594,11 @@
       ],
       "imports": [
         "frontend/app/config/monitoring.ts",
+        "~/utils/analytics-sanitize",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 422,
+      "loc": 429,
       "owner": "__unassigned__",
       "path": "frontend/app/services/monitoring.ts",
       "risk": "low",
@@ -97197,7 +97224,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 164,
+      "loc": 205,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/analytics-sanitize.ts",
       "risk": "medium",
@@ -97225,7 +97252,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 516,
+      "loc": 520,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/analytics.ts",
       "risk": "medium",
@@ -97287,11 +97314,12 @@
       "id": "frontend/app/utils/attribution-beacon.client.ts",
       "importedBy": [],
       "imports": [
+        "~/utils/analytics-sanitize",
         "~/utils/beacon",
         "~/utils/safe-storage"
       ],
       "kind": "service",
-      "loc": 86,
+      "loc": 89,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/attribution-beacon.client.ts",
       "risk": "medium",
@@ -97617,10 +97645,11 @@
       "importedBy": [],
       "imports": [
         "@repo/seo-types",
+        "~/utils/analytics-sanitize",
         "~/utils/safe-storage"
       ],
       "kind": "service",
-      "loc": 131,
+      "loc": 147,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/funnel-beacon.ts",
       "risk": "medium",
@@ -97688,7 +97717,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 233,
+      "loc": 249,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -98505,11 +98534,12 @@
         "@repo/cwv-taxonomy",
         "@repo/cwv-taxonomy/priority-tier",
         "@repo/cwv-taxonomy/route-group",
+        "~/utils/analytics-sanitize",
         "~/utils/chunk-error-classification",
         "~/utils/safe-storage"
       ],
       "kind": "service",
-      "loc": 269,
+      "loc": 273,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/runtime-errors.client.ts",
       "risk": "medium",
@@ -98987,10 +99017,11 @@
       "imports": [
         "@repo/cwv-taxonomy",
         "@repo/cwv-taxonomy/route-group",
+        "~/utils/analytics-sanitize",
         "~/utils/safe-storage"
       ],
       "kind": "service",
-      "loc": 474,
+      "loc": 461,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/web-vitals.client.ts",
       "risk": "medium",
@@ -99793,6 +99824,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/analytics-url-sans-requete.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 221,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/analytics-url-sans-requete.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/array-at-polyfill.test.ts",
       "importedBy": [],
       "imports": [],
@@ -99857,7 +99908,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 98,
+      "loc": 108,
       "owner": "@ak125",
       "path": "frontend/tests/unit/attribution-beacon.test.ts",
       "risk": "medium",
@@ -100933,6 +100984,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 136,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/diagnostic-slug-redirect-order.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/diagnostic-wizard-recovery.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -101077,7 +101148,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 59,
+      "loc": 134,
       "owner": "@ak125",
       "path": "frontend/tests/unit/funnel-beacon.test.ts",
       "risk": "medium",
@@ -101097,7 +101168,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 234,
+      "loc": 310,
       "owner": "@ak125",
       "path": "frontend/tests/unit/ga4-bootstrap.test.ts",
       "risk": "medium",
@@ -101200,6 +101271,26 @@
       "loc": 34,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-schemas-howto.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/home-catalogue-search.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 145,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -101320,6 +101411,26 @@
       "loc": 58,
       "owner": "@ak125",
       "path": "frontend/tests/unit/mini-diagnostic-table-anchor.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/monitoring-url-sans-requete.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 66,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/monitoring-url-sans-requete.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102653,6 +102764,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 715,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -102697,7 +102828,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 349,
+      "loc": 357,
       "owner": "@ak125",
       "path": "frontend/tests/unit/web-vitals-beacon.test.ts",
       "risk": "medium",
@@ -108353,9 +108484,29 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 433,
+      "loc": 963,
       "owner": "@ak125",
       "path": "scripts/ci/merge-circuit.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/ci/merge-train.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 456,
+      "owner": "@ak125",
+      "path": "scripts/ci/merge-train.mjs",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -109149,6 +109300,26 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/governance/__tests__/ablation-harness.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 1276,
+      "owner": "@ak125",
+      "path": "scripts/governance/__tests__/ablation-harness.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/governance/__tests__/build-command-center-snapshot.test.ts",
       "importedBy": [],
       "imports": [],
@@ -109161,6 +109332,26 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 469,
+      "owner": "@ak125",
+      "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -109249,6 +109440,26 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/governance/ablation-harness.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1430,
+      "owner": "@ak125",
+      "path": "scripts/governance/ablation-harness.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/governance/build-command-center-snapshot.js",
       "importedBy": [],
       "imports": [],
@@ -109280,6 +109491,26 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/governance/check-instruction-refs.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1038,
+      "owner": "@ak125",
+      "path": "scripts/governance/check-instruction-refs.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
       "status": "UNKNOWN"
     },
     {
@@ -112234,11 +112465,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "05e005c9c318f06ae0a960094542902cf282623e5d283a76409eb0c0924e5407",
+      "audit/registry/files.json": "5b4644041270aa7c67379cb64968b6ffb56376aa5bcd6bedf2bfb340585b82d0",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "9bf05a286175"
+    "sotFingerprint": "9e3ebb29fb83"
   },
   "runtime": [
     {

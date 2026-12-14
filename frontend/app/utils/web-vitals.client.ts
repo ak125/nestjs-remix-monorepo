@@ -34,6 +34,7 @@ import {
   type MetricWithAttribution,
 } from "web-vitals/attribution";
 
+import { reduceToOriginAndPath } from "~/utils/analytics-sanitize";
 import { safeSessionStorage } from "~/utils/safe-storage";
 
 interface SentryMetricsDistribution {
@@ -298,21 +299,6 @@ function hydrationCommitTime(): number | undefined {
   }
 }
 
-/**
- * Origine + chemin, sans query string ni fragment. Une source hors web
- * (extension, blob…) est réduite à son schéma : aucun identifiant n'est émis.
- */
-function reduceToOriginAndPath(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return u.protocol;
-    return `${u.origin}${u.pathname}`.slice(0, 2000);
-  } catch {
-    return undefined;
-  }
-}
-
 // URL de la page au démarrage des métriques : au lancement du reporter, puis à
 // chaque restauration bfcache (web-vitals y ouvre de nouvelles instances). Une
 // métrique reportée après une navigation client garde ainsi sa page d'origine,
@@ -377,7 +363,8 @@ function buildBeaconPayload(
   metric: MetricWithAttribution,
 ): Record<string, unknown> | null {
   if (typeof window === "undefined") return null;
-  const url = window.location.href;
+  const url = reduceToOriginAndPath(window.location.href);
+  if (!url) return null;
   const pathname = window.location.pathname;
   const classification = classifyRoute(pathname);
 
@@ -409,7 +396,7 @@ function buildBeaconPayload(
     route_group: classification.route_group,
     funnel_step: classification.funnel_step,
     previous_funnel_step,
-    url: url.slice(0, 2000),
+    url,
     metric: metric.name,
     value: Number(metric.value.toFixed(metric.name === "CLS" ? 4 : 0)),
     device: detectDevice(),

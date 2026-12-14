@@ -5,10 +5,13 @@
 #   1. node scripts/governance/validate-skills-frontmatter.js --json
 #   2. node scripts/governance/build-skills-registry.js --check   (ne régénère rien)
 #   3. tsx --test scripts/governance/__tests__/skills-third-party-lock.test.ts
-#   4. les tests de hook nommés en arguments (défaut : stop-log-session-suggest.test.sh,
-#      le hook Stop qui concerne le skill session-log)
-# Ce sont les étapes de .github/workflows/skills-canon-gate.yml qui touchent les skills,
-# plus le test du hook. Le registre se régénère à part :
+#   4. node scripts/governance/check-instruction-refs.js   (chemins, commandes et workflows cités
+#      par les consignes, renvoi d'AGENTS.md, visibilité des skills ; écarts anciens gelés)
+#   5. node --test scripts/governance/__tests__/check-instruction-refs.test.mjs
+#   6. les tests de hook nommés en arguments (défaut : stop-log-session-suggest.test.sh,
+#      le hook Stop qui suggérait autrefois le skill session-log, retiré le 2026-12-11)
+# 1 à 3 sont les étapes de .github/workflows/skills-canon-gate.yml qui touchent les skills ; 4 et 5
+# ne tournent qu'ici. Le registre se régénère à part :
 #   node scripts/governance/build-skills-registry.js
 #
 # Une ligne par contrôle, puis RÉSUMÉ. Un contrôle en échec affiche les 15 dernières
@@ -58,7 +61,16 @@ $TSX --test scripts/governance/__tests__/skills-third-party-lock.test.ts > "$OUT
 pass=$(grep -E '^(# |ℹ )pass ' "$OUT/lock.txt" | awk '{print $3}'); fail=$(grep -E '^(# |ℹ )fail ' "$OUT/lock.txt" | awk '{print $3}')
 report "verrou des skills tiers (tsx --test)" "$rc" "${pass:-?} réussis, ${fail:-?} en échec" "$OUT/lock.txt"
 
-# 4. Tests de hook
+# 4. Consignes : ce qu'elles citent existe
+node scripts/governance/check-instruction-refs.js > "$OUT/refs.txt" 2>&1; rc=$?
+report "consignes : citations et visibilité" "$rc" "$(tail -n 1 "$OUT/refs.txt")" "$OUT/refs.txt"
+
+# 5. Tests de cette garde, sur dépôts jetables
+node --test scripts/governance/__tests__/check-instruction-refs.test.mjs > "$OUT/refs-test.txt" 2>&1; rc=$?
+pass=$(grep -E '^(# |ℹ )pass ' "$OUT/refs-test.txt" | awk '{print $3}'); fail=$(grep -E '^(# |ℹ )fail ' "$OUT/refs-test.txt" | awk '{print $3}')
+report "tests de la garde des consignes" "$rc" "${pass:-?} réussis, ${fail:-?} en échec" "$OUT/refs-test.txt"
+
+# 6. Tests de hook
 for t in "${HOOK_TESTS[@]}"; do
   f="scripts/claude-hooks/$t"
   if [ ! -f "$f" ]; then echo "$f introuvable" > "$OUT/hook.txt"; report "test de hook $t" 2 "introuvable" "$OUT/hook.txt"; continue; fi

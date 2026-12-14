@@ -208,7 +208,7 @@ export class VehicleTypesService extends SupabaseBaseService {
     modeleId: number,
     options: PaginationOptions & { includeEngine?: boolean } = {},
   ): Promise<VehicleResponse<VehicleType>> {
-    const cacheKey = `types_by_model:${modeleId}:${JSON.stringify(options)}`;
+    const cacheKey = `types_by_model:${modeleId}:name-id:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
       CacheType.TYPES,
@@ -249,7 +249,8 @@ export class VehicleTypesService extends SupabaseBaseService {
                   query = query.ilike('type_name', `%${search}%`);
                 }
 
-                return query.order('type_name');
+                // Départager les homonymes à la frontière entre deux pages.
+                return query.order('type_name').order('type_id');
               },
             },
           );

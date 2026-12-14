@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116099,
+      "loc_total": 116121,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 591,
-      "loc_total": 112292,
+      "loc_total": 112619,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 234,
-      "loc_total": 58864,
+      "files_count": 239,
+      "loc_total": 64063,
       "has_barrel": true
     },
     "search": {
@@ -716,7 +716,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6266,
+      "loc_total": 6306,
       "has_barrel": false
     },
     "seo": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 449,
-      "loc_total": 89680,
+      "files_count": 455,
+      "loc_total": 91394,
       "has_barrel": true
     },
     "upload": {
@@ -1019,7 +1019,7 @@
         "backend/src/modules/vehicles/types"
       ],
       "files_count": 31,
-      "loc_total": 9351,
+      "loc_total": 9352,
       "has_barrel": false
     },
     "wiki": {
