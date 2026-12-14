@@ -513,6 +513,30 @@
     {
       "args": [],
       "definedInMigrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.__seo_keyword_measures_guard",
+      "language": "plpgsql",
+      "name": "__seo_keyword_measures_guard",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "trigger",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "pg_catalog",
+        "pg_temp"
+      ],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
+      "args": [],
+      "definedInMigrations": [
         "20260126_create_seo_observable.sql"
       ],
       "domain": "UNKNOWN",
