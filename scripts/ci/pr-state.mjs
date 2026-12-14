@@ -60,7 +60,7 @@ const fields = `
                   app { databaseId }
                   workflowRun {
                     event
-                    workflow { name }
+                    workflow { id }
                   }
                 }
               }
@@ -260,11 +260,16 @@ function checks(contexts, required) {
     const run = c.__typename === "CheckRun";
     const app = c.checkSuite?.app?.databaseId;
     const event = c.checkSuite?.workflowRun?.event;
+    // Un nom de workflow est modifiable et non unique. Sans identité
+    // complète, conserver chaque check au lieu de supposer une relance.
+    const workflow = c.checkSuite?.workflowRun?.workflow?.id;
+    const distinct = run && !(workflow && event && app);
     const key = JSON.stringify([
       c.__typename,
       event,
       app,
-      c.checkSuite?.workflowRun?.workflow?.name,
+      workflow,
+      distinct ? c.databaseId : null,
       c.name ?? c.context,
     ]);
     const id = run ? c.databaseId : Date.parse(c.createdAt);

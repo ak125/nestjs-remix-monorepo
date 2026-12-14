@@ -89,7 +89,7 @@ pr() {
     autoMergeRequest:{mergeMethod:"SQUASH"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
     commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
       totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
-        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1}}}))}}}}]}
+        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1},workflowRun:{event:"pull_request",workflow:{name:"W",id:"W_1"}}}}))}}}}]}
   } | '"$3" > "$D/pr$1.$2.json" || exit 2
 }
 ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
@@ -139,6 +139,7 @@ if (mode === "toutes") {
 assert.match(parsed, /statusCheckRollup/);
 assert.match(parsed, /StatusContext/);
 assert.match(parsed, /CheckRun/);
+assert.match(parsed, /workflow\s*\{\s*id\s*\}/);
 await assert.rejects(parse(query + "}"), SyntaxError);
 await assert.rejects(parse(query.trimEnd().slice(0, -1)), SyntaxError);
 NODE
@@ -225,7 +226,7 @@ for bad in merged duplicate missing count cursor extra partial; do
 done
 # Deux événements peuvent porter le même contrôle requis sur la même tête (#2370).
 events='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
-  .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit"},event:"pull_request_target"} |
+  .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit",id:"W_2"},event:"pull_request_target"} |
   .nodes += [(.nodes[2] | .databaseId=4 | .checkSuite.workflowRun.event="pull_request_review")] |
   .totalCount=4)'
 target='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2]'
@@ -247,6 +248,19 @@ chk "$o" '"circuit":"pending"' "circuit incomplet même après la revue"
 o=$(run 22 --json); chk "$o" '"circuit":"success"' "autre application exclue du contrôle requis"
 chk "$o" '"optional":["🚦 Circuit de fusion"]' "échec de l’autre application toujours visible"
 chk "$o" "rc=1" "un nom requis ne masque pas une autre application en échec"
+# Des noms identiques ne prouvent pas une relance du même workflow.
+second='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[3].checkSuite.workflowRun'
+sameEvent="$failed | $second.event=\"pull_request_target\""
+pr 29 0 "$sameEvent | $second.workflow.id=\"W_3\"" "$green"
+pr 30 0 "$sameEvent | $second.workflow.name=\"Autre nom\"" "$green"
+pr 31 0 "$sameEvent | $second.workflow.id=null | $target.checkSuite.workflowRun.workflow.id=null" "$green"
+pr 32 0 "$sameEvent | $second.workflow.id=\"W_3\" | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |= reverse" "$green"
+for n in 29 31 32; do
+  o=$(run "$n" --json)
+  chk "$o" '"circuit":"failure"' "homonyme ou source inconnue, échec conservé ($n)"
+  chk "$o" 'rc=1' "aucun faux vert sur les workflows ($n)"
+done
+o=$(run 30); chk "$o" "rc=0" "même workflow renommé, relance verte"
 # Un statut classique partage le nom d’un check, mais reste une source distincte.
 classic='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [{__typename:"StatusContext",context:"A",state:"FAILURE",createdAt:"2026-01-01T00:00:00Z"}] |
