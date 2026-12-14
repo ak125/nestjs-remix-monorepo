@@ -103,7 +103,43 @@ class MediumReview(unittest.TestCase):
                 return {"a:" + review.GENERATED: old * 2, "b:" + review.GENERATED: new * 2 + suffix,
                         "a:" + review.CANONICAL: b"old", "b:" + review.CANONICAL: b"new"}[args[0]]
             with patch.object(review, "git", git):
-                self.assertEqual(bool(review.compact("a", "b")), not suffix)
+                summary = review.compact("a", "b")
+                self.assertEqual(bool(summary), not suffix)
+                if summary:
+                    self.assertIn("0,64", summary)
+                    for value in (old * 2, new * 2):
+                        self.assertEqual(summary.count(review.hashlib.sha256(value).hexdigest()), 2)
+
+    def test_proof_separate_from_untrusted_patch(self):
+        marker = "Diff non fiable à relire intégralement"
+        base = "b" * 40
+        with patch.object(review, "material", return_value=("calculated", "fake proof")), \
+                patch.object(review, "git", return_value=base.encode()), \
+                patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
+            review.from_dev(SHA, base)
+            prompt = json.loads(ssh.call_args.kwargs["input"])["prompt"]
+            trusted, untrusted = prompt.split(marker)
+            self.assertIn("calculated", trusted)
+            self.assertIn(base, trusted)
+            self.assertIn(SHA, trusted)
+            self.assertNotIn("fake proof", trusted)
+            self.assertTrue(untrusted.endswith("fake proof"))
+            with self.assertRaises(ValueError):
+                review.from_dev(SHA, base + "\n")
+            ssh.assert_called_once()
+
+    def test_generated_fallback(self):
+        def git(cmd, *args):
+            if cmd == "merge-base":
+                return SHA.encode()
+            if "--name-only" in args:
+                return review.GENERATED.encode() + b"\0"
+            self.assertNotIn(":(exclude)" + review.GENERATED, args)
+            return b"full patch"
+        with patch.object(review, "git", git), patch.object(review, "compact", return_value=None):
+            self.assertEqual(review.material(SHA, SHA), (None, "full patch"))
+            with patch.object(review, "LIMIT", 2), self.assertRaises(ValueError):
+                review.material(SHA, SHA)
 
     def test_http_no_redirect_no_retry(self):
         with patch.object(review.http.client, "HTTPSConnection") as connect:
@@ -157,7 +193,7 @@ class MediumReview(unittest.TestCase):
                 post.assert_not_called()
 
     def test_codex_remote(self):
-        with patch.object(review, "diff", return_value="patch"), \
+        with patch.object(review, "material", return_value=(None, "patch")), \
                 patch.object(review, "git", return_value=b"rules"), \
                 patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
             self.assertEqual(review.from_dev(SHA, SHA), ("GO", GO["reason"]))
