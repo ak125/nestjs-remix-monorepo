@@ -53,14 +53,20 @@ afterEach(() => {
   for (const dom of doms.splice(0)) dom.window.close();
 });
 
-function start(hasIdleCallback = true, automated = false) {
-  const dom = new JSDOM("<!doctype html><title>Pièces auto</title>", {
-    url: "https://automecanik.example/pieces?marque=renault#position",
+function start(
+  hasIdleCallback = true,
+  automated = false,
+  path = "/pieces?marque=renault#position",
+  title = "Pièces auto",
+) {
+  const dom = new JSDOM("<!doctype html><title></title>", {
+    url: new URL(path, "https://automecanik.example").href,
     runScripts: "outside-only",
     referrer: "https://search.example/resultats?q=origine#ancre",
   });
   doms.push(dom);
   const { window } = dom;
+  window.document.title = title;
   if (automated) {
     Object.defineProperty(window.navigator, "webdriver", { value: true });
   }
@@ -87,10 +93,28 @@ function start(hasIdleCallback = true, automated = false) {
 }
 
 describe("GA4 deferred bootstrap", () => {
+  it.each(["/search", "/search/results"])(
+    "keeps the search text out of config on %s without changing the browser title",
+    (path) => {
+      const title = "Recherche: IZ-prive | 2 résultats";
+      const { window, commands } = start(
+        true,
+        false,
+        path + "?q=IZ-prive",
+        title,
+      );
+      const config = commands().find(([command]) => command === "config");
+      expect(config?.[2]).toMatchObject({ page_title: "Recherche" });
+      expect(JSON.stringify(commands())).not.toContain("IZ-prive");
+      expect(window.document.title).toBe(title);
+    },
+  );
+
   it("removes queries and fragments before the initial configuration is queued", () => {
     const { commands } = start();
     const config = commands().find(([command]) => command === "config");
     expect(config?.[2]).toMatchObject({
+      page_title: "Pièces auto",
       page_location: "https://automecanik.example/pieces",
       page_referrer: "https://search.example/resultats",
       send_page_view: false,
@@ -181,27 +205,51 @@ describe("GA4 deferred bootstrap", () => {
   });
 });
 
+function startNavigation() {
+  const { window, commands, flush } = start();
+  const prevUrlRef = { current: "" };
+  const visit = (url: string, title: string) => {
+    window.history.pushState({}, "", url);
+    window.document.title = title;
+    runInNewContext(pageViewEffect, {
+      window,
+      document: window.document,
+      URL: window.URL,
+      reduceToOriginAndPath,
+      reduceReferrer,
+      location: {
+        pathname: window.location.pathname,
+        search: window.location.search,
+      },
+      navigation: { state: "idle" },
+      prevUrlRef,
+    });
+  };
+  return { visit, commands, flush };
+}
+
 describe("SPA page view attribution", () => {
+  it("protects search titles across rapid navigation and retains ordinary titles", () => {
+    const { visit, commands, flush } = startNavigation();
+    visit("/search?q=IZ-prive", "Résultats pour IZ-prive");
+    visit("/search/results?q=IZ-prive", "Recherche: IZ-prive | 2 résultats");
+    visit("/pieces", "Recherche: IZ-prive | 2 résultats");
+    visit("/blog", "Conseils auto");
+    flush();
+    const titles = commands()
+      .filter(([command, name]) => command === "event" && name === "page_view")
+      .map(([, , params]) => (params as { page_title: string }).page_title);
+    expect(titles).toEqual([
+      "Recherche",
+      "Recherche",
+      "Recherche",
+      "Conseils auto",
+    ]);
+    expect(JSON.stringify(commands())).not.toContain("IZ-prive");
+  });
+
   it("preserves each committed page and its referrer when idle callbacks run after another navigation", () => {
-    const { window, commands, flush } = start();
-    const prevUrlRef = { current: "" };
-    const visit = (url: string, title: string) => {
-      window.history.pushState({}, "", url);
-      window.document.title = title;
-      runInNewContext(pageViewEffect, {
-        window,
-        document: window.document,
-        URL: window.URL,
-        reduceToOriginAndPath,
-        reduceReferrer,
-        location: {
-          pathname: window.location.pathname,
-          search: window.location.search,
-        },
-        navigation: { state: "idle" },
-        prevUrlRef,
-      });
-    };
+    const { visit, commands, flush } = startNavigation();
     visit("/pieces?marque=renault", "Catalogue Renault");
     visit("/blog?utm_source=test#ancre", "Conseils auto");
     flush();

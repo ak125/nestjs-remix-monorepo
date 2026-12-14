@@ -237,7 +237,13 @@ function AppShell({ children }: { children: React.ReactNode }) {
     // Origine et chemin seulement : ni requête ni fragment vers la mesure.
     const pageView = {
       page_path: location.pathname,
-      page_title: document.title,
+      // Le titre de recherche reprend la saisie. Il peut encore être affiché
+      // au début de la navigation suivante, même après disparition de q.
+      page_title:
+        new window.URLSearchParams(location.search).has("q") ||
+        document.title.startsWith("Recherche: ")
+          ? "Recherche"
+          : document.title,
       page_location: reduceToOriginAndPath(
         window.location.origin + location.pathname,
       ),
@@ -461,7 +467,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               // Only the network download is deferred, not configuration.
               gtag('js', new Date());
               gtag('config', '${gaMeasurementId}', {
-                page_title: document.title,
+                // Même règle que pour les vues SPA, avant l’hydratation.
+                page_title: new URLSearchParams(window.location.search).has('q') ||
+                  document.title.startsWith('Recherche: ') ? 'Recherche' : document.title,
                 page_location: window.location.origin + window.location.pathname,
                 // Le référent du navigateur est déjà une URL sans identifiants.
                 // Renseigner aussi la valeur vide pour éviter un repli sur la valeur brute.
