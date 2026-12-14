@@ -164,6 +164,18 @@ function mapModel(raw: any): VehicleModel {
   } as VehicleModel;
 }
 
+// Champ facultatif. Une puissance illisible ne doit pas écarter la motorisation.
+function selectorPower(value: unknown): number | undefined {
+  const text = typeof value === "string" ? value.trim() : value;
+  const power =
+    typeof text === "string" && /^[0-9]+(?:\.0+)?$/.test(text)
+      ? Number(text)
+      : text;
+  return typeof power === "number" && Number.isSafeInteger(power) && power > 0
+    ? power
+    : undefined;
+}
+
 function mapType(raw: any): VehicleType {
   return {
     type_id: Number(raw.type_id),
@@ -288,7 +300,10 @@ class EnhancedVehicleApiService {
           positiveInteger(value.type_modele_id ?? value.modele_id) !== modelId
         )
           throw new Error("Choix hors sélection");
-        const type = mapType(value);
+        const type = mapType({
+          ...value,
+          type_power_ps: selectorPower(value.type_power_ps),
+        });
         if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
         seen.add(type.type_id);
         if (year !== undefined) {

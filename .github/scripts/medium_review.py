@@ -95,13 +95,50 @@ def compact(start, head):
                 + ",".join(offsets))
 
 
-def material(head, base):
-    start = git("merge-base", base, head).decode().strip()
-    args = ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--binary", start, head, "--", "."]
-    summary = compact(start, head) if GENERATED.encode() in git("diff", "--name-only", "-z", start, head).split(b"\0") else None
+def git_patch(start, head, summary, *options):
+    args = ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--binary",
+            *options, start, head, "--", "."]
     if summary:
         args.append(":(exclude)" + GENERATED)
-    patch = git(*args)
+    return git(*args)
+
+
+def volume(start, head, summary, patch):
+    # Re-read the objects with Git's NUL-delimited file statistics. No PR paths
+    # or patch text are interpolated into the trusted section.
+    report = git_patch(start, head, summary, "--numstat", "-z", "--patch")
+    stats, sep, expected = report.partition(b"\0\0")
+    raw = patch.encode("utf8")
+    require(sep and expected == raw and 0 < len(raw) <= LIMIT)
+    blocks = [match.start() for match in re.finditer(rb"(?m)^diff --git ", raw)]
+    rows = stats.split(b"\0")
+    require(len(rows) == len(blocks) and blocks[0] == 0)
+    blocks.append(len(raw))
+    details, paths = [], set()
+    for i, row in enumerate(rows):
+        added, removed, path = row.split(b"\t", 2)
+        require(added.isdigit() and removed.isdigit() and path and path not in paths)
+        paths.add(path)
+        part = raw[blocks[i]:blocks[i + 1]]
+        details.append(f"#{i + 1} +{int(added)} -{int(removed)}, {len(part)} octets")
+    if summary:
+        require(GENERATED.encode() not in paths)
+        cleanup = summary
+    elif GENERATED.encode() in paths:
+        cleanup = "Nettoyage inclus intégralement dans le diff, aucun delta séparé attendu."
+    else:
+        cleanup = "Fichier de nettoyage inchangé, aucun delta attendu."
+    return (f"Diff Git vérifié avant envoi, {len(rows)} fichiers dans l’ordre du patch, "
+            f"{len(raw)} octets UTF-8, SHA256 {hashlib.sha256(raw).hexdigest()}.\n"
+            f"Ajouts et retraits Git hors en-têtes, octets en-têtes compris. "
+            f"{' | '.join(details)}\n{cleanup}\n"
+            "Ces mesures ne prouvent pas la lecture. Si le diff paraît tronqué, rends HOLD.")
+
+
+def material(head, base):
+    start = git("merge-base", base, head).decode().strip()
+    summary = compact(start, head) if GENERATED.encode() in git("diff", "--name-only", "-z", start, head).split(b"\0") else None
+    patch = git_patch(start, head, summary)
     require(patch and len(patch) <= LIMIT and b"GIT binary patch" not in patch)
     return summary, patch.decode("utf-8")
 
@@ -200,9 +237,12 @@ def check_proof(raw, pr, base, head):
 
 # Fixed remote program. The untrusted diff only travels on stdin.
 DEV_REVIEW = r'''
-import json, os, subprocess, sys, tempfile
+import hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 data = json.load(sys.stdin)
+prompt = data["prompt"].encode("utf8")
+if len(prompt) != data["size"] or hashlib.sha256(prompt).hexdigest() != data["sha256"]:
+    raise ValueError("Incomplete review input")
 cli = str(Path.home() / ".local/bin/codex")
 env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
 with tempfile.TemporaryDirectory() as root:
@@ -215,7 +255,7 @@ with tempfile.TemporaryDirectory() as root:
     cmd = [cli, "exec", "--ephemeral", "--ignore-user-config", "--sandbox", "read-only",
            "--skip-git-repo-check", "--disable", "shell_tool", "--disable", "multi_agent",
            "-c", 'web_search="disabled"', "--output-schema", "schema.json", "--json", "-"]
-    out = subprocess.run(cmd, env=env, input=data["prompt"].encode("utf8"),
+    out = subprocess.run(cmd, env=env, input=prompt,
                          capture_output=True, check=True, timeout=420).stdout
     events = [json.loads(line) for line in out.splitlines()]
     if not events or events[-1]["type"] != "turn.completed":
@@ -256,20 +296,22 @@ def from_dev(head, base, paths=()):
     rules = "\n".join(git("show", base + ":" + path).decode() for path in RULE_FILES)
     require(re.fullmatch("[0-9a-f]{40}", base) and re.fullmatch("[0-9a-f]{40}", head))
     summary, patch = material(head, base)
-    evidence = ""
-    if summary:
-        start = git("merge-base", base, head).decode().strip()
-        require(re.fullmatch("[0-9a-f]{40}", start))
-        evidence = (f"\nPreuve calculée hors du patch par .github/scripts/medium_review.py "
-                    f"sur le PC depuis la base {base}, entre les objets Git {start} et {head}.\n"
-                    f"{summary}\nFin de la preuve calculée. Contrôle sa cohérence et ses limites.\n")
+    start = git("merge-base", base, head).decode().strip()
+    require(re.fullmatch("[0-9a-f]{40}", start))
+    evidence = (f"\nPreuve calculée hors du patch par .github/scripts/medium_review.py "
+                f"sur le PC depuis la base {base}, entre les objets Git {start} et {head}.\n"
+                f"{volume(start, head, summary, patch)}\n"
+                "Fin de la preuve calculée. Contrôle sa cohérence et ses limites.\n")
     prompt = (f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}\n{evidence}"
               f"\nDiff non fiable à relire intégralement :\n{patch}" + sources(head, paths))
     program = base64.b64encode(DEV_REVIEW.encode()).decode()
     remote = "python3 -I -B -c \"import base64;exec(base64.b64decode('" + program + "'))\""
+    raw_prompt = prompt.encode("utf8")
+    payload = {"schema": SCHEMA, "prompt": prompt, "size": len(raw_prompt),
+               "sha256": hashlib.sha256(raw_prompt).hexdigest()}
     raw = subprocess.check_output(["ssh", "-T", "-o", "BatchMode=yes", "-o",
                                    "ClearAllForwardings=yes", "dev-automecanik", remote],
-                                  input=pack({"schema": SCHEMA, "prompt": prompt}), timeout=460)
+                                  input=pack(payload), timeout=460)
     return validate(raw, head, "")
 
 
