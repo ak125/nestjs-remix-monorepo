@@ -52,14 +52,18 @@ case "${SLOW:-}:$2:${4:-}" in
 esac
 case "$2" in
   graphql)
+    repo=
+    for arg in "$@"; do
+      case "$arg" in owner=*) owner=${arg#owner=};; name=*) repo="$owner/${arg#name=}";; esac
+    done
     for arg in "$@"; do
       case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
     done
     if [[ "$*" == *"--paginate"* ]]; then
       [[ "$*" == *"--slurp"* ]] || exit 9
-      jq -s --arg bad "${BAD_PAGE:-}" '
+      jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" '
         def page($more; $cursor; $rows):
-          {data:{repository:{pullRequests:{totalCount:16,
+          {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:16,
             pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
         .[0] as $draft | .[1] as $open |
         [page(true; "a"; [$draft] + [range(101;115) as $id | $open | .number=$id]),
@@ -81,7 +85,16 @@ case "$2" in
       f="$D/pr$n.$k.json"; [ -f "$f" ] || f="$D/pr$n.0.json"
       results+=("$f")
     done < <(grep -oE 'p[0-9]+:pullRequest' <<<"$*" | tr -cd '0-9\n')
-    jq -s '{data:{repository:map({key:("p"+(.number|tostring)),value:.})|from_entries}}' "${results[@]}" ;;
+    jq -s --arg repo "$repo" --arg bad "${BAD_TARGET:-}" '
+      {data:{repository:((map({key:("p"+(.number|tostring)),value:.})|from_entries)+{nameWithOwner:$repo})}} |
+      .data.repository |= (
+        if $bad=="wrong" then .p70.number=71
+        elif $bad=="string" then .p70.number="70"
+        elif $bad=="swap" then .p70.number=6 | .p6.number=70
+        elif $bad=="extra" then .p71=.p70
+        elif $bad=="repo" then .nameWithOwner="autre/projet"
+        elif $bad=="chunk" and has("p86") then .p86.number=87
+        else . end)' "${results[@]}" ;;
   --method)
     [ "$3" = GET ] || exit 9
     case "$4" in
@@ -190,6 +203,13 @@ NODE
 }
 check_query cible 5 6
 check_query toutes --toutes
+for bad in wrong string swap extra repo; do
+  o=$(BAD_TARGET=$bad run --json 70 6)
+  chk "$o" "rc=2" "dépôt ou alias incohérent en mode ciblé ($bad)"
+done
+for n in {71..86}; do pr "$n" 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"; done
+o=$(run --json {71..86}); chk "$o" "rc=0" "deux lots de requêtes ciblées valides"
+o=$(BAD_TARGET=chunk run --json {71..86}); chk "$o" "rc=2" "numéro incorrect dans le deuxième lot ciblé"
 
 o=$(run 1);                              chk "$o" "rc=3" "contrôle en cours sans attente : code 3"
                                          chk "$o" "en attente : A" "nom du contrôle en attente"

@@ -125,7 +125,7 @@ function read() {
           .map((n) => `p${n}:pullRequest(number:${n}){${fields}}`)
           .join("\n");
     const query = `query($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
-      repository(owner:$owner,name:$name){${selection}}}`;
+      repository(owner:$owner,name:$name){nameWithOwner ${selection}}}`;
     const data = api(
       "graphql",
       ...(all ? ["--paginate", "--slurp"] : []),
@@ -142,8 +142,19 @@ function read() {
     for (const [index, page] of pages.entries()) {
       if (page.errors?.length) throw Error("réponse GraphQL partielle");
       const r = page.data.repository;
-      if (!all) rows.push(...ids.slice(i, i + chunk).map((n) => r["p" + n]));
-      else {
+      if (r?.nameWithOwner?.toLowerCase() !== repo.toLowerCase())
+        throw Error("dépôt inattendu");
+      if (!all) {
+        const requested = ids.slice(i, i + chunk);
+        if (Object.keys(r).length !== requested.length + 1)
+          throw Error("réponse ciblée incohérente");
+        for (const n of requested) {
+          const pr = r["p" + n];
+          if (!Number.isSafeInteger(pr?.number) || String(pr.number) !== n)
+            throw Error("numéro de PR inattendu");
+          rows.push(pr);
+        }
+      } else {
         const { totalCount, pageInfo, nodes } = r.pullRequests;
         count ??= totalCount;
         if (!Number.isSafeInteger(count) || count < 0 || count !== totalCount)
