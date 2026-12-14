@@ -46541,6 +46541,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "docs/audit/mandat-DO-20261119/mesure-fusions.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 229,
+      "owner": "__unassigned__",
+      "path": "docs/audit/mandat-DO-20261119/mesure-fusions.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "docs/audit/mandat-bb-20261116/scripts/mesure/ownership-coverage.cjs",
       "importedBy": [],
       "imports": [],
@@ -78270,6 +78289,44 @@
       "loc": 126,
       "owner": "__unassigned__",
       "path": "scripts/registry/check-new-files.test.ts",
+      "risk": "low",
+      "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/registry/generated-projections.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 216,
+      "owner": "__unassigned__",
+      "path": "scripts/registry/generated-projections.js",
+      "risk": "low",
+      "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/registry/generated-projections.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 178,
+      "owner": "__unassigned__",
+      "path": "scripts/registry/generated-projections.test.ts",
       "risk": "low",
       "runtime": true,
       "schemaVersion": "1.0.0",

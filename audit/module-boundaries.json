@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 239,
-      "loc_total": 64063,
+      "files_count": 241,
+      "loc_total": 64457,
       "has_barrel": true
     },
     "search": {
@@ -945,6 +945,7 @@
         "backend/tests/unit/trend-signals",
         "docs/audit/design-system-revue-20261119/options/scripts",
         "docs/audit/design-system-revue-20261119/scripts",
+        "docs/audit/mandat-DO-20261119",
         "docs/audit/mandat-bb-20261116/scripts/mesure",
         "docs/audit/mandat-ee-noms-motorisation-20261120",
         "docs/audit/mandat-eh-sources-noms-motorisation-20261120",
@@ -970,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 455,
-      "loc_total": 91428,
+      "files_count": 456,
+      "loc_total": 91657,
       "has_barrel": true
     },
     "upload": {
