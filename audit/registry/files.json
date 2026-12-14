@@ -57894,7 +57894,7 @@
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 605,
+      "loc": 613,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -69540,7 +69540,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 262,
+      "loc": 310,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/ga4-bootstrap.test.ts",
       "risk": "low",
