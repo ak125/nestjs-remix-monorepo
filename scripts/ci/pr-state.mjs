@@ -20,7 +20,7 @@ const fields = `number title state isDraft isCrossRepository headRefOid baseRefN
   labels(first:50){totalCount nodes{name}}
   reviews(author:$owner,first:100){totalCount nodes{state author{login} submittedAt commit{oid}}}
   commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){totalCount nodes{
-    __typename ...on CheckRun{databaseId name conclusion status checkSuite{app{databaseId} workflowRun{workflow{name}}}}
+    __typename ...on CheckRun{databaseId name conclusion status checkSuite{app{databaseId} workflowRun{event workflow{name}}}}
     ...on StatusContext{context state createdAt}
   }}}}}}`;
 
@@ -130,13 +130,15 @@ function complete(connection) {
 }
 
 function checks(contexts, required) {
-  const runs = [];
+  // Une revue verte ne remplace pas un échec de pull_request_target.
   const latest = new Map();
   let failures = 0;
   for (const c of contexts) {
     const run = c.__typename === "CheckRun";
     const app = c.checkSuite?.app?.databaseId;
+    const event = c.checkSuite?.workflowRun?.event;
     const key = JSON.stringify([
+      event,
       app,
       c.checkSuite?.workflowRun?.workflow?.name,
       c.name ?? c.context,
@@ -159,27 +161,61 @@ function checks(contexts, required) {
             ? "ok"
             : "failed";
     if (state === "failed") failures++;
-    if (run)
-      runs.push({
-        id,
-        name: c.name,
-        app: { id: app },
-        status: c.status.toLowerCase(),
-        conclusion: state === "failed" ? "failure" : status?.toLowerCase(),
-      });
     if (!latest.has(key) || id >= latest.get(key).id)
-      latest.set(key, { id, name: c.name ?? c.context, state, status });
+      latest.set(key, {
+        id,
+        name: c.name ?? c.context,
+        state,
+        status,
+        event,
+        app,
+        run,
+      });
   }
   const selected = [...latest.values()];
   const red = selected.filter((c) => c.state === "failed");
   const pending = selected
     .filter((c) => c.state === "pending")
     .map((c) => c.name);
+  // Le train attend un résultat par contexte et application. Ne lui passer
+  // que le résultat le plus contraignant des événements encore actifs.
+  const runs = [];
+  const blocking = [];
+  for (const rule of required) {
+    const matches = selected.filter(
+      (x) =>
+        x.run &&
+        x.name === rule.context &&
+        (rule.app_id == null || x.app === rule.app_id),
+    );
+    const worst =
+      matches.find((x) => x.state === "failed") ??
+      matches.find((x) => x.state === "pending") ??
+      matches[0];
+    if (!worst) continue;
+    runs.push({
+      id: worst.id,
+      name: rule.context,
+      app: { id: worst.app },
+      status: worst.state === "pending" ? "in_progress" : "completed",
+      conclusion: worst.state === "failed" ? "failure" : "success",
+    });
+    for (const x of matches) {
+      if (x.state !== "ok" && x.event)
+        blocking.push({
+          name: x.name,
+          event: x.event,
+          id: x.id,
+          state: x.state,
+        });
+    }
+  }
   const result = requiredState(required, runs);
   const missing = [...result.missing];
   if (result.circuit === "pending") missing.push(circuitCheck);
   return {
     circuit: result.circuit,
+    blocking,
     failed: [
       ...result.failed,
       ...(result.circuit === "failure" ? [circuitCheck] : []),
@@ -287,6 +323,10 @@ function inspect(p, bases) {
   if (p.reviewDecision === "CHANGES_REQUESTED")
     stop.push("modifications demandées");
   if (ci.failed.length) stop.push("requis en échec : " + ci.failed.join(", "));
+  for (const item of ci.blocking) {
+    const reasons = item.state === "failed" ? stop : pending;
+    reasons.push(`${item.name} · ${item.event} · contrôle ${item.id}`);
+  }
   if (ci.optional.length)
     stop.push("hors requis en échec : " + ci.optional.join(", "));
   if (circuit === "eleve" && !approval.valid) {

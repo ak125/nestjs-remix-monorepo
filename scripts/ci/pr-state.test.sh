@@ -127,6 +127,28 @@ o=$(BAD_BASE=1 run 7); chk "$o" "rc=2" "protection inaccessible"
 o=$(BAD_CMP=1 run 7); chk "$o" "rc=2" "comparaison inaccessible"
 o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=1" "pas de comparaison globale"
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
+# Deux événements peuvent porter le même contrôle requis sur la même tête (#2370).
+events='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit"},event:"pull_request_target"} |
+  .nodes += [(.nodes[2] | .databaseId=4 | .checkSuite.workflowRun.event="pull_request_review")] |
+  .totalCount=4)'
+target='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2]'
+failed="$events | $target.conclusion=\"FAILURE\""
+pr 19 0 "$exact | $failed" "$green"
+pr 20 0 "$failed | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [(.nodes[2] | .databaseId=5 | .conclusion=\"SUCCESS\")] |
+  .nodes |= reverse | .totalCount=5)" "$green"
+pr 21 0 "$events | $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
+pr 22 0 "$failed | $target.checkSuite.app.databaseId=2" "$green"
+o=$(run 19); chk "$o" "rc=1" "une revue verte ne remplace pas le contrôle de la PR"
+chk "$o" "pull_request_target" "événement requis en échec identifié"
+o=$(run 19 --json); chk "$o" '"circuit":"failure"' "état JSON cohérent"
+chk "$o" '"replaced":0' "échec toujours actif"
+o=$(run 20); chk "$o" "rc=0" "relance verte sur le même événement, ordre inversé"
+chk "$o" "1 échec(s) antérieur(s) remplacé(s)" "seul l’ancien essai du même événement est remplacé"
+o=$(run 21 --json); chk "$o" "rc=3" "autre événement encore en attente"
+chk "$o" '"circuit":"pending"' "circuit incomplet même après la revue"
+o=$(run 22 --json); chk "$o" '"circuit":"success"' "autre application exclue du contrôle requis"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e
