@@ -67,19 +67,7 @@ function requestBrands() {
   return pendingBrands;
 }
 
-const VehicleSelector = memo(function VehicleSelector(
-  props: VehicleSelectorProps,
-) {
-  // Une nouvelle présélection invalide toute la cascade, requêtes en vol comprises.
-  return (
-    <VehicleSelectorForm
-      key={props.currentVehicle?.brand?.id ?? "none"}
-      {...props}
-    />
-  );
-});
-
-function VehicleSelectorForm({
+const VehicleSelector = memo(function VehicleSelector({
   mode = "full",
   enableTypeMineSearch = false,
   onVehicleSelect,
@@ -108,7 +96,6 @@ function VehicleSelectorForm({
   const [loadingTypes, setLoadingTypes] = useState(false);
 
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [, setSearchQuery] = useState("");
   const [searchMode, setSearchMode] = useState<"vehicle" | "mine">("vehicle");
   const [mineCode, setMineCode] = useState("");
 
@@ -132,10 +119,6 @@ function VehicleSelectorForm({
           setLoadError("Aucune marque disponible. Réessayez.");
           return;
         }
-
-        const brand = data.find((item) => item.marque_id === initialBrandId);
-        if (!brand) return;
-        setSelectedBrand(brand);
       } catch (error) {
         if (cancelled) return;
         logger.error("❌ Erreur chargement marques:", error);
@@ -150,7 +133,7 @@ function VehicleSelectorForm({
     return () => {
       cancelled = true;
     };
-  }, [brandAttempt, initialBrandId]);
+  }, [brandAttempt]);
 
   const [yearAttempt, setYearAttempt] = useState(0);
   const [yearError, setYearError] = useState(false);
@@ -213,6 +196,11 @@ function VehicleSelectorForm({
     },
     [brands],
   );
+
+  // Changer la présélection ne doit pas effacer la saisie du Type Mine.
+  useEffect(() => {
+    if (brands.length) handleBrandChange(initialBrandId ?? 0);
+  }, [brands.length, initialBrandId, handleBrandChange]);
 
   // 📅 Gestion sélection année
   const handleYearChange = useCallback(
@@ -386,7 +374,6 @@ function VehicleSelectorForm({
   // 🧹 Reset complet
   const handleReset = useCallback(() => {
     if (brands.length) handleBrandChange(0);
-    setSearchQuery("");
   }, [brands.length, handleBrandChange]);
 
   // 🔍 Handler recherche par Type Mine
@@ -945,6 +932,6 @@ function VehicleSelectorForm({
       </CardContent>
     </Card>
   );
-}
+});
 
 export default VehicleSelector;

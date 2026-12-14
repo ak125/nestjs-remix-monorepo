@@ -227,6 +227,38 @@ describe("VehicleSelector – marques", () => {
     ).toBeNull();
   });
 
+  it("préserve la saisie Type Mine lors d’un changement de présélection", async () => {
+    getBrands.mockResolvedValue([
+      brand,
+      { ...brand, marque_id: 55, marque_name: "FIAT" },
+    ]);
+    const form = (id: number, name: string) => (
+      <MemoryRouter>
+        <VehicleSelector
+          enableTypeMineSearch
+          currentVehicle={{ brand: { id, name } }}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(form(140, "RENAULT"));
+    await screen.findByText("2011");
+    fireEvent.click(screen.getByRole("button", { name: /type mine/i }));
+    const code = () =>
+      screen.getByRole<HTMLInputElement>("textbox", {
+        name: /code type mine/i,
+      });
+    fireEvent.change(code(), { target: { value: "AB123" } });
+    rerender(form(55, "FIAT"));
+    expect(code().value).toBe("AB123");
+    fireEvent.click(screen.getByRole("button", { name: /par véhicule/i }));
+    await screen.findByText("2011");
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: /marque/i })
+        .value,
+    ).toBe("55");
+    expect(getBrands).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {
