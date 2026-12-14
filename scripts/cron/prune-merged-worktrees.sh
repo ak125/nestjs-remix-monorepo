@@ -99,6 +99,22 @@ report_outcome() {
     echo "WARN    cron_report indisponible (lib-supabase-report.sh non chargée) — issue du run NON enregistrée" >&2
   fi
 }
+# Un refus hors du checkout principal doit laisser intact le dernier bilan du cron.
+# --show-toplevel désigne le worktree courant, pas nécessairement le principal.
+# Utiliser la racine commune uniquement pour observer le périmètre. Une exécution
+# de nettoyage depuis un worktree secondaire ne doit jamais élargir sa portée.
+common="$(git rev-parse --path-format=absolute --git-common-dir)"
+REPO_ROOT="${common%/.git}"
+if [[ "$common" != "$REPO_ROOT/.git" || ! -d "$common" ]]; then
+  FAILURE="racine principale non vérifiable"
+  echo "FATAL: $FAILURE" >&2
+  exit 2
+fi
+if [[ "${1:-}" != --inventory && "$(git rev-parse --show-toplevel)" != "$REPO_ROOT" ]]; then
+  FAILURE="nettoyage réservé au checkout principal"
+  echo "FATAL: $FAILURE" >&2
+  exit 2
+fi
 trap report_outcome EXIT
 
 REPO="${REPO:-ak125/nestjs-remix-monorepo}"
@@ -130,7 +146,6 @@ if ! [[ "$IDLE_NM_DAYS" =~ ^[1-9][0-9]*$ ]]; then
   FAILURE="IDLE_NM_DAYS invalide (entier ≥ 1 attendu) — rien n'est fait"; echo "FATAL: $FAILURE" >&2; exit 2
 fi
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 IFS=: read -r -a ROOTS <<<"${PRUNE_ROOTS:-$REPO_ROOT/.claude/worktrees/:$HOME/worktrees/claude-:${TMPDIR:-/tmp}/claude-$(id -u)/}"
 # Une entrée vide couvrirait tous les chemins : elle est ignorée.

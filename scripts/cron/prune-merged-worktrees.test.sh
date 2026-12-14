@@ -332,6 +332,11 @@ echo "Fixture      : $FIX"
 before="$(snapshot)"
 INV="$(cd "$R" && bash "$SCRIPT" --inventory)"; rc=$?
 check "inventaire local" 0 "$rc"
+SECONDARY="$(cd "$WT/w21 sp" && bash "$SCRIPT" --inventory)"; rc=$?
+check "inventaire depuis un worktree avec espace" 0 "$rc"
+check "même inventaire depuis les deux racines" same "$([[ "$SECONDARY" == "$INV" ]] && echo same || echo changed)"
+(cd "$WT/w21 sp" && bash "$SCRIPT" --apply) >/dev/null 2>&1
+check "aucun nettoyage depuis un worktree secondaire" 2 "$?"
 check "inventaire complet" "$(git -C "$R" worktree list --porcelain | grep -c '^worktree ')" "$(jq length <<< "$INV")"
 check "inventaire principal unique" 1 "$(jq '[.[]|select(.scope=="primary")]|length' <<< "$INV")"
 check "inventaire autre gestionnaire" other "$(jq -r '.[]|select(.branch=="codex/w10")|.scope' <<< "$INV")"
