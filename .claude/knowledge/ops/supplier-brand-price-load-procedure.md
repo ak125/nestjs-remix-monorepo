@@ -716,7 +716,7 @@ pièce agit sur `piece_display`.
 |---|---|---|---|---|
 | 1 | Feed (§1/§1bis) | psql `\copy` → `data/tecdoc/<fourn>-<marque>-<AAAAMM>-feed.csv` | — | longueurs EAN ∈ {13, 0}, zéro `"` |
 | 2 | Pilote classify | worker §2, `LIMIT=30` | **GO owner** (login portail) | vérifier la marque, le mode de correspondance et les cas en revue |
-| 3 | Full classify | worker sans LIMIT (background, resumable) | couvert par le GO pilote | références attendues rapprochées des verdicts, écarts consignés |
+| 3 | Full classify | worker sans LIMIT (background, resumable) | **GO owner explicite pour le tarif complet**. Si le GO initial se limite aux 30 références du pilote, attendre un nouvel accord. | références attendues rapprochées des verdicts, écarts consignés |
 | 4 | Dry-run import | `POST import/dry-run` sur les changements tarifaires vérifiés (§7), y compris à vente HT constante | **GO owner** | rejets et écarts résolus, lignes sans correspondance qualifiées |
 | 5 | Commit des prix | `POST import/commit` `{batchId,…}` | **GO owner** | SQL : INSERT en attente, dispo des UPDATE préservée, `pri_ref` renseigné, 0 vente<achat |
 | 6 | Activation | `POST activate/{dry-run,commit}` rows approuvées de l’offre retenue, AG→`'1'` / GRP→`'2'`, `confirm:true` | **GO owner** | SQL : disponibilité conforme pour chaque activation approuvée |
