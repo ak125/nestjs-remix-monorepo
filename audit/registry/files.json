@@ -67494,7 +67494,7 @@
         "@repo/database-types"
       ],
       "kind": "service",
-      "loc": 38,
+      "loc": 41,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/vehicle-type-label.ts",
       "risk": "low",
@@ -71101,7 +71101,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 180,
+      "loc": 185,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",
