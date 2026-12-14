@@ -135,6 +135,7 @@ const VehicleSelector = memo(function VehicleSelector({
     };
   }, [brandAttempt]);
 
+  const brandVersion = useRef(0);
   const [yearAttempt, setYearAttempt] = useState(0);
   const [yearError, setYearError] = useState(false);
   useEffect(() => {
@@ -142,19 +143,21 @@ const VehicleSelector = memo(function VehicleSelector({
     setYearError(false);
     setLoadingYears(Boolean(selectedBrand));
     if (!selectedBrand) return;
+    const version = brandVersion.current;
     let cancelled = false;
     async function loadYears(brandId: number) {
       try {
         const data = await enhancedVehicleApi.getYearsByBrand(brandId);
-        if (cancelled) return;
+        if (cancelled || version !== brandVersion.current) return;
         setYears([...data].sort((a, b) => b - a));
         setYearError(data.length === 0);
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled || version !== brandVersion.current) return;
         logger.warn("❌ Erreur chargement années:", error);
         setYearError(true);
       } finally {
-        if (!cancelled) setLoadingYears(false);
+        if (!cancelled && version === brandVersion.current)
+          setLoadingYears(false);
       }
     }
     void loadYears(selectedBrand.marque_id);
@@ -169,10 +172,17 @@ const VehicleSelector = memo(function VehicleSelector({
   // 🏷️ Gestion sélection marque
   const handleBrandChange = useCallback(
     (brandId: number) => {
+      const next = brands.find((b) => b.marque_id === brandId) ?? null;
+      if (next !== selectedBrand) {
+        brandVersion.current++;
+        setYears([]);
+        setYearError(false);
+        setLoadingYears(Boolean(next));
+      }
       selectionVersion.current++;
       setLoadingModels(false);
       setLoadingTypes(false);
-      setSelectedBrand(brands.find((b) => b.marque_id === brandId) || null);
+      setSelectedBrand(next);
       setSelectedYear(null);
       setSelectedModel(null);
       setSelectedType(null);
@@ -180,7 +190,7 @@ const VehicleSelector = memo(function VehicleSelector({
       setTypes([]);
       setLoadError(null);
     },
-    [brands],
+    [brands, selectedBrand],
   );
 
   // Seul un changement réel de présélection doit vider les choix suivants.
@@ -206,7 +216,7 @@ const VehicleSelector = memo(function VehicleSelector({
       setSelectedType(null);
       setTypes([]);
 
-      if (selectedBrand && year) {
+      if (selectedBrand && year && years.includes(year)) {
         setLoadingModels(true);
         try {
           const modelsData = await enhancedVehicleApi.getModels(
@@ -231,7 +241,7 @@ const VehicleSelector = memo(function VehicleSelector({
         }
       }
     },
-    [selectedBrand],
+    [selectedBrand, years],
   );
 
   // 🚗 Gestion sélection modèle

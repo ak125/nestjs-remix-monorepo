@@ -105,6 +105,45 @@ describe("VehicleSelector – marques", () => {
     expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenLastCalledWith(55);
   });
 
+  it("retire les années précédentes pendant le chargement de la nouvelle marque", async () => {
+    getBrands.mockResolvedValue([
+      brand,
+      { ...brand, marque_id: 55, marque_name: "FIAT" },
+    ]);
+    let finish!: (years: number[]) => void;
+    const pending = new Promise<number[]>((resolve) => {
+      finish = resolve;
+    });
+    vi.mocked(enhancedVehicleApi.getYearsByBrand)
+      .mockResolvedValueOnce([2011])
+      .mockReturnValueOnce(pending);
+    render(
+      <MemoryRouter>
+        <VehicleSelector
+          mode="compact"
+          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByText("2011");
+    fireEvent.change(screen.getByRole("combobox", { name: /marque/i }), {
+      target: { value: "55" },
+    });
+    const years = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: /année/i,
+    });
+    expect(years.disabled).toBe(true);
+    expect(screen.queryByText("2011")).toBeNull();
+    expect(enhancedVehicleApi.getModels).not.toHaveBeenCalled();
+    await act(async () => {
+      finish([2024]);
+      await pending;
+    });
+    await screen.findByText("2024");
+    expect(years.disabled).toBe(false);
+    expect(screen.queryByText("2011")).toBeNull();
+  });
+
   it("permet de réessayer les années sans perdre la marque présélectionnée", async () => {
     const years = vi.mocked(enhancedVehicleApi.getYearsByBrand);
     years.mockRejectedValueOnce(new Error("HTTP 503"));
