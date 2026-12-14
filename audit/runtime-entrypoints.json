@@ -2942,6 +2942,7 @@
       ".github/workflows/marketing-voice-hash.yml",
       ".github/workflows/merge-circuits-relais.yml",
       ".github/workflows/merge-circuits.yml",
+      ".github/workflows/merge-train.yml",
       ".github/workflows/migration-ledger-freshness.yml",
       ".github/workflows/monorepo-invariants.yml",
       ".github/workflows/morning-health-digest.yml",
@@ -2953,6 +2954,7 @@
       ".github/workflows/preprod-vocabulary-guard.yml",
       ".github/workflows/prod-smoke-tests.yml",
       ".github/workflows/purchase-path-probe.yml",
+      ".github/workflows/r4-served-checks.yml",
       ".github/workflows/rag-permissions-audit.yml",
       ".github/workflows/rag-proposals-validate.yml",
       ".github/workflows/registry-build.yml",
@@ -3099,7 +3101,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1681,
+  "runtime_files_count": 1683,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3140,6 +3142,7 @@
     ".github/workflows/marketing-voice-hash.yml",
     ".github/workflows/merge-circuits-relais.yml",
     ".github/workflows/merge-circuits.yml",
+    ".github/workflows/merge-train.yml",
     ".github/workflows/migration-ledger-freshness.yml",
     ".github/workflows/monorepo-invariants.yml",
     ".github/workflows/morning-health-digest.yml",
@@ -3151,6 +3154,7 @@
     ".github/workflows/preprod-vocabulary-guard.yml",
     ".github/workflows/prod-smoke-tests.yml",
     ".github/workflows/purchase-path-probe.yml",
+    ".github/workflows/r4-served-checks.yml",
     ".github/workflows/rag-permissions-audit.yml",
     ".github/workflows/rag-proposals-validate.yml",
     ".github/workflows/registry-build.yml",

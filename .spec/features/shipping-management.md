@@ -778,7 +778,7 @@ CREATE TABLE ___xtr_shipment (
 
 ### ADRs
 
-- [ADR-001: Supabase Direct Access](../architecture/001-supabase-direct.md)
+- [ADR-001: Supabase Direct Access](../architecture/decisions/001-supabase-direct.md)
 
 ### Types
 

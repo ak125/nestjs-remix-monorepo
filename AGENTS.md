@@ -6,6 +6,10 @@ Le contrat commun reste dans [CLAUDE.md](CLAUDE.md). Le lire une fois avant
 d'intervenir s'il n'est pas déjà chargé. Ce lien est une consigne de lecture,
 pas un import automatique Codex.
 
+Pour reprendre un lot DEV, appliquer la section « Exécution, autonomie et fin »
+de [CLAUDE.md](CLAUDE.md), quel que soit l’assistant. Vérifier le mandat et
+l’attribution du worktree avant toute écriture.
+
 Depuis `workspaces/<workspace>/`, lire aussi le `CLAUDE.md` de ce workspace
 avant d’intervenir ; il précise les règles locales et leurs références pertinentes.
 
@@ -22,7 +26,9 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 - `.agents/skills` pointe vers `.claude/skills` dans ce dépôt. Vérifier la
   destination réelle avant édition. Les skills de workspace se trouvent sous
   `workspaces/<workspace>/.claude/skills/` ; leur présence ne prouve pas leur
-  découverte par Codex. Lire explicitement le skill pertinent si nécessaire.
+  découverte par Codex. Si un skill pertinent n’est pas proposé, lire son
+  `SKILL.md` à la source et ses références dans ce même workspace. Signaler
+  toute protection ou capacité manquante avant le geste qui en dépend.
 - Les politiques `agents/openai.yaml` des skills sensibles restent applicables.
   Un skill ne lève ni une zone STOP ni une permission système.
 - Relecture française : `.claude/prompts/_shared/editorial-review.md`.
@@ -36,7 +42,7 @@ imports ou le chargement des `.claude/rules/` de Claude Code.
 `capability-acceptance`, `code-auto-review`, `code-review`,
 `continuous-improvement-global`, `db-migration`, `diagnostic-orientation`,
 `frontend-design`, `governance-vault-ops`, `order-rupture-equivalence`,
-`project-state-report`, `responsive-audit`, `runtime-truth-audit`, `session-log`,
+`project-state-report`, `responsive-audit`, `runtime-truth-audit`,
 `supplier-price-load`, `ui-ux-pro-max`, `vehicle-ops`, `web-vitals-audit`.
 
 ### Tiers (amont, `skills-lock.json`)
