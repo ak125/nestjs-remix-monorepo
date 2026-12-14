@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -121,6 +122,66 @@ describe("VehicleSelector – marques", () => {
     expect(years).toHaveBeenLastCalledWith(140);
     expect(getBrands).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/années indisponibles/i)).toBeNull();
+  });
+
+  it("arrête le chargement et ignore les années tardives après réinitialisation", async () => {
+    let finish!: (values: number[]) => void;
+    const pending = new Promise<number[]>((resolve) => {
+      finish = resolve;
+    });
+    vi.mocked(enhancedVehicleApi.getYearsByBrand).mockReturnValueOnce(pending);
+    const form = (mode: "compact" | "full") => (
+      <MemoryRouter>
+        <VehicleSelector mode={mode} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(form("compact"));
+    await screen.findByText("RENAULT");
+    fireEvent.change(screen.getByRole("combobox", { name: /marque/i }), {
+      target: { value: "140" },
+    });
+    expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenCalledWith(140);
+    fireEvent.click(screen.getByRole("button", { name: /réinitialiser/i }));
+    rerender(form("full"));
+    expect(screen.queryByText("Chargement...")).toBeNull();
+    await act(async () => {
+      finish([1999]);
+      await pending;
+    });
+    expect(screen.queryByText("1999")).toBeNull();
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: /année/i })
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("ignore une erreur de modèles arrivée après le changement de marque", async () => {
+    let fail!: (reason: Error) => void;
+    const pending = new Promise<never>((_, reject) => {
+      fail = reject;
+    });
+    vi.mocked(enhancedVehicleApi.getModels).mockReturnValueOnce(pending);
+    render(
+      <MemoryRouter>
+        <VehicleSelector
+          mode="compact"
+          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByText("2011");
+    fireEvent.change(screen.getByRole("combobox", { name: /année/i }), {
+      target: { value: "2011" },
+    });
+    expect(enhancedVehicleApi.getModels).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByRole("combobox", { name: /marque/i }), {
+      target: { value: "" },
+    });
+    await act(async () => {
+      fail(new Error("HTTP 503"));
+      await pending.catch(() => undefined);
+    });
+    expect(screen.queryByText(/Erreur chargement des modèles/)).toBeNull();
   });
 
   it.each(["empty", "error"])(

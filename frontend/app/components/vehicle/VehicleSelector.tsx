@@ -14,7 +14,7 @@ import {
   RotateCcw,
   FileText,
 } from "lucide-react";
-import { memo, useState, useEffect, useCallback } from "react";
+import { memo, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
@@ -191,9 +191,15 @@ function VehicleSelectorForm({
     loadError
   );
 
+  // Chaque choix invalide les requêtes de modèles ou de types du choix précédent.
+  const selectionVersion = useRef(0);
+
   // 🏷️ Gestion sélection marque
   const handleBrandChange = useCallback(
     (brandId: number) => {
+      selectionVersion.current++;
+      setLoadingModels(false);
+      setLoadingTypes(false);
       setSelectedBrand(brands.find((b) => b.marque_id === brandId) || null);
       setSelectedYear(null);
       setSelectedModel(null);
@@ -211,6 +217,11 @@ function VehicleSelectorForm({
   // 📅 Gestion sélection année
   const handleYearChange = useCallback(
     async (year: number) => {
+      const version = ++selectionVersion.current;
+      setLoadingModels(false);
+      setLoadingTypes(false);
+      setModels([]);
+      setLoadError(null);
       setSelectedYear(year);
       setSelectedModel(null);
       setSelectedType(null);
@@ -227,13 +238,14 @@ function VehicleSelectorForm({
               limit: 100,
             },
           );
-          setModels(modelsData);
+          if (version === selectionVersion.current) setModels(modelsData);
         } catch (error) {
+          if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement modèles:", error);
           setModels([]);
           setLoadError("Erreur chargement des modèles. Réessayez.");
         } finally {
-          setLoadingModels(false);
+          if (version === selectionVersion.current) setLoadingModels(false);
         }
       }
     },
@@ -244,6 +256,10 @@ function VehicleSelectorForm({
   const handleModelChange = useCallback(
     async (modelId: number) => {
       const model = models.find((m) => m.modele_id === modelId) || null;
+      const version = ++selectionVersion.current;
+      setTypes([]);
+      setLoadingTypes(false);
+      setLoadError(null);
       setSelectedModel(model);
       setSelectedType(null);
 
@@ -253,13 +269,13 @@ function VehicleSelectorForm({
           const typesData = await enhancedVehicleApi.getTypes(model.modele_id, {
             year: selectedYear,
           });
-          setTypes(typesData);
+          if (version === selectionVersion.current) setTypes(typesData);
         } catch (error) {
           logger.warn("❌ Erreur chargement types:", error);
           setTypes([]);
           setLoadError("Erreur chargement des motorisations. Réessayez.");
         } finally {
-          setLoadingTypes(false);
+          if (version === selectionVersion.current) setLoadingTypes(false);
         }
       }
     },
@@ -368,15 +384,9 @@ function VehicleSelectorForm({
 
   // 🧹 Reset complet
   const handleReset = useCallback(() => {
-    setSelectedBrand(null);
-    setSelectedYear(null);
-    setSelectedModel(null);
-    setSelectedType(null);
-    setYears([]);
-    setModels([]);
-    setTypes([]);
+    handleBrandChange(0);
     setSearchQuery("");
-  }, []);
+  }, [handleBrandChange]);
 
   // 🔍 Handler recherche par Type Mine
   const handleMineSearch = useCallback(() => {
