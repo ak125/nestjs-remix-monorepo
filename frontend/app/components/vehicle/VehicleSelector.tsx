@@ -136,17 +136,6 @@ function VehicleSelectorForm({
         const brand = data.find((item) => item.marque_id === initialBrandId);
         if (!brand) return;
         setSelectedBrand(brand);
-        try {
-          const years = await enhancedVehicleApi.getYearsByBrand(
-            brand.marque_id,
-          );
-          if (!cancelled) setYears(years.sort((a, b) => b - a));
-        } catch (error) {
-          logger.warn(
-            "❌ Erreur chargement années pour marque pré-sélectionnée:",
-            error,
-          );
-        }
       } catch (error) {
         if (cancelled) return;
         logger.error("❌ Erreur chargement marques:", error);
@@ -163,47 +152,58 @@ function VehicleSelectorForm({
     };
   }, [brandAttempt, initialBrandId]);
 
-  const errorMessage =
-    loadError && !brands.length ? (
-      <button
-        type="button"
-        onClick={() => setBrandAttempt((attempt) => attempt + 1)}
-      >
-        {loadError}
-      </button>
-    ) : (
-      loadError
-    );
+  const [yearAttempt, setYearAttempt] = useState(0);
+  const [yearError, setYearError] = useState(false);
+  useEffect(() => {
+    if (!selectedBrand) return;
+    let cancelled = false;
+    setLoadingYears(true);
+    setYearError(false);
+    async function loadYears(brandId: number) {
+      try {
+        const data = await enhancedVehicleApi.getYearsByBrand(brandId);
+        if (cancelled) return;
+        setYears([...data].sort((a, b) => b - a));
+        setYearError(data.length === 0);
+      } catch (error) {
+        if (cancelled) return;
+        logger.warn("❌ Erreur chargement années:", error);
+        setYearError(true);
+      } finally {
+        if (!cancelled) setLoadingYears(false);
+      }
+    }
+    void loadYears(selectedBrand.marque_id);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBrand, yearAttempt]);
+
+  const errorMessage = yearError ? (
+    <button type="button" onClick={() => setYearAttempt((n) => n + 1)}>
+      Années indisponibles. Cliquez pour réessayer.
+    </button>
+  ) : loadError && !brands.length ? (
+    <button type="button" onClick={() => setBrandAttempt((n) => n + 1)}>
+      {loadError}
+    </button>
+  ) : (
+    loadError
+  );
 
   // 🏷️ Gestion sélection marque
   const handleBrandChange = useCallback(
-    async (brandId: number) => {
-      const brand = brands.find((b) => b.marque_id === brandId) || null;
-      setSelectedBrand(brand);
+    (brandId: number) => {
+      setSelectedBrand(brands.find((b) => b.marque_id === brandId) || null);
       setSelectedYear(null);
       setSelectedModel(null);
       setSelectedType(null);
+      setYears([]);
       setModels([]);
       setTypes([]);
+      setLoadingYears(false);
+      setYearError(false);
       setLoadError(null);
-
-      if (brand) {
-        setLoadingYears(true);
-        try {
-          const yearsData = await enhancedVehicleApi.getYearsByBrand(
-            brand.marque_id,
-          );
-          setYears(yearsData.sort((a, b) => b - a));
-        } catch (error) {
-          logger.warn("❌ Erreur chargement années:", error);
-          setYears([]);
-          setLoadError("Erreur chargement des années. Réessayez.");
-        } finally {
-          setLoadingYears(false);
-        }
-      } else {
-        setYears([]);
-      }
     },
     [brands],
   );
@@ -483,7 +483,7 @@ function VehicleSelectorForm({
           <RotateCcw className="w-4 h-4" />
         </Button>
 
-        {loadError && (
+        {errorMessage && (
           <p
             className="col-span-2 sm:col-span-full text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
             role="alert"
@@ -650,7 +650,7 @@ function VehicleSelectorForm({
           Rechercher des pièces
         </Button>
 
-        {loadError && (
+        {errorMessage && (
           <p
             className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-1.5 text-center cursor-pointer hover:bg-red-100 transition-colors"
             role="alert"
@@ -863,7 +863,7 @@ function VehicleSelectorForm({
               )}
 
               {/* Message d'erreur */}
-              {loadError && (
+              {errorMessage && (
                 <p
                   className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 text-center cursor-pointer hover:bg-red-100 transition-colors"
                   role="alert"

@@ -103,6 +103,26 @@ describe("VehicleSelector – marques", () => {
     expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenLastCalledWith(55);
   });
 
+  it("permet de réessayer les années sans perdre la marque présélectionnée", async () => {
+    const years = vi.mocked(enhancedVehicleApi.getYearsByBrand);
+    years.mockRejectedValueOnce(new Error("HTTP 503"));
+    render(
+      <MemoryRouter>
+        <VehicleSelector
+          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /années indisponibles/i }),
+    );
+    await screen.findByText("2011");
+    expect(years).toHaveBeenCalledTimes(2);
+    expect(years).toHaveBeenLastCalledWith(140);
+    expect(getBrands).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/années indisponibles/i)).toBeNull();
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {
