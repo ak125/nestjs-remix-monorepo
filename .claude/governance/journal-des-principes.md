@@ -438,10 +438,12 @@ hors admin sauf mention.
 
 - **P20.** Un changement passe par une branche et une PR. La fusion suit l'un des trois circuits.
   - **Faible** : CI verte, puis fusion automatique.
-  - **Moyen** : CI verte et verdict GO de la revue Claude sur la tête, puis fusion automatique.
-    La revue Claude relit sans écrire ; elle remplace la revue Codex (décision 91). Elle
-    s'authentifie par le seul jeton `CLAUDE_CODE_OAUTH_TOKEN`, sans clé d'API ni repli
-    (décision 105). Sans verdict, la PR reste en attente : c'est un échec fermé, jamais un GO.
+  - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte.
+    Claude par défaut, OpenAI ou OpenRouter selon la configuration du dépôt (#2373).
+    Pour une PR désignée, le PC peut lancer Codex sur DEV en session ChatGPT isolée. Le PC
+    signe le résultat pour le dépôt, le numéro, la base et la tête. Validité d'une heure.
+    Une seule voie par exécution. Aucune substitution en cas de refus, panne ou preuve invalide.
+    Le signataire atteste la provenance du résultat, sans pouvoir remplacer la revue par un accord.
   - **Élevé** : revue approuvante de l'owner enregistrée sur la tête, puis fusion par l'App
     (décision 120 : « Enregistrer la revue approuvante, puis laisser l'App fusionner ; ajouter
     `🚦 Circuit de fusion` aux checks requis de `main`. »). Ce circuit couvre les zones CODEOWNERS,
@@ -750,7 +752,7 @@ depuis un tag `v*` seulement, zones STOP. » Lignes « Application » relevées 
   d'observabilité. Source : décision 120 ; `CLAUDE.md`, invariant 9.
   Application : L1, partielle. Les chemins de code du paiement, du prix, du stock, du panier, de
   la commande, des migrations, des workflows et du déploiement PROD sont en zone CODEOWNERS, donc
-  en circuit élevé (P20). La revue Claude du circuit moyen rend HOLD sur une zone STOP
+  en circuit élevé (P20). La revue indépendante du circuit moyen rend HOLD sur une zone STOP
   (`merge-circuits.yml`). Gardes d'agent pour la PROD (P2, P38). « Accord nominatif » : aucun
   mécanisme ne le vérifie hors de l'approbation de la PR. RLS, SEO indexé et tout acte fait hors
   d'une PR (base, exécution) : intention seulement.
