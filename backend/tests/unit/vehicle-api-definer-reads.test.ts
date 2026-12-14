@@ -259,6 +259,7 @@ describe('VehicleTypesService — lecture DEFINER', () => {
           ['range', 0, 49],
           ['ilike', 'type_name', '%320%'],
           ['order', 'type_name'],
+          ['order', 'type_id'],
         ],
       },
     ]);

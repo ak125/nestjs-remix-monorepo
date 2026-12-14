@@ -2,7 +2,7 @@
  * Enhanced Vehicle API Service (v2)
  * - Unifié: utilisable côté Remix (client/loader) et côté Nest si besoin
  * - Typage via @repo/database-types
- * - Backend retourne { data, page, limit, total } (sans "success") → mapping standardisé
+ * - Backend retourne { data, page, limit, total } ("success" optionnel) → mapping standardisé
  */
 
 import {
@@ -18,7 +18,7 @@ type VehicleResponse<T> = {
   limit?: number;
   total?: number;
   message?: string;
-  // Pas de "success" attendu côté backend
+  success?: boolean;
 };
 
 // --- Helpers ---
@@ -53,6 +53,69 @@ async function httpJSON<T>(
   } finally {
     clearTimeout(id);
   }
+}
+
+// Une réponse mal formée ne prouve pas l’absence de véhicules.
+function vehicleRows<T>(response: VehicleResponse<T[]>): T[] {
+  if (
+    (response?.success !== undefined && response.success !== true) ||
+    !Array.isArray(response?.data)
+  ) {
+    throw new Error("Réponse véhicule invalide");
+  }
+  return response.data;
+}
+
+function positiveInteger(value: unknown): number {
+  const number =
+    typeof value === "string" && /^[0-9]+$/.test(value) ? Number(value) : value;
+  if (
+    typeof number !== "number" ||
+    !Number.isSafeInteger(number) ||
+    number < 1
+  ) {
+    throw new Error("Entier véhicule invalide");
+  }
+  return number;
+}
+
+// Même convention que VehicleModelsService.getModelsByBrand pour une borne ouverte.
+function productionBound(value: unknown): number | undefined {
+  if (value == null || value === 0) return undefined;
+  const text = typeof value === "string" ? value.trim() : value;
+  if (typeof text === "string" && /^0*$/.test(text)) return undefined;
+  // Une année seule, ou une date ISO dont on retient l’année comme le serveur.
+  if (typeof text === "string" || typeof text === "number") {
+    const match = /^([1-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-([0-9]{2}))?)?$/.exec(
+      String(text),
+    );
+    if (match) {
+      const year = Number(match[1]);
+      if (!match[3]) return year;
+      const lastDay = new Date(
+        Date.UTC(year, Number(match[2]), 0),
+      ).getUTCDate();
+      if (Number(match[3]) >= 1 && Number(match[3]) <= lastDay) return year;
+    }
+  }
+  throw new Error("Borne de production invalide");
+}
+
+function optionRow(row: unknown, level: "marque" | "modele" | "type") {
+  if (!row || typeof row !== "object" || Array.isArray(row))
+    throw new Error("Choix véhicule invalide");
+  const value = row as Record<string, unknown>;
+  positiveInteger(value[level + "_id"]);
+  const name = value[level + "_name"];
+  const alias = value[level + "_alias"];
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    (alias != null && typeof alias !== "string")
+  ) {
+    throw new Error("Libellé véhicule invalide");
+  }
+  return value;
 }
 
 function toSearchParams(
@@ -147,9 +210,8 @@ class EnhancedVehicleApiService {
       includeAll: options?.includeAll,
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapBrand);
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => mapBrand(optionRow(row, "marque")));
   }
 
   async getFeaturedBrands(): Promise<VehicleBrand[]> {
@@ -175,9 +237,13 @@ class EnhancedVehicleApiService {
       includeAll: options?.includeAll,
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/models${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapModel);
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => {
+      const value = optionRow(row, "modele");
+      if (positiveInteger(value.modele_marque_id ?? value.brand_id) !== brandId)
+        throw new Error("Choix hors sélection");
+      return mapModel(value);
+    });
   }
 
   async searchModels(brandId: number, query: string): Promise<VehicleModel[]> {
@@ -199,12 +265,64 @@ class EnhancedVehicleApiService {
       fuel?: string;
       year?: number;
     },
+    onIncomplete?: () => void,
   ): Promise<VehicleType[]> {
-    const params = toSearchParams(options);
-    const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    const rows = Array.isArray(res.data) ? res.data : [];
-    return rows.map(mapType);
+    // Le service des motorisations pagine par modèle sans appliquer l'année.
+    const year = options?.year;
+    const allPages =
+      year !== undefined &&
+      options?.page === undefined &&
+      options?.limit === undefined;
+    const limit = options?.limit ?? (allPages ? 100 : 50);
+    let page = options?.page ?? 0;
+    const result: VehicleType[] = [];
+    let incomplete = false;
+    const seen = new Set<number>();
+    for (;;) {
+      const params = toSearchParams({ ...options, page, limit });
+      const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types?${params}`;
+      const rows = vehicleRows(await httpJSON<VehicleResponse<unknown[]>>(url));
+      for (const row of rows) {
+        const value = optionRow(row, "type");
+        if (
+          positiveInteger(value.type_modele_id ?? value.modele_id) !== modelId
+        )
+          throw new Error("Choix hors sélection");
+        const type = mapType(value);
+        if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
+        seen.add(type.type_id);
+        if (year !== undefined) {
+          try {
+            type.year_from = productionBound(value.type_year_from);
+            type.year_to = productionBound(value.type_year_to);
+          } catch {
+            incomplete = true;
+            continue;
+          }
+          const from = type.year_from ?? 0;
+          const to = type.year_to ?? 9999;
+          if (from > to) {
+            incomplete = true;
+            continue;
+          }
+          if (year < from || year > to) continue;
+        }
+        result.push(type);
+      }
+      if (!allPages || rows.length < limit) {
+        if (incomplete) {
+          // Une réponse partielle ne peut pas être assimilée à une liste vide.
+          if (!result.length || !onIncomplete)
+            throw new Error("Dates de production invalides");
+          onIncomplete();
+        }
+        return result;
+      }
+      // Borne défensive si le serveur ne termine jamais la pagination.
+      if (page >= 99)
+        throw new Error("Pagination des motorisations incomplète");
+      page++;
+    }
   }
 
   // -------- Search / VIN --------
@@ -245,12 +363,19 @@ class EnhancedVehicleApiService {
 
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
-    const res =
-      await httpJSON<VehicleResponse<{ year: number }[] | number[]>>(url);
-    const payload = res.data ?? [];
-    if (Array.isArray(payload) && typeof payload[0] === "number")
-      return payload as number[];
-    return (payload as { year: number }[]).map((r) => Number(r.year));
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    // VehiclesQuerySchema accepte seulement les années de 1900 à 2100.
+    const rows = vehicleRows(res);
+    const years = rows
+      .map((row) =>
+        positiveInteger(
+          row && typeof row === "object" && "year" in row ? row.year : row,
+        ),
+      )
+      .filter((year) => year >= 1900 && year <= 2100);
+    if (rows.length && !years.length)
+      throw new Error("Années véhicule invalides");
+    return years;
   }
 
   async getStats(): Promise<{
