@@ -10,7 +10,7 @@
 # Retire enfin, dans les worktrees gérés restants, les caches d'outils marqués
 # CACHEDIR.TAG et inactifs (passe 3) : jamais le worktree, jamais un fichier suivi.
 # Retire aussi les node_modules autonomes (racine, dossiers de 1er niveau, packages/*) des worktrees
-# gérés qui n'ont pas servi depuis IDLE_NM_DAYS jours (passe 4) : le reste du worktree reste.
+# gérés inactifs depuis IDLE_NM_DAYS jours, propres, sans PR ouverte et à pointe préservée (passe 4).
 #
 # Périmètre : seuls les worktrees des sessions Claude ($PRUNE_ROOTS, mêmes préfixes que
 # dedup-worktree-node-modules.sh) sont candidats, y compris ceux créés dans le scratchpad d'une
@@ -63,6 +63,7 @@ CRON_REPORT_MAX_AGE_S="${CRON_REPORT_MAX_AGE_S:-93600}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib-supabase-report.sh" 2>/dev/null || true
 LOG=""
 PRSTATE=""
+nm_bytes=0
 FAILURE=""
 count_log() { # count_log <regex> -> nombre de lignes du manifeste qui correspondent
   if [[ -n "$LOG" && -f "$LOG" ]]; then grep -cE "$1" "$LOG" || true; else echo 0; fi
@@ -75,15 +76,14 @@ report_outcome() {
   branches="$(count_log '^BRANCH-DEL ')"
   caches="$(count_log '^CACHE-REMOVED ')"
   nms="$(count_log '^NM-REMOVED ')"
-  cache_mb=0; nm_mb=0
+  cache_mb=0; nm_mb=$((nm_bytes / 1048576))
   if [[ -n "$LOG" && -f "$LOG" ]]; then
     cache_mb="$(awk '$1 == "CACHE-REMOVED" { s += $2 } END { print s + 0 }' "$LOG")"
-    nm_mb="$(awk '$1 == "NM-REMOVED" { s += $2 } END { print s + 0 }' "$LOG")"
   fi
   fails="$(count_log '^(FAIL|CACHE-FAIL|NM-FAIL) ')"
   fetch_warn="$(count_log '^WARN +fetch ')"
   pr_cap="$(count_log '^WARN +gh pr list ')"
-  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)  node_modules retirés=$nms (${nm_mb} Mo)"
+  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)  node_modules retirés=$nms (gain net estimé $nm_bytes octets)"
   if [[ "$rc" -ne 0 ]]; then
     status=error
     summary="arrêt en erreur (code $rc)${FAILURE:+ : $FAILURE} — $summary"
@@ -91,8 +91,8 @@ report_outcome() {
     status=warn
     summary="$fails suppression(s) refusée(s), fetch en échec=$fetch_warn, plafond PR atteint=$pr_cap — $summary — voir ${LOG:-le journal}"
   fi
-  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"node_modules_removed":%d,"node_modules_mb":%d,"fails":%d,"fetch_failed":%d,"pr_limit_reached":%d}' \
-    "$removed" "$branches" "$caches" "$cache_mb" "$nms" "$nm_mb" "$fails" "$fetch_warn" "$pr_cap")"
+  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"node_modules_removed":%d,"node_modules_mb":%d,"node_modules_net_bytes":%d,"fails":%d,"fetch_failed":%d,"pr_limit_reached":%d}' \
+    "$removed" "$branches" "$caches" "$cache_mb" "$nms" "$nm_mb" "$nm_bytes" "$fails" "$fetch_warn" "$pr_cap")"
   if command -v cron_report >/dev/null 2>&1; then
     cron_report "$LOG_TAG" "$status" "$(( $(date +%s) - START ))" "$metrics" "$summary"
   else
@@ -255,7 +255,8 @@ if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headR
   echo "FATAL   $FAILURE" | tee -a "$LOG" >&2
   exit 1
 fi
-if [[ "$(jq 'length' "$PRSTATE")" -ge "$PR_LIMIT" ]]; then
+pr_count="$(jq 'length' "$PRSTATE")"
+if [[ "$pr_count" -ge "$PR_LIMIT" ]]; then
   echo "WARN    gh pr list : plafond de $PR_LIMIT PR atteint — les PR plus anciennes sont lues comme « sans PR » (conservées)" | tee -a "$LOG"
 fi
 
@@ -528,20 +529,46 @@ done < <(list_worktrees)
 # ============================================================
 # PASSE 4 — node_modules autonomes des worktrees inactifs
 # ============================================================
-# Un `npm ci` laisse dans le worktree des node_modules (racine et workspaces). La passe 1
-# ne les retire qu'avec le worktree, une fois la PR fusionnée ou fermée ; ceux d'une PR ouverte,
-# sans PR ou conservés s'accumulent (43 inactifs depuis 3 jours sur DEV le 2026-11-17, disque à
-# 90 %). Seuls ces dossiers partent ; `npm ci` les réinstalle. Conditions, toutes
-# requises : worktree géré (jamais le checkout principal, Codex, pont Hermes), non verrouillé,
-# sans attribution de mission, qu'aucune exécution de la passe 1 ne retire déjà ; aucun processus
-# n'y a son répertoire courant, un fichier ouvert ou une bibliothèque chargée ; l'index git du
-# worktree et le node_modules/.package-lock.json de chaque dossier (à défaut, la date du dossier)
-# n'ont pas été écrits depuis IDLE_NM_DAYS jours ; chaque dossier est réel (ni lien, ni sous un
-# parent lien), ignoré par git, sans fichier suivi, hors dépôt imbriqué, tout à cet utilisateur.
-# Taille journalisée : `du` du dossier seul ; un fichier lié physiquement à un autre worktree
-# (dedup-worktree-node-modules.sh) y compte, mais n'est libéré qu'avec sa dernière copie.
+# L'inactivité ne suffit pas. Refaire les contrôles sur les worktrees restants, y compris
+# ceux que la passe 1 a écartés avant de vérifier l'état Git (sans PR, par exemple).
+# Sans PR ou après fermeture, seule une pointe intégrée à origin/main est admise.
+nm_guard() { # chemin, ref attendue, gitdir ; motif de conservation sur stdout
+  local path=$1 ref=$2 gd=$3 st oid sha status flags
+  if [[ -z "$ref" ]]; then echo detached; return; fi
+  if [[ -e "$gd/locked" || -e "$gd/agent-claim.json" ]]; then echo locked-or-claimed; return; fi
+  if [[ -d "$gd/modules" ]]; then echo submodules; return; fi
+  if [[ "$(git -C "$path" symbolic-ref -q HEAD)" != "$ref" ]]; then echo ref-changed; return; fi
+  if ! IFS=$'\t' read -r st oid < <(pr_info "${ref#refs/heads/}"); then echo pr-error; return; fi
+  case "$st" in
+    OPEN|FORK) echo "PR-$st"; return ;;
+    NO-PR|MERGED|CLOSED) ;;
+    *) echo pr-error; return ;;
+  esac
+  if [[ "$pr_count" -ge "$PR_LIMIT" ]]; then echo pr-limit; return; fi
+  if ! status="$(git --no-optional-locks -C "$path" status --porcelain=v1 --untracked-files=normal --ignore-submodules=none)" ||
+     ! flags="$(git -C "$path" ls-files -v | awk '/^([a-z]|S) / {flag=1} END {if(flag) print "masked"}')"; then
+    echo status-error; return
+  fi
+  if [[ -n "$flags" ]]; then echo index-flags; return; fi
+  if [[ -n "$status" ]]; then echo local-changes; return; fi
+  if ! sha="$(git -C "$path" rev-parse --verify HEAD)" || ! tip_published "$st" "$sha" "$oid"; then
+    echo unpublished-tip
+  fi
+}
+
+# Blocs de 512 octets alloués. Un inode partagé ne compte qu'au dernier lien du lot.
+# Pour un répertoire, st_nlink inclut les entrées « .. » des enfants.
+# Simulation sur tout le lot. En application, les liens des dossiers déjà retirés
+# ne figurent plus dans st_nlink. Ne créditer que les retraits réussis.
+nm_net_bytes() {
+  if [[ $# -eq 0 ]]; then echo 0; return; fi
+  find "$@" -xdev -printf '%D:%i %n %b %y\n' |
+    awk '$4 == "d" || $2 == 1 || ++seen[$1] == $2 { blocks += $3 }
+         END { printf "%.0f\n", blocks * 512 }'
+}
+
 echo "--- Passe 4 : node_modules des worktrees inactifs depuis ${IDLE_NM_DAYS} j ---" | tee -a "$LOG"
-nm_n=0; nm_mb=0
+nm_n=0; nm_targets=()
 read_sessions
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" || ! -d "$path" ]] && continue
@@ -568,6 +595,8 @@ while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' de
   if [[ -z "$last" ]]; then echo "NM-KEEP date-unreadable $label  $path" | tee -a "$LOG"; continue; fi
   now="$(date +%s)"; idle_d=$(( (now - last) / 86400 ))
   if (( now - last < IDLE_NM_DAYS * 86400 )); then echo "NM-KEEP recent(${idle_d}j) $label  $path" | tee -a "$LOG"; continue; fi
+  reason="$(nm_guard "$path" "$ref" "$gd")"
+  if [[ -n "$reason" ]]; then echo "NM-KEEP $reason $label  $path" | tee -a "$LOG"; continue; fi
   rp_wt="$(realpath -e -- "$path" 2>/dev/null || true)"
   for d in "${nms[@]}"; do
     rel="${d#"$path"/}"
@@ -588,22 +617,31 @@ while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' de
     if ! foreign="$(find "$d" ! -user "$(id -u)" -print -quit 2>/dev/null)" || [[ -n "$foreign" ]]; then
       echo "NM-KEEP foreign-owner $d" | tee -a "$LOG"; continue
     fi
-    mb="$(du -sm -- "$d" 2>/dev/null | cut -f1)"; mb="${mb:-0}"
     if [[ $APPLY -eq 1 ]]; then
-      # Revérifié juste avant le retrait : les passes précédentes ont pu durer.
-      if busy "$path"; then echo "NM-KEEP in-use(au retrait) $d" | tee -a "$LOG"; continue; fi
+      bytes="$(nm_net_bytes "$d")"
+      # La mesure peut durer. Ne pas se fier à un état antérieur à celle-ci.
+      read_sessions
+      if active_mandate "$path $label" >/dev/null; then echo "NM-KEEP tmux $d" | tee -a "$LOG"; break; fi
+      reason="$(nm_guard "$path" "$ref" "$gd")"
+      if [[ -n "$reason" ]]; then echo "NM-KEEP $reason $d" | tee -a "$LOG"; break; fi
+      if [[ "$(realpath -e -- "$d")" != "$rp_wt/$rel" ]] || busy "$path"; then
+        echo "NM-KEEP changed-or-in-use $d" | tee -a "$LOG"; break
+      fi
       rm -rf --one-file-system -- "$d" 2>/dev/null || true
       if [[ -e "$d" ]]; then echo "NM-FAIL $d (retrait incomplet — npm ci le réinstalle)" | tee -a "$LOG"; continue; fi
-      echo "NM-REMOVED ${mb} Mo $d ($label, inactif ${idle_d} j)" | tee -a "$LOG"
+      nm_bytes=$((nm_bytes + bytes))
+      echo "NM-REMOVED $bytes octets $d ($label, inactif $idle_d j)" | tee -a "$LOG"
     else
-      echo "WOULD-REMOVE-NM ${mb} Mo $d ($label, inactif ${idle_d} j)" | tee -a "$LOG"
+      nm_targets+=("$d")
+      echo "WOULD-REMOVE-NM $d ($label, inactif $idle_d j)" | tee -a "$LOG"
     fi
-    nm_n=$((nm_n+1)); nm_mb=$((nm_mb+mb))
+    nm_n=$((nm_n+1))
   done
 done < <(list_worktrees)
 
+if [[ $APPLY -eq 0 ]]; then nm_bytes="$(nm_net_bytes "${nm_targets[@]}")"; fi
 # --- Bilan ---
 wt_removed="$(grep -cE '^(REMOVED|WOULD-REMOVE) ' "$LOG" || true)"
-echo "=== Bilan : worktrees ciblés=$wt_removed  branches ciblées=$del  caches ciblés=$cache_n (${cache_mb} Mo)  node_modules ciblés=$nm_n (${nm_mb} Mo)  manifeste=$LOG ==="| tee -a "$LOG"
+echo "=== Bilan : worktrees ciblés=$wt_removed  branches ciblées=$del  caches ciblés=$cache_n (${cache_mb} Mo)  node_modules ciblés=$nm_n (gain net estimé $nm_bytes octets)  manifeste=$LOG ==="| tee -a "$LOG"
 [[ $APPLY -eq 0 ]] && echo "(dry-run — relancer avec --apply pour exécuter)"
 exit 0

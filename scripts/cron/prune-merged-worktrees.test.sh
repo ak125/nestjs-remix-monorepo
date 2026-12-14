@@ -17,7 +17,7 @@
 # Passe 3 : un cache marqué CACHEDIR.TAG, ignoré et inactif part d'un worktree gardé (PR
 # ouverte) ; signature invalide, écriture récente, dossier non ignoré ou suivi, node_modules,
 # worktree verrouillé, occupé ou d'un autre gestionnaire : le cache reste.
-# Passe 4 : les node_modules (racine, backend, packages/*) d'un worktree inactif depuis plus
+# Passe 4 : les node_modules d’un worktree propre, intégré, sans PR ouverte et inactif depuis plus
 # de IDLE_NM_DAYS jours partent, le reste du worktree reste ; index ou .package-lock.json récent,
 # verrou, attribution, processus (répertoire courant ou fichier ouvert), lien (node_modules ou
 # parent), autre gestionnaire, checkout principal : rien ne part. IDLE_NM_DAYS invalide = arrêt.
@@ -204,7 +204,7 @@ git -C "$R" worktree lock --reason "imbriqué" "$C/.claude/worktrees/inner"; tag
 tag "$WT/w6-locked/target"; tag "$WT/w7-active/target"; tag "$FIX/worktrees/codex-w10/target"
 tag "$WT/w22-claimed/target"; tag "$WT/w18-sub/target"
 
-# Passe 4 — worktrees gardés par la passe 1 (PR ouverte) portant des node_modules autonomes
+# Passe 4 — dépendances des worktrees conservés par la passe 1
 mknm() { # mknm <dir> : node_modules racine, backend/ et packages/a/, chacun avec .package-lock.json
   local s; for s in "" backend/ packages/a/; do
     mkdir -p "$1/${s}node_modules/pkg"; printf 'x\n' > "$1/${s}node_modules/pkg/i.js"
@@ -218,11 +218,25 @@ age_nm() { # age_nm <dir> : index git et node_modules vieillis de 10 jours (au-d
   done
   return 0
 }
-n=50
-for c in n1-idle n2-index-recent n3-lock-recent n4-locked n5-claimed n6-cwd n7-openfile n8-links; do
-  s=$(mkwt "$WT/$c" "feat/$c"); pr "$n" OPEN "feat/$c" "$s"; n=$((n+1))
+# Pas de PR, mais HEAD conservé sur origin/main. Les refus N2 à N8 sont indépendants des PR.
+for c in n1-idle n2-index-recent n3-lock-recent n4-locked n5-claimed n6-cwd n7-openfile n8-links n10-notes n11-open n12-tracked; do
+  git -C "$R" worktree add -q -b "feat/$c" "$WT/$c" main
 done
-N1="$WT/n1-idle"; mknm "$N1"; printf 'notes\n' > "$N1/notes.txt"                 # témoin positif
+N1="$WT/n1-idle"; mknm "$N1"
+# Un inode partagé entre deux cibles, un autre encore lié à un fichier extérieur.
+ln "$N1/node_modules/pkg/i.js" "$N1/backend/node_modules/pkg/double"
+ln "$N1/packages/a/node_modules/pkg/i.js" "$FIX/outside"
+truncate -s 8M "$N1/node_modules/pkg/sparse"
+nm_expected="$(du -s -B1 -c "$N1/node_modules" "$N1/backend/node_modules" "$N1/packages/a/node_modules" | tail -1 | cut -f1)"
+nm_expected=$((nm_expected - $(stat -c %b "$FIX/outside") * 512))
+pr 58 OPEN feat/n11-open "$(git -C "$R" rev-parse main)"
+printf 'notes\n' > "$WT/n10-notes/notes.txt"
+printf 'change\n' >> "$WT/n12-tracked/a.txt"
+git -C "$WT/n12-tracked" add a.txt
+git -C "$R" worktree add -q --detach "$WT/n13-detached" main
+mkwt "$WT/n14-unpublished" feat/n14-unpublished >/dev/null
+# N8 : ignorer le lien lui-même pour exercer la vérification de son chemin réel.
+printf '/backend\n/node_modules\n' >> "$R/.git/info/exclude"
 mknm "$WT/n2-index-recent"                                                         # index laissé « maintenant »
 mknm "$WT/n3-lock-recent"
 mknm "$WT/n4-locked"; git -C "$R" worktree lock --reason "agent-claim test/n4" "$WT/n4-locked"
@@ -287,6 +301,12 @@ touch "$C/svc2/target/o"
 mkdir -p "$FIX/bin" "$FIX/shim" "$FIX"/logs/{dry,ghfail,apply,again}
 printf '%s' "$PRS" > "$FIX/prs.json"
 age_nm "$WT/w52"
+nm_cases=(n10-notes:local-changes n11-open:PR-OPEN n12-tracked:local-changes n13-detached:detached
+          n14-unpublished:unpublished-tip w5-extra:unpublished-tip w12-closed:unpublished-tip
+          w19-skipwt:index-flags w20-assume:index-flags w53:PR-OPEN w54:PR-FORK w9-statuserr:status-error)
+for pair in "${nm_cases[@]}"; do
+  d="$WT/${pair%:*}"; mknm "$d"; age_nm "$d"
+done
 cat > "$FIX/bin/tmux" <<'EOF'
 #!/usr/bin/env bash
 [[ "$1" == list-sessions && "${FAKE_TMUX_FAIL:-0}" == 0 ]] || exit 1
@@ -370,7 +390,12 @@ check "dry-run : W28 (scratchpad de session) proposé à la suppression" yes "$(
 check "dry-run : W29 (préfixe voisin) hors périmètre"               yes "$(grep -q 'other-manager.*w29-neighbour' <<<"$DRY" && echo yes || echo no)"
 check "dry-run : W27 cache inactif proposé au retrait"               yes "$(grep -q '^WOULD-REMOVE-CACHE .*w27-caches/svc/target ' <<<"$DRY" && echo yes || echo no)"
 check "dry-run : W27 cache inactif toujours présent"                 present "$(present "$C/svc/target/debug/app")"
-check "dry-run : N1 node_modules inactifs proposés (racine, backend, packages/a)" 3 "$(grep -cE '^WOULD-REMOVE-NM [0-9]+ Mo .*/n1-idle/' <<<"$DRY" || true)"
+check "dry-run : N1 node_modules inactifs proposés (racine, backend, packages/a)" 3 "$(grep -cE '^WOULD-REMOVE-NM .*/n1-idle/' <<<"$DRY" || true)"
+check "dry-run : gain net, liens internes et externes, fichier creux" yes "$(grep -Fq "node_modules ciblés=3 (gain net estimé $nm_expected octets)" <<<"$DRY" && echo yes || echo no)"
+for pair in "${nm_cases[@]}"; do
+  check "dry-run : protection $pair" yes "$(grep -q "^NM-KEEP ${pair#*:} .*/${pair%:*}$" <<<"$DRY" && echo yes || echo no)"
+done
+check "N8 : chemin résolu hors du worktree refusé dès la simulation" yes "$(grep -q '^NM-KEEP symlinked-path .*n8-links/backend/node_modules' <<<"$DRY" && echo yes || echo no)"
 check "dry-run : N1 node_modules toujours présents"                 present "$(present "$N1/node_modules/pkg/i.js")"
 check "dry-run : seul N1 proposé par la passe 4"                    0 "$(grep '^WOULD-REMOVE-NM ' <<<"$DRY" | grep -vc '/n1-idle/' || true)"
 check "dry-run : W15 (retiré par la passe 1) non recompté en passe 4" yes "$(grep -q '^NM-KEEP worktree-would-remove .*w15-regen' <<<"$DRY" && echo yes || echo no)"
@@ -405,6 +430,7 @@ done
 check "IDLE_NM_DAYS invalide : état cron en erreur, cause nommée" "error yes" "$(st '.status') $(st .summary | grep -q 'IDLE_NM_DAYS invalide' && echo yes || echo no)"
 CAP="$(cd "$R" && PR_LIMIT=3 LOG_DIR="$FIX/logs/dry" bash "$SCRIPT" 2>&1)"
 check "PR_LIMIT=3 (plafond atteint) : avertissement"              yes "$(grep -q '^WARN    gh pr list : plafond de 3 PR atteint' <<<"$CAP" && echo yes || echo no)"
+check "PR tronquées : aucune dépendance proposée" 0 "$(grep -c '^WOULD-REMOVE-NM ' <<<"$CAP" || true)"
 check "PR_LIMIT par défaut : aucun avertissement de plafond"      0 "$(grep -c 'plafond de' <<<"$DRY" || true)"
 check "gh : --limit transmis (défaut 5000)"                       yes "$(grep -q -- '--limit 5000' "$FAKE_GH_CALLS" && echo yes || echo no)"
 
@@ -481,13 +507,19 @@ check "W18 sous-module peuplé : cache conservé"                     present "$
 check "caches : aucun retrait en échec"                             0 "$(grep -c '^CACHE-FAIL ' <<<"$APPLY_OUT" || true)"
 check "caches : bilan = 2 caches retirés"                           yes "$(grep -q 'caches ciblés=2 ' <<<"$APPLY_OUT" && echo yes || echo no)"
 check "apply : node_modules retirés = lignes NM-REMOVED"         "$(grep -c '^NM-REMOVED ' <<<"$APPLY_OUT" || true)" "$(st .metrics.node_modules_removed)"
-check "N1 inactif 10 j : 3 node_modules retirés, taille journalisée" 3 "$(grep -cE '^NM-REMOVED [0-9]+ Mo .*/n1-idle/' <<<"$APPLY_OUT" || true)"
+check "N1 inactif 10 j : 3 node_modules retirés, taille journalisée" 3 "$(grep -cE '^NM-REMOVED [0-9]+ octets .*/n1-idle/' <<<"$APPLY_OUT" || true)"
 check "N1 : manifeste porte les retraits"                         3 "$(cat "$FIX"/logs/apply/* | grep -c '^NM-REMOVED .*/n1-idle/' || true)"
 check "N1 : node_modules racine retiré"                           absent "$(present "$N1/node_modules")"
 check "N1 : backend/node_modules retiré"                          absent "$(present "$N1/backend/node_modules")"
 check "N1 : packages/a/node_modules retiré"                       absent "$(present "$N1/packages/a/node_modules")"
-check "N1 : fichier suivi intact"                                 present "$(present "$N1/work.txt")"
-check "N1 : fichier non suivi intact"                             present "$(present "$N1/notes.txt")"
+check "N1 : fichier suivi intact"                                 present "$(present "$N1/a.txt")"
+check "N1 : estimation nette cron en octets" "$nm_expected" "$(st .metrics.node_modules_net_bytes)"
+check "N1 : ne pas arrondir chaque dossier au Mio supérieur" "$((nm_expected / 1048576))" "$(st .metrics.node_modules_mb)"
+check "N1 : lien extérieur intact" x "$(cat "$FIX/outside")"
+for pair in "${nm_cases[@]}"; do
+  check "apply : dépendances protégées $pair" present "$(present "$WT/${pair%:*}/node_modules/pkg/i.js")"
+done
+check "N10 : fichier non suivi intact" present "$(present "$WT/n10-notes/notes.txt")"
 check "N1 : worktree et branche conservés"                        present "$(branch feat/n1-idle)"
 check "N2 index récent : node_modules conservés"                  present "$(present "$WT/n2-index-recent/node_modules/pkg/i.js")"
 check "N3 .package-lock.json récent : node_modules conservés"     present "$(present "$WT/n3-lock-recent/backend/node_modules/pkg/i.js")"
@@ -533,6 +565,7 @@ check "1er apply : suppressions journalisées (témoin)" yes "$(cat "$FIX"/logs/
 check "2e apply : aucune suppression supplémentaire" 0 "$( { printf '%s\n' "$AGAIN"; cat "$FIX"/logs/again/* 2>/dev/null; } | grep -cE '^(REMOVED|BRANCH-DEL) ' || true)"
 check "2e apply : aucun échec de suppression"        0 "$(grep -c '^FAIL ' <<<"$AGAIN" || true)"
 check "2e apply : aucun cache retiré"                0 "$(grep -c '^CACHE-REMOVED ' <<<"$AGAIN" || true)"
+check "2e apply : gain nul" 0 "$(st .metrics.node_modules_net_bytes)"
 check "2e apply : aucun node_modules retiré"         0 "$(grep -c '^NM-REMOVED ' <<<"$AGAIN" || true)"
 check "2e apply : état cron revenu à ok, rien retiré" "ok 0 0 0" "$(st '"\(.status) \(.metrics.worktrees_removed) \(.metrics.branches_deleted) \(.metrics.fails)"')"
 
