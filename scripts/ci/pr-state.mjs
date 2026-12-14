@@ -264,6 +264,8 @@ function complete(connection) {
 function checks(contexts, required) {
   // Une revue verte ne remplace pas un échec de pull_request_target.
   const latest = new Map();
+  const runs = [];
+  const runIds = new Set();
   let failures = 0;
   for (const c of contexts) {
     const run = c.__typename === "CheckRun";
@@ -287,6 +289,21 @@ function checks(contexts, required) {
     const id = run ? c.databaseId : Date.parse(c.createdAt);
     if (!Number.isSafeInteger(id) || !(c.name ?? c.context))
       throw Error("contrôle illisible");
+    if (run) {
+      if (id <= 0 || runIds.has(id) || !c.name || !c.status)
+        throw Error("contrôle incohérent");
+      runIds.add(id);
+      runs.push({
+        id,
+        name: c.name,
+        app: { id: app },
+        workflow,
+        event,
+        runNumber: number,
+        status: c.status.toLowerCase(),
+        conclusion: c.conclusion?.toLowerCase(),
+      });
+    }
     const status =
       run && c.status !== "COMPLETED"
         ? "PENDING"
@@ -325,9 +342,13 @@ function checks(contexts, required) {
   const pending = selected
     .filter((c) => c.state === "pending")
     .map((c) => c.name);
-  // Le train attend un résultat par contexte et application. Ne lui passer
-  // que le résultat le plus contraignant des événements encore actifs.
-  const runs = [];
+  // Le moteur reçoit tous les CheckRun, sans regroupement préalable.
+  // Le diagnostic peut ajouter des blocages, jamais en supprimer.
+  const train = requiredState(required, runs);
+  const failed = new Set(train.failed);
+  const missing = new Set(train.missing);
+  if (train.circuit === "failure") failed.add(circuitCheck);
+  if (train.circuit === "pending") missing.add(circuitCheck);
   const blocking = [];
   // Un statut classique ou une autre application peut porter le même nom.
   const matched = new Set();
@@ -339,21 +360,12 @@ function checks(contexts, required) {
         x.name === rule.context &&
         (rule.app_id === null || (x.run && x.app === rule.app_id)),
     );
-    const worst =
-      matches.find((x) => x.state === "failed") ??
-      matches.find((x) => x.state === "pending") ??
-      matches[0];
-    // Le train lit /check-runs. Un statut classique peut bloquer,
-    // mais ne peut fournir à lui seul le contrôle que le train attend.
-    if (!worst || (worst.state === "ok" && !matches.some((x) => x.run)))
-      continue;
-    runs.push({
-      id: worst.id,
-      name: rule.context,
-      app: { id: worst.app },
-      status: worst.state === "pending" ? "in_progress" : "completed",
-      conclusion: worst.state === "failed" ? "failure" : "success",
-    });
+    if (matches.some((x) => x.state === "failed")) failed.add(rule.context);
+    if (
+      !matches.some((x) => x.run) ||
+      matches.some((x) => x.state === "pending")
+    )
+      missing.add(rule.context);
     for (const x of matches) {
       matched.add(x);
       if (x.state !== "ok" && x.event)
@@ -365,19 +377,17 @@ function checks(contexts, required) {
         });
     }
   }
-  const result = requiredState(required, runs);
-  const missing = [...result.missing];
-  if (result.circuit === "pending") missing.push(circuitCheck);
   return {
-    circuit: result.circuit,
+    circuit: failed.has(circuitCheck)
+      ? "failure"
+      : missing.has(circuitCheck)
+        ? "pending"
+        : "success",
     blocking,
-    failed: [
-      ...result.failed,
-      ...(result.circuit === "failure" ? [circuitCheck] : []),
-    ],
+    failed: [...failed],
     optional: red.filter((c) => !matched.has(c)).map((c) => c.name),
     pending,
-    missing: missing.filter((n) => !pending.includes(n)),
+    missing: [...missing].filter((n) => !failed.has(n) && !pending.includes(n)),
     replaced: failures - red.length,
     total: selected.length,
     required: required.length,

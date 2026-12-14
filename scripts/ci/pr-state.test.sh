@@ -293,7 +293,19 @@ pr 35 0 "$sameEvent | $target.checkSuite.workflowRun.runNumber=null | $second.ru
 pr 36 0 "$sameEvent | $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
 pr 37 0 "$sameEvent | $target.databaseId=8 | $second.runNumber=8" "$green"
 o=$(run 36 --json); chk "$o" '"circuit":"pending"' "homonyme en cours dans une même exécution"
-o=$(run 37 --json); chk "$o" "rc=0" "l’ordre des exécutions prime sur l’identifiant des tâches"
+# Un succès par numéro d’exécution ne suffit pas si le train de main
+# retient encore la tâche 8 (relance tardive d’une ancienne exécution).
+o=$(run 37 --json)
+chk "$o" "rc=1" "la sélection du train reste bloquante"
+chk "$o" '"circuit":"failure"' "échec conservé malgré un numéro d’exécution supérieur"
+pr 46 0 "$sameEvent | $target.databaseId=8 | $second.runNumber=8 |
+  $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
+o=$(run 46 --json); chk "$o" "rc=3" "attendre aussi la tâche encore en cours pour le train"
+pr 47 0 '.commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [(.nodes[1] | .databaseId=7 | .checkSuite.workflowRun.runNumber=1 | .conclusion="FAILURE")] |
+  .totalCount=4)' "$green"
+o=$(run 47 --json); chk "$o" '"failed":["A"]' "autre contrôle requis retenu par le train"
+chk "$o" "rc=1" "aucun faux vert hors circuit"
 for n in 29 31 32 33 34 35; do
   o=$(run "$n" --json)
   chk "$o" '"circuit":"failure"' "homonyme ou source inconnue, échec conservé ($n)"
