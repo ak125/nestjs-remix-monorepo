@@ -303,6 +303,64 @@ describe("VehicleSelector – marques", () => {
     expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenCalledTimes(1);
   });
 
+  it("signale les réponses sans tableau de modèles ou de motorisations et permet de réessayer", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    vi.mocked(enhancedVehicleApi.getModels).mockImplementation(
+      api.getModels.bind(api),
+    );
+    vi.mocked(enhancedVehicleApi.getTypes).mockImplementation(
+      api.getTypes.bind(api),
+    );
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({}))
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ modele_id: 1, modele_marque_id: 140, modele_name: "CLIO" }],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ data: null }))
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ type_id: 2, type_name: "1.5 dCi", type_modele_id: 1 }],
+        }),
+      );
+    vi.stubGlobal("fetch", request);
+    try {
+      render(
+        <MemoryRouter>
+          <VehicleSelector
+            mode="compact"
+            currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+          />
+        </MemoryRouter>,
+      );
+      await screen.findByText("2011");
+      fireEvent.change(screen.getByRole("combobox", { name: /année/i }), {
+        target: { value: "2011" },
+      });
+      fireEvent.click(
+        await screen.findByRole("button", { name: /modèles indisponibles/i }),
+      );
+      await screen.findByText("CLIO");
+      fireEvent.change(screen.getByRole("combobox", { name: /modèle/i }), {
+        target: { value: "1" },
+      });
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: /motorisations indisponibles/i,
+        }),
+      );
+      await screen.findByText("1.5 dCi");
+      expect(request).toHaveBeenCalledTimes(4);
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {

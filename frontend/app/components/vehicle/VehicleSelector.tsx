@@ -163,18 +163,6 @@ const VehicleSelector = memo(function VehicleSelector({
     };
   }, [selectedBrand, yearAttempt]);
 
-  const errorMessage = yearError ? (
-    <button type="button" onClick={() => setYearAttempt((n) => n + 1)}>
-      Années indisponibles. Cliquez pour réessayer.
-    </button>
-  ) : loadError && !brands.length ? (
-    <button type="button" onClick={() => setBrandAttempt((n) => n + 1)}>
-      {loadError}
-    </button>
-  ) : (
-    loadError
-  );
-
   // Chaque choix invalide les requêtes de modèles ou de types du choix précédent.
   const selectionVersion = useRef(0);
 
@@ -229,7 +217,10 @@ const VehicleSelector = memo(function VehicleSelector({
               limit: 100,
             },
           );
-          if (version === selectionVersion.current) setModels(modelsData);
+          if (version !== selectionVersion.current) return;
+          setModels(modelsData);
+          if (!modelsData.length)
+            setLoadError("Modèles indisponibles. Cliquez pour réessayer.");
         } catch (error) {
           if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement modèles:", error);
@@ -260,7 +251,12 @@ const VehicleSelector = memo(function VehicleSelector({
           const typesData = await enhancedVehicleApi.getTypes(model.modele_id, {
             year: selectedYear,
           });
-          if (version === selectionVersion.current) setTypes(typesData);
+          if (version !== selectionVersion.current) return;
+          setTypes(typesData);
+          if (!typesData.length)
+            setLoadError(
+              "Motorisations indisponibles. Cliquez pour réessayer.",
+            );
         } catch (error) {
           if (version !== selectionVersion.current) return;
           logger.warn("❌ Erreur chargement types:", error);
@@ -272,6 +268,29 @@ const VehicleSelector = memo(function VehicleSelector({
       }
     },
     [models, selectedYear],
+  );
+
+  const errorMessage = yearError ? (
+    <button type="button" onClick={() => setYearAttempt((n) => n + 1)}>
+      Années indisponibles. Cliquez pour réessayer.
+    </button>
+  ) : loadError && !brands.length ? (
+    <button type="button" onClick={() => setBrandAttempt((n) => n + 1)}>
+      {loadError}
+    </button>
+  ) : loadError && selectedModel ? (
+    <button
+      type="button"
+      onClick={() => void handleModelChange(selectedModel.modele_id)}
+    >
+      {loadError}
+    </button>
+  ) : loadError && selectedYear ? (
+    <button type="button" onClick={() => void handleYearChange(selectedYear)}>
+      {loadError}
+    </button>
+  ) : (
+    loadError
   );
 
   // ⚙️ Gestion sélection type avec navigation configurée
