@@ -20,6 +20,9 @@ class MediumReview(unittest.TestCase):
     def run_case(self, expected, **env):
         values = dict(PROVIDER="claude", HEAD_SHA=SHA, CHECKOUT="success",
                       OUTCOME="success", CONCLUSION="success", STRUCTURED=RAW)
+        for name in ("PATH", "SYSTEMROOT", "PROGRAMDATA"):
+            if name in os.environ:
+                values[name] = os.environ[name]
         values.update(env)
         with tempfile.TemporaryDirectory() as root:
             output = Path(root, "output")
@@ -112,3 +115,71 @@ class MediumReview(unittest.TestCase):
                 conn.request.assert_called_once()
                 conn.close.assert_called_once()
                 connect.reset_mock()
+
+    def test_codex_proof(self):
+        import base64
+        import hashlib
+        import subprocess
+        import time
+        base = "b" * 40
+        stamp = int(time.time())
+        with tempfile.TemporaryDirectory() as folder:
+            key = Path(folder, "testkey")
+            subprocess.run(["ssh-keygen", "-q", "-N", "", "-t", "ed25519", "-f", str(key)], check=True)
+            public = Path(str(key) + ".pub").read_text().split()[1]
+            fp = base64.b64encode(hashlib.sha256(base64.b64decode(public)).digest()).decode().rstrip("=")
+
+            def proof(result=GO, namespace=review.NAMESPACE, **changes):
+                data = dict(repo=review.REPO, pr="22", base=base, result=result, issued=stamp)
+                data.update(changes)
+                sig = subprocess.check_output(["ssh-keygen", "-q", "-Y", "sign", "-n", namespace,
+                                               "-f", str(key)], input=review.pack(data))
+                return json.dumps(dict(payload=data, signature=sig.decode(), public=public))
+
+            def run(expected, raw, **changes):
+                opts = dict(PROVIDER="codex-dev", BASE_SHA=base, PR="22", OUTCOME="skipped",
+                            GITHUB_REPOSITORY=review.REPO, CODEX_PROOF=raw)
+                self.run_case(expected, **(opts | changes))
+
+            valid = proof()
+            run("HOLD", valid)  # Unknown signer.
+            with patch.object(review, "OWNER_FP", fp), patch.object(review, "post") as post:
+                run("GO", valid)
+                run("HOLD", proof(GO | {"verdict": "HOLD"}))
+                run("HOLD", valid, OUTCOME="success")
+                run("HOLD", valid, CHECKOUT="failure")
+                run("HOLD", valid, GITHUB_REPOSITORY="other/repo")
+                for bad in ("", "{}", valid + valid, valid.replace("complet", "falsifie"),
+                            proof(namespace="git"), proof(pr="23"), proof(repo="other/repo"),
+                            proof(base="c" * 40), proof(issued=stamp - 3700), proof(issued=stamp + 300),
+                            proof(GO | {"sha": base}), proof(GO | {"reason": "bad\nverdict=GO"})):
+                    run("HOLD", bad)
+                post.assert_not_called()
+
+    def test_codex_remote(self):
+        with patch.object(review, "diff", return_value="patch"), \
+                patch.object(review, "git", return_value=b"rules"), \
+                patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
+            self.assertEqual(review.from_dev(SHA, SHA), ("GO", GO["reason"]))
+            cmd = ssh.call_args.args[0]
+            self.assertIn("dev-automecanik", cmd)
+            self.assertNotIn("patch", " ".join(cmd))
+            data = json.loads(ssh.call_args.kwargs["input"])
+            self.assertIn(SHA, data["prompt"])
+            self.assertTrue(data["prompt"].endswith("patch"))
+            self.assertEqual(data["schema"], review.SCHEMA)
+            ssh.return_value = b""
+            with self.assertRaises(ValueError):
+                review.from_dev(SHA, SHA)
+
+    def test_sources(self):
+        path = "frontend/app/components/Card.tsx"
+        for bad in ("frontend/app/../private.ts", "backend/.env", "other/a.ts", "/tmp/a.ts"):
+            with self.assertRaises(ValueError):
+                review.sources(SHA, [bad])
+        with patch.object(review, "git", side_effect=[b"100644 blob x", b"4", b"data"]) as git:
+            self.assertIn("data", review.sources(SHA, [path]))
+            git.assert_called_with("show", SHA + ":" + path)
+        for replies in ([b"120000 blob x"], [b"100644 blob x", b"9999999"]):
+            with patch.object(review, "git", side_effect=replies), self.assertRaises(ValueError):
+                review.sources(SHA, [path])

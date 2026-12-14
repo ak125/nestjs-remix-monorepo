@@ -8,6 +8,11 @@ name: 🚦 Circuit de fusion
 #            Pour les deux API, définir MEDIUM_REVIEW_MODEL (modèle à sortie structurée)
 #            et le secret dédié MEDIUM_REVIEW_OPENAI_KEY ou MEDIUM_REVIEW_OPENROUTER_KEY.
 #            Activer uniquement après accord sur le destinataire du diff et des règles de base.
+#            Codex DEV, sur une PR précise, depuis un checkout propre de main sur le PC :
+#            python -I .github/scripts/medium_review.py --codex-dev NUMERO SHA [sources TS complémentaires de la tête]
+#            Puis relancer le job de revue sur cette même base et tête. La variable par PR
+#            prime pour ce seul numéro, une preuve invalide ou expirée bloque sans repli.
+#            Supprimer MEDIUM_REVIEW_CODEX_NUMERO après fusion.
 #            Retour à Claude en supprimant la variable. Aucun repli après HOLD ou erreur.
 #   élevé  : revue approuvante de l'owner enregistrée sur la tête exacte → fusion par l'App
 #            (décision 120 ; mandat BH). Une nouvelle tête invalide l'approbation : le check
@@ -145,7 +150,7 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      PROVIDER: ${{ vars.MEDIUM_REVIEW_PROVIDER || 'claude' }}
+      PROVIDER: ${{ vars[format('MEDIUM_REVIEW_CODEX_{0}', github.event.pull_request.number)] && 'codex-dev' || vars.MEDIUM_REVIEW_PROVIDER || 'claude' }}
     steps:
       - name: Règles et script de la base (jamais la tête de PR)
         id: trusted
@@ -202,10 +207,11 @@ jobs:
             - HOLD au moindre doute, si le diff n'a pas pu être lu, ou s'il est trop grand pour être relu.
             - `reason` : une ou deux phrases en français, avec le fichier et la ligne pour un HOLD.
 
-      - name: Revue API si choisie et validation stricte du verdict
+      - name: Validation de la revue indépendante sur la tête exacte
         id: verdict
         if: success() && steps.trusted.outcome == 'success'
         env:
+          CODEX_PROOF: ${{ vars[format('MEDIUM_REVIEW_CODEX_{0}', github.event.pull_request.number)] }}
           CHECKOUT: ${{ steps.trusted.outcome }}
           OUTCOME: ${{ steps.review.outcome }}
           CONCLUSION: ${{ steps.review.outputs.conclusion }}
