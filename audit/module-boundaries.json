@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 590,
-      "loc_total": 112286,
+      "loc_total": 112379,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -441,7 +441,7 @@
         "backend/src/modules/media-factory/types"
       ],
       "files_count": 23,
-      "loc_total": 5076,
+      "loc_total": 5098,
       "has_barrel": false
     },
     "merchant-center": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 235,
-      "loc_total": 59850,
+      "files_count": 239,
+      "loc_total": 64164,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 451,
-      "loc_total": 90042,
+      "files_count": 453,
+      "loc_total": 90565,
       "has_barrel": true
     },
     "upload": {
