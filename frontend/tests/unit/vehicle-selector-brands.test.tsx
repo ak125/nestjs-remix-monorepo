@@ -566,6 +566,14 @@ describe("VehicleSelector – marques", () => {
             },
             { ...type, type_id: 10, type_year_from: " 2012 " },
             { ...type, type_id: 11, type_year_to: " 2010 " },
+            {
+              ...type,
+              type_id: 12,
+              type_year_from: "2011-06",
+              type_year_to: "2013-10",
+            },
+            { ...type, type_id: 13, type_year_from: "2012-01" },
+            { ...type, type_id: 14, type_year_to: "2010-12" },
           ],
         }),
       );
@@ -573,7 +581,11 @@ describe("VehicleSelector – marques", () => {
     try {
       await expect(api.getYearsByBrand(140)).resolves.toEqual([2011]);
       const types = await api.getTypes(140003, { year: 2011 });
-      expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8, 9]);
+      expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8, 9, 12]);
+      expect(types.find((t) => t.type_id === 12)).toMatchObject({
+        year_from: 2011,
+        year_to: 2013,
+      });
     } finally {
       vi.unstubAllGlobals();
     }

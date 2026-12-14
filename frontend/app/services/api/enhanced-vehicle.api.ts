@@ -80,15 +80,11 @@ function positiveInteger(value: unknown): number {
 }
 
 // Même convention que VehicleModelsService.getModelsByBrand pour une borne ouverte.
-function productionBound(value: unknown, fallback: number) {
-  const bound = typeof value === "string" ? value.trim() : value;
-  if (
-    bound == null ||
-    bound === 0 ||
-    (typeof bound === "string" && /^0*$/.test(bound))
-  )
-    return fallback;
-  return positiveInteger(bound);
+function productionBound(value: unknown): number | undefined {
+  if (value == null || value === 0) return undefined;
+  // Les colonnes TEXT peuvent aussi commencer par une année suivie du mois.
+  if (typeof value === "string") return Number.parseInt(value, 10) || undefined;
+  return positiveInteger(value);
 }
 
 function optionRow(row: unknown, level: "marque" | "modele" | "type") {
@@ -280,8 +276,10 @@ class EnhancedVehicleApiService {
         if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
         seen.add(type.type_id);
         if (year !== undefined) {
-          const from = productionBound(value.type_year_from, 0);
-          const to = productionBound(value.type_year_to, 9999);
+          type.year_from = productionBound(value.type_year_from);
+          type.year_to = productionBound(value.type_year_to);
+          const from = type.year_from ?? 0;
+          const to = type.year_to ?? 9999;
           if (year < from || year > to) continue;
         }
         result.push(type);
