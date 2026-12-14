@@ -36,9 +36,10 @@ Sorties : 0 conforme, 1 conflit ou export en attente, 2 refus (rien d'écrit), 3
 
 ## Où vont les données
 
-Migration `20261213_seo_keyword_measure_provenance.sql` et son `.down.sql`, proposés hors branche : la
-garde « Block-new » n'admet une migration qu'avec son entrée dans `ownership.yaml`, réservé à l'owner.
-Leur texte est dans la description de la PR. Elle crée :
+La [migration de provenance](../../backend/supabase/migrations/20261213_seo_keyword_measure_provenance.sql)
+et son [retour arrière](../../backend/supabase/migrations/20261213_seo_keyword_measure_provenance.down.sql)
+sont versionnés avec leur déclaration dans `ownership.yaml`. La migration reste à appliquer
+sur décision de Marwane par le workflow manuel. Elle crée les objets suivants.
 
 | Objet | Contenu |
 |---|---|
@@ -76,8 +77,9 @@ python3 -m pytest scripts/seo/__tests__/test_seo_keywords_import.py -q
 npx tsx --test scripts/seo/__tests__/refus-import-hors-raw.test.ts
 ```
 
-`MIGRATION=<chemin>` désigne la migration au banc tant qu'elle n'est pas dans
-`backend/supabase/migrations/`. Aucun de ces trois contrôles ne tourne en CI.
+Le banc utilise par défaut les deux fichiers de `backend/supabase/migrations/`.
+La variable `MIGRATION` permet de tester une autre version avec le retour arrière associé
+sur une base jetable. Aucun de ces trois contrôles ne tourne en CI.
 
 ## Retour arrière
 

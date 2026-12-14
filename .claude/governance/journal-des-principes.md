@@ -147,6 +147,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   d'écrire et `seo-r3-consolidation-evidence.ts` ne lit plus RAW ; ce second test échoue si un
   script SEO relit RAW. Écart : les lignes déjà en base restent sans provenance.
   Les exports Google Search Console n'ont pas encore de contrat d'entrée.
+  Complément du 14 décembre 2026, PR #2371. La migration et son retour arrière sont désormais
+  dans la branche, avec leur déclaration de responsabilité. Le banc PostgreSQL 17 jetable a
+  vérifié les huit exports de la PR RAW #94, le retour arrière et le réimport. La base partagée
+  reste interdite à l’importeur. P53 reste hors service.
 - **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
   (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
   autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés
