@@ -263,7 +263,7 @@ function complete(connection) {
 
 function checks(contexts, required) {
   // Une revue verte ne remplace pas un échec de pull_request_target.
-  const latest = new Map();
+  const groups = new Map();
   const runs = [];
   const runIds = new Set();
   let failures = 0;
@@ -319,25 +319,28 @@ function checks(contexts, required) {
             ? "ok"
             : "failed";
     if (state === "failed") failures++;
-    // Le numéro croît par workflow. L’ID de tâche peut être plus grand
-    // sur une ancienne exécution relancée. Conserver tous les homonymes
-    // de la dernière exécution, même si GitHub les renvoie à l’envers.
-    const order = run && !distinct ? number : id;
-    const check = {
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({
       id,
+      order: run && !distinct ? number : id,
       name: c.name ?? c.context,
       state,
       status,
       event,
       app,
       run,
-    };
-    const previous = latest.get(key);
-    if (!previous || order > previous.order)
-      latest.set(key, { order, checks: [check] });
-    else if (order === previous.order) previous.checks.push(check);
+    });
   }
-  const selected = [...latest.values()].flatMap((group) => group.checks);
+  // Dans les 100 contextes au plus, une tâche est remplacée seulement si
+  // l’exécution ET l’identifiant de la tâche avancent. Deux homonymes
+  // simultanés ou une relance tardive restent visibles, même hors requis.
+  // Pour un statut classique les deux ordres sont sa date de création.
+  const selected = [...groups.values()].flatMap((group) =>
+    group.filter(
+      (item) =>
+        !group.some((other) => other.order > item.order && other.id > item.id),
+    ),
+  );
   const red = selected.filter((c) => c.state === "failed");
   const pending = selected
     .filter((c) => c.state === "pending")

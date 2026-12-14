@@ -343,6 +343,23 @@ for n in 29 31 32 33 34 35; do
   chk "$o" 'rc=1' "aucun faux vert sur les workflows ($n)"
 done
 o=$(run 30); chk "$o" "rc=0" "même workflow renommé, relance verte"
+# Les contrôles facultatifs ne sont pas comparés par le moteur du train.
+# Même protection si un échec ou une attente arrive après un succès plus récent.
+optional='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [(.nodes[1] | .name="facultatif" | .databaseId=8 | .checkSuite.workflowRun.runNumber=1 | .conclusion="FAILURE"),
+             (.nodes[1] | .name="facultatif" | .databaseId=7)] | .totalCount=5)'
+checks='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes'
+pr 48 0 "$optional" "$green"
+pr 49 0 "$optional | $checks |= reverse" "$green"
+pr 50 0 "$optional | $checks[3].status=\"IN_PROGRESS\" | $checks[3].conclusion=null" "$green"
+pr 51 0 "$optional | $checks[4].databaseId=9" "$green"
+for n in 48 49; do
+  o=$(run "$n" --json)
+  chk "$o" '"optional":["facultatif"]' "relance facultative tardive visible ($n)"
+  chk "$o" "rc=1" "échec facultatif postérieur bloquant ($n)"
+done
+o=$(run 50); chk "$o" "rc=3" "relance facultative tardive en cours"
+o=$(run 51); chk "$o" "rc=0" "ancien échec facultatif remplacé sans ambiguïté"
 # Rejeu réduit de #2378, run 49408890455 (1001). Vérifié aussi sur
 # #2339 (49403779903). Les deux tentatives existent dans Actions mais
 # statusCheckRollup ne renvoie plus la tâche de la première après relance.
