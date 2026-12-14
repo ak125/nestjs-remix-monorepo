@@ -567,6 +567,46 @@ describe("VehicleSelector – marques", () => {
     }
   });
 
+  it("trouve une motorisation sur la page suivante et refuse une page répétée", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    const type = {
+      type_modele_id: "1",
+      type_name: "CLIO",
+      type_year_from: "2000",
+      type_year_to: "2005",
+    };
+    const data = Array.from({ length: 100 }, (_, i) => ({
+      ...type,
+      type_id: i + 1,
+    }));
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ data }))
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ ...type, type_id: 101, type_year_to: "2012" }],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ data }))
+      .mockResolvedValueOnce(Response.json({ data }));
+    vi.stubGlobal("fetch", request);
+    try {
+      const types = await api.getTypes(1, { year: 2011 });
+      expect(types.map((t) => t.type_id)).toEqual([101]);
+      expect(new URL(request.mock.calls[1][0]).searchParams.get("page")).toBe(
+        "1",
+      );
+      await expect(api.getTypes(1, { year: 2011 })).rejects.toThrow(
+        /dupliquée/,
+      );
+      expect(request).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {

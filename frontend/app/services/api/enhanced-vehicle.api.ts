@@ -256,13 +256,7 @@ class EnhancedVehicleApiService {
     const seen = new Set<number>();
     for (;;) {
       const params = toSearchParams({ ...options, page, limit });
-      const url =
-        this.baseUrl +
-        this.apiPrefix +
-        "/models/" +
-        modelId +
-        "/types?" +
-        params;
+      const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types?${params}`;
       const rows = vehicleRows(await httpJSON<VehicleResponse<unknown[]>>(url));
       for (const row of rows) {
         const value = optionRow(row, "type");
@@ -284,6 +278,9 @@ class EnhancedVehicleApiService {
         result.push(type);
       }
       if (!allPages || rows.length < limit) return result;
+      // Borne défensive si le serveur ne termine jamais la pagination.
+      if (page >= 99)
+        throw new Error("Pagination des motorisations incomplète");
       page++;
     }
   }
