@@ -7,6 +7,9 @@
  # Le propriétaire attendu est le compte du dépôt (ak125), le label est indicatif.
  # Une PR hors requis en échec reste écartée ici, indépendamment de la politique du train.
  # 0 prête pour examen ou fusionnée, 1 écartée, 2 usage/lecture, 3 attente.
+ # --attendre 0 fait un relevé unique. Sinon le budget inclut lectures GitHub et pauses.
+ # Chaque appel gh est limité à 60 s. Après expiration, pas de nouvelle lecture
+ # ni de distance. Les durées vont jusqu’à 2147483 s, intervalle de 5 s minimum.
  # Aucun verdict ne donne de droit de fusion, de clôture ou de déploiement.
  set -uo pipefail
 export GH_PAGER=cat PAGER=cat
@@ -17,7 +20,7 @@ STEP=20
 PRS=()
 ALL=0
 FORMAT=text
-usage() { sed -n '2,10p' "$0" >&2; exit 2; }
+usage() { sed -n '2,13p' "$0" >&2; exit 2; }
 # Option qui attend une valeur : absente (dernier argument) ou suivie d'une autre option, erreur
 # d'usage. Sans ce contrôle, « shift 2 » échoue sans rien décaler et la boucle ne finit jamais.
 valeur() {

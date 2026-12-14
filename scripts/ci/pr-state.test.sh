@@ -12,6 +12,11 @@ cat > "$D/gh" <<'STUB'
 set -eu
 D="$(dirname "$0")"
 [ "$1" = api ] || exit 9
+case "${SLOW:-}:$2:${4:-}" in
+  graphql:graphql:*|base:--method:*branches/*|compare:--method:*compare/*)
+    trap '' TERM
+    exec sleep 8 ;;
+esac
 case "$2" in
   graphql)
     for arg in "$@"; do
@@ -123,6 +128,18 @@ o=$(run 6);                              chk "$o" "rc=0" "fusionnée : code 0"
                                          chk "$o" "livraison à vérifier séparément" "fusion distincte de la livraison"
 o=$(run 1 2);                            chk "$o" "rc=1" "plusieurs PR : l'écartée l'emporte"
 o=$(run 4);                              chk "$o" "rc=2" "PR illisible : code 2"
+for endpoint in graphql base compare; do
+  o=$(SLOW=$endpoint LIMITE=3 run --attendre 1 5)
+  chk "$o" "rc=2" "délai partagé de lecture dépassé sur $endpoint"
+done
+o=$(SLOW=graphql LIMITE=3 run --attendre 1 --toutes)
+chk "$o" "rc=2" "délai de lecture en mode --toutes"
+o=$(LIMITE=3 run --attendre 1 3)
+chk "$o" "rc=3" "attente inachevée sans relance hors délai"
+for option in --attendre --intervalle; do
+  o=$(LIMITE=3 run "$option" 2147484 6)
+  chk "$o" "rc=2" "durée hors limites pour $option"
+done
 o=$(run --intervalle 1 1);               chk "$o" "rc=2" "intervalle < 5 : code 2"
 o=$(run);                                chk "$o" "rc=2" "sans PR : code 2"
 # Option sans valeur (revue HOLD de #2321, mandat IM) : erreur d'usage, jamais une boucle sans fin

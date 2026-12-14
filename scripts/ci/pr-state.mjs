@@ -78,8 +78,17 @@ const fields = `
   }
 `;
 
+// Budget monotone partagé entre pages, protections, pauses et comparaisons.
+let deadline = Infinity;
+const remaining = () => Math.floor(deadline - performance.now());
+
 function api(...args) {
+  const timeout = Math.min(60_000, remaining());
+  if (timeout <= 0) throw Error("délai de lecture épuisé");
   const raw = execFileSync("gh", ["api", ...args], {
+    timeout,
+    killSignal: "SIGKILL",
+    env: { ...process.env, GH_PROMPT_DISABLED: "1" },
     encoding: "utf8",
     maxBuffer: 32 << 20,
     stdio: ["ignore", "pipe", "ignore"],
@@ -453,7 +462,13 @@ function display(r) {
 }
 
 async function run() {
-  const deadline = Date.now() + Number(wait) * 1000;
+  // Node limite la durée des temporisations à 2^31 - 1 ms.
+  for (const value of [wait, interval]) {
+    if (!/^[0-9]+$/.test(value) || Number(value) > 2_147_483)
+      throw Error("durée invalide");
+  }
+  if (Number(interval) < 5) throw Error("intervalle invalide");
+  if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
   let rows;
   for (;;) {
     const bases = new Map();
@@ -473,19 +488,22 @@ async function run() {
         };
       }
     });
-    const left = Math.ceil((deadline - Date.now()) / 1000);
+    const left = remaining();
     if (
-      left <= 0 ||
+      !Number(wait) ||
       !rows.some((r) => r.ci?.pending.length) ||
       rows.some((r) => r.verdict === "ILLISIBLE")
     )
       break;
-    const s = Math.min(left, Number(interval));
-    console.error(`relecture dans ${s} s`);
-    await sleep(s * 1000);
+    const step = Number(interval) * 1000;
+    if (left <= step) break;
+    console.error(`relecture dans ${Number(interval)} s`);
+    await sleep(step);
+    if (remaining() <= 0) break;
   }
   // Les distances sont informatives. Une seule comparaison, après l'attente, par PR ciblée.
   for (const r of rows.filter((r) => ids.length && r.ci)) {
+    if (remaining() <= 0) break;
     try {
       const c = api(
         "--method",
