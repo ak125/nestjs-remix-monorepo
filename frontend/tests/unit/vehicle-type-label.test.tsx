@@ -116,7 +116,11 @@ describe("VehicleSelector : liste des motorisations", () => {
         let data: unknown[] = [];
         if (url.includes("/models/140004/types")) {
           data = [
-            ...CLIO_III_15_DCI,
+            ...CLIO_III_15_DCI.map((type) =>
+              type.type_id === "19052"
+                ? { ...type, type_power_ps: "86.0" }
+                : type,
+            ),
             // Ligne synthétique. La conversion Number("0x56") inventerait 86 ch.
             { ...CLIO_III_15_DCI[0], type_id: "99991", type_power_ps: "0x56" },
             { ...CLIO_III_15_DCI[0], type_id: "99992", type_power_ps: [86] },
