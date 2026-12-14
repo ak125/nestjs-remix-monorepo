@@ -77230,6 +77230,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/governance/__tests__/ablation-harness.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 1276,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/__tests__/ablation-harness.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/governance/__tests__/build-command-center-snapshot.test.ts",
       "importedBy": [],
       "imports": [],
@@ -77253,7 +77272,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 375,
+      "loc": 469,
       "owner": "__unassigned__",
       "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
       "risk": "low",
@@ -77344,6 +77363,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/governance/ablation-harness.js",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1430,
+      "owner": "__unassigned__",
+      "path": "scripts/governance/ablation-harness.js",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/governance/build-command-center-snapshot.js",
       "importedBy": [],
       "imports": [],
@@ -77386,7 +77424,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 958,
+      "loc": 1038,
       "owner": "__unassigned__",
       "path": "scripts/governance/check-instruction-refs.js",
       "risk": "low",
