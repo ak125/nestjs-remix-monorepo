@@ -41,14 +41,16 @@ mkrepo() {  # mkrepo <nom> <marqueur> [lignes TOP supplémentaires]
   local r="$FIX/$1"; mkdir -p "$r/$H" "$r/.claude"; git init -q "$r"
   topfile "$2" "${3:-}" > "$r/.claude/top-priorities.md"
   cp "$HERE/check-memory-size.sh" "$r/$H/"
-  sed -e "s|/tmp/sessionstart-output.txt|$FIX/shared-out.txt|g" -e "s|/opt/automecanik/app|$r|g" \
+  # Injecter la racine à l'exécution. Le contrôle ci-dessous interdit toujours
+  # toute référence littérale aux chemins en service, même si TMPDIR est sous HOME.
+  sed -e 's|/tmp/sessionstart-output.txt|${TEST_SHARED_OUT:?}|g' -e 's|/opt/automecanik/app|${TEST_ROOT:?}|g' \
     "$HOOK_SRC" > "$r/$H/hook.sh"
   if command grep -nE '/opt/automecanik|/tmp/sessionstart-output|/home/deploy' "$r/$H/hook.sh" "$r/$H/check-memory-size.sh"; then
     echo "ARRÊT — une copie vise encore une ressource en service (lignes ci-dessus)"; exit 2
   fi
 }
 run() {  # run <dépôt> <stdout> <stderr> [TMPDIR] → code de sortie
-  ( cd "$FIX/$1" && env HOME="$FIX/home" TMPDIR="${4:-$FIX/tmp}" CRON_STATE_DIR="$FIX/cron" \
+  ( cd "$FIX/$1" && env TEST_ROOT="$FIX/$1" TEST_SHARED_OUT="$FIX/shared-out.txt" HOME="$FIX/home" TMPDIR="${4:-$FIX/tmp}" CRON_STATE_DIR="$FIX/cron" \
       CLAUDE_HOOKS_DISABLE="${DISABLE:-0}" PATH="${XPATH:-$PATH}" SLOW_WC="${SLOW_WC:-}" \
       bash "$FIX/$1/$H/hook.sh" ) > "$2" 2> "$3"; echo $?
 }
