@@ -15,14 +15,68 @@ const [, , repo, wait, interval, format, ...ids] = process.argv;
 const [owner, name] = repo.split("/");
 const circuitCheck = "🚦 Circuit de fusion";
 const sha = /^[0-9a-f]{40}$/;
-const fields = `number title state isDraft isCrossRepository headRefOid baseRefName baseRef{target{oid}}
-  mergeable mergeStateStatus reviewDecision autoMergeRequest{mergeMethod}
-  labels(first:50){totalCount nodes{name}}
-  reviews(author:$owner,first:100){totalCount nodes{state author{login} submittedAt commit{oid}}}
-  commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){totalCount nodes{
-    __typename ...on CheckRun{databaseId name conclusion status checkSuite{app{databaseId} workflowRun{event workflow{name}}}}
-    ...on StatusContext{context state createdAt}
-  }}}}}}`;
+const fields = `
+  number
+  title
+  state
+  isDraft
+  isCrossRepository
+  headRefOid
+  baseRefName
+  baseRef {
+    target { oid }
+  }
+  mergeable
+  mergeStateStatus
+  reviewDecision
+  autoMergeRequest { mergeMethod }
+  labels(first: 50) {
+    totalCount
+    nodes { name }
+  }
+  reviews(author: $owner, first: 100) {
+    totalCount
+    nodes {
+      state
+      author { login }
+      submittedAt
+      commit { oid }
+    }
+  }
+  commits(last: 1) {
+    nodes {
+      commit {
+        oid
+        statusCheckRollup {
+          contexts(first: 100) {
+            totalCount
+            nodes {
+              __typename
+              ... on CheckRun {
+                databaseId
+                name
+                conclusion
+                status
+                checkSuite {
+                  app { databaseId }
+                  workflowRun {
+                    event
+                    workflow { name }
+                  }
+                }
+              }
+              ... on StatusContext {
+                context
+                state
+                createdAt
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
 
 function api(...args) {
   const raw = execFileSync("gh", ["api", ...args], {

@@ -14,6 +14,9 @@ D="$(dirname "$0")"
 [ "$1" = api ] || exit 9
 case "$2" in
   graphql)
+    for arg in "$@"; do
+      case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
+    done
     if [[ "$*" == *"--paginate"* ]]; then
       jq -s '[{data:{repository:{pullRequests:{totalCount:length,nodes:.}}}}]' "$D/pr5.0.json" "$D/pr6.0.json"
       exit
@@ -69,6 +72,40 @@ pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z
 # LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
 run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
 chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
+
+# Vérifier les requêtes complètes émises par le programme, avant toute réponse simulée.
+# Le parseur GraphQL est livré avec la version de Prettier du dépôt.
+check_query() {
+  local mode="$1"; shift
+  run "$@" >/dev/null
+  local path="$STUB_STATE/query.graphql"
+  (cd "$(dirname "$S")/../.." && node --input-type=module - "$path" "$mode" <<'NODE'
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { format } from "prettier";
+const [path, mode] = process.argv.slice(2);
+const query = readFileSync(path, "utf8");
+const parse = (text) => format(text, { parser: "graphql" });
+const parsed = await parse(query);
+if (mode === "toutes") {
+  assert.match(parsed, /pullRequests\(/);
+  assert.match(parsed, /after:\s*\$endCursor/);
+  assert.match(parsed, /hasNextPage/);
+} else {
+  for (const id of [5, 6]) assert.ok(parsed.includes("p" + id + ": pullRequest("));
+  assert.ok(!parsed.includes("$endCursor"));
+}
+assert.match(parsed, /statusCheckRollup/);
+assert.match(parsed, /StatusContext/);
+assert.match(parsed, /CheckRun/);
+await assert.rejects(parse(query + "}"), SyntaxError);
+await assert.rejects(parse(query.trimEnd().slice(0, -1)), SyntaxError);
+NODE
+  ) && echo "ok    syntaxe GraphQL $mode et deux témoins invalides" || fail=1
+}
+check_query cible 5 6
+check_query toutes --toutes
+
 o=$(run 1);                              chk "$o" "rc=3" "contrôle en cours sans attente : code 3"
                                          chk "$o" "en attente : A" "nom du contrôle en attente"
 o=$(run --attendre 30 --intervalle 5 1); chk "$o" "rc=0" "avec attente bornée : prête, code 0"
