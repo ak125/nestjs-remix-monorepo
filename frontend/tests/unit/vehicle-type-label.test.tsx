@@ -56,7 +56,7 @@ describe("formatVehicleTypeLabel", () => {
     expect(labels[type19052]).toBe("1.5 dCi · 86 ch");
   });
 
-  it.each([undefined, null, 0, Number.NaN])(
+  it.each([undefined, null, 0, Number.NaN, "inconnue", "0x56", -1])(
     "affiche le nom seul quand la puissance vaut %s",
     (power) => {
       expect(
@@ -72,6 +72,11 @@ describe("formatVehicleTypeLabel", () => {
     // Puissance déjà écrite avec son unité : pas de doublon.
     ["Électrique 307ch", 307, "Électrique 307ch"],
     ["1.5 dCi 86 ch", 86, "1.5 dCi 86 ch"],
+    // Les chevaux fiscaux ne renseignent pas la puissance du moteur.
+    ["1.5 dCi 86 CV fiscaux", 86, "1.5 dCi 86 CV fiscaux · 86 ch"],
+    ["1.5 dCi 86 CV", 86, "1.5 dCi 86 CV · 86 ch"],
+    ["1.5 dCi 86 ch fiscaux", 86, "1.5 dCi 86 ch fiscaux · 86 ch"],
+    ["1.5 dCi 86 CH (Diesel)", 86, "1.5 dCi 86 CH (Diesel)"],
     // Unité présente mais autre valeur : l'écart reste visible.
     ["Électrique 1307ch", 307, "Électrique 1307ch · 307 ch"],
     // Nombre sans unité : appellation commerciale, égale ou non à la puissance.

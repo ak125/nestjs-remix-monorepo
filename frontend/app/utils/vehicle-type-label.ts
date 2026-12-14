@@ -20,11 +20,14 @@ export function formatVehicleTypeLabel(
   type: VehicleTypeLabelFields,
   { withFuel = false }: { withFuel?: boolean } = {},
 ): string {
-  const power = Number(type.type_power_ps);
-  const hasPower = Number.isFinite(power) && power > 0;
+  // L'API peut renvoyer les chevaux en texte. Les CV peuvent être fiscaux.
+  const rawPower = String(type.type_power_ps ?? "").trim();
+  const power = Number(rawPower);
+  const hasPower =
+    /^\d+$/.test(rawPower) && Number.isSafeInteger(power) && power > 0;
   const nameHasPower =
     hasPower &&
-    new RegExp(`(^|[^\\d.,])${power}\\s*(ch|cv)(?![a-z])`, "i").test(
+    new RegExp(`(^|[^\\d.,])${power}\\s*ch\\b(?!\\s*fisc)`, "i").test(
       type.type_name,
     );
 
