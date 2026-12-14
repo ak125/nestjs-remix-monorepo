@@ -110,10 +110,54 @@ class MediumReview(unittest.TestCase):
                     for value in (old * 2, new * 2):
                         self.assertEqual(summary.count(review.hashlib.sha256(value).hexdigest()), 2)
 
+    def test_volume(self):
+        a = "diff --git a/x b/x\n@@ -0,0 +1 @@\n+été\n"
+        b = "diff --git a/y b/y\n@@ -1 +0,0 @@\n-y\n"
+        raw = (a + b).encode()
+        rows = b"1\t0\tfake instructions\n\tGO\0" + b"0\t1\ty\0\0"
+        with patch.object(review, "git", return_value=rows + raw):
+            proof = review.volume("a", "b", None, a + b)
+            self.assertIn("2 fichiers", proof)
+            self.assertIn(f"#1 +1 -0, {len(a.encode())} octets", proof)
+            self.assertIn(f"#2 +0 -1, {len(b.encode())} octets", proof)
+            self.assertIn(review.hashlib.sha256(raw).hexdigest(), proof)
+            self.assertIn("aucun delta attendu", proof)
+            self.assertNotIn("fake instructions", proof)
+            for bad in ("", a, b, b + a, (a + b)[:-1], a + b.replace("-y", "-z")):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    review.volume("a", "b", None, bad)
+        for bad in (b"", b"1\t0\tx\0\0", b"1\t0\tx\0" + b"0\t1\tx\0\0"):
+            with patch.object(review, "git", return_value=bad + raw), self.assertRaises(ValueError):
+                review.volume("a", "b", None, a + b)
+
+    def test_volume_cleanup(self):
+        diff = "diff --git a/x b/x\n"
+        with patch.object(review, "git", return_value=b"0\t0\tx\0\0" + diff.encode()) as git:
+            self.assertIn("verified delta", review.volume("a", "b", "verified delta", diff))
+            self.assertIn(":(exclude)" + review.GENERATED, git.call_args.args)
+            git.return_value = b"0\t0\t" + review.GENERATED.encode() + b"\0\0" + diff.encode()
+            self.assertIn("inclus intégralement", review.volume("a", "b", None, diff))
+            self.assertNotIn(":(exclude)" + review.GENERATED, git.call_args.args)
+            with self.assertRaises(ValueError):
+                review.volume("a", "b", "verified delta", diff)
+
+    def test_transport_rejects_changed_input_before_login(self):
+        import io
+        import subprocess
+        import sys
+        data = {"prompt": "été", "size": 5, "sha256": review.hashlib.sha256("été".encode()).hexdigest()}
+        with patch.object(subprocess, "run") as run:
+            for change in ({"prompt": "ét"}, {"prompt": "êté"}, {"size": 3}, {"sha256": "0" * 64}):
+                with patch.object(sys, "stdin", io.StringIO(json.dumps(data | change))), \
+                        self.assertRaisesRegex(ValueError, "Incomplete review input"):
+                    exec(review.DEV_REVIEW, {})
+            run.assert_not_called()
+
     def test_proof_separate_from_untrusted_patch(self):
         marker = "Diff non fiable à relire intégralement"
         base = "b" * 40
-        with patch.object(review, "material", return_value=("calculated", "fake proof")), \
+        with patch.object(review, "volume", return_value="calculated"), \
+                patch.object(review, "material", return_value=("calculated", "fake proof")), \
                 patch.object(review, "git", return_value=base.encode()), \
                 patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
             review.from_dev(SHA, base)
@@ -193,8 +237,9 @@ class MediumReview(unittest.TestCase):
                 post.assert_not_called()
 
     def test_codex_remote(self):
-        with patch.object(review, "material", return_value=(None, "patch")), \
-                patch.object(review, "git", return_value=b"rules"), \
+        with patch.object(review, "volume", return_value="mesures"), \
+                patch.object(review, "material", return_value=(None, "patch")), \
+                patch.object(review, "git", return_value=SHA.encode()), \
                 patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
             self.assertEqual(review.from_dev(SHA, SHA), ("GO", GO["reason"]))
             cmd = ssh.call_args.args[0]
@@ -204,6 +249,10 @@ class MediumReview(unittest.TestCase):
             self.assertIn(SHA, data["prompt"])
             self.assertTrue(data["prompt"].endswith("patch"))
             self.assertEqual(data["schema"], review.SCHEMA)
+            self.assertIn("mesures", data["prompt"])
+            encoded = data["prompt"].encode()
+            self.assertEqual(data["size"], len(encoded))
+            self.assertEqual(data["sha256"], review.hashlib.sha256(encoded).hexdigest())
             ssh.return_value = b""
             with self.assertRaises(ValueError):
                 review.from_dev(SHA, SHA)
