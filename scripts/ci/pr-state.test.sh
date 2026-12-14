@@ -59,6 +59,7 @@ case "$2" in
     for arg in "$@"; do
       case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
     done
+    if [[ "$repo" == AK125/nestjs-remix-monorepo ]]; then repo=ak125/nestjs-remix-monorepo; fi
     if [[ "$*" == *"--paginate"* ]]; then
       [[ "$*" == *"--slurp"* ]] || exit 9
       jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" '
@@ -300,6 +301,11 @@ pr 18 0 '.baseRefName="branche-amont"' "$green"
 o=$(run 17); chk "$o" "rc=1" "circuit sauté"
 o=$(run 18); chk "$o" "hors du train" "PR empilée"
 o=$(run 7); chk "$o" "owner exact" "approbation sur la tête"; chk "$o" "rc=0" "accord exact"
+o=$(run --repo AK125/nestjs-remix-monorepo 7)
+chk "$o" "rc=0" "propriétaire canonique malgré la casse de la requête"
+chk "$o" "owner exact" "approbation réelle du compte renvoyé par GitHub"
+o=$(run --repo AK125/nestjs-remix-monorepo 8)
+chk "$o" "rc=1" "aucune attribution à un autre auteur malgré la casse"
 for n in 8 9; do o=$(run "$n"); chk "$o" "rc=1" "autre auteur ou retrait ($n)"; done
 o=$(run 10); chk "$o" "rc=3" "objet Git indisponible"; chk "$o" "report non vérifiable" "aucun report présumé"
 for n in 11 14 15; do o=$(run "$n"); chk "$o" "rc=2" "relevé incomplet ou tête mobile ($n)"; done

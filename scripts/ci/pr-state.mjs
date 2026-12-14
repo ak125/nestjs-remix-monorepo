@@ -116,7 +116,7 @@ function read() {
   const rows = [];
   const chunk = 15;
   const all = ids.length === 0;
-  let count;
+  let count, canonical;
   for (let i = 0; all || i < ids.length; i += chunk) {
     const selection = all
       ? `pullRequests(states:OPEN,first:${chunk},after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{${fields}}}`
@@ -142,7 +142,14 @@ function read() {
     for (const [index, page] of pages.entries()) {
       if (page.errors?.length) throw Error("réponse GraphQL partielle");
       const r = page.data.repository;
-      if (r?.nameWithOwner?.toLowerCase() !== repo.toLowerCase())
+      // GitHub accepte une graphie différente dans la requête. Le moteur
+      // compare les logins strictement, comme sur la branche de référence.
+      canonical ??= r?.nameWithOwner;
+      if (
+        typeof canonical !== "string" ||
+        canonical.toLowerCase() !== repo.toLowerCase() ||
+        canonical !== r?.nameWithOwner
+      )
         throw Error("dépôt inattendu");
       if (!all) {
         const requested = ids.slice(i, i + chunk);
@@ -187,7 +194,7 @@ function read() {
     new Set(rows.map((r) => r.number)).size !== rows.length
   )
     throw Error("file incomplète");
-  return rows;
+  return { prs: rows, canonicalOwner: canonical.split("/")[0] };
 }
 
 // Adaptateur borné pour carriedApproval. La décision et le calcul de
@@ -459,7 +466,7 @@ function classify(p, rules) {
   return classifyCircuit([...paths], rules.entries, rules.zones).circuit;
 }
 
-function inspect(p, bases) {
+function inspect(p, bases, canonicalOwner) {
   const {
     number,
     title,
@@ -548,7 +555,7 @@ function inspect(p, bases) {
   const approval = ownerApproval({
     reviews,
     head,
-    owner,
+    owner: canonicalOwner,
     carry: (from, to) =>
       circuit === "eleve"
         ? carry(from, to, main)
@@ -655,9 +662,10 @@ async function run() {
   let rows;
   for (;;) {
     const bases = new Map();
-    rows = read().map((p) => {
+    const { prs, canonicalOwner } = read();
+    rows = prs.map((p) => {
       try {
-        return inspect(p, bases);
+        return inspect(p, bases, canonicalOwner);
       } catch (e) {
         return {
           number: p.number,
