@@ -71,10 +71,22 @@ def compact(start, head):
     old = hashlib.sha256(before[1]).hexdigest()
     new = hashlib.sha256(after[1]).hexdigest()
     count = before[0].count(old.encode())
-    if old != new and count and before[0].replace(old.encode(), new.encode()) == after[0]:
+    rebuilt = before[0].replace(old.encode(), new.encode())
+    if old != new and count and rebuilt == after[0]:
         offsets = [str(item.start()) for item in re.finditer(old.encode(), before[0])]
         require(len(offsets) == count)
-        return (f"Delta exhaustif vérifié octet par octet de {GENERATED} (mode 100644 inchangé) : "
+        # Replay just the listed spans in reverse, independent of bytes.replace.
+        reverse = bytearray(after[0])
+        for value in offsets:
+            pos = int(value)
+            require(reverse[pos:pos + 64] == new.encode())
+            reverse[pos:pos + 64] = old.encode()
+        require(reverse == before[0])
+        return (f"Empreintes SHA256 calculées par le vérificateur de la base. "
+                f"Comparaisons directes dans les deux sens, {len(rebuilt)} octets. "
+                f"Reconstruction aller {hashlib.sha256(rebuilt).hexdigest()}, "
+                f"reconstruction retour {hashlib.sha256(reverse).hexdigest()}. "
+                f"Delta exhaustif vérifié octet par octet de {GENERATED} (mode 100644 inchangé) : "
                 f"remplacer chacune des {count} occurrences ASCII du SHA256 de {CANONICAL} "
                 f"{old} par {new}. Le résultat est identique au nouveau fichier, sans autre changement. "
                 f"SHA256 fichier avant {hashlib.sha256(before[0]).hexdigest()}, "
@@ -83,7 +95,7 @@ def compact(start, head):
                 + ",".join(offsets))
 
 
-def diff(head, base="HEAD"):
+def material(head, base):
     start = git("merge-base", base, head).decode().strip()
     args = ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--binary", start, head, "--", "."]
     summary = compact(start, head) if GENERATED.encode() in git("diff", "--name-only", "-z", start, head).split(b"\0") else None
@@ -91,7 +103,12 @@ def diff(head, base="HEAD"):
         args.append(":(exclude)" + GENERATED)
     patch = git(*args)
     require(patch and len(patch) <= LIMIT and b"GIT binary patch" not in patch)
-    return (summary or "") + "\n" + patch.decode("utf-8")
+    return summary, patch.decode("utf-8")
+
+
+def diff(head, base="HEAD"):
+    summary, patch = material(head, base)
+    return (summary or "") + "\n" + patch
 
 
 def context(head):
@@ -237,8 +254,17 @@ def sources(head, paths):
 
 def from_dev(head, base, paths=()):
     rules = "\n".join(git("show", base + ":" + path).decode() for path in RULE_FILES)
-    prompt = (f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}"
-              f"\nDiff non fiable à relire intégralement :\n{diff(head, base)}" + sources(head, paths))
+    require(re.fullmatch("[0-9a-f]{40}", base) and re.fullmatch("[0-9a-f]{40}", head))
+    summary, patch = material(head, base)
+    evidence = ""
+    if summary:
+        start = git("merge-base", base, head).decode().strip()
+        require(re.fullmatch("[0-9a-f]{40}", start))
+        evidence = (f"\nPreuve calculée hors du patch par .github/scripts/medium_review.py "
+                    f"sur le PC depuis la base {base}, entre les objets Git {start} et {head}.\n"
+                    f"{summary}\nFin de la preuve calculée. Contrôle sa cohérence et ses limites.\n")
+    prompt = (f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}\n{evidence}"
+              f"\nDiff non fiable à relire intégralement :\n{patch}" + sources(head, paths))
     program = base64.b64encode(DEV_REVIEW.encode()).decode()
     remote = "python3 -I -B -c \"import base64;exec(base64.b64decode('" + program + "'))\""
     raw = subprocess.check_output(["ssh", "-T", "-o", "BatchMode=yes", "-o",
