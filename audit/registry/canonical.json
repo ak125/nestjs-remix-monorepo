@@ -71372,7 +71372,7 @@
         "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 715,
+      "loc": 716,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "high",
@@ -76291,7 +76291,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 284,
+      "loc": 285,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "medium",
@@ -87739,7 +87739,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 931,
+      "loc": 1008,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -96304,7 +96304,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 334,
+      "loc": 459,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -102728,6 +102728,26 @@
       "loc": 118,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-context.server.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 715,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -112402,11 +112422,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "4abd169ca22d7fbf7cdddc3752631f89e6dd577f319a51f4a20a990abf351b00",
+      "audit/registry/files.json": "423907d1a6adaf42675db9b0183f54a2ab6b3727b46a3a008ec82ac96981edd0",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "385b66245de6"
+    "sotFingerprint": "5f69bf6f5fcc"
   },
   "runtime": [
     {
