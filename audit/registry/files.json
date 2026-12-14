@@ -71059,7 +71059,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 124,
+      "loc": 144,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "low",
