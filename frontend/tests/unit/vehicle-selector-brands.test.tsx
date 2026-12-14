@@ -343,9 +343,9 @@ describe("VehicleSelector – marques", () => {
   });
 
   it("signale les réponses sans tableau de modèles ou de motorisations et permet de réessayer", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     vi.mocked(enhancedVehicleApi.getModels).mockImplementation(
       api.getModels.bind(api),
     );
@@ -410,9 +410,9 @@ describe("VehicleSelector – marques", () => {
   });
 
   it("refuse une motorisation sans identifiant avant le choix et la navigation", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue([
       {
         modele_id: 1,
@@ -462,9 +462,9 @@ describe("VehicleSelector – marques", () => {
   });
 
   it("distingue une liste vide des enveloppes invalides pour les quatre requêtes", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     const request = vi.fn();
     vi.stubGlobal("fetch", request);
     try {
@@ -492,9 +492,9 @@ describe("VehicleSelector – marques", () => {
   });
 
   it("refuse les années et identifiants coercibles avant conversion", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     const request = vi.fn();
     vi.stubGlobal("fetch", request);
     try {
@@ -532,9 +532,9 @@ describe("VehicleSelector – marques", () => {
   });
 
   it("limite les années au contrat et les motorisations à l’année sélectionnée", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     const type = {
       type_modele_id: "140003",
       type_name: "CLIO II",
@@ -558,6 +558,14 @@ describe("VehicleSelector – marques", () => {
             { ...type, type_id: 6, type_year_from: null, type_year_to: "2009" },
             { ...type, type_id: 7, type_year_from: "", type_year_to: "0" },
             { ...type, type_id: 8, type_year_from: 0, type_year_to: 0 },
+            {
+              ...type,
+              type_id: 9,
+              type_year_from: " 2011 ",
+              type_year_to: " 2011 ",
+            },
+            { ...type, type_id: 10, type_year_from: " 2012 " },
+            { ...type, type_id: 11, type_year_to: " 2010 " },
           ],
         }),
       );
@@ -565,16 +573,16 @@ describe("VehicleSelector – marques", () => {
     try {
       await expect(api.getYearsByBrand(140)).resolves.toEqual([2011]);
       const types = await api.getTypes(140003, { year: 2011 });
-      expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8]);
+      expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8, 9]);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
   it("trouve une motorisation sur la page suivante et refuse une page répétée", async () => {
-    const { enhancedVehicleApi: api } = await vi.importActual<
-      typeof import("~/services/api/enhanced-vehicle.api")
-    >("~/services/api/enhanced-vehicle.api");
+    const { enhancedVehicleApi: api } = await vi.importActual<{
+      enhancedVehicleApi: typeof enhancedVehicleApi;
+    }>("~/services/api/enhanced-vehicle.api");
     const type = {
       type_modele_id: "1",
       type_name: "CLIO",

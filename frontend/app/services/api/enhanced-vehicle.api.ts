@@ -81,13 +81,14 @@ function positiveInteger(value: unknown): number {
 
 // Même convention que VehicleModelsService.getModelsByBrand pour une borne ouverte.
 function productionBound(value: unknown, fallback: number) {
+  const bound = typeof value === "string" ? value.trim() : value;
   if (
-    value == null ||
-    value === 0 ||
-    (typeof value === "string" && /^0*$/.test(value.trim()))
+    bound == null ||
+    bound === 0 ||
+    (typeof bound === "string" && /^0*$/.test(bound))
   )
     return fallback;
-  return positiveInteger(value);
+  return positiveInteger(bound);
 }
 
 function optionRow(row: unknown, level: "marque" | "modele" | "type") {
