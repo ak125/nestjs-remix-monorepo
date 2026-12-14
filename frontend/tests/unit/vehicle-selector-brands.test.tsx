@@ -259,6 +259,29 @@ describe("VehicleSelector – marques", () => {
     expect(getBrands).toHaveBeenCalledTimes(1);
   });
 
+  it("garde les années quand le parent confirme la marque choisie", async () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <VehicleSelector mode="compact" />
+      </MemoryRouter>,
+    );
+    await screen.findByText("RENAULT");
+    fireEvent.change(screen.getByRole("combobox", { name: /marque/i }), {
+      target: { value: "140" },
+    });
+    await screen.findByText("2011");
+    rerender(
+      <MemoryRouter>
+        <VehicleSelector
+          mode="compact"
+          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("2011")).toBeTruthy();
+    expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {

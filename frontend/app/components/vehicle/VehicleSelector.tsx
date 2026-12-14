@@ -138,10 +138,11 @@ const VehicleSelector = memo(function VehicleSelector({
   const [yearAttempt, setYearAttempt] = useState(0);
   const [yearError, setYearError] = useState(false);
   useEffect(() => {
+    setYears([]);
+    setYearError(false);
+    setLoadingYears(Boolean(selectedBrand));
     if (!selectedBrand) return;
     let cancelled = false;
-    setLoadingYears(true);
-    setYearError(false);
     async function loadYears(brandId: number) {
       try {
         const data = await enhancedVehicleApi.getYearsByBrand(brandId);
@@ -187,11 +188,8 @@ const VehicleSelector = memo(function VehicleSelector({
       setSelectedYear(null);
       setSelectedModel(null);
       setSelectedType(null);
-      setYears([]);
       setModels([]);
       setTypes([]);
-      setLoadingYears(false);
-      setYearError(false);
       setLoadError(null);
     },
     [brands],
