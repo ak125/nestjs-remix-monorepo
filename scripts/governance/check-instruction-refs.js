@@ -855,18 +855,24 @@ function ecrireBaseline(chemin, ecarts) {
 function avisLocaux(index, paquets, skills) {
   const avis = [];
   const sources = new Map();
-  if (
-    index.fichiers.has("AGENTS.md") &&
-    !index.fichiers.has(".agents/skills") &&
-    !index.dossiers.has(".agents/skills") &&
-    skills.some((v) => v.claude.includes(""))
-  )
-    avis.push({
-      controle: "LIEN",
-      fichier: "AGENTS.md",
-      cible: ".agents/skills",
-      message: "Point de découverte racine absent de l’index.",
-    });
+  for (const dossier of new Set(skills.flatMap((v) => v.claude))) {
+    const contrat = path.posix.join(dossier, "AGENTS.md");
+    const cible = path.posix.join(dossier, ".agents/skills");
+    if (
+      (index.fichiers.has(contrat) ||
+        index.fichiers.has(path.posix.join(dossier, "AGENTS.override.md"))) &&
+      !index.fichiers.has(cible) &&
+      !index.dossiers.has(cible)
+    )
+      avis.push({
+        controle: "LIEN",
+        fichier: index.fichiers.has(contrat)
+          ? contrat
+          : path.posix.join(dossier, "AGENTS.override.md"),
+        cible,
+        message: "Point de découverte local absent de l’index.",
+      });
+  }
   for (const { skill } of skills) {
     // Alias comme keyword-planner → kp. Lire uniquement les noms simples du
     // frontmatter. La validation YAML complète reste au validateur du registre.

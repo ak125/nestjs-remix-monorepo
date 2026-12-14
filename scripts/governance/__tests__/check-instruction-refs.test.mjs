@@ -621,3 +621,16 @@ test("nom déclaré : alias de dossier et variante réellement distincte", (t) =
   assert.match(avis[0].fichier, /workspaces\/x/);
   assert.doesNotMatch(avis[0].fichier, /workspaces\/y/);
 });
+
+test("un workspace avec contrat et skills locaux signale une seule fois son lien absent", (t) => {
+  const r = garde(t, {
+    "workspaces/x/AGENTS.md": "# X\n",
+    "workspaces/x/.claude/skills/a/SKILL.md": SKILL.replace("demo", "a"),
+    "workspaces/x/.claude/skills/b/SKILL.md": SKILL.replace("demo", "b"),
+  });
+  rouge(r, ["SKILL racine", "SKILL racine"]);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "LIEN").map((a) => a.cible),
+    ["workspaces/x/.agents/skills"],
+  );
+});
