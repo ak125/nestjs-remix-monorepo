@@ -138,6 +138,7 @@ function checks(contexts, required) {
     const app = c.checkSuite?.app?.databaseId;
     const event = c.checkSuite?.workflowRun?.event;
     const key = JSON.stringify([
+      c.__typename,
       event,
       app,
       c.checkSuite?.workflowRun?.workflow?.name,
@@ -181,6 +182,8 @@ function checks(contexts, required) {
   // que le résultat le plus contraignant des événements encore actifs.
   const runs = [];
   const blocking = [];
+  // Un statut classique ou une autre application peut porter le même nom.
+  const matched = new Set();
   for (const rule of required) {
     const matches = selected.filter(
       (x) =>
@@ -201,6 +204,7 @@ function checks(contexts, required) {
       conclusion: worst.state === "failed" ? "failure" : "success",
     });
     for (const x of matches) {
+      matched.add(x);
       if (x.state !== "ok" && x.event)
         blocking.push({
           name: x.name,
@@ -220,9 +224,7 @@ function checks(contexts, required) {
       ...result.failed,
       ...(result.circuit === "failure" ? [circuitCheck] : []),
     ],
-    optional: red
-      .filter((c) => !required.some((r) => r.context === c.name))
-      .map((c) => c.name),
+    optional: red.filter((c) => !matched.has(c)).map((c) => c.name),
     pending,
     missing: missing.filter((n) => !pending.includes(n)),
     replaced: failures - red.length,

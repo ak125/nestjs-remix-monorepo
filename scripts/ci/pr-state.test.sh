@@ -149,6 +149,25 @@ chk "$o" "1 échec(s) antérieur(s) remplacé(s)" "seul l’ancien essai du mêm
 o=$(run 21 --json); chk "$o" "rc=3" "autre événement encore en attente"
 chk "$o" '"circuit":"pending"' "circuit incomplet même après la revue"
 o=$(run 22 --json); chk "$o" '"circuit":"success"' "autre application exclue du contrôle requis"
+chk "$o" '"optional":["🚦 Circuit de fusion"]' "échec de l’autre application toujours visible"
+chk "$o" "rc=1" "un nom requis ne masque pas une autre application en échec"
+# Un statut classique partage le nom d’un check, mais reste une source distincte.
+classic='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [{__typename:"StatusContext",context:"A",state:"FAILURE",createdAt:"2026-01-01T00:00:00Z"}] |
+  .totalCount=4)'
+pr 23 0 "$classic" "$green"
+o=$(run 23 --json); chk "$o" '"optional":["A"]' "statut externe homonyme en échec"
+chk "$o" "rc=1" "le statut externe ne disparaît pas derrière un contrôle vert"
+pr 24 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=\"2026-01-01T01:00:00Z\")] |
+  .nodes |= reverse | .totalCount=5)" "$green"
+o=$(run 24); chk "$o" "rc=0" "un statut externe remplacé ne bloque plus"
+pr 25 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].checkSuite.app=null" "$green"
+o=$(run 25 --json); chk "$o" '"optional":["A"]' "un check sans application ne remplace pas un statut classique"
+pr 26 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes |= (
+  .[1].checkSuite.app=null | .[1].conclusion=\"FAILURE\" | .[3].state=\"SUCCESS\")" "$green"
+o=$(run 26 --json); chk "$o" '"optional":["A"]' "un statut vert ne remplace pas un check sans application"
+chk "$o" "rc=1" "l’échec du check sans application reste visible"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e
