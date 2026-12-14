@@ -484,6 +484,46 @@ describe("VehicleSelector – marques", () => {
     }
   });
 
+  it("refuse les années et identifiants coercibles avant conversion", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    try {
+      for (const year of [true, null, [2011], 1, 2011.5, "2e03", ""]) {
+        request.mockResolvedValueOnce(Response.json({ data: [{ year }] }));
+        await expect(api.getYearsByBrand(140)).rejects.toThrow();
+      }
+      request.mockResolvedValueOnce(
+        Response.json({ data: [2020, { year: "2011" }] }),
+      );
+      await expect(api.getYearsByBrand(140)).resolves.toEqual([2020, 2011]);
+      request.mockResolvedValueOnce(
+        Response.json({ data: [{ marque_id: true, marque_name: "FIAT" }] }),
+      );
+      await expect(api.getBrands()).rejects.toThrow();
+      request.mockResolvedValueOnce(
+        Response.json({
+          data: [
+            { modele_id: "1", modele_name: "CLIO", modele_marque_id: [140] },
+          ],
+        }),
+      );
+      await expect(api.getModels(140)).rejects.toThrow();
+      request.mockResolvedValueOnce(
+        Response.json({
+          data: [{ type_id: "2", type_name: "1.5 dCi", type_modele_id: "1" }],
+        }),
+      );
+      await expect(api.getTypes(1)).resolves.toMatchObject([
+        { type_id: 2, modele_id: 1 },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {

@@ -66,6 +66,36 @@ function vehicleRows<T>(response: VehicleResponse<T[]>): T[] {
   return response.data;
 }
 
+function positiveInteger(value: unknown): number {
+  const number =
+    typeof value === "string" && /^[0-9]+$/.test(value) ? Number(value) : value;
+  if (
+    typeof number !== "number" ||
+    !Number.isSafeInteger(number) ||
+    number < 1
+  ) {
+    throw new Error("Entier véhicule invalide");
+  }
+  return number;
+}
+
+function optionRow(row: unknown, level: "marque" | "modele" | "type") {
+  if (!row || typeof row !== "object" || Array.isArray(row))
+    throw new Error("Choix véhicule invalide");
+  const value = row as Record<string, unknown>;
+  positiveInteger(value[level + "_id"]);
+  const name = value[level + "_name"];
+  const alias = value[level + "_alias"];
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    (alias != null && typeof alias !== "string")
+  ) {
+    throw new Error("Libellé véhicule invalide");
+  }
+  return value;
+}
+
 function toSearchParams(
   opts?: Record<string, string | number | boolean | undefined>,
 ) {
@@ -158,8 +188,8 @@ class EnhancedVehicleApiService {
       includeAll: options?.includeAll,
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    return vehicleRows(res).map(mapBrand);
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => mapBrand(optionRow(row, "marque")));
   }
 
   async getFeaturedBrands(): Promise<VehicleBrand[]> {
@@ -185,8 +215,13 @@ class EnhancedVehicleApiService {
       includeAll: options?.includeAll,
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/models${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    return vehicleRows(res).map(mapModel);
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => {
+      const value = optionRow(row, "modele");
+      if (positiveInteger(value.modele_marque_id ?? value.brand_id) !== brandId)
+        throw new Error("Choix hors sélection");
+      return mapModel(value);
+    });
   }
 
   async searchModels(brandId: number, query: string): Promise<VehicleModel[]> {
@@ -211,8 +246,13 @@ class EnhancedVehicleApiService {
   ): Promise<VehicleType[]> {
     const params = toSearchParams(options);
     const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<any[]>>(url);
-    return vehicleRows(res).map(mapType);
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => {
+      const value = optionRow(row, "type");
+      if (positiveInteger(value.type_modele_id ?? value.modele_id) !== modelId)
+        throw new Error("Choix hors sélection");
+      return mapType(value);
+    });
   }
 
   // -------- Search / VIN --------
@@ -253,11 +293,15 @@ class EnhancedVehicleApiService {
 
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
-    const res =
-      await httpJSON<VehicleResponse<({ year: number } | number)[]>>(url);
-    return vehicleRows(res).map((row) =>
-      typeof row === "number" ? row : Number(row.year),
-    );
+    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+    return vehicleRows(res).map((row) => {
+      const year = positiveInteger(
+        row && typeof row === "object" && "year" in row ? row.year : row,
+      );
+      if (year < 1000 || year > 9999)
+        throw new Error("Année véhicule invalide");
+      return year;
+    });
   }
 
   async getStats(): Promise<{
