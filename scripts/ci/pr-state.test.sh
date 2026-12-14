@@ -269,6 +269,25 @@ for n in 29 31 32 33 34 35; do
   chk "$o" 'rc=1' "aucun faux vert sur les workflows ($n)"
 done
 o=$(run 30); chk "$o" "rc=0" "même workflow renommé, relance verte"
+# Rejeu réduit de #2378, run 49408890455 (1001). Vérifié aussi sur
+# #2339 (49403779903). Les deux tentatives existent dans Actions mais
+# statusCheckRollup ne renvoie plus la tâche de la première après relance.
+# runAttempt appartient au workflowRun, pas à chaque tâche homonyme.
+# L’échec d’une exécution plus ancienne (998) reste dans les deux relevés.
+snapshot="$failed | $target.checkSuite.workflowRun.runNumber=998 |
+  $target.databaseId=152069232647 |
+  .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+    .nodes += [(.nodes[2] | .checkSuite.workflowRun.runNumber=1001)] |
+    .totalCount=5)"
+job='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[4]'
+pr 38 0 "$snapshot | $job.databaseId=152079696600" "$green"
+pr 39 0 "$snapshot | $job.databaseId=152083733292 | $job.conclusion=\"SUCCESS\"" "$green"
+o=$(run 38 --json)
+chk "$o" '"circuit":"failure"' "première tentative bloquante malgré la revue verte"
+chk "$o" '"id":152079696600' "tâche à examiner avant relance, exécution 1001"
+o=$(run 39 --json)
+chk "$o" '"circuit":"success"' "tentative suivante, même numéro 1001 et nouveau relevé"
+chk "$o" "rc=0" "aucune conservation de la tâche remplacée entre deux relevés"
 # Un statut classique partage le nom d’un check, mais reste une source distincte.
 classic='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [{__typename:"StatusContext",context:"A",state:"FAILURE",createdAt:"2026-01-01T00:00:00Z"}] |
