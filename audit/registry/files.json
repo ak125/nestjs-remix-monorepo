@@ -40899,7 +40899,7 @@
         "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 715,
+      "loc": 716,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "low",
@@ -45614,7 +45614,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 284,
+      "loc": 285,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "low",

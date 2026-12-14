@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 454,
-      "loc_total": 91132,
+      "loc_total": 91133,
       "has_barrel": true
     },
     "upload": {
@@ -1019,7 +1019,7 @@
         "backend/src/modules/vehicles/types"
       ],
       "files_count": 31,
-      "loc_total": 9351,
+      "loc_total": 9352,
       "has_barrel": false
     },
     "wiki": {
