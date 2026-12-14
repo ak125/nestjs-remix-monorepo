@@ -586,6 +586,23 @@ describe("VehicleSelector – marques", () => {
         year_from: 2011,
         year_to: 2013,
       });
+      for (const bound of [
+        "inconnue",
+        "2011abc",
+        "2011-13",
+        "2011-02-30",
+        "2e03",
+        true,
+        [2011],
+        2011.5,
+      ]) {
+        for (const key of ["type_year_from", "type_year_to"]) {
+          request.mockResolvedValueOnce(
+            Response.json({ data: [{ ...type, type_id: 15, [key]: bound }] }),
+          );
+          await expect(api.getTypes(140003, { year: 2011 })).rejects.toThrow();
+        }
+      }
     } finally {
       vi.unstubAllGlobals();
     }

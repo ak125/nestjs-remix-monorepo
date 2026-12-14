@@ -82,9 +82,23 @@ function positiveInteger(value: unknown): number {
 // Même convention que VehicleModelsService.getModelsByBrand pour une borne ouverte.
 function productionBound(value: unknown): number | undefined {
   if (value == null || value === 0) return undefined;
-  // Les colonnes TEXT peuvent aussi commencer par une année suivie du mois.
-  if (typeof value === "string") return Number.parseInt(value, 10) || undefined;
-  return positiveInteger(value);
+  const text = typeof value === "string" ? value.trim() : value;
+  if (typeof text === "string" && /^0*$/.test(text)) return undefined;
+  // Une année seule, ou une date ISO dont on retient l’année comme le serveur.
+  if (typeof text === "string" || typeof text === "number") {
+    const match = /^([1-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-([0-9]{2}))?)?$/.exec(
+      String(text),
+    );
+    if (match) {
+      const year = Number(match[1]);
+      if (!match[3]) return year;
+      const lastDay = new Date(
+        Date.UTC(year, Number(match[2]), 0),
+      ).getUTCDate();
+      if (Number(match[3]) >= 1 && Number(match[3]) <= lastDay) return year;
+    }
+  }
+  throw new Error("Borne de production invalide");
 }
 
 function optionRow(row: unknown, level: "marque" | "modele" | "type") {
