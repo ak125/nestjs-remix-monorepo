@@ -7,7 +7,7 @@
  # Le propriétaire attendu est le compte du dépôt (ak125), calcul sur les règles Git de main. Sans objets ou chemins complets, aucune PR prête.
  # Une PR hors requis en échec reste écartée ici, indépendamment de la politique du train.
  # 0 prête pour examen ou fusionnée, 1 écartée, 2 usage/lecture, 3 attente.
- # --attendre 0 fait un relevé unique. Sinon le budget inclut lectures GitHub, Git et pauses.
+ # --attendre 0 fait un relevé unique. Sinon attendre les contrôles en cours ou requis absents, lectures et pauses comprises.
  # Chaque appel gh ou git est limité à 60 s. Après expiration, pas de nouvelle lecture
  # ni de distance. Les durées vont jusqu’à 2147483 s, intervalle de 5 s minimum.
  # Aucun verdict ne donne de droit de fusion, de clôture ou de déploiement.

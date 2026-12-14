@@ -658,7 +658,7 @@ async function run() {
     const left = remaining();
     if (
       !Number(wait) ||
-      !rows.some((r) => r.ci?.pending.length) ||
+      !rows.some((r) => r.ci?.pending.length || r.ci?.missing.length) ||
       rows.some((r) => r.verdict === "ILLISIBLE")
     )
       break;

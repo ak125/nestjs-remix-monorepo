@@ -301,6 +301,13 @@ chk "$o" '"circuit":"failure"' "échec conservé malgré un numéro d’exécuti
 pr 46 0 "$sameEvent | $target.databaseId=8 | $second.runNumber=8 |
   $target.status=\"IN_PROGRESS\" | $target.conclusion=null" "$green"
 o=$(run 46 --json); chk "$o" "rc=3" "attendre aussi la tâche encore en cours pour le train"
+# Le premier relevé conserve une attente du train sans tâche visible en cours.
+# Les deux témoins deviennent verts au deuxième relevé uniquement.
+pr 46 1 "$sameEvent | $target.databaseId=8 | $second.runNumber=8 | $target.conclusion=\"SUCCESS\"" "$green"
+pr 3 1 . "$green"
+o=$(run --attendre 20 --intervalle 5 --json 46 3)
+chk "$o" "rc=0" "attente du train et du premier enregistrement d’un contrôle requis"
+chk "$(cat "$T/err")" "relecture dans 5 s" "relecture même sans tâche visible en cours"
 pr 47 0 '.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [(.nodes[1] | .databaseId=7 | .checkSuite.workflowRun.runNumber=1 | .conclusion="FAILURE")] |
   .totalCount=4)' "$green"
