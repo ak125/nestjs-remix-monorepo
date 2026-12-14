@@ -22,9 +22,25 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; D="$T/bin"; mkdir -p "$D"; fail=0
+# Chemin absolu avant tout changement de répertoire. Aucune écriture
+# ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
+private_dir() {
+  local parent="$1" path
+  [[ "$parent" = /* ]] || return 1
+  path=$(mktemp -d -- "$parent/pr-state.XXXXXXXXXX") || return 1
+  [[ "$path" = "$parent"/pr-state.?????????? && -d "$path" && ! -L "$path" && -O "$path" ]] || return 1
+  printf '%s\n' "$path"
+}
+tmp_root=$(cd -P -- "${TMPDIR:-/tmp}" && pwd -P) || exit 2
+T=$(private_dir "$tmp_root") || exit 2
+readonly T
+trap 'rm -rf -- "$T"' EXIT
+D="$T/bin"
+readonly D
+mkdir -- "$D" || exit 2
+fail=0
 
-cat > "$D/gh" <<'STUB'
+cat > "$D/gh" <<'STUB' || exit 2
 #!/usr/bin/env bash
 set -eu
 D="$(dirname "$0")"
@@ -78,7 +94,7 @@ case "$2" in
   *) exit 9 ;;
 esac
 STUB
-chmod +x "$D/gh"
+chmod +x "$D/gh" || exit 2
 
 # Règles de la base dans un vrai dépôt privé. Ne jamais lire celles du candidat.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
@@ -128,8 +144,16 @@ pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z
 pr 70 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
 # LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
-run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
+run() { STUB_STATE=$(private_dir "$T") || exit 2; export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
 chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
+
+# Exercices sans redirection vers le résultat d’un mktemp simulé.
+if (mktemp() { return 1; }; private_dir "$T"); then exit 1; fi
+echo "ok    refus d’une erreur de création du répertoire temporaire"
+if (mktemp() { return 0; }; private_dir "$T"); then exit 1; fi
+echo "ok    refus d’un chemin temporaire vide même avec succès"
+if (mktemp() { echo /; }; private_dir "$T"); then exit 1; fi
+echo "ok    refus d’un chemin hors du répertoire temporaire"
 
 # Vérifier les requêtes complètes émises par le programme, avant toute réponse simulée.
 # Le parseur GraphQL est livré avec la version de Prettier du dépôt.
@@ -372,7 +396,7 @@ o=$(ANY_APP=1 run 28); chk "$o" "rc=3" "statut requis en attente"
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
-cat > "$D/git" <<'STUB'
+cat > "$D/git" <<'STUB' || exit 2
 #!/usr/bin/env bash
 if [ "$1" = "${SLOW_GIT:-}" ]; then
   trap '' TERM
@@ -380,7 +404,7 @@ if [ "$1" = "${SLOW_GIT:-}" ]; then
 fi
 exec "$REAL_GIT" "$@"
 STUB
-chmod +x "$D/git"
+chmod +x "$D/git" || exit 2
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e
