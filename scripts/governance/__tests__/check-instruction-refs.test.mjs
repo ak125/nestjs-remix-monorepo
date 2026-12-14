@@ -466,3 +466,171 @@ test("contrôle impossible : code 2, jamais un succès", (t) => {
     2,
   );
 });
+
+// Nouveaux diagnostics consultatifs. Les gardes bloquantes gardent leur périmètre.
+test("un alias interne est unique, un lien rompu est signalé", (t) => {
+  const valide = garde(t, {});
+  vert(valide);
+  assert.deepEqual(valide.json.avis, []);
+  const casse = garde(t, {}, { liens: { ".agents/skills": "../absent" } });
+  vert(casse);
+  assert.deepEqual(
+    casse.json.avis.map((a) => a.controle),
+    ["LIEN"],
+  );
+});
+
+test("deux sources homonymes restent distinctes, même à contenu égal", (t) => {
+  const r = garde(t, { "workspaces/x/.claude/skills/demo/SKILL.md": SKILL });
+  assert.equal(r.json.avis.filter((a) => a.controle === "HOMONYME").length, 1);
+  assert.equal(r.json.nouveaux.length, 1); // visibilité antérieure inchangée
+});
+
+test("règle de workspace et script de hook absents, sans nouvelle exemption", (t) => {
+  const r = garde(t, {
+    "workspaces/x/.claude/rules/x.md": "Lire `scripts/introuvable.sh`.",
+    "workspaces/x/.claude/settings.json": JSON.stringify({
+      hooks: {
+        Stop: [
+          {
+            hooks: [
+              {
+                type: "command",
+                command:
+                  "bash /opt/automecanik/app/scripts/claude-hooks/absent.sh",
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  });
+  vert(r);
+  assert.deepEqual(r.json.avis.map((a) => a.controle).sort(), [
+    "CHEMIN",
+    "HOOK",
+  ]);
+});
+
+test("même commande trois fois, une proposition stable, périmètres séparés", (t) => {
+  const h = { type: "command", command: "echo fixture" };
+  const groupe = { matcher: "Write", hooks: [h] };
+  const r = garde(t, {
+    ".claude/settings.json": JSON.stringify({
+      hooks: {
+        PostToolUse: [groupe, groupe, groupe, { ...groupe, matcher: "Edit" }],
+        Stop: [groupe],
+      },
+    }),
+    "workspaces/x/.claude/settings.json": JSON.stringify({
+      hooks: { PostToolUse: [groupe] },
+    }),
+  });
+  vert(r);
+  assert.equal(r.json.avis.length, 1);
+  assert.equal(r.json.avis[0].occurrences, 3);
+  assert.match(r.json.avis[0].message, /Improvement Check/);
+  assert.equal(r.lancer("--json").stdout, r.stdout);
+});
+
+test("pré-commit : un avis sur une règle cassée, correction, puis aucun contrôle hors sujet", (t) => {
+  // Isoler le branchement réel sans exécuter lint-staged ni les autres outils du monorepo.
+  const hook = fs.readFileSync(
+    path.resolve(here, "../../../.husky/pre-commit"),
+    "utf8",
+  );
+  const bloc = hook.match(
+    /^bash scripts\/governance\/check-skills\.sh --staged \|\| \{\n[^}]+\}/gm,
+  );
+  assert.equal(bloc?.length, 1);
+  const r = garde(t, {
+    "scripts/governance/check-skills.sh": fs.readFileSync(
+      path.resolve(here, "../check-skills.sh"),
+    ),
+    "scripts/governance/check-instruction-refs.js": fs.readFileSync(SCRIPT),
+  });
+  const git = (...args) => {
+    const run = spawnSync("git", ["-C", r.racine, ...args], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout + run.stderr;
+  };
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "test: consignes",
+    );
+  commit();
+  fs.writeFileSync(
+    path.join(r.racine, ".git/hooks/pre-commit"),
+    "#!/bin/sh\n" + bloc[0] + "\n",
+    { mode: 0o755 },
+  );
+  const changer = (fichier, contenu) => {
+    fs.writeFileSync(path.join(r.racine, fichier), contenu);
+    git("add", "--", fichier);
+    return commit();
+  };
+  const regle = ".claude/rules/regle.md";
+  const erreur = changer(regle, "Lire `scripts/manquant.sh`.");
+  assert.equal(erreur.match(/check-skills —/g)?.length, 1, erreur);
+  assert.match(erreur, /manquant\.sh/);
+  assert.match(erreur, /Avis consignes \(code 1\)/);
+  const ok = changer(regle, "Lire `scripts/ok.sh`.");
+  assert.match(ok, /1\/1 contrôles ok/);
+  assert.doesNotMatch(ok, /ÉCHEC|frontmatter|test de hook/);
+  assert.doesNotMatch(
+    changer("docs/guide.md", "Guide"),
+    /check-skills|Avis consignes/,
+  );
+});
+
+test("override cassé et configuration illisible restent consultatifs", (t) => {
+  const r = garde(t, {
+    "AGENTS.override.md": "Lire `scripts/manquant.sh`.",
+    ".claude/settings.json": "{",
+  });
+  vert(r);
+  assert.deepEqual(r.json.avis.map((a) => a.controle).sort(), [
+    "CHEMIN",
+    "CONFIG",
+  ]);
+});
+
+test("nom déclaré : alias de dossier et variante réellement distincte", (t) => {
+  const r = garde(t, {
+    "workspaces/x/.claude/skills/autre/SKILL.md": SKILL,
+    "workspaces/y/.claude/skills/demo/SKILL.md": SKILL.replace(
+      "name: demo",
+      "name: variante",
+    ),
+  });
+  const avis = r.json.avis.filter((a) => a.controle === "HOMONYME");
+  assert.equal(avis.length, 1);
+  assert.match(avis[0].fichier, /workspaces\/x/);
+  assert.doesNotMatch(avis[0].fichier, /workspaces\/y/);
+});
+
+test("un workspace avec contrat et skills locaux signale une seule fois son lien absent", (t) => {
+  const r = garde(t, {
+    "workspaces/x/AGENTS.md": "# X\n",
+    "workspaces/x/.claude/skills/a/SKILL.md": SKILL.replace("demo", "a"),
+    "workspaces/x/.claude/skills/b/SKILL.md": SKILL.replace("demo", "b"),
+  });
+  rouge(r, ["SKILL racine", "SKILL racine"]);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "LIEN").map((a) => a.cible),
+    ["workspaces/x/.agents/skills"],
+  );
+});
