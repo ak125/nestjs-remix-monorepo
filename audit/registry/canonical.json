@@ -1076,6 +1076,30 @@
       {
         "args": [],
         "definedInMigrations": [
+          "20261213_seo_keyword_measure_provenance.sql"
+        ],
+        "domain": "UNKNOWN",
+        "id": "public.__seo_keyword_measures_guard",
+        "language": "plpgsql",
+        "name": "__seo_keyword_measures_guard",
+        "owner": "__unassigned__",
+        "parseMode": "parsed",
+        "parseWarnings": [],
+        "returnType": "trigger",
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "searchPath": [
+          "pg_catalog",
+          "pg_temp"
+        ],
+        "securityDefiner": false,
+        "sourceConfidence": "high",
+        "status": "UNKNOWN",
+        "usedBy": []
+      },
+      {
+        "args": [],
+        "definedInMigrations": [
           "20260126_create_seo_observable.sql"
         ],
         "domain": "UNKNOWN",
@@ -16277,6 +16301,316 @@
         "usedBy": [
           "backend/src/modules/admin/controllers/admin-keyword-clusters.controller.ts"
         ]
+      },
+      {
+        "columns": [
+          {
+            "hasDefault": false,
+            "name": "id",
+            "nullable": true,
+            "type": "bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+          },
+          {
+            "hasDefault": false,
+            "name": "manifest_id",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "raw_path",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "raw_commit",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "source_sha256",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "derived_path",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "derived_sha256",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "batch_raw_commit",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "batch_raw_merged",
+            "nullable": false,
+            "type": "boolean"
+          },
+          {
+            "hasDefault": false,
+            "name": "contract_version",
+            "nullable": false,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "rules_version",
+            "nullable": false,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "plan_sha256",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "tool",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "period_start",
+            "nullable": false,
+            "type": "date"
+          },
+          {
+            "hasDefault": false,
+            "name": "period_end",
+            "nullable": false,
+            "type": "date"
+          },
+          {
+            "hasDefault": false,
+            "name": "exported_at",
+            "nullable": false,
+            "type": "timestamptz"
+          },
+          {
+            "hasDefault": false,
+            "name": "export_timezone",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "country",
+            "nullable": true,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "language",
+            "nullable": true,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "seed_keywords",
+            "nullable": true,
+            "type": "jsonb"
+          },
+          {
+            "hasDefault": true,
+            "name": "unknown_reasons",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "hasDefault": false,
+            "name": "currency",
+            "nullable": true,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "target_type",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "target_pg_id",
+            "nullable": true,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "target_type_ids",
+            "nullable": true,
+            "type": "bigint[]"
+          },
+          {
+            "hasDefault": false,
+            "name": "source_lines",
+            "nullable": false,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "accepted_lines",
+            "nullable": false,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "manifest",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "hasDefault": true,
+            "name": "imported_at",
+            "nullable": false,
+            "type": "timestamptz"
+          }
+        ],
+        "deletePolicy": "ADR_REQUIRED",
+        "domain": "UNKNOWN",
+        "id": "__seo_keyword_measure_exports",
+        "inMigrations": [
+          "20261213_seo_keyword_measure_provenance.sql"
+        ],
+        "indexes": [],
+        "name": "__seo_keyword_measure_exports",
+        "owner": "__unassigned__",
+        "risk": "low",
+        "rlsEnabled": true,
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "sourceConfidence": "high",
+        "status": "UNKNOWN",
+        "usedBy": []
+      },
+      {
+        "columns": [
+          {
+            "hasDefault": false,
+            "name": "id",
+            "nullable": true,
+            "type": "bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+          },
+          {
+            "hasDefault": false,
+            "name": "source_line",
+            "nullable": false,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "keyword",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "keyword_normalized",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "variant_of_line",
+            "nullable": true,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "volume",
+            "nullable": true,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "volume_status",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": true,
+            "name": "measures",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "hasDefault": false,
+            "name": "pg_id",
+            "nullable": true,
+            "type": "bigint"
+          },
+          {
+            "hasDefault": false,
+            "name": "relevance_status",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "relevance_reason",
+            "nullable": true,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "vehicle_status",
+            "nullable": false,
+            "type": "text"
+          },
+          {
+            "hasDefault": false,
+            "name": "vehicle_reason",
+            "nullable": true,
+            "type": "text"
+          },
+          {
+            "hasDefault": true,
+            "name": "vehicle_criteria",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "hasDefault": true,
+            "name": "candidate_modele_ids",
+            "nullable": false,
+            "type": "bigint[]"
+          },
+          {
+            "hasDefault": true,
+            "name": "candidate_type_ids",
+            "nullable": false,
+            "type": "bigint[]"
+          }
+        ],
+        "deletePolicy": "ADR_REQUIRED",
+        "domain": "UNKNOWN",
+        "id": "__seo_keyword_observations",
+        "inMigrations": [
+          "20261213_seo_keyword_measure_provenance.sql"
+        ],
+        "indexes": [],
+        "name": "__seo_keyword_observations",
+        "owner": "__unassigned__",
+        "risk": "low",
+        "rlsEnabled": true,
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "sourceConfidence": "high",
+        "status": "UNKNOWN",
+        "usedBy": []
       },
       {
         "columns": [],
@@ -109601,7 +109935,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 678,
+      "loc": 681,
       "owner": "@ak125",
       "path": "scripts/import-keyword-json.ts",
       "risk": "low",
@@ -109621,7 +109955,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 258,
+      "loc": 261,
       "owner": "@ak125",
       "path": "scripts/import-keyword-volume.ts",
       "risk": "low",
@@ -109641,7 +109975,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 1170,
+      "loc": 1179,
       "owner": "@ak125",
       "path": "scripts/insert-missing-keywords.ts",
       "risk": "low",
@@ -110917,11 +111251,31 @@
         "manual"
       ],
       "domain": "D3",
+      "id": "scripts/seo/__tests__/refus-import-hors-raw.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 90,
+      "owner": "@ak125/seo-team",
+      "path": "scripts/seo/__tests__/refus-import-hors-raw.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D3",
       "id": "scripts/seo/__tests__/seo-r3-consolidation-evidence.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 198,
+      "loc": 211,
       "owner": "@ak125/seo-team",
       "path": "scripts/seo/__tests__/seo-r3-consolidation-evidence.test.ts",
       "risk": "medium",
@@ -111137,6 +111491,26 @@
         "manual"
       ],
       "domain": "D3",
+      "id": "scripts/seo/refus-import-hors-raw.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 23,
+      "owner": "@ak125/seo-team",
+      "path": "scripts/seo/refus-import-hors-raw.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D3",
       "id": "scripts/seo/seo-r3-consolidation-evidence.logic.ts",
       "importedBy": [],
       "imports": [],
@@ -111161,7 +111535,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 85,
+      "loc": 86,
       "owner": "@ak125/seo-team",
       "path": "scripts/seo/seo-r3-consolidation-evidence.schema.ts",
       "risk": "medium",
@@ -111181,7 +111555,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 256,
+      "loc": 237,
       "owner": "@ak125/seo-team",
       "path": "scripts/seo/seo-r3-consolidation-evidence.ts",
       "risk": "medium",
@@ -112398,15 +112772,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "9dc191271ca039805d22255e8dc42afdbb8e0519dfa68b4889f714d79edd1a2a",
+      ".spec/00-canon/repository-registry/ownership.yaml": "adae4dc218a0de5ba2c98e966d40ea0f3e9781208cd09ed3deabf9b72f2d635c",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
-      "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
+      "audit/registry/db.json": "c8902028ed542a321cf1adbb1922facb3b6c7dd92c5d93de5734ff3b8a9de194",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "4abd169ca22d7fbf7cdddc3752631f89e6dd577f319a51f4a20a990abf351b00",
-      "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
+      "audit/registry/files.json": "bc5d2ca0dece96a4203085836506dc211830c725e86f069a72d0b463519a71d8",
+      "audit/registry/rpc.json": "4f30f886a0fd08a413cd1da0919140b49b96604d81ce6af27d9fc806142393a7",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "385b66245de6"
+    "sotFingerprint": "cb7a5bbf8c03"
   },
   "runtime": [
     {

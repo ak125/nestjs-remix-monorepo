@@ -12,6 +12,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
+import { refuserEcritureHorsRaw } from './seo/refus-import-hors-raw';
+
+refuserEcritureHorsRaw('import-keyword-json.ts', process.argv.slice(2));
 
 // Load env
 dotenv.config({ path: path.join(__dirname, '../backend/.env') });

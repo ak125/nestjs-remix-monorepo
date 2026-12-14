@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 05bf26b826755058ab30f94e57966a3343776b233e68442aaf8c4ed99f7cd6dd
+source_sha256: 52250ce138b41525298ea0c236a414ff59791ea3ddb15bae9e168c19aa92eb5e
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3352 |
-| DB tables (Layer 1) | 316 |
-| DB RPC (Layer 1) | 272 |
+| Files (Layer 1) | 3354 |
+| DB tables (Layer 1) | 318 |
+| DB RPC (Layer 1) | 273 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `385b66245de6`.
+Source sotFingerprint: `cb7a5bbf8c03`.
 
 ## Comment l'utiliser
 
@@ -53,11 +53,11 @@ Source sotFingerprint: `385b66245de6`.
 
 ### D3 — SEO & Sitemap
 
-- **Files**: 457 (service=222, test=144, controller=34, config=31, script=26)
+- **Files**: 459 (service=222, test=145, controller=34, config=31, script=27)
 - **Runtime entrypoints**: 170
-- **Top owners**: @ak125/seo-team (457)
+- **Top owners**: @ak125/seo-team (459)
 - **Knowledge prose**: [`merchant-center`](modules/merchant-center.md), [`seo`](modules/seo.md), [`seo-control-plane`](modules/seo-control-plane.md), [`seo-logs`](modules/seo-logs.md), [`seo-monitoring`](modules/seo-monitoring.md), [`seo-shadow-observatory`](modules/seo-shadow-observatory.md)
-- **Status**: LIVE=228, UNKNOWN=229
+- **Status**: LIVE=228, UNKNOWN=231
 
 ### D4 — Vehicle / Compatibility
 
@@ -164,8 +164,8 @@ Source sotFingerprint: `385b66245de6`.
 ### UNKNOWN — Unknown (overlay non résolu)
 
 - **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
-- **DB tables**: 316
-- **DB RPC**: 272
+- **DB tables**: 318
+- **DB RPC**: 273
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)

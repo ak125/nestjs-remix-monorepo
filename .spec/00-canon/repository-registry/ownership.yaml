@@ -1982,6 +1982,13 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Mandat JC (13/12/2026) : mesures SEO importées de RAW avec provenance (P53). Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261213_seo_keyword_measure_provenance*.sql
+    domain: D14
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: medium
   # Fonction pure de classement des sources d'une marque et son test ; non
   # branchée au calcul des prix. Même domaine et owner que supplier-card.service.
   # L'écran frontend et son test restent couverts par frontend/app/routes/admin.**

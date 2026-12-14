@@ -9,19 +9,19 @@
     "0 call-site(s) non résolu(s) : récepteur ni prouvé DB ni rejeté — voir unresolved_callsites[]. Un nom non résolu ne peut pas être déclaré orphelin."
   ],
   "summary": {
-    "tables_seen": 316,
+    "tables_seen": 318,
     "tables_with_callsites": 214,
-    "candidate_orphan_tables": 75,
+    "candidate_orphan_tables": 77,
     "partitions": 27,
-    "rpc_seen": 286,
+    "rpc_seen": 287,
     "rpc_with_callsites": 118,
-    "trigger_functions": 30,
+    "trigger_functions": 31,
     "candidate_orphan_rpc": 138,
     "dynamic_from_callsites": 783,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 468,
+    "migrations_scanned": 470,
     "backend_files_scanned": 1590
   },
   "tables": {
@@ -1468,6 +1468,26 @@
         "20260224_create_keyword_cluster.sql"
       ],
       "rls_present": false,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
+    "__seo_keyword_measure_exports": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "rls_present": true,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
+    "__seo_keyword_observations": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "rls_present": true,
       "in_knowledge_db": false,
       "partition_of": null
     },
@@ -3783,6 +3803,14 @@
         "20260911_seo_gsc_multilevel_page_totals.sql"
       ],
       "is_trigger_function": false
+    },
+    "__seo_keyword_measures_guard": {
+      "called_by": [],
+      "called_by_count": 0,
+      "defined_in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "is_trigger_function": true
     },
     "__seo_observable_updated_at": {
       "called_by": [],
@@ -6173,6 +6201,12 @@
       ]
     },
     {
+      "name": "__seo_keyword_measures_guard",
+      "defined_in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ]
+    },
+    {
       "name": "__seo_observable_updated_at",
       "defined_in_migrations": [
         "20260126_create_seo_observable.sql"
@@ -6700,6 +6734,46 @@
       "rls_present": false,
       "in_migrations": [
         "20260129_seo_interpolation_alerts.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "__seo_keyword_measure_exports",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "__seo_keyword_observations",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
       ],
       "in_knowledge_db": false,
       "caveats": [
