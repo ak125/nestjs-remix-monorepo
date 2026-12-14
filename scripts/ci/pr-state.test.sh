@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
 # Test hors ligne de scripts/ci/pr-state.sh (mandat HA) : un faux gh dans un dossier temporaire,
-# aucun accès réseau ni GitHub. Usage : bash scripts/ci/pr-state.test.sh ; code 0 si tout passe.
+# par défaut, aucun accès réseau ni GitHub. Usage : bash scripts/ci/pr-state.test.sh ; code 0 si tout passe.
 # Non branché en CI : le brancher demande de modifier un workflow, hors du mandat HA.
 set -uo pipefail
 S="$(cd "$(dirname "$0")" && pwd)/pr-state.sh"
 command -v jq >/dev/null || { echo "jq absent" >&2; exit 2; }
+# Contrat réel optionnel, lecture seule depuis un dépôt de confiance avec gh connecté.
+# Usage explicite : bash scripts/ci/pr-state.test.sh --github NUMERO
+if [ "$#" -gt 0 ]; then
+  [[ $# == 2 && "$1" == --github && "$2" =~ ^[1-9][0-9]*$ ]] || exit 2
+  set -e
+  for mode in "$2" --toutes; do
+    rc=0
+    result=$(bash "$S" --json "$mode") || rc=$?
+    case "$rc" in 0|1|3) ;; *) exit 1 ;; esac
+    jq -er --arg mode "$mode" '
+      .rows | select(type=="array" and all(.verdict!="ILLISIBLE")) |
+      if $mode=="--toutes" then select(all(.state=="OPEN"))
+      else select(length==1 and .[0].number==($mode|tonumber)) end |
+      "ok    GitHub " + $mode + " (" + (length|tostring) + " PR)"' <<<"$result"
+  done
+  exit 0
+fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; D="$T/bin"; mkdir -p "$D"; fail=0
 
 cat > "$D/gh" <<'STUB'
@@ -23,7 +40,22 @@ case "$2" in
       case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
     done
     if [[ "$*" == *"--paginate"* ]]; then
-      jq -s '[{data:{repository:{pullRequests:{totalCount:length,nodes:.}}}}]' "$D/pr5.0.json" "$D/pr6.0.json"
+      [[ "$*" == *"--slurp"* ]] || exit 9
+      jq -s --arg bad "${BAD_PAGE:-}" '
+        def page($more; $cursor; $rows):
+          {data:{repository:{pullRequests:{totalCount:16,
+            pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
+        .[0] as $draft | .[1] as $open |
+        [page(true; "a"; [$draft] + [range(101;115) as $id | $open | .number=$id]),
+         page(false; "b"; [$open])] |
+        if $bad=="merged" then .[1].data.repository.pullRequests.nodes[0].state="MERGED"
+        elif $bad=="duplicate" then .[1].data.repository.pullRequests.nodes[0].number=5
+        elif $bad=="missing" then .[:1]
+        elif $bad=="count" then .[1].data.repository.pullRequests.totalCount=17
+        elif $bad=="cursor" then .[0].data.repository.pullRequests.pageInfo.endCursor=null
+        elif $bad=="extra" then .[0].data.repository.pullRequests.pageInfo.hasNextPage=false
+        elif $bad=="partial" then .[1].errors=[{message:"partial"}]
+        else . end' "$D/pr5.0.json" "$D/pr70.0.json"
       exit
     fi
     results=()
@@ -74,6 +106,8 @@ pr 5 0 '.isDraft=true | .autoMergeRequest={mergeMethod:"SQUASH"}' "[$DOD_OK,$(ck
 # 6 : fusionnée
 pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
+pr 70 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+
 # LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
 run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
 chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
@@ -95,7 +129,9 @@ const parsed = await parse(query);
 if (mode === "toutes") {
   assert.match(parsed, /pullRequests\(/);
   assert.match(parsed, /after:\s*\$endCursor/);
-  assert.match(parsed, /hasNextPage/);
+  assert.match(parsed, /states:\s*OPEN\b/);
+  assert.match(parsed, /first:\s*15\b/);
+  assert.match(parsed, /pageInfo\s*\{\s*hasNextPage\s+endCursor\s*\}/);
 } else {
   for (const id of [5, 6]) assert.ok(parsed.includes("p" + id + ": pullRequest("));
   assert.ok(!parsed.includes("$endCursor"));
@@ -181,6 +217,12 @@ o=$(BAD_BASE=1 run 7); chk "$o" "rc=2" "protection inaccessible"
 o=$(BAD_CMP=1 run 7); chk "$o" "rc=2" "comparaison inaccessible"
 o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=1" "pas de comparaison globale"
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
+o=$(run --toutes --json)
+chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "16,5,70,true" "deux pages ouvertes dont une PR en brouillon"
+for bad in merged duplicate missing count cursor extra partial; do
+  o=$(BAD_PAGE=$bad run --toutes --json)
+  chk "$o" "rc=2" "pagination incohérente ou incomplète refusée ($bad)"
+done
 # Deux événements peuvent porter le même contrôle requis sur la même tête (#2370).
 events='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes[2].checkSuite.workflowRun={workflow:{name:"Circuit"},event:"pull_request_target"} |

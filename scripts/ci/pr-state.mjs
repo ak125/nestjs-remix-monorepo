@@ -127,15 +127,37 @@ function read() {
       "-f",
       "name=" + name,
     );
-    for (const page of all ? data : [data]) {
+    const pages = all ? data : [data];
+    if (!Array.isArray(pages) || !pages.length) throw Error("réponse absente");
+    const cursors = new Set();
+    for (const [index, page] of pages.entries()) {
       if (page.errors?.length) throw Error("réponse GraphQL partielle");
       const r = page.data.repository;
       if (!all) rows.push(...ids.slice(i, i + chunk).map((n) => r["p" + n]));
       else {
-        count ??= r.pullRequests.totalCount;
-        if (count !== r.pullRequests.totalCount)
+        const { totalCount, pageInfo, nodes } = r.pullRequests;
+        count ??= totalCount;
+        if (!Number.isSafeInteger(count) || count < 0 || count !== totalCount)
           throw Error("file modifiée pendant la lecture");
-        rows.push(...r.pullRequests.nodes);
+        const more = index + 1 < pages.length;
+        const cursor = pageInfo?.endCursor;
+        if (
+          pageInfo?.hasNextPage !== more ||
+          !Array.isArray(nodes) ||
+          nodes.length > chunk ||
+          (count > 0 && nodes.length === 0) ||
+          nodes.some(
+            (p) =>
+              p.state !== "OPEN" ||
+              !Number.isSafeInteger(p.number) ||
+              p.number <= 0,
+          ) ||
+          (nodes.length &&
+            (typeof cursor !== "string" || !cursor || cursors.has(cursor)))
+        )
+          throw Error("pagination GitHub incohérente");
+        cursors.add(cursor);
+        rows.push(...nodes);
       }
     }
     if (all) break;
