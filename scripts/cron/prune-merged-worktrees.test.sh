@@ -81,7 +81,7 @@ mkbr() { # mkbr <branche> -> SHA (branche sans worktree, 1 commit hors main)
 tag() { mkdir -p "$1"; printf 'Signature: 8a477f597d28d172789f06886806bc55\n# fixture\n' > "$1/CACHEDIR.TAG"; }
 PRS='[]'
 pr() { PRS="$(jq -c --argjson n "$1" --arg s "$2" --arg b "$3" --arg o "$4" \
-  '. + [{number:$n,state:$s,headRefName:$b,headRefOid:$o}]' <<<"$PRS")"; }
+  '. + [{number:$n,state:$s,headRefName:$b,headRefOid:$o,isCrossRepository:false}]' <<<"$PRS")"; }
 
 # W1 — MERGED, rename indexé puis modifié (RM) + « ?? .playwright-mcp/ »
 s=$(mkwt "$WT/w1-rm" feat/w1-rm); pr 1 MERGED feat/w1-rm "$s"
@@ -240,6 +240,18 @@ touch "$WT/n3-lock-recent/node_modules/.package-lock.json"
 (cd "$WT/n6-cwd" && exec sleep 600) & PIDS+=($!)
 (cd "$FIX" && exec sleep 600) < "$WT/n7-openfile/backend/node_modules/pkg/i.js" & PIDS+=($!)
 
+# Le mandat ZQ est ouvert dans tmux, depuis la racine. Ses dossiers restent intacts.
+s=$(mkwt "$WT/w51-mandat-ZQ" feat/w51); pr 501 MERGED feat/w51 "$s"
+tag "$WT/w51-mandat-ZQ/target"
+find "$WT/w51-mandat-ZQ/target" -exec touch -d '3 days ago' {} +
+s=$(mkwt "$WT/w52" feat/mandat-zq16-suite); pr 502 MERGED feat/mandat-zq16-suite "$s"
+s=$(mkbr fix/mandat-ZQ-docs); pr 503 MERGED fix/mandat-ZQ-docs "$s"
+s=$(mkwt "$WT/w53" feat/w53); pr 504 OPEN feat/w53 "$s"; pr 505 MERGED feat/w53 "$s"
+s=$(mkwt "$WT/w55-is-accessory" fix/r2-is-accessory); pr 507 OPEN fix/r2-is-accessory "$s"
+s=$(mkwt "$WT/w54" feat/w54); pr 506 MERGED feat/w54 "$s"
+PRS="$(jq -c '.[-1].isCrossRepository=true' <<< "$PRS")"
+
+mknm "$WT/w52"
 # Branches sans worktree (passe 2)
 s=$(mkbr feat/b1-extra); pr 21 MERGED feat/b1-extra "$s"
 B1_EXTRA="$(git -C "$R" commit-tree -p "$s" -m 'chore(log): auto session entry' "$(git -C "$R" rev-parse "$s^{tree}")")"
@@ -274,6 +286,13 @@ touch "$C/svc2/target/o"
 
 mkdir -p "$FIX/bin" "$FIX/shim" "$FIX"/logs/{dry,ghfail,apply,again}
 printf '%s' "$PRS" > "$FIX/prs.json"
+age_nm "$WT/w52"
+cat > "$FIX/bin/tmux" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == list-sessions && "${FAKE_TMUX_FAIL:-0}" == 0 ]] || exit 1
+printf '%s\n' 'mandat-ZQ' 'mandat-IS' 'autre-session'
+EOF
+chmod +x "$FIX/bin/tmux"
 cat > "$FIX/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_GH_CALLS"
@@ -308,6 +327,26 @@ snap_local() { # branches locales + registrations + dossiers de worktree (un fet
 [[ "$(cd "$R" && git rev-parse --show-toplevel)" == "$R" ]] || { echo "FATAL: fixture introuvable"; exit 2; }
 echo "Script testé : $SCRIPT"
 echo "Fixture      : $FIX"
+
+# Inventaire strictement local et garde de session. Aucun accès au tmux réel.
+before="$(snapshot)"
+INV="$(cd "$R" && bash "$SCRIPT" --inventory)"; rc=$?
+check "inventaire local" 0 "$rc"
+check "inventaire complet" "$(git -C "$R" worktree list --porcelain | grep -c '^worktree ')" "$(jq length <<< "$INV")"
+check "inventaire principal unique" 1 "$(jq '[.[]|select(.scope=="primary")]|length' <<< "$INV")"
+check "inventaire autre gestionnaire" other "$(jq -r '.[]|select(.branch=="codex/w10")|.scope' <<< "$INV")"
+check "inventaire espacement" managed "$(jq -r '.[]|select(.path|endswith("w21 sp"))|.scope' <<< "$INV")"
+check "inventaire verrou" true "$(jq -r '.[]|select(.branch=="feat/w6-locked")|.locked' <<< "$INV")"
+check "inventaire dossier disparu" false "$(jq -r '.[]|select(.branch=="feat/w11-gone")|.present' <<< "$INV")"
+check "session par chemin ou branche" 2 "$(jq '[.[]|select(.mandate=="ZQ")]|length' <<< "$INV")"
+check "mot is dans un nom technique" 0 "$(jq '[.[]|select(.mandate=="IS")]|length' <<< "$INV")"
+check "inventaire sans GitHub" absent "$(present "$FAKE_GH_CALLS")"
+check "inventaire sans écriture Git" same "$([[ "$before" == "$(snapshot)" ]] && echo same || echo changed)"
+(cd "$R" && bash "$SCRIPT" --apply --inventory) >/dev/null 2>&1
+check "modes incompatibles" 2 "$?"
+(cd "$R" && FAKE_TMUX_FAIL=1 bash "$SCRIPT" --inventory) >/dev/null 2>&1
+check "tmux illisible signalé" 1 "$?"
+check "erreur de lecture avant toute action" same "$([[ "$before" == "$(snapshot)" ]] && echo same || echo changed)"
 
 # ---------------- 1. dry-run ----------------
 before="$(snapshot)"
@@ -472,6 +511,14 @@ check "B5 sans PR : branche conservée"                               present "$
 check "B6 PR ouverte : branche conservée"                            present "$(branch feat/b6-open)"
 check "gh : aucun appel autre que « pr list »"                       0 "$(grep -vc '^pr list ' "$FAKE_GH_CALLS" || true)"
 
+check "session à la racine, chemin lié conservé" present "$(present "$WT/w51-mandat-ZQ")"
+check "session à la racine, cache conservé" present "$(present "$WT/w51-mandat-ZQ/target/CACHEDIR.TAG")"
+check "session à la racine, branche liée conservée" present "$(present "$WT/w52")"
+check "session à la racine, branche sans worktree conservée" present "$(branch fix/mandat-ZQ-docs)"
+check "PR ouverte prioritaire sur PR fusionnée plus récente" present "$(present "$WT/w53")"
+check "PR d'un fork homonyme insuffisante" present "$(present "$WT/w54")"
+
+check "session à la racine, dépendances inactives conservées" present "$(present "$WT/w52/backend/node_modules/pkg/i.js")"
 # ---------------- 4. idempotence ----------------
 AGAIN="$(cd "$R" && LOG_DIR="$FIX/logs/again" bash "$SCRIPT" --apply 2>&1)"; rc=$?
 echo "[idempotence]"

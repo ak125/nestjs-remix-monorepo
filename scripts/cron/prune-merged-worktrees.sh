@@ -18,6 +18,7 @@
 # worktrees Codex directs) gardent leur propre cycle de vie — ce script ne les retire jamais.
 #
 # Usage:
+#   prune-merged-worktrees.sh --inventory   # JSON local, sans journal, retrait ni GitHub
 #   prune-merged-worktrees.sh            # dry-run (par défaut) : n'écrit RIEN dans le dépôt
 #   prune-merged-worktrees.sh --apply    # exécute les suppressions
 #
@@ -42,13 +43,18 @@
 # rien : lancé à la main, il masquerait l'état du cron. Avant, l'issue n'allait que dans
 # /tmp/prune-merged-worktrees.log, sans lecteur (MAILTO sans MTA).
 #
-# Dépendances: git, gh (authentifié), jq.
+# Dépendances: git, jq, tmux et gh authentifié (sauf --inventory pour gh).
 set -euo pipefail
 # Un GIT_DIR / GIT_WORK_TREE hérité ferait agir chaque commande sur un autre dépôt.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 
 APPLY=0
-[[ "${1:-}" == "--apply" ]] && APPLY=1
+if (( $# > 1 )); then echo "Un seul mode autorisé" >&2; exit 2; fi
+case "${1:-}" in
+  --apply) APPLY=1 ;;
+  ""|--inventory) ;;
+  *) echo "Mode inconnu" >&2; exit 2 ;;
+esac
 
 LOG_TAG=prune-merged-worktrees
 START="$(date +%s)"
@@ -114,7 +120,9 @@ ALLOW='^(\.playwright-mcp|node_modules|\.turbo|dist|build|coverage)(/|$)'
 ALLOW_IGNORED='(^|/)(node_modules|\.turbo|\.nyc_output|__pycache__|\.pytest_cache|\.ruff_cache|\.hypothesis|\.react-router)(/|$)|(^|/)(dist|build|coverage)/?$|(^|/)\.eslintcache$|\.tsbuildinfo$|^\.husky/_/|^audit/cache/|^\.claude/\.session-log-state/'
 MAIN_REF=refs/remotes/origin/main
 
-for bin in git gh jq; do
+bins=(git jq tmux)
+[[ "${1:-}" == --inventory ]] || bins+=(gh)
+for bin in "${bins[@]}"; do
   command -v "$bin" >/dev/null 2>&1 || { FAILURE="'$bin' requis mais absent"; echo "FATAL: $FAILURE" >&2; exit 2; }
 done
 # Réglage lu avant toute action : 0 ou une valeur non numérique retirerait tout node_modules.
@@ -127,6 +135,74 @@ cd "$REPO_ROOT"
 IFS=: read -r -a ROOTS <<<"${PRUNE_ROOTS:-$REPO_ROOT/.claude/worktrees/:$HOME/worktrees/claude-:${TMPDIR:-/tmp}/claude-$(id -u)/}"
 # Une entrée vide couvrirait tous les chemins : elle est ignorée.
 managed() { local r; for r in "${ROOTS[@]}"; do [[ -n "$r" && "$1" == "$r"* ]] && return 0; done; return 1; }
+
+# Enregistrements `chemin NUL ref NUL détachée NUL verrouillée NUL` : le format -z garde
+# intacts les chemins contenant espaces ou tabulations.
+list_worktrees() {
+  local line p="" b="" d=0 l=0
+  git worktree list --porcelain -z | while IFS= read -r -d '' line; do
+    case "$line" in
+      "worktree "*)       p="${line#worktree }"; b=""; d=0; l=0;;
+      "branch "*)         b="${line#branch }";;
+      detached)           d=1;;
+      locked|"locked "*)  l=1;;
+      "") [[ -n "$p" ]] && printf '%s\0%s\0%s\0%s\0' "$p" "$b" "$d" "$l"; p="";;
+    esac
+  done
+}
+
+# Les sessions mandat-XX démarrent souvent à la racine du dépôt.
+# Une correspondance est un motif de conservation, jamais une preuve de fin de mandat.
+read_sessions() {
+  local names name
+  MANDATES=()
+  if ! names="$(tmux list-sessions -F '#{session_name}' 2>/dev/null)"; then
+    FAILURE="sessions tmux illisibles"
+    echo "FATAL: $FAILURE" >&2
+    return 1
+  fi
+  while IFS= read -r name; do
+    if [[ "$name" =~ ^mandat-([A-Za-z]{1,4}[0-9]*)$ ]]; then MANDATES+=("${BASH_REMATCH[1]^^}"); fi
+  done <<< "$names"
+}
+
+active_mandate() {
+  local value="${1^^}" key
+  # Un sigle en majuscules est prioritaire. En minuscules, exiger un préfixe
+  # explicite pour éviter de confondre le mot anglais « is » avec le mandat IS.
+  for key in "${MANDATES[@]}"; do
+    if [[ "$1" =~ (^|[^[:alnum:]])${key}[0-9]*([^[:alnum:]]|$) ]]; then
+      printf '%s' "$key"
+      return 0
+    fi
+  done
+  for key in "${MANDATES[@]}"; do
+    if [[ "$value" =~ (^|[^A-Z0-9])(MANDATS?|APP|CLAUDE|MONO)[/_-]${key}[0-9]*([^A-Z0-9]|$) ]]; then
+      printf '%s' "$key"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Inventaire indépendant du périmètre de retrait. La sortie est un tableau JSON.
+# Le séparateur NUL préserve espaces, tabulations et retours à la ligne des chemins.
+read_sessions
+if [[ "${1:-}" == --inventory ]]; then
+  list_worktrees | while IFS= read -r -d '' path && IFS= read -r -d '' ref &&
+      IFS= read -r -d '' det && IFS= read -r -d '' locked; do
+    scope=other
+    if [[ "$path" == "$REPO_ROOT" ]]; then scope=primary
+    elif managed "$path/"; then scope=managed; fi
+    key="$(active_mandate "$path ${ref#refs/heads/}" || true)"
+    printf '%s\0' "$path" "${ref#refs/heads/}" "$scope" "$det" "$locked" "$key" "$([[ -d "$path" ]] && echo 1 || echo 0)"
+  done | jq -Rs 'split("\u0000") | if last == "" then .[:-1] else . end |
+    if length == 0 or length % 7 != 0 then error("inventaire Git incomplet") else
+      [range(0; length; 7) as $i | {path:.[$i], branch:.[$i+1], scope:.[$i+2],
+        detached:(.[$i+3]=="1"), locked:(.[$i+4]=="1"), mandate:.[$i+5], present:(.[$i+6]=="1")}]
+    end'
+  exit 0
+fi
 
 TS="$(date +%Y%m%d-%H%M%S)"
 LOG="$LOG_DIR/worktree-cleanup-$TS.log"
@@ -158,8 +234,8 @@ fi
 # Plafond au-dessus du nombre total de PR du dépôt (1969 le 2026-11-17) : avec 1000, les PR
 # les plus anciennes sortaient de la fenêtre et leurs branches passaient « sans PR ».
 PR_LIMIT="${PR_LIMIT:-5000}"
-if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headRefOid --limit "$PR_LIMIT" > "$PRSTATE" \
-   || ! jq -e 'type == "array"' "$PRSTATE" >/dev/null 2>&1; then
+if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headRefOid,isCrossRepository --limit "$PR_LIMIT" > "$PRSTATE" \
+   || ! jq -e 'type == "array" and all(.[]; (.isCrossRepository | type) == "boolean")' "$PRSTATE" >/dev/null 2>&1; then
   FAILURE="état des PR illisible (gh pr list) — aucune suppression"
   echo "FATAL   $FAILURE" | tee -a "$LOG" >&2
   exit 1
@@ -168,8 +244,9 @@ if [[ "$(jq 'length' "$PRSTATE")" -ge "$PR_LIMIT" ]]; then
   echo "WARN    gh pr list : plafond de $PR_LIMIT PR atteint — les PR plus anciennes sont lues comme « sans PR » (conservées)" | tee -a "$LOG"
 fi
 
-pr_info() { # $1=branch -> "STATE<TAB>headRefOid" (la PR la plus récente gagne ; NO-PR sinon)
-  jq -r --arg b "$1" '[.[]|select(.headRefName==$b)]|sort_by(.number)|last
+pr_info() { # $1=branch -> "STATE<TAB>headRefOid" (priorité aux PR ouvertes, puis à la plus récente)
+  jq -r --arg b "$1" '[.[]|select(.headRefName==$b)] | sort_by(.state=="OPEN",.number) | last
+    | if .isCrossRepository then .state="FORK" else . end
     | if . == null then "NO-PR\t" else "\(.state)\t\(.headRefOid // "")" end' "$PRSTATE"
 }
 
@@ -197,12 +274,21 @@ extra_commits() { # $1=sha $2=headRefOid -> nombre de commits au-delà de la tê
 # Un processus (lisible par cet utilisateur) dont le répertoire courant est dans le worktree
 # = session active. Les processus d'autres utilisateurs ne sont pas visibles : limite connue.
 in_use_pid() { # $1=path -> PID sur stdout si occupé
-  local cwd pid real
-  real="$(realpath -e "$1" 2>/dev/null || echo "$1")"
-  for pid in /proc/[0-9]*; do
-    cwd="$(readlink "$pid/cwd" 2>/dev/null)" || continue
-    if [[ "$cwd" == "$real" || "$cwd" == "$real"/* ]]; then echo "${pid#/proc/}"; return 0; fi
-  done
+  local link cwd pid real seen=0
+  real="$(realpath -e -- "$1" 2>/dev/null)" || { echo unknown; return 0; }
+  # Une lecture groupée par contrôle. Les NUL protègent les chemins multilignes.
+  # Un processus peut disparaître en cours de lecture. Les autres comptes
+  # peuvent être illisibles, comme avec readlink sur chaque PID.
+  while IFS= read -r -d '' link; do
+    if ! IFS= read -r -d '' cwd || [[ ! "$link" =~ ^/proc/([0-9]+)/cwd$ ]]; then
+      echo unknown; return 0
+    fi
+    pid="${BASH_REMATCH[1]}"
+    [[ -n "$cwd" ]] || continue
+    seen=1
+    if [[ "$cwd" == "$real" || "$cwd" == "$real"/* ]]; then echo "$pid"; return 0; fi
+  done < <(find /proc/[0-9]*/cwd -maxdepth 0 -type l -printf '%p\0%l\0' 2>/dev/null)
+  if [[ "$seen" == 0 ]]; then echo unknown; return 0; fi
   return 1
 }
 
@@ -240,21 +326,6 @@ last_activity() { # $1=path -> epoch
   echo "$max"
 }
 
-# Enregistrements `chemin NUL ref NUL détachée NUL verrouillée NUL` : le format -z garde
-# intacts les chemins contenant espaces ou tabulations.
-list_worktrees() {
-  local line p="" b="" d=0 l=0
-  while IFS= read -r -d '' line; do
-    case "$line" in
-      "worktree "*)       p="${line#worktree }"; b=""; d=0; l=0;;
-      "branch "*)         b="${line#branch }";;
-      detached)           d=1;;
-      locked|"locked "*)  l=1;;
-      "") [[ -n "$p" ]] && printf '%s\0%s\0%s\0%s\0' "$p" "$b" "$d" "$l"; p="";;
-    esac
-  done < <(git worktree list --porcelain -z)
-}
-
 CUR="$(git symbolic-ref --short HEAD 2>/dev/null || echo '')"
 NOW="$(date +%s)"
 # Worktrees que la passe 1 retirerait (essai à blanc) : la passe 4 ne les compte pas une 2e fois.
@@ -267,6 +338,9 @@ echo "--- Passe 1 : worktrees ---" | tee -a "$LOG"
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" ]] && continue
   managed "$path/" || { echo "KEEP    other-manager    $path" | tee -a "$LOG"; continue; }
+  if key="$(active_mandate "$path ${ref#refs/heads/}")"; then
+    echo "KEEP    tmux-mandate=$key $path" | tee -a "$LOG"; continue
+  fi
   [[ "$det" == "1" || -z "$ref" ]] && { echo "KEEP    detached         $path" | tee -a "$LOG"; continue; }
   br="${ref#refs/heads/}"
   IFS=$'\t' read -r st oid < <(pr_info "$br")
@@ -345,10 +419,14 @@ done < <(list_worktrees)
 echo "--- Passe 2 : branches locales ---" | tee -a "$LOG"
 INWT="$(git worktree list --porcelain | awk '/^branch /{sub("refs/heads/","",$2);print $2}')"
 del=0
+read_sessions
 while read -r br; do
   [[ "$br" == "$CUR" || "$br" == "main" ]] && continue
   printf '%s\n' "$INWT" | grep -qxF "$br" && continue
   IFS=$'\t' read -r st oid < <(pr_info "$br")
+  if key="$(active_mandate "$br")"; then
+    echo "REPORT-KEEP $br (tmux-mandate=$key)" >> "$LOG"; continue
+  fi
   sha="$(git rev-parse "$br")"
   ahead="$(git rev-list --count "$MAIN_REF..refs/heads/$br" 2>/dev/null || echo '?')"
   if [[ "$st" == "MERGED" || "$st" == "CLOSED" ]] && tip_published "$st" "$sha" "$oid"; then
@@ -379,9 +457,11 @@ done < <(git for-each-ref --format='%(refname:short)' refs/heads/)
 echo "--- Passe 3 : caches marqués CACHEDIR.TAG ---" | tee -a "$LOG"
 CACHE_SIG='Signature: 8a477f597d28d172789f06886806bc55'
 cache_n=0; cache_mb=0
+read_sessions
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" || ! -d "$path" ]] && continue
   managed "$path/" || continue
+  if active_mandate "$path ${ref#refs/heads/}" >/dev/null; then continue; fi
   label="${ref#refs/heads/}"; [[ -n "$label" ]] || label="(HEAD détachée)"
   # Dossiers triés : un parent précède ses descendants, qui partent avec lui.
   caches=()
@@ -447,11 +527,13 @@ done < <(list_worktrees)
 # (dedup-worktree-node-modules.sh) y compte, mais n'est libéré qu'avec sa dernière copie.
 echo "--- Passe 4 : node_modules des worktrees inactifs depuis ${IDLE_NM_DAYS} j ---" | tee -a "$LOG"
 nm_n=0; nm_mb=0
+read_sessions
 while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
   [[ "$path" == "$REPO_ROOT" || ! -d "$path" ]] && continue
   mapfile -t nms < <(nm_dirs "$path")
   [[ ${#nms[@]} -gt 0 ]] || continue
   label="${ref#refs/heads/}"; [[ -n "$label" ]] || label="(HEAD détachée)"
+  if active_mandate "$path ${ref#refs/heads/}" >/dev/null; then continue; fi
   if ! managed "$path/"; then echo "NM-KEEP other-manager(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
   if [[ -n "${P1_WOULD[$path]:-}" ]]; then echo "NM-KEEP worktree-would-remove $label  $path" | tee -a "$LOG"; continue; fi
   if [[ "$locked" == "1" ]]; then echo "NM-KEEP locked(${#nms[@]}) $label  $path" | tee -a "$LOG"; continue; fi
