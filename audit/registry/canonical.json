@@ -50349,7 +50349,7 @@
         "backend/src/modules/media-factory/types/video.types.ts"
       ],
       "kind": "service",
-      "loc": 640,
+      "loc": 662,
       "owner": "@ak125/marketing-team",
       "path": "backend/src/modules/media-factory/services/video-gates.service.ts",
       "risk": "medium",
@@ -76431,7 +76431,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 874,
+      "loc": 941,
       "owner": "@ak125",
       "path": "backend/tests/unit/video-gates.service.test.ts",
       "risk": "medium",
@@ -109681,7 +109681,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 288,
+      "loc": 304,
       "owner": "@ak125",
       "path": "scripts/marketing/fafa-pilot-governance.cjs",
       "risk": "low",
@@ -109701,7 +109701,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 793,
+      "loc": 878,
       "owner": "@ak125",
       "path": "scripts/marketing/fafa-pilot-governance.test.cjs",
       "risk": "low",
@@ -112402,11 +112402,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "4abd169ca22d7fbf7cdddc3752631f89e6dd577f319a51f4a20a990abf351b00",
+      "audit/registry/files.json": "4fe8c5fb43f12aa753b1a39923a4dbe80accde8cf9f2e90ea6014b0dd9ea7e13",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "385b66245de6"
+    "sotFingerprint": "fff83c0a7119"
   },
   "runtime": [
     {

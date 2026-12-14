@@ -259,25 +259,10 @@ export class VideoGatesService {
   // ── G3: Brand Gate ──
 
   private g3Brand(input: BrandGateInput): VideoGateResult {
-    const { scriptText, brief } = input;
+    const { hookText, scriptText, displayedText, brief } = input;
     const { warn, fail } = VIDEO_GATE_THRESHOLDS.brand_violations;
     // Signature Fafa : un seul écart suffit au FAIL, quel que soit le seuil.
     const fafaViolations = this.fafaSignatureViolations(input);
-
-    if (!scriptText) {
-      if (fafaViolations.length > 0) {
-        return this.makeResult(
-          'brand',
-          'FAIL',
-          fafaViolations.length,
-          warn,
-          fail,
-          [`${fafaViolations.length} Fafa signature violations found`],
-          fafaViolations,
-        );
-      }
-      return this.notMeasured('brand', warn, fail, 'No script text to check');
-    }
 
     const mode: VideoMode = brief?.mode ?? 'socle';
     const constraints = MODE_CONSTRAINTS[mode];
@@ -286,14 +271,17 @@ export class VideoGatesService {
 
     const violations: Array<{ location: string; issue: string }> = [];
 
-    // Check forbidden patterns
-    const lines = scriptText.split('\n');
-    for (let i = 0; i < lines.length; i++) {
+    // Check forbidden patterns, in spoken and displayed text
+    for (const { location, text } of [
+      ...this.linesOf('hook', hookText),
+      ...this.linesOf('line', scriptText),
+      ...this.linesOf('displayed', displayedText),
+    ]) {
       for (const pattern of patterns) {
-        if (pattern.test(lines[i])) {
+        if (pattern.test(text)) {
           violations.push({
-            location: `line:${i + 1}`,
-            issue: `Forbidden pattern in ${mode} mode: "${lines[i].trim().slice(0, 80)}"`,
+            location,
+            issue: `Forbidden pattern in ${mode} mode: "${text.trim().slice(0, 80)}"`,
           });
         }
       }
@@ -302,7 +290,9 @@ export class VideoGatesService {
     // Check CTA constraint
     if (
       !constraints.allowCTA &&
-      /\b(cliquez|inscrivez|abonnez|téléchargez)\b/i.test(scriptText)
+      /\b(cliquez|inscrivez|abonnez|téléchargez)\b/i.test(
+        [hookText, scriptText, displayedText].join('\n'),
+      )
     ) {
       violations.push({
         location: 'script',
@@ -311,6 +301,15 @@ export class VideoGatesService {
     }
 
     violations.push(...fafaViolations);
+
+    // Sans voix, la gate refuse ce qu'elle a lu mais ne rend jamais PASS.
+    if (
+      !scriptText &&
+      fafaViolations.length === 0 &&
+      violations.length < fail
+    ) {
+      return this.notMeasured('brand', warn, fail, 'No script text to check');
+    }
 
     return this.makeResult(
       'brand',
@@ -333,7 +332,8 @@ export class VideoGatesService {
   /**
    * Signature Fafa (canon `workspaces/marketing/fafa-media-factory/personas/fafa.md`,
    * § « Amendement du 17 nov. 2026 » ; décisions 145 et 147).
-   * (a) Le texte de voix ne dit pas « mécano IA » (ancienne phrase), pour tout média.
+   * (a) Le texte dit (accroche et voix) ne contient pas « mécano IA » (ancienne
+   *     phrase), pour tout média ; le texte affiché peut le porter (#2254).
    * (b) Un média déclaré Fafa (`persona: 'fafa'`) porte une surimpression
    *     `ai_generated_notice` non vide et continue. C'est la part
    *     d'`identity_disclosed` mesurable avant publication ; l'étiquette IA de la
@@ -343,12 +343,14 @@ export class VideoGatesService {
     input: BrandGateInput,
   ): Array<{ location: string; issue: string }> {
     const violations: Array<{ location: string; issue: string }> = [];
-    const lines = (input.scriptText ?? '').split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      if (FAFA_OLD_SIGNATURE_PATTERN.test(lines[i])) {
+    for (const { location, text } of [
+      ...this.linesOf('hook', input.hookText),
+      ...this.linesOf('line', input.scriptText),
+    ]) {
+      if (FAFA_OLD_SIGNATURE_PATTERN.test(text)) {
         violations.push({
-          location: `line:${i + 1}`,
-          issue: `ancienne_signature: « mécano IA » dans la voix: "${lines[i].trim().slice(0, 80)}"`,
+          location,
+          issue: `ancienne_signature: « mécano IA » dans la voix: "${text.trim().slice(0, 80)}"`,
         });
       }
     }
@@ -556,6 +558,17 @@ export class VideoGatesService {
     );
   }
 
+  /** Lignes d'un texte de G3, localisées `<prefix>:<n>`. */
+  private linesOf(
+    prefix: string,
+    text?: string,
+  ): Array<{ location: string; text: string }> {
+    return (text ?? '').split('\n').map((line, i) => ({
+      location: `${prefix}:${i + 1}`,
+      text: line,
+    }));
+  }
+
   private notMeasured(
     gate: VideoGateName,
     warnThreshold: number,
@@ -613,8 +626,12 @@ export interface VideoGateInput {
   evidencePack: VideoEvidenceEntry[];
   disclaimerPlan: DisclaimerPlan;
   approvalRecord: ApprovalRecord | ApprovalDossierRecord;
-  /** Full script text (for brand gate) */
+  /** Texte de voix (G3). C'est le texte dit : il part tel quel à la synthèse vocale. */
   scriptText?: string;
+  /** Accroche et variantes qui peuvent être dites, une par ligne (G3). */
+  hookText?: string;
+  /** Textes affichés à l'écran, un par ligne (G3) : l'ancienne signature y est admise. */
+  displayedText?: string;
   /**
    * Persona du média. `'fafa'` fait exiger par G3 la surimpression
    * `ai_generated_notice` continue (canon Fafa, décision 147).
@@ -635,5 +652,10 @@ export interface VideoGateInput {
 /** Entrées lues par G3 `brand`. */
 export type BrandGateInput = Pick<
   VideoGateInput,
-  'brief' | 'scriptText' | 'disclaimerPlan' | 'persona'
+  | 'brief'
+  | 'scriptText'
+  | 'hookText'
+  | 'displayedText'
+  | 'disclaimerPlan'
+  | 'persona'
 >;

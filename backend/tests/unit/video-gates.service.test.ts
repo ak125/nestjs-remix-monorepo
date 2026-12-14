@@ -558,6 +558,31 @@ describe('VideoGatesService', () => {
       expect(g3.measured).toBeGreaterThan(0);
     });
 
+    it('counts forbidden patterns and CTA in the hook and the displayed text', () => {
+      const result = service.runAllGates(
+        makeInput({
+          hookText: 'Pas cher',
+          scriptText: 'Les plaquettes de frein assurent un freinage optimal',
+          displayedText: 'Conseil informatif\nPromotion\nCliquez ici',
+        }),
+      );
+      const g3 = result.gates.find((g) => g.gate === 'brand')!;
+      expect(g3).toMatchObject({ verdict: 'FAIL', measured: 3 });
+      expect(g3.triggerItems?.map((item) => item.location)).toEqual([
+        'hook:1',
+        'displayed:2',
+        'script',
+      ]);
+    });
+
+    it('keeps a missing voice visible when only displayed text is supplied', () => {
+      const result = service.runAllGates(
+        makeInput({ displayedText: 'Vérifie la compatibilité' }),
+      );
+      const g3 = result.gates.find((g) => g.gate === 'brand')!;
+      expect(g3).toMatchObject({ verdict: 'WARN', measured: null });
+    });
+
     // Canon Fafa, § « Amendement du 17 nov. 2026 » ; décisions 145 et 147.
     describe('Fafa signature', () => {
       const newVoice =
@@ -644,6 +669,48 @@ describe('VideoGatesService', () => {
           makeInput({ persona: 'fafa', disclaimerPlan: plan() }),
         );
         expect(g3).toMatchObject({ verdict: 'FAIL', measured: 1 });
+      });
+
+      // Issue #2254 : texte dit (accroche, voix) et texte affiché sont deux entrées.
+      it('(a) accepts « Fafa est un mécano IA » displayed on screen', () => {
+        const g3 = brand(
+          makeInput({
+            persona: 'fafa',
+            scriptText: newVoice,
+            displayedText: 'Fafa est un mécano IA',
+            disclaimerPlan: plan(notice),
+          }),
+        );
+        expect(g3).toMatchObject({ verdict: 'PASS', measured: 0 });
+      });
+
+      it.each([newVoice, undefined])(
+        '(b) refuses « mécano IA » said in the hook with a clean or missing voice',
+        (scriptText) => {
+          const g3 = brand(
+            makeInput({
+              persona: 'fafa',
+              hookText: "Moi c'est Fafa, ton mécano IA.",
+              scriptText,
+              disclaimerPlan: plan(notice),
+            }),
+          );
+          expect(g3).toMatchObject({ verdict: 'FAIL', measured: 1 });
+          expect(g3.triggerItems?.[0]).toMatchObject({ location: 'hook:1' });
+        },
+      );
+
+      it('(c) refuses a displayed banner that does not replace the AI notice', () => {
+        const g3 = brand(
+          makeInput({
+            persona: 'fafa',
+            scriptText: newVoice,
+            displayedText: 'Fafa est un mécano IA',
+            disclaimerPlan: plan(),
+          }),
+        );
+        expect(g3.verdict).toBe('FAIL');
+        expect(g3.triggerItems?.[0].issue).toMatch(/^ai_notice_absent/);
       });
 
       it('does not require the AI notice when no persona is declared', () => {

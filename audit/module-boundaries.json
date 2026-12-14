@@ -441,7 +441,7 @@
         "backend/src/modules/media-factory/types"
       ],
       "files_count": 23,
-      "loc_total": 5076,
+      "loc_total": 5098,
       "has_barrel": false
     },
     "merchant-center": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64063,
+      "loc_total": 64164,
       "has_barrel": true
     },
     "search": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 453,
-      "loc_total": 90498,
+      "loc_total": 90565,
       "has_barrel": true
     },
     "upload": {
