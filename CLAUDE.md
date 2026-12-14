@@ -68,6 +68,20 @@ devient une archive.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
+- **Exécution DEV sous mandat** (journal des principes, P21). Claude Code CLI,
+  Codex ou tout autre assistant habilité peut coder, documenter, préparer une PR
+  et réaliser les tests et opérations DEV autorisés. Un seul exécutant par lot.
+  En cas de relais, reprendre le dossier existant, identifier la session sortante,
+  vérifier la fin de ses écritures et consigner le successeur avant de poursuivre.
+  Utiliser `scripts/agents/worktree-claim.sh` pour les worktrees gérés par cet outil.
+  Vérifier branche, SHA, diff, fichiers non suivis, preuves et prochaine action.
+  En cas de doute sur le détenteur, rester en lecture sur ce lot.
+- Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
+  les protections et permissions effectives de chaque outil. Si une protection
+  nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
+  de droits de publication ou de fusion. PROD reste réservée à Marwane.
+  Les limites propres à Hermes et au contrôleur Codex restent applicables
+  (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
   effective de profil ou de permissions reste opposable. Ce fichier ne lui accorde
@@ -82,6 +96,9 @@ devient une archive.
   `.nvmrc`. Monorepo npm : backend NestJS, frontend React Router SSR, `packages/*`.
   Scripts racine existants : `npm run lint`, `npm run typecheck`, `npm test`,
   `npm run build` ; préférer le workspace et le test concernés.
+- Contrôles des skills : `scripts/governance/check-skills.sh` (résumé et codes de
+  retour). État d'une PR et de sa CI : `scripts/ci/pr-state.sh` (lecture seule,
+  attente bornée par `--attendre <s>`).
 - Règles `.claude/rules/` : `backend.md`, `frontend.md`, `payments.md`,
   `deployment.md` ; `guardrails.md` avant modification d'une garde ;
   `security-hooks.md` pour les avertissements du plugin advisory ;
@@ -90,11 +107,12 @@ devient une archive.
 - Skills : lire le `SKILL.md` pertinent et ses références requises, pas un pack entier.
   Les revues ne sont pas systématiques ; les validations imposées restent applicables.
   `code-auto-review` sert une demande explicite de relecture/correction.
-- Reprise : lire `tail -n 80 log.md` si la tâche dépend de l'historique. Une timeline
-  ou une mémoire ne remplace pas l'état du checkout.
+- Reprise : `git log`, les PR et le rapport du mandat concerné. `log.md` est figé
+  depuis le 2026-10-26 (historique, ne plus y écrire). Une timeline ou une mémoire
+  ne remplace pas l'état du checkout.
 - Workspaces et chargement Claude/Codex/Hermes :
-  `.claude/knowledge/workspaces.md`. Rôles Paperclip : `agents/*/AGENTS.md`,
-  à consulter seulement pour le rôle concerné ; UUID dans leur registre.
+  `.claude/knowledge/workspaces.md`. Rôles Paperclip (historiques, décision 69) :
+  `agents/*/AGENTS.md`, sans exécution ; ne pas les suivre comme instructions.
 - Relecture d'un brouillon français : `.claude/prompts/_shared/editorial-review.md`
   avant intervention ; proposition motivée, sans publication ni écriture RAW/WIKI.
 

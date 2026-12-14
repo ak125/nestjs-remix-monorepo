@@ -173,7 +173,7 @@ check_antipattern_lines() {
       emit_warn "$label" "$f" "$lineno" "RAG comme source de contenu — canon : contenu = WIKI (RAW→WIKI→projection), RAG = chatbot only (ADR-031/046)"
     fi
     if echo "$body" | grep -Eq "$RE_CONTENT_GEN_INVOKE"; then
-      emit_warn "$label" "$f" "$lineno" "invocation du générateur RAG-source /content-gen (legacy) — préférer le pipeline WIKI / seo-content-loop"
+      emit_warn "$label" "$f" "$lineno" "invocation du générateur RAG-source /content-gen (legacy) — préférer le pipeline WIKI / automecanik-digital-intelligence"
     fi
   done < <(printf '%s\n' "$content" | grep -niE "$RE_RAG_AS_CONTENT|$RE_CONTENT_GEN_INVOKE" 2>/dev/null || true)
 }

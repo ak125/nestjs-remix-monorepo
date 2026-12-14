@@ -156,9 +156,9 @@ mv frontend/app/routes/admin.design-system.improved.tsx frontend/app/routes/admi
 
 ### Pour les Développeurs
 
-1. **Lire** le [GUIDE-COMPLET.md](../packages/design-tokens/GUIDE-COMPLET.md)
-2. **Consulter** la [FAQ.md](../packages/design-tokens/FAQ.md) en cas de questions
-3. **Garder** le [CHEAT-SHEET.md](../packages/design-tokens/CHEAT-SHEET.md) sous la main
+1. **Lire** le [GUIDE-COMPLET.md](./GUIDE-COMPLET.md)
+2. **Consulter** la [FAQ.md](./FAQ.md) en cas de questions
+3. **Garder** le [CHEAT-SHEET.md](./CHEAT-SHEET.md) sous la main
 4. **Explorer** la page interactive `/admin/design-system`
 5. **Tester** en créant un composant avec les tokens !
 
@@ -253,9 +253,9 @@ Vous disposez maintenant d'un **système professionnel de design tokens** avec :
 
 ## 📚 Liens Rapides
 
-- [Guide Complet](../packages/design-tokens/GUIDE-COMPLET.md)
-- [FAQ](../packages/design-tokens/FAQ.md)
-- [Cheat Sheet](../packages/design-tokens/CHEAT-SHEET.md)
-- [Système de Couleurs](../packages/design-tokens/COLOR-SYSTEM.md)
+- [Guide Complet](./GUIDE-COMPLET.md)
+- [FAQ](./FAQ.md)
+- [Cheat Sheet](./CHEAT-SHEET.md)
+- [Système de Couleurs](./COLOR-SYSTEM.md)
 - [Dashboard Admin](/admin/design-system)
 - [UI Kit](/ui-kit)
