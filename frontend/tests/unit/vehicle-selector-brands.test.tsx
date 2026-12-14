@@ -363,7 +363,14 @@ describe("VehicleSelector – marques", () => {
       .mockResolvedValueOnce(Response.json({ data: null }))
       .mockResolvedValueOnce(
         Response.json({
-          data: [{ type_id: 2, type_name: "1.5 dCi", type_modele_id: 1 }],
+          data: [
+            {
+              type_id: 2,
+              type_name: "1.5 dCi",
+              type_modele_id: 1,
+              type_year_from: "2009",
+            },
+          ],
         }),
       );
     vi.stubGlobal("fetch", request);
@@ -519,6 +526,42 @@ describe("VehicleSelector – marques", () => {
       await expect(api.getTypes(1)).resolves.toMatchObject([
         { type_id: 2, modele_id: 1 },
       ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("limite les années au contrat et les motorisations à l’année sélectionnée", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    const type = {
+      type_modele_id: "140003",
+      type_name: "CLIO II",
+      type_year_from: "2001",
+    };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ year: 1899 }, { year: 2011 }, { year: 2101 }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [
+            { ...type, type_id: 1, type_year_to: "2010" },
+            { ...type, type_id: 2, type_year_to: "2011" },
+            { ...type, type_id: 3, type_year_from: "2011", type_year_to: null },
+            { ...type, type_id: 4, type_year_from: "2012" },
+          ],
+        }),
+      );
+    vi.stubGlobal("fetch", request);
+    try {
+      await expect(api.getYearsByBrand(140)).resolves.toEqual([2011]);
+      const types = await api.getTypes(140003, { year: 2011 });
+      expect(types.map((t) => t.type_id)).toEqual([2, 3]);
     } finally {
       vi.unstubAllGlobals();
     }

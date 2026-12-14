@@ -244,15 +244,48 @@ class EnhancedVehicleApiService {
       year?: number;
     },
   ): Promise<VehicleType[]> {
-    const params = toSearchParams(options);
-    const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    return vehicleRows(res).map((row) => {
-      const value = optionRow(row, "type");
-      if (positiveInteger(value.type_modele_id ?? value.modele_id) !== modelId)
-        throw new Error("Choix hors sélection");
-      return mapType(value);
-    });
+    // Le service des motorisations pagine par modèle sans appliquer l'année.
+    const year = options?.year;
+    const allPages =
+      year !== undefined &&
+      options?.page === undefined &&
+      options?.limit === undefined;
+    const limit = options?.limit ?? (allPages ? 100 : 50);
+    let page = options?.page ?? 0;
+    const result: VehicleType[] = [];
+    const seen = new Set<number>();
+    for (;;) {
+      const params = toSearchParams({ ...options, page, limit });
+      const url =
+        this.baseUrl +
+        this.apiPrefix +
+        "/models/" +
+        modelId +
+        "/types?" +
+        params;
+      const rows = vehicleRows(await httpJSON<VehicleResponse<unknown[]>>(url));
+      for (const row of rows) {
+        const value = optionRow(row, "type");
+        if (
+          positiveInteger(value.type_modele_id ?? value.modele_id) !== modelId
+        )
+          throw new Error("Choix hors sélection");
+        const type = mapType(value);
+        if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
+        seen.add(type.type_id);
+        if (year !== undefined) {
+          const from = positiveInteger(value.type_year_from);
+          const to =
+            value.type_year_to == null || value.type_year_to === ""
+              ? undefined
+              : positiveInteger(value.type_year_to);
+          if (year < from || (to !== undefined && year > to)) continue;
+        }
+        result.push(type);
+      }
+      if (!allPages || rows.length < limit) return result;
+      page++;
+    }
   }
 
   // -------- Search / VIN --------
@@ -294,14 +327,18 @@ class EnhancedVehicleApiService {
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
     const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    return vehicleRows(res).map((row) => {
-      const year = positiveInteger(
-        row && typeof row === "object" && "year" in row ? row.year : row,
-      );
-      if (year < 1000 || year > 9999)
-        throw new Error("Année véhicule invalide");
-      return year;
-    });
+    // VehiclesQuerySchema accepte seulement les années de 1900 à 2100.
+    const rows = vehicleRows(res);
+    const years = rows
+      .map((row) =>
+        positiveInteger(
+          row && typeof row === "object" && "year" in row ? row.year : row,
+        ),
+      )
+      .filter((year) => year >= 1900 && year <= 2100);
+    if (rows.length && !years.length)
+      throw new Error("Années véhicule invalides");
+    return years;
   }
 
   async getStats(): Promise<{
