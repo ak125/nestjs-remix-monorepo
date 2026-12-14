@@ -195,10 +195,15 @@ const VehicleSelector = memo(function VehicleSelector({
     [brands],
   );
 
-  // Changer la présélection ne doit pas effacer la saisie du Type Mine.
+  // Seul un changement réel de présélection doit vider les choix suivants.
+  const lastPreset = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (brands.length) handleBrandChange(initialBrandId ?? 0);
-  }, [brands.length, initialBrandId, handleBrandChange]);
+    if (!brands.length || lastPreset.current === initialBrandId) return;
+    lastPreset.current = initialBrandId;
+    if (selectedBrand?.marque_id !== initialBrandId) {
+      handleBrandChange(initialBrandId ?? 0);
+    }
+  }, [brands.length, initialBrandId, selectedBrand, handleBrandChange]);
 
   // 📅 Gestion sélection année
   const handleYearChange = useCallback(

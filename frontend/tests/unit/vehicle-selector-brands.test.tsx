@@ -259,26 +259,47 @@ describe("VehicleSelector – marques", () => {
     expect(getBrands).toHaveBeenCalledTimes(1);
   });
 
-  it("garde les années quand le parent confirme la marque choisie", async () => {
-    const { rerender } = render(
-      <MemoryRouter>
-        <VehicleSelector mode="compact" />
-      </MemoryRouter>,
-    );
-    await screen.findByText("RENAULT");
-    fireEvent.change(screen.getByRole("combobox", { name: /marque/i }), {
-      target: { value: "140" },
-    });
-    await screen.findByText("2011");
-    rerender(
+  it("conserve les choix quand le parent confirme la même marque", async () => {
+    vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue([
+      {
+        modele_id: 1,
+        modele_marque_id: 140,
+        modele_name: "CLIO",
+        modele_display: 1,
+      },
+    ]);
+    vi.mocked(enhancedVehicleApi.getTypes).mockResolvedValue([
+      { type_id: 2, modele_id: 1, type_name: "1.5 dCi", type_display: 1 },
+    ]);
+    const form = (confirmed: boolean) => (
       <MemoryRouter>
         <VehicleSelector
           mode="compact"
-          currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+          redirectOnSelect={false}
+          currentVehicle={
+            confirmed ? { brand: { id: 140, name: "RENAULT" } } : undefined
+          }
         />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
-    expect(screen.getByText("2011")).toBeTruthy();
+    const { rerender } = render(form(false));
+    const select = (name: RegExp) =>
+      screen.getByRole<HTMLSelectElement>("combobox", { name });
+    await screen.findByText("RENAULT");
+    fireEvent.change(select(/marque/i), { target: { value: "140" } });
+    await screen.findByText("2011");
+    fireEvent.change(select(/année/i), { target: { value: "2011" } });
+    await screen.findByText("CLIO");
+    fireEvent.change(select(/modèle/i), { target: { value: "1" } });
+    await screen.findByText("1.5 dCi");
+    fireEvent.change(select(/motorisation/i), { target: { value: "2" } });
+    const values = () =>
+      [/marque/i, /année/i, /modèle/i, /motorisation/i].map(
+        (name) => select(name).value,
+      );
+    expect(values()).toEqual(["140", "2011", "1", "2"]);
+    rerender(form(true));
+    expect(values()).toEqual(["140", "2011", "1", "2"]);
     expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenCalledTimes(1);
   });
 
