@@ -400,6 +400,60 @@ describe("VehicleSelector – marques", () => {
     }
   });
 
+  it("refuse une motorisation sans identifiant avant le choix et la navigation", async () => {
+    const { enhancedVehicleApi: api } = await vi.importActual<
+      typeof import("~/services/api/enhanced-vehicle.api")
+    >("~/services/api/enhanced-vehicle.api");
+    vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue([
+      {
+        modele_id: 1,
+        modele_name: "CLIO",
+        modele_marque_id: 140,
+        modele_display: 1,
+      },
+    ]);
+    vi.mocked(enhancedVehicleApi.getTypes).mockImplementation(
+      api.getTypes.bind(api),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            data: [{ type_name: "Invalide", type_modele_id: 1 }],
+          }),
+        ),
+    );
+    try {
+      render(
+        <MemoryRouter>
+          <VehicleSelector
+            mode="compact"
+            currentVehicle={{ brand: { id: 140, name: "RENAULT" } }}
+          />
+        </MemoryRouter>,
+      );
+      await screen.findByText("2011");
+      fireEvent.change(screen.getByRole("combobox", { name: /année/i }), {
+        target: { value: "2011" },
+      });
+      await screen.findByText("CLIO");
+      fireEvent.change(screen.getByRole("combobox", { name: /modèle/i }), {
+        target: { value: "1" },
+      });
+      await screen.findByRole("button", { name: /motorisations.*réessay/i });
+      expect(screen.queryByText("Invalide")).toBeNull();
+      expect(
+        screen.getByRole<HTMLSelectElement>("combobox", {
+          name: /motorisation/i,
+        }).options,
+      ).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["empty", "error"])(
     "autorise une nouvelle tentative après %s",
     async (failure) => {

@@ -67,6 +67,15 @@ function requestBrands() {
   return pendingBrands;
 }
 
+function validOption(id: number, name: string) {
+  return (
+    Number.isSafeInteger(id) &&
+    id > 0 &&
+    typeof name === "string" &&
+    !/^(?:undefined|null)?$/i.test(name.trim())
+  );
+}
+
 const VehicleSelector = memo(function VehicleSelector({
   mode = "full",
   enableTypeMineSearch = false,
@@ -114,6 +123,8 @@ const VehicleSelector = memo(function VehicleSelector({
       try {
         const data = await requestBrands();
         if (cancelled) return;
+        if (!data.every((b) => validOption(b.marque_id, b.marque_name)))
+          throw new Error("Données invalides pour les marques");
         setBrands(data);
         if (!data.length) {
           setLoadError("Aucune marque disponible. Réessayez.");
@@ -149,6 +160,8 @@ const VehicleSelector = memo(function VehicleSelector({
       try {
         const data = await enhancedVehicleApi.getYearsByBrand(brandId);
         if (cancelled || version !== brandVersion.current) return;
+        if (!data.every((y) => Number.isSafeInteger(y) && y > 0))
+          throw new Error("Données invalides pour les années");
         setYears([...data].sort((a, b) => b - a));
         setYearError(data.length === 0);
       } catch (error) {
@@ -228,6 +241,14 @@ const VehicleSelector = memo(function VehicleSelector({
             },
           );
           if (version !== selectionVersion.current) return;
+          if (
+            !modelsData.every(
+              (m) =>
+                validOption(m.modele_id, m.modele_name) &&
+                m.modele_marque_id === selectedBrand.marque_id,
+            )
+          )
+            throw new Error("Données invalides pour les modèles");
           setModels(modelsData);
           if (!modelsData.length)
             setLoadError("Modèles indisponibles. Cliquez pour réessayer.");
@@ -262,6 +283,14 @@ const VehicleSelector = memo(function VehicleSelector({
             year: selectedYear,
           });
           if (version !== selectionVersion.current) return;
+          if (
+            !typesData.every(
+              (t) =>
+                validOption(t.type_id, t.type_name) &&
+                t.modele_id === model.modele_id,
+            )
+          )
+            throw new Error("Données invalides pour les motorisations");
           setTypes(typesData);
           if (!typesData.length)
             setLoadError(
