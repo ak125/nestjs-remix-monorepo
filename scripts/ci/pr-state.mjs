@@ -773,7 +773,7 @@ function validInstant(value) {
     return false;
   const ms = Date.parse(value);
   return (
-    Number.isFinite(ms) &&
+    ms <= Date.now() &&
     new Date(ms).toISOString().slice(0, 19) === value.slice(0, 19)
   );
 }

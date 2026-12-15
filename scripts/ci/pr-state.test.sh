@@ -1194,7 +1194,7 @@ for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-che
 done
 o=$(PROTECTION_CASE=reverse run --json 70)
 chk "$o" "rc=0" "mêmes contrôles requis dans un autre ordre"
-for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
+for invalid in '"2026-02-30T00:00:00Z"' '"9999-01-01T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
   o=$(run --json 95)
@@ -1376,7 +1376,7 @@ done
 pr 90 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"COMMENTED\")]" "$green"
 o=$(run --json 90)
 chk "$o" "rc=0" "commentaire sans commit sans effet sur un accord exact"
-for invalid in 'null' '""' '"absent"' '123' '"2026-02-30T00:00:00Z"'; do
+for invalid in 'null' '""' '"absent"' '123' '"2026-02-30T00:00:00Z"' '"9999-01-01T00:00:00Z"'; do
   pr 91 0 "$exact | .reviews.nodes[0].submittedAt=$invalid" "$green"
   o=$(run --json 91)
   chk "$o" "rc=3" "approbation sans date vérifiable ($invalid)"
