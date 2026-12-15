@@ -713,6 +713,17 @@ function validSha(value) {
   return typeof value === "string" && sha.test(value);
 }
 
+// Une tête sans commit propre ne peut présenter de diff avec son
+// ancêtre commun. Les deux compteurs et la liste doivent concorder.
+function emptyDiff(p) {
+  return (
+    p.changedFiles === 0 &&
+    p.files?.totalCount === 0 &&
+    Array.isArray(p.files.nodes) &&
+    p.files.nodes.length === 0
+  );
+}
+
 function inspect(p, bases, canonicalOwner, sharedHead) {
   const {
     number,
@@ -789,6 +800,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     };
   const main = p.baseRef?.target?.oid;
   if (!validSha(main)) throw new DiagnosticError("référence absente");
+  if (main === head && !emptyDiff(p))
+    throw new DiagnosticError("tête identique à main avec diff non confirmé");
   const commits = p.commits?.nodes;
   if (!Array.isArray(commits) || commits.length !== 1)
     throw new DiagnosticError("dernier commit absent ou ambigu");
@@ -897,6 +910,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   );
   const stop = [],
     pending = [];
+  if (emptyDiff(p)) stop.push("aucun fichier modifié, vérifier la clôture");
   if (sharedHead)
     pending.push("tête partagée entre PR ouvertes, contrôles à confirmer");
   if (p.mergeable === "CONFLICTING" || merge === "DIRTY")
@@ -1048,7 +1062,7 @@ async function run() {
   }
   if (Number(interval) < 5) throw new DiagnosticError("intervalle invalide");
   if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
-  let rows;
+  let rows, byNumber;
   for (;;) {
     const started = performance.now();
     const bases = new Map();
@@ -1079,6 +1093,7 @@ async function run() {
       if (heads.has(headRefOid)) shared.add(headRefOid);
       heads.add(headRefOid);
     }
+    byNumber = new Map(prs.map((p) => [p.number, p]));
     rows = prs.map((p) => {
       try {
         return inspect(p, bases, canonicalOwner, shared.has(p.headRefOid));
@@ -1127,7 +1142,10 @@ async function run() {
         "GET",
         `repos/${repo}/compare/${r.main}...${r.head}?per_page=1`,
       );
-      if (!validComparison(c, r.main, r.head))
+      if (
+        !validComparison(c, r.main, r.head) ||
+        (c.ahead_by === 0 && !emptyDiff(byNumber.get(r.number)))
+      )
         throw new DiagnosticError("comparaison incohérente");
       r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {

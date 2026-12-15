@@ -829,16 +829,38 @@ for cle in ahead_by behind_by; do
     chk "$o" '"verdict":"ILLISIBLE"' "pas de résultat prêt avec distance invalide ($cle=$invalid)"
   done
 done
-pr 184 0 '.headRefOid=env.BASE_SHA | .commits.nodes[0].commit.oid=.headRefOid' "$green"
+same='.headRefOid=env.BASE_SHA | .commits.nodes[0].commit.oid=.headRefOid'
+empty='.changedFiles=0 | .files={totalCount:0,nodes:[]} | .labels.nodes[0].name="circuit:eleve"'
+pr 184 0 "$same" "$green"
+for n in 184 70; do
+  retard=0
+  if [[ $n == 70 ]]; then retard=1; fi
+  data="{\"behind_by\":$retard,\"ahead_by\":0}"
+  o=$(CMP_DATA="$data" run --json "$n")
+  chk "$o" "rc=2" "diff impossible sans commit propre ($n)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucun résultat prêt pour un diff impossible ($n)"
+done
+pr 5 0 "$same" "$green"
+o=$(run --json --toutes)
+chk "$o" "rc=2" "diff impossible en lecture globale"
+chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" "ILLISIBLE" "tête identique avec modifications dans la file"
+pr 5 0 '.isDraft=true' "$green"
+pr 184 0 "$same | $empty" "$green"
+pr 186 0 "$empty" "$green"
 for valeur in '0 0' '0 1' '1 0' '2 1'; do
   read -r retard avance <<< "$valeur"
   n=70
   autre=184
+  code=0
+  if [[ $avance == 0 ]]; then n=186; code=1; fi
   if [[ $valeur == '0 0' ]]; then n=184; autre=70; fi
   data="{\"behind_by\":$retard,\"ahead_by\":$avance}"
   o=$(CMP_DATA="$data" run --json "$n")
-  chk "$o" "rc=0" "distances valides ($valeur)"
+  chk "$o" "rc=$code" "distances valides ($valeur)"
   chk "$o" "retard $retard, avance $avance" "distances affichées ($valeur)"
+  if [[ $avance == 0 ]]; then
+    chk "$o" '"verdict":"ÉCARTÉE"' "diff vide sans approbation ($valeur)"
+  fi
   o=$(CMP_DATA="$data" run --json "$autre")
   chk "$o" "rc=2" "distances incompatibles avec les SHA ($valeur)"
   chk "$o" '"verdict":"ILLISIBLE"' "aucun résultat prêt pour une paire incohérente ($valeur)"
