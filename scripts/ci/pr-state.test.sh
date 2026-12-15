@@ -48,6 +48,9 @@ set -eu
 if [[ ${1:-} == --pr-state-probe ]]; then echo gh; exit 0; fi
 D="$(dirname "$0")"
 [ "$1" = api ] || exit 9
+if [[ "$2" == --method && "${4:-}" == *compare/* ]]; then
+  echo appel >> "$STUB_STATE/compares"
+fi
 case "${SLOW:-}:$2:${4:-}" in
   graphql:graphql:*|base:--method:*branches/*|compare:--method:*compare/*)
     trap '' TERM
@@ -742,6 +745,20 @@ for sens in '.' 'reverse'; do
   done
 done
 # Fin des identités.
+# Expiration pendant la première comparaison ciblée. Ne pas confondre
+# l’absence de temps pour les suivantes avec une lecture réussie.
+pr 180 0 '.headRefOid=("b"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
+pr 181 0 '.headRefOid=("c"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
+run --json 5 180 181 6 > "$T/expiration"  # témoin sans délai
+chk "$(cat "$T/expiration")" "rc=1" "le brouillon est bien écarté sans délai"
+SLOW=compare LIMITE=5 run --json --attendre 2 5 180 181 6 > "$T/expiration"
+o=$(cat "$T/expiration")
+chk "$o" "rc=2" "première comparaison interrompue"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows[].verdict]')" '["ILLISIBLE","ILLISIBLE","ILLISIBLE","FUSIONNÉE"]' "aucune PR prête sans comparaison après expiration"
+chk "$(cat "$STUB_STATE/compares")" "appel" "une comparaison a démarré"
+[[ $(wc -l < "$STUB_STATE/compares") -eq 1 ]] || exit 1
+echo "ok    pas de nouvel appel hors délai"
+# Fin de l’expiration.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"

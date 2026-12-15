@@ -1012,9 +1012,9 @@ async function run() {
     await sleep(step);
     if (remaining() <= 0) break;
   }
-  // Les distances sont informatives. Une seule comparaison, après l'attente, par PR ciblée.
+  // Comparer chaque PR ciblée après l’attente. À budget épuisé, timeLimit
+  // refuse tout nouvel appel gh et chaque comparaison manquante est signalée.
   for (const r of rows.filter((r) => targets.length && r.ci)) {
-    if (remaining() <= 0) break;
     try {
       const c = api(
         "--method",
