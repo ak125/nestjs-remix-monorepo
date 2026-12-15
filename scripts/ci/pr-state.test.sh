@@ -230,7 +230,7 @@ pr() {
     baseRefName:"main", baseRef:{target:{oid:env.BASE_SHA}},headRefOid:("a"*40),
     changedFiles:1, files:{totalCount:1,nodes:[{path:"public",changeType:"MODIFIED"}]},
     mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:{totalCount:1,nodes:[{name:"circuit:faible"}]},
-    autoMergeRequest:{enabledAt:"2026-01-01T01:00:00Z"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
+    autoMergeRequest:{enabledAt:"2026-01-01T01:00:00Z"}, reviewDecision:null, reviews:{totalCount:0,nodes:[]},
     commits:{nodes:[{commit:{oid:("a"*40),associatedPullRequests:{totalCount:1,nodes:[{number:$n}]},statusCheckRollup:{contexts:{
       totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
         | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{matchingPullRequests:{totalCount:1,nodes:[{number:$n}]},app:{databaseId:1},workflowRun:{event:"pull_request",runNumber:(.key+1),workflow:{name:"W",id:"W_1"}}}}))}}}}]}
@@ -785,6 +785,25 @@ for etat in CHANGES_REQUESTED DISMISSED; do
   done
 done
 # Fin de la chronologie.
+# Décision globale nullable sur GitHub. Un avis exact ne répare pas
+# une réponse partielle, même avec des contrôles intégralement verts.
+for niveau in '.' "$exact"; do
+  for fault in 'del(.reviewDecision)' '.reviewDecision=""' '.reviewDecision="INCONNU"' '.reviewDecision=1'; do
+    pr 175 0 "$niveau | $fault" "$green"
+    o=$(run --json 175)
+    chk "$o" "rc=2" "décision globale invérifiable ($fault)"
+    chk "$o" '"verdict":"ILLISIBLE"' "pas de validation sans décision lisible ($fault)"
+  done
+  for valeur in 'null' '"APPROVED"' '"REVIEW_REQUIRED"' '"CHANGES_REQUESTED"'; do
+    pr 175 0 "$niveau | .reviewDecision=$valeur" "$green"
+    o=$(run --json 175)
+    case "$valeur" in
+      null|'"APPROVED"') chk "$o" "rc=0" "décision compatible ($valeur)" ;;
+      *) chk "$o" "rc=1" "décision bloquante ($valeur)" ;;
+    esac
+  done
+done
+# Fin de la décision globale.
 # Avis illisible avant ou après l’approbation, ne présumer ni validation ni retrait.
 for fault in 'del(.state)' '.state=null' '.state=""' '.state="INCONNU"' '.state=1'; do
   for tri in '.' '.reviews.nodes |= reverse'; do

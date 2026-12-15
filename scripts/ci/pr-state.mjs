@@ -650,6 +650,14 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     };
   if (p.isCrossRepository !== false || typeof draft !== "boolean")
     throw Error("provenance incertaine");
+  // GitHub peut ne rendre aucune décision (null), mais une réponse
+  // incomplète ne permet pas d’exclure une demande de modifications.
+  if (
+    ![null, "APPROVED", "REVIEW_REQUIRED", "CHANGES_REQUESTED"].includes(
+      p.reviewDecision,
+    )
+  )
+    throw Error("décision de revue absente ou inconnue");
   const main = p.baseRef?.target?.oid;
   if (!sha.test(head) || !sha.test(main)) throw Error("référence absente");
   const commit = p.commits.nodes[0].commit;
