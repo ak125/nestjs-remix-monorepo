@@ -860,6 +860,19 @@ for cas in first-base first-ancestor first-head first-invalid; do
   done
 done
 # Fin des distances.
+
+# Un seul commit doit répondre à commits(last: 1).
+for fault in '.commits.nodes += [.commits.nodes[0]]' '.commits.nodes += [{commit:{oid:("b"*40)}}]' '.commits.nodes=[]' '.commits.nodes={"0":.commits.nodes[0]}' '.commits.nodes=[null]' 'del(.commits)'; do
+  pr 185 0 "$fault" "$green"
+  o=$(run --json 185)
+  chk "$o" "rc=2" "dernier commit ambigu ou absent ($fault)"
+  chk "$o" '"verdict":"ILLISIBLE"' "pas de résultat prêt sans tête unique ($fault)"
+done
+pr 185 0 '.' "$green"
+o=$(run --json 185)
+chk "$o" 'rc=0' 'dernier commit unique'
+chk "$o" '"verdict":"PRÊTE"' 'tête unique vérifiée'
+# Fin du commit.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
   o=$(PROTECTION_CASE=$cas run --json 70)

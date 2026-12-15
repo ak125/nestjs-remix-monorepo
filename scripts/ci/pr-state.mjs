@@ -789,8 +789,11 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     };
   const main = p.baseRef?.target?.oid;
   if (!validSha(main)) throw new DiagnosticError("référence absente");
-  const commit = p.commits.nodes[0].commit;
-  if (commit.oid !== head) throw new DiagnosticError("tête modifiée");
+  const commits = p.commits?.nodes;
+  if (!Array.isArray(commits) || commits.length !== 1)
+    throw new DiagnosticError("dernier commit absent ou ambigu");
+  const commit = commits[0]?.commit;
+  if (commit?.oid !== head) throw new DiagnosticError("tête modifiée");
   const labels = complete(p.labels)
     .map((l) => l.name)
     .filter((n) => n.startsWith("circuit:"));
