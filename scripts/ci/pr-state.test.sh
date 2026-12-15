@@ -766,6 +766,25 @@ for missing in 'null' '{}' '{"oid":"abc"}' '{"oid":123}' ; do
   chk "$o" "commit de revue indisponible" "preuve de revue manquante ($missing)"
   chk "$o" "rc=3" "attente de la preuve de revue ($missing)"
 done
+# Le train choisit le dernier avis. Aucun tri local ne doit inventer un accord.
+for etat in CHANGES_REQUESTED DISMISSED; do
+  pair="$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] |
+    .state=\"$etat\" | .submittedAt=\"2026-01-01T00:00:01Z\")]"
+  pr 172 0 "$pair" "$green"
+  o=$(run --json 172)
+  chk "$o" "rc=1" "avis défavorable après accord ($etat)"
+  pr 173 0 "$pair | .reviews.nodes[1].submittedAt=\"2025-12-31T23:59:59Z\" | .reviews.nodes |= reverse" "$green"
+  o=$(run --json 173)
+  chk "$o" "rc=0" "nouvel accord explicite bien ordonné ($etat)"
+  for anomalie in '.reviews.nodes |= reverse' '.reviews.nodes[1].submittedAt=null' '.reviews.nodes[1].submittedAt="2026-01-01T00:00:00.000Z"'; do
+    pr 174 0 "$pair | $anomalie" "$green"
+    o=$(run --json 174)
+    chk "$o" "rc=3" "chronologie à vérifier ($etat, $anomalie)"
+    chk "$o" '"valid":false' "pas de validation si ordre incertain ($etat, $anomalie)"
+    chk "$o" '"cancelled":false' "pas de péremption déduite ($etat, $anomalie)"
+  done
+done
+# Fin de la chronologie.
 # Avis illisible avant ou après l’approbation, ne présumer ni validation ni retrait.
 for fault in 'del(.state)' '.state=null' '.state=""' '.state="INCONNU"' '.state=1'; do
   for tri in '.' '.reviews.nodes |= reverse'; do

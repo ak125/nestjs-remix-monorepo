@@ -701,6 +701,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   // Un avis décisif incomplet peut concerner la tête actuelle, même
   // en présence d’une approbation exacte. Ne jamais déduire son auteur.
   let reviewGap;
+  let previousReview = -Infinity;
   for (const r of reviews) {
     if (r.state === "COMMENTED" || r.state === "PENDING") continue;
     if (!["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state)) {
@@ -717,10 +718,18 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       reviewGap = "commit de revue indisponible";
       break;
     }
-    if (r.state === "APPROVED" && !validInstant(r.submitted_at)) {
-      reviewGap = "date d’approbation indisponible";
+    if (!validInstant(r.submitted_at)) {
+      reviewGap = "date de revue indisponible";
       break;
     }
+    // ownerApproval se fonde sur le dernier avis fourni. Un tri local
+    // pourrait valider un accord que le train ne reconnaît pas.
+    const instant = Date.parse(r.submitted_at);
+    if (instant <= previousReview) {
+      reviewGap = "chronologie des avis du propriétaire à vérifier";
+      break;
+    }
+    previousReview = instant;
   }
   if (!rules?.ownerConfirmed)
     reviewGap = "compte de revue non confirmé par les workflows de main";
