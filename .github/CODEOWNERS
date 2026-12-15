@@ -17,6 +17,10 @@
 /CLAUDE.md              @ak125
 /AGENTS.md              @ak125
 /.claude/rules/         @ak125
+# Instructions chargées dans les sessions des workspaces (décision 72, point 2, précisée le 27 nov. 2026)
+/workspaces/*/CLAUDE.md @ak125
+/workspaces/*/AGENTS.md @ak125
+/workspaces/*/.claude/  @ak125
 
 # Validateur AGENTS.md / CLAUDE.md (gate pre-commit + CI)
 /scripts/agents/                                  @ak125
