@@ -62,7 +62,7 @@ export const PiecesListView = React.memo(
     selectedPieces = [],
     typeId,
   }: PiecesListViewProps) {
-    const { handleAddToCart, loadingItems } = useListingCart(pieces, typeId);
+    const { handleAddToCart, isLoading } = useListingCart(pieces, typeId);
 
     if (pieces.length === 0) {
       return (
@@ -257,8 +257,8 @@ export const PiecesListView = React.memo(
 
                   {/* Bouton panier - plus grand sur mobile */}
                   <button
-                    className={`w-12 h-12 sm:w-10 sm:h-10 rounded-xl sm:rounded-lg shrink-0 flex items-center justify-center transition-all duration-200 ${hasStock && !loadingItems.has(piece.id) ? "bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: text-white shadow-md hover:shadow-lg hover:scale-110" : "bg-slate-100 text-slate-400 cursor-not-allowed"}`}
-                    disabled={!hasStock || loadingItems.has(piece.id)}
+                    className={`w-12 h-12 sm:w-10 sm:h-10 rounded-xl sm:rounded-lg shrink-0 flex items-center justify-center transition-all duration-200 ${hasStock && !isLoading(piece) ? "bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: text-white shadow-md hover:shadow-lg hover:scale-110" : "bg-slate-100 text-slate-400 cursor-not-allowed"}`}
+                    disabled={!hasStock || isLoading(piece)}
                     onClick={() => hasStock && handleAddToCart(piece.id)}
                     title={hasStock ? "Ajouter au panier" : "Indisponible"}
                     aria-label={
@@ -267,7 +267,7 @@ export const PiecesListView = React.memo(
                         : `${piece.name} indisponible`
                     }
                   >
-                    {loadingItems.has(piece.id) ? (
+                    {isLoading(piece) ? (
                       <svg
                         className="w-6 h-6 sm:w-5 sm:h-5 animate-spin"
                         fill="none"

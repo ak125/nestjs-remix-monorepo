@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cartSchema } from "~/schemas/cart.schemas";
 import { getCart, updateQuantity } from "~/services/cart.server";
 import { buildOrderLines } from "~/services/order.server";
 
@@ -46,6 +47,24 @@ describe("cartServerService.updateQuantity", () => {
 });
 
 describe("cartServerService.getCart — no silent fallback", () => {
+  it("accepte un panier invité sans identifiant de compte", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          user_id: null,
+          cart_id: "guest-cart",
+          items: [],
+          totals: {},
+          metadata: {},
+        }),
+      ),
+    );
+    const cart = await getCart(makeRequest());
+    expect(cart.metadata?.session_id).toBe("guest-cart");
+    expect(cart.metadata?.user_id).toBeUndefined();
+    expect(cartSchema.safeParse(cart).success).toBe(true);
+  });
   it("normalise un panier rempli (200)", async () => {
     const backend = {
       user_id: "usr_1",
@@ -65,6 +84,7 @@ describe("cartServerService.getCart — no silent fallback", () => {
 
     const cart = await getCart(makeRequest());
     expect(cart.items).toHaveLength(1);
+    expect(cart.metadata?.user_id).toBe("usr_1");
     expect(cart.summary.total_price).toBe(20);
     // Aucun article factice (« T-Shirt Premium ») ne doit apparaître.
     expect(cart.items.some((i) => i.product_name === "T-Shirt Premium")).toBe(
