@@ -138,7 +138,9 @@ case "$2" in
       *branches/*) [ -z "${BAD_BASE:-}" ] || exit 1
         jq -n '{commit:{sha:(env.BASE_SHA // ("b"*40))}, protection:{required_status_checks:{checks:[
           {context:"A",app_id:(if env.ANY_APP=="1" then null else 1 end)},{context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}}' ;;
-      *compare/*) [ -z "${BAD_CMP:-}" ] || exit 1; echo '{"behind_by":2,"ahead_by":1}' ;;
+      *compare/*)
+        [ -z "${BAD_CMP:-}" ] || exit 1
+        if [[ -n "${CMP_DATA:-}" ]]; then echo "$CMP_DATA"; else echo '{"behind_by":2,"ahead_by":1}'; fi ;;
       *) exit 9 ;;
     esac ;;
   *) exit 9 ;;
@@ -759,6 +761,22 @@ chk "$(cat "$STUB_STATE/compares")" "appel" "une comparaison a démarré"
 [[ $(wc -l < "$STUB_STATE/compares") -eq 1 ]] || exit 1
 echo "ok    pas de nouvel appel hors délai"
 # Fin de l’expiration.
+# Distance de comparaison. Une branche ne peut pas avoir un nombre
+# négatif de commits d’avance ou de retard. Zéro est une réponse normale.
+for cle in ahead_by behind_by; do
+  for invalid in '-1' '0.5' '"2"' 'null' '9007199254740992'; do
+    o=$(CMP_DATA="$(jq -cn --arg cle "$cle" --argjson n "$invalid" '{behind_by:2,ahead_by:1}|.[$cle]=$n')" run --json 70)
+    chk "$o" "rc=2" "distance invalide ($cle=$invalid)"
+    chk "$o" '"verdict":"ILLISIBLE"' "pas de résultat prêt avec distance invalide ($cle=$invalid)"
+  done
+done
+for valeur in '0 0' '0 1' '1 0' '2 1'; do
+  read -r retard avance <<< "$valeur"
+  o=$(CMP_DATA="{\"behind_by\":$retard,\"ahead_by\":$avance}" run --json 70)
+  chk "$o" "rc=0" "distances valides ($valeur)"
+  chk "$o" "retard $retard, avance $avance" "distances affichées ($valeur)"
+done
+# Fin des distances.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"

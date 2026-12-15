@@ -1021,7 +1021,12 @@ async function run() {
         "GET",
         `repos/${repo}/compare/${r.main}...${r.head}?per_page=1`,
       );
-      if (![c.behind_by, c.ahead_by].every(Number.isSafeInteger)) throw Error();
+      if (
+        ![c.behind_by, c.ahead_by].every(
+          (n) => Number.isSafeInteger(n) && n >= 0,
+        )
+      )
+        throw Error("distances de comparaison invalides");
       r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {
       r.verdict = "ILLISIBLE";
