@@ -31,7 +31,7 @@ const fields = `
   mergeable
   mergeStateStatus
   reviewDecision
-  autoMergeRequest { mergeMethod }
+  autoMergeRequest { enabledAt }
   changedFiles
   files(first: 100) {
     totalCount
@@ -485,6 +485,21 @@ function classify(p, rules) {
   return classifyCircuit([...paths], rules.entries, rules.zones).circuit;
 }
 
+// GraphQL GitHub renvoie des dates UTC. Date.parse seul normalise
+// certaines dates impossibles, notamment le 30 février.
+function validInstant(value) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value)
+  )
+    return false;
+  const ms = Date.parse(value);
+  return (
+    Number.isFinite(ms) &&
+    new Date(ms).toISOString().slice(0, 19) === value.slice(0, 19)
+  );
+}
+
 function inspect(p, bases, canonicalOwner) {
   const {
     number,
@@ -503,7 +518,7 @@ function inspect(p, bases, canonicalOwner) {
     draft,
     merge,
     state,
-    armed: !!p.autoMergeRequest,
+    armed: validInstant(p.autoMergeRequest?.enabledAt),
     decision: p.reviewDecision,
   };
   if (state !== "OPEN")
@@ -581,26 +596,35 @@ function inspect(p, bases, canonicalOwner) {
       ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state) &&
       (typeof r.commit_id !== "string" || !sha.test(r.commit_id)),
   );
-  const approval = missingReviewCommit
-    ? {
-        valid: false,
-        mode: null,
-        at: null,
-        from: null,
-        cancelled: false,
-        reason: "commit de revue indisponible",
-      }
-    : ownerApproval({
-        reviews,
-        head,
-        owner: canonicalOwner,
-        carry: (from, to) =>
-          circuit === "eleve"
-            ? carry(from, to, main)
-            : // Sans comparaison, ownerApproval doit conserver la provenance
-              // de l’avis sans déclarer son annulation ni le reporter.
-              { ok: false, unread: true, reason: "report hors périmètre" },
-      });
+  const missingReviewDate = reviews.some(
+    (r) =>
+      r.user?.login === canonicalOwner &&
+      r.state === "APPROVED" &&
+      !validInstant(r.submitted_at),
+  );
+  const approval =
+    missingReviewCommit || missingReviewDate
+      ? {
+          valid: false,
+          mode: null,
+          at: null,
+          from: null,
+          cancelled: false,
+          reason: missingReviewCommit
+            ? "commit de revue indisponible"
+            : "date d’approbation indisponible",
+        }
+      : ownerApproval({
+          reviews,
+          head,
+          owner: canonicalOwner,
+          carry: (from, to) =>
+            circuit === "eleve"
+              ? carry(from, to, main)
+              : // Sans comparaison, ownerApproval doit conserver la provenance
+                // de l’avis sans déclarer son annulation ni le reporter.
+                { ok: false, unread: true, reason: "report hors périmètre" },
+        });
   const contexts = commit.statusCheckRollup
     ? complete(commit.statusCheckRollup.contexts)
     : [];
@@ -619,7 +643,7 @@ function inspect(p, bases, canonicalOwner) {
   if (ci.optional.length)
     stop.push("hors requis en échec : " + ci.optional.join(", "));
   if (circuit === "eleve" && !approval.valid) {
-    if (missingReviewCommit) pending.push(approval.reason);
+    if (missingReviewCommit || missingReviewDate) pending.push(approval.reason);
     else if (approval.from && !approval.cancelled)
       pending.push("report non vérifiable, relire les objets Git");
     else
@@ -653,7 +677,14 @@ function inspect(p, bases, canonicalOwner) {
     !["CLEAN", "BEHIND", "BLOCKED", "DIRTY"].includes(merge)
   )
     pending.push("mergeabilité à confirmer");
-  if (!row.armed && !draft && ci.circuit === "success" && circuit !== "eleve")
+  if (p.autoMergeRequest && !row.armed && circuit !== "eleve")
+    pending.push("date d’armement indisponible");
+  else if (
+    !row.armed &&
+    !draft &&
+    ci.circuit === "success" &&
+    circuit !== "eleve"
+  )
     pending.push("fusion non armée, vérifier le dernier événement du circuit");
   return {
     ...row,

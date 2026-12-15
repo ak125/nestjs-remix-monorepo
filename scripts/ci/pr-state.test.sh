@@ -135,7 +135,7 @@ pr() {
     baseRefName:"main", baseRef:{target:{oid:env.BASE_SHA}},headRefOid:("a"*40),
     changedFiles:1, files:{totalCount:1,nodes:[{path:"public",changeType:"MODIFIED"}]},
     mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:{totalCount:1,nodes:[{name:"circuit:faible"}]},
-    autoMergeRequest:{mergeMethod:"SQUASH"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
+    autoMergeRequest:{enabledAt:"2026-01-01T01:00:00Z"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
     commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
       totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
         | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1},workflowRun:{event:"pull_request",runNumber:(.key+1),workflow:{name:"W",id:"W_1"}}}}))}}}}]}
@@ -151,7 +151,7 @@ pr 2 0 '.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve"' "[
 # 3 : requis A non enregistré seulement
 pr 3 0 . "[$DOD_OK]"
 # 5 : brouillon, fusion automatique armée
-pr 5 0 '.isDraft=true | .autoMergeRequest={mergeMethod:"SQUASH"}' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+pr 5 0 '.isDraft=true | .autoMergeRequest={enabledAt:"2026-01-01T01:00:00Z"}' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 6 : fusionnée
 pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
@@ -235,6 +235,8 @@ if (mode === "toutes") {
   for (const id of [5, 6]) assert.ok(parsed.includes("p" + id + ": pullRequest("));
   assert.ok(!parsed.includes("$endCursor"));
 }
+assert.match(parsed, /autoMergeRequest\s*\{\s*enabledAt\s*\}/);
+assert.match(parsed, /submittedAt/);
 assert.match(parsed, /statusCheckRollup/);
 assert.match(parsed, /StatusContext/);
 assert.match(parsed, /CheckRun/);
@@ -532,6 +534,23 @@ done
 pr 90 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"COMMENTED\")]" "$green"
 o=$(run --json 90)
 chk "$o" "rc=0" "commentaire sans commit sans effet sur un accord exact"
+for invalid in 'null' '""' '"absent"' '123' '"2026-02-30T00:00:00Z"'; do
+  pr 91 0 "$exact | .reviews.nodes[0].submittedAt=$invalid" "$green"
+  o=$(run --json 91)
+  chk "$o" "rc=3" "approbation sans date vérifiable ($invalid)"
+  chk "$o" '"valid":false' "aucune autorisation sans date de revue ($invalid)"
+  chk "$o" '"cancelled":false' "date manquante sans annulation ($invalid)"
+  pr 92 0 ".autoMergeRequest.enabledAt=$invalid" "$green"
+  o=$(run --json 92)
+  chk "$o" "rc=3" "autorisation sans date d’armement vérifiable ($invalid)"
+  chk "$o" '"armed":false' "armement non confirmé sans date ($invalid)"
+done
+pr 93 0 "$exact | .reviews.nodes[0].submittedAt=\"2024-02-29T18:22:21.500Z\"" "$green"
+o=$(run --json 93)
+chk "$o" "rc=0" "approbation datée valide avec fraction de seconde"
+pr 94 0 '.autoMergeRequest.enabledAt="2024-02-29T18:22:21Z"' "$green"
+o=$(run --json 94)
+chk "$o" "rc=0" "armement daté valide"
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
