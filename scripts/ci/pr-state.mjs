@@ -1,6 +1,7 @@
 // Lecture seule. Le train reste seul juge de l'admission. Aucun checkout, fetch ou armement.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { tmpdir } from "node:os";
 import { delimiter, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -170,7 +171,8 @@ function confirmPages(pages, canonical, count, chunk) {
     throw new DiagnosticError("file modifiée pendant la lecture");
 }
 
-function read(ids) {
+const chunk = 8;
+function read(ids, confirm = false) {
   if (
     !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
     ids.some((id) => !/^[1-9][0-9]*$/.test(id))
@@ -179,7 +181,6 @@ function read(ids) {
   const rows = [];
   // Les associations de suites rendent les pages de 15 trop lourdes
   // pour GitHub (HTTP 504 observé). Même plafond en lecture ciblée.
-  const chunk = 8;
   const all = ids.length === 0;
   // Un appel gh par page. Le plafond par appel ne dépend pas du nombre de PR,
   // et timeLimit conserve le budget global demandé pour toutes les pages.
@@ -193,7 +194,8 @@ function read(ids) {
           .slice(i, i + chunk)
           .map((n) => `p${n}:pullRequest(number:${n}){${fields}}`)
           .join("\n");
-    const query = `query($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
+    const operation = confirm ? "query ConfirmTargets" : "query";
+    const query = `${operation}($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
       repository(owner:$owner,name:$name){nameWithOwner ${selection}}}`;
     const page = api(
       "graphql",
@@ -1145,20 +1147,34 @@ function validComparison(comparison, base, head) {
 // réponse compare sur deux anciens SHA peut rester parfaitement valide.
 function confirmTargets(rows, byNumber) {
   if (!rows.some((r) => r.verdict === "PRÊTE")) return;
-  const selection = rows
-    .map(
-      ({ number }) =>
-        `p${number}:pullRequest(number:${number}){
+  // Une révocation ou un échec tardif ne change pas nécessairement
+  // reviewDecision. Relire toutes les preuves avec les mêmes champs et
+  // le même budget. En mode file, seules les PR prêtes sont concernées.
+  const selected = targets.length
+    ? rows
+    : rows.filter((r) => r.verdict === "PRÊTE");
+  try {
+    const current = read(
+      selected.map((r) => String(r.number)),
+      true,
+    );
+    if (!current.prs.every((p) => isDeepStrictEqual(p, byNumber.get(p.number))))
+      throw new DiagnosticError("preuves modifiées pendant la lecture");
+    if (selected.length <= chunk) return;
+    // Dernière vérification groupée des identités entre plusieurs lots.
+    const selection = selected
+      .map(
+        ({ number }) =>
+          `p${number}:pullRequest(number:${number}){
       number state isDraft headRefOid baseRefName baseRef { target { oid } }
       reviewDecision mergeStateStatus mergeable autoMergeRequest { enabledAt }
     }`,
-    )
-    .join("\n");
-  try {
+      )
+      .join("\n");
     const response = api(
       "graphql",
       "-f",
-      "query=query ConfirmTargets($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner " +
+      "query=query ConfirmHeads($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner " +
         selection +
         "}}",
       "-f",
@@ -1170,8 +1186,8 @@ function confirmTargets(rows, byNumber) {
     if (
       !response.errors?.length &&
       seen?.nameWithOwner?.toLowerCase() === repo.toLowerCase() &&
-      Object.keys(seen).length === rows.length + 1 &&
-      rows.every(({ number }) => {
+      Object.keys(seen).length === selected.length + 1 &&
+      selected.every(({ number }) => {
         const before = byNumber.get(number);
         const after = seen["p" + number];
         return (
@@ -1304,7 +1320,7 @@ async function run() {
       r.reasons.push("comparaison indisponible");
     }
   }
-  if (targets.length) confirmTargets(rows, byNumber);
+  confirmTargets(rows, byNumber);
   const at = new Date().toISOString();
   if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
   else {

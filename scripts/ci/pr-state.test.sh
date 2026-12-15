@@ -133,7 +133,8 @@ case "$2" in
         if env.VARIATION then
           .[] .data.repository.pullRequests.nodes[] |= (
             .isDraft=false | .mergeStateStatus="CLEAN" |
-            .headRefOid=(("d"*37)+((100+.number)|tostring)) | .commits.nodes[0].commit.oid=.headRefOid)
+            .headRefOid=(("d"*37)+((100+.number)|tostring)) | .commits.nodes[0].commit.oid=.headRefOid |
+            if .reviews.totalCount==1 then .reviews.nodes[0].commit.oid=.headRefOid else . end)
         else . end |
         if env.CONFIRM=="1" then
           {data:{repository:{nameWithOwner:$repo, page0:.[0].data.repository.pullRequests,
@@ -147,7 +148,8 @@ case "$2" in
           elif env.VARIATION=="absent" then del(.data.repository.page1)
           elif env.VARIATION=="erreur" then .errors=[{message:"partial"}]
           else . end
-        else .[$page] end' "$D/pr5.0.json" "$D/pr70.0.json"
+        else .[$page] end' "$D/pr5.0.json" "$D/pr70.0.json" > "$STUB_STATE/page.${CONFIRM:+confirm}$page"
+      cat "$STUB_STATE/page.${CONFIRM:+confirm}$page"
       exit
     fi
     if [[ -n "${DEPART:-}" ]]; then
@@ -158,14 +160,21 @@ case "$2" in
     while read -r n; do
       k=$(cat "$STUB_STATE/n.$n" 2>/dev/null || echo 0)
       echo $((k+1)) > "$STUB_STATE/n.$n"
+      if [[ $k -gt 0 && ( -n "${FINAL_CHECK:-}" || "$*" == *"query ConfirmHeads("* ) ]]; then k=$((k-1)); fi
       f="$D/pr$n.$k.json"; [ -f "$f" ] || f="$D/pr$n.0.json"
+      if [[ -e "$STUB_STATE/page.0" ]]; then
+        f="$STUB_STATE/relue.$n"
+        jq --argjson n "$n" '.data.repository.pullRequests.nodes[]? | select(.number==$n)' "$STUB_STATE"/page.[01] > "$f"
+      fi
       results+=("$f")
     done < <(grep -oE 'p[0-9]+:pullRequest' <<<"$*" | tr -cd '0-9\n')
     jq -s --arg repo "$repo" --arg bad "${BAD_TARGET:-}" '
       {data:{repository:((map({key:("p"+(.number|tostring)),value:.})|from_entries)+{nameWithOwner:$repo})}} |
       .data.repository |= (
         if env.FINAL_CHECK=="1" then
-          if env.COURSE=="tete" then .p191.headRefOid=("b"*40)
+          if env.COURSE=="retrait" then .[] |= (if type=="object" and .reviews.totalCount==1 then .reviews.nodes[0].state="DISMISSED" else . end)
+          elif env.COURSE=="rouge" then .[] |= (if type=="object" then .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].conclusion="FAILURE" else . end)
+          elif env.COURSE=="tete" then .p191.headRefOid=("b"*40)
           elif env.COURSE=="derniere" then .p199.headRefOid=("b"*40)
           elif env.COURSE=="base" then .p191.baseRef.target.oid=("f"*40)
           elif env.COURSE=="etat" then .p191.state="CLOSED"
@@ -464,6 +473,7 @@ import assert from "node:assert/strict";
 import { format } from "prettier";
 const query = await format(readFileSync(process.argv[2], "utf8"), { parser: "graphql" });
 assert.match(query, /query ConfirmTargets/);
+for (const part of ["reviews(", "submittedAt", "statusCheckRollup", "contexts(", "conclusion", "matchingPullRequests("]) assert.ok(query.includes(part));
 assert.ok(query.includes("p70: pullRequest(") && query.includes("headRefOid"));
 NODE
 ) || exit 1
@@ -645,6 +655,20 @@ o=$(run --json {191..199})
 chk "$o" 'rc=0' "neuf têtes stables après deux lots et neuf comparaisons"
 o=$(COURSE=tete run --json 191)
 chk "$o" 'rc=2' "nouveau commit pendant une comparaison unique"
+# Avis et contrôles après comparaison, décision globale toujours nulle.
+pr 200 0 "$exact" "$green"
+pr 70 0 "$exact" "$green"
+for mode in 200 --toutes; do
+  o=$(VARIATION=stable run --json "$mode")
+  chk "$o" "rc=0" "avis conservé sur la même tête ($mode)"
+  for course in retrait rouge; do
+    o=$(VARIATION=stable COURSE="$course" run --json "$mode")
+    chk "$o" "rc=2" "changement de preuve finale ($mode, $course)"
+    chk "$o" '"verdict":"ILLISIBLE"' "aucun avis ou succès périmé ($mode, $course)"
+  done
+done
+pr 70 0 . "$green"
+# Fin des avis et contrôles.
 # Fin des révisions.
 # Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
