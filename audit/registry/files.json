@@ -58042,6 +58042,7 @@
       "id": "frontend/app/routes/_index.tsx",
       "importedBy": [],
       "imports": [
+        "frontend/app/utils/vehicle-brands.server.ts",
         "~/components/home",
         "~/components/home/LazyFooter",
         "~/components/home/constants",
@@ -58050,8 +58051,7 @@
         "~/utils/homepage-rpc.mapper",
         "~/utils/internal-api.server",
         "~/utils/logger",
-        "~/utils/page-role.types",
-        "~/utils/vehicle-brands.server"
+        "~/utils/page-role.types"
       ],
       "kind": "route",
       "loc": 270,
@@ -63660,6 +63660,7 @@
       "importedBy": [],
       "imports": [
         "frontend/app/utils/url-builder.utils.ts",
+        "frontend/app/utils/vehicle-brands.server.ts",
         "frontend/app/utils/vehicle-cookie.ts",
         "~/components/errors",
         "~/components/gamme",
@@ -63683,8 +63684,7 @@
         "~/utils/r1-builders",
         "~/utils/r1-section-pack",
         "~/utils/r1-source-tracker",
-        "~/utils/seo/canonical",
-        "~/utils/vehicle-brands.server"
+        "~/utils/seo/canonical"
       ],
       "kind": "route",
       "loc": 1126,
@@ -67503,11 +67503,15 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise"
+        "depcruise",
+        "reachability"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/vehicle-brands.server.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/routes/_index.tsx",
+        "frontend/app/routes/pieces.$slug.tsx"
+      ],
       "imports": [
         "@repo/database-types",
         "~/services/api/enhanced-vehicle.api",
@@ -67522,7 +67526,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "UNKNOWN"
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
