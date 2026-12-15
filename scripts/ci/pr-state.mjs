@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   carriedApproval,
@@ -197,19 +197,27 @@ function read() {
   return { prs: rows, canonicalOwner: canonical.split("/")[0] };
 }
 
-// Adaptateur borné pour carriedApproval. La décision et le calcul de
-// l'empreinte restent ceux du train. L'environnement est privé à ces appels.
-function carry(from, head, main) {
-  const dir = mkdtempSync(join(tmpdir(), "pr-state-"));
-  const env = {
-    ...process.env,
+function gitEnvironment() {
+  return {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+    ),
     GIT_CONFIG_NOSYSTEM: "1",
+    GIT_ALLOW_PROTOCOL: "",
+    GIT_ATTR_NOSYSTEM: "1",
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_TERMINAL_PROMPT: "0",
     GIT_NO_REPLACE_OBJECTS: "1",
     GIT_NO_LAZY_FETCH: "1",
     LC_ALL: "C",
   };
+}
+
+// Adaptateur borné pour carriedApproval. La décision et le calcul de
+// l'empreinte restent ceux du train. L'environnement est privé à ces appels.
+function carry(from, head, main) {
+  let dir;
+  const env = gitEnvironment();
   let expired = false;
   function run(args, allowed = [0]) {
     if (remaining() <= 0) {
@@ -256,18 +264,28 @@ function carry(from, head, main) {
       "--git-path",
       "objects",
     ]);
-    env.GIT_OBJECT_DIRECTORY = dir;
-    env.GIT_ALTERNATE_OBJECT_DIRECTORIES = [
-      objects,
-      env.GIT_ALTERNATE_OBJECT_DIRECTORIES,
-    ]
-      .filter(Boolean)
-      .join(delimiter);
+    // Ouvrir uniquement les objets du dépôt de confiance. merge-tree
+    // ne doit pas hériter de pilotes, d’attributs privés ou de modèles.
+    if (!objects || objects.includes(delimiter) || objects.includes("\n"))
+      throw Error("chemin des objets ambigu");
+    dir = mkdtempSync(resolve(tmpdir(), "pr-state-"));
+    env.HOME = dir;
+    env.XDG_CONFIG_HOME = dir;
+    env.GIT_DIR = dir;
+    run([
+      "init",
+      "--quiet",
+      "--bare",
+      "--template=",
+      "--object-format=sha1",
+      dir,
+    ]);
+    env.GIT_ALTERNATE_OBJECT_DIRECTORIES = objects;
     result = carriedApproval(git, from, head, main);
   } catch {
     result = { ok: false, unread: true, reason: "objets Git indisponibles" };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    if (dir) rmSync(dir, { recursive: true, force: true });
   }
   // Le moteur traite une erreur git comme une preuve manquante.
   // Distinguer un dépassement du délai d'un objet absent.
@@ -430,11 +448,7 @@ function readRules(main) {
       ["--no-replace-objects", "cat-file", "blob", main + ":" + path],
       {
         ...timeLimit(),
-        env: {
-          ...process.env,
-          GIT_NO_LAZY_FETCH: "1",
-          GIT_TERMINAL_PROMPT: "0",
-        },
+        env: gitEnvironment(),
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
         maxBuffer: 8 << 20,

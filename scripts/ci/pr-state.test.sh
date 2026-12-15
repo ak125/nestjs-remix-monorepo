@@ -529,10 +529,13 @@ chmod +x "$D/git" || exit 2
   export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
   git init -q -b main "$T/repo"; cd "$T/repo"
   policies
+  seq 1 20 > commun
+  echo 'commun merge=temoin' > .gitattributes
+  git add commun .gitattributes
   echo base > base; git add base; git commit -qm base
-  git switch -qc lot; echo lot > lot; git add lot; git commit -qm lot
+  git switch -qc lot; sed -i '1s/1/lot/' commun; echo lot > lot; git add lot commun; git commit -qm lot
   approved=$(git rev-parse HEAD)
-  git switch -q main; echo autre > autre; git add autre; git commit -qm autre
+  git switch -q main; sed -i '20s/20/main/' commun; echo autre > autre; git add autre commun; git commit -qm autre
   BASE_SHA=$(git rev-parse HEAD)
   export BASE_SHA
   git switch -q lot; git merge -q --no-edit main
@@ -545,6 +548,20 @@ chmod +x "$D/git" || exit 2
     if [ "$n" = 19 ]; then
       chk "$o" "owner empreinte" "synchronisation pure, accord réutilisé"
       chk "$o" "rc=0" "accord reporté"
+      git config --local merge.temoin.driver false
+      before=$(git count-objects -v)
+      previous=$(git status --porcelain=v1)
+      o=$(run "$n")
+      chk "$o" "owner empreinte" "pilote de fusion local ignoré pour le report"
+      chk "$o" "rc=0" "fusion identique malgré la configuration de travail"
+      test "$(git config --local merge.temoin.driver)" = false
+      test "$before" = "$(git count-objects -v)"
+      test "$previous" = "$(git status --porcelain=v1)"
+      echo "ok    configuration, objets et état du dépôt conservés"
+      git config --local --unset merge.temoin.driver
+      o=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=merge.temoin.driver GIT_CONFIG_VALUE_0=false run "$n")
+      chk "$o" "owner empreinte" "pilote de fusion hérité ignoré pour le report"
+      chk "$o" "rc=0" "fusion identique malgré la configuration héritée"
       git clone -q --no-local --depth=1 "$T/repo" "$T/shallow"
       git -C "$T/shallow" fetch -q --depth=1 origin main
       test "$(git -C "$T/shallow" rev-parse --is-shallow-repository)" = true
