@@ -117,7 +117,12 @@ function api(...args) {
     maxBuffer: 32 << 20,
     stdio: ["ignore", "pipe", "ignore"],
   });
-  return JSON.parse(raw);
+  const response = JSON.parse(raw);
+  // Une réponse GraphQL sans erreur omet errors. Refuser aussi une valeur
+  // mal formée, même lorsque data contient tous les champs attendus.
+  if (args[0] === "graphql" && Object.hasOwn(response, "errors"))
+    throw new DiagnosticError("réponse GraphQL partielle ou invalide");
+  return response;
 }
 
 // Une fermeture et une réouverture peuvent laisser le total inchangé.
@@ -143,7 +148,6 @@ function confirmPages(pages, canonical, count, chunk) {
   const response = api("graphql", "-f", "query=" + query, ...args);
   const repo = response.data?.repository;
   if (
-    response.errors?.length ||
     repo?.nameWithOwner !== canonical ||
     Object.keys(repo).length !== pages.length + 1 ||
     pages.some(({ nodes, pageInfo }, i) => {
@@ -232,8 +236,6 @@ function read(ids, confirm = null) {
       "-f",
       "name=" + name,
     );
-    if (page.errors?.length)
-      throw new DiagnosticError("réponse GraphQL partielle");
     const r = page.data.repository;
     // GitHub accepte une graphie différente dans la requête. Le moteur
     // compare les logins strictement, comme sur la branche de référence.

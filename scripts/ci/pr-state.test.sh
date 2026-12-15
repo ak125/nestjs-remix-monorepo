@@ -141,6 +141,7 @@ case "$2" in
         elif $bad=="cursor" then .[0].data.repository.pullRequests.pageInfo.endCursor=null
         elif $bad=="extra" then .[0].data.repository.pullRequests.pageInfo.hasNextPage=false
         elif $bad=="partial" then .[1].errors=[{message:"partial"}]
+        elif $bad=="malformed" then .[1].errors={message:"partial"}
         elif $bad=="repeat" then .[1].data.repository.pullRequests.pageInfo.endCursor="a"
         elif $bad=="overflow" then .[1].data.repository.pullRequests.pageInfo.hasNextPage=true
         elif $bad=="une" then [page(false; "a"; [$open])] | .[0].data.repository.pullRequests.totalCount=1
@@ -167,6 +168,7 @@ case "$2" in
           elif env.VARIATION=="total" then .data.repository.page0.totalCount=10
           elif env.VARIATION=="absent" then del(.data.repository.page1)
           elif env.VARIATION=="erreur" then .errors=[{message:"partial"}]
+          elif env.VARIATION=="malformed" then .errors={message:"partial"}
           else . end
         else .[$page] end' "$D/pr5.0.json" "$D/pr70.0.json" > "$STUB_STATE/page.${CONFIRM:+confirm}$page"
       cat "$STUB_STATE/page.${CONFIRM:+confirm}$page"
@@ -190,6 +192,11 @@ case "$2" in
     done < <(grep -oE 'p[0-9]+:pullRequest' <<<"$*" | tr -cd '0-9\n')
     jq -s --arg repo "$repo" --arg bad "${BAD_TARGET:-}" '
       {data:{repository:((map({key:("p"+(.number|tostring)),value:.})|from_entries)+{nameWithOwner:$repo})}} |
+      if $bad=="malformed" or (env.FINAL_CHECK=="1" and env.COURSE=="malformed") then
+        .errors={message:"partial"}
+      elif $bad=="empty" then .errors=[]
+      elif $bad=="null" then .errors=null
+      else . end |
       .data.repository |= (
         if env.FINAL_CHECK=="1" and length==10 and env.COURSE=="retrait-tardif" then
           .p191.reviews.nodes[0].state="DISMISSED"
@@ -676,12 +683,19 @@ o=$(SLOW=pages LIMITE=4 run --attendre 1 --toutes)
 chk "$o" "rc=2" "budget commun aux deux pages de la file"
 o=$(BAD_PAGE=empty run --toutes --json)
 chk "$o" '"rows":[]' "file vide complète et sans curseur"
-for bad in merged duplicate missing count cursor extra partial repeat overflow; do
+# Une enveloppe GraphQL avec errors est invalide, même si data est complète.
+for bad in malformed empty null; do
+  o=$(BAD_TARGET=$bad run --json 70)
+  chk "$o" 'rc=2' "champ errors invalide en lecture ciblée ($bad)"
+done
+o=$(COURSE=malformed run --json 70)
+chk "$o" 'rc=2' "champ errors invalide à la confirmation ciblée"
+for bad in merged duplicate missing count cursor extra partial malformed repeat overflow; do
   o=$(BAD_PAGE=$bad run --toutes --json)
   chk "$o" "rc=2" "pagination incohérente ou incomplète refusée ($bad)"
 done
 # Permutation à taille constante entre deux pages de résultats.
-for variation in stable echange tete base brouillon fin total absent erreur; do
+for variation in stable echange tete base brouillon fin total absent erreur malformed; do
   o=$(VARIATION="$variation" run --toutes --json)
   if [[ $variation == stable ]]; then
     chk "$o" 'rc=3' "file complète et stable, confirmation bornée"
