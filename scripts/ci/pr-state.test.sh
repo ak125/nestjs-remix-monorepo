@@ -22,7 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-unset GH_HOST TEST_WEB TEST_API
+unset GH_HOST TEST_WEB TEST_API VARIATION CONFIRM
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -71,11 +71,19 @@ case "$2" in
     for arg in "$@"; do
       case "$arg" in owner=*) owner=${arg#owner=};; name=*) repo="$owner/${arg#name=}";; esac
     done
+    file="$STUB_STATE/query.graphql"
     for arg in "$@"; do
-      case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
+      if [[ $arg == query=* ]]; then
+        if [[ $arg == *"page0:pullRequests("* ]]; then
+          export CONFIRM=1
+          [[ " $* " == *" after1=a "* ]] || exit 9
+          file="$STUB_STATE/confirm.graphql"
+        fi
+        printf '%s' "${arg#query=}" > "$file"
+      fi
     done
     if [[ "$repo" == AK125/nestjs-remix-monorepo ]]; then repo=ak125/nestjs-remix-monorepo; fi
-    if grep -q 'pullRequests(' "$STUB_STATE/query.graphql"; then
+    if grep -q 'pullRequests(' "$file"; then
       page=0
       for arg in "$@"; do
         case "$arg" in
@@ -117,7 +125,25 @@ case "$2" in
         elif $bad=="repeat" then .[1].data.repository.pullRequests.pageInfo.endCursor="a"
         elif $bad=="overflow" then .[1].data.repository.pullRequests.pageInfo.hasNextPage=true
         elif $bad=="empty" then [page(false; null; [])] | .[0].data.repository.pullRequests.totalCount=0
-        else . end | .[$page]' "$D/pr5.0.json" "$D/pr70.0.json"
+        else . end |
+        if env.VARIATION then
+          .[] .data.repository.pullRequests.nodes[] |= (
+            .isDraft=false | .mergeStateStatus="CLEAN" |
+            .headRefOid=(("d"*37)+((100+.number)|tostring)) | .commits.nodes[0].commit.oid=.headRefOid)
+        else . end |
+        if env.CONFIRM=="1" then
+          {data:{repository:{nameWithOwner:$repo, page0:.[0].data.repository.pullRequests,
+            page1:.[1].data.repository.pullRequests}}} |
+          if env.VARIATION=="echange" then .data.repository.page0.nodes[0].number=99
+          elif env.VARIATION=="tete" then .data.repository.page1.nodes[0].headRefOid=("c"*40)
+          elif env.VARIATION=="base" then .data.repository.page0.nodes[1].baseRef.target.oid=("e"*40)
+          elif env.VARIATION=="brouillon" then .data.repository.page0.nodes[0].isDraft=true
+          elif env.VARIATION=="fin" then .data.repository.page1.pageInfo.hasNextPage=true
+          elif env.VARIATION=="total" then .data.repository.page0.totalCount=10
+          elif env.VARIATION=="absent" then del(.data.repository.page1)
+          elif env.VARIATION=="erreur" then .errors=[{message:"partial"}]
+          else . end
+        else .[$page] end' "$D/pr5.0.json" "$D/pr70.0.json"
       exit
     fi
     if [[ -n "${DEPART:-}" ]]; then
@@ -387,6 +413,11 @@ const query = readFileSync(path, "utf8");
 const parse = (text) => format(text, { parser: "graphql" });
 const parsed = await parse(query);
 if (mode === "toutes") {
+  const confirm = await parse(readFileSync(path.replace(/query\.graphql$/, "confirm.graphql"), "utf8"));
+  assert.match(confirm, /page0:\s*pullRequests\(/);
+  assert.match(confirm, /page1:\s*pullRequests\(/);
+  assert.match(confirm, /after:\s*\$after1/);
+  assert.ok(!confirm.includes("statusCheckRollup"));
   assert.match(parsed, /pullRequests\(/);
   assert.match(parsed, /after:\s*\$endCursor/);
   assert.match(parsed, /states:\s*OPEN\b/);
@@ -566,6 +597,16 @@ for bad in merged duplicate missing count cursor extra partial repeat overflow; 
   o=$(BAD_PAGE=$bad run --toutes --json)
   chk "$o" "rc=2" "pagination incohérente ou incomplète refusée ($bad)"
 done
+# Permutation à taille constante entre deux pages de résultats.
+for variation in stable echange tete base brouillon fin total absent erreur; do
+  o=$(VARIATION="$variation" run --toutes --json)
+  if [[ $variation == stable ]]; then
+    chk "$o" 'rc=0' "file complète et stable, neuf PR prêtes"
+  else
+    chk "$o" 'rc=2' "file modifiée ou confirmation incomplète ($variation)"
+  fi
+done
+# Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
 for etat in CLOSED MERGED OPEN; do
   o=$(DEPART="$etat" run --toutes --json --attendre 10 --intervalle 5)

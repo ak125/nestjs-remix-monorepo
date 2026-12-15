@@ -119,6 +119,57 @@ function api(...args) {
   return JSON.parse(raw);
 }
 
+// Une fermeture et une réouverture peuvent laisser le total inchangé.
+// Relire toutes les identités dans une même réponse légère avec les
+// curseurs observés, sans réinterroger les contrôles ni prolonger le délai.
+function confirmPages(pages, canonical, count, chunk) {
+  const variables = ["$owner:String!", "$name:String!"];
+  const args = ["-f", "owner=" + owner, "-f", "name=" + name];
+  const fields = pages.map((page, i) => {
+    if (i) {
+      variables.push("$after" + i + ":String!");
+      args.push("-f", "after" + i + "=" + pages[i - 1].pageInfo.endCursor);
+    }
+    const after = i ? ",after:$after" + i : "";
+    return `page${i}:pullRequests(states:OPEN,first:${chunk}${after}){
+      totalCount pageInfo { hasNextPage endCursor }
+      nodes { number state headRefOid baseRefName baseRef { target { oid } } isDraft }
+    }`;
+  });
+  const query = `query(${variables.join(",")}) {
+    repository(owner:$owner,name:$name){nameWithOwner ${fields.join("\n")}}
+  }`;
+  const response = api("graphql", "-f", "query=" + query, ...args);
+  const repo = response.data?.repository;
+  if (
+    response.errors?.length ||
+    repo?.nameWithOwner !== canonical ||
+    Object.keys(repo).length !== pages.length + 1 ||
+    pages.some(({ nodes, pageInfo }, i) => {
+      const current = repo["page" + i];
+      return (
+        current?.totalCount !== count ||
+        current.pageInfo?.hasNextPage !== pageInfo.hasNextPage ||
+        current.pageInfo.endCursor !== pageInfo.endCursor ||
+        !Array.isArray(current.nodes) ||
+        current.nodes.length !== nodes.length ||
+        nodes.some((pr, j) => {
+          const seen = current.nodes[j];
+          return (
+            seen?.number !== pr.number ||
+            seen.state !== "OPEN" ||
+            seen.headRefOid !== pr.headRefOid ||
+            seen.baseRefName !== pr.baseRefName ||
+            seen.baseRef?.target?.oid !== pr.baseRef?.target?.oid ||
+            seen.isDraft !== pr.isDraft
+          );
+        })
+      );
+    })
+  )
+    throw new DiagnosticError("file modifiée pendant la lecture");
+}
+
 function read(ids) {
   if (
     !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
@@ -133,6 +184,7 @@ function read(ids) {
   // Un appel gh par page. Le plafond par appel ne dépend pas du nombre de PR,
   // et timeLimit conserve le budget global demandé pour toutes les pages.
   const cursors = new Set();
+  const pages = [];
   let count, canonical, after;
   for (let i = 0; all || i < ids.length; i += chunk) {
     const selection = all
@@ -202,6 +254,7 @@ function read(ids) {
       )
         throw new DiagnosticError("pagination GitHub incohérente");
       rows.push(...nodes);
+      pages.push({ nodes, pageInfo });
       if (!more) break;
       cursors.add(cursor);
       after = cursor;
@@ -212,6 +265,7 @@ function read(ids) {
     new Set(rows.map((r) => r.number)).size !== rows.length
   )
     throw new DiagnosticError("file incomplète");
+  if (pages.length > 1) confirmPages(pages, canonical, count, chunk);
   return { prs: rows, canonicalOwner: canonical.split("/")[0] };
 }
 
