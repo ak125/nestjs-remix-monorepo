@@ -1,3 +1,4 @@
+import { type VehicleBrand } from "@repo/database-types";
 import {
   BookOpen,
   Car,
@@ -14,6 +15,7 @@ import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { ImageOptimizer } from "~/utils/image-optimizer";
 
 interface GammeHeroProps {
+  vehicleBrands?: VehicleBrand[];
   gammeName: string;
   familleTag?: string;
   subtitle?: string;
@@ -33,6 +35,7 @@ const TAB_ITEMS = [
 ];
 
 export default function GammeHero({
+  vehicleBrands,
   gammeName,
   pgPic,
   r1HeroPath,
@@ -172,6 +175,7 @@ export default function GammeHero({
                 <div className="rounded-[24px] border border-slate-200 bg-white px-4 pb-4 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
                   {activeTab === 0 && (
                     <VehicleSelector
+                      initialBrands={vehicleBrands}
                       mode="mobile-premium"
                       context="pieces"
                       redirectOnSelect={false}
@@ -269,6 +273,7 @@ export default function GammeHero({
                 <div className="p-5 pt-4">
                   {activeTab === 0 && (
                     <VehicleSelector
+                      initialBrands={vehicleBrands}
                       mode="compact"
                       context="pieces"
                       redirectOnSelect={false}
