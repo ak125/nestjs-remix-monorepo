@@ -71339,7 +71339,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 223,
+      "loc": 230,
       "owner": "__unassigned__",
       "path": "frontend/vite.config.ts",
       "risk": "low",
