@@ -110,11 +110,38 @@ esac
 STUB
 chmod +x "$D/gh" || exit 2
 
-# Règles de la base dans un vrai dépôt privé. Ne jamais lire celles du candidat.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+# Neutraliser aussi les répertoires d’objets, modèles, hooks et options
+# transmis par un appelant Git avant toute commande dans le banc hors ligne.
+clear_git_environment() {
+  local key
+  for key in "${!GIT_@}"; do unset -v "$key" || return 1; done
+  return 0
+}
+clear_git_environment || exit 2
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+export GIT_TEMPLATE_DIR= GIT_ATTR_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+(
+  set -e
+  mkdir -- "$T/objets-temoins"
+  export GIT_OBJECT_DIRECTORY="$T/objets-temoins" GIT_INDEX_FILE="$T/index-temoin"
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=true
+  clear_git_environment
+  [[ ! -v GIT_CONFIG_COUNT && ! -v GIT_CONFIG_KEY_0 && ! -v GIT_CONFIG_VALUE_0 ]]
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TEMPLATE_DIR=
+  git init -q -b main "$T/isolement"
+  cd "$T/isolement"
+  echo essai > fichier
+  git add fichier
+  oid=$(git rev-parse :fichier)
+  test -f ".git/objects/${oid:0:2}/${oid:2}"
+  test -f .git/index
+  test ! -e "$T/index-temoin"
+  test -z "$(find "$T/objets-temoins" -mindepth 1 -print -quit)"
+)
+if [ "$?" -ne 0 ]; then exit 2; fi
+echo "ok    objets, index et options Git isolés de l’appelant"
 policies() {
   local dir=.spec/00-canon/repository-registry
   mkdir -p "$dir" .github &&
@@ -571,7 +598,6 @@ chk "$o" "rc=0" "armement daté valide"
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e
-  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
   git init -q -b main "$T/regles"
   cd "$T/regles"
   export BASE_SHA
@@ -635,7 +661,6 @@ chk "$o" "délai Git épuisé" "panne de lecture distincte des objets manquants"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e
-  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
   export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
   export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
