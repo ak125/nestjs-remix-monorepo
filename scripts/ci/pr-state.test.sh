@@ -515,6 +515,23 @@ for kind in faible moyen inconnu; do
   chk "$o" '"valid":false' "aucun accord transféré sans comparaison ($kind)"
   chk "$o" 'report hors périmètre' "motif distinct de la péremption ($kind)"
 done
+for missing in 'null' '{}' '{"oid":"abc"}' '{"oid":123}' ; do
+  pr 88 0 "$exact | .reviews.nodes[0].commit=$missing" "$green"
+  o=$(run --json 88)
+  chk "$o" '"cancelled":false' "aucune annulation sans commit de revue ($missing)"
+  chk "$o" '"valid":false' "aucun accord sans commit de revue ($missing)"
+  chk "$o" "commit de revue indisponible" "preuve de revue manquante ($missing)"
+  chk "$o" "rc=3" "attente de la preuve de revue ($missing)"
+done
+for state in DISMISSED CHANGES_REQUESTED APPROVED; do
+  pr 89 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"$state\")]" "$green"
+  o=$(run --json 89)
+  chk "$o" "rc=3" "ancien accord exact insuffisant si un avis est ambigu ($state)"
+  chk "$o" '"valid":false' "avis décisif sans SHA à clarifier ($state)"
+done
+pr 90 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"COMMENTED\")]" "$green"
+o=$(run --json 90)
+chk "$o" "rc=0" "commentaire sans commit sans effet sur un accord exact"
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
