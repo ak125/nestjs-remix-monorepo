@@ -1080,7 +1080,9 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     !["CLEAN", "BEHIND", "BLOCKED", "DIRTY"].includes(merge)
   )
     pending.push("mergeabilité à confirmer");
-  if (p.autoMergeRequest && !row.armed && circuit !== "eleve")
+  // null indique explicitement l’absence de demande. Un accord élevé
+  // ne rend pas fiable un champ manquant ou une date illisible.
+  if (p.autoMergeRequest !== null && !row.armed)
     pending.push("date d’armement indisponible");
   else if (
     !row.armed &&

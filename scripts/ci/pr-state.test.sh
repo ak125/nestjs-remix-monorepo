@@ -1395,7 +1395,20 @@ for invalid in 'null' '""' '"absent"' '123' '"2026-02-30T00:00:00Z"'; do
   o=$(run --json 92)
   chk "$o" "rc=3" "autorisation sans date d’armement vérifiable ($invalid)"
   chk "$o" '"armed":false' "armement non confirmé sans date ($invalid)"
+  pr 92 0 "$exact | .autoMergeRequest.enabledAt=$invalid" "$green"
+  o=$(run --json 92)
+  chk "$o" "rc=3" "date d’armement invalide malgré l’accord exact ($invalid)"
+  chk "$o" "date d’armement indisponible" "anomalie signalée en circuit élevé ($invalid)"
 done
+for invalid in 'del(.autoMergeRequest)' '.autoMergeRequest=false'; do
+  pr 92 0 "$exact | $invalid" "$green"
+  o=$(run --json 92)
+  chk "$o" "rc=3" "réponse d’armement incomplète ($invalid)"
+done
+pr 92 0 "$exact | .autoMergeRequest=null" "$green"
+o=$(run --json 92)
+chk "$o" "rc=0" "circuit élevé sans demande d’armement avec accord exact"
+chk "$o" '"armed":false' "absence explicite de demande"
 pr 93 0 "$exact | .reviews.nodes[0].submittedAt=\"2024-02-29T18:22:21.500Z\"" "$green"
 o=$(run --json 93)
 chk "$o" "rc=0" "approbation datée valide avec fraction de seconde"
