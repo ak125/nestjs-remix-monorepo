@@ -667,7 +667,7 @@ test("sélection : conflit et contrôle requis en échec sortent du train, la su
 
 test("contrôles requis : dernier run de la même source, de la bonne App ; absent = en attente", () => {
   const requis = [{ context: "A", app_id: 1 }, { context: "B", app_id: 1 }, { context: "🚦 Circuit de fusion", app_id: 1 }];
-  const run = (id, name, conclusion, app = 1, status = "completed") => ({ id, name, conclusion, status, app: { id: app }, workflow: "CI", event: "pull_request" });
+  const run = (id, name, conclusion, app = 1, status = "completed") => ({ id, runNumber: id, name, conclusion, status, app: { id: app }, workflow: "CI", event: "pull_request" });
   assert.deepEqual(requiredState(requis, [run(2, "A", "success"), run(1, "A", "failure"), run(3, "B", "success", 2)]), { failed: [], missing: ["B"], circuit: "pending" });
   assert.deepEqual(requiredState(requis, [run(1, "A", "cancelled"), run(2, "B", "skipped"), run(3, "🚦 Circuit de fusion", "failure")]), { failed: ["A"], missing: [], circuit: "failure" });
 });
@@ -963,7 +963,7 @@ test("CODEOWNERS : le module qui porte la règle d'accord est une zone de l'owne
 
 const circuitName = "🚦 Circuit de fusion";
 const check = (id, conclusion, event = "pull_request_target", workflow = "w1", app = 1) => ({
-  id, name: circuitName, app: { id: app }, workflow, event,
+  id, runNumber: id, name: circuitName, app: { id: app }, workflow, event,
   status: conclusion ? "completed" : "in_progress", conclusion,
 });
 const gate = (runs, app_id = 1) => requiredState([{ context: circuitName, app_id }], runs).circuit;
@@ -1011,7 +1011,7 @@ test("train : un statut classique ne remplace pas un contrôle ni une applicatio
 test("train : lecture GitHub liée au commit et à toutes les pages de contrôles", () => {
   const a = { __typename: "CheckRun", name: circuitName, databaseId: 101, status: "COMPLETED",
     conclusion: "FAILURE", checkSuite: { app: { databaseId: 1 },
-      workflowRun: { event: "pull_request_target", workflow: { id: "W" } } } };
+      workflowRun: { event: "pull_request_target", runNumber: 7, workflow: { id: "W" } } } };
   const b = { ...a, databaseId: 102, conclusion: "SUCCESS",
     checkSuite: { ...a.checkSuite, workflowRun: { ...a.checkSuite.workflowRun, event: "pull_request_review" } } };
   const page = (nodes, hasNextPage, totalCount = 2, oid = HEAD) => ({ data: { repository: { object: {
@@ -1020,7 +1020,11 @@ test("train : lecture GitHub liée au commit et à toutes les pages de contrôle
   const first = page([a], true);
   const last = page([b], false);
   assert.equal(gate(readChecks(HEAD, [first, last])), "failure");
-  assert.equal(gate(readChecks(HEAD, [page([a, { ...a, databaseId: 103, conclusion: "SUCCESS" }], false)])), "success");
+  const green = { ...a, databaseId: 103, conclusion: "SUCCESS" };
+  assert.equal(gate(readChecks(HEAD, [first, page([green], false)])), "failure");
+  const later = { ...green, checkSuite: { ...a.checkSuite,
+    workflowRun: { ...a.checkSuite.workflowRun, runNumber: 8 } } };
+  assert.equal(gate(readChecks(HEAD, [page([a, later], false)])), "success");
   const status = { __typename: "StatusContext", context: circuitName, state: "ERROR" };
   const both = readChecks(HEAD, [page([status, b], false)]);
   assert.equal(gate(both, null), "failure");
@@ -1059,8 +1063,40 @@ test("train : vraie requête GraphQL de contrôles, SHA, pagination et identité
   assert.match(parsed, /object\(oid:\s*\$sha\)/);
   assert.match(parsed, /after:\s*\$endCursor/);
   assert.match(parsed, /pageInfo\s*\{\s*hasNextPage\s+endCursor\s*\}/);
-  assert.match(parsed, /workflowRun\s*\{\s*event\s+workflow\s*\{\s*id/);
+  assert.match(parsed, /workflowRun\s*\{\s*event\s+runNumber\s+workflow\s*\{\s*id/);
   assert.match(parsed, /on StatusContext\b/);
   await assert.rejects(parse(query + "}"), SyntaxError);
   await assert.rejects(parse(query.trimEnd().slice(0, -1)), SyntaxError);
+});
+
+test("train : deux tâches homonymes de la même exécution restent visibles", () => {
+  for (const [state, expected] of [["failure", "failure"], [null, "pending"]]) {
+    const first = check(10, state);
+    const second = { ...check(11, "success"), runNumber: 10 };
+    for (const runs of [[first, second], [second, first]]) {
+      assert.equal(gate(runs), expected);
+      const ordinary = requiredState([{ context: "tests" }], runs.map(r => ({ ...r, name: "tests" })));
+      assert.deepEqual(ordinary[expected === "failure" ? "failed" : "missing"], ["tests"]);
+      assert.equal(gate([...runs, check(12, "success")]), "success");
+    }
+  }
+});
+
+test("train : une relance tardive ne supplante pas une exécution plus récente", () => {
+  const late = { ...check(20, "success"), runNumber: 5 };
+  const recent = check(10, "failure");
+  for (const runs of [[recent, late], [late, recent]]) {
+    assert.equal(gate(runs), "failure");
+    assert.equal(gate([...runs, check(15, "success")]), "success");
+    assert.equal(gate([...runs, check(15, "success"), { ...late, id: 21, conclusion: "failure" }]), "failure");
+  }
+});
+
+test("train : aucun remplacement si le numéro de l’exécution est absent ou invalide", () => {
+  for (const runNumber of [undefined, 0, -1, "1", 1.1, Number.MAX_SAFE_INTEGER + 1]) {
+    const fail = check(1, "failure");
+    const ok = check(2, "success");
+    assert.equal(gate([{ ...fail, runNumber }, ok]), "failure");
+    assert.equal(gate([fail, { ...ok, runNumber }]), "failure");
+  }
 });

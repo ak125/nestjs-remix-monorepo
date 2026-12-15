@@ -140,18 +140,24 @@ export function ownerApproval({ reviews, head, owner, carry }) {
 // Une relance ne supplante que le même contrôle de la même source.
 // Sans identité de workflow complète, conserver chaque résultat.
 function currentChecks(runs) {
-  const latest = new Map();
-  const distinct = [];
-  for (const run of runs) {
-    if (run.classic || !run.workflow || !run.event || !run.app?.id) {
-      distinct.push(run);
+  // Lire les tâches par identifiant décroissant, sans modifier la liste reçue.
+  // Pour remplacer un résultat, le numéro de son exécution ET l’identifiant
+  // de sa tâche doivent progresser. Une relance tardive ou deux homonymes
+  // simultanés restent donc visibles, quel que soit l’ordre des pages.
+  const newest = new Map();
+  const current = [];
+  for (const run of [...runs].sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
+    if (run.classic || !run.workflow || !run.event || !run.app?.id ||
+        !Number.isSafeInteger(run.runNumber) || run.runNumber <= 0) {
+      current.push(run);
       continue;
     }
     const key = JSON.stringify([run.name, run.app.id, run.workflow, run.event]);
-    const previous = latest.get(key);
-    if (!previous || run.id > previous.id) latest.set(key, run);
+    if (run.runNumber < (newest.get(key) ?? 0)) continue;
+    newest.set(key, run.runNumber);
+    current.push(run);
   }
-  return [...distinct, ...latest.values()];
+  return current;
 }
 
 /** Contrôles requis sur une tête : { failed[], missing[], circuit: "success"|"failure"|"pending" } */
@@ -281,7 +287,7 @@ const CHECKS = `query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $end
               __typename
               ... on CheckRun {
                 databaseId name status conclusion
-                checkSuite { app { databaseId } workflowRun { event workflow { id } } }
+                checkSuite { app { databaseId } workflowRun { event runNumber workflow { id } } }
               }
               ... on StatusContext { context state }
             }
@@ -326,7 +332,7 @@ export function readChecks(sha, pages) {
       const workflow = node.checkSuite?.workflowRun;
       runs.push({ id, name: node.name, status: node.status.toLowerCase(),
         conclusion: node.conclusion?.toLowerCase(), app: { id: node.checkSuite?.app?.databaseId },
-        event: workflow?.event, workflow: workflow?.workflow?.id });
+        event: workflow?.event, runNumber: workflow?.runNumber, workflow: workflow?.workflow?.id });
     }
   }
   if (runs.length !== total) invalid();
