@@ -90,6 +90,15 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L1 pour l'allocateur
   (`backend/supabase/migrations/20260615_massdoc_type_id_allocator.sql`). Son usage n'est imposé
   par aucun appelant, contrainte ou trigger : intention seulement. État de la base non vérifié.
+- **P32.** Importer un tarif, activer une pièce (la rendre vendable) et l'afficher au catalogue
+  sont trois étapes distinctes. Source : ADR-084 « écriture du tarif » (PR vault #315, jamais
+  fusionnée).
+  Application : L3 pour les tests (check requis `🧪 Backend Tests`, relevé vert sur `main` le
+  2026-11-17). Trois services de `backend/src/modules/pricing/services/` :
+  `price-import.service.ts` écrit le coût et laisse la disponibilité inchangée par défaut ;
+  `price-activation.service.ts` ne change que `pri_dispo` ; `catalog-display-activation.service.ts`
+  ne change que `piece_display`, pour des pièces déjà vendables. Écart : l'option `activate` de
+  l'import, fermée par défaut, rend vendable dans le même commit. Usage en service non observé.
 
 ## Paiement et chaîne logicielle
 
@@ -118,6 +127,45 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 dans le dépôt WIKI (`_scripts/promotion_decision.py`, `AUTO_PROMOTE_THRESHOLD`,
   et ses tests). Le verrou des fiches de sécurité est fermé : elles n'ont aujourd'hui aucune voie
   de promotion automatique. « Aucun consommateur ne lit RAW » : aucune garde dans le monorepo.
+- **P53.** La connaissance et les mesures suivent deux voies. La connaissance (faits, fiches) entre
+  par RAW puis WIKI (P10). Les mesures (exports Google Ads Keyword Planner et Google Search
+  Console) entrent dans `__seo_keywords` par un import gouverné depuis RAW, normalisé et manifesté,
+  avec la provenance de chaque ligne : fichier RAW, commit, empreinte. Aucun consommateur (agent,
+  skill, site) ne lit RAW directement. Une mesure ne devient ni un fait ni un terme de contenu.
+  Source : décisions de l'owner du 11 déc. 2026, heure de Paris. À 23:06, « oui » à « "Lire les
+  CSV" passe donc par cet import RAW vers __seo_keywords, avec la provenance de chaque ligne, et
+  non par une lecture directe des fichiers ? ». À 23:26, « oui » à la correction des règles du
+  dépôt RAW, qui y distingue la connaissance et les mesures (PR ak125/automecanik-raw#92).
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : non câblé, intention seulement.
+  L'import gouverné n'existe pas. `__seo_keywords` n'a aucune colonne pour le fichier RAW, le
+  commit ou l'empreinte ; de l'origine, elle ne garde que `source` et `collected_at`. Écart :
+  quatre scripts y écrivent depuis un fichier local passé en argument, sans cette provenance
+  (`scripts/seo/import-gads-kp.py`, `scripts/import-keyword-volume.ts`,
+  `scripts/import-keyword-json.ts`, `scripts/insert-missing-keywords.ts`). Écart :
+  `scripts/seo/seo-r3-consolidation-evidence.ts` lit RAW directement ; aucune garde ne l'interdit
+  (P10). Le dépôt des exports dans RAW et son contrôle (gate K) sont dans la PR RAW n° 92, non
+  fusionnée.
+- **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
+  (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
+  autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés
+  à l'owner au lieu d'être validés automatiquement : désaccord entre l'auteur et le relecteur,
+  affirmation de sécurité, chiffre sans deux sources, changement d'identité (gamme ou véhicule).
+  L'owner ne voit que ces cas et un échantillon hebdomadaire. Portée : seulement le changement de
+  forme d'une fiche déjà promue. Toute autre promotion reste régie par P10 ; le renvoi à l'owner
+  s'ajoute, pour cette seule portée, aux actes humains que P10 énumère. Source : décision de
+  l'owner du 12 déc. 2026 à 00:58, heure de Paris, « oui » à « une fiche WIKI promue qui change de
+  forme est validée automatiquement si les contrôles en code passent et qu'un relecteur indépendant
+  approuve ; Marwane ne voit que les cas renvoyés (désaccord auteur et relecteur, affirmation de
+  sécurité, chiffre sans deux sources, changement d'identité gamme ou véhicule) et un échantillon
+  hebdomadaire ». Elle amende la décision 136 (17 nov. 2026).
+  Application (relevé du 2026-12-12, `main` `9736f5040`, dépôt WIKI `main` `8a06e09a3`) : non
+  câblé, intention seulement. (a) Le décideur sait évaluer la révision d'une fiche promue
+  (`revision_of`, `_scripts/promotion_decision.py`), mais son verrou `CANON_REVISION_ADR` est
+  fermé : toute révision déclarée est bloquée. Aucun contrôle ne reconnaît un changement de forme.
+  (b) L'auto-review de sens (`_meta/semantic-review.md`) relit dans des processus séparés, sans
+  voir le travail du producteur ; hors fiches de sécurité elle est en report-only, et aucune
+  approbation d'un relecteur indépendant n'est exigée. (c) Ni le renvoi de ces cas à l'owner ni
+  l'échantillon hebdomadaire n'existent.
 - **P11.** Le RAG est un consommateur en lecture seule, sans autorité de production de contenu.
   Source : ADR-031, ADR-046.
   Application : L2 pour le neuf (`.ast-grep/rules/no-direct-rag-knowledge-write.yml`,
@@ -125,6 +173,73 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   encore la base RAG pour produire du contenu ; la règle de lecture
   (`seo-no-rag-as-content-source.yml`) est en avertissement. Ces producteurs sont à retirer
   (`CLAUDE.md`, invariant 4).
+- **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
+  fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
+  (`manifests/ingestion-allowlist.yaml`). P51 ne règle que la capture en RAW : un domaine `deny`
+  ou inconnu n'est jamais capturé, et un domaine inconnu donne une proposition d'admission (palier
+  de la décision 34). Une session peut lire un domaine qui n'est pas `deny` pour en citer l'URL et
+  un passage court, sans capture ; ce domaine part en proposition d'admission (décision 34) et ne
+  compte pour la règle des deux domaines qu'une fois admis. « Admis » veut dire inscrit `allow`
+  dans `manifests/ingestion-allowlist.yaml` ; une admission « citation seule » d'un domaine dont
+  les pages ne se capturent pas (eur-lex, iso.org) se décide à part par le 09. Un domaine `deny`
+  n'est jamais lu.
+  `robots.txt` est respecté et les deux portes restent obligatoires, avant le fetch puis avant
+  l'écriture ; aucun
+  refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
+  `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
+  facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
+  note de qualité de la source (`source_score`) est enregistrée avec son statut de calibrage ;
+  tant qu'elle n'est pas calibrée, elle n'est jamais un critère de sélection ni de capture.
+  L'activation est un réglage de l'owner dans `manifests/ingestion-allowlist.yaml` du dépôt RAW ;
+  absent ou d'une autre valeur, rien n'est capturé. Une soumission de texte
+  (`--submission-stdin`) n'est ni une découverte ni une extraction automatique. Source : décision
+  de l'owner du 2026-12-11 à 01:21 UTC (02:21 heure de Tunis), « Utiliser la meilleure approche
+  sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
+  autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
+  (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
+  42 ; ADR-096 reste l'archive de la raison. Portée précisée par la décision 276 de l'owner
+  (2026-12-11, 23:16 heure de Paris), « P51 ne règle que la capture en RAW. […] Un domaine deny
+  n'est jamais lu. » Sens de « admis » précisé par la décision de l'owner du 2026-12-12 à 00:48
+  heure de Paris (numéro à attribuer par le pilote général).
+  Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
+  branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
+  fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
+  `CAPTURE_ALLOWLISTED` de `discovery.network` (`_schemas/ingestion-allowlist.schema.json`,
+  `_scripts/discovery_backend.py`) ; la garde de `_scripts/auto-capture-runner.py`, qui n'admet
+  un élément `discovery.mode: auto` que sous cette valeur, relue avant chaque requête, avec la
+  provenance complète et pour la seule URL mise en file (tests
+  `test_runner_admits_auto_only_under_p51` de `_scripts/tests/test_adr096_contracts.py` et tests
+  de capture de
+  `_scripts/tests/test_capture_http.py`) ; le schéma `_schemas/auto-capture-frontmatter.schema.json`
+  v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
+  `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
+  service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
+- **P52.** Le contenu éditorial d'une gamme est produit par une session Claude Code sous le skill
+  `automecanik-digital-intelligence`, gamme par gamme, à la demande du département 06 ; elle
+  remplace la boucle automatique (tâches planifiées, collecteur en tâche de fond) comme méthode de
+  production, pas le WIKI. La session relève l'existant, collecte, dépose chaque source lue en RAW
+  par PR (URL, date, domaine, passage court par affirmation), tient la table des affirmations,
+  rédige, puis propose la mise à jour de la fiche WIKI de la gamme. Une affirmation n'entre dans
+  le texte qu'avec deux domaines indépendants (décisions 33 et 34). Appuyé par une seule source,
+  un fait général ou une valeur chiffrée reste « à confirmer », hors du texte, et la recherche
+  s'élargit ; une précaution de sécurité reste dans le texte, attribuée à sa source, au statut
+  « à confirmer », et elle est remise au 11 : une précaution ne disparaît jamais. Après la rédaction : autoreview à deux domaines, sans relecture humaine par
+  contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
+  (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
+  existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
+  L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
+  décision de l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on
+  gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
+  pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
+  utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
+  l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
+  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille ;
+  exception de la précaution de sécurité à une seule source : décision de l'owner du 2026-12-12 à
+  00:30 heure de Paris (numéro à attribuer par le pilote général), cohérente avec la décision 278.
+  Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
+  décrit la méthode ; aucun contrôle ne vérifie la règle des deux domaines ; la qualification
+  par le 11 n'a pas de voie en service ; la page de la gamme (R1) ne lit pas encore la projection.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.
@@ -192,15 +307,143 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   Application : L2 (migration `20261012_diag_projection_requires_review.sql`, contrainte
   `CHECK (reviewed)` ; `scripts/wiki/validate-gamme-diagnostic-relations.py` et son test). Les
   drapeaux de projection sont éteints par défaut.
+- **P55.** L'accueil (R0) aide le conducteur à choisir sa prochaine action selon ce qu'il connaît
+  déjà ; il reste un accueil global. L'outil de diagnostic peut y avoir la priorité visuelle tant que
+  le questionnaire, l'analyse et le résultat se déroulent dans `/diagnostic-auto` : c'est une
+  capacité de navigation, sans nouveau rôle SEO ni nouvelle URL indexable. Destinations : un symptôme
+  ou l'entretien ouvre l'outil ; une gamme mène à R1, sans véhicule imposé ; une gamme avec un
+  véhicule précis mène à R2 si la destination est valide et l'offre vendable, à R1 sinon ; une
+  question mène à une page R3 existante ; un constructeur ou un véhicule mène à R7 ou R8. R4, R5 et
+  R6 ne sont plus des destinations de l'accueil : leur intention mène au conseil R3 correspondant
+  s'il est pertinent, sinon à la recherche ou au catalogue, sans nouvelle page ni redirection
+  arbitraire. Pas de diagnostic détaillé sur R0, pas de diagnostic obligatoire avant achat, pas de
+  promesse sans preuve applicable. Premier écran, sources et exclusions : section R0 de
+  `.spec/00-canon/role-matrix.md`. Ce principe ne règle pas le sort des pages R4, R5 et R6 ; pour R5,
+  voir P49, proposé par la PR #2309 et non ratifié ici. Source : décision 53 de l'owner (2026-11-16,
+  07:17 heure de Tunis), « l'outil de diagnostic est le cœur de la stratégie et doit être approfondi,
+  pas gelé » ; décision 56 (2026-11-16, 07:30 heure de Tunis), « Le diagnostic mène du symptôme aux
+  pièces compatibles avec le véhicule ».
+  Application (relevé du 2026-12-12, `main` `9736f5040`) : L0, matrice et agents
+  `r0-home-execution` et `r0-home-validator` ; aucun test ni contrôle CI ne porte la règle, et le
+  schéma `RoleContract` n'a pas de champ pour une destination. Écarts dans le code, non corrigés
+  ici : `ALLOWED_LINKS` (`backend/src/modules/seo/types/page-role.types.ts`) admet encore R4, R5 et
+  R6 depuis R0 et omet R8 ; dans `frontend/app/components/home/`, `QuickAccessGrid.tsx` et
+  `GuidesStrip.tsx` mènent au guide d'achat, `GuidesStrip.tsx` aussi à `/reference-auto`, et
+  `DiagnosticBanner.tsx` annonce « 2 min » sans preuve relevée ; l'accueil n'a pas d'accès « Vérifier
+  mon entretien », et aucun paramètre de lien n'ouvre l'outil en mode entretien. État servi non
+  vérifié.
+
+## Interface et design system
+
+Décisions de l'owner du 20 nov. 2026, heure de Paris, prises sur l'audit de la PR #2215
+(`docs/audit/design-system-revue-20261119/`, en brouillon et non fusionnée au relevé, tête
+`89ad601b6`) et ratifiées par « oui » à 22:53. Ordre d'application retenu à 22:44 : « journal,
+puis tokens, puis composants et pages ». Les chiffres de rendu cités sont ceux de cet audit ; les
+comptes tirés du code sont relevés le 2026-11-20 sur `main` `1210455cd`, dans `frontend/app`
+hors admin sauf mention.
+
+- **P44.** Couleurs. Sur les pages publiques, une couleur s'emploie par son rôle, jamais par une
+  valeur brute. Le navy et l'orange sont les couleurs de la marque. L'orange signale l'action
+  principale : une seule par écran, avec un texte navy ; les autres actions sont en contour. Le
+  rouge est réservé à l'erreur et à l'action destructive. Il n'y a ni violet, indigo, rose ou
+  fuchsia, ni couleur par famille de pièces, ni thème sombre.
+  Source : décisions de l'owner du 20 nov. 2026 (option A3 retenue à 17:29 ; thème sombre
+  retiré à 21:56 ; rouge réservé à l'erreur à 21:58 ; violets retirés à 22:29 ; couleur par
+  famille retirée à 22:31), ratifiées à 22:53. Audit de la PR #2215, non fusionnée, option A3
+  (`options/README.md`, l. 448-461).
+  Application (relevé du 2026-11-20, `main` `1210455cd`) : L2. Rôles de couleur dans
+  `packages/design-tokens/src/tokens.json` (groupes `navy`, `cta`, `semantic`) ; contrat Zod
+  `packages/design-tokens/scripts/tokens-schema.mjs` (rampes `cta` et `navy`) et tests
+  `packages/design-tokens/tests/tokens.test.mjs`, lancés par le job « 🎨 Design-tokens gate »
+  (`.github/workflows/ci.yml`, l. 150-158). Le ratchet `.github/workflows/impeccable-ratchet.yml`
+  bloque un nouveau constat (`audit/impeccable/baseline.json` : 9, dont `ai-color-palette` 1).
+  Écarts : 223 emplois de `violet|indigo|pink|fuchsia|purple-NNN` dans 60 fichiers (le mandat
+  cite 213 hors admin ; chiffre absent de l'audit #2215) ; jeton `color.accent.persianIndigo`
+  `#350B60` ; `frontend/app/utils/family-theme.ts` (couleur par famille, 11 fichiers l'emploient) ;
+  57 classes `dark:` dans 6 fichiers, 50 hors admin (le mandat cite 62 ; absent de l'audit) ;
+  clés `dark` et `shadcnDark` de `tokens.json`, exigées par `tokens-schema.mjs`.
+- **P45.** Lisibilité. Un texte a un contraste d'au moins 4,5:1 (3:1 pour un grand texte) et une
+  taille d'au moins 12 px ; un champ de saisie fait 16 px sur mobile. Le bord d'un champ ou d'un
+  contrôle atteint 3:1. Le focus au clavier est toujours visible et n'est jamais couvert par un
+  élément collant. Une cible tactile fait au moins 44 px. Les animations s'arrêtent quand
+  l'utilisateur demande moins de mouvement.
+  Source : décisions de l'owner du 20 nov. 2026 (option A3 à 17:29 ; 12 px minimum à 22:02),
+  ratifiées à 22:53. WCAG 2.2, critères 1.4.3, 1.4.11, 2.4.7, 2.4.11, 2.5.8 et 2.3.3. Audit de
+  la PR #2215, non fusionnée (`options/README.md`, l. 79 ; `README.md`, §f et §g).
+  Application (relevé du 2026-11-20, `main` `1210455cd`) : L1. Contrastes des paires de tokens
+  calculés dans `packages/design-tokens/tests/tokens.test.mjs` ; arrêt des animations CSS dans
+  `frontend/app/styles/animations.css` (l. 175-182, chargé par `frontend/app/root.tsx`, l. 418-425)
+  et `frontend/app/global.css` (l. 920-925). Cibles de 44 px et débordement contrôlés par
+  `frontend/tests/e2e/mobile-audit-complete.spec.ts`, absent du jeu e2e de la CI.
+  `@axe-core/playwright` est déclaré dans `frontend/package.json` sans test qui l'emploie.
+  Écarts, mesurés par l'audit #2215 sur dix passages : 466 textes sous le seuil de contraste,
+  61 bords sous 3:1, 75 focus invisibles ou couverts ; textes de 10 px dans la barre du bas (§f).
+  Le mandat cite 111 textes sous 12 px hors admin, chiffre absent de l'audit ; le code compte
+  113 classes `text-[6px]` à `text-[11px]` dans 54 fichiers. `focus:ring-blue-500` : 175 emplois,
+  admin compris. `frontend/app/hooks/useScrollBehavior.ts` (l. 15) impose le défilement doux sans
+  condition.
+- **P46.** Valeurs. Toute valeur d'interface vient des tokens, dont la source unique est
+  `packages/design-tokens/src/tokens.json`, sans valeur en double. Trois rayons à rôle fixe
+  (8 px champs et boutons, 12 px cartes, 16 px grands blocs) et la pilule ; trois ombres ; trois
+  polices (Outfit pour les titres, DM Sans pour le texte, Roboto Mono pour les codes qu'on
+  recopie). Toute graisse employée est chargée. Aucune taille, couleur, espacement, rayon ni
+  ombre n'est écrit en dur.
+  Source : décisions de l'owner du 20 nov. 2026 (rayons 8/12/16 et trois ombres à 22:05 ; Roboto
+  Mono pour les codes à 22:14), ratifiées à 22:53. Audit de la PR #2215, non fusionnée
+  (`README.md`, §f).
+  Application (relevé du 2026-11-20, `main` `1210455cd`) : L2. Source unique `tokens.json`,
+  sorties générées vérifiées octet pour octet (`build:check`) et contrat `tokens-schema.mjs` dans
+  le job « 🎨 Design-tokens gate » (`.github/workflows/ci.yml`, l. 150-158). Aucune règle ne
+  refuse une valeur en dur : `frontend/eslint.config.js` (l. 22-38) ne vise que `w-screen` et
+  `hidden`, et `.ast-grep/rules/` n'a aucune règle d'interface. Écarts :
+  `borderRadius` a 9 valeurs et `shadows` 8 ; `fontWeight` va de 100 à 900 alors que
+  `frontend/app/global.css` (l. 24-52) charge Outfit 400 à 800, DM Sans 400 à 700 et Roboto Mono
+  400 (audit §f : Outfit 900 et DM Sans 800-900 employés, non chargés ; `font-black` 13 emplois et
+  `font-extrabold` 25, admin compris) ; la pile `mono` place Roboto Mono en quatrième. Le mandat
+  cite 22 groupes de valeurs en double, chiffre absent de l'audit ; un regroupement par groupe et
+  par valeur en donne 38 (dont `color.primary.*` égal à `color.navy.*`). 37 `rounded-[…]` et
+  48 `shadow-[…]` en valeur arbitraire.
+- **P47.** Composants. Un bouton, un champ ou une icône vient du composant partagé et de la
+  bibliothèque d'icônes unique. Aucun n'est refait à la main dans une page.
+  Source : décisions de l'owner du 20 nov. 2026, ratifiées à 22:53. Audit de la PR #2215, non
+  fusionnée.
+  Application (relevé du 2026-11-20, `main` `1210455cd`) : L0. `.claude/rules/frontend.md` (l. 20)
+  prescrit `~/components/ui/` et `lucide-react` ; aucune garde. `lucide-react` est la seule
+  bibliothèque d'icônes de `frontend/package.json`. Écarts, hors `components/ui` : 307 `<button`
+  et 143 `<input` natifs, 189 `<svg` écrits en ligne dans 50 fichiers.
+- **P48.** Stabilité et mesure. Le décalage de mise en page (CLS) ne dépasse pas 0,1, au
+  chargement et après défilement, sur chaque type de page. Une image déclare ses dimensions. Les
+  mesures se font à 390 px (référence) et 1440 px ; aucune page ne déborde à 360 px ni à 320 px.
+  Source : décisions de l'owner du 20 nov. 2026 (CLS à 0,1 à 22:18 ; largeurs 390, 360 et 320 à
+  22:21), ratifiées à 22:53. Core Web Vitals : un CLS de 0,1 ou moins est « bon ». Audit de la PR
+  #2215, non fusionnée (`README.md`, §h).
+  Application (relevé du 2026-11-20, `main` `1210455cd`) : L1. `scripts/lighthouse-cron.sh`
+  (l. 28) fixe `THRESH_CLS=0.1`, planification non vérifiée. `.github/workflows/visual-gate.yml`
+  (déclenchement manuel) mesure à 390 × 844 et 1920 × 1080 ;
+  `frontend/tests/e2e/mobile-audit-complete.spec.ts` contrôle le débordement à 320 px, hors CI.
+  Écarts : les CLS après défilement de l'audit #2215 (§h : 0,9179 et 0,5814 sur la page produit,
+  0,4103 sur la gamme) sont un artefact de mesure : la sonde force puis retire
+  `content-visibility` (`scripts/mesure-dz.cjs`, l. 256 et 269). À la molette, aucune des cinq
+  pages ne dépasse 0,0177 après défilement (`options/mesures/cls-causes-dz.md`, PR #2215, tête
+  `8d7ba709c`, non fusionnée). Restent deux décalages réels au chargement, sous 0,1 : gamme
+  0,0175 à 390 px et 0,0226 à 1440 px, image du haut déclarée carrée et servie en 3:2
+  (`GammeHero.tsx`, l. 107-112) ; page produit 0,0199 à 0,0602 à 390 px et 0 à 0,0247 à 1440 px,
+  cartes à réserve de 360 px rendues visibles par un glissement (`PiecesGroupedDisplay.tsx`,
+  l. 197 ; `global.css`, l. 411-414). 55 `<img>` sur 108 sans dimensions (audit, §h) ;
+  `frontend/lighthouse-budget.json` (l. 9) admet un CLS de 0,25 ; aucune mesure à 360 px trouvée.
+  La méthode de mesure du CLS reste à fixer avant tout contrôle bloquant : session à part,
+  défilement à la molette, plus grande fenêtre de session.
 
 ## Changements, revue et fusion
 
 - **P20.** Un changement passe par une branche et une PR. La fusion suit l'un des trois circuits.
   - **Faible** : CI verte, puis fusion automatique.
-  - **Moyen** : CI verte et verdict GO de la revue Claude sur la tête, puis fusion automatique.
-    La revue Claude relit sans écrire ; elle remplace la revue Codex (décision 91). Elle
-    s'authentifie par le seul jeton `CLAUDE_CODE_OAUTH_TOKEN`, sans clé d'API ni repli
-    (décision 105). Sans verdict, la PR reste en attente : c'est un échec fermé, jamais un GO.
+  - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte.
+    Claude par défaut, OpenAI ou OpenRouter selon la configuration du dépôt (#2373).
+    Pour une PR désignée, le PC peut lancer Codex sur DEV en session ChatGPT isolée. Le PC
+    signe le résultat pour le dépôt, le numéro, la base et la tête. Validité d'une heure.
+    Une seule voie par exécution. Aucune substitution en cas de refus, panne ou preuve invalide.
+    Le signataire atteste la provenance du résultat, sans pouvoir remplacer la revue par un accord.
   - **Élevé** : revue approuvante de l'owner enregistrée sur la tête, puis fusion par l'App
     (décision 120 : « Enregistrer la revue approuvante, puis laisser l'App fusionner ; ajouter
     `🚦 Circuit de fusion` aux checks requis de `main`. »). Ce circuit couvre les zones CODEOWNERS,
@@ -235,7 +478,12 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   preuve, aucun n'en emporte un autre. Le mandat explicite couvre son exécution et sa vérification,
   dans ses limites : il ne lève aucune permission technique, aucune validation propre à un domaine,
   aucune restriction de fusion, de publication ou de déploiement. Source : ADR-121.
-  Application : intention seulement. La séparation de la fusion est portée par P20.
+  L’owner peut confier ou transférer un mandat DEV à tout assistant habilité, avec un seul
+  exécutant en écriture par lot. La passation conserve le périmètre, les changements locaux,
+  la version et les preuves. Un changement d’outil ne transfère aucun accès et ne dispense
+  d’aucun contrôle. Source : décision de l’owner du 13 décembre 2026 sur la reprise DEV.
+  Application : consigne de travail. L’attribution locale du worktree est coopérative.
+  La séparation de la fusion reste portée par P20 et la validité des revues par P22.
 - **P22.** La preuve de revue est liée au SHA de tête de la PR : un push qui change la tête la rend
   périmée. Source : ADR-120.
   Application : L2. Le workflow des circuits lie l'approbation et l'armement au SHA de tête
@@ -290,6 +538,18 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   `.spec/reports/incident-2026-04-14-payments-sev1.md`). Une fiche ouverte figure dans la liste
   que lit la routine de P24 (`scripts/ops/pilote-file.sh`, l. 58), qui liste toutes les issues
   ouvertes. À relever à nouveau à la fusion.
+- **P33.** Un test de la Definition of Done nomme une mesure qui existe et dit ce qu'elle compare.
+  Ce qui n'est pas mesuré est écrit comme tel dans la preuve, sans être retiré de l'exigence.
+  Source : ADR-134 (PR vault #415, jamais fusionnée).
+  Application : L0 pour le texte, appliqué à DoD5. La Definition of Done est dans ce dépôt
+  (`.spec/00-canon/canon-distribution/rules-engineering-definition-of-done.md`, version 1.4.0,
+  décision 139, PR #2142 fusionnée le 2026-11-17) : les tests 1 à 4 de DoD5 nomment chacun un
+  contrôle et ce qu'il compare, et sa section « Non mesuré » liste ce qu'aucun contrôle ne vérifie.
+  L3 pour deux de ces mesures, relevées vertes sur `main` le 2026-11-19
+  (`migration-ledger-freshness.yml`, `registry-fresh.yml`). Écart : les sections « Escape hatch »
+  et « Enforcement automatique » de la DoD citent `weekly-vault-lint.yml` et `vault-governance.yml`,
+  absents de ce dépôt (question D19). Aucune garde ne vérifie qu'un test de la DoD nomme une
+  mesure existante : intention seulement.
 
 ## Méthode
 
@@ -384,6 +644,54 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   fichier, et rien ne refuse un `true` qui y serait posé ; aucun contrôle ne lit
   `.claude/settings.json` ; un autre plugin du même type n'est exclu que s'il y est déclaré.
   Aucune session du dépôt n'a été observée sous ce réglage : à relever après la fusion.
+- **P56.** Les consignes et les travaux se vérifient selon les deux tableaux ci-dessous, texte de
+  l'owner repris mot pour mot. Les numéros 01 à 12 sont ceux de ce texte, pas des numéros de
+  principe.
+
+  | Règle | Application |
+  |---|---|
+  | Source centrale des instructions | Éviter les contradictions entre documents |
+  | Chargement ciblé | Lire les règles nécessaires à la mission |
+  | Vérification des chemins | Détecter les fichiers référencés mais absents |
+  | Vérification des commandes | Détecter les commandes inexistantes |
+  | Vérification des workflows | Confirmer les opérations réellement effectuées |
+  | Réévaluation des blocages | Vérifier qu'une ancienne impossibilité est toujours réelle |
+  | Preuve discriminante | Démontrer qu'un contrôle détecte effectivement une erreur |
+  | Visibilité des skills | Vérifier leur accessibilité dans les différents outils |
+
+  | ID proposé | Règle | Contrôle attendu |
+  |---|---|---|
+  | 01 | Auditer avant de créer | Inventaire des capacités existantes |
+  | 02 | Une règle possède une source de référence | Source identifiable et accessible |
+  | 03 | Réutiliser avant de développer | Justification de toute création |
+  | 04 | Vérifier les skills disponibles | Résolution du chemin et chargement effectif |
+  | 05 | Séparer faits, observations et hypothèses | Qualification explicite |
+  | 06 | Relier chaque affirmation à ses preuves | Sources et version |
+  | 07 | Réévaluer les anciens blocages | Contrôle récent et daté |
+  | 08 | Éviter les traitements en double | Empreinte et déduplication |
+  | 09 | Tester les erreurs volontairement | Cas négatif réellement détecté |
+  | 10 | Identifier l'objectif commercial | Audience, intention et prochaine action |
+  | 11 | Mesurer le résultat réel | Indicateur, période et dénominateur |
+  | 12 | Améliorer après mesure | Décision documentée de conservation, correction ou abandon |
+
+  Source : message de l'owner du 12 déc. 2026, à 21:01:32 UTC ; carte de décision « Oui, et règles
+  au journal », le même jour à 21:16:52 UTC (mandat IW). Texte proposé par ce mandat et soumis à
+  l'approbation de l'owner par la PR qui l'ajoute.
+  Application, relevé du 2026-12-12 sur `main` `ce69d69cb` : intention seulement, sauf ce qui suit.
+  - Contrôle à l'état candidat, absent de `main` et lancé par aucun workflow :
+    `scripts/governance/check-instruction-refs.js` (PR #2354), testé sur des dépôts jetables. Il
+    couvre « Vérification des chemins » et « Vérification des commandes ». Il couvre en partie
+    « Source centrale des instructions » et 02 (`AGENTS.md` renvoie à `CLAUDE.md` sans le
+    recopier ; une contradiction de sens lui échappe), « Vérification des workflows » (le workflow
+    ou l'étape cités existent ; rien ne dit que l'opération a eu lieu), « Visibilité des skills » et
+    04 (emplacement du skill, déduit des règles de découverte de Claude Code et de Codex ; le
+    chargement effectif n'est pas observé). « Preuve discriminante » et 09 ne sont démontrés que
+    pour cette garde : chacun de ses contrôles, neutralisé, fait échouer ses tests.
+  - Tenu par la seule relecture : « Chargement ciblé », « Réévaluation des blocages » et 07 (même
+    sujet que G9, P28), 01 et 03 (même sujet que P23), 05, 06, 08 et 10, ainsi que
+    « Preuve discriminante » et 09 pour les autres contrôles.
+  - Aucun contrôle : 11 et 12. Pour la vidéo, rien n'est publié ni mesuré (constat du mandat IW,
+    non relevé dans la base).
 
 ## Règles en service entrées au journal
 
@@ -444,7 +752,7 @@ depuis un tag `v*` seulement, zones STOP. » Lignes « Application » relevées 
   d'observabilité. Source : décision 120 ; `CLAUDE.md`, invariant 9.
   Application : L1, partielle. Les chemins de code du paiement, du prix, du stock, du panier, de
   la commande, des migrations, des workflows et du déploiement PROD sont en zone CODEOWNERS, donc
-  en circuit élevé (P20). La revue Claude du circuit moyen rend HOLD sur une zone STOP
+  en circuit élevé (P20). La revue indépendante du circuit moyen rend HOLD sur une zone STOP
   (`merge-circuits.yml`). Gardes d'agent pour la PROD (P2, P38). « Accord nominatif » : aucun
   mécanisme ne le vérifie hors de l'approbation de la PR. RLS, SEO indexé et tout acte fait hors
   d'une PR (base, exécution) : intention seulement.

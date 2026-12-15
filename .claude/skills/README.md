@@ -61,13 +61,13 @@ metadata:
 | Valeur | Effets | Exemple |
 |---|---|---|
 | `read-only` | Inspection / audit, zéro mutation | `responsive-audit`, `code-review` |
-| `mutating` | Édite fichiers locaux, ouvre PR, run npm | `frontend-design`, `session-log` |
+| `mutating` | Édite fichiers locaux, ouvre PR, run npm | `frontend-design`, `code-auto-review` |
 | `privileged` | Touche secrets, infra, deploys, DDL | `db-migration`, `governance-vault-ops` |
 
 ### `llm_safe`
 
 - `true` si les outputs sont dérivés déterministiquement de fichiers + tools (pas d'invention LLM de faits métier)
-- `false` si le skill génère du contenu métier potentiellement hallucinable (slug, prix, compatibilité véhicule) → DOIT s'appuyer sur RAG + vault (voir `feedback_rag_vault_always_first`)
+- `false` si le skill génère du contenu métier potentiellement hallucinable (slug, prix, compatibilité véhicule) → DOIT suivre RAW → WIKI → projections/DB → consommateurs : faits lus dans le WIKI validé, ses projections ou la base, jamais dans RAW ; le RAG n'a aucune autorité de production de contenu (CLAUDE.md, invariant 4 ; journal des principes, P10 et P11)
 
 ### `domain`
 

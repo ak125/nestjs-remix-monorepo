@@ -10,13 +10,13 @@ allowed-tools: Read, mcp__claude_ai_Supabase__execute_sql, Glob
 ## Démarcation
 
 - Ce skill **VÉRIFIE** la qualité et protège le contenu v5 (pollution, régression, scoring)
-- Pour la **PRODUCTION** de contenu → boucle `seo-content-loop` (RAW → WIKI → projection)
-- Pour le **NETTOYAGE** des sections polluées → utiliser `surgical-cleaner` (chaîne : v5-guardian détecte → surgical-cleaner nettoie → `seo-content-loop` reprend si besoin)
+- Pour la **PRODUCTION** de contenu → skill `automecanik-digital-intelligence` (RAW → WIKI → projection)
+- Pour le **NETTOYAGE** des sections polluées → aucun skill : `surgical-cleaner` est retiré depuis le 2026-12-13 (mandat HE, complément 16), car `__seo_gamme_conseil` n'est plus alimentée (choix de Marwane du 2026-11-16). Ce skill signale la pollution dans son rapport, sans écrire
 - Pour l'**AUDIT ÉDITORIAL** approfondi (R2D2, E-E-A-T) → utiliser `content-audit`
 - Pour la **RELECTURE DE STYLE** d'un brouillon (proposition motivée, jamais d'écriture) → lire `.claude/prompts/_shared/editorial-review.md` (racine monorepo ; depuis ce workspace : `../../.claude/prompts/_shared/editorial-review.md`). Le texte relu repasse par ce skill comme un texte neuf
 - Pour l'**AUDIT SEO GLOBAL** (métriques R1-R8, maillage) → utiliser `seo-gamme-audit`
 - Pour la **MIGRATION** v4→v5 → utiliser `md-v5-migrator`
-- **Fusionne** : `pollution-scanner` (détection, skill retiré le 2026-11-15) + `content-quality-gate` (scoring) + guard pipeline-v5 (protection)
+- **Fusionne** : `pollution-scanner` (détection, skill retiré le 2026-11-15) + `content-quality-gate` (scoring, skill retiré le 2026-12-11) + guard pipeline-v5 (protection)
 
 ## Usage
 
@@ -68,13 +68,13 @@ ORDER BY sgc_section_type;
 | RAG_SCRAPING, NAV_SCRAPING, COMPETITOR_SCRAPING | CRITIQUE | Nettoyage immédiat proposé |
 | OEM_MARKETING, OEM_PRODUCT, BRAND_SCRAPING | HAUTE | Review + nettoyage |
 | BLOG_H2_INJECTED | MOYENNE | Review (peut être intentionnel) |
-| TOO_SHORT | BASSE | Gap à combler via la boucle `seo-content-loop` |
+| TOO_SHORT | BASSE | Gap à combler via le skill `automecanik-digital-intelligence` |
 | CLEAN | OK | Rien à faire |
 
 ### Priorité de nettoyage (rapport)
 
 Priorité = **HAUTE** si S4_DEPOSE 100 % scrapé ou taille > 3000 chars, **MOYENNE** sinon.
-Pollution détectée → chaîne de nettoyage : `surgical-cleaner` (nettoyage) → boucle `seo-content-loop` (reprise si besoin).
+Pollution détectée → signalée dans le rapport, sans nettoyage en base : `surgical-cleaner`, retiré le 2026-12-13, n'a pas de successeur, la table n'étant plus alimentée.
 
 ### Scan grande échelle (--batch, toutes gammes)
 
