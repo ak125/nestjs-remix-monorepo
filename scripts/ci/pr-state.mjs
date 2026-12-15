@@ -447,6 +447,23 @@ function checks(contexts, required) {
 // Le train lit les règles de main. Ne jamais charger les règles de la PR
 // ou de l’arbre de travail pour réduire le niveau de revue.
 function readRules(main) {
+  // Seule l’absence confirmée du commit de base permet de rendre
+  // ATTENDRE. Une erreur Git, un blob manquant ou un YAML invalide
+  // dans une base disponible constituent une erreur de lecture.
+  const type = execFileSync(
+    "git",
+    ["--no-replace-objects", "cat-file", "--batch-check=%(objecttype)"],
+    {
+      ...timeLimit(),
+      env: gitEnvironment(),
+      input: main + "\n",
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+      maxBuffer: 1024,
+    },
+  ).trim();
+  if (type === main + " missing") return undefined;
+  if (type !== "commit") throw Error("base Git invalide");
   const blob = (path) =>
     execFileSync(
       "git",
@@ -463,7 +480,17 @@ function readRules(main) {
     blob(".spec/00-canon/repository-registry/ownership.yaml"),
   );
   const zones = parseCodeowners(blob(".github/CODEOWNERS"));
-  if (!Array.isArray(entries) || !entries.length || !zones.length)
+  if (
+    !Array.isArray(entries) ||
+    !entries.length ||
+    !zones.length ||
+    !entries.every(
+      (entry) =>
+        ["glob", "domain", "owner", "risk"].every(
+          (key) => typeof entry?.[key] === "string" && entry[key].trim(),
+        ) && ["low", "medium", "high", "critical"].includes(entry.risk),
+    )
+  )
     throw Error("règles de circuit illisibles");
   return { entries, zones };
 }
@@ -580,7 +607,8 @@ function inspect(p, bases, canonicalOwner) {
       // Le plafond de chaque appel Git peut précéder l’échéance globale.
       if (error?.code === "ETIMEDOUT" || remaining() <= 0)
         throw Error("délai Git épuisé");
-      // Sans les objets locaux, garder les résultats CI mais refuser PRÊTE.
+      // Le détail du parseur YAML peut contenir un extrait du document.
+      throw Error("lecture Git ou règles de gouvernance de main invalides");
     }
     bases.set(base, { oid: ref.commit.sha, required, rules });
   }

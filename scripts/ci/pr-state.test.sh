@@ -568,6 +568,42 @@ chk "$o" "rc=0" "approbation datée valide avec fraction de seconde"
 pr 94 0 '.autoMergeRequest.enabledAt="2024-02-29T18:22:21Z"' "$green"
 o=$(run --json 94)
 chk "$o" "rc=0" "armement daté valide"
+# Règles indisponibles ou invalides sur la base exacte.
+(
+  set -e
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+  git init -q -b main "$T/regles"
+  cd "$T/regles"
+  export BASE_SHA
+  for fault in absent syntaxe vide entree zones fichier valide; do
+    policies
+    policy=.spec/00-canon/repository-registry/ownership.yaml
+    case "$fault" in
+      syntaxe) echo 'entries: [' > "$policy";;
+      vide) echo 'entries: []' > "$policy";;
+      entree) echo 'entries: [{glob: "**", risk: low}]' > "$policy";;
+      zones) echo '# aucune règle' > .github/CODEOWNERS;;
+      fichier) git rm -q -f -- .github/CODEOWNERS;;
+    esac
+    git add -u
+    git commit --allow-empty -qm "$fault"
+    BASE_SHA=$(git rev-parse HEAD)
+    if [[ "$fault" == absent ]]; then BASE_SHA=$(printf '%040d' 1); fi
+    pr 97 0 . "$green"
+    o=$(run --json 97)
+    case "$fault" in
+      absent)
+        chk "$o" "rc=3" "base absente, attendre les objets Git"
+        chk "$o" "règles de main indisponibles" "preuve Git à compléter";;
+      valide) chk "$o" "rc=0" "règles valides lues dans la base";;
+      *)
+        chk "$o" "rc=2" "base présente mais règles illisibles ($fault)"
+        chk "$o" "ILLISIBLE" "erreur de gouvernance signalée ($fault)";;
+    esac
+  done
+  exit "$fail"
+)
+if [ "$?" -ne 0 ]; then fail=1; fi
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
