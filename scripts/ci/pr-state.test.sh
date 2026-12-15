@@ -267,7 +267,7 @@ case "$2" in
         head=${head%%\?*}
         repo=${4#repos/}
         jq -cn --arg repo "${repo%%/compare/*}" --arg base "$base" --arg head "$head" '
-          (if env.CMP_DATA then env.CMP_DATA|fromjson else {behind_by:2,ahead_by:1} end) |
+          (if env.CMP_DATA then env.CMP_DATA|fromjson else {behind_by:0,ahead_by:1} end) |
           .base_commit.sha=$base | .total_commits=.ahead_by |
           .status=(if .ahead_by==0 and .behind_by==0 then "identical"
                    elif .ahead_by==0 then "behind"
@@ -1053,6 +1053,7 @@ for valeur in '0 0' '0 1' '1 0' '2 1'; do
   n=70
   autre=184
   code=0
+  if (( retard )); then code=3; fi
   if [[ $avance == 0 ]]; then n=186; code=1; fi
   if [[ $valeur == '0 0' ]]; then n=184; autre=70; fi
   data="{\"behind_by\":$retard,\"ahead_by\":$avance}"
@@ -1071,7 +1072,7 @@ for paire in 'github.com api.github.com' 'git.example.test git.example.test/api/
   read -r site service <<<"$paire"
   o=$(GH_HOST=${site^^} TEST_API="$service" TEST_WEB="$site" run --json 70)
   chk "$o" 'rc=0' "hôte configuré ($site)"
-  chk "$o" "retard 2, avance 1" "comparaison ciblée ($site)"
+  chk "$o" "retard 0, avance 1" "comparaison ciblée ($site)"
   for faux in api site paire tete; do
     api=$service
     web=$site
@@ -1098,7 +1099,7 @@ for cas in base status total ancestor absent head repo site sans-url commit vide
   chk "$o" '"verdict":"ILLISIBLE"' "aucune validation sur une comparaison invalide ($cas)"
 done
 o=$(CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
-chk "$o" "rc=0" "première page distincte de la tête pour plusieurs commits"
+chk "$o" "rc=3" "première page distincte de la tête pour plusieurs commits"
 o=$(BAD_PAIR=head CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
 chk "$o" "rc=2" "même première page, autre tête"
 for cas in first-base first-ancestor first-head first-invalid; do
@@ -1129,8 +1130,14 @@ o=$(CMP_DATA='{"behind_by":0,"ahead_by":1}' run --json 187)
 chk "$o" "rc=2" "BEHIND avec avance seule"
 chk "$o" '"verdict":"ILLISIBLE"' "BEHIND sans retard ne valide pas une PR"
 o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 187)
-chk "$o" 'rc=0' 'BEHIND avec retard confirmé'
-chk "$o" '"verdict":"PRÊTE"' 'branche actualisable par le train'
+chk "$o" 'rc=3' 'BEHIND avec retard confirmé'
+chk "$o" 'synchroniser' 'branche actualisable par le train'
+pr 5 0 '.mergeStateStatus="BEHIND" | .headRefOid=("5"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
+o=$(run --json --toutes)
+chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" ATTENDRE 'retard en file'
+chk "$o" 'synchroniser' 'raison du retard en file'
+o=$(PROTECTION_FINALE=ajout CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 187)
+chk "$o" 'rc=2' 'protection modifiée malgré le retard'
 pr 5 0 '.mergeStateStatus="BEHIND" | .headRefOid=env.BASE_SHA | .commits.nodes[0].commit.oid=.headRefOid | .changedFiles=0 | .files={totalCount:0,nodes:[]}' "$green"
 for mode in 5 --toutes; do
   o=$(CMP_DATA='{"behind_by":0,"ahead_by":0}' run --json "$mode")
@@ -1478,7 +1485,7 @@ done
 # DRAFT figure encore dans le schéma historique. isDraft fait foi.
 for etat in CLEAN BEHIND DRAFT; do
   pr 5 0 ".isDraft=true | .mergeStateStatus=\"$etat\"" "$green"
-  o=$(run --json 5)
+  o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 5)
   chk "$o" "rc=1" "brouillon ciblé ($etat)"
   chk "$o" '"verdict":"ÉCARTÉE"' "brouillon lisible ($etat)"
 done

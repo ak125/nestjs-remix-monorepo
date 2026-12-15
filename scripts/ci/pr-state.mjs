@@ -1071,8 +1071,6 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     pending.push("contrôle(s) en attente : " + ci.pending.join(", "));
   if (ci.missing.length)
     pending.push("requis non enregistré(s) : " + ci.missing.join(", "));
-  // BEHIND peut entrer dans le train qui met la branche à jour. Les
-  // autres états non conclusifs ne prouvent pas que la PR est prête.
   if (merge === "UNSTABLE")
     pending.push("GitHub UNSTABLE, vérifier les contrôles");
   else if (
@@ -1325,6 +1323,7 @@ async function run() {
   }
   // Comparer chaque PR ciblée après l’attente. À budget épuisé, timeLimit
   // refuse tout nouvel appel gh et chaque comparaison manquante est signalée.
+  const behind = new Set();
   for (const r of rows.filter((r) => targets.length && r.ci)) {
     try {
       const c = api(
@@ -1338,6 +1337,7 @@ async function run() {
         (c.ahead_by === 0 && !emptyDiff(byNumber.get(r.number)))
       )
         throw new DiagnosticError("comparaison incohérente");
+      if (c.behind_by) behind.add(r);
       r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {
       r.verdict = "ILLISIBLE";
@@ -1349,6 +1349,13 @@ async function run() {
   // page. Les PR fermées relues par numéro ne font pas partie de ces pages.
   // Ce contrôle borne le relevé sans garantir une transaction entre API.
   confirmQueue?.();
+  // Conserver les confirmations et la priorité des refus et erreurs.
+  for (const r of rows) {
+    if (r.merge !== "BEHIND" && !behind.has(r)) continue;
+    if (r.verdict === "PRÊTE") r.verdict = "ATTENDRE";
+    if (r.verdict === "ATTENDRE")
+      r.reasons.push("branche en retard, le train peut la synchroniser");
+  }
   const at = new Date().toISOString();
   if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
   else {
