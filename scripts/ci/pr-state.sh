@@ -12,6 +12,7 @@
  # --attendre 0 fait un relevé unique. Sinon attendre les contrôles en cours ou requis absents, lectures et pauses comprises.
  # Chaque appel gh ou git est limité à 60 s. Après expiration, pas de nouvelle lecture
  # ni de distance. Les durées vont jusqu’à 2147483 s, intervalle de 5 s minimum.
+ # Huit PR prêtes confirmées ensemble au maximum. Relire les suivantes par numéro.
  # Aucun verdict ne donne de droit de fusion, de clôture ou de déploiement.
  set -uo pipefail
 export GH_PAGER=cat PAGER=cat
@@ -22,7 +23,7 @@ STEP=20
 PRS=()
 ALL=0
 FORMAT=text
-usage() { sed -n '2,15p' "$0" >&2; exit 2; }
+usage() { sed -n '2,16p' "$0" >&2; exit 2; }
 # Option qui attend une valeur : absente (dernier argument) ou suivie d'une autre option, erreur
 # d'usage. Sans ce contrôle, « shift 2 » échoue sans rien décaler et la boucle ne finit jamais.
 valeur() {

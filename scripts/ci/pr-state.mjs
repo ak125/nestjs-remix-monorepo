@@ -172,7 +172,22 @@ function confirmPages(pages, canonical, count, chunk) {
 }
 
 const chunk = 8;
-function read(ids, confirm = false) {
+// Même sélection à la lecture et à la confirmation des identités.
+const identityFields =
+  "number state isDraft headRefOid baseRefName baseRef { target { oid } }";
+function identity(p) {
+  const { number, state, isDraft, headRefOid, baseRefName } = p;
+  return {
+    number,
+    state,
+    isDraft,
+    headRefOid,
+    baseRefName,
+    base: p.baseRef?.target?.oid,
+  };
+}
+
+function read(ids, confirm = null) {
   if (
     !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
     ids.some((id) => !/^[1-9][0-9]*$/.test(id))
@@ -185,6 +200,8 @@ function read(ids, confirm = false) {
   // Garder la pagination pour la découverte. Confirmer les preuves dans
   // une seule réponse, même au-delà de huit PR. Si le serveur ne peut
   // pas la produire, ne jamais reconstruire un accord avec plusieurs lots.
+  if (confirm && (all || !confirm.size || confirm.size > chunk))
+    throw new DiagnosticError("confirmation non bornée");
   const size = confirm ? ids.length : chunk;
   const fragment = confirm
     ? `fragment Evidence on PullRequest {${fields}}`
@@ -199,7 +216,7 @@ function read(ids, confirm = false) {
           .slice(i, i + size)
           .map(
             (n) =>
-              `p${n}:pullRequest(number:${n}){${confirm ? "...Evidence" : fields}}`,
+              `p${n}:pullRequest(number:${n}){${!confirm ? fields : confirm.has(Number(n)) ? "...Evidence" : identityFields}}`,
           )
           .join("\n");
     const operation = confirm ? "query ConfirmTargets" : "query";
@@ -1180,19 +1197,33 @@ function validComparison(comparison, base, head) {
 // réponse compare sur deux anciens SHA peut rester parfaitement valide.
 function confirmTargets(rows, byNumber, bases) {
   if (!rows.some((r) => r.verdict === "PRÊTE")) return;
-  // Une révocation ou un échec tardif ne change pas nécessairement
-  // reviewDecision. Relire toutes les preuves avec les mêmes champs et
-  // le même budget. En mode file, seules les PR prêtes sont concernées.
-  const selected = targets.length
-    ? rows
-    : rows.filter((r) => r.verdict === "PRÊTE");
+  // Une seule réponse pour les preuves décisives. Une demande de 24
+  // dossiers complets a expiré (HTTP 504). Les autres têtes restent
+  // contrôlées, sans jamais leur conférer un accord par déduction.
+  const ready = rows.filter((r) => r.verdict === "PRÊTE");
+  const confirm = new Set(ready.slice(0, chunk).map((r) => r.number));
+  for (const r of ready.slice(chunk)) {
+    r.verdict = "ATTENDRE";
+    r.reasons.push(
+      `confirmation limitée à ${chunk} PR, lecture ciblée requise pour #${r.number}`,
+    );
+  }
   try {
     const current = read(
-      selected.map((r) => String(r.number)),
-      true,
+      (targets.length ? rows : ready.slice(0, chunk)).map((r) =>
+        String(r.number),
+      ),
+      confirm,
     );
-    if (!current.prs.every((p) => isDeepStrictEqual(p, byNumber.get(p.number))))
-      throw new DiagnosticError("preuves modifiées pendant la lecture");
+    for (const p of current.prs) {
+      const before = byNumber.get(p.number);
+      if (
+        !(confirm.has(p.number)
+          ? isDeepStrictEqual(p, before)
+          : isDeepStrictEqual(identity(p), identity(before)))
+      )
+        throw new DiagnosticError("preuves modifiées pendant la lecture");
+    }
     confirmProtections(rows, bases);
     return;
   } catch {

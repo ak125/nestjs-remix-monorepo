@@ -22,7 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-unset DETAIL_LU ARRIVEE PROTECTION_FINALE GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
+unset PLAFOND DETAIL_LU ARRIVEE PROTECTION_FINALE GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -77,6 +77,12 @@ case "$2" in
         if [[ $arg == *"query ConfirmTargets("* ]]; then
           export FINAL_CHECK=1
           file="$STUB_STATE/final.graphql"
+          # La confirmation peut inclure des identités légères, mais jamais
+          # plus de huit ensembles complets d’avis et de contrôles.
+          if [[ -n "${PLAFOND:-}" ]]; then
+            n=$(grep -cF '...Evidence' <<<"$arg")
+            [[ "$n" -eq "$PLAFOND" ]] || exit 9
+          fi
         fi
         if [[ $arg == *"page0:pullRequests("* ]]; then
           export CONFIRM=1
@@ -514,12 +520,24 @@ done
 for n in {71..86}; do
   pr "$n" 0 '.headRefOid=(("0"*40)+($n|tostring))[-40:] | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 done
-o=$(run --json {71..86}); chk "$o" "rc=0" "deux lots de requêtes ciblées valides"
+o=$(PLAFOND=8 run --json {71..86})
+chk "$o" "rc=3" "deux lots, aucune confirmation au-delà du plafond"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.verdict=="PRÊTE") | .number]')" '[71,72,73,74,75,76,77,78]' "huit dossiers vérifiés ensemble"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.verdict=="ATTENDRE") | .number]')" '[79,80,81,82,83,84,85,86]' "reste visible sans faux feu vert"
+chk "$o" 'lecture ciblée' "raison de mise en attente"
+o=$(PLAFOND=8 run --json {79..86})
+chk "$o" 'rc=0' "confirmation des huit autres par lecture ciblée"
+for n in {201..223}; do
+  pr "$n" 0 '.isDraft=true | .headRefOid=(("0"*40)+($n|tostring))[-40:] | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+done
+o=$(PLAFOND=1 run --json {201..223} 71)
+chk "$o" "rc=1" "23 brouillons et une seule confirmation détaillée"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows|length, (.[] | select(.verdict=="PRÊTE")|.number)]')" '[24,71]' "identités conservées, dernière cible confirmée"
 pr 86 0 '.headRefOid=(("0"*38)+"71") | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 for ordre in direct inverse; do
   if [[ $ordre == direct ]]; then o=$(run --json {71..86}); else o=$(run --json {86..71}); fi
   chk "$o" "rc=3" "tête partagée entre lots ($ordre)"
-  chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.verdict!="PRÊTE") | .number] | sort')" "[71,86]" "seules les deux PR liées attendent ($ordre)"
+  chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.reasons | join(" ") | contains("tête partagée")) | .number] | sort')" "[71,86]" "les deux PR liées attendent ($ordre)"
 done
 o=$(BAD_TARGET=chunk run --json {71..86}); chk "$o" "rc=2" "numéro incorrect dans le deuxième lot ciblé"
 
@@ -666,7 +684,8 @@ done
 for variation in stable echange tete base brouillon fin total absent erreur; do
   o=$(VARIATION="$variation" run --toutes --json)
   if [[ $variation == stable ]]; then
-    chk "$o" 'rc=0' "file complète et stable, neuf PR prêtes"
+    chk "$o" 'rc=3' "file complète et stable, confirmation bornée"
+    chk "$(sed '$d' <<<"$o" |jq -c '[.rows|length,([.[]|select(.verdict=="PRÊTE")]|length)]')" '[9,8]' "neuf lignes et huit confirmations"
   else
     chk "$o" 'rc=2' "file modifiée ou confirmation incomplète ($variation)"
   fi
@@ -681,14 +700,14 @@ for course in tete derniere base etat brouillon decision absente erreur; do
   chk "$o" '"verdict":"ILLISIBLE"' "aucun accord transféré ($course)"
 done
 o=$(run --json {191..199})
-chk "$o" 'rc=0' "neuf têtes stables après deux lots et neuf comparaisons"
+chk "$o" 'rc=3' "neuf têtes stables après deux lots et neuf comparaisons"
 o=$(COURSE=tete run --json 191)
 chk "$o" 'rc=2' "nouveau commit pendant une comparaison unique"
 # Simuler le retrait ou l’échec uniquement quand la réponse couvre les
 # neuf PR ensemble. Une confirmation des seules identités ne les voit pas.
 pr 191 0 '.headRefOid=(("a"*37)+"191") | .commits.nodes[0].commit.oid=.headRefOid | '"$exact" "$green"
 o=$(run --json {191..199})
-chk "$o" 'rc=0' "avis stable sur le premier des neuf résultats"
+chk "$o" 'rc=3' "avis stable sur le premier des neuf résultats"
 for course in retrait-tardif rouge-tardif; do
   o=$(COURSE="$course" run --json {191..199})
   chk "$o" 'rc=2' "preuve du premier lot modifiée à la confirmation ($course)"
@@ -698,8 +717,9 @@ done
 pr 200 0 "$exact" "$green"
 pr 70 0 "$exact" "$green"
 for mode in 200 --toutes; do
+  attendu=0; [[ $mode == --toutes ]] && attendu=3
   o=$(VARIATION=stable run --json "$mode")
-  chk "$o" "rc=0" "avis conservé sur la même tête ($mode)"
+  chk "$o" "rc=$attendu" "avis conservé sur la même tête ($mode)"
   for course in retrait rouge; do
     o=$(VARIATION=stable COURSE="$course" run --json "$mode")
     chk "$o" "rc=2" "changement de preuve finale ($mode, $course)"
@@ -710,8 +730,9 @@ pr 70 0 . "$green"
 # Fin des avis et contrôles.
 # Protection après les comparaisons, sans modification du commit.
 for mode in 70 --toutes; do
+  attendu=0; [[ $mode == --toutes ]] && attendu=3
   o=$(VARIATION=stable PROTECTION_FINALE=ordre run --json "$mode")
-  chk "$o" "rc=0" "mêmes exigences en ordre inverse ($mode)"
+  chk "$o" "rc=$attendu" "mêmes exigences en ordre inverse ($mode)"
   for cas in ajout retrait origine panne disabled; do
     o=$(VARIATION=stable PROTECTION_FINALE="$cas" run --json "$mode")
     chk "$o" "rc=2" "protection finale modifiée ou inaccessible ($mode, $cas)"
@@ -722,7 +743,8 @@ done
 # Ultime contrôle des identités, après la vérification des preuves.
 for taille in empty une deux; do
   o=$(BAD_PAGE="$taille" VARIATION=stable run --json --toutes)
-  chk "$o" "rc=0" "file stable en fin de relevé ($taille)"
+  attendu=0; [[ $taille == deux ]] && attendu=3
+  chk "$o" "rc=$attendu" "file stable en fin de relevé ($taille)"
   o=$(BAD_PAGE="$taille" VARIATION=stable ARRIVEE=oui run --json --toutes)
   chk "$o" "rc=2" "ouverture tardive d’un brouillon ($taille)"
 done
