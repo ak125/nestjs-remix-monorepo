@@ -208,7 +208,11 @@ if [ "$?" -ne 0 ]; then exit 2; fi
 echo "ok    objets, index et options Git isolés de l’appelant"
 policies() {
   local dir=.spec/00-canon/repository-registry
-  mkdir -p "$dir" .github &&
+  mkdir -p "$dir" .github/workflows &&
+  printf '%s\n' 'jobs:' '  plan:' '    env: {OWNER_LOGIN: ak125}' '    steps: [{id: plan}]' '  act:' '    steps: [{id: execute, env: {OWNER_LOGIN: ak125}}]' > .github/workflows/merge-train.yml &&
+  echo 'jobs: {circuit: {env: {OWNER_LOGIN: ak125}, steps: [{}]}}' > .github/workflows/merge-circuits.yml &&
+  echo 'jobs: {decide: {env: {OWNER_LOGIN: ak125}, steps: [{}]}}' > .github/workflows/merge-circuits-relais.yml &&
+  git add .github/workflows &&
   echo 'entries: [{glob: "intermediaire", owner: test, domain: test, risk: medium}, {glob: "**", owner: test, domain: test, risk: low}]' > "$dir/ownership.yaml" &&
   echo '/prive @ak125' > .github/CODEOWNERS &&
   git add .github/CODEOWNERS "$dir/ownership.yaml"
@@ -711,6 +715,35 @@ for kind in faible moyen inconnu; do
   chk "$o" '"valid":false' "aucun accord transféré sans comparaison ($kind)"
   chk "$o" 'report hors périmètre' "motif distinct de la péremption ($kind)"
 done
+# Le propriétaire du dépôt ne remplace pas l’approbateur du train.
+(
+  set -e
+  git init -q -b main "$T/owner"
+  cd "$T/owner"
+  export BASE_SHA
+  for mode in plan action circuit relais sans-compte surcharge; do
+    policies
+    wf=.github/workflows
+    case "$mode" in
+      plan) sed -i 's/    env: {OWNER_LOGIN: ak125}/    env: {OWNER_LOGIN: autre}/' "$wf/merge-train.yml" ;;
+      action) sed -i '/id: execute/s/ak125/autre/' "$wf/merge-train.yml" ;;
+      circuit) sed -i 's/ak125/autre/' "$wf/merge-circuits.yml" ;;
+      relais) sed -i 's/ak125/autre/' "$wf/merge-circuits-relais.yml" ;;
+      sans-compte) sed -i '/^    env:/d' "$wf/merge-train.yml" ;;
+      surcharge) sed -i 's/id: plan/id: plan, env: {OWNER_LOGIN: autre}/' "$wf/merge-train.yml" ;;
+    esac
+    git add .github/workflows
+    git commit -qm "$mode"
+    BASE_SHA=$(git rev-parse HEAD)
+    pr 169 0 "$exact" "$green"
+    o=$(OWNER_LOGIN=ak125 run --json 169)
+    chk "$o" "rc=3" "compte non confirmé sur main ($mode)"
+    chk "$o" '"valid":false' "aucune approbation du mauvais compte ($mode)"
+  done
+  exit "$fail"
+)
+if [ "$?" -ne 0 ]; then fail=1; fi
+# Fin du contrat du train.
 for missing in 'null' '{}' '{"oid":"abc"}' '{"oid":123}' ; do
   pr 88 0 "$exact | .reviews.nodes[0].commit=$missing" "$green"
   o=$(run --json 88)

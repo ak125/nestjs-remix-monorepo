@@ -5,7 +5,7 @@
  # En attente globale, les PR sorties de la file sont revérifiées par numéro et conservées.
  # Les revues et contrôles sont relus à chaque passage. Seul le circuit élevé de main
  # peut reporter un accord via le moteur du train et les objets Git disponibles.
- # Le propriétaire attendu est le compte du dépôt (ak125), calcul sur les règles Git de main. Sans objets ou chemins complets, aucune PR prête.
+ # Accord élevé vérifié pour le compte du dépôt seulement si les workflows de main le confirment. Sans règles ni chemins complets, aucune PR prête.
  # Une PR hors requis en échec reste écartée ici, indépendamment de la politique du train.
  # 0 prête pour examen ou fusionnée, 1 écartée, 2 usage/lecture, 3 attente.
  # --attendre 0 fait un relevé unique. Sinon attendre les contrôles en cours ou requis absents, lectures et pauses comprises.

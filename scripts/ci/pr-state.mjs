@@ -510,7 +510,7 @@ function checks(contexts, required, numberPR, associated) {
 
 // Le train lit les règles de main. Ne jamais charger les règles de la PR
 // ou de l’arbre de travail pour réduire le niveau de revue.
-function readRules(main) {
+function readRules(main, canonicalOwner) {
   // Seule l’absence confirmée du commit de base permet de rendre
   // ATTENDRE. Une erreur Git, un blob manquant ou un YAML invalide
   // dans une base disponible constituent une erreur de lecture.
@@ -543,7 +543,33 @@ function readRules(main) {
     )
   )
     throw Error("règles de circuit illisibles");
-  return { entries, zones };
+  // La requête filtre les avis par propriétaire du dépôt. Ne jamais
+  // attribuer ces avis à un autre compte, même si les règles changent.
+  // Seul le contrat explicite des workflows de main est pris en charge.
+  const jobs = (name) =>
+    yaml.load(blob(`.github/workflows/${name}.yml`), {
+      schema: yaml.FAILSAFE_SCHEMA,
+    }).jobs;
+  const train = jobs("merge-train");
+  const circuit = jobs("merge-circuits").circuit;
+  const relay = jobs("merge-circuits-relais").decide;
+  const matches = (job) =>
+    job?.env?.OWNER_LOGIN === canonicalOwner &&
+    Array.isArray(job.steps) &&
+    job.steps.length > 0 &&
+    job.steps.every(
+      (step) =>
+        step.env?.OWNER_LOGIN === undefined ||
+        step.env.OWNER_LOGIN === canonicalOwner,
+    );
+  const execute = train.act?.steps?.filter((step) => step.id === "execute");
+  const ownerConfirmed =
+    matches(train.plan) &&
+    matches(circuit) &&
+    matches(relay) &&
+    execute?.length === 1 &&
+    execute[0].env?.OWNER_LOGIN === canonicalOwner;
+  return { entries, zones, ownerConfirmed };
 }
 
 function classify(p, rules) {
@@ -653,7 +679,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     if (main !== ref.commit.sha) throw Error("base modifiée");
     let rules;
     try {
-      rules = readRules(main);
+      rules = readRules(main, canonicalOwner);
     } catch (error) {
       // Le plafond de chaque appel Git peut précéder l’échéance globale.
       if (error?.code === "ETIMEDOUT" || remaining() <= 0)
@@ -696,6 +722,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       break;
     }
   }
+  if (!rules?.ownerConfirmed)
+    reviewGap = "compte de revue non confirmé par les workflows de main";
   const approval = reviewGap
     ? {
         valid: false,
