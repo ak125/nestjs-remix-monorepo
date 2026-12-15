@@ -268,3 +268,130 @@ class MediumReview(unittest.TestCase):
         for replies in ([b"120000 blob x"], [b"100644 blob x", b"9999999"]):
             with patch.object(review, "git", side_effect=replies), self.assertRaises(ValueError):
                 review.sources(SHA, [path])
+
+
+class DiagnosticEvidence(unittest.TestCase):
+    base = "b" * 40
+    start = "c" * 40
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        home = Path(temp.name).resolve()
+        self.root = home / ".automecanik" / "review-evidence" / self.base / SHA
+        (self.root / "workflow").mkdir(parents=True)
+        self.scope = b"".join(p.encode() + b"\0" for p in review.DIAGNOSTIC)
+        self.content = b"fixture"
+        self.snapshot = f"file-{SHA[:10]}.json"
+        self.row = dict(number=7, head=SHA, base="main", main=self.base, title="PRIVATE",
+                        state="OPEN", verdict="ATTENDRE")
+        self.data = dict(at="2026-01-02T03:04:05.000Z", repo=review.REPO, rows=[self.row])
+        self.logs = {"workflow/tests-final.log": b"ok    PRIVATE\nok    two\n",
+                     "workflow/train.log": ("✔ test\nℹ journal : PRIVATE\nℹ tests 1\nℹ suites 0\n"
+                                            "ℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\n"
+                                            "ℹ todo 0\nℹ duration_ms 1.5\n").encode(),
+                     "workflow/direct.log": b"ok    GitHub 7 (1 PR)\nok    GitHub --toutes (1 PR)\n"}
+        self.manifest = dict(base=self.base, head=SHA, mergeBase=self.start,
+                             files={p: review.digest(self.content) for p in review.DIAGNOSTIC},
+                             deps={p: review.digest(self.content) for p in review.TRAIN})
+        for mock in (patch.object(Path, "home", return_value=home),
+                     patch.object(review, "git", side_effect=self.git)):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def git(self, *args):
+        if args[0] == "merge-base":
+            return self.start.encode()
+        if args[0] == "diff":
+            return self.scope
+        if args[0] == "show":
+            return b"rules"
+        if args[0] == "ls-tree":
+            return b"100755 blob x" if args[-1].endswith(".sh") else b"100644 blob x"
+        if args[:2] == ("cat-file", "-s"):
+            return b"7"
+        if args[:2] == ("cat-file", "blob"):
+            return self.content
+        self.fail(args)
+
+    def archive(self):
+        self.logs[self.snapshot] = json.dumps(self.data).encode()
+        self.manifest["tests"] = {}
+        for name, raw in self.logs.items():
+            (self.root / name).write_bytes(raw)
+            self.manifest["tests"][name] = dict(bytes=len(raw), sha256=review.digest(raw))
+        raw = json.dumps(self.manifest).encode()
+        (self.root / "manifest.json").write_bytes(raw)
+        return review.digest(raw)
+
+    def context(self, pin):
+        return review.diagnostic_context("7", SHA, self.base, self.start, pin)
+
+    def test_archive_bound_to_git_and_redacted(self):
+        text = self.context(self.archive())
+        self.assertIn("hors ligne = 2", text)
+        self.assertIn("du train = 1", text)
+        self.assertIn("PR ouvertes = 1", text)
+        self.assertNotIn("PRIVATE", text)
+        self.assertTrue(text.endswith("fixture"))
+
+    def test_pin_and_log_integrity(self):
+        pin = self.archive()
+        for bad in ("../manifest", "0" * 64, pin + "\n"):
+            with self.assertRaises(ValueError):
+                self.context(bad)
+        for name, raw in self.logs.items():
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                (self.root / name).write_bytes(b"!" + raw[1:])
+                self.context(pin)
+            (self.root / name).write_bytes(raw)
+
+    def test_reject_stale_or_other_source(self):
+        for key in ("head", "base", "mergeBase", "files", "deps"):
+            with patch.dict(self.manifest, {key: "d" * 40}), self.assertRaises(ValueError):
+                self.context(self.archive())
+        self.scope += b"extra\0"
+        with self.assertRaises(ValueError):
+            self.context(self.archive())
+
+    def test_reject_inconsistent_results_even_if_pinned(self):
+        for key, raw in list(self.logs.items()):
+            for bad in (raw[:-5], raw + b"failure\n", b"x" * (review.LIMIT + 1)):
+                with patch.dict(self.logs, {key: bad}), self.assertRaises(ValueError):
+                    self.context(self.archive())
+        for key, value in (("main", SHA), ("head", self.base), ("number", 2),
+                           ("state", "CLOSED"), ("verdict", "ILLISIBLE")):
+            with patch.dict(self.row, {key: value}), self.assertRaises(ValueError):
+                self.context(self.archive())
+        self.data["rows"].append(self.row)
+        with self.assertRaises(ValueError):
+            self.context(self.archive())
+
+    def test_transport_and_no_fallback(self):
+        option = "--pr-state=" + self.archive()
+        with patch.object(review, "volume", return_value="sizes"), \
+                patch.object(review, "material", return_value=(None, "diff body")), \
+                patch.object(review.subprocess, "check_output", return_value=RAW.encode()) as ssh:
+            for options in ((), ("frontend/app/foo.ts",), (option, option)):
+                with self.assertRaises(ValueError):
+                    review.from_dev(SHA, self.base, options, pr="7")
+            ssh.assert_not_called()
+            review.from_dev(SHA, self.base, (option,), pr="7")
+            ssh.assert_called_once()
+            prompt = json.loads(ssh.call_args.kwargs["input"])["prompt"]
+            self.assertLess(prompt.index("diff body"), prompt.index("Observations DEV"))
+            self.assertNotIn("PRIVATE", prompt)
+            self.assertTrue(prompt.endswith("fixture"))
+            self.scope += b"extra\0"
+            with self.assertRaises(ValueError):
+                review.from_dev(SHA, self.base, (option,), pr="7")
+            ssh.assert_called_once()
+
+    def test_reject_changed_train_or_symlink(self):
+        pin = self.archive()
+        for cmd, replacement in ((("ls-tree", self.base, "--", review.TRAIN[0]), b"120000 blob x"),
+                                 (("cat-file", "blob", SHA + ":" + review.TRAIN[0]), b"altered")):
+            def mismatch(*args):
+                return replacement if args == cmd else self.git(*args)
+            with patch.object(review, "git", side_effect=mismatch), self.assertRaises(ValueError):
+                self.context(pin)

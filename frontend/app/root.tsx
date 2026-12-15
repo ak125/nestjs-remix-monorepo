@@ -61,6 +61,14 @@ const LazyToaster = lazy(() =>
   import("sonner").then((m) => ({ default: m.Toaster })),
 );
 
+// En SSR, laisser ServerRouter fournir le nonce CSP. À l’hydratation, React
+// compare l’attribut que le navigateur masque, pas la propriété .nonce.
+const linksNonce =
+  typeof document === "undefined"
+    ? undefined
+    : (document.head.querySelector("link[nonce]")?.getAttribute("nonce") ??
+      undefined);
+
 // 🚀 LCP Phase 2: Fonts self-hosted (élimine 2 DNS lookups cross-origin)
 // @font-face déclarés dans global.css, preloads ici pour les 2 fonts critiques
 
@@ -410,7 +418,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             bloquant. charSet/viewport restent en tête (parse encoding). Ne pas
             revenir à l'ordre RR par défaut Meta→Links.
             Ref: audit/lcp-cwv-mobile-3-groups-root-cause-2026-07-14.md §3A */}
-        <Links />
+        <Links nonce={linksNonce} />
         <Meta />
         {/* Runtime ENV exposed to the browser. Must run BEFORE entry.client.tsx
             so Sentry can pick up the DSN at hydration. JSON.stringify is safe
@@ -601,7 +609,7 @@ export function ErrorBoundary() {
         />
         <meta name="robots" content="noindex, nofollow" />
         <title>Erreur | Automecanik</title>
-        <Links />
+        <Links nonce={linksNonce} />
       </head>
       <body>
         {getErrorContent()}
