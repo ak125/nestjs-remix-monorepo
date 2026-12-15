@@ -80100,10 +80100,11 @@
         "frontend/app/components/cart/cart-utils.ts",
         "~/components/ui/badge",
         "~/components/ui/tooltip",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas"
       ],
       "kind": "config",
-      "loc": 221,
+      "loc": 223,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -88640,6 +88641,7 @@
       "domain": "D8",
       "id": "frontend/app/hooks/useHydrated.ts",
       "importedBy": [
+        "frontend/app/hooks/usePieceCart.ts",
         "frontend/app/root.tsx"
       ],
       "imports": [],
@@ -88756,13 +88758,14 @@
       "imports": [
         "frontend/app/hooks/useCart.ts",
         "frontend/app/hooks/useCartSidebar.ts",
+        "frontend/app/hooks/useHydrated.ts",
         "~/types/pieces-route.types",
         "~/utils/analytics",
         "~/utils/logger",
         "~/utils/stock.utils"
       ],
       "kind": "config",
-      "loc": 72,
+      "loc": 78,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/usePieceCart.ts",
       "risk": "low",
@@ -93672,6 +93675,7 @@
         "~/components/layout/Container",
         "~/components/layout/MobileBottomBar",
         "~/components/ui/button",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas",
         "~/utils/analytics",
         "~/utils/load-context",
@@ -93681,7 +93685,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 611,
+      "loc": 615,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "medium",
@@ -93765,6 +93769,7 @@
         "~/components/ui/accordion",
         "~/components/ui/button",
         "~/components/ui/spinner",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas",
         "~/schemas/checkout.schemas",
         "~/services/order.server",
@@ -93778,7 +93783,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1337,
+      "loc": 1347,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -96609,7 +96614,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 642,
+      "loc": 643,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -100112,7 +100117,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 167,
+      "loc": 171,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-backup-restore-offer.test.tsx",
       "risk": "medium",
@@ -100132,7 +100137,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 152,
+      "loc": 244,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
       "risk": "medium",
@@ -100212,7 +100217,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 192,
+      "loc": 212,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "medium",
@@ -101852,7 +101857,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 112,
+      "loc": 128,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-can-sell-render.test.tsx",
       "risk": "medium",
@@ -103031,7 +103036,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 216,
+      "loc": 223,
       "owner": "__unassigned__",
       "path": "frontend/vite.config.ts",
       "risk": "low",
@@ -112609,11 +112614,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "96957bad21048dcc210a453a2e9eec4b1f62b653e6ceae29631da4ab3ed6ae46",
+      "audit/registry/files.json": "96586f5f142408aaeac3fc654cab1c74ad600f683eb1b6894dd0165459a0471c",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "80f3e9b8792f"
+    "sotFingerprint": "6a8412691430"
   },
   "runtime": [
     {
