@@ -376,6 +376,27 @@ const checkConclusions = new Set([
   "STALE",
 ]);
 
+// Les ID GraphQL sont opaques. Ne pas inventer un préfixe GitHub.
+// L’absence de workflow est permise, une identité malformée ne l’est pas.
+function checkIdentity(suite) {
+  const app = suite?.app?.databaseId;
+  const event = suite?.workflowRun?.event;
+  const workflow = suite?.workflowRun?.workflow?.id;
+  const number = suite?.workflowRun?.runNumber;
+  for (const token of [workflow, event]) {
+    if (
+      token != null &&
+      (typeof token !== "string" || !token || /[\s\p{Cc}\p{Cf}]/u.test(token))
+    )
+      throw Error("identité de workflow illisible");
+  }
+  for (const id of [app, number]) {
+    if (id != null && (!Number.isSafeInteger(id) || id <= 0))
+      throw Error("identité numérique de contrôle illisible");
+  }
+  return { app, event, workflow, number };
+}
+
 function checks(contexts, required, numberPR, associated) {
   const unique = onlyPR(associated, numberPR);
   // Une revue verte ne remplace pas un échec de pull_request_target.
@@ -394,23 +415,18 @@ function checks(contexts, required, numberPR, associated) {
       !run &&
       (c.__typename !== "StatusContext" ||
         !validInstant(c.createdAt) ||
-        !["EXPECTED", "PENDING", "ERROR", "FAILURE", "SUCCESS"].includes(c.state))
+        !["EXPECTED", "PENDING", "ERROR", "FAILURE", "SUCCESS"].includes(
+          c.state,
+        ))
     )
       throw Error("statut classique illisible");
-    const app = c.checkSuite?.app?.databaseId;
-    const event = c.checkSuite?.workflowRun?.event;
-    // Un nom de workflow est modifiable et non unique. Sans identité
-    // complète, conserver chaque check au lieu de supposer une relance.
-    const workflow = c.checkSuite?.workflowRun?.workflow?.id;
-    const number = c.checkSuite?.workflowRun?.runNumber;
-    // L’événement décrit le déclenchement, jamais la PR bénéficiaire.
-    // Une application peut publier un contrôle sans workflow GitHub.
+    const suite = run ? c.checkSuite : null;
+    const { app, event, workflow, number } = checkIdentity(suite);
     const ambiguous =
-      run && (!unique || !onlyPR(c.checkSuite?.matchingPullRequests, numberPR));
+      run && (!unique || !onlyPR(suite?.matchingPullRequests, numberPR));
+    // Sans identité complète, conserver chaque tâche individuellement.
     const distinct =
-      run &&
-      (ambiguous ||
-        !(workflow && event && app && Number.isSafeInteger(number) && number > 0));
+      run && (ambiguous || !workflow || !event || !app || !number);
     const key = JSON.stringify([
       c.__typename,
       event,

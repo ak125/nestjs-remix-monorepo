@@ -726,6 +726,22 @@ for conclusion in ACTION_REQUIRED TIMED_OUT CANCELLED FAILURE STARTUP_FAILURE ST
   chk "$o" "rc=1" "conclusion défavorable ($conclusion)"
 done
 # Fin des tâches.
+# Identité de remplacement. Deux champs malformés identiques ne
+# prouvent pas que le second résultat remplace le premier.
+for sens in '.' 'reverse'; do
+  for fault in '.workflowRun.workflow.id=["W"]' '.workflowRun.workflow.id=4' \
+    '.workflowRun.workflow.id=" "' '.workflowRun.workflow.id="W\n2"' \
+    '.workflowRun.event=["push"]' '.workflowRun.event=" "' '.workflowRun.event=true' \
+    '.app.databaseId="1"' '.app.databaseId=-5' '.app.databaseId=1.5' \
+    '.workflowRun.runNumber="2"' '.workflowRun.runNumber=0'; do
+    pr 179 0 ".commits.nodes[0].commit.statusCheckRollup.contexts.nodes |= (
+      (.[0,1].checkSuite) |= ($fault) | $sens)" "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+    o=$(run --json 179)
+    chk "$o" "rc=2" "identité invalide ($fault, $sens)"
+    chk "$o" '"verdict":"ILLISIBLE"' "remplacement non établi ($fault, $sens)"
+  done
+done
+# Fin des identités.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
