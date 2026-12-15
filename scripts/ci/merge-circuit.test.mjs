@@ -960,3 +960,23 @@ test("CODEOWNERS : le module qui porte la règle d'accord est une zone de l'owne
     assert.equal(classifyCircuit([`scripts/ci/${f}`], moyen, zones).circuit, "eleve", f);
   }
 });
+
+test("CODEOWNERS protège le panier et la commande même sur un changement frontend isolé", () => {
+  const zones = parseCodeowners(readFileSync(join(ROOT, ".github/CODEOWNERS"), "utf8"));
+  const { entries } = yaml.load(readFileSync(join(ROOT, ".spec/00-canon/repository-registry/ownership.yaml"), "utf8"));
+  const classify = (file) => classifyCircuit(["frontend/app/" + file], entries, zones);
+  for (const file of [
+    "routes/cart.tsx", "routes/api.cart.tsx", "routes/checkout.tsx",
+    "routes/checkout-payment.tsx", "routes/checkout-payment-return.tsx", "routes/checkout_.resume.tsx",
+    "components/cart/CartItemRow.tsx", "components/checkout/CheckoutOrderSummary.tsx",
+    "components/ecommerce/QuickCartDrawer.tsx", "components/layout/CartButton.tsx",
+    "components/navbar/CartSidebarSimple.tsx",
+  ]) {
+    const result = classify(file);
+    assert.equal(result.circuit, "eleve", file);
+    assert.equal(result.reasons[0].code, "CODEOWNERS_ZONE", file);
+  }
+  for (const file of ["routes/cartographie.tsx", "components/vehicle/VehicleSelector.tsx", "components/blog/guide-selecteur/CarteGriseHelper.tsx"]) {
+    assert.ok(!classify(file).reasons.some((r) => r.code === "CODEOWNERS_ZONE"), file);
+  }
+});

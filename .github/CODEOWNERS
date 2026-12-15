@@ -61,6 +61,17 @@
 /backend/src/modules/cart/                           @ak125
 /backend/src/modules/orders/                         @ak125
 /backend/src/database/services/cart-data.service.ts  @ak125
+/frontend/app/routes/cart.tsx                                @ak125
+/frontend/app/routes/api.cart.tsx                            @ak125
+/frontend/app/routes/checkout.tsx                            @ak125
+/frontend/app/routes/checkout-payment.tsx                    @ak125
+/frontend/app/routes/checkout-payment-return.tsx             @ak125
+/frontend/app/routes/checkout_.resume.tsx                    @ak125
+/frontend/app/components/cart/                               @ak125
+/frontend/app/components/checkout/                           @ak125
+/frontend/app/components/ecommerce/QuickCartDrawer.tsx       @ak125
+/frontend/app/components/layout/CartButton.tsx               @ak125
+/frontend/app/components/navbar/CartSidebarSimple.tsx        @ak125
 
 # Migrations de base
 /backend/supabase/migrations/                     @ak125
