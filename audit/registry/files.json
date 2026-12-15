@@ -62286,7 +62286,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 601,
+      "loc": 580,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "low",
@@ -65124,10 +65124,11 @@
       ],
       "imports": [
         "frontend/app/schemas/cart.schemas.ts",
-        "~/utils/logger"
+        "~/utils/logger",
+        "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 601,
+      "loc": 632,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -68508,6 +68509,25 @@
       "loc": 108,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart-utils.restore.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/cart-vehicle.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 148,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/cart-vehicle.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
