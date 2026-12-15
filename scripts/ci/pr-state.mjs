@@ -275,8 +275,13 @@ function read(ids, confirm = false) {
     new Set(rows.map((r) => r.number)).size !== rows.length
   )
     throw new DiagnosticError("file incomplète");
-  if (pages.length > 1) confirmPages(pages, canonical, count, chunk);
-  return { prs: rows, canonicalOwner: canonical.split("/")[0] };
+  return {
+    prs: rows,
+    canonicalOwner: canonical.split("/")[0],
+    confirmQueue: all
+      ? () => confirmPages(pages, canonical, count, chunk)
+      : null,
+  };
 }
 
 function gitEnvironment() {
@@ -1210,11 +1215,13 @@ async function run() {
   }
   if (Number(interval) < 5) throw new DiagnosticError("intervalle invalide");
   if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
-  let rows, byNumber, bases;
+  let rows, byNumber, bases, confirmQueue;
   for (;;) {
     const started = performance.now();
     bases = new Map();
-    const { prs, canonicalOwner } = read(targets);
+    const snapshot = read(targets);
+    const { prs, canonicalOwner } = snapshot;
+    confirmQueue = snapshot.confirmQueue;
     // Seule la liste des numéros survit à une relecture. Une sortie de
     // la file ne prouve ni la fermeture ni la fusion de la PR.
     if (!targets.length && rows?.length) {
@@ -1303,6 +1310,10 @@ async function run() {
     }
   }
   confirmTargets(rows, byNumber, bases);
+  // Dernière lecture de la file ouverte, y compris vide ou sur une seule
+  // page. Les PR fermées relues par numéro ne font pas partie de ces pages.
+  // Ce contrôle borne le relevé sans garantir une transaction entre API.
+  confirmQueue?.();
   const at = new Date().toISOString();
   if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
   else {

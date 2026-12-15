@@ -22,7 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-unset PROTECTION_FINALE GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
+unset DETAIL_LU ARRIVEE PROTECTION_FINALE GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -80,7 +80,7 @@ case "$2" in
         fi
         if [[ $arg == *"page0:pullRequests("* ]]; then
           export CONFIRM=1
-          [[ " $* " == *" after1=a "* ]] || exit 9
+          [[ $arg != *"page1:pullRequests("* || " $* " == *" after1=a "* ]] || exit 9
           file="$STUB_STATE/confirm.graphql"
         fi
         printf '%s' "${arg#query=}" > "$file"
@@ -97,6 +97,15 @@ case "$2" in
         esac
       done
       if [[ "${SLOW:-}" == pages ]]; then sleep 0.65; fi
+      # Une ouverture après les lectures de détail doit invalider la file.
+      if [[ -n "${CONFIRM:-}" ]]; then
+        if [[ -n "${DEPART:-}" ]]; then
+          jq -n --arg repo "$repo" '{data:{repository:{nameWithOwner:$repo,page0:{
+            totalCount:0,pageInfo:{hasNextPage:false,endCursor:null},nodes:[]}}}}'
+          exit
+        fi
+        if [[ -e "$STUB_STATE/final.graphql" ]]; then export DETAIL_LU=1; fi
+      fi
       if [[ -n "${DEPART:-}" ]]; then
         if [[ ! -f "$STUB_STATE/premier" ]]; then
           : > "$STUB_STATE/premier"
@@ -128,6 +137,7 @@ case "$2" in
         elif $bad=="partial" then .[1].errors=[{message:"partial"}]
         elif $bad=="repeat" then .[1].data.repository.pullRequests.pageInfo.endCursor="a"
         elif $bad=="overflow" then .[1].data.repository.pullRequests.pageInfo.hasNextPage=true
+        elif $bad=="une" then [page(false; "a"; [$open])] | .[0].data.repository.pullRequests.totalCount=1
         elif $bad=="empty" then [page(false; null; [])] | .[0].data.repository.pullRequests.totalCount=0
         else . end |
         if env.VARIATION then
@@ -139,6 +149,10 @@ case "$2" in
         if env.CONFIRM=="1" then
           {data:{repository:{nameWithOwner:$repo, page0:.[0].data.repository.pullRequests,
             page1:.[1].data.repository.pullRequests}}} |
+          if .data.repository.page1==null then del(.data.repository.page1) else . end |
+          if env.ARRIVEE=="oui" and (env.DETAIL_LU=="1" or $bad=="empty") then
+            .data.repository.page0.totalCount+=1
+          else . end |
           if env.VARIATION=="echange" then .data.repository.page0.nodes[0].number=99
           elif env.VARIATION=="tete" then .data.repository.page1.nodes[0].headRefOid=("c"*40)
           elif env.VARIATION=="base" then .data.repository.page0.nodes[1].baseRef.target.oid=("e"*40)
@@ -705,6 +719,14 @@ for mode in 70 --toutes; do
   done
 done
 # Fin de la protection.
+# Ultime contrôle des identités, après la vérification des preuves.
+for taille in empty une deux; do
+  o=$(BAD_PAGE="$taille" VARIATION=stable run --json --toutes)
+  chk "$o" "rc=0" "file stable en fin de relevé ($taille)"
+  o=$(BAD_PAGE="$taille" VARIATION=stable ARRIVEE=oui run --json --toutes)
+  chk "$o" "rc=2" "ouverture tardive d’un brouillon ($taille)"
+done
+# Fin du contrôle de file.
 # Fin des révisions.
 # Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
