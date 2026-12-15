@@ -215,10 +215,29 @@ function gitEnvironment() {
 
 // Adaptateur borné pour carriedApproval. La décision et le calcul de
 // l'empreinte restent ceux du train. L'environnement est privé à ces appels.
+function commitAvailable(oid, env) {
+  const type = execFileSync(
+    "git",
+    ["--no-replace-objects", "cat-file", "--batch-check=%(objecttype)"],
+    {
+      ...timeLimit(),
+      env,
+      input: oid + "\n",
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+      maxBuffer: 1024,
+    },
+  ).trim();
+  if (type === oid + " missing") return false;
+  if (type !== "commit") throw Error("base Git invalide");
+  return true;
+}
+
 function carry(from, head, main) {
   let dir;
   const env = gitEnvironment();
   let expired = false;
+  let failed = false;
   function run(args, allowed = [0]) {
     if (remaining() <= 0) {
       expired = true;
@@ -231,8 +250,10 @@ function carry(from, head, main) {
       stdio: ["ignore", "pipe", "pipe"],
     });
     if (r.error?.code === "ETIMEDOUT") expired = true;
-    if (r.error || !allowed.includes(r.status))
+    if (r.error || !allowed.includes(r.status)) {
+      failed = true;
       throw Error("lecture Git impossible");
+    }
     return { status: r.status, out: r.stdout };
   }
   const text = (args) => run(args).out.toString("utf8").trim();
@@ -256,7 +277,9 @@ function carry(from, head, main) {
     // À la frontière d’un clone superficiel, rev-list tronque les parents
     // et merge-base peut nier une ascendance réelle. Ne pas invalider un
     // accord sur cette base. Aucun téléchargement depuis le diagnostic.
-    if (text(["rev-parse", "--is-shallow-repository"]) !== "false")
+    const shallow = text(["rev-parse", "--is-shallow-repository"]);
+    if (!["true", "false"].includes(shallow)) throw Error("état Git inconnu");
+    if (shallow === "true")
       return { ok: false, unread: true, reason: "historique Git incomplet" };
     const objects = text([
       "rev-parse",
@@ -281,15 +304,20 @@ function carry(from, head, main) {
       dir,
     ]);
     env.GIT_ALTERNATE_OBJECT_DIRECTORIES = objects;
+    if (!commitAvailable(head, env) || !commitAvailable(from, env))
+      return { ok: false, unread: true, reason: "objets Git indisponibles" };
     result = carriedApproval(git, from, head, main);
-  } catch {
-    result = { ok: false, unread: true, reason: "objets Git indisponibles" };
+  } catch (error) {
+    if (expired || error?.code === "ETIMEDOUT" || remaining() <= 0)
+      throw Error("délai Git épuisé");
+    throw Error("initialisation ou lecture Git du report impossible");
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
   // Le moteur traite une erreur git comme une preuve manquante.
   // Distinguer un dépassement du délai d'un objet absent.
   if (expired || remaining() <= 0) throw Error("délai Git épuisé");
+  if (failed) throw Error("comparaison Git du report impossible");
   return result;
 }
 
@@ -450,20 +478,7 @@ function readRules(main) {
   // Seule l’absence confirmée du commit de base permet de rendre
   // ATTENDRE. Une erreur Git, un blob manquant ou un YAML invalide
   // dans une base disponible constituent une erreur de lecture.
-  const type = execFileSync(
-    "git",
-    ["--no-replace-objects", "cat-file", "--batch-check=%(objecttype)"],
-    {
-      ...timeLimit(),
-      env: gitEnvironment(),
-      input: main + "\n",
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "ignore"],
-      maxBuffer: 1024,
-    },
-  ).trim();
-  if (type === main + " missing") return undefined;
-  if (type !== "commit") throw Error("base Git invalide");
+  if (!commitAvailable(main, gitEnvironment())) return undefined;
   const blob = (path) =>
     execFileSync(
       "git",

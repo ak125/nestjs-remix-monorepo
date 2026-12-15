@@ -635,6 +635,7 @@ export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
 cat > "$D/git" <<'STUB' || exit 2
 #!/usr/bin/env bash
+if [ "$1" = "${FAIL_GIT:-}" ]; then exit 128; fi
 if [ "$1" = "${SLOW_GIT:-}" ]; then
   trap '' TERM
   exec sleep 8
@@ -710,6 +711,14 @@ chk "$o" "délai Git épuisé" "panne de lecture distincte des objets manquants"
       o=$(cd "$T/shallow" && run "$n")
       chk "$o" "owner empreinte" "report vérifiable après récupération des parents"
       chk "$o" "rc=0" "historique complété sans nouvelle approbation"
+      for op in init rev-parse rev-list merge-base merge-tree diff-tree; do
+        o=$(FAIL_GIT=$op run "$n")
+        chk "$o" "rc=2" "panne Git pendant $op distincte des objets absents"
+        chk "$o" "ILLISIBLE" "report illisible si $op échoue"
+      done
+      o=$(TMPDIR="$T/inexistant" run "$n")
+      chk "$o" "rc=2" "dépôt temporaire impossible à créer"
+      chk "$o" "ILLISIBLE" "erreur locale avant la comparaison"
       for op in rev-parse merge-tree diff-tree; do
         o=$(SLOW_GIT=$op LIMITE=3 run --attendre 1 "$n")
         chk "$o" "rc=2" "Git bloqué pendant $op, délai respecté et lecture refusée"
