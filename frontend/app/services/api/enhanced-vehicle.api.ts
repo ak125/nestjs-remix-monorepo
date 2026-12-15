@@ -133,6 +133,12 @@ function toSearchParams(
 
 // --- Mapping utilitaires (backend → types unifiés) ---
 
+export function parseVehicleBrands(
+  response: VehicleResponse<unknown[]>,
+): VehicleBrand[] {
+  return vehicleRows(response).map((row) => mapBrand(optionRow(row, "marque")));
+}
+
 function mapBrand(raw: any): VehicleBrand {
   return {
     marque_id: Number(raw.marque_id),
@@ -224,7 +230,7 @@ class EnhancedVehicleApiService {
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands${params.toString() ? `?${params}` : ""}`;
     const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    return vehicleRows(res).map((row) => mapBrand(optionRow(row, "marque")));
+    return parseVehicleBrands(res);
   }
 
   async getFeaturedBrands(): Promise<VehicleBrand[]> {

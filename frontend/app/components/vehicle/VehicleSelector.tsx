@@ -30,6 +30,7 @@ import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 interface VehicleSelectorProps {
+  initialBrands?: VehicleBrand[];
   // 🎨 Mode d'affichage
   mode?: "compact" | "full" | "mobile-premium";
 
@@ -95,6 +96,7 @@ function validOption(id: number, name: string) {
 }
 
 const VehicleSelector = memo(function VehicleSelector({
+  initialBrands,
   mode = "full",
   enableTypeMineSearch = false,
   onVehicleSelect,
@@ -107,7 +109,8 @@ const VehicleSelector = memo(function VehicleSelector({
   context = "homepage",
 }: VehicleSelectorProps) {
   // 📊 État unifié
-  const [brands, setBrands] = useState<VehicleBrand[]>([]);
+  const brandSelect = useRef<HTMLSelectElement>(null);
+  const [brands, setBrands] = useState<VehicleBrand[]>(initialBrands ?? []);
   const [years, setYears] = useState<number[]>([]);
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [types, setTypes] = useState<VehicleType[]>([]);
@@ -117,7 +120,7 @@ const VehicleSelector = memo(function VehicleSelector({
   const [selectedModel, setSelectedModel] = useState<VehicleModel | null>(null);
   const [selectedType, setSelectedType] = useState<VehicleType | null>(null);
 
-  const [loadingBrands, setLoadingBrands] = useState(true);
+  const [loadingBrands, setLoadingBrands] = useState(!initialBrands?.length);
   const [loadingYears, setLoadingYears] = useState(false);
   const [loadingModels, setLoadingModels] = useState(false);
   const [loadingTypes, setLoadingTypes] = useState(false);
@@ -148,6 +151,7 @@ const VehicleSelector = memo(function VehicleSelector({
 
   // Le focus doit ouvrir le menu natif, sans le désactiver en cours de clic.
   useEffect(() => {
+    if (brands.length) return;
     let cancelled = false;
 
     async function loadBrands() {
@@ -179,7 +183,7 @@ const VehicleSelector = memo(function VehicleSelector({
     return () => {
       cancelled = true;
     };
-  }, [brandAttempt]);
+  }, [brandAttempt, brands.length]);
 
   const brandVersion = useRef(0);
   const [yearAttempt, setYearAttempt] = useState(0);
@@ -251,6 +255,14 @@ const VehicleSelector = memo(function VehicleSelector({
   const lastPreset = useRef<number | null | undefined>(null);
   useEffect(() => {
     if (!brands.length || lastPreset.current === initialBrandId) return;
+    // La sélection native peut déjà avoir changé avant le premier effet React.
+    const earlyChoice =
+      lastPreset.current === null && brandSelect.current?.value;
+    if (earlyChoice && !initialBrandId) {
+      lastPreset.current = initialBrandId;
+      handleBrandChange(Number(earlyChoice));
+      return;
+    }
     const saved = lastPreset.current === null ? getVehicleClient() : null;
     lastPreset.current = initialBrandId;
     const brandId = initialBrandId ?? saved?.marque_id;
@@ -646,6 +658,7 @@ const VehicleSelector = memo(function VehicleSelector({
           {/* Marque */}
           <select
             id="brand-v2"
+            ref={brandSelect}
             value={selectedBrand?.marque_id || ""}
             onChange={(e) => handleBrandChange(Number(e.target.value))}
             disabled={loadingBrands || !brands.length}
@@ -786,6 +799,7 @@ const VehicleSelector = memo(function VehicleSelector({
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none"
               />
               <select
+                ref={brandSelect}
                 value={selectedBrand?.marque_id || ""}
                 onChange={(e) => handleBrandChange(Number(e.target.value))}
                 disabled={loadingBrands || !brands.length}
@@ -984,6 +998,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   </label>
                   <select
                     id="brand-v2"
+                    ref={brandSelect}
                     value={selectedBrand?.marque_id || ""}
                     onChange={(e) => handleBrandChange(Number(e.target.value))}
                     disabled={loadingBrands || !brands.length}
