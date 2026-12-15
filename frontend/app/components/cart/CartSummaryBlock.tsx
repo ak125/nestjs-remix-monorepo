@@ -15,6 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { useHydrated } from "~/hooks/useHydrated";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
 import { formatPrice, FREE_SHIPPING_THRESHOLD } from "./cart-utils";
 
@@ -27,14 +28,15 @@ export function CheckoutLink({
   className: string;
   children: React.ReactNode;
 }) {
-  if (disabled)
+  const ready = useHydrated();
+  if (!ready || disabled)
     return (
       <button
         type="button"
         disabled
         className={className + " opacity-70 text-black font-bold"}
       >
-        Mise à jour du panier…
+        {ready ? "Mise à jour du panier…" : "Chargement du panier…"}
       </button>
     );
   return (

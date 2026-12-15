@@ -402,7 +402,7 @@ export function PiecesGridView({
   vehicleMarque,
   typeId,
 }: PiecesGridViewProps) {
-  const { handleAddToCart, loadingItems } = useListingCart(pieces, typeId);
+  const { handleAddToCart, isLoading } = useListingCart(pieces, typeId);
 
   // État pour le modal de détail
   const [selectedPieceId, setSelectedPieceId] = useState<number | null>(null);
@@ -511,7 +511,7 @@ export function PiecesGridView({
             key={piece.id}
             piece={piece}
             isSelected={selectedSet.has(piece.id)}
-            isLoading={loadingItems.has(piece.id)}
+            isLoading={isLoading(piece)}
             onSelect={onSelectPiece}
             onAddToCart={handleAddToCart}
             onOpenDetail={handleOpenDetail}

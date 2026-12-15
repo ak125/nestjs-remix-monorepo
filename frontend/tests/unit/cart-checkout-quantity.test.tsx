@@ -5,13 +5,19 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { createRoutesStub, MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import CartPage from "~/routes/cart";
+import CheckoutPage from "~/routes/checkout";
 import { formatVehicleName, type VehicleCookie } from "~/utils/vehicle-cookie";
 
-vi.mock("~/utils/analytics", () => ({ trackViewCart: vi.fn() }));
+vi.mock("~/utils/analytics", () => ({
+  trackViewCart: vi.fn(),
+  trackBeginCheckout: vi.fn(),
+  trackAddPaymentInfo: vi.fn(),
+}));
 vi.mock(import("~/services/cart.server"), async (importOriginal) => ({
   ...(await importOriginal()),
   clearCart: vi.fn(),
@@ -97,7 +103,7 @@ describe("Du panier à la commande", () => {
       const { container } = render(<Stub initialEntries={["/cart"]} />);
       const plus = await screen.findByLabelText("Augmenter la quantité");
       const links = () => container.querySelectorAll('a[href="/checkout"]');
-      expect(links()).toHaveLength(2);
+      await waitFor(() => expect(links()).toHaveLength(2));
       fireEvent.click(plus);
       expect(links()).toHaveLength(0);
       fireEvent.click(screen.getByLabelText("Diminuer la quantité"));
@@ -148,4 +154,90 @@ describe("Du panier à la commande", () => {
     expect(screen.queryByText(/1 article/)).toBeNull();
     expect(screen.getByText(/1.5 dCi · 86 ch/)).toBeTruthy();
   });
+});
+
+// Avant l’arrivée du JavaScript, le HTML doit empêcher les actions sans gestionnaire.
+function page(path: "/cart" | "/checkout") {
+  const data = {
+    cart: cart(2),
+    vehicle,
+    crossSellGammes: [],
+    success: true,
+    error: null,
+    paymentMethods: [],
+  };
+  const Stub = createRoutesStub([
+    {
+      id: "page",
+      path,
+      Component: path === "/cart" ? CartPage : CheckoutPage,
+      loader: () => data,
+    },
+  ]);
+  return (
+    <Stub
+      initialEntries={[path]}
+      hydrationData={{ loaderData: { page: data } }}
+    />
+  );
+}
+function html(path: "/cart" | "/checkout") {
+  return new DOMParser().parseFromString(
+    renderToString(page(path)),
+    "text/html",
+  );
+}
+it("panier avant React : affiche les prix et neutralise les actions de modification", () => {
+  const doc = html("/cart");
+  expect(doc.body.textContent).toContain("20,00");
+  for (const label of [
+    "Augmenter la quantité",
+    "Diminuer la quantité",
+    "Supprimer cet article",
+  ]) {
+    expect(
+      doc
+        .querySelector('button[aria-label="' + label + '"]')
+        ?.matches(":disabled"),
+    ).toBe(true);
+  }
+  expect(
+    [...doc.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("Vider le panier"))
+      ?.matches(":disabled"),
+  ).toBe(true);
+  expect(doc.querySelector('a[href="/checkout"]')).toBeNull();
+  expect(doc.body.textContent).toContain("Chargement du panier");
+});
+it("commande avant React : prévient la saisie perdue et la soumission native", () => {
+  const doc = html("/checkout");
+  expect(doc.querySelector("h1")?.textContent).toContain(
+    "Finalisez votre commande",
+  );
+  expect(
+    doc.querySelector('button[form="checkout-form"]')?.matches(":disabled"),
+  ).toBe(true);
+  expect(
+    doc.querySelectorAll('#checkout-form input:not([type="hidden"])').length,
+  ).toBeGreaterThan(0);
+  for (const control of doc.querySelectorAll(
+    '#checkout-form input:not([type="hidden"]), #checkout-form button, #checkout-form select, #checkout-form textarea',
+  )) {
+    expect(control.matches(":disabled")).toBe(true);
+  }
+  expect(doc.body.textContent).toContain("Chargement de la commande");
+});
+it("rend la saisie et la validation accessibles après le chargement", async () => {
+  const { container } = render(page("/checkout"));
+  await screen.findByText(/Complétez vos coordonnées/);
+  expect(
+    container
+      .querySelector('button[form="checkout-form"]')
+      ?.matches(":enabled"),
+  ).toBe(true);
+  expect(
+    container
+      .querySelector('#checkout-form input:not([type="hidden"])')
+      ?.matches(":disabled"),
+  ).toBe(false);
 });

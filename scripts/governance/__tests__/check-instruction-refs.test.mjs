@@ -761,3 +761,81 @@ test("un alias de dossier cassé produit un seul avis pour tous les skills du wo
     ["workspaces/x/.agents/skills"],
   );
 });
+
+const carte = ".claude/knowledge/workspaces.md";
+const locaux = {
+  [carte]: "| `workspaces/w/` | Équipe locale |\n",
+  "workspaces/w/AGENTS.md": "Lire CLAUDE.md.\n",
+  "workspaces/w/CLAUDE.md": "Règles de l’équipe.\n",
+  "workspaces/w/.claude/skills/local/SKILL.md": SKILL.replace("demo", "local"),
+};
+const aliasLocal = "workspaces/w/.agents/skills";
+const liensLocaux = { [aliasLocal]: "../.claude/skills" };
+
+test("skill du workspace déclaré visible des deux outils, sans copie racine", (t) => {
+  const r = garde(t, locaux, { liens: liensLocaux });
+  vert(r);
+  assert.deepEqual(r.json.avis, []);
+  assert.deepEqual(r.json.skills[1].codex, ["workspaces/w"]);
+  assert.deepEqual(r.json.skills[1].claude, ["workspaces/w"]);
+});
+
+test("la carte et les deux contrats sont nécessaires au démarrage local", (t) => {
+  for (const f of ["workspaces/w/AGENTS.md", "workspaces/w/CLAUDE.md"]) {
+    rouge(garde(t, { ...locaux, [f]: null }, { liens: liensLocaux }), [
+      "SKILL workspaces/w",
+    ]);
+  }
+  rouge(
+    garde(
+      t,
+      { ...locaux, [carte]: "| `workspaces/ww/` | voisin |" },
+      {
+        liens: liensLocaux,
+      },
+    ),
+    ["SKILL racine"],
+  );
+  vert(
+    garde(
+      t,
+      {
+        ...locaux,
+        "workspaces/w/AGENTS.md": null,
+        "workspaces/w/AGENTS.override.md": "Lire CLAUDE.md.\n",
+      },
+      { liens: liensLocaux },
+    ),
+  );
+});
+
+test("un lien absent, cassé ou vers la racine ne remplace pas la source locale", (t) => {
+  for (const liens of [
+    {},
+    { [aliasLocal]: "../absent" },
+    { [aliasLocal]: "../../../.claude/skills" },
+    { ".claude/skills/local": "../../workspaces/w/.claude/skills/local" },
+  ]) {
+    const r = garde(t, locaux, { liens });
+    rouge(r, ["SKILL workspaces/w"]);
+    assert.equal(r.lancer("--skills").status, 1);
+  }
+});
+
+test("un lien présent sur disque mais absent de Git ne vaut pas pour la CI", (t) => {
+  const r = garde(t, locaux, { liens: liensLocaux });
+  vert(r);
+  assert.equal(
+    spawnSync("git", ["-C", r.racine, "rm", "--cached", aliasLocal]).status,
+    0,
+  );
+  assert.equal(r.lancer().status, 1);
+});
+
+test("pré-commit : un changement de la carte seule déclenche la garde une fois", (t) => {
+  const { racine, changer } = preCommit(t);
+  fs.mkdirSync(path.join(racine, path.dirname(carte)), { recursive: true });
+  const sortie = changer(carte, locaux[carte]);
+  assert.equal(sortie.match(/check-skills —/g)?.length, 1);
+  assert.match(sortie, /1\/1 contrôles ok/);
+});
