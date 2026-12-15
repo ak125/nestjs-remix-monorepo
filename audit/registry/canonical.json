@@ -82174,13 +82174,14 @@
         "frontend/app/components/gamme/index.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 323,
+      "loc": 328,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/gamme/GammeHero.tsx",
       "risk": "low",
@@ -83114,12 +83115,13 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector"
       ],
       "kind": "config",
-      "loc": 362,
+      "loc": 372,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/HeroSection.tsx",
       "risk": "low",
@@ -87771,7 +87773,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1125,
+      "loc": 1140,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -89229,10 +89231,11 @@
         "~/utils/homepage-rpc.mapper",
         "~/utils/internal-api.server",
         "~/utils/logger",
-        "~/utils/page-role.types"
+        "~/utils/page-role.types",
+        "~/utils/vehicle-brands.server"
       ],
       "kind": "route",
-      "loc": 268,
+      "loc": 270,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_index.tsx",
       "risk": "medium",
@@ -95073,10 +95076,11 @@
         "~/utils/r1-builders",
         "~/utils/r1-section-pack",
         "~/utils/r1-source-tracker",
-        "~/utils/seo/canonical"
+        "~/utils/seo/canonical",
+        "~/utils/vehicle-brands.server"
       ],
       "kind": "route",
-      "loc": 1121,
+      "loc": 1126,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "medium",
@@ -96368,7 +96372,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 474,
+      "loc": 480,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -98996,6 +99000,31 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "frontend/app/utils/vehicle-brands.server.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "~/services/api/enhanced-vehicle.api",
+        "~/utils/internal-api.server",
+        "~/utils/logger"
+      ],
+      "kind": "config",
+      "loc": 39,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/utils/vehicle-brands.server.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -102917,7 +102946,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 719,
+      "loc": 812,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "medium",
@@ -112614,11 +112643,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "b40941535b80f610d74875c3405c5900f607b67d7cd2637f04e018c5b0f24a3d",
+      "audit/registry/files.json": "86472b488118bcfd8a4cce87d833423dc98795420ed0d75cfb879ee541e28fee",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "24eb9e87a79c"
+    "sotFingerprint": "4bfb2018171c"
   },
   "runtime": [
     {
