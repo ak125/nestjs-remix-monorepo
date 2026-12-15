@@ -531,7 +531,14 @@ function checks(contexts, required, numberPR, associated) {
       (item) =>
         // Une tâche encore active peut échouer après le succès suivant.
         (item.run && item.state === "pending") ||
-        !group.some((other) => other.order > item.order && other.id > item.id),
+        !group.some(
+          (other) =>
+            other.order > item.order &&
+            other.id > item.id &&
+            // Ni une relance ni une tâche ignorée ne résolvent un échec.
+            (item.state !== "failed" ||
+              (other.status === "SUCCESS" && other.state === "ok")),
+        ),
     );
   });
   const red = selected.filter((c) => c.state === "failed");

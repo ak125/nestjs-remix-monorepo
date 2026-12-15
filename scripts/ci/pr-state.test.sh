@@ -937,6 +937,37 @@ for sens in normal inverse; do
   done
 done
 # Fin des tâches actives.
+# Échec en attente d’un résultat probant, y compris pour les statuts classiques.
+for tri in '.' 'reverse'; do
+  for cible in A facultatif; do
+    for etat in IN_PROGRESS QUEUED NEUTRAL SKIPPED SUCCESS PENDING EXPECTED CLASSIC_SUCCESS; do
+      case "$etat" in
+        PENDING|EXPECTED|CLASSIC_SUCCESS)
+          paire="{__typename:\"StatusContext\",context:\"$cible\",state:\"FAILURE\",createdAt:\"2026-01-01T00:00:00Z\"},
+            {__typename:\"StatusContext\",context:\"$cible\",state:\"${etat#CLASSIC_}\",createdAt:\"2026-01-01T00:00:01Z\"}"
+          ;;
+        *)
+          paire="(.nodes[1] | .name=\"$cible\" | .databaseId=6 |
+            .checkSuite.workflowRun.runNumber=6 | .conclusion=\"FAILURE\"),
+            (.nodes[1] | .name=\"$cible\" | .databaseId=7 | .checkSuite.workflowRun.runNumber=7 |
+            if (\"$etat\"==\"IN_PROGRESS\" or \"$etat\"==\"QUEUED\") then
+              .status=\"$etat\" | .conclusion=null else .conclusion=\"$etat\" end)"
+          ;;
+      esac
+      pr 189 0 ".commits.nodes[0].commit.statusCheckRollup.contexts |= (
+        .nodes += [$paire] | .totalCount=5 | .nodes |= $tri)" "$green"
+      o=$(run --json 189)
+      if [[ $etat == *SUCCESS ]]; then
+        chk "$o" 'rc=0' "succès confirmé ($cible, $etat, $tri)"
+        chk "$o" '"replaced":1' "échec remplacé ($cible, $etat, $tri)"
+      else
+        chk "$o" 'rc=1' "échec toujours bloquant ($cible, $etat, $tri)"
+        chk "$o" '"replaced":0' "aucun succès confirmé ($cible, $etat, $tri)"
+      fi
+    done
+  done
+done
+# Fin des échecs.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
   o=$(PROTECTION_CASE=$cas run --json 70)
