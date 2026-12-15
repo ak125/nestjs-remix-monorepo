@@ -73,7 +73,7 @@ import {
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import { getOptionalUser } from "../auth/unified.server";
-import { getCart } from "../services/cart.server";
+import { getCart, resolveCartVehicle } from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
 
 export const handle = {
@@ -137,7 +137,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       user,
       userProfile,
       paymentMethods,
-      vehicle,
+      vehicle: resolveCartVehicle(cart, vehicle).vehicle,
       googleClientId,
     };
   } catch (error) {
