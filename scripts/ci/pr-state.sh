@@ -44,4 +44,15 @@ done
   { echo "--attendre et --intervalle attendent des secondes (intervalle ≥ 5)" >&2; exit 2; }
 for n in "${PRS[@]}"; do [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "numéro de PR invalide : $n" >&2; exit 2; }; done
 command -v gh >/dev/null && command -v node >/dev/null || { echo "gh et node sont requis" >&2; exit 2; }
-exec node "$(dirname "$0")/pr-state.mjs" "$REPO" "$WAIT" "$STEP" "$FORMAT" "${PRS[@]}"
+# Un import statique manquant échoue avant le gestionnaire du diagnostic.
+# Garder argv et les signaux du processus Node. Le code 1 reste réservé à une PR écartée.
+dir=$(dirname -- "$0") || exit 2
+exec node --input-type=module -e '
+  import { pathToFileURL } from "node:url";
+  try {
+    await import(pathToFileURL(process.argv[1]).href);
+  } catch {
+    console.error("Chargement du diagnostic impossible. Vérifier les modules et les dépendances Node.");
+    process.exitCode = 2;
+  }
+' -- "$dir/pr-state.mjs" "$REPO" "$WAIT" "$STEP" "$FORMAT" "${PRS[@]}"

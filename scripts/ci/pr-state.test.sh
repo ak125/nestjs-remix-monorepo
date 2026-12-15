@@ -189,6 +189,20 @@ done
 echo "ok    statut final exact malgré un préfixe ou un message trompeur"
 chk $'rc=124\nrc=1' rc=1 "seul le statut final fait foi"
 
+# Chargement avant la moindre requête, dans un répertoire isolé.
+boot="$T/modules absents #1"
+mkdir -- "$boot" || exit 2
+cp -- "$S" "$boot/pr-state.sh" || exit 2
+for fault in entree import syntaxe; do
+  case "$fault" in
+    import) echo 'import "./absent.mjs";' > "$boot/pr-state.mjs" || exit 2;;
+    syntaxe) echo 'const broken =' > "$boot/pr-state.mjs" || exit 2;;
+  esac
+  o=$(S="$boot/pr-state.sh" run --json 7)
+  chk "$o" "rc=2" "erreur de chargement, aucune PR écartée ($fault)"
+  chk "$(cat "$T/err")" "Chargement du diagnostic impossible" "cause de chargement explicite ($fault)"
+done
+
 # Exercices sans redirection vers le résultat d’un mktemp simulé.
 if (mktemp() { return 1; }; private_dir "$T"); then exit 1; fi
 echo "ok    refus d’une erreur de création du répertoire temporaire"
