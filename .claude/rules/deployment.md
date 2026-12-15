@@ -65,8 +65,9 @@ automecanik-dev -f` ; lancement manuel : `systemctl --user stop automecanik-dev`
 automatisé par [`scripts/ops/sync-dev-runtime.sh`](../../scripts/ops/sync-dev-runtime.sh) (cron ~10 min).
 
 **Convention** : le checkout principal `/opt/automecanik/app` **reste sur `main`** ; tout travail
-feature/agent se fait en **worktree** (`.claude/worktrees/`). Ne jamais y laisser une branche
-feature (sinon DEV:3000 sert du code périmé).
+feature/agent se fait dans le **worktree attribué au mandat**. Vérifier son chemin et sa branche
+avec `git worktree list`. Ne jamais basculer le checkout principal sur une branche feature
+(sinon DEV:3000 sert du code périmé).
 
 **6 axes de dérive** vs `main` (le script garde 1-2, alerte sur 3-6 — jamais d'action destructive auto) :
 
@@ -226,7 +227,7 @@ Une ref dont le commit ne contient pas `release-prod.yml` ne peut pas lancer ce 
 
 ### Ancien workflow `deploy-prod.yml`, retiré
 
-Jusqu'au renommage, le workflow s'appelait `deploy-prod.yml` (« Deploy PROD (via tag) »). GitHub
+Le workflow retiré `deploy-prod.yml` portait le nom « Deploy PROD (via tag) ». GitHub
 identifie un workflow par son chemin et un run exécute la copie de sa ref : les tags `v*` et les
 branches antérieurs au renommage portent encore ce fichier. Au 2026-11-13, les 305 tags `v*` le
 portent ; un seul contient la garde de ref (#2010), et 194 n'ont aucune garde de provenance (leur
@@ -244,7 +245,7 @@ DEV est un jeton d'application sans droit d'écriture sur Actions : `gh workflow
 `HTTP 403: Resource not accessible by integration`. Un ruleset de tags `v*` qui réserve leur
 création à l'owner ferme la même voie côté serveur, désactivation possible ou non.
 
-Désactivé ou non : **ne lancer aucun run de `deploy-prod.yml`, ne pas le réactiver, ne pas pousser
+Désactivé ou non : **ne lancer aucun run du workflow retiré `deploy-prod.yml`, ne pas le réactiver, ne pas pousser
 de tag `v*` sur un commit qui ne contient pas `release-prod.yml`.** Remettre une version antérieure
 au renommage relève de l'intervention manuelle (Rollback, dernière ligne).
 
