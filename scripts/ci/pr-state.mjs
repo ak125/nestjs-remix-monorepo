@@ -124,7 +124,10 @@ function read() {
   const rows = [];
   const chunk = 15;
   const all = ids.length === 0;
-  let count, canonical;
+  // Un appel gh par page. Le plafond par appel ne dépend pas du nombre de PR,
+  // et timeLimit conserve le budget global demandé pour toutes les pages.
+  const cursors = new Set();
+  let count, canonical, after;
   for (let i = 0; all || i < ids.length; i += chunk) {
     const selection = all
       ? `pullRequests(states:OPEN,first:${chunk},after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{${fields}}}`
@@ -134,9 +137,9 @@ function read() {
           .join("\n");
     const query = `query($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
       repository(owner:$owner,name:$name){nameWithOwner ${selection}}}`;
-    const data = api(
+    const page = api(
       "graphql",
-      ...(all ? ["--paginate", "--slurp"] : []),
+      ...(after ? ["-f", "endCursor=" + after] : []),
       "-f",
       "query=" + query,
       "-f",
@@ -144,58 +147,58 @@ function read() {
       "-f",
       "name=" + name,
     );
-    const pages = all ? data : [data];
-    if (!Array.isArray(pages) || !pages.length) throw Error("réponse absente");
-    const cursors = new Set();
-    for (const [index, page] of pages.entries()) {
-      if (page.errors?.length) throw Error("réponse GraphQL partielle");
-      const r = page.data.repository;
-      // GitHub accepte une graphie différente dans la requête. Le moteur
-      // compare les logins strictement, comme sur la branche de référence.
-      canonical ??= r?.nameWithOwner;
-      if (
-        typeof canonical !== "string" ||
-        canonical.toLowerCase() !== repo.toLowerCase() ||
-        canonical !== r?.nameWithOwner
-      )
-        throw Error("dépôt inattendu");
-      if (!all) {
-        const requested = ids.slice(i, i + chunk);
-        if (Object.keys(r).length !== requested.length + 1)
-          throw Error("réponse ciblée incohérente");
-        for (const n of requested) {
-          const pr = r["p" + n];
-          if (!Number.isSafeInteger(pr?.number) || String(pr.number) !== n)
-            throw Error("numéro de PR inattendu");
-          rows.push(pr);
-        }
-      } else {
-        const { totalCount, pageInfo, nodes } = r.pullRequests;
-        count ??= totalCount;
-        if (!Number.isSafeInteger(count) || count < 0 || count !== totalCount)
-          throw Error("file modifiée pendant la lecture");
-        const more = index + 1 < pages.length;
-        const cursor = pageInfo?.endCursor;
-        if (
-          pageInfo?.hasNextPage !== more ||
-          !Array.isArray(nodes) ||
-          nodes.length > chunk ||
-          (count > 0 && nodes.length === 0) ||
-          nodes.some(
-            (p) =>
-              p.state !== "OPEN" ||
-              !Number.isSafeInteger(p.number) ||
-              p.number <= 0,
-          ) ||
-          (nodes.length &&
-            (typeof cursor !== "string" || !cursor || cursors.has(cursor)))
-        )
-          throw Error("pagination GitHub incohérente");
-        cursors.add(cursor);
-        rows.push(...nodes);
+    if (page.errors?.length) throw Error("réponse GraphQL partielle");
+    const r = page.data.repository;
+    // GitHub accepte une graphie différente dans la requête. Le moteur
+    // compare les logins strictement, comme sur la branche de référence.
+    canonical ??= r?.nameWithOwner;
+    if (
+      typeof canonical !== "string" ||
+      canonical.toLowerCase() !== repo.toLowerCase() ||
+      canonical !== r?.nameWithOwner
+    )
+      throw Error("dépôt inattendu");
+    if (!all) {
+      const requested = ids.slice(i, i + chunk);
+      if (Object.keys(r).length !== requested.length + 1)
+        throw Error("réponse ciblée incohérente");
+      for (const n of requested) {
+        const pr = r["p" + n];
+        if (!Number.isSafeInteger(pr?.number) || String(pr.number) !== n)
+          throw Error("numéro de PR inattendu");
+        rows.push(pr);
       }
+    } else {
+      const { totalCount, pageInfo, nodes } = r.pullRequests;
+      count ??= totalCount;
+      if (!Number.isSafeInteger(count) || count < 0 || count !== totalCount)
+        throw Error("file modifiée pendant la lecture");
+      const more = pageInfo?.hasNextPage;
+      const cursor = pageInfo?.endCursor;
+      const received = rows.length + (Array.isArray(nodes) ? nodes.length : 0);
+      const expectMore = received < count;
+      if (
+        typeof more !== "boolean" ||
+        !Array.isArray(nodes) ||
+        nodes.length > chunk ||
+        received > count ||
+        more !== expectMore ||
+        (count > 0 && nodes.length === 0) ||
+        nodes.some(
+          (p) =>
+            p.state !== "OPEN" ||
+            !Number.isSafeInteger(p.number) ||
+            p.number <= 0,
+        ) ||
+        (nodes.length &&
+          (typeof cursor !== "string" || !cursor || cursors.has(cursor)))
+      )
+        throw Error("pagination GitHub incohérente");
+      rows.push(...nodes);
+      if (!more) break;
+      cursors.add(cursor);
+      after = cursor;
     }
-    if (all) break;
   }
   if (
     rows.length !== (all ? count : ids.length) ||

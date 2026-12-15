@@ -60,9 +60,17 @@ case "$2" in
       case "$arg" in query=*) printf '%s' "${arg#query=}" > "$STUB_STATE/query.graphql";; esac
     done
     if [[ "$repo" == AK125/nestjs-remix-monorepo ]]; then repo=ak125/nestjs-remix-monorepo; fi
-    if [[ "$*" == *"--paginate"* ]]; then
-      [[ "$*" == *"--slurp"* ]] || exit 9
-      jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" '
+    if grep -q 'pullRequests(' "$STUB_STATE/query.graphql"; then
+      page=0
+      for arg in "$@"; do
+        case "$arg" in
+          --paginate|--slurp) exit 9 ;;
+          endCursor=a) page=1 ;;
+          endCursor=*) exit 9 ;;
+        esac
+      done
+      if [[ "${SLOW:-}" == pages ]]; then sleep 0.65; fi
+      jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" --argjson page "$page" '
         def page($more; $cursor; $rows):
           {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:16,
             pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
@@ -79,7 +87,10 @@ case "$2" in
         elif $bad=="cursor" then .[0].data.repository.pullRequests.pageInfo.endCursor=null
         elif $bad=="extra" then .[0].data.repository.pullRequests.pageInfo.hasNextPage=false
         elif $bad=="partial" then .[1].errors=[{message:"partial"}]
-        else . end' "$D/pr5.0.json" "$D/pr70.0.json"
+        elif $bad=="repeat" then .[1].data.repository.pullRequests.pageInfo.endCursor="a"
+        elif $bad=="overflow" then .[1].data.repository.pullRequests.pageInfo.hasNextPage=true
+        elif $bad=="empty" then [page(false; null; [])] | .[0].data.repository.pullRequests.totalCount=0
+        else . end | .[$page]' "$D/pr5.0.json" "$D/pr70.0.json"
       exit
     fi
     results=()
@@ -402,7 +413,11 @@ o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
 o=$(run --toutes --json)
 chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "16,5,70,true" "deux pages ouvertes dont une PR en brouillon"
-for bad in merged duplicate missing count cursor extra partial; do
+o=$(SLOW=pages LIMITE=4 run --attendre 1 --toutes)
+chk "$o" "rc=2" "budget commun aux deux pages de la file"
+o=$(BAD_PAGE=empty run --toutes --json)
+chk "$o" '"rows":[]' "file vide complète et sans curseur"
+for bad in merged duplicate missing count cursor extra partial repeat overflow; do
   o=$(BAD_PAGE=$bad run --toutes --json)
   chk "$o" "rc=2" "pagination incohérente ou incomplète refusée ($bad)"
 done
