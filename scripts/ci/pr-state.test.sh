@@ -22,6 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
+unset GH_HOST TEST_WEB TEST_API
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -182,7 +183,8 @@ case "$2" in
                    elif .behind_by==0 then "ahead" else "diverged" end) |
           .merge_base_commit.sha=(if .behind_by==0 then $base elif .ahead_by==0 then $head else "f"*40 end) |
           ($repo + "/compare/" + $base + "..." + $head) as $path |
-          .url=("https://api.github.com/repos/"+$path) | .html_url=("https://github.com/"+$path) |
+          .url=("https://"+(env.TEST_API // "api.github.com")+"/repos/"+$path) |
+          .html_url=("https://"+(env.TEST_WEB // "github.com")+"/"+$path) |
           .commits=(if .ahead_by==0 then [] elif .ahead_by==1 then [{sha:$head}] else [{sha:("e"*40)}] end) |
           if env.BAD_PAIR=="head" then .url=(.url[:-40]+("d"*40)) | .html_url=(.html_url[:-40]+("d"*40))
           elif env.BAD_PAIR=="repo" then .url=("https://api.github.com/repos/inconnu/"+$path)
@@ -865,6 +867,32 @@ for valeur in '0 0' '0 1' '1 0' '2 1'; do
   chk "$o" "rc=2" "distances incompatibles avec les SHA ($valeur)"
   chk "$o" '"verdict":"ILLISIBLE"' "aucun résultat prêt pour une paire incohérente ($valeur)"
 done
+# Hôte de comparaison fourni par gh, sans accepter l’hôte suggéré par la réponse.
+for paire in 'github.com api.github.com' 'git.example.test git.example.test/api/v3' 'git.example.test:8443 git.example.test:8443/api/v3' 'demo.ghe.com api.demo.ghe.com'; do
+  read -r site service <<<"$paire"
+  o=$(GH_HOST=${site^^} TEST_API="$service" TEST_WEB="$site" run --json 70)
+  chk "$o" 'rc=0' "hôte configuré ($site)"
+  chk "$o" "retard 2, avance 1" "comparaison ciblée ($site)"
+  for faux in api site paire tete; do
+    api=$service
+    web=$site
+    faute=
+    case $faux in
+      api) api="autre.test/api/v3" ;;
+      site) web="autre.test" ;;
+      paire) api="autre.test/api/v3"; web="autre.test" ;;
+      tete) faute="head" ;;
+    esac
+    o=$(GH_HOST="$site" TEST_API="$api" TEST_WEB="$web" BAD_PAIR="$faute" run --json 70)
+    chk "$o" 'rc=2' "réponse étrangère ($site, $faux)"
+    chk "$o" '"verdict":"ILLISIBLE"' "refus de la comparaison ($site, $faux)"
+  done
+done
+for hote in 'git.example.test/' 'x@exemple.test' 'https://git.example.test' 'git..test' 'git.test:65536' 'a.test?x' 'a.test#x'; do
+  o=$(GH_HOST="$hote" run --json 70)
+  chk "$o" 'rc=2' "hôte invalide ($hote)"
+done
+# Fin des hôtes.
 for cas in base status total ancestor absent head repo site sans-url commit vide; do
   o=$(BAD_PAIR=$cas run --json 70)
   chk "$o" "rc=2" "réponse de comparaison incohérente ($cas)"

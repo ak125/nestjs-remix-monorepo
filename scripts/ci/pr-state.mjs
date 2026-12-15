@@ -1018,7 +1018,27 @@ function display(r) {
   console.log(lines.map((s) => s.replace(/[\p{Cc}\p{Cf}]/gu, " ")).join("\n"));
 }
 
+// gh hérite de GH_HOST. Déduire les deux origines de la configuration,
+// jamais des URL renvoyées par la comparaison. Aucun lien n’est suivi.
+const host = (process.env.GH_HOST || "github.com").toLowerCase();
+function validHost() {
+  const [dns, port, extra] = host.split(":");
+  return (
+    extra === undefined &&
+    (port === undefined ||
+      (/^[1-9][0-9]{0,4}$/.test(port) && Number(port) <= 65535)) &&
+    dns.length <= 253 &&
+    dns
+      .split(".")
+      .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))
+  );
+}
+
 function validComparison(comparison, base, head) {
+  const apiBase =
+    host === "github.com" || host.endsWith(".ghe.com")
+      ? "https://api." + host
+      : "https://" + host + "/api/v3";
   const { ahead_by: ahead, behind_by: behind, status } = comparison;
   const ancestor = comparison.merge_base_commit?.sha;
   // per_page=1 ne fournit que le premier commit. Les URL de la réponse
@@ -1027,9 +1047,9 @@ function validComparison(comparison, base, head) {
   const { url, html_url: html, commits } = comparison;
   if (
     typeof url !== "string" ||
-    url.toLowerCase() !== "https://api.github.com/repos/" + path ||
+    url.toLowerCase() !== apiBase + "/repos/" + path ||
     typeof html !== "string" ||
-    html.toLowerCase() !== "https://github.com/" + path ||
+    html.toLowerCase() !== "https://" + host + "/" + path ||
     !Array.isArray(commits) ||
     commits.length !== (ahead ? 1 : 0)
   )
@@ -1068,6 +1088,7 @@ function validComparison(comparison, base, head) {
 }
 
 async function run() {
+  if (!validHost()) throw new DiagnosticError("hôte gh invalide");
   // Node limite la durée des temporisations à 2^31 - 1 ms.
   for (const value of [wait, interval]) {
     if (!/^[0-9]+$/.test(value) || Number(value) > 2_147_483)
