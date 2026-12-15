@@ -17,7 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CartPage from "~/routes/cart";
 
 vi.mock("~/utils/analytics", () => ({ trackViewCart: vi.fn() }));
-vi.mock("~/services/cart.server", () => ({
+vi.mock(import("~/services/cart.server"), async (importOriginal) => ({
+  ...(await importOriginal()),
   clearCart: vi.fn(),
   getCart: vi.fn(),
   removeFromCart: vi.fn(),
