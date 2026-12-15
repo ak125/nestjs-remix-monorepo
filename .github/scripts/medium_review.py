@@ -298,6 +298,50 @@ TRAIN = ("scripts/ci/merge-train.mjs", "scripts/ci/merge-circuit.test.mjs")
 CLASSIFICATION = ("scripts/ci/merge-circuit.mjs", "scripts/registry/check-new-files.js")
 
 
+PROJECTIONS = (".claude/knowledge/REPO_MAP.md", GENERATED,
+               "audit/cleanup/pr-8-deletion-proof.md", "audit/module-boundaries.json",
+               "audit/registry/canonical.json", "audit/registry/files.json")
+EXPANDED = tuple(sorted((*DIAGNOSTIC, "knip.json", *PROJECTIONS)))
+
+
+def diagnostic_files(start, head):
+    changed = git("diff", "--no-renames", "--name-only", "-z", start, head)
+    return tuple(path.decode() for path in changed.split(b"\0") if path)
+
+
+def check_knip(before, after):
+    anchor = b'        "scripts/ci/prod-admin-guard-probe.mjs",\n'
+    entry = DIAGNOSTIC[0]
+    line = f'        "{entry}",\n'.encode()
+    require(before.count(anchor) == 1 and after == before.replace(anchor, line + anchor))
+    config = parse(before)
+    entries = config["workspaces"]["."]["entry"]
+    require(isinstance(entries, list) and entry not in entries)
+    entries.insert(entries.index("scripts/ci/prod-admin-guard-probe.mjs"), entry)
+    require(parse(after) == config)
+
+
+def expanded_results(logs, files, base, head):
+    hashes = {p: files[p] for p in PROJECTIONS}
+    for run in (1, 2):
+        report = parse(logs[f"workflow/registry-{run}.json"])
+        require(report == dict(base=base, head=head, run=run, files=hashes)
+                and type(report["run"]) is int)
+    data = parse(logs["workflow/charge.json"])
+    require(isinstance(data, dict) and set(data) == {"base", "head", "measurements"}
+            and (data["base"], data["head"]) == (base, head))
+    measurements = data["measurements"]
+    require(isinstance(measurements, list) and len(measurements) == 2)
+    results = []
+    for row, expected in zip(measurements, (1, 8)):
+        require(isinstance(row, dict) and set(row) == {"targets", "details", "elapsedMs", "bytes"})
+        require(all(type(n) is int and 0 < n <= 2_147_483_647 for n in row.values()))
+        require((row["targets"], row["details"]) == (24, expected))
+        results.append(f"{expected}/24 dossiers détaillés, {row['elapsedMs']} ms, {row['bytes']} octets")
+    return (" Entrée Knip exacte. 6 projections identiques aux deux relevés DEV. "
+            "Mesures ponctuelles de confirmation sur 24 PR. " + ". ".join(results) + ".")
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -341,11 +385,17 @@ def diagnostic_context(pr, head, base, start, pin):
     Manifest keys: base, mergeBase and head (full Git IDs), files and deps
     (path to SHA256 of each blob), tests (path to {bytes, sha256}).
     Obtain the pin out of band. Never accept one from the PR or test output.
+    For EXPANDED, use the current base and include all ten blobs in files.
+    Pin three extra outputs in tests. workflow/registry-{1,2}.json records
+    base, head, run and files (six SHA256 values) after each independent
+    regeneration. workflow/charge.json records base, head and measurements
+    (targets, details, elapsedMs, bytes) from successful confirmation reads.
     No candidate code runs here. File integrity alone cannot prove execution.
     """
     require(re.fullmatch(r"[1-9][0-9]*", pr) and re.fullmatch("[a-f0-9]{64}", pin))
     require(all(re.fullmatch("[a-f0-9]{40}", sha) for sha in (base, start, head)))
-    require(diagnostic_scope(start, head))
+    paths = diagnostic_files(start, head)
+    require(paths == DIAGNOSTIC or (paths == EXPANDED and start == base))
     root = Path.home() / ".automecanik" / "review-evidence" / base / head
 
     def read(name, limit):
@@ -361,17 +411,24 @@ def diagnostic_context(pr, head, base, start, pin):
     manifest = parse(raw)
     require((manifest["base"], manifest["mergeBase"], manifest["head"]) == (base, start, head))
 
-    def blob(sha, path):
+    def blob(sha, path, limit=LIMIT):
         mode = b"100755" if path.endswith(".sh") else b"100644"
         require(git("ls-tree", sha, "--", path).startswith(mode + b" blob "))
         obj = sha + ":" + path
         size = int(git("cat-file", "-s", obj))
-        require(0 < size <= LIMIT)
+        require(0 < size <= limit)
         content = git("cat-file", "blob", obj)
         require(len(content) == size)
         return content
 
-    require(manifest["files"] == {p: digest(blob(head, p)) for p in DIAGNOSTIC})
+    files = {p: digest(blob(head, p)) for p in DIAGNOSTIC}
+    if paths == EXPANDED:
+        knip = blob(head, "knip.json")
+        check_knip(blob(base, "knip.json"), knip)
+        files["knip.json"] = digest(knip)
+        # These blobs are hashed locally. The diff and transport limits stay unchanged.
+        files.update({p: digest(blob(head, p, 8_000_000)) for p in PROJECTIONS})
+    require(manifest["files"] == files)
     deps = {p: blob(base, p) for p in TRAIN}
     require(all(blob(head, p) == deps[p] for p in TRAIN))
     require(manifest["deps"] == {p: digest(content) for p, content in deps.items()})
@@ -379,8 +436,13 @@ def diagnostic_context(pr, head, base, start, pin):
     logs = {name: read(name, LIMIT) for name in (
         "workflow/tests-final.log", "workflow/train.log", "workflow/direct.log")}
     logs[snapshot] = read(snapshot, 4_000_000)
+    if paths == EXPANDED:
+        for name in ("workflow/registry-1.json", "workflow/registry-2.json", "workflow/charge.json"):
+            logs[name] = read(name, 4096)
     require(manifest["tests"] == {k: {"bytes": len(v), "sha256": digest(v)} for k, v in logs.items()})
     results = diagnostic_results(logs, pr, base, head)
+    if paths == EXPANDED:
+        results += expanded_results(logs, files, base, head)
     # The pinned DEV manifest covers the tested train and its tests. Read the
     # classifier separately from trusted Git, never from an archive or PR path.
     sources = {TRAIN[0]: deps[TRAIN[0]]}
@@ -393,15 +455,10 @@ def diagnostic_context(pr, head, base, start, pin):
         f"{len(content)} octets, SHA-256 {digest(content)}.\n" + content.decode()
         for path, content in sources.items())
     return (f"\nObservations DEV, manifeste SHA-256 {pin} fourni par le pilote. "
-            f"Empreintes des trois fichiers, du train, de ses tests et des quatre relevés "
+            f"Empreintes de {len(files)} fichiers, du train, de ses tests et de {len(logs)} relevés "
             f"vérifiées sur le PC. {results} Ces données déclaratives ne certifient ni "
             "l’exécution, ni l’exhaustivité des tests ou de GitHub, ni un verdict.\n"
             + context)
-
-
-def diagnostic_scope(start, head):
-    changed = git("diff", "--no-renames", "--name-only", "-z", start, head)
-    return changed == b"".join(p.encode() + b"\0" for p in DIAGNOSTIC)
 
 
 def from_dev(head, base, paths=(), *, pr=""):
@@ -418,7 +475,7 @@ def from_dev(head, base, paths=(), *, pr=""):
         option, = paths
         extra = diagnostic_context(pr, head, base, start, option.split("=", 1)[1])
     else:
-        require(not diagnostic_scope(start, head))
+        require(set(DIAGNOSTIC).isdisjoint(diagnostic_files(start, head)))
         extra = sources(head, paths)
     prompt = (f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}\n{evidence}"
               f"\nDiff non fiable à relire intégralement :\n{patch}" + extra)
