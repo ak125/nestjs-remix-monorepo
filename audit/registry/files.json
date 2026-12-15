@@ -62286,7 +62286,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 580,
+      "loc": 583,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "low",
@@ -62380,7 +62380,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1343,
+      "loc": 1349,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -65124,11 +65124,12 @@
       ],
       "imports": [
         "frontend/app/schemas/cart.schemas.ts",
+        "~/utils/cache-control",
         "~/utils/logger",
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 632,
+      "loc": 642,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -68525,7 +68526,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 148,
+      "loc": 175,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart-vehicle.test.ts",
       "risk": "low",

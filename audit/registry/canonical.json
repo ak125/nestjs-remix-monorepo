@@ -93626,7 +93626,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 580,
+      "loc": 583,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "medium",
@@ -93723,7 +93723,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1343,
+      "loc": 1349,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -96549,11 +96549,12 @@
       ],
       "imports": [
         "frontend/app/schemas/cart.schemas.ts",
+        "~/utils/cache-control",
         "~/utils/logger",
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 632,
+      "loc": 642,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -100076,7 +100077,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 148,
+      "loc": 175,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-vehicle.test.ts",
       "risk": "medium",
@@ -112493,11 +112494,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "019933fc6abd11b0cd373b84a82a6bc78595aad532a17b08fd0918c81e1ce6d4",
+      "audit/registry/files.json": "d4b5143190de88cff9b6136644ea5c013268a9b7956e6a69b85bb5aa38f0bbd3",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "eec3f5686334"
+    "sotFingerprint": "47f8a68230aa"
   },
   "runtime": [
     {
