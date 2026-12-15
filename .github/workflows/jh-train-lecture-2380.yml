@@ -1,0 +1,106 @@
+name: Vérification isolée des associations du train
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  lecture:
+    if: >-
+      github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'codex/jh-lecture-pr-train-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - name: Lire l’association du commit et de la suite à la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+
+          owner, repo = os.environ["GH_REPO"].split("/")
+          sha = "029ceaddc973937e822d6737bbcbe2f2ba821efe"
+          # Requête CHECKS de merge-train.mjs sur 4051712347ef44d66530d9c87f0fec421d5eccea.
+          query = """query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $endCursor:String) {
+            repository(owner:$repoOwner, name:$name) {
+              object(oid:$sha) {
+                ... on Commit {
+                  oid
+                  associatedPullRequests(first:1) { totalCount nodes { number } }
+                  statusCheckRollup {
+                    contexts(first:100, after:$endCursor) {
+                      totalCount
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        __typename
+                        ... on CheckRun {
+                          databaseId name status conclusion
+                          checkSuite {
+                            app { databaseId }
+                            matchingPullRequests(first:1) { totalCount nodes { number } }
+                            workflowRun { event runNumber workflow { id } }
+                          }
+                        }
+                        ... on StatusContext { context state }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }"""
+          result = subprocess.run([
+              "gh", "api", "graphql", "--paginate", "--slurp",
+              "-f", "query=" + query, "-f", "repoOwner=" + owner,
+              "-f", "name=" + repo, "-f", "sha=" + sha,
+          ], capture_output=True, timeout=90)
+          if result.returncode:
+              print("Lecture refusée ou incomplète.")
+              for page in json.loads(result.stdout or b"[]"):
+                  for error in page.get("errors", []):
+                      print("Champ en erreur", error.get("type"), error.get("path"))
+              raise SystemExit(1)
+
+          pages = json.loads(result.stdout)
+          expected = {152452768246: ("pull_request_target", 1095)}
+          association = {"totalCount": 1, "nodes": [{"number": 2368}]}
+          identities = set()
+          count = 0
+          for i, page in enumerate(pages):
+              commit = page["data"]["repository"]["object"]
+              if commit["associatedPullRequests"] != association:
+                  raise SystemExit("Commit non attribuable à la PR")
+              ctx = commit["statusCheckRollup"]["contexts"]
+              if page.get("errors") or commit["oid"] != sha:
+                  raise SystemExit("Réponse partielle ou mauvaise révision")
+              if ctx["pageInfo"]["hasNextPage"] != (i + 1 < len(pages)):
+                  raise SystemExit("Pagination incohérente")
+              for node in ctx["nodes"]:
+                  count += 1
+                  if node.get("databaseId") not in expected:
+                      continue
+                  suite = node["checkSuite"]
+                  if suite["matchingPullRequests"] != association:
+                      raise SystemExit("Suite non attribuable à la PR")
+                  run = suite["workflowRun"]
+                  if (run["event"], run["runNumber"]) != expected.pop(node["databaseId"]):
+                      raise SystemExit("Événement ou numéro illisible")
+                  identities.add((suite["app"]["databaseId"], run["workflow"]["id"]))
+              if count > ctx["totalCount"]:
+                  raise SystemExit("Décompte incohérent")
+          if expected or len(identities) != 1 or not all(next(iter(identities))):
+              raise SystemExit("Identités du circuit incomplètes")
+          if count != ctx["totalCount"]:
+              raise SystemExit("Lecture incomplète")
+          print("Lecture vérifiée", sha, count, "contextes, PR 2368, commit, suite et événement vérifiés")
