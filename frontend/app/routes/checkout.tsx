@@ -64,7 +64,6 @@ import {
 import { getUserProfile } from "~/services/profile.server";
 import { type PaymentMethod } from "~/types/payment";
 import { trackBeginCheckout, trackAddPaymentInfo } from "~/utils/analytics";
-import { buildCacheHeaders } from "~/utils/cache-control";
 import { serverObservabilityContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
@@ -74,13 +73,14 @@ import {
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import { getOptionalUser } from "../auth/unified.server";
-import { getCart, resolveCartVehicle } from "../services/cart.server";
+import {
+  cartPageHeaders,
+  getCart,
+  resolveCartVehicle,
+} from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
 
-// Même sans session, le choix du véhicule peut changer entre deux visites.
-export const headers = buildCacheHeaders(
-  "private, no-cache, no-store, must-revalidate",
-);
+export const headers = cartPageHeaders;
 
 export const handle = {
   hideGlobalFooter: true,

@@ -6,6 +6,10 @@
  */
 
 import { type RouterContextProvider } from "react-router";
+import {
+  buildCacheHeaders,
+  NO_STORE_CACHE_CONTROL,
+} from "~/utils/cache-control";
 import { logger } from "~/utils/logger";
 import { type VehicleCookie } from "~/utils/vehicle-cookie";
 import {
@@ -16,6 +20,12 @@ import {
 
 // Re-export des types pour compatibilité
 export type { CartItem, CartSummary, CartData } from "../schemas/cart.schemas";
+
+// Le panier et la commande dépendent du véhicule choisi, même sans session.
+// Éviter qu'une visite suivante réutilise une page liée à un ancien choix.
+export const cartPageHeaders = buildCacheHeaders(
+  `private, ${NO_STORE_CACHE_CONTROL}`,
+);
 
 /**
  * Le cookie décrit la dernière recherche, pas les pièces déjà ajoutées.
