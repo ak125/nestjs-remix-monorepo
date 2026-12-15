@@ -132,7 +132,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 22,
-      "loc_total": 4282,
+      "loc_total": 4241,
       "has_barrel": false
     },
     "catalog": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116105,
+      "loc_total": 116089,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 592,
-      "loc_total": 112875,
+      "loc_total": 112824,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64490,
+      "loc_total": 64524,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 459,
-      "loc_total": 92162,
+      "files_count": 458,
+      "loc_total": 91974,
       "has_barrel": true
     },
     "upload": {
