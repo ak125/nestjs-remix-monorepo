@@ -37,12 +37,15 @@ readonly T
 trap 'rm -rf -- "$T"' EXIT
 D="$T/bin"
 readonly D
+# Un deux-points transformerait le dossier privé en plusieurs entrées PATH.
+[[ "$D" != *:* ]] || exit 2
 mkdir -- "$D" || exit 2
 fail=0
 
 cat > "$D/gh" <<'STUB' || exit 2
 #!/usr/bin/env bash
 set -eu
+if [[ ${1:-} == --pr-state-probe ]]; then echo gh; exit 0; fi
 D="$(dirname "$0")"
 [ "$1" = api ] || exit 9
 case "${SLOW:-}:$2:${4:-}" in
@@ -124,6 +127,37 @@ esac
 STUB
 chmod +x "$D/gh" || exit 2
 
+# Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
+export REAL_GIT
+REAL_GIT=$(type -P git) || exit 2
+[[ $REAL_GIT = /* && -x $REAL_GIT ]] || exit 2
+cat > "$D/git" <<'STUB' || exit 2
+#!/usr/bin/env bash
+if [[ ${1:-} == --pr-state-probe ]]; then echo git; exit 0; fi
+if [ "$1" = "${FAIL_GIT:-}" ]; then exit 128; fi
+if [ "$1" = "${SLOW_GIT:-}" ]; then
+  trap '' TERM
+  exec sleep 8
+fi
+exec "$REAL_GIT" "$@"
+STUB
+chmod +x "$D/git" || exit 2
+
+# Aucun repli sur gh ou git du PATH appelant. Seules les commandes
+# nécessaires aux doubles et au diagnostic sont visibles dans run.
+for tool in bash node jq sed timeout tr grep cat sleep dirname; do
+  path=$(type -P "$tool") || exit 2
+  [[ $path = /* && -x $path ]] || exit 2
+  ln -s -- "$path" "$D/$tool" || exit 2
+done
+for stub in gh git; do
+  if [[ $(PATH="$D" "$D/$stub" --pr-state-probe) != "$stub" ]]; then
+    echo "Double $stub inexécutable. Vérifier TMPDIR." >&2
+    exit 2
+  fi
+done
+echo "ok    doubles gh et git exécutables sans repli sur le PATH appelant"
+
 # Neutraliser aussi les répertoires d’objets, modèles, hooks et options
 # transmis par un appelant Git avant toute commande dans le banc hors ligne.
 clear_git_environment() {
@@ -203,7 +237,7 @@ run() {
   STUB_STATE=$(private_dir "$T") || exit 2
   export STUB_STATE
   local rc=0
-  PATH="$D:$PATH" timeout --kill-after=2 "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err" || rc=$?
+  PATH="$D" timeout --kill-after=2 "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err" || rc=$?
   # Même une sortie interrompue sans saut de ligne ne peut modifier le statut.
   printf '\nrc=%d\n' "$rc"
 }
@@ -722,19 +756,6 @@ done
 pr 99 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .author=null | .state=\"COMMENTED\")]" "$green"
 o=$(run --json 99)
 chk "$o" "rc=0" "aucune ambiguïté pour un simple commentaire anonyme"
-# Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
-export REAL_GIT
-REAL_GIT=$(command -v git) || exit 2
-cat > "$D/git" <<'STUB' || exit 2
-#!/usr/bin/env bash
-if [ "$1" = "${FAIL_GIT:-}" ]; then exit 128; fi
-if [ "$1" = "${SLOW_GIT:-}" ]; then
-  trap '' TERM
-  exec sleep 8
-fi
-exec "$REAL_GIT" "$@"
-STUB
-chmod +x "$D/git" || exit 2
 # Accélérer seulement le plafond de 60 s des lectures de règles dans ce
 # sous-processus de test. Node interrompt vraiment le Git lent, sans
 # modifier l’horloge globale de 80 s ni fabriquer le code de l’erreur.
