@@ -405,16 +405,19 @@ function checks(contexts, required) {
       run,
     });
   }
-  // Dans les 100 contextes au plus, une tâche est remplacée seulement si
-  // l’exécution ET l’identifiant de la tâche avancent. Deux homonymes
-  // simultanés ou une relance tardive restent visibles, même hors requis.
-  // Pour un statut classique les deux ordres sont sa date de création.
-  const selected = [...groups.values()].flatMap((group) =>
-    group.filter(
+  // Si une exécution présente deux homonymes, aucun identifiant ne
+  // rattache le succès suivant à une tâche précise. Garder le groupe
+  // entier, indépendamment de l’ordre de réception des contextes.
+  const selected = [...groups.values()].flatMap((group) => {
+    if (group[0].run && new Set(group.map((c) => c.order)).size < group.length)
+      return group;
+    // Hors ambiguïté, numéro et identifiant doivent progresser ensemble.
+    // Pour les statuts classiques les deux ordres sont la date de création.
+    return group.filter(
       (item) =>
         !group.some((other) => other.order > item.order && other.id > item.id),
-    ),
-  );
+    );
+  });
   const red = selected.filter((c) => c.state === "failed");
   const pending = selected
     .filter((c) => c.state === "pending")

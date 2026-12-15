@@ -470,6 +470,32 @@ optional='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [(.nodes[1] | .name="facultatif" | .databaseId=8 | .checkSuite.workflowRun.runNumber=1 | .conclusion="FAILURE"),
              (.nodes[1] | .name="facultatif" | .databaseId=7)] | .totalCount=5)'
 checks='.commits.nodes[0].commit.statusCheckRollup.contexts.nodes'
+# Deux tâches du même nom dans une exécution rendent la correspondance
+# ambiguë, même si un succès plus récent porte un identifiant supérieur.
+ambigu="$sameEvent | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+  .nodes += [(.nodes[3] | .databaseId=5 | .checkSuite.workflowRun.runNumber=8)] |
+  .totalCount=5)"
+for sens in normal inverse; do
+  cas="$ambigu"
+  if [[ $sens == inverse ]]; then cas="$cas | $checks |= reverse"; fi
+  pr 150 0 "$cas" "$green"
+  o=$(run 150 --json)
+  chk "$o" '"circuit":"failure"' "homonyme encore en échec malgré un succès ultérieur ($sens)"
+  chk "$o" '"replaced":0' "aucun remplacement déduit d’un nom ambigu ($sens)"
+  chk "$o" "rc=1" "échec de l’autre tâche conservé ($sens)"
+  pr 151 0 "$cas | ($checks[] | select(.databaseId==3)) |= (.status=\"IN_PROGRESS\" | .conclusion=null)" "$green"
+  o=$(run 151 --json)
+  chk "$o" "rc=3" "homonyme encore en attente malgré un succès ultérieur ($sens)"
+  pr 152 0 "$cas | ($checks[] | select(.databaseId==3)) |= (.conclusion=\"SUCCESS\")" "$green"
+  o=$(run 152 --json)
+  chk "$o" "rc=0" "tous les homonymes réussis ($sens)"
+  pr 153 0 "$cas | ($checks[] | select(.databaseId>=3)) |= (.name=\"facultatif\") |
+    .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+      .nodes += [(.nodes[] | select(.databaseId==5) | .name=\"🚦 Circuit de fusion\" | .databaseId=6)] |
+      .totalCount=6)" "$green"
+  o=$(run 153 --json)
+  chk "$o" '"optional":["facultatif"]' "échec facultatif homonyme toujours visible ($sens)"
+done
 pr 48 0 "$optional" "$green"
 pr 49 0 "$optional | $checks |= reverse" "$green"
 pr 50 0 "$optional | $checks[3].status=\"IN_PROGRESS\" | $checks[3].conclusion=null" "$green"
