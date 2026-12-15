@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6271,
+      "loc_total": 6301,
       "has_barrel": true
     },
     "blog": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 592,
-      "loc_total": 112815,
+      "loc_total": 112824,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64380,
+      "loc_total": 64490,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 457,
-      "loc_total": 91908,
+      "files_count": 458,
+      "loc_total": 91974,
       "has_barrel": true
     },
     "upload": {

@@ -41541,7 +41541,7 @@
         "frontend/index.cjs"
       ],
       "kind": "controller",
-      "loc": 231,
+      "loc": 235,
       "owner": "__unassigned__",
       "path": "backend/src/remix/remix.controller.ts",
       "risk": "low",
@@ -41617,7 +41617,7 @@
         "backend/src/remix/remix.controller.ts"
       ],
       "kind": "test",
-      "loc": 174,
+      "loc": 200,
       "owner": "__unassigned__",
       "path": "backend/src/remix/session-data-cache-privacy.test.ts",
       "risk": "low",
@@ -57344,12 +57344,12 @@
         "frontend/app/hooks/usePieceCart.ts"
       ],
       "imports": [
-        "frontend/app/root.tsx",
+        "frontend/app/hooks/useRootData.ts",
         "frontend/app/services/cart.api.ts",
         "~/utils/funnel-beacon"
       ],
       "kind": "config",
-      "loc": 194,
+      "loc": 195,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/useCart.ts",
       "risk": "low",
@@ -57654,14 +57654,16 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/hooks/useRootData.ts",
       "importedBy": [
+        "frontend/app/hooks/useCart.ts",
         "frontend/app/root.tsx"
       ],
       "imports": [
         "frontend/app/root.tsx",
+        "frontend/app/schemas/cart.schemas.ts",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 48,
+      "loc": 56,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/useRootData.ts",
       "risk": "low",
@@ -57925,7 +57927,6 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/root.tsx",
       "importedBy": [
-        "frontend/app/hooks/useCart.ts",
         "frontend/app/hooks/useRootData.ts"
       ],
       "imports": [
@@ -64596,6 +64597,7 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/schemas/cart.schemas.ts",
       "importedBy": [
+        "frontend/app/hooks/useRootData.ts",
         "frontend/app/services/cart.api.ts",
         "frontend/app/services/cart.server.ts"
       ],
@@ -68559,6 +68561,25 @@
       "loc": 167,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart-backup-restore-offer.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/cart-confirmation.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 66,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/cart-confirmation.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -77429,7 +77450,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 637,
+      "loc": 730,
       "owner": "__unassigned__",
       "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
       "risk": "low",
@@ -77581,7 +77602,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 1187,
+      "loc": 1204,
       "owner": "__unassigned__",
       "path": "scripts/governance/check-instruction-refs.js",
       "risk": "low",
