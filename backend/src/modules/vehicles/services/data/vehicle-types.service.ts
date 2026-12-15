@@ -215,7 +215,7 @@ export class VehicleTypesService extends SupabaseBaseService {
   ): Promise<VehicleResponse<VehicleType>> {
     const cacheKey = `types_by_model:${modeleId}:name-id-period-v2:${JSON.stringify(options)}`;
 
-    return await this.cacheService.getOrSet(
+    return await this.cacheService.getOrSet<VehicleResponse<VehicleType>>(
       CacheType.TYPES,
       cacheKey,
       async () => {
@@ -334,6 +334,7 @@ export class VehicleTypesService extends SupabaseBaseService {
           throw error;
         }
       },
+      (page) => !page.incomplete,
     );
   }
 

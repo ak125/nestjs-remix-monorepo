@@ -126,10 +126,11 @@ export class VehicleCacheService {
     type: CacheType,
     identifier: string,
     factory: () => Promise<T>,
+    canReuse?: (value: T) => boolean,
   ): Promise<T> {
     // Tentative de récupération depuis le cache
     const cached = await this.get<T>(type, identifier);
-    if (cached !== null) {
+    if (cached !== null && (!canReuse || canReuse(cached))) {
       return cached;
     }
 
@@ -138,7 +139,11 @@ export class VehicleCacheService {
       const value = await factory();
 
       // Mise en cache si la valeur n'est pas nulle/undefined
-      if (value !== null && value !== undefined) {
+      if (
+        value !== null &&
+        value !== undefined &&
+        (!canReuse || canReuse(value))
+      ) {
         await this.set(type, identifier, value);
       }
 

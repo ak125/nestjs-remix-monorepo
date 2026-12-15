@@ -203,16 +203,12 @@ export class VehicleModelsService extends SupabaseBaseService {
   ): Promise<VehicleResponse<Record<string, unknown>>> {
     const cacheKey = `models_by_brand:${marqueId}:${JSON.stringify(options)}`;
 
-    // 🔧 TEMPORAIRE: Désactiver le cache pour tester le filtrage des motorisations
-    const skipCache = options.year !== undefined;
-
-    if (skipCache) {
-      this.logger.log(
-        `⚠️ Cache désactivé pour test filtrage année ${options.year}`,
-      );
-    }
-
-    const executeQuery = async () => {
+    // Une période incohérente peut masquer un choix. Ne pas figer la liste
+    // partielle, même si d'autres modèles restent utilisables.
+    let complete = true;
+    const executeQuery = async (): Promise<
+      VehicleResponse<Record<string, unknown>>
+    > => {
       try {
         this.logger.debug(
           `🚗 Récupération des modèles pour marque: ${marqueId}, options: ${JSON.stringify(options)}`,
@@ -254,17 +250,18 @@ export class VehicleModelsService extends SupabaseBaseService {
         }
 
         const allModelIds = allModels
-          .filter(
-            (m) =>
-              year === undefined ||
-              isProducedInYear(
-                {
-                  type_year_from: m.modele_year_from,
-                  type_year_to: m.modele_year_to,
-                },
-                year,
-              ),
-          )
+          .filter((m) => {
+            if (year === undefined) return true;
+            const matches = isProducedInYear(
+              {
+                type_year_from: m.modele_year_from,
+                type_year_to: m.modele_year_to,
+              },
+              year,
+            );
+            if (matches === undefined) complete = false;
+            return matches;
+          })
           .map((m) => m.modele_id);
         if (!allModelIds.length)
           return { success: true, data: [], total: 0, page, limit };
@@ -307,16 +304,17 @@ export class VehicleModelsService extends SupabaseBaseService {
             throw cause;
           }
 
+          if (!batch) complete = false;
           if (!batch || batch.length === 0) break;
           // Filtrer chaque motorisation avant de grouper. La même ligne doit
           // être visible et couvrir l'année, y compris pour les compteurs.
           for (const type of batch) {
-            if (
-              year !== undefined &&
-              ((!options.includeAll && type.type_display !== '1') ||
-                !isProducedInYear(type, year))
-            )
-              continue;
+            if (year !== undefined) {
+              if (!options.includeAll && type.type_display !== '1') continue;
+              const matches = isProducedInYear(type, year);
+              if (matches === undefined) complete = false;
+              if (!matches) continue;
+            }
             allTypes.push(type);
           }
 
@@ -448,16 +446,50 @@ export class VehicleModelsService extends SupabaseBaseService {
       }
     };
 
-    // Exécuter avec ou sans cache selon le besoin
-    if (skipCache) {
-      return await executeQuery();
-    } else {
-      return await this.cacheService.getOrSet(
+    if (options.year === undefined) {
+      return this.cacheService.getOrSet(
         CacheType.MODELS,
         cacheKey,
         executeQuery,
       );
     }
+    const { page = 0, limit = 50 } = options;
+    return this.cacheService.getOrSet(
+      CacheType.MODELS,
+      'period-v1:' + cacheKey,
+      executeQuery,
+      (result) => {
+        const { data, total } = result;
+        if (
+          !complete ||
+          !result.success ||
+          result.incomplete ||
+          result.page !== page ||
+          result.limit !== limit ||
+          !Number.isSafeInteger(total) ||
+          !Array.isArray(data) ||
+          !data.length ||
+          data.length !== Math.min(limit, total - page * limit)
+        )
+          return false;
+        const ids = new Set<number>();
+        for (const model of data) {
+          if (!model) return false;
+          const id = Number(model.modele_id);
+          if (
+            !Number.isSafeInteger(id) ||
+            id <= 0 ||
+            ids.has(id) ||
+            Number(model.modele_marque_id) !== marqueId ||
+            typeof model.modele_name !== 'string' ||
+            !model.modele_name.trim()
+          )
+            return false;
+          ids.add(id);
+        }
+        return true;
+      },
+    );
   }
 
   /**
