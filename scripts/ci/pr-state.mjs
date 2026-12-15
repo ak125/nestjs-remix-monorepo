@@ -709,6 +709,10 @@ function requiredChecks(ref, base, main) {
   return checks;
 }
 
+function validSha(value) {
+  return typeof value === "string" && sha.test(value);
+}
+
 function inspect(p, bases, canonicalOwner, sharedHead) {
   const {
     number,
@@ -724,8 +728,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   if (!["OPEN", "CLOSED", "MERGED"].includes(state))
     throw new DiagnosticError("état de PR absent ou inconnu");
   if (
-    typeof head !== "string" ||
-    !sha.test(head) ||
+    !validSha(head) ||
+    typeof title !== "string" ||
     typeof base !== "string" ||
     !base ||
     /\s/.test(base) ||
@@ -733,6 +737,26 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     typeof draft !== "boolean"
   )
     throw new DiagnosticError("provenance incertaine");
+  // GitHub peut ne rendre aucune décision (null), mais une réponse
+  // incomplète ne permet pas d’exclure une demande de modifications.
+  if (
+    ![null, "APPROVED", "REVIEW_REQUIRED", "CHANGES_REQUESTED"].includes(
+      p.reviewDecision,
+    )
+  )
+    throw new DiagnosticError("décision de revue absente ou inconnue");
+  if (
+    ![
+      "DIRTY",
+      "UNKNOWN",
+      "BLOCKED",
+      "BEHIND",
+      "UNSTABLE",
+      "HAS_HOOKS",
+      "CLEAN",
+    ].includes(merge)
+  )
+    throw new DiagnosticError("état de fusion absent ou inconnu");
   const row = {
     number,
     title,
@@ -762,17 +786,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
         "hors du train de main, examiner la base et la provenance séparément",
       ],
     };
-  // GitHub peut ne rendre aucune décision (null), mais une réponse
-  // incomplète ne permet pas d’exclure une demande de modifications.
-  if (
-    ![null, "APPROVED", "REVIEW_REQUIRED", "CHANGES_REQUESTED"].includes(
-      p.reviewDecision,
-    )
-  )
-    throw new DiagnosticError("décision de revue absente ou inconnue");
   const main = p.baseRef?.target?.oid;
-  if (typeof main !== "string" || !sha.test(main))
-    throw new DiagnosticError("référence absente");
+  if (!validSha(main)) throw new DiagnosticError("référence absente");
   const commit = p.commits.nodes[0].commit;
   if (commit.oid !== head) throw new DiagnosticError("tête modifiée");
   const labels = complete(p.labels)
@@ -825,7 +840,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       break;
     }
     if (login !== canonicalOwner) continue;
-    if (typeof r.commit_id !== "string" || !sha.test(r.commit_id)) {
+    if (!validSha(r.commit_id)) {
       reviewGap = "commit de revue indisponible";
       break;
     }
@@ -1017,7 +1032,7 @@ async function run() {
       } catch (e) {
         return {
           number: p.number,
-          head: p.headRefOid,
+          head: validSha(p.headRefOid) ? p.headRefOid : null,
           verdict: "ILLISIBLE",
           reasons: [
             e instanceof DiagnosticError

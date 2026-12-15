@@ -1052,6 +1052,27 @@ for incident in base graphql compare commande; do
   done
 done
 # Fin du masquage.
+# Aucune valeur brute invalide dans les champs de sortie du diagnostic.
+for fault in '.headRefOid="MARQUEUR"' '.headRefOid={test:"MARQUEUR"}' \
+  '.state="CLOSED" | .headRefOid=["MARQUEUR"]' '.isCrossRepository=true | .headRefOid="MARQUEUR"' \
+  '.title={test:"MARQUEUR"}' '.mergeStateStatus=["MARQUEUR"]' \
+  '.state="CLOSED" | .reviewDecision="MARQUEUR"' '.baseRefName="autre" | .reviewDecision=["MARQUEUR"]'; do
+  pr 182 0 "$fault" "$green"
+  for format in texte json; do
+    args=(182)
+    if [[ $format == json ]]; then args+=(--json); fi
+    o=$(run "${args[@]}")
+    chk "$o" "rc=2" "métadonnée de PR invalide ($format, $fault)"
+    chk "$o" "ILLISIBLE" "ligne de diagnostic conservée ($format, $fault)"
+    if [[ $o == *MARQUEUR* ]] || grep -qF MARQUEUR "$T/err"; then
+      echo "ÉCHEC métadonnée invalide publiée ($format, $fault)"
+      fail=1
+    else
+      echo "ok    métadonnée invalide écartée ($format, $fault)"
+    fi
+  done
+done
+# Fin des sorties.
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e
