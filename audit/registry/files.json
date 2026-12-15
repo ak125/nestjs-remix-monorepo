@@ -56603,11 +56603,13 @@
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/services/api/enhanced-vehicle.api.ts",
+        "frontend/app/utils/url-builder.utils.ts",
+        "frontend/app/utils/vehicle-cookie.ts",
         "frontend/app/utils/vehicle-type-label.ts",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1008,
+      "loc": 1124,
       "owner": "__unassigned__",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -63623,7 +63625,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 1141,
+      "loc": 1121,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "low",
@@ -67417,6 +67419,7 @@
       "importedBy": [
         "frontend/app/components/pieces/PiecesCrossSelling.tsx",
         "frontend/app/components/pieces/PiecesVoirAussi.tsx",
+        "frontend/app/components/vehicle/VehicleSelector.tsx",
         "frontend/app/components/vehicle/r8/r8-transform.ts",
         "frontend/app/routes/constructeurs.$brand.$model.$type.tsx",
         "frontend/app/routes/pieces.$slug.tsx",
@@ -67444,6 +67447,7 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/vehicle-cookie.ts",
       "importedBy": [
+        "frontend/app/components/vehicle/VehicleSelector.tsx",
         "frontend/app/routes/pieces.$slug.tsx"
       ],
       "imports": [
@@ -67451,7 +67455,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 257,
+      "loc": 258,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/vehicle-cookie.ts",
       "risk": "low",
@@ -71085,7 +71089,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 715,
+      "loc": 719,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "low",
@@ -71104,7 +71108,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 214,
+      "loc": 351,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",
