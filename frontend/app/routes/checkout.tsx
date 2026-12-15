@@ -73,8 +73,14 @@ import {
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import { getOptionalUser } from "../auth/unified.server";
-import { getCart, resolveCartVehicle } from "../services/cart.server";
+import {
+  cartPageHeaders,
+  getCart,
+  resolveCartVehicle,
+} from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
+
+export const headers = cartPageHeaders;
 
 export const handle = {
   hideGlobalFooter: true,

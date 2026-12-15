@@ -69,12 +69,15 @@ import {
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import {
+  cartPageHeaders,
   clearCart,
   getCart,
   removeFromCart,
   resolveCartVehicle,
   updateQuantity,
 } from "../services/cart.server";
+
+export const headers = cartPageHeaders;
 
 export const handle = {
   hideGlobalFooter: true,

@@ -1,7 +1,10 @@
 import { type LoaderFunctionArgs, RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loader as loadCart } from "~/routes/cart";
-import { loader as loadCheckout } from "~/routes/checkout";
+import { headers as cartHeaders, loader as loadCart } from "~/routes/cart";
+import {
+  headers as checkoutHeaders,
+  loader as loadCheckout,
+} from "~/routes/checkout";
 import { setVehicleCookie } from "~/utils/vehicle-cookie";
 
 vi.mock("~/auth/unified.server", () => ({ getOptionalUser: async () => null }));
@@ -144,4 +147,28 @@ describe("Véhicule du panier et de la commande", () => {
       target ? ["/api/cross-selling/v5/" + target + "/7"] : [],
     );
   });
+});
+
+describe("Cache du véhicule en visite anonyme", () => {
+  it.each([
+    ["/cart", cartHeaders],
+    ["/checkout", checkoutHeaders],
+  ] as const)(
+    "%s ne réutilise pas le véhicule après un changement ou un effacement",
+    (_path, headers) => {
+      const result = new Headers(
+        headers({
+          parentHeaders: new Headers({
+            "Cache-Control": "private, max-age=60",
+          }),
+          loaderHeaders: new Headers(),
+          actionHeaders: new Headers(),
+          errorHeaders: undefined,
+        }),
+      );
+      expect(result.get("Cache-Control")).toBe(
+        "private, no-cache, no-store, must-revalidate",
+      );
+    },
+  );
 });
