@@ -825,11 +825,16 @@ function lireBaseline(chemin) {
   const contenu = JSON.parse(fs.readFileSync(chemin, "utf8"));
   if (!Array.isArray(contenu.ecarts))
     throw new Error("ligne de base sans tableau « ecarts » : " + chemin);
+  const vues = new Set();
   for (const e of contenu.ecarts) {
     if (!e.controle || !e.fichier || !e.cible)
       throw new Error(
         "entrée incomplète dans " + chemin + " : " + JSON.stringify(e),
       );
+    const identite = cle(e);
+    if (vues.has(identite))
+      throw new Error("doublon dans " + chemin + " : " + identite);
+    vues.add(identite);
   }
   return contenu.ecarts;
 }

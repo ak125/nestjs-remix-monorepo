@@ -5,11 +5,6 @@
   "ecarts": [
     {
       "controle": "CHEMIN",
-      "fichier": ".claude/rules/backend.md",
-      "cible": "packages/shared-types/src/"
-    },
-    {
-      "controle": "CHEMIN",
       "fichier": ".claude/rules/deployment.md",
       "cible": ".claude/worktrees/"
     },
@@ -27,31 +22,6 @@
       "controle": "CHEMIN",
       "fichier": "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md",
       "cible": "scripts/review-ready/"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "legacy-rag-importer.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/rag/rag-enrich-from-web-corpus.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/seo/materialize-db-to-md.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/seo/r7-brand-rag-generator-legacy.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "wiki-to-rag-exporter.py"
     },
     {
       "controle": "CHEMIN",
@@ -97,11 +67,6 @@
       "controle": "CHEMIN",
       "fichier": "workspaces/wiki/CLAUDE.md",
       "cible": "_scripts/quality-gates.py"
-    },
-    {
-      "controle": "COPIE",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "renvoi"
     },
     {
       "controle": "LANCE",
