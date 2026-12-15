@@ -988,6 +988,29 @@ function display(r) {
   console.log(lines.map((s) => s.replace(/[\p{Cc}\p{Cf}]/gu, " ")).join("\n"));
 }
 
+function validComparison(comparison, base, head) {
+  const { ahead_by: ahead, behind_by: behind, status } = comparison;
+  const ancestor = comparison.merge_base_commit?.sha;
+  if (
+    ![ahead, behind].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    comparison.total_commits !== ahead ||
+    comparison.base_commit?.sha !== base ||
+    !validSha(ancestor)
+  )
+    return false;
+  // Aucun commit propre à un côté si et seulement si ce côté est
+  // l’ancêtre commun. Deux SHA distincts ne peuvent pas être identiques.
+  if (
+    (ahead === 0) !== (ancestor === head) ||
+    (behind === 0) !== (ancestor === base)
+  )
+    return false;
+  if (base === head) return status === "identical" && !ahead && !behind;
+  if (!ahead) return status === "behind";
+  if (!behind) return status === "ahead";
+  return status === "diverged";
+}
+
 async function run() {
   // Node limite la durée des temporisations à 2^31 - 1 ms.
   for (const value of [wait, interval]) {
@@ -1075,12 +1098,8 @@ async function run() {
         "GET",
         `repos/${repo}/compare/${r.main}...${r.head}?per_page=1`,
       );
-      if (
-        ![c.behind_by, c.ahead_by].every(
-          (n) => Number.isSafeInteger(n) && n >= 0,
-        )
-      )
-        throw new DiagnosticError("distances de comparaison invalides");
+      if (!validComparison(c, r.main, r.head))
+        throw new DiagnosticError("comparaison incohérente");
       r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {
       r.verdict = "ILLISIBLE";

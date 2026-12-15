@@ -169,7 +169,23 @@ case "$2" in
           end' ;;
       *compare/*)
         [ -z "${BAD_CMP:-}" ] || exit 1
-        if [[ -n "${CMP_DATA:-}" ]]; then echo "$CMP_DATA"; else echo '{"behind_by":2,"ahead_by":1}'; fi ;;
+        pair=${4#*/compare/}
+        base=${pair%%...*}
+        head=${pair#*...}
+        head=${head%%\?*}
+        jq -cn --arg base "$base" --arg head "$head" '
+          (if env.CMP_DATA then env.CMP_DATA|fromjson else {behind_by:2,ahead_by:1} end) |
+          .base_commit.sha=$base | .total_commits=.ahead_by |
+          .status=(if .ahead_by==0 and .behind_by==0 then "identical"
+                   elif .ahead_by==0 then "behind"
+                   elif .behind_by==0 then "ahead" else "diverged" end) |
+          .merge_base_commit.sha=(if .behind_by==0 then $base elif .ahead_by==0 then $head else "f"*40 end) |
+          if env.BAD_PAIR=="base" then .base_commit.sha=("d"*40)
+          elif env.BAD_PAIR=="status" then .status="behind"
+          elif env.BAD_PAIR=="total" then .total_commits=42
+          elif env.BAD_PAIR=="ancestor" then .merge_base_commit.sha=$head
+          elif env.BAD_PAIR=="absent" then del(.merge_base_commit)
+          else . end' ;;
       *) exit 9 ;;
     esac ;;
   *) exit 9 ;;
@@ -799,11 +815,24 @@ for cle in ahead_by behind_by; do
     chk "$o" '"verdict":"ILLISIBLE"' "pas de résultat prêt avec distance invalide ($cle=$invalid)"
   done
 done
+pr 184 0 '.headRefOid=env.BASE_SHA | .commits.nodes[0].commit.oid=.headRefOid' "$green"
 for valeur in '0 0' '0 1' '1 0' '2 1'; do
   read -r retard avance <<< "$valeur"
-  o=$(CMP_DATA="{\"behind_by\":$retard,\"ahead_by\":$avance}" run --json 70)
+  n=70
+  autre=184
+  if [[ $valeur == '0 0' ]]; then n=184; autre=70; fi
+  data="{\"behind_by\":$retard,\"ahead_by\":$avance}"
+  o=$(CMP_DATA="$data" run --json "$n")
   chk "$o" "rc=0" "distances valides ($valeur)"
   chk "$o" "retard $retard, avance $avance" "distances affichées ($valeur)"
+  o=$(CMP_DATA="$data" run --json "$autre")
+  chk "$o" "rc=2" "distances incompatibles avec les SHA ($valeur)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucun résultat prêt pour une paire incohérente ($valeur)"
+done
+for cas in base status total ancestor absent; do
+  o=$(BAD_PAIR=$cas run --json 70)
+  chk "$o" "rc=2" "réponse de comparaison incohérente ($cas)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucune validation sur une comparaison invalide ($cas)"
 done
 # Fin des distances.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
