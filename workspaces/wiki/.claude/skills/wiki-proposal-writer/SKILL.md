@@ -150,7 +150,7 @@ python3 _scripts/compute-confidence-score.py --check "$fiche"
 python3 _scripts/quality-gates.py "$fiche"
 ```
 
-Reporter les deux résultats et les motifs de blocage dans le manifeste. Un code zéro avec `No files to process` ne valide rien. Aucun `PASS` si l’un des contrôles manque, échoue ou n’a pas traité la fiche.
+Reporter les deux résultats et les motifs de blocage dans le manifeste. Lire les lignes de la fiche et le bilan. Un code zéro peut accompagner des avertissements. Les citer avec leur nombre réel, même si le bilan indique `PASS`. Ne reprendre `0 WARN` que si le bilan le confirme. Aucun `PASS` si un contrôle manque, échoue ou n’a pas traité la fiche (`No files to process`).
 
 ## Cas d'usage typique
 
