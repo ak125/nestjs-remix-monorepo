@@ -5,18 +5,8 @@
   "ecarts": [
     {
       "controle": "CHEMIN",
-      "fichier": ".claude/rules/backend.md",
-      "cible": "packages/shared-types/src/"
-    },
-    {
-      "controle": "CHEMIN",
       "fichier": ".claude/rules/deployment.md",
       "cible": ".claude/worktrees/"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": ".claude/skills/frontend-design/SKILL.md",
-      "cible": "tailwind.config.ts"
     },
     {
       "controle": "CHEMIN",
@@ -27,91 +17,6 @@
       "controle": "CHEMIN",
       "fichier": "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md",
       "cible": "scripts/review-ready/"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "legacy-rag-importer.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/rag/rag-enrich-from-web-corpus.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/seo/materialize-db-to-md.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "scripts/seo/r7-brand-rag-generator-legacy.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "wiki-to-rag-exporter.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "../wiki-batch.md"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_meta/quality-gates.md"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_meta/source-catalog.yaml"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "compute-symptom-confidence.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "exports/diag-canon-slugs.json"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "migrate-symptoms-to-relations.ts"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "quality-gates.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "scripts/wiki/migrate-symptoms-to-relations.ts"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/CLAUDE.md",
-      "cible": "_scripts/quality-gates.py"
-    },
-    {
-      "controle": "COPIE",
-      "fichier": "workspaces/seo-batch/AGENTS.md",
-      "cible": "renvoi"
-    },
-    {
-      "controle": "LANCE",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_scripts/compute-confidence-score.py"
-    },
-    {
-      "controle": "LANCE",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_scripts/quality-gates.py"
     },
     {
       "controle": "SKILL",
@@ -221,11 +126,6 @@
     {
       "controle": "WORKFLOW",
       "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "wiki-protected-paths.yml"
-    },
-    {
-      "controle": "WORKFLOW",
-      "fichier": "workspaces/wiki/CLAUDE.md",
       "cible": "wiki-protected-paths.yml"
     }
   ]

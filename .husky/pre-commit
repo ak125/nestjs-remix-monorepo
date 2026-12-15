@@ -86,6 +86,11 @@ if git diff --cached --name-only | grep -qE '(^|/)(AGENTS|CLAUDE)\.md$'; then
   bash scripts/agents/validate-agents-md.sh --staged || exit 1
 fi
 
+# Avis locaux uniquement. Le contrôle bloquant reste dans governance-check.
+bash scripts/governance/check-skills.sh --staged || {
+  echo "[pre-commit] Avis consignes (code $?) : voir les contrôles ci-dessus." >&2
+}
+
 npx lint-staged
 
 # Block zero-arg HeadersFunction with `s-maxage` in Remix routes.

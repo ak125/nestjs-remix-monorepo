@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: f2dd730344835d6c456298f2a4e06d9a1dc17812205ec04059ad5c1a18993dac
+source_sha256: 1050b0c400a2b835e8b28de3456ab60a6a2350580f5510c0478faf238658891b
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3355 |
+| Files (Layer 1) | 3361 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `d05bfcbbf043`.
+Source sotFingerprint: `b4868ea720f5`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `d05bfcbbf043`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 199 (test=181, service=13, config=4, controller=1)
+- **Files**: 204 (test=186, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (184), __unassigned__ (15)
+- **Top owners**: @ak125 (188), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=7, LIVE=8, UNKNOWN=184
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=188
 
 ### D3 — SEO & Sitemap
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `d05bfcbbf043`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 950 (config=460, route=248, service=179, controller=39, test=24)
+- **Files**: 951 (config=461, route=248, service=179, controller=39, test=24)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (681), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (682), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=516, UNKNOWN=434
+- **Status**: LIVE=515, UNKNOWN=436
 
 ### D9 — Import / ETL / Normalisation
 
@@ -169,7 +169,7 @@ Source sotFingerprint: `d05bfcbbf043`.
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=140, UNKNOWN=103
+- **Status**: LIVE=139, UNKNOWN=104
 
 ## Voir aussi
 

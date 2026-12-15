@@ -162,9 +162,18 @@ function currentChecks(runs) {
     // Une relance tardive reste visible si les deux ordres divergent.
     // Seule la copie du groupe est triée, jamais les données de l’appelant.
     let newest = 0;
+    let newestSuccess = 0;
     for (const run of group.sort((a, b) => b.id - a.id)) {
       // Un succès ultérieur ne termine pas une tâche encore active.
-      if (run.runNumber < newest && run.status === "completed") continue;
+      // Hors circuit, un contrôle neutre ou ignoré peut suffire seul.
+      // Seul un succès de cette source résout un échec précédent.
+      if (run.status === "completed") {
+        const success = run.conclusion === "success";
+        const failure = !success && !["skipped", "neutral"].includes(run.conclusion);
+        const supersededBy = failure && run.name !== CHECK_CIRCUIT ? newestSuccess : newest;
+        if (success) newestSuccess = Math.max(newestSuccess, run.runNumber);
+        if (run.runNumber < supersededBy) continue;
+      }
       newest = Math.max(newest, run.runNumber);
       current.push(run);
     }
@@ -333,7 +342,7 @@ export function readChecks(sha, pages, number) {
   let unique = true;
   for (const [i, page] of pages.entries()) {
     const commit = page.data?.repository?.object;
-    if (page.errors?.length || commit?.oid !== sha) invalid();
+    if (Object.hasOwn(page, "errors") || commit?.oid !== sha) invalid();
     if (!onlyPR(commit.associatedPullRequests, number)) unique = false;
     if (commit.statusCheckRollup === null && pages.length === 1) return [];
     const ctx = commit.statusCheckRollup?.contexts;

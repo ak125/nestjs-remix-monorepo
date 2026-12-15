@@ -39,6 +39,9 @@
  * Ce qu'elle ne prouve pas : qu'une commande réussit, qu'une étape de workflow s'exécute, ni
  * qu'une consigne est juste. Elle prouve qu'une chose citée est présente dans l'index git.
  *
+ * Avis non bloquants (avis en JSON, stderr en mode texte) : règles de workspace,
+ * liens, homonymes et déclarations de hooks de projet. Jamais gelés dans la baseline.
+ *
  * Usage :
  *   node scripts/governance/check-instruction-refs.js [--root <dossier>] [--baseline <fichier>]
  *   node scripts/governance/check-instruction-refs.js --json
@@ -822,11 +825,16 @@ function lireBaseline(chemin) {
   const contenu = JSON.parse(fs.readFileSync(chemin, "utf8"));
   if (!Array.isArray(contenu.ecarts))
     throw new Error("ligne de base sans tableau « ecarts » : " + chemin);
+  const vues = new Set();
   for (const e of contenu.ecarts) {
     if (!e.controle || !e.fichier || !e.cible)
       throw new Error(
         "entrée incomplète dans " + chemin + " : " + JSON.stringify(e),
       );
+    const identite = cle(e);
+    if (vues.has(identite))
+      throw new Error("doublon dans " + chemin + " : " + identite);
+    vues.add(identite);
   }
   return contenu.ecarts;
 }
@@ -845,6 +853,151 @@ function ecrireBaseline(chemin, ecarts) {
   };
   fs.mkdirSync(path.dirname(chemin), { recursive: true });
   fs.writeFileSync(chemin, JSON.stringify(contenu, null, 2) + "\n");
+}
+
+// Avis uniquement : aucune extension de la baseline ni des critères bloquants.
+// Ne jamais afficher le texte d'une commande (y compris les hooks en ligne).
+function avisLocaux(index, paquets, skills) {
+  const avis = [];
+  const sources = new Map();
+  for (const dossier of new Set(skills.flatMap((v) => v.claude))) {
+    const contrat = path.posix.join(dossier, "AGENTS.md");
+    const cible = path.posix.join(dossier, ".agents/skills");
+    const prioritaire = path.posix.join(dossier, "AGENTS.override.md");
+    if (!index.fichiers.has(contrat) && !index.fichiers.has(prioritaire))
+      continue;
+    // Un alias du dossier entier est déjà vérifié plus bas, une seule fois.
+    if (index.fichiers.has(cible)) continue;
+    if (!index.dossiers.has(cible)) {
+      avis.push({
+        controle: "LIEN",
+        fichier: index.fichiers.has(prioritaire) ? prioritaire : contrat,
+        cible,
+        message: "Point de découverte local absent de l’index.",
+      });
+      continue;
+    }
+    // Un dossier de liens individuels peut être incomplet ou pointer sur une
+    // autre source. Le gel de la visibilité racine ne couvre pas ce cas local.
+    for (const { skill, claude, codex } of skills) {
+      if (!claude.includes(dossier) || codex.includes(dossier)) continue;
+      const nom = path.posix.basename(path.posix.dirname(skill));
+      avis.push({
+        controle: "LIEN",
+        fichier: skill,
+        cible: path.posix.join(cible, nom, "SKILL.md"),
+        message: "Source locale introuvable à cet emplacement pour Codex.",
+      });
+    }
+  }
+  for (const { skill } of skills) {
+    // Alias comme keyword-planner → kp. Lire uniquement les noms simples du
+    // frontmatter. La validation YAML complète reste au validateur du registre.
+    const entete = /^---\r?\n([\s\S]*?)\r?\n---\s*(?:\n|$)/.exec(
+      lire(index, skill),
+    )?.[1];
+    const nom =
+      /^name:[ \t]*["']?([\w.-]+)["']?[ \t]*(?:#.*)?$/m.exec(entete)?.[1] ??
+      path.basename(path.dirname(skill));
+    const source = fs.realpathSync(path.join(index.racine, skill));
+    if (!sources.has(nom)) sources.set(nom, new Map());
+    sources.get(nom).set(source, skill);
+  }
+  for (const [nom, fichiers] of sources) {
+    if (fichiers.size > 1)
+      avis.push({
+        controle: "HOMONYME",
+        fichier: [...fichiers.values()].join(", "),
+        cible: nom,
+        message: "Sources distinctes. Vérifier la variante et son périmètre.",
+      });
+  }
+  for (const fichier of index.fichiers) {
+    if (
+      /^workspaces\/[^/]+\/\.claude\/rules\/[^/]+\.md$/.test(fichier) ||
+      /^(workspaces\/[^/]+\/)?AGENTS\.override\.md$/.test(fichier)
+    ) {
+      controlerFichier(index, paquets, fichier, avis);
+    }
+    if (/^(workspaces\/[^/]+\/)?\.agents\/skills$/.test(fichier)) {
+      const cible = path.posix.join(
+        path.posix.dirname(fichier),
+        "../.claude/skills",
+      );
+      try {
+        if (
+          fs.realpathSync(path.join(index.racine, fichier)) ===
+          fs.realpathSync(path.join(index.racine, cible))
+        )
+          continue;
+      } catch {
+        // Cible absente ou illisible.
+      }
+      avis.push({
+        controle: "LIEN",
+        fichier,
+        cible,
+        message: "Alias de skills non résolu vers la source locale.",
+      });
+    }
+    if (!/^(workspaces\/[^/]+\/)?\.claude\/settings\.json$/.test(fichier))
+      continue;
+    // Les réglages des workspaces sont distincts. Comparer par événement et matcher.
+    const actions = new Map();
+    try {
+      const document = lire(index, fichier);
+      for (const [event, groupes] of Object.entries(
+        JSON.parse(document).hooks ?? {},
+      )) {
+        for (const groupe of groupes) {
+          for (const hook of groupe.hooks) {
+            if (hook.type !== "command") continue;
+            if (typeof hook.command !== "string" || !hook.command.trim())
+              throw new Error("commande absente");
+            const script =
+              /^(?:bash\s+)?(?:\/opt\/automecanik\/app\/|\.\/)?(scripts\/claude-hooks\/[\w.-]+\.sh)$/.exec(
+                hook.command,
+              )?.[1];
+            if (script && !index.fichiers.has(script))
+              avis.push({
+                controle: "HOOK",
+                fichier,
+                cible: script,
+                message: "Script non suivi dans le checkout.",
+              });
+            const cle = JSON.stringify([
+              event,
+              groupe.matcher ?? "",
+              groupe.if,
+              hook.if,
+              hook.command,
+            ]);
+            if (!actions.has(cle)) actions.set(cle, { event, occurrences: 0 });
+            actions.get(cle).occurrences++;
+          }
+        }
+      }
+    } catch {
+      avis.push({
+        controle: "CONFIG",
+        fichier,
+        cible: "hooks",
+        message: "Configuration illisible, vérifier la syntaxe.",
+      });
+    }
+    for (const { event, occurrences } of actions.values()) {
+      if (occurrences > 1)
+        avis.push({
+          controle: "DOUBLON",
+          fichier,
+          cible: event,
+          occurrences,
+          message:
+            "Improvement Check — vérifier les appels identiques et ne conserver qu'un branchement après validation.",
+        });
+    }
+  }
+  return avis;
 }
 
 function analyser(racine) {
@@ -868,6 +1021,7 @@ function analyser(racine) {
     consignes,
     ecarts,
     skills,
+    avis: avisLocaux(index, paquets, skills),
     mesures: index.mesures,
     nonMesurables: [...index.nonMesurables].sort(),
     autresDepots: [...index.autresDepots.values()],
@@ -931,6 +1085,7 @@ function main() {
           nouveaux,
           anciens,
           resorbes,
+          avis: r.avis,
           skills: r.skills,
           mesures: r.mesures,
           nonMesurables: r.nonMesurables,
@@ -942,6 +1097,17 @@ function main() {
     );
     return code;
   }
+  for (const a of r.avis)
+    console.error(
+      "[avis " +
+        a.controle +
+        "] " +
+        a.fichier +
+        " — " +
+        a.cible +
+        " : " +
+        a.message,
+    );
   if (o.skills) {
     for (const v of r.skills)
       console.log(

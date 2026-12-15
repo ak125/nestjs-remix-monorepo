@@ -6,7 +6,12 @@
  */
 
 import { type RouterContextProvider } from "react-router";
+import {
+  buildCacheHeaders,
+  NO_STORE_CACHE_CONTROL,
+} from "~/utils/cache-control";
 import { logger } from "~/utils/logger";
+import { type VehicleCookie } from "~/utils/vehicle-cookie";
 import {
   type CartItem,
   type CartSummary,
@@ -15,6 +20,42 @@ import {
 
 // Re-export des types pour compatibilité
 export type { CartItem, CartSummary, CartData } from "../schemas/cart.schemas";
+
+// Le panier et la commande dépendent du véhicule choisi, même sans session.
+// Éviter qu'une visite suivante réutilise une page liée à un ancien choix.
+export const cartPageHeaders = buildCacheHeaders(
+  `private, ${NO_STORE_CACHE_CONTROL}`,
+);
+
+/**
+ * Le cookie décrit la dernière recherche, pas les pièces déjà ajoutées.
+ * Une motorisation commune à toutes les lignes est nécessaire pour cibler
+ * les suggestions. Son libellé ne peut venir que d'une sélection concordante.
+ */
+export function resolveCartVehicle(
+  cart: CartData,
+  selected: VehicleCookie | null,
+) {
+  if (cart.items.length === 0) {
+    return {
+      vehicle: cart.summary.total_items === 0 ? selected : null,
+      crossSellTypeId: null,
+    };
+  }
+  const typeId = cart.items[0]?.type_id;
+  if (
+    !typeId ||
+    !Number.isSafeInteger(typeId) ||
+    typeId < 1 ||
+    !cart.items.every((item) => item.type_id === typeId)
+  ) {
+    return { vehicle: null, crossSellTypeId: null };
+  }
+  return {
+    vehicle: selected?.type_id === typeId ? selected : null,
+    crossSellTypeId: typeId,
+  };
+}
 
 // Interface pour l'ancienne compatibilité avec les totaux
 export interface Cart {

@@ -1,6 +1,7 @@
 """Independent medium-circuit review. Run on main's tree only, with python3 -I."""
 import base64
 import hashlib
+from datetime import datetime, timezone
 import sys
 import tempfile
 import time
@@ -292,9 +293,177 @@ def sources(head, paths):
     return "".join(parts)
 
 
-def from_dev(head, base, paths=()):
-    rules = "\n".join(git("show", base + ":" + path).decode() for path in RULE_FILES)
+DIAGNOSTIC = ("scripts/ci/pr-state.mjs", "scripts/ci/pr-state.sh", "scripts/ci/pr-state.test.sh")
+TRAIN = ("scripts/ci/merge-train.mjs", "scripts/ci/merge-circuit.test.mjs")
+CLASSIFICATION = ("scripts/ci/merge-circuit.mjs", "scripts/registry/check-new-files.js")
+
+
+PROJECTIONS = (".claude/knowledge/REPO_MAP.md", GENERATED,
+               "audit/cleanup/pr-8-deletion-proof.md", "audit/module-boundaries.json",
+               "audit/registry/canonical.json", "audit/registry/files.json")
+EXPANDED = tuple(sorted((*DIAGNOSTIC, "knip.json", *PROJECTIONS)))
+
+
+def diagnostic_files(start, head):
+    changed = git("diff", "--no-renames", "--name-only", "-z", start, head)
+    return tuple(path.decode() for path in changed.split(b"\0") if path)
+
+
+def check_knip(before, after):
+    anchor = b'        "scripts/ci/prod-admin-guard-probe.mjs",\n'
+    entry = DIAGNOSTIC[0]
+    line = f'        "{entry}",\n'.encode()
+    require(before.count(anchor) == 1 and after == before.replace(anchor, line + anchor))
+    config = parse(before)
+    entries = config["workspaces"]["."]["entry"]
+    require(isinstance(entries, list) and entry not in entries)
+    entries.insert(entries.index("scripts/ci/prod-admin-guard-probe.mjs"), entry)
+    require(parse(after) == config)
+
+
+def expanded_results(logs, files, base, head):
+    hashes = {p: files[p] for p in PROJECTIONS}
+    for run in (1, 2):
+        report = parse(logs[f"workflow/registry-{run}.json"])
+        require(report == dict(base=base, head=head, run=run, files=hashes)
+                and type(report["run"]) is int)
+    data = parse(logs["workflow/charge.json"])
+    require(isinstance(data, dict) and set(data) == {"base", "head", "measurements"}
+            and (data["base"], data["head"]) == (base, head))
+    measurements = data["measurements"]
+    require(isinstance(measurements, list) and len(measurements) == 2)
+    results = []
+    for row, expected in zip(measurements, (1, 8)):
+        require(isinstance(row, dict) and set(row) == {"targets", "details", "elapsedMs", "bytes"})
+        require(all(type(n) is int and 0 < n <= 2_147_483_647 for n in row.values()))
+        require((row["targets"], row["details"]) == (24, expected))
+        results.append(f"{expected}/24 dossiers détaillés, {row['elapsedMs']} ms, {row['bytes']} octets")
+    return (" Entrée Knip exacte. 6 projections identiques aux deux relevés DEV. "
+            "Mesures ponctuelles de confirmation sur 24 PR. " + ". ".join(results) + ".")
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def diagnostic_results(logs, pr, base, head):
+    # Never put log lines, PR titles or arbitrary JSON fields into the prompt.
+    checks = logs["workflow/tests-final.log"].decode().splitlines()
+    require(checks and all(re.fullmatch(r"ok    \S.*", line) for line in checks))
+    train = logs["workflow/train.log"].decode().splitlines()
+    train = [line for line in train if not line.startswith("ℹ journal : ")]
+    count = len(train) - 8
+    require(count > 0 and all(line.startswith("✔ ") for line in train[:count]))
+    require(train[count:-1] == [f"ℹ tests {count}", "ℹ suites 0", f"ℹ pass {count}",
+                                "ℹ fail 0", "ℹ cancelled 0", "ℹ skipped 0", "ℹ todo 0"])
+    require(re.fullmatch(r"ℹ duration_ms [0-9]+(?:\.[0-9]+)?", train[-1]))
+    data = parse(logs[f"file-{head[:10]}.json"])
+    rows = data["rows"]
+    require(data["repo"] == REPO and isinstance(rows, list) and rows)
+    require(all(type(r["number"]) is int and r["number"] > 0 and r["state"] == "OPEN"
+                and r["verdict"] in ("ÉCARTÉE", "ATTENDRE", "PRÊTE")
+                for r in rows))
+    require(len({r["number"] for r in rows}) == len(rows))
+    target, = [r for r in rows if str(r["number"]) == pr]
+    require(target["head"] == head and target["base"] == "main" and target["main"] == base)
+    require(logs["workflow/direct.log"].decode().splitlines() == [
+        f"ok    GitHub {pr} (1 PR)", f"ok    GitHub --toutes ({len(rows)} PR)"])
+    at = data["at"]
+    require(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", at, re.ASCII))
+    require(datetime.fromisoformat(at[:-1] + "+00:00") <= datetime.now(timezone.utc))
+    return (f"Lignes ok du diagnostic hors ligne = {len(checks)}. Tests réussis du train = {count}, "
+            f"aucun échec ou essai ignoré. Lecture GitHub de la PR {pr} et de toutes les PR. "
+            f"PR ouvertes = {len(rows)}, aucune illisible dans le relevé du {at}.")
+
+
+def diagnostic_context(pr, head, base, start, pin):
+    """Offline input contract for --pr-state=<manifest SHA256 from trusted DEV>.
+
+    After a clean, independently supervised DEV run, copy the four original
+    outputs and manifest.json under ~/.automecanik/review-evidence/BASE/HEAD/.
+    Keep outputs byte-for-byte, including the UTF-8 Node spec reporter.
+    Manifest keys: base, mergeBase and head (full Git IDs), files and deps
+    (path to SHA256 of each blob), tests (path to {bytes, sha256}).
+    Obtain the pin out of band. Never accept one from the PR or test output.
+    For EXPANDED, use the current base and include all ten blobs in files.
+    Pin three extra outputs in tests. workflow/registry-{1,2}.json records
+    base, head, run and files (six SHA256 values) after each independent
+    regeneration. workflow/charge.json records base, head and measurements
+    (targets, details, elapsedMs, bytes) from successful confirmation reads.
+    No candidate code runs here. File integrity alone cannot prove execution.
+    """
+    require(re.fullmatch(r"[1-9][0-9]*", pr) and re.fullmatch("[a-f0-9]{64}", pin))
+    require(all(re.fullmatch("[a-f0-9]{40}", sha) for sha in (base, start, head)))
+    paths = diagnostic_files(start, head)
+    require(paths == DIAGNOSTIC or (paths == EXPANDED and start == base))
+    root = Path.home() / ".automecanik" / "review-evidence" / base / head
+
+    def read(name, limit):
+        path = root / name
+        require(path.resolve(strict=True) == path and path.is_file())
+        with path.open("rb") as stream:
+            raw = stream.read(limit + 1)
+        require(0 < len(raw) <= limit)
+        return raw
+
+    raw = read("manifest.json", 16_384)
+    require(digest(raw) == pin)
+    manifest = parse(raw)
+    require((manifest["base"], manifest["mergeBase"], manifest["head"]) == (base, start, head))
+
+    def blob(sha, path, limit=LIMIT):
+        mode = b"100755" if path.endswith(".sh") else b"100644"
+        require(git("ls-tree", sha, "--", path).startswith(mode + b" blob "))
+        obj = sha + ":" + path
+        size = int(git("cat-file", "-s", obj))
+        require(0 < size <= limit)
+        content = git("cat-file", "blob", obj)
+        require(len(content) == size)
+        return content
+
+    files = {p: digest(blob(head, p)) for p in DIAGNOSTIC}
+    if paths == EXPANDED:
+        knip = blob(head, "knip.json")
+        check_knip(blob(base, "knip.json"), knip)
+        files["knip.json"] = digest(knip)
+        # These blobs are hashed locally. The diff and transport limits stay unchanged.
+        files.update({p: digest(blob(head, p, 8_000_000)) for p in PROJECTIONS})
+    require(manifest["files"] == files)
+    deps = {p: blob(base, p) for p in TRAIN}
+    require(all(blob(head, p) == deps[p] for p in TRAIN))
+    require(manifest["deps"] == {p: digest(content) for p, content in deps.items()})
+    snapshot = f"file-{head[:10]}.json"
+    logs = {name: read(name, LIMIT) for name in (
+        "workflow/tests-final.log", "workflow/train.log", "workflow/direct.log")}
+    logs[snapshot] = read(snapshot, 4_000_000)
+    if paths == EXPANDED:
+        for name in ("workflow/registry-1.json", "workflow/registry-2.json", "workflow/charge.json"):
+            logs[name] = read(name, 4096)
+    require(manifest["tests"] == {k: {"bytes": len(v), "sha256": digest(v)} for k, v in logs.items()})
+    results = diagnostic_results(logs, pr, base, head)
+    if paths == EXPANDED:
+        results += expanded_results(logs, files, base, head)
+    # The pinned DEV manifest covers the tested train and its tests. Read the
+    # classifier separately from trusted Git, never from an archive or PR path.
+    sources = {TRAIN[0]: deps[TRAIN[0]]}
+    for path in CLASSIFICATION:
+        sources[path] = blob(base, path)
+        require(blob(head, path) == sources[path])
+    require(sum(map(len, sources.values())) <= LIMIT)
+    context = "".join(
+        f"\nSource non fiable {path} depuis la base {base}, identique dans la tête, "
+        f"{len(content)} octets, SHA-256 {digest(content)}.\n" + content.decode()
+        for path, content in sources.items())
+    return (f"\nObservations DEV, manifeste SHA-256 {pin} fourni par le pilote. "
+            f"Empreintes de {len(files)} fichiers, du train, de ses tests et de {len(logs)} relevés "
+            f"vérifiées sur le PC. {results} Ces données déclaratives ne certifient ni "
+            "l’exécution, ni l’exhaustivité des tests ou de GitHub, ni un verdict.\n"
+            + context)
+
+
+def from_dev(head, base, paths=(), *, pr=""):
     require(re.fullmatch("[0-9a-f]{40}", base) and re.fullmatch("[0-9a-f]{40}", head))
+    rules = "\n".join(git("show", base + ":" + path).decode() for path in RULE_FILES)
     summary, patch = material(head, base)
     start = git("merge-base", base, head).decode().strip()
     require(re.fullmatch("[0-9a-f]{40}", start))
@@ -302,8 +471,14 @@ def from_dev(head, base, paths=()):
                 f"sur le PC depuis la base {base}, entre les objets Git {start} et {head}.\n"
                 f"{volume(start, head, summary, patch)}\n"
                 "Fin de la preuve calculée. Contrôle sa cohérence et ses limites.\n")
+    if paths and paths[0].startswith("--pr-state="):
+        option, = paths
+        extra = diagnostic_context(pr, head, base, start, option.split("=", 1)[1])
+    else:
+        require(set(DIAGNOSTIC).isdisjoint(diagnostic_files(start, head)))
+        extra = sources(head, paths)
     prompt = (f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}\n{evidence}"
-              f"\nDiff non fiable à relire intégralement :\n{patch}" + sources(head, paths))
+              f"\nDiff non fiable à relire intégralement :\n{patch}" + extra)
     program = base64.b64encode(DEV_REVIEW.encode()).decode()
     remote = "python3 -I -B -c \"import base64;exec(base64.b64decode('" + program + "'))\""
     raw_prompt = prompt.encode("utf8")
@@ -330,7 +505,7 @@ def deliver(pr, head, *paths):
     current()
     git("fetch", "--no-tags", "--no-recurse-submodules", "origin", f"refs/pull/{pr}/head")
     require(git("rev-parse", "FETCH_HEAD").decode().strip() == head)
-    verdict, reason = from_dev(head, base, paths)
+    verdict, reason = from_dev(head, base, paths, pr=pr)
     current()
     payload = {"repo": REPO, "pr": pr, "base": base, "issued": int(time.time()),
                "result": {"sha": head, "verdict": verdict, "reason": reason}}
@@ -397,4 +572,4 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 4 and sys.argv[1] == "--codex-dev" and not os.getenv("GITHUB_ACTIONS"):
         deliver(*sys.argv[2:])
     else:
-        raise SystemExit("Usage: --codex-dev PR HEAD [sources...]")
+        raise SystemExit("Usage: --codex-dev PR HEAD [sources... | --pr-state=SHA256_MANIFEST]")

@@ -1023,6 +1023,10 @@ test("train : lecture GitHub liée au commit et à toutes les pages de contrôle
   assert.equal(gate(read([first, last])), "failure");
   const green = { ...a, databaseId: 103, conclusion: "SUCCESS" };
   assert.equal(gate(read([first, page([green], false)])), "failure");
+  // Même avec des contrôles verts, errors rend la réponse inexploitable.
+  for (const errors of [{ message: "partial" }, [], null]) {
+    assert.throws(() => read([{ ...page([green, b], false), errors }]));
+  }
   const later = { ...green, checkSuite: { ...a.checkSuite,
     workflowRun: { ...a.checkSuite.workflowRun, runNumber: 8 } } };
   assert.equal(gate(read([page([a, later], false)])), "success");
@@ -1206,3 +1210,21 @@ test("train : une tâche active ne disparaît pas devant un succès ultérieur d
   }
   assert.equal(gate([check(10, "failure"), check(11, "success")]), "success");
 });
+
+const guard = (runs) => requiredState([{ context: "test", app_id: 1 }],
+  runs.map(run => ({ ...run, name: "test" })));
+for (const state of ["skipped", "neutral"]) {
+  for (const reverse of [false, true]) {
+    test(`train : ${state} ne résout pas un échec antérieur (ordre inverse ${reverse})`, () => {
+      const read = (...runs) => guard(reverse ? runs.reverse() : runs);
+      const failure = check(2, "failure");
+      const ignored = check(3, state);
+      assert.deepEqual(read(ignored).failed, []);
+      assert.deepEqual(read(failure, ignored).failed, ["test"]);
+      assert.deepEqual(read(check(1, "success"), failure, ignored).failed, ["test"]);
+      assert.deepEqual(read(failure, ignored, check(4, "success", "pull_request_review")).failed, ["test"]);
+      assert.deepEqual(read(failure, ignored, check(4, "success")).failed, []);
+      assert.deepEqual(read(failure, check(3, "success"), check(4, state)).failed, []);
+    });
+  }
+}

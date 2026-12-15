@@ -8,6 +8,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
+import {
+  clearVehicleClient,
+  getVehicleClient,
+  storeVehicleClient,
+} from "~/utils/vehicle-cookie";
 import { formatVehicleTypeLabel } from "~/utils/vehicle-type-label";
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -153,7 +158,138 @@ describe("VehicleSelector : liste des motorisations", () => {
 
   afterEach(() => {
     cleanup();
+    clearVehicleClient();
     vi.unstubAllGlobals();
+  });
+
+  const saved = {
+    marque_id: 140,
+    marque_name: "RENAULT",
+    marque_alias: "renault",
+    modele_id: 140004,
+    modele_name: "CLIO III",
+    modele_alias: "clio-iii",
+    type_id: 19052,
+    type_name: "1.5 dCi",
+    type_alias: "1-5-dci",
+  };
+  const values = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll("select"), (s) => s.value);
+
+  it.each(["compact", "full", "mobile-premium"] as const)(
+    "restaure %s sans navigation puis remplace le véhicule du panier",
+    async (mode) => {
+      storeVehicleClient({ ...saved, year: 2010 });
+      const before = document.cookie;
+      const onVehicleSelect = vi.fn();
+      const { container } = render(
+        <VehicleSelector mode={mode} onVehicleSelect={onVehicleSelect} />,
+      );
+      await waitFor(() =>
+        expect(values(container)).toEqual(["140", "2010", "140004", "19052"]),
+      );
+      expect(navigate).not.toHaveBeenCalled();
+      expect(onVehicleSelect).not.toHaveBeenCalled();
+      expect(document.cookie).toBe(before);
+      fireEvent.change(container.querySelectorAll("select")[3], {
+        target: { value: "19051" },
+      });
+      expect(getVehicleClient()).toMatchObject({
+        ...saved,
+        type_id: 19051,
+        year: 2010,
+      });
+      expect(navigate).toHaveBeenLastCalledWith(
+        "/constructeurs/renault-140/clio-iii-140004/1-5-dci-19051.html",
+      );
+    },
+  );
+
+  it("propose les pièces du véhicule restauré et le réinitialise sur les deux écrans", async () => {
+    storeVehicleClient({ ...saved, year: 2010 });
+    const onVehicleSelect = vi.fn();
+    const { container } = render(
+      <>
+        <VehicleSelector
+          mode="compact"
+          context="pieces"
+          redirectOnSelect={false}
+          onVehicleSelect={onVehicleSelect}
+        />
+        <VehicleSelector mode="mobile-premium" />
+      </>,
+    );
+    await waitFor(() =>
+      expect(values(container)).toEqual([
+        "140",
+        "2010",
+        "140004",
+        "19052",
+        "140",
+        "2010",
+        "140004",
+        "19052",
+      ]),
+    );
+    expect(fetch).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByRole("button", { name: /voir les pièces/i }));
+    expect(onVehicleSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        year: 2010,
+        type: expect.objectContaining({ type_id: 19052 }),
+      }),
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /réinitialiser/i })[0],
+    );
+    expect(values(container)).toEqual(Array(8).fill(""));
+    expect(getVehicleClient()).toBeNull();
+  });
+
+  it("ne devine pas l'année d'un ancien cookie et respecte une autre marque imposée", async () => {
+    storeVehicleClient(saved);
+    const { container, unmount } = render(<VehicleSelector mode="compact" />);
+    await screen.findByRole("option", { name: "RENAULT" });
+    await waitFor(() => expect(values(container)).toEqual(["140", "", "", ""]));
+    unmount();
+    storeVehicleClient({ ...saved, year: 2010 });
+    const fresh = render(
+      <VehicleSelector currentVehicle={{ brand: { id: 55, name: "Fiat" } }} />,
+    );
+    await screen.findByRole("option", { name: "RENAULT" });
+    expect(values(fresh.container)).toEqual(["", "", "", ""]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("ne sélectionne pas une motorisation absente du catalogue", async () => {
+    storeVehicleClient({ ...saved, year: 2010, type_id: 999999 });
+    const { container } = render(<VehicleSelector mode="compact" />);
+    await screen.findByRole("option", { name: /86 ch/ });
+    expect(values(container)).toEqual(["140", "2010", "140004", ""]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("abandonne la restauration si la personne efface la marque en cours de chargement", async () => {
+    storeVehicleClient({ ...saved, year: 2010 });
+    let resolve!: (response: Response) => void;
+    const promise = new Promise<Response>((done) => {
+      resolve = done;
+    });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        Response.json({ data: [{ marque_id: 140, marque_name: "RENAULT" }] }),
+      )
+      .mockReturnValueOnce(promise);
+    const { container } = render(<VehicleSelector mode="compact" />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    fireEvent.change(container.querySelector("select")!, {
+      target: { value: "" },
+    });
+    resolve(Response.json({ data: [2010] }));
+    await waitFor(() => expect(values(container)).toEqual(["", "", "", ""]));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -205,6 +341,11 @@ describe("VehicleSelector : liste des motorisations", () => {
         );
       }
       expect(onVehicleSelect).toHaveBeenCalledTimes(3);
+      expect(getVehicleClient()).toMatchObject({
+        ...saved,
+        year: 2010,
+        type_power_ps: 86,
+      });
       expect(navigate).toHaveBeenCalledWith(
         "/constructeurs/renault-140/clio-iii-140004/1-5-dci-19052.html",
       );
