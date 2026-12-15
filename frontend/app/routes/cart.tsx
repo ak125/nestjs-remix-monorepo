@@ -72,6 +72,7 @@ import {
   clearCart,
   getCart,
   removeFromCart,
+  resolveCartVehicle,
   updateQuantity,
 } from "../services/cart.server";
 
@@ -113,25 +114,10 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       );
     }
 
-    // Derive dominant type_id from cart items (priorite sur cookie)
-    const typeIdCounts = new Map<number, number>();
-    for (const item of cartData.items) {
-      if (item.type_id) {
-        typeIdCounts.set(
-          item.type_id,
-          (typeIdCounts.get(item.type_id) || 0) + (item.quantity || 1),
-        );
-      }
-    }
-    let cartTypeId: number | null = null;
-    let maxCount = 0;
-    for (const [tid, count] of typeIdCounts) {
-      if (count > maxCount) {
-        maxCount = count;
-        cartTypeId = tid;
-      }
-    }
-    const crossSellTypeId = cartTypeId || vehicle?.type_id;
+    const { vehicle: effectiveVehicle, crossSellTypeId } = resolveCartVehicle(
+      cartData,
+      vehicle,
+    );
 
     // Cross-sell : fetch non-bloquant (ne retarde pas le rendu si lent)
     let crossSellGammes: CrossSellGamme[] = [];
@@ -157,10 +143,6 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       }
     }
 
-    // Vehicle display: use cookie if cart type_id matches, or if no cart type_id (backwards compat)
-    const effectiveVehicle =
-      cartTypeId && vehicle && cartTypeId !== vehicle.type_id ? null : vehicle;
-
     return {
       cart: cartData,
       vehicle: effectiveVehicle,
@@ -180,9 +162,6 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
         pathname: new URL(request.url).pathname,
       },
     );
-    const vehicle = await getVehicleFromCookie(
-      request.headers.get("Cookie"),
-    ).catch(() => null);
     return {
       cart: {
         items: [],
@@ -196,7 +175,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
           currency: "EUR",
         },
       },
-      vehicle,
+      vehicle: null,
       crossSellGammes: [] as CrossSellGamme[],
       success: false,
       error: "Erreur lors du chargement du panier",
