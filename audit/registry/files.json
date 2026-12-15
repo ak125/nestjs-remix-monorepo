@@ -6498,7 +6498,7 @@
         "frontend/index.cjs"
       ],
       "kind": "service",
-      "loc": 301,
+      "loc": 307,
       "owner": "__unassigned__",
       "path": "backend/src/main.ts",
       "risk": "low",
@@ -40777,9 +40777,11 @@
         "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
         "backend/src/modules/vehicles/vehicles.module.ts"
       ],
-      "imports": [],
+      "imports": [
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
+      ],
       "kind": "service",
-      "loc": 169,
+      "loc": 195,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
       "risk": "low",
@@ -40897,7 +40899,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 854,
+      "loc": 878,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
       "risk": "low",
@@ -40931,7 +40933,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 770,
+      "loc": 775,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "low",
@@ -41197,6 +41199,7 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/vehicles/types/vehicle.types.ts",
       "importedBy": [
+        "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
@@ -45707,7 +45710,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 327,
+      "loc": 492,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-types-year-filter.test.ts",
       "risk": "low",

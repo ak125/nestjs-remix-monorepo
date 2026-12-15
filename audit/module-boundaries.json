@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6301,
+      "loc_total": 6307,
       "has_barrel": true
     },
     "blog": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 461,
-      "loc_total": 93158,
+      "loc_total": 93323,
       "has_barrel": true
     },
     "upload": {
@@ -1020,7 +1020,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9465,
+      "loc_total": 9520,
       "has_barrel": false
     },
     "wiki": {
