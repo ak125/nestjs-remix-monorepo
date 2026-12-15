@@ -75,6 +75,7 @@ import {
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { getSelectorBrands } from "~/utils/vehicle-brands.server";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import { getVehicleClient, type VehicleCookie } from "../utils/vehicle-cookie";
 
@@ -199,6 +200,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     // en PROD). `slug` est nettoyé par RR avant le matching de route.
     const substitutionPath = `/pieces/${slug}`;
 
+    const vehicleBrands = getSelectorBrands();
     const [apiData, substitutionResponse] = await Promise.all([
       fetchGammePageData(gammeId, { signal: controller.signal }),
       // 🔄 Substitution API pour données enrichies (412/410 handling)
@@ -381,6 +383,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     return data(
       {
         // === SYNC (above-fold + meta/JSON-LD) — ~5-10KB ===
+        vehicleBrands: await vehicleBrands,
         _v: pageData._v,
         pageRole: pageData.pageRole,
         status: pageData.status,
@@ -594,6 +597,7 @@ type PiecesPageSyncData = Omit<
 
 // Loader payload complet: sync + deferred Promises
 type PiecesPageLoaderData = PiecesPageSyncData & {
+  vehicleBrands: Awaited<ReturnType<typeof getSelectorBrands>>;
   motorisations: Promise<GammePageDataV1["motorisations"] | null>;
   equipementiers: Promise<GammePageDataV1["equipementiers"] | null>;
   catalogueMameFamille: Promise<GammePageDataV1["catalogueMameFamille"] | null>;
@@ -715,6 +719,7 @@ export default function PiecesDetailPage() {
           (AppShell, navigation.state !== "idle") — évite un doublon de barre
           identique empilée sur cette route. */}
       <GammeHero
+        vehicleBrands={data.vehicleBrands}
         gammeName={
           data.sectionPack?.sections.hero.data.h1Override?.replace(
             /<[^>]*>/g,

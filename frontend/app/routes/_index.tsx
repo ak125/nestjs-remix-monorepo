@@ -35,6 +35,7 @@ import {
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { getSelectorBrands } from "~/utils/vehicle-brands.server";
 
 // ─── SEO page role ───────────────────────────────────────
 export const handle = {
@@ -157,15 +158,15 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     )
     .catch(() => [] as Array<{ id: string; question: string; answer: string }>);
 
-  // Above-fold: AWAIT families only (lightweight, fast). Direct service
-  // call — bypasses TCP loopback handshake that previously cost ~10-50ms
-  // cold per SSR and consumed a connection pool slot.
+  // Les marques du sélecteur et les familles se chargent en parallèle.
+  const vehicleBrands = getSelectorBrands();
   try {
     const familiesRaw = await port.getHomepageFamilies();
     const families = mapFamiliesFromSplit(familiesRaw);
 
     return {
       families,
+      vehicleBrands: await vehicleBrands,
       belowFold: belowFoldPromise,
       faqs: faqPromise,
     };
@@ -176,6 +177,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     return data(
       {
         families: [] as SlimFamily[],
+        vehicleBrands: await vehicleBrands,
         belowFold: belowFoldPromise,
         faqs: faqPromise,
       },
@@ -223,7 +225,7 @@ export default function Homepage() {
   return (
     <div className="min-h-screen bg-neutral-50 font-body pb-20 lg:pb-0">
       <HomepageJsonLd />
-      <HeroSection />
+      <HeroSection vehicleBrands={loaderData.vehicleBrands} />
       <QuickAccessGrid />
       <CatalogueSection families={catalogFamilies} />
       <DiagnosticBanner />
