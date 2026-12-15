@@ -477,6 +477,23 @@ chk "$o" "rc=0" "aucune conservation de la tâche remplacée entre deux relevés
 classic='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [{__typename:"StatusContext",context:"A",state:"FAILURE",createdAt:"2026-01-01T00:00:00Z"}] |
   .totalCount=4)'
+for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
+  pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+    .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
+  o=$(run --json 95)
+  chk "$o" "rc=2" "statut de remplacement mal daté ($invalid)"
+  chk "$o" "ILLISIBLE" "aucun vert par normalisation de la date ($invalid)"
+done
+for moment in 2026-01-01T00:00:00Z 2025-12-31T23:59:59.999Z 2026-01-01T00:00:00.001Z; do
+  pr 96 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+    .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=\"$moment\")] | .totalCount=5)" "$green"
+  o=$(run --json 96)
+  if [[ "$moment" == 2026-01-01T00:00:00.001Z ]]; then
+    chk "$o" "rc=0" "seul un succès strictement postérieur remplace le statut"
+  else
+    chk "$o" "rc=1" "échec conservé face à un succès antérieur ou simultané ($moment)"
+  fi
+done
 pr 23 0 "$classic" "$green"
 o=$(run 23 --json); chk "$o" '"optional":["A"]' "statut externe homonyme en échec"
 chk "$o" "rc=1" "le statut externe ne disparaît pas derrière un contrôle vert"

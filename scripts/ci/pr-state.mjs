@@ -327,6 +327,11 @@ function checks(contexts, required) {
       distinct ? c.databaseId : null,
       c.name ?? c.context,
     ]);
+    if (
+      !run &&
+      (c.__typename !== "StatusContext" || !validInstant(c.createdAt))
+    )
+      throw Error("type ou date de statut illisible");
     const id = run ? c.databaseId : Date.parse(c.createdAt);
     if (!Number.isSafeInteger(id) || !(c.name ?? c.context))
       throw Error("contrôle illisible");
