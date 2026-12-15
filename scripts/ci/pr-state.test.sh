@@ -672,6 +672,32 @@ chk "$o" "rc=0" "aucune conservation de la tâche remplacée entre deux relevés
 classic='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
   .nodes += [{__typename:"StatusContext",context:"A",state:"FAILURE",createdAt:"2026-01-01T00:00:00Z"}] |
   .totalCount=4)'
+# Les conclusions de CheckRun ne sont pas des états de StatusContext.
+for sens in '.' 'reverse'; do
+  for fault in '.state="NEUTRAL"' '.state="SKIPPED"' '.state="INCONNU"' 'del(.state)' '.state=null' '.state=1' '.state="SUCCESS"|.context=["A"]'; do
+    pr 177 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
+      .nodes += [(.nodes[3] | .createdAt=\"2026-01-01T00:00:01Z\" | $fault)] |
+      .nodes |= $sens | .totalCount=5)" "$green"
+    o=$(run --json 177)
+    chk "$o" "rc=2" "statut classique invalide ($fault, $sens)"
+    chk "$o" '"verdict":"ILLISIBLE"' "remplacement non probant ($fault, $sens)"
+  done
+done
+for etat in EXPECTED PENDING ERROR FAILURE SUCCESS; do
+  pr 177 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[3].state=\"$etat\"" "$green"
+  o=$(run --json 177)
+  case "$etat" in
+    EXPECTED|PENDING) chk "$o" "rc=3" "statut classique en attente ($etat)" ;;
+    ERROR|FAILURE) chk "$o" "rc=1" "statut classique en échec ($etat)" ;;
+    SUCCESS) chk "$o" "rc=0" "statut classique réussi" ;;
+  esac
+done
+for conclusion in NEUTRAL SKIPPED; do
+  pr 177 0 ".commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].conclusion=\"$conclusion\"" "$green"
+  o=$(run --json 177)
+  chk "$o" "rc=0" "conclusion valide sur un CheckRun hors circuit ($conclusion)"
+done
+# Fin des statuts classiques.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"

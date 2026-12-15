@@ -363,6 +363,18 @@ function checks(contexts, required, numberPR, associated) {
   let failures = 0;
   for (const c of contexts) {
     const run = c.__typename === "CheckRun";
+    const name = run ? c.name : c.context;
+    if (typeof name !== "string" || !name.trim())
+      throw Error("nom de contrôle illisible");
+    // Valider avant de regrouper les remplacements. NEUTRAL et SKIPPED
+    // sont des conclusions de CheckRun, jamais des états de StatusContext.
+    if (
+      !run &&
+      (c.__typename !== "StatusContext" ||
+        !validInstant(c.createdAt) ||
+        !["EXPECTED", "PENDING", "ERROR", "FAILURE", "SUCCESS"].includes(c.state))
+    )
+      throw Error("statut classique illisible");
     const app = c.checkSuite?.app?.databaseId;
     const event = c.checkSuite?.workflowRun?.event;
     // Un nom de workflow est modifiable et non unique. Sans identité
@@ -383,18 +395,12 @@ function checks(contexts, required, numberPR, associated) {
       app,
       workflow,
       distinct ? c.databaseId : null,
-      c.name ?? c.context,
+      name,
     ]);
-    if (
-      !run &&
-      (c.__typename !== "StatusContext" || !validInstant(c.createdAt))
-    )
-      throw Error("type ou date de statut illisible");
     const id = run ? c.databaseId : Date.parse(c.createdAt);
-    if (!Number.isSafeInteger(id) || !(c.name ?? c.context))
-      throw Error("contrôle illisible");
+    if (!Number.isSafeInteger(id)) throw Error("contrôle illisible");
     if (run) {
-      if (id <= 0 || runIds.has(id) || !c.name || !c.status)
+      if (id <= 0 || runIds.has(id) || !c.status)
         throw Error("contrôle incohérent");
       runIds.add(id);
       runs.push({
@@ -415,7 +421,7 @@ function checks(contexts, required, numberPR, associated) {
           ? c.conclusion
           : c.state;
     const result =
-      c.name === circuitCheck && ["NEUTRAL", "SKIPPED"].includes(status)
+      name === circuitCheck && ["NEUTRAL", "SKIPPED"].includes(status)
         ? "failed"
         : ["EXPECTED", "PENDING"].includes(status)
           ? "pending"
@@ -430,7 +436,7 @@ function checks(contexts, required, numberPR, associated) {
     groups.get(key).push({
       id,
       order: run && !distinct ? number : id,
-      name: c.name ?? c.context,
+      name,
       state,
       status,
       event,
