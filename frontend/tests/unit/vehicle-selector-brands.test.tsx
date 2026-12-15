@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { enhancedVehicleApi } from "~/services/api/enhanced-vehicle.api";
+import { clearVehicleClient } from "~/utils/vehicle-cookie";
 
 vi.mock("~/services/api/enhanced-vehicle.api", () => ({
   enhancedVehicleApi: {
@@ -35,7 +36,10 @@ beforeEach(() => {
   getBrands.mockResolvedValue([brand]);
   vi.mocked(enhancedVehicleApi.getYearsByBrand).mockResolvedValue([2011]);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearVehicleClient();
+});
 
 describe("VehicleSelector – marques", () => {
   it("prépare les deux sélecteurs de l'accueil avant le premier focus avec une seule requête", async () => {
