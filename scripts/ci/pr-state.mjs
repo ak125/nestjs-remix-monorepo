@@ -662,6 +662,35 @@ function validInstant(value) {
   );
 }
 
+function requiredChecks(ref, base, main) {
+  if (ref.name !== base || ref.commit?.sha !== main)
+    throw Error("base modifiée");
+  const { checks, contexts } = ref.protection?.required_status_checks ?? {};
+  if (
+    ref.protected !== true ||
+    !Array.isArray(checks) ||
+    !Array.isArray(contexts) ||
+    checks.length !== contexts.length
+  )
+    throw Error("protection illisible");
+  // Chaque nom doit apparaître exactement une fois dans chaque liste.
+  // Ne pas inférer la source d’un contrôle à partir du seul nom.
+  const names = new Set(contexts);
+  if (names.size !== contexts.length || !names.has(circuitCheck))
+    throw Error("liste de contrôles absente ou ambiguë");
+  for (const check of checks) {
+    if (
+      typeof check?.context !== "string" ||
+      !check.context.trim() ||
+      !names.delete(check.context) ||
+      (check.app_id !== null &&
+        (!Number.isSafeInteger(check.app_id) || check.app_id <= 0))
+    )
+      throw Error("contrôles requis incohérents");
+  }
+  return checks;
+}
+
 function inspect(p, bases, canonicalOwner, sharedHead) {
   const {
     number,
@@ -738,19 +767,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       "GET",
       `repos/${repo}/branches/${encodeURIComponent(base)}`,
     );
-    const required = ref.protection?.required_status_checks?.checks;
-    if (
-      !Array.isArray(required) ||
-      !required.some((r) => r.context === circuitCheck) ||
-      required.some(
-        (r) =>
-          !r.context ||
-          (r.app_id !== null &&
-            (!Number.isSafeInteger(r.app_id) || r.app_id <= 0)),
-      )
-    )
-      throw Error("protection illisible");
-    if (main !== ref.commit.sha) throw Error("base modifiée");
+    const required = requiredChecks(ref, base, main);
     let rules;
     try {
       rules = readRules(main, canonicalOwner);

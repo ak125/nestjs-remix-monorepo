@@ -136,8 +136,29 @@ case "$2" in
     [ "$3" = GET ] || exit 9
     case "$4" in
       *branches/*) [ -z "${BAD_BASE:-}" ] || exit 1
-        jq -n '{commit:{sha:(env.BASE_SHA // ("b"*40))}, protection:{required_status_checks:{checks:[
-          {context:"A",app_id:(if env.ANY_APP=="1" then null else 1 end)},{context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}}' ;;
+        jq -n '
+          {name:"main",protected:true,commit:{sha:env.BASE_SHA},
+           protection:{required_status_checks:{
+             contexts:["A","DoD x","🚦 Circuit de fusion"],
+             checks:[{context:"A",app_id:(if env.ANY_APP=="1" then null else 1 end)},
+                     {context:"DoD x",app_id:1},{context:"🚦 Circuit de fusion",app_id:1}]}}} |
+          env.PROTECTION_CASE as $cas |
+          if $cas=="wrong-base" then .name="autre"
+          elif $cas=="disabled" then .protected=false
+          else .protection.required_status_checks |= (
+            if $cas=="no-checks" then del(.checks)
+            elif $cas=="no-contexts" then del(.contexts)
+            elif $cas=="fewer-checks" then del(.checks[0])
+            elif $cas=="fewer-contexts" then del(.contexts[0])
+            elif $cas=="other" then .contexts[0]="B"
+            elif $cas=="duplicate-check" then .checks[0]=.checks[1]
+            elif $cas=="duplicate-context" then .contexts[0]=.contexts[1]
+            elif $cas=="both-duplicate" then .contexts[0]=.contexts[1] | .checks[0]=.checks[1]
+            elif $cas=="bad-name" then .contexts[0]=5 | .checks[0].context=5
+            elif $cas=="blank" then .contexts[0]=" " | .checks[0].context=" "
+            elif $cas=="reverse" then .contexts |= reverse
+            else . end)
+          end' ;;
       *compare/*)
         [ -z "${BAD_CMP:-}" ] || exit 1
         if [[ -n "${CMP_DATA:-}" ]]; then echo "$CMP_DATA"; else echo '{"behind_by":2,"ahead_by":1}'; fi ;;
@@ -777,6 +798,15 @@ for valeur in '0 0' '0 1' '1 0' '2 1'; do
   chk "$o" "retard $retard, avance $avance" "distances affichées ($valeur)"
 done
 # Fin des distances.
+# Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
+for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
+  o=$(PROTECTION_CASE=$cas run --json 70)
+  chk "$o" "rc=2" "protection incomplète ($cas)"
+  chk "$o" '"verdict":"ILLISIBLE"' "pas de feu vert avec protection incohérente ($cas)"
+done
+o=$(PROTECTION_CASE=reverse run --json 70)
+chk "$o" "rc=0" "mêmes contrôles requis dans un autre ordre"
+# Fin des protections.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
