@@ -121,7 +121,7 @@ clear_git_environment || exit 2
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
-export GIT_TEMPLATE_DIR= GIT_ATTR_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+export GIT_TEMPLATE_DIR="" GIT_ATTR_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
 (
   set -e
   mkdir -- "$T/objets-temoins"
@@ -483,13 +483,13 @@ for sens in normal inverse; do
   chk "$o" '"circuit":"failure"' "homonyme encore en échec malgré un succès ultérieur ($sens)"
   chk "$o" '"replaced":0' "aucun remplacement déduit d’un nom ambigu ($sens)"
   chk "$o" "rc=1" "échec de l’autre tâche conservé ($sens)"
-  pr 151 0 "$cas | ($checks[] | select(.databaseId==3)) |= (.status=\"IN_PROGRESS\" | .conclusion=null)" "$green"
+  pr 151 0 "$cas | (${checks}[] | select(.databaseId==3)) |= (.status=\"IN_PROGRESS\" | .conclusion=null)" "$green"
   o=$(run 151 --json)
   chk "$o" "rc=3" "homonyme encore en attente malgré un succès ultérieur ($sens)"
-  pr 152 0 "$cas | ($checks[] | select(.databaseId==3)) |= (.conclusion=\"SUCCESS\")" "$green"
+  pr 152 0 "$cas | (${checks}[] | select(.databaseId==3)) |= (.conclusion=\"SUCCESS\")" "$green"
   o=$(run 152 --json)
   chk "$o" "rc=0" "tous les homonymes réussis ($sens)"
-  pr 153 0 "$cas | ($checks[] | select(.databaseId>=3)) |= (.name=\"facultatif\") |
+  pr 153 0 "$cas | (${checks}[] | select(.databaseId>=3)) |= (.name=\"facultatif\") |
     .commits.nodes[0].commit.statusCheckRollup.contexts |= (
       .nodes += [(.nodes[] | select(.databaseId==5) | .name=\"🚦 Circuit de fusion\" | .databaseId=6)] |
       .totalCount=6)" "$green"
@@ -498,8 +498,8 @@ for sens in normal inverse; do
 done
 pr 48 0 "$optional" "$green"
 pr 49 0 "$optional | $checks |= reverse" "$green"
-pr 50 0 "$optional | $checks[3].status=\"IN_PROGRESS\" | $checks[3].conclusion=null" "$green"
-pr 51 0 "$optional | $checks[4].databaseId=9" "$green"
+pr 50 0 "$optional | ${checks}[3].status=\"IN_PROGRESS\" | ${checks}[3].conclusion=null" "$green"
+pr 51 0 "$optional | ${checks}[4].databaseId=9" "$green"
 for n in 48 49; do
   o=$(run "$n" --json)
   chk "$o" '"optional":["facultatif"]' "relance facultative tardive visible ($n)"
