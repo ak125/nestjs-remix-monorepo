@@ -14,7 +14,7 @@ import {
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import { calculateDeliveryETA, type StockStatus } from "~/utils/delivery-eta";
-import { type VehicleCookie } from "~/utils/vehicle-cookie";
+import { formatVehicleName, type VehicleCookie } from "~/utils/vehicle-cookie";
 import { FreeShippingBar } from "./FreeShippingBar";
 import { PromoCodeInput } from "./PromoCodeInput";
 
@@ -41,11 +41,8 @@ export function CheckoutOrderSummary({
   vehicle,
   onCartUpdated,
 }: Props) {
-  const vehicleLabel = vehicle
-    ? [vehicle.marque_name, vehicle.modele_name, vehicle.type_name]
-        .filter(Boolean)
-        .join(" ")
-    : null;
+  const vehicleLabel = vehicle ? formatVehicleName(vehicle) : null;
+  const itemCount = cart.summary.total_items;
 
   // Delivery ETA — map stock_available to StockStatus
   const stockStatuses: StockStatus[] = cart.items.map((item) => {
@@ -63,12 +60,12 @@ export function CheckoutOrderSummary({
         <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
           <Car className="h-4 w-4 text-emerald-600 shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-800 truncate">
+            <p className="text-sm font-medium text-slate-800 break-words">
               {vehicleLabel}
             </p>
             <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
               <CheckCircle className="h-3 w-3" />
-              Compatibilite verifiee
+              Compatibilité vérifiée
             </span>
           </div>
         </div>
@@ -142,14 +139,14 @@ export function CheckoutOrderSummary({
           <div className="mt-2 space-y-1">
             <p className="flex items-center gap-1.5 text-xs text-emerald-600">
               <Package className="h-3 w-3 shrink-0" />
-              {cart.items.length} article{cart.items.length > 1 ? "s" : ""} pret
-              {cart.items.length > 1 ? "s" : ""} a etre expedie
-              {cart.items.length > 1 ? "s" : ""}
+              {itemCount} article{itemCount > 1 ? "s" : ""} prêt
+              {itemCount > 1 ? "s" : ""} à être expédié
+              {itemCount > 1 ? "s" : ""}
             </p>
             {vehicleLabel && (
               <p className="flex items-center gap-1.5 text-xs text-emerald-600">
                 <CheckCircle className="h-3 w-3 shrink-0" />
-                Pieces compatibles avec votre vehicule
+                Pièces compatibles avec votre véhicule
               </p>
             )}
           </div>
@@ -171,7 +168,7 @@ export function CheckoutOrderSummary({
       {/* Cart items recap — enriched with images + brand + ref */}
       <div className="mt-4 border-t border-slate-100 pt-4">
         <p className="text-sm text-slate-500 mb-3">
-          {cart.items.length} article{cart.items.length > 1 ? "s" : ""}
+          {itemCount} article{itemCount > 1 ? "s" : ""}
         </p>
         <div className="space-y-3 max-h-64 overflow-y-auto">
           {cart.items.map((item: CartItemType) => (
@@ -216,11 +213,11 @@ export function CheckoutOrderSummary({
                   {item.product_brand && item.product_sku && (
                     <span> &middot; </span>
                   )}
-                  {item.product_sku && <span>Ref {item.product_sku}</span>}
+                  {item.product_sku && <span>Réf. {item.product_sku}</span>}
                   {(item.product_brand || item.product_sku) && (
                     <span> &middot; </span>
                   )}
-                  Qte {item.quantity}
+                  Qté {item.quantity}
                 </p>
               </div>
               <span className="text-sm font-medium text-slate-900 shrink-0">
