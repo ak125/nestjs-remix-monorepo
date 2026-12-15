@@ -595,6 +595,9 @@ o=$(LIMITE=5 run --repo a/b --attendre 5 --intervalle 5 6)
                                          chk "$o" "— a/b" "valeur de --repo prise en compte"
 green="[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 exact='.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve" | .reviews={totalCount:1,nodes:[{author:{login:"ak125"},state:"APPROVED",commit:{oid:.headRefOid},submittedAt:"2026-01-01T00:00:00Z"}]}'
+pr 29 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1]|=(.checkSuite.app.databaseId=2|.status="QUEUED"|.conclusion=null)' "$green"
+o=$(run 29 --json); chk "$o" '"missing":["A"]' "autre app en attente"
+o=$(ANY_APP=1 run 29 --json); chk "$o" '"missing":[]' "source libre en attente"
 # La liste de contrôles peut précéder la mise à jour du statut GitHub.
 pr 52 0 '.mergeStateStatus="UNSTABLE"' "$green"
 pr 52 1 . "$green"

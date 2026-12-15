@@ -643,6 +643,7 @@ function checks(contexts, required, numberPR, associated) {
   const blocking = [];
   // Un statut classique ou une autre application peut porter le même nom.
   const matched = new Set();
+  const waiting = new Set();
   for (const rule of required) {
     // Un statut classique ne prouve jamais l'identité d'une application.
     // Si la source est libre, statut et check homonymes doivent tous deux réussir.
@@ -652,11 +653,11 @@ function checks(contexts, required, numberPR, associated) {
         (rule.app_id === null || (x.run && x.app === rule.app_id)),
     );
     if (matches.some((x) => x.state === "failed")) failed.add(rule.context);
-    if (
-      !matches.some((x) => x.run) ||
-      matches.some((x) => x.state === "pending")
-    )
+    if (!matches.some((x) => x.run)) missing.add(rule.context);
+    else if (matches.some((x) => x.state === "pending")) {
+      waiting.add(rule.context);
       missing.add(rule.context);
+    }
     for (const x of matches) {
       matched.add(x);
       if (x.state !== "ok" && x.event)
@@ -678,7 +679,7 @@ function checks(contexts, required, numberPR, associated) {
     failed: [...failed],
     optional: red.filter((c) => !matched.has(c)).map((c) => c.name),
     pending,
-    missing: [...missing].filter((n) => !failed.has(n) && !pending.includes(n)),
+    missing: [...missing].filter((n) => !failed.has(n) && !waiting.has(n)),
     replaced: failures - red.length,
     total: selected.length,
     required: required.length,
