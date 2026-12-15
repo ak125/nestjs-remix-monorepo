@@ -9,6 +9,7 @@
         "scripts/audit/r2-modele-family-audit.ts",
         "scripts/audit/render-dependency-modernization-matrix.ts",
         "scripts/check-missing-vehicle-images.ts",
+        "scripts/ci/pr-state.mjs",
         "scripts/ci/prod-admin-guard-probe.mjs",
         "scripts/ci/sample-smoke-urls.ts",
         "scripts/convert-logos.js",

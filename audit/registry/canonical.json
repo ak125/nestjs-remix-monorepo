@@ -108829,6 +108829,26 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/ci/pr-state.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 1386,
+      "owner": "@ak125",
+      "path": "scripts/ci/pr-state.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/ci/preflight-env-contract.ts",
       "importedBy": [],
       "imports": [],
@@ -112714,11 +112734,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "c7b2fd7856ba55b2375eefbcfaa7b1d2379d71414351396fb4a8f84736d85503",
+      "audit/registry/files.json": "e9992c84557539bf9e5bc252db090ec68dc1b6ef181fc1b1e4458a6173ef83b1",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "bcabe07d9d76"
+    "sotFingerprint": "06bebcbfa44e"
   },
   "runtime": [
     {

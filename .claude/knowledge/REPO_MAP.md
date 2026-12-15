@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 288c42ad8e9e545e12f0aef629a52c6067cb477f3e2e4f6104b31b84f36943a3
+source_sha256: 5bc8fbe1667b53e1d455222eb88e02ab85237833f5563f5d2ece711b21107ad2
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3365 |
+| Files (Layer 1) | 3366 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `bcabe07d9d76`.
+Source sotFingerprint: `06bebcbfa44e`.
 
 ## Comment l'utiliser
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `bcabe07d9d76`.
 
 ### D13 — Config & System
 
-- **Files**: 267 (script=99, service=75, config=54, test=39)
+- **Files**: 268 (script=100, service=75, config=54, test=39)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (267)
-- **Status**: LIVE=93, UNKNOWN=174
+- **Top owners**: @ak125 (268)
+- **Status**: LIVE=93, UNKNOWN=175
 
 ### D14 — Gamme Aggregates & V-Level
 
