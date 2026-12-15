@@ -564,7 +564,9 @@ function inspect(p, bases, canonicalOwner) {
     carry: (from, to) =>
       circuit === "eleve"
         ? carry(from, to, main)
-        : { ok: false, reason: "report hors périmètre" },
+        : // Sans comparaison, ownerApproval doit conserver la provenance
+          // de l’avis sans déclarer son annulation ni le reporter.
+          { ok: false, unread: true, reason: "report hors périmètre" },
   });
   const contexts = commit.statusCheckRollup
     ? complete(commit.statusCheckRollup.contexts)

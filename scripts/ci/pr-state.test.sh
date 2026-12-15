@@ -118,7 +118,7 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 policies() {
   local dir=.spec/00-canon/repository-registry
   mkdir -p "$dir" .github &&
-  echo 'entries: [{glob: "**", owner: test, domain: test, risk: low}]' > "$dir/ownership.yaml" &&
+  echo 'entries: [{glob: "intermediaire", owner: test, domain: test, risk: medium}, {glob: "**", owner: test, domain: test, risk: low}]' > "$dir/ownership.yaml" &&
   echo '/prive @ak125' > .github/CODEOWNERS &&
   git add .github/CODEOWNERS "$dir/ownership.yaml"
 }
@@ -453,6 +453,19 @@ o=$(ANY_APP=1 run 23 --json); chk "$o" '"failed":["A"]' "statut rouge et check v
 o=$(ANY_APP=1 run 26 --json); chk "$o" '"failed":["A"]' "check rouge et statut vert, même exigence de source libre"
 pr 28 0 "$statusOnly | .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].state=\"PENDING\"" "$green"
 o=$(ANY_APP=1 run 28); chk "$o" "rc=3" "statut requis en attente"
+for kind in faible moyen inconnu; do
+  case "$kind" in
+    faible) route='.files.nodes[0].path="public" | .labels.nodes[0].name="circuit:faible"'; expected=faible;;
+    moyen) route='.files.nodes[0].path="intermediaire" | .labels.nodes[0].name="circuit:moyen"'; expected=moyen;;
+    inconnu) route='.files.nodes[0].changeType="RENAMED"'; expected="";;
+  esac
+  pr 87 0 "$exact | .reviews.nodes[0].commit.oid=(\"c\"*40) | $route" "$green"
+  o=$(run --json 87)
+  chk "$o" "\"circuit\":\"$expected\"" "classement témoin ($kind)"
+  chk "$o" '"cancelled":false' "aucune annulation déduite sans comparaison ($kind)"
+  chk "$o" '"valid":false' "aucun accord transféré sans comparaison ($kind)"
+  chk "$o" 'report hors périmètre' "motif distinct de la péremption ($kind)"
+done
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2
