@@ -15,6 +15,10 @@ import { classifyCircuit, parseCodeowners } from "./merge-circuit.mjs";
 
 const [, , repo, wait, interval, format, ...targets] = process.argv;
 const [owner, name] = repo.split("/");
+// Seuls les messages constants produits ici sont destinés au diagnostic.
+// Les erreurs natives peuvent inclure des extraits de réponse ou des chemins.
+class DiagnosticError extends Error {}
+
 const circuitCheck = "🚦 Circuit de fusion";
 const sha = /^[0-9a-f]{40}$/;
 const fields = `
@@ -100,7 +104,7 @@ const remaining = () => Math.floor(deadline - performance.now());
 
 function timeLimit() {
   const timeout = Math.min(60_000, remaining());
-  if (timeout <= 0) throw Error("délai de lecture épuisé");
+  if (timeout <= 0) throw new DiagnosticError("délai de lecture épuisé");
   return { timeout, killSignal: "SIGKILL" };
 }
 
@@ -120,7 +124,7 @@ function read(ids) {
     !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
     ids.some((id) => !/^[1-9][0-9]*$/.test(id))
   )
-    throw Error("arguments invalides");
+    throw new DiagnosticError("arguments invalides");
   const rows = [];
   // Les associations de suites rendent les pages de 15 trop lourdes
   // pour GitHub (HTTP 504 observé). Même plafond en lecture ciblée.
@@ -149,7 +153,8 @@ function read(ids) {
       "-f",
       "name=" + name,
     );
-    if (page.errors?.length) throw Error("réponse GraphQL partielle");
+    if (page.errors?.length)
+      throw new DiagnosticError("réponse GraphQL partielle");
     const r = page.data.repository;
     // GitHub accepte une graphie différente dans la requête. Le moteur
     // compare les logins strictement, comme sur la branche de référence.
@@ -159,22 +164,22 @@ function read(ids) {
       canonical.toLowerCase() !== repo.toLowerCase() ||
       canonical !== r?.nameWithOwner
     )
-      throw Error("dépôt inattendu");
+      throw new DiagnosticError("dépôt inattendu");
     if (!all) {
       const requested = ids.slice(i, i + chunk);
       if (Object.keys(r).length !== requested.length + 1)
-        throw Error("réponse ciblée incohérente");
+        throw new DiagnosticError("réponse ciblée incohérente");
       for (const n of requested) {
         const pr = r["p" + n];
         if (!Number.isSafeInteger(pr?.number) || String(pr.number) !== n)
-          throw Error("numéro de PR inattendu");
+          throw new DiagnosticError("numéro de PR inattendu");
         rows.push(pr);
       }
     } else {
       const { totalCount, pageInfo, nodes } = r.pullRequests;
       count ??= totalCount;
       if (!Number.isSafeInteger(count) || count < 0 || count !== totalCount)
-        throw Error("file modifiée pendant la lecture");
+        throw new DiagnosticError("file modifiée pendant la lecture");
       const more = pageInfo?.hasNextPage;
       const cursor = pageInfo?.endCursor;
       const received = rows.length + (Array.isArray(nodes) ? nodes.length : 0);
@@ -195,7 +200,7 @@ function read(ids) {
         (nodes.length &&
           (typeof cursor !== "string" || !cursor || cursors.has(cursor)))
       )
-        throw Error("pagination GitHub incohérente");
+        throw new DiagnosticError("pagination GitHub incohérente");
       rows.push(...nodes);
       if (!more) break;
       cursors.add(cursor);
@@ -206,7 +211,7 @@ function read(ids) {
     rows.length !== (all ? count : ids.length) ||
     new Set(rows.map((r) => r.number)).size !== rows.length
   )
-    throw Error("file incomplète");
+    throw new DiagnosticError("file incomplète");
   return { prs: rows, canonicalOwner: canonical.split("/")[0] };
 }
 
@@ -245,7 +250,7 @@ function readObject(args, env, maxBuffer, input) {
   );
   if (result.error) throw result.error;
   if (result.status !== 0 || result.stderr !== "")
-    throw Error("lecture d’objet Git impossible");
+    throw new DiagnosticError("lecture d’objet Git impossible");
   return result.stdout;
 }
 
@@ -257,7 +262,7 @@ function commitAvailable(oid, env) {
     oid + "\n",
   ).trim();
   if (type === oid + " missing") return false;
-  if (type !== "commit") throw Error("base Git invalide");
+  if (type !== "commit") throw new DiagnosticError("base Git invalide");
   return true;
 }
 
@@ -269,7 +274,7 @@ function carry(from, head, main) {
   function run(args, allowed = [0]) {
     if (remaining() <= 0) {
       expired = true;
-      throw Error("délai Git épuisé");
+      throw new DiagnosticError("délai Git épuisé");
     }
     const r = spawnSync("git", args, {
       env,
@@ -280,7 +285,7 @@ function carry(from, head, main) {
     if (r.error?.code === "ETIMEDOUT") expired = true;
     if (r.error || !allowed.includes(r.status) || r.stderr.length > 0) {
       failed = true;
-      throw Error("lecture Git impossible");
+      throw new DiagnosticError("lecture Git impossible");
     }
     return { status: r.status, out: r.stdout };
   }
@@ -306,7 +311,8 @@ function carry(from, head, main) {
     // et merge-base peut nier une ascendance réelle. Ne pas invalider un
     // accord sur cette base. Aucun téléchargement depuis le diagnostic.
     const shallow = text(["rev-parse", "--is-shallow-repository"]);
-    if (!["true", "false"].includes(shallow)) throw Error("état Git inconnu");
+    if (!["true", "false"].includes(shallow))
+      throw new DiagnosticError("état Git inconnu");
     if (shallow === "true")
       return { ok: false, unread: true, reason: "historique Git incomplet" };
     const objects = text([
@@ -318,7 +324,7 @@ function carry(from, head, main) {
     // Ouvrir uniquement les objets du dépôt de confiance. merge-tree
     // ne doit pas hériter de pilotes, d’attributs privés ou de modèles.
     if (!objects || objects.includes(delimiter) || objects.includes("\n"))
-      throw Error("chemin des objets ambigu");
+      throw new DiagnosticError("chemin des objets ambigu");
     dir = mkdtempSync(resolve(tmpdir(), "pr-state-"));
     env.HOME = dir;
     env.XDG_CONFIG_HOME = dir;
@@ -337,15 +343,21 @@ function carry(from, head, main) {
     result = carriedApproval(git, from, head, main);
   } catch (error) {
     if (expired || error?.code === "ETIMEDOUT" || remaining() <= 0)
-      throw Error("délai Git épuisé");
-    throw Error("initialisation ou lecture Git du report impossible");
+      throw new DiagnosticError("délai Git épuisé");
+    throw new DiagnosticError(
+      "initialisation ou lecture Git du report impossible",
+    );
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
   // Le moteur traite une erreur git comme une preuve manquante.
   // Distinguer un dépassement du délai d'un objet absent.
-  if (expired || remaining() <= 0) throw Error("délai Git épuisé");
-  if (failed) throw Error("comparaison Git du report impossible");
+  if (expired || remaining() <= 0)
+    throw new DiagnosticError("délai Git épuisé");
+  if (failed) throw new DiagnosticError("comparaison Git du report impossible");
+  // Le moteur peut incorporer une erreur native dans son motif.
+  if (result.unread)
+    return { ok: false, unread: true, reason: "report Git non vérifiable" };
   return result;
 }
 
@@ -354,7 +366,7 @@ function complete(connection) {
     !Array.isArray(connection?.nodes) ||
     connection.totalCount !== connection.nodes.length
   )
-    throw Error("liste absente ou tronquée");
+    throw new DiagnosticError("liste absente ou tronquée");
   return connection.nodes;
 }
 
@@ -403,11 +415,11 @@ function checkIdentity(suite) {
       token != null &&
       (typeof token !== "string" || !token || /[\s\p{Cc}\p{Cf}]/u.test(token))
     )
-      throw Error("identité de workflow illisible");
+      throw new DiagnosticError("identité de workflow illisible");
   }
   for (const id of [app, number]) {
     if (id != null && (!Number.isSafeInteger(id) || id <= 0))
-      throw Error("identité numérique de contrôle illisible");
+      throw new DiagnosticError("identité numérique de contrôle illisible");
   }
   return { app, event, workflow, number };
 }
@@ -423,7 +435,7 @@ function checks(contexts, required, numberPR, associated) {
     const run = c.__typename === "CheckRun";
     const name = run ? c.name : c.context;
     if (typeof name !== "string" || !name.trim())
-      throw Error("nom de contrôle illisible");
+      throw new DiagnosticError("nom de contrôle illisible");
     // Valider avant de regrouper les remplacements. NEUTRAL et SKIPPED
     // sont des conclusions de CheckRun, jamais des états de StatusContext.
     if (
@@ -434,7 +446,7 @@ function checks(contexts, required, numberPR, associated) {
           c.state,
         ))
     )
-      throw Error("statut classique illisible");
+      throw new DiagnosticError("statut classique illisible");
     const suite = run ? c.checkSuite : null;
     const { app, event, workflow, number } = checkIdentity(suite);
     const ambiguous =
@@ -451,7 +463,8 @@ function checks(contexts, required, numberPR, associated) {
       name,
     ]);
     const id = run ? c.databaseId : Date.parse(c.createdAt);
-    if (!Number.isSafeInteger(id)) throw Error("contrôle illisible");
+    if (!Number.isSafeInteger(id))
+      throw new DiagnosticError("contrôle illisible");
     if (run) {
       // Un job en cours peut déjà avoir une conclusion connue. Il reste
       // en attente. Seul un job non terminé peut avoir une conclusion nulle.
@@ -463,7 +476,7 @@ function checks(contexts, required, numberPR, associated) {
           ? c.status === "COMPLETED"
           : !checkConclusions.has(c.conclusion))
       )
-        throw Error("contrôle incohérent");
+        throw new DiagnosticError("contrôle incohérent");
       runIds.add(id);
       runs.push({
         id,
@@ -600,7 +613,7 @@ function readRules(main, canonicalOwner) {
         ) && ["low", "medium", "high", "critical"].includes(entry.risk),
     )
   )
-    throw Error("règles de circuit illisibles");
+    throw new DiagnosticError("règles de circuit illisibles");
   // La requête filtre les avis par propriétaire du dépôt. Ne jamais
   // attribuer ces avis à un autre compte, même si les règles changent.
   // Seul le contrat explicite des workflows de main est pris en charge.
@@ -669,7 +682,7 @@ function validInstant(value) {
 
 function requiredChecks(ref, base, main) {
   if (ref.name !== base || ref.commit?.sha !== main)
-    throw Error("base modifiée");
+    throw new DiagnosticError("base modifiée");
   const { checks, contexts } = ref.protection?.required_status_checks ?? {};
   if (
     ref.protected !== true ||
@@ -677,12 +690,12 @@ function requiredChecks(ref, base, main) {
     !Array.isArray(contexts) ||
     checks.length !== contexts.length
   )
-    throw Error("protection illisible");
+    throw new DiagnosticError("protection illisible");
   // Chaque nom doit apparaître exactement une fois dans chaque liste.
   // Ne pas inférer la source d’un contrôle à partir du seul nom.
   const names = new Set(contexts);
   if (names.size !== contexts.length || !names.has(circuitCheck))
-    throw Error("liste de contrôles absente ou ambiguë");
+    throw new DiagnosticError("liste de contrôles absente ou ambiguë");
   for (const check of checks) {
     if (
       typeof check?.context !== "string" ||
@@ -691,7 +704,7 @@ function requiredChecks(ref, base, main) {
       (check.app_id !== null &&
         (!Number.isSafeInteger(check.app_id) || check.app_id <= 0))
     )
-      throw Error("contrôles requis incohérents");
+      throw new DiagnosticError("contrôles requis incohérents");
   }
   return checks;
 }
@@ -709,7 +722,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   // En lecture ciblée, valider les données de la PR avant toute
   // conclusion de fermeture, de fusion ou de sortie du train.
   if (!["OPEN", "CLOSED", "MERGED"].includes(state))
-    throw Error("état de PR absent ou inconnu");
+    throw new DiagnosticError("état de PR absent ou inconnu");
   if (
     typeof head !== "string" ||
     !sha.test(head) ||
@@ -719,7 +732,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     typeof p.isCrossRepository !== "boolean" ||
     typeof draft !== "boolean"
   )
-    throw Error("provenance incertaine");
+    throw new DiagnosticError("provenance incertaine");
   const row = {
     number,
     title,
@@ -756,12 +769,12 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       p.reviewDecision,
     )
   )
-    throw Error("décision de revue absente ou inconnue");
+    throw new DiagnosticError("décision de revue absente ou inconnue");
   const main = p.baseRef?.target?.oid;
   if (typeof main !== "string" || !sha.test(main))
-    throw Error("référence absente");
+    throw new DiagnosticError("référence absente");
   const commit = p.commits.nodes[0].commit;
-  if (commit.oid !== head) throw Error("tête modifiée");
+  if (commit.oid !== head) throw new DiagnosticError("tête modifiée");
   const labels = complete(p.labels)
     .map((l) => l.name)
     .filter((n) => n.startsWith("circuit:"));
@@ -779,13 +792,15 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     } catch (error) {
       // Le plafond de chaque appel Git peut précéder l’échéance globale.
       if (error?.code === "ETIMEDOUT" || remaining() <= 0)
-        throw Error("délai Git épuisé");
+        throw new DiagnosticError("délai Git épuisé");
       // Le détail du parseur YAML peut contenir un extrait du document.
-      throw Error("lecture Git ou règles de gouvernance de main invalides");
+      throw new DiagnosticError(
+        "lecture Git ou règles de gouvernance de main invalides",
+      );
     }
     bases.set(base, { oid: ref.commit.sha, required, rules });
   }
-  if (main !== bases.get(base).oid) throw Error("base modifiée");
+  if (main !== bases.get(base).oid) throw new DiagnosticError("base modifiée");
   const { rules } = bases.get(base);
   const circuit = classify(p, rules);
   const reviews = complete(p.reviews).map((r) => ({
@@ -852,7 +867,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   // null est une réponse explicite. Un champ omis ou invalide
   // indique une lecture incomplète, jamais une file de contrôles vide.
   const rollup = commit.statusCheckRollup;
-  if (rollup === undefined) throw Error("bilan des contrôles absent");
+  if (rollup === undefined)
+    throw new DiagnosticError("bilan des contrôles absent");
   const contexts = rollup === null ? [] : complete(rollup.contexts);
   const ci = checks(
     contexts,
@@ -960,9 +976,9 @@ async function run() {
   // Node limite la durée des temporisations à 2^31 - 1 ms.
   for (const value of [wait, interval]) {
     if (!/^[0-9]+$/.test(value) || Number(value) > 2_147_483)
-      throw Error("durée invalide");
+      throw new DiagnosticError("durée invalide");
   }
-  if (Number(interval) < 5) throw Error("intervalle invalide");
+  if (Number(interval) < 5) throw new DiagnosticError("intervalle invalide");
   if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
   let rows;
   for (;;) {
@@ -982,7 +998,7 @@ async function run() {
           departed.canonicalOwner !== canonicalOwner ||
           departed.prs.some((p) => !["CLOSED", "MERGED"].includes(p.state))
         )
-          throw Error("sortie de file non confirmée");
+          throw new DiagnosticError("sortie de file non confirmée");
         for (const p of departed.prs) prs.push(p);
       }
     }
@@ -1004,9 +1020,9 @@ async function run() {
           head: p.headRefOid,
           verdict: "ILLISIBLE",
           reasons: [
-            e.message.startsWith("Command failed")
-              ? "lecture GitHub impossible"
-              : e.message,
+            e instanceof DiagnosticError
+              ? e.message
+              : "lecture impossible, vérifier GitHub et les références Git",
           ],
         };
       }
@@ -1048,7 +1064,7 @@ async function run() {
           (n) => Number.isSafeInteger(n) && n >= 0,
         )
       )
-        throw Error("distances de comparaison invalides");
+        throw new DiagnosticError("distances de comparaison invalides");
       r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {
       r.verdict = "ILLISIBLE";

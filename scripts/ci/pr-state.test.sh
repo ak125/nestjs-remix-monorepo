@@ -51,6 +51,14 @@ D="$(dirname "$0")"
 if [[ "$2" == --method && "${4:-}" == *compare/* ]]; then
   echo appel >> "$STUB_STATE/compares"
 fi
+case "${INCIDENT:-}:$2:${4:-}" in
+  graphql:graphql:*|base:--method:*branches/*|compare:--method:*compare/*)
+    echo 'MARQUEUR_test_document_invalide'
+    exit 0 ;;
+  commande:--method:*branches/*)
+    echo 'MARQUEUR_test_commande' >&2
+    exit 1 ;;
+esac
 case "${SLOW:-}:$2:${4:-}" in
   graphql:graphql:*|base:--method:*branches/*|compare:--method:*compare/*)
     trap '' TERM
@@ -1025,6 +1033,25 @@ chk "$o" "rc=0" "armement daté valide"
 )
 if [ "$?" -ne 0 ]; then fail=1; fi
 # Fin des objets.
+# Une réponse malformée ou une erreur CLI peut contenir des données privées.
+for incident in base graphql compare commande; do
+  for format in texte json; do
+    args=(70)
+    if [[ $format == json ]]; then args+=(--json); fi
+    o=$(INCIDENT="$incident" run "${args[@]}")
+    chk "$o" "rc=2" "lecture refusée ($incident, $format)"
+    if [[ $incident != graphql ]]; then
+      chk "$o" "ILLISIBLE" "erreur visible ($incident, $format)"
+    fi
+    if [[ $o == *MARQUEUR* ]] || grep -qF MARQUEUR "$T/err"; then
+      echo "ÉCHEC extrait de réponse divulgué ($incident, $format)"
+      fail=1
+    else
+      echo "ok    contenu privé absent des deux flux ($incident, $format)"
+    fi
+  done
+done
+# Fin du masquage.
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e
