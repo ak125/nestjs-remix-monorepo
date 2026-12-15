@@ -15,7 +15,8 @@
  *   [ETAPE]     étape ou job attribué nommément à un workflow qui ne le contient pas, job ou
  *               workflow désigné par son nom et présent dans aucun workflow
  *   [COPIE]     AGENTS.md qui recopie le CLAUDE.md voisin, ou qui n'y renvoie pas
- *   [SKILL]     skill qu'aucun outil ne découvre au démarrage depuis la racine
+ *   [SKILL]     skill invisible à la racine ou, dans un workspace déclaré, contrat de démarrage
+ *               manquant ou source non partagée entre les deux outils
  *
  * Non signalés : prose sans accents graves ; URL ; chemins hors du dépôt (/…, ~, C:\…) ; motifs
  * (*, <…>, $VAR, …) ; citation que la phrase dit elle-même absente (« X n'existe plus », « X,
@@ -798,16 +799,45 @@ const nomLanceur = (l) => l || "racine";
 const decrire = (liste) =>
   liste.length ? liste.map(nomLanceur).join(", ") : "nulle part";
 
-function controlerSkills(visibilite, ecarts) {
+// La première colonne de la carte existante désigne les répertoires de départ.
+// Sans déclaration, le contrôle racine reste applicable.
+function controlerSkills(index, visibilite, ecarts) {
+  const carte = ".claude/knowledge/workspaces.md";
+  const texte = index.fichiers.has(carte) ? lire(index, carte) : "";
+  const declares = new Set(
+    [...texte.matchAll(/^\|[ \t]*`(workspaces\/[\w.-]+)\/?`[ \t]*\|/gm)].map(
+      (m) => m[1],
+    ),
+  );
   for (const v of visibilite) {
-    if (v.claude.includes("") || v.codex.includes("")) continue;
+    const ws = v.skill.match(/^(workspaces\/[^/]+)\//)?.[1];
+    let motif;
+    if (declares.has(ws)) {
+      const prioritaire = ws + "/AGENTS.override.md";
+      const agents = index.fichiers.has(prioritaire)
+        ? prioritaire
+        : ws + "/AGENTS.md";
+      const manquant = [agents, ws + "/CLAUDE.md"].find(
+        (f) => !index.fichiers.has(f) || !lire(index, f).trim(),
+      );
+      const lien = ws + "/.agents/skills";
+      if (manquant) motif = "contrat absent ou vide : " + manquant;
+      else if (!index.fichiers.has(lien)) motif = "lien non suivi : " + lien;
+      else if (!v.claude.includes(ws) || !v.codex.includes(ws))
+        motif = "source locale commune introuvable depuis " + ws;
+      else continue;
+    } else {
+      if (v.claude.includes("") || v.codex.includes("")) continue;
+      motif = "invisible depuis la racine";
+    }
     ecarts.push({
       controle: "SKILL",
       fichier: v.skill,
-      cible: "racine",
+      cible: declares.has(ws) ? ws : "racine",
       ligne: 1,
       message:
-        "invisible depuis la racine ; Claude Code : " +
+        motif +
+        " ; Claude Code : " +
         decrire(v.claude) +
         " ; Codex : " +
         decrire(v.codex),
@@ -1015,7 +1045,7 @@ function analyser(racine) {
       controlerAgents(index, f, ecarts);
   }
   const skills = visibiliteSkills(index);
-  controlerSkills(skills, ecarts);
+  controlerSkills(index, skills, ecarts);
   ecarts.sort((a, b) => (cle(a) < cle(b) ? -1 : cle(a) > cle(b) ? 1 : 0));
   return {
     consignes,
@@ -1117,7 +1147,7 @@ function main() {
           " ; Codex : " +
           decrire(v.codex),
       );
-    return 0;
+    return code;
   }
   const ligne = (e) =>
     "  [" +

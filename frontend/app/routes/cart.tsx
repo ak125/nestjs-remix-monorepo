@@ -56,6 +56,7 @@ import {
   MobileBottomBarSpacer,
 } from "~/components/layout/MobileBottomBar";
 import { Button } from "~/components/ui/button";
+import { useHydrated } from "~/hooks/useHydrated";
 import {
   cartActionSchema,
   type CartItem as CartItemType,
@@ -226,6 +227,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function CartPage() {
+  const ready = useHydrated();
   const { cart, vehicle, crossSellGammes, success, error } =
     useLoaderData<typeof loader>();
   const clearFetcher = useFetcher();
@@ -358,7 +360,7 @@ export default function CartPage() {
                 className="px-6 py-3 rounded-lg"
                 variant="blue"
                 onClick={() => revalidator.revalidate()}
-                disabled={isRetrying}
+                disabled={!ready || isRetrying}
               >
                 {isRetrying ? "Nouvelle tentative…" : "Réessayer"}
               </Button>
@@ -428,8 +430,10 @@ export default function CartPage() {
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                 Mon panier
               </h1>
-              <p className="text-slate-600">
-                {isAnyMutating ? (
+              <p role="status" className="text-slate-600">
+                {!ready ? (
+                  "Chargement du panier…"
+                ) : isAnyMutating ? (
                   "Mise à jour du panier…"
                 ) : (
                   <>
@@ -459,7 +463,7 @@ export default function CartPage() {
                 item={item as CartItemType}
                 draft={drafts[item.id]}
                 onDraftChange={onDraftChange}
-                clearing={isClearPending}
+                locked={!ready || isClearPending}
               />
             ))}
 
@@ -496,7 +500,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(true)}
-                  disabled={isAnyMutating}
+                  disabled={!ready || isAnyMutating}
                   className="inline-flex items-center gap-1.5 min-h-[44px] text-slate-500 hover:text-red-600 text-sm transition-colors disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />

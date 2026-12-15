@@ -71335,7 +71335,7 @@
         "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
       ],
       "kind": "test",
-      "loc": 291,
+      "loc": 293,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-data-read-failures.test.ts",
       "risk": "high",
@@ -71366,10 +71366,11 @@
         "@security/rpc-gate/rpc-gate.errors",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
-        "backend/src/modules/vehicles/types/vehicle.types.ts"
+        "backend/src/modules/vehicles/types/vehicle.types.ts",
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 836,
+      "loc": 854,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
       "risk": "high",
@@ -71396,13 +71397,15 @@
       "imports": [
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.errors",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
-        "backend/src/modules/vehicles/types/vehicle.types.ts"
+        "backend/src/modules/vehicles/types/vehicle.types.ts",
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 716,
+      "loc": 770,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "high",
@@ -71687,9 +71690,33 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 114,
+      "loc": 115,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/types/vehicle.types.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D4",
+      "id": "backend/src/modules/vehicles/utils/production-period.ts",
+      "importedBy": [
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 38,
+      "owner": "@ak125",
+      "path": "backend/src/modules/vehicles/utils/production-period.ts",
       "risk": "high",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -76321,7 +76348,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 285,
+      "loc": 311,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "medium",
@@ -76344,6 +76371,26 @@
       "loc": 459,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-rpc.service.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/vehicle-types-year-filter.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 327,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/vehicle-types-year-filter.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -80100,10 +80147,11 @@
         "frontend/app/components/cart/cart-utils.ts",
         "~/components/ui/badge",
         "~/components/ui/tooltip",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas"
       ],
       "kind": "config",
-      "loc": 221,
+      "loc": 223,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -82173,13 +82221,14 @@
         "frontend/app/components/gamme/index.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 323,
+      "loc": 328,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/gamme/GammeHero.tsx",
       "risk": "low",
@@ -83113,12 +83162,13 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector"
       ],
       "kind": "config",
-      "loc": 362,
+      "loc": 372,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/HeroSection.tsx",
       "risk": "low",
@@ -87770,7 +87820,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1125,
+      "loc": 1210,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -88640,6 +88690,7 @@
       "domain": "D8",
       "id": "frontend/app/hooks/useHydrated.ts",
       "importedBy": [
+        "frontend/app/hooks/usePieceCart.ts",
         "frontend/app/root.tsx"
       ],
       "imports": [],
@@ -88756,13 +88807,14 @@
       "imports": [
         "frontend/app/hooks/useCart.ts",
         "frontend/app/hooks/useCartSidebar.ts",
+        "frontend/app/hooks/useHydrated.ts",
         "~/types/pieces-route.types",
         "~/utils/analytics",
         "~/utils/logger",
         "~/utils/stock.utils"
       ],
       "kind": "config",
-      "loc": 72,
+      "loc": 78,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/usePieceCart.ts",
       "risk": "low",
@@ -89218,6 +89270,7 @@
       "id": "frontend/app/routes/_index.tsx",
       "importedBy": [],
       "imports": [
+        "frontend/app/utils/vehicle-brands.server.ts",
         "~/components/home",
         "~/components/home/LazyFooter",
         "~/components/home/constants",
@@ -89229,7 +89282,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 268,
+      "loc": 270,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_index.tsx",
       "risk": "medium",
@@ -93672,6 +93725,7 @@
         "~/components/layout/Container",
         "~/components/layout/MobileBottomBar",
         "~/components/ui/button",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas",
         "~/utils/analytics",
         "~/utils/load-context",
@@ -93681,7 +93735,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 611,
+      "loc": 615,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "medium",
@@ -93765,6 +93819,7 @@
         "~/components/ui/accordion",
         "~/components/ui/button",
         "~/components/ui/spinner",
+        "~/hooks/useHydrated",
         "~/schemas/cart.schemas",
         "~/schemas/checkout.schemas",
         "~/services/order.server",
@@ -93778,7 +93833,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1337,
+      "loc": 1347,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -95045,6 +95100,7 @@
       "importedBy": [],
       "imports": [
         "frontend/app/utils/url-builder.utils.ts",
+        "frontend/app/utils/vehicle-brands.server.ts",
         "frontend/app/utils/vehicle-cookie.ts",
         "~/components/errors",
         "~/components/gamme",
@@ -95071,7 +95127,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 1121,
+      "loc": 1126,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "medium",
@@ -96363,7 +96419,7 @@
         "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 474,
+      "loc": 525,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -96609,7 +96665,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 642,
+      "loc": 643,
       "owner": "__unassigned__",
       "path": "frontend/app/services/cart.server.ts",
       "risk": "low",
@@ -99000,6 +99056,35 @@
         "reachability"
       ],
       "domain": "D8",
+      "id": "frontend/app/utils/vehicle-brands.server.ts",
+      "importedBy": [
+        "frontend/app/routes/_index.tsx",
+        "frontend/app/routes/pieces.$slug.tsx"
+      ],
+      "imports": [
+        "@repo/database-types",
+        "~/services/api/enhanced-vehicle.api",
+        "~/utils/internal-api.server",
+        "~/utils/logger"
+      ],
+      "kind": "config",
+      "loc": 39,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/utils/vehicle-brands.server.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D8",
       "id": "frontend/app/utils/vehicle-cookie.ts",
       "importedBy": [
         "frontend/app/components/vehicle/VehicleSelector.tsx",
@@ -100112,7 +100197,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 167,
+      "loc": 171,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-backup-restore-offer.test.tsx",
       "risk": "medium",
@@ -100132,7 +100217,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 152,
+      "loc": 244,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
       "risk": "medium",
@@ -100212,7 +100297,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 192,
+      "loc": 212,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "medium",
@@ -101852,7 +101937,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 112,
+      "loc": 128,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-can-sell-render.test.tsx",
       "risk": "medium",
@@ -102912,9 +102997,29 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 719,
+      "loc": 812,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 404,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -103031,7 +103136,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 216,
+      "loc": 230,
       "owner": "__unassigned__",
       "path": "frontend/vite.config.ts",
       "risk": "low",
@@ -109488,7 +109593,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 764,
+      "loc": 842,
       "owner": "@ak125",
       "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
       "risk": "low",
@@ -109548,7 +109653,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 260,
+      "loc": 311,
       "owner": "@ak125",
       "path": "scripts/governance/__tests__/skills-third-party-lock.test.ts",
       "risk": "low",
@@ -109628,7 +109733,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 195,
+      "loc": 229,
       "owner": "@ak125",
       "path": "scripts/governance/build-skills-registry.js",
       "risk": "high",
@@ -109648,7 +109753,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 1204,
+      "loc": 1234,
       "owner": "@ak125",
       "path": "scripts/governance/check-instruction-refs.js",
       "risk": "low",
@@ -112609,11 +112714,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "a478f5dabec0dabf0d57461d39a3ffb782899a795f3b219d7712690fa9ae0556",
+      "audit/registry/files.json": "f4ddcf508629693102f1de8941d061c8b53660491730be953232650b4963a5b9",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "e29e2be1e87c"
+    "sotFingerprint": "359ae0bd5029"
   },
   "runtime": [
     {

@@ -15,12 +15,12 @@ export function CartItemRow({
   item,
   draft,
   onDraftChange,
-  clearing,
+  locked,
 }: {
   item: CartItemType;
   draft?: number;
   onDraftChange: (id: string, quantity?: number) => void;
-  clearing: boolean;
+  locked: boolean;
 }) {
   const updateFetcher = useFetcher();
   const removeFetcher = useFetcher();
@@ -183,7 +183,7 @@ export function CartItemRow({
           {!showConfirmDelete ? (
             <button
               onClick={() => setShowConfirmDelete(true)}
-              disabled={clearing || pending || isRemoving}
+              disabled={locked || pending || isRemoving}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center text-red-900 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30"
               aria-label="Supprimer cet article"
             >
@@ -199,7 +199,7 @@ export function CartItemRow({
               </button>
               <button
                 onClick={handleRemove}
-                disabled={clearing || pending || isRemoving}
+                disabled={locked || pending || isRemoving}
                 className="px-3 py-2 min-h-[44px] text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 {isRemoving ? "..." : "Confirmer"}
@@ -217,7 +217,7 @@ export function CartItemRow({
               <button
                 onClick={() => handleQuantityChange(currentQuantity - 1)}
                 disabled={
-                  clearing || isUpdating || isRemoving || currentQuantity <= 1
+                  locked || isUpdating || isRemoving || currentQuantity <= 1
                 }
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 aria-label="Diminuer la quantité"
@@ -230,7 +230,7 @@ export function CartItemRow({
               <button
                 onClick={() => handleQuantityChange(currentQuantity + 1)}
                 disabled={
-                  clearing ||
+                  locked ||
                   isUpdating ||
                   isRemoving ||
                   currentQuantity >= MAX_CART_QUANTITY

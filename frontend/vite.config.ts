@@ -22,14 +22,28 @@ export default defineConfig({
   // hydration. Pre-bundle them at startup; this option only affects DEV.
   optimizeDeps: {
     include: [
+      // Évite un rechargement forcé à la première visite des pièces, du panier et de la commande.
+      "@radix-ui/react-accordion",
+      "@radix-ui/react-avatar",
       "@radix-ui/react-dropdown-menu",
+      "@radix-ui/react-scroll-area",
       "@radix-ui/react-slot",
       "@radix-ui/react-tabs",
+      "@radix-ui/react-tooltip",
       "@repo/cwv-taxonomy",
+      "@repo/cwv-taxonomy/priority-tier",
+      "@repo/cwv-taxonomy/route-group",
+      "@repo/database-types/family-registry",
       "@repo/registry",
+      "@repo/seo-types",
+      "@repo/seo-types/build-r2-h1",
+      "@repo/seo-url-contract",
       "@sentry/react",
       "class-variance-authority",
       "clsx",
+      "cookie",
+      "html-react-parser",
+      "isomorphic-dompurify",
       "lucide-react",
       "sonner",
       "tailwind-merge",
