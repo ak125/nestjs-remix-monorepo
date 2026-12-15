@@ -59,6 +59,7 @@ import {
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import { trackViewCart } from "~/utils/analytics";
+import { buildCacheHeaders } from "~/utils/cache-control";
 import { serverObservabilityContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
@@ -75,6 +76,11 @@ import {
   resolveCartVehicle,
   updateQuantity,
 } from "../services/cart.server";
+
+// Même sans session, le choix du véhicule peut changer entre deux visites.
+export const headers = buildCacheHeaders(
+  "private, no-cache, no-store, must-revalidate",
+);
 
 export const handle = {
   hideGlobalFooter: true,
