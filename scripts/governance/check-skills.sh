@@ -4,7 +4,7 @@
 # Enchaîne, depuis la racine du dépôt, sans rien écrire dans le dépôt :
 #   1. node scripts/governance/validate-skills-frontmatter.js --json
 #   2. node scripts/governance/build-skills-registry.js --check   (ne régénère rien)
-#   3. tsx --test scripts/governance/__tests__/skills-third-party-lock.test.ts
+#   3. node --import tsx --test scripts/governance/__tests__/skills-third-party-lock.test.ts
 #   4. node scripts/governance/check-instruction-refs.js   (chemins, commandes et workflows cités
 #      par les consignes, renvoi d'AGENTS.md, visibilité des skills ; écarts anciens gelés)
 #   5. node --test scripts/governance/__tests__/check-instruction-refs.test.mjs
@@ -29,15 +29,21 @@ rapide=0
 registre=1
 if [ "${1:-}" = --staged ]; then
   rapide=1
-  chemins=$(git diff --cached --name-only --no-renames) || exit 2
+  # Ne pas laisser Git citer les accents ni interpréter un retour à la ligne comme un autre chemin.
+  chemins=$(git diff --cached --name-only --no-renames -z | tr '\n' '?' | tr '\0' '\n') || exit 2
   # Le registre ne couvre que les skills racine. Les workspaces ont leurs propres règles.
   racine='^(\.claude/skills/|skills-lock\.json$|\.spec/00-canon/ai-registry/skill|scripts/governance/(validate-skills|build-skills|check-skills))'
   consignes='^(workspaces/[^/]+/)?((AGENTS(\.override)?|CLAUDE)\.md$|\.claude/(rules/|skills/|settings\.json$)|\.agents/skills)'
-  controles='^scripts/(governance/(check-instruction-refs|__tests__/(check-instruction-refs|skills-third-party-lock))|claude-hooks/|agents/validate-agents-md)'
+  controles='^audit/baselines/instruction-refs-baseline\.json$|^scripts/(governance/(check-instruction-refs|__tests__/(check-instruction-refs|skills-third-party-lock))|claude-hooks/|agents/validate-agents-md)'
   circuits='^\.husky/pre-commit$|^\.github/workflows/(ci|agents-md-validation|skills-canon-gate)\.yml$'
   if ! grep -Eq "$racine" <<<"$chemins"; then
     registre=0
-    grep -Eq "$consignes|$controles|$circuits" <<<"$chemins" || exit 0
+    if ! grep -Eq "$consignes|$controles|$circuits" <<<"$chemins"; then
+      # Un renommage peut casser une citation sans toucher à la consigne.
+      grep -Eq '^(scripts/|\.github/workflows/)' <<<"$chemins" || exit 0
+      git diff --cached --no-renames --quiet --diff-filter=D -- scripts/ .github/workflows/
+      case $? in 0) exit 0 ;; 1) ;; *) exit 2 ;; esac
+    fi
   fi
   git diff --quiet || echo "Avis : modifications non indexées, lecture du worktree. Vérifier le diff indexé."
 fi
@@ -57,7 +63,6 @@ if [ ! -d "$modules" ]; then
     echo "check-skills : dépendances du checkout principal, verrou identique."
   fi
 fi
-TSX="$modules/.bin/tsx"
 HOOK_TESTS=("$@")
 [ ${#HOOK_TESTS[@]} -eq 0 ] && HOOK_TESTS=(stop-log-session-suggest.test.sh)
 
@@ -88,9 +93,11 @@ fi
 
 # 3. Verrou des skills tiers
 if [ "$rapide" -eq 0 ]; then
-"$TSX" --test scripts/governance/__tests__/skills-third-party-lock.test.ts > "$OUT/lock.txt" 2>&1; rc=$?
+# Node charge tsx sans le socket du CLI, dont le chemin peut dépasser la limite Unix.
+# Résoudre le module dans le checkout sélectionné, exécuter le test du worktree.
+(cd "$modules/.." && node --import tsx --test "$ROOT/scripts/governance/__tests__/skills-third-party-lock.test.ts") > "$OUT/lock.txt" 2>&1; rc=$?
 pass=$(grep -E '^(# |ℹ )pass ' "$OUT/lock.txt" | awk '{print $3}'); fail=$(grep -E '^(# |ℹ )fail ' "$OUT/lock.txt" | awk '{print $3}')
-report "verrou des skills tiers (tsx --test)" "$rc" "${pass:-?} réussis, ${fail:-?} en échec" "$OUT/lock.txt"
+report "verrou des skills tiers (node --import tsx --test)" "$rc" "${pass:-?} réussis, ${fail:-?} en échec" "$OUT/lock.txt"
 fi
 
 # 4. Consignes : ce qu'elles citent existe

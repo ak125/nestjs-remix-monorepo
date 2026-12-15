@@ -825,11 +825,16 @@ function lireBaseline(chemin) {
   const contenu = JSON.parse(fs.readFileSync(chemin, "utf8"));
   if (!Array.isArray(contenu.ecarts))
     throw new Error("ligne de base sans tableau « ecarts » : " + chemin);
+  const vues = new Set();
   for (const e of contenu.ecarts) {
     if (!e.controle || !e.fichier || !e.cible)
       throw new Error(
         "entrée incomplète dans " + chemin + " : " + JSON.stringify(e),
       );
+    const identite = cle(e);
+    if (vues.has(identite))
+      throw new Error("doublon dans " + chemin + " : " + identite);
+    vues.add(identite);
   }
   return contenu.ecarts;
 }
@@ -858,20 +863,32 @@ function avisLocaux(index, paquets, skills) {
   for (const dossier of new Set(skills.flatMap((v) => v.claude))) {
     const contrat = path.posix.join(dossier, "AGENTS.md");
     const cible = path.posix.join(dossier, ".agents/skills");
-    if (
-      (index.fichiers.has(contrat) ||
-        index.fichiers.has(path.posix.join(dossier, "AGENTS.override.md"))) &&
-      !index.fichiers.has(cible) &&
-      !index.dossiers.has(cible)
-    )
+    const prioritaire = path.posix.join(dossier, "AGENTS.override.md");
+    if (!index.fichiers.has(contrat) && !index.fichiers.has(prioritaire))
+      continue;
+    // Un alias du dossier entier est déjà vérifié plus bas, une seule fois.
+    if (index.fichiers.has(cible)) continue;
+    if (!index.dossiers.has(cible)) {
       avis.push({
         controle: "LIEN",
-        fichier: index.fichiers.has(contrat)
-          ? contrat
-          : path.posix.join(dossier, "AGENTS.override.md"),
+        fichier: index.fichiers.has(prioritaire) ? prioritaire : contrat,
         cible,
         message: "Point de découverte local absent de l’index.",
       });
+      continue;
+    }
+    // Un dossier de liens individuels peut être incomplet ou pointer sur une
+    // autre source. Le gel de la visibilité racine ne couvre pas ce cas local.
+    for (const { skill, claude, codex } of skills) {
+      if (!claude.includes(dossier) || codex.includes(dossier)) continue;
+      const nom = path.posix.basename(path.posix.dirname(skill));
+      avis.push({
+        controle: "LIEN",
+        fichier: skill,
+        cible: path.posix.join(cible, nom, "SKILL.md"),
+        message: "Source locale introuvable à cet emplacement pour Codex.",
+      });
+    }
   }
   for (const { skill } of skills) {
     // Alias comme keyword-planner → kp. Lire uniquement les noms simples du
