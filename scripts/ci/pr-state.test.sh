@@ -79,6 +79,7 @@ case "$2" in
             pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
         .[0] as $draft | .[1] as $open |
         [page(true; "a"; [$draft] + [range(101;108) as $id | $open | .number=$id |
+            (if $id==107 then .headRefOid=("b"*40) | .commits.nodes[0].commit.oid=.headRefOid else . end) |
             .commits.nodes[0].commit |= (
               .associatedPullRequests.nodes[0].number=$id |
               .statusCheckRollup.contexts.nodes[].checkSuite.matchingPullRequests.nodes[0].number=$id)]),
@@ -224,7 +225,7 @@ pr 1 1 . "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 2 : circuit élevé sans approbation, statut externe en erreur, requis A non enregistré
 pr 2 0 '.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
 # 3 : requis A non enregistré seulement
-pr 3 0 . "[$DOD_OK]"
+pr 3 0 '.headRefOid=("3"*40) | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK]"
 # 5 : brouillon, fusion automatique armée
 pr 5 0 '.isDraft=true | .autoMergeRequest={enabledAt:"2026-01-01T01:00:00Z"}' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 6 : fusionnée
@@ -330,8 +331,17 @@ for bad in wrong string swap extra repo; do
   o=$(BAD_TARGET=$bad run --json 70 6)
   chk "$o" "rc=2" "dépôt ou alias incohérent en mode ciblé ($bad)"
 done
-for n in {71..86}; do pr "$n" 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"; done
+# Une tête partagée dans deux lots contredit les associations individuelles.
+for n in {71..86}; do
+  pr "$n" 0 '.headRefOid=(("0"*40)+($n|tostring))[-40:] | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+done
 o=$(run --json {71..86}); chk "$o" "rc=0" "deux lots de requêtes ciblées valides"
+pr 86 0 '.headRefOid=(("0"*38)+"71") | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+for ordre in direct inverse; do
+  if [[ $ordre == direct ]]; then o=$(run --json {71..86}); else o=$(run --json {86..71}); fi
+  chk "$o" "rc=3" "tête partagée entre lots ($ordre)"
+  chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.verdict!="PRÊTE") | .number] | sort')" "[71,86]" "seules les deux PR liées attendent ($ordre)"
+done
 o=$(BAD_TARGET=chunk run --json {71..86}); chk "$o" "rc=2" "numéro incorrect dans le deuxième lot ciblé"
 
 o=$(run 1);                              chk "$o" "rc=3" "contrôle en cours sans attente : code 3"
@@ -447,6 +457,8 @@ o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
 o=$(run --toutes --json)
 chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "9,5,70,true" "deux pages ouvertes dont une PR en brouillon"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.verdict=="PRÊTE") | .number]')" "[107]" "seule la tête distincte est prête sur les deux pages"
+chk "$(sed '$d' <<<"$o" | jq -c '[.rows[] | select(.ci.circuit=="pending") | .number]')" "[5,101,102,103,104,105,106,70]" "aucun circuit vert transféré même depuis un brouillon"
 o=$(SLOW=pages LIMITE=4 run --attendre 1 --toutes)
 chk "$o" "rc=2" "budget commun aux deux pages de la file"
 o=$(BAD_PAGE=empty run --toutes --json)
@@ -504,7 +516,7 @@ o=$(run 46 --json); chk "$o" "rc=3" "attendre aussi la tâche encore en cours po
 # Le premier relevé conserve une attente du train sans tâche visible en cours.
 # Les deux témoins deviennent verts au deuxième relevé uniquement.
 pr 46 1 "$sameEvent | $target.databaseId=8 | $second.runNumber=8 | $target.conclusion=\"SUCCESS\"" "$green"
-pr 3 1 . "$green"
+pr 3 1 '.headRefOid=("3"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
 o=$(run --attendre 20 --intervalle 5 --json 46 3)
 chk "$o" "rc=0" "attente du train et du premier enregistrement d’un contrôle requis"
 chk "$(cat "$T/err")" "relecture dans 5 s" "relecture même sans tâche visible en cours"

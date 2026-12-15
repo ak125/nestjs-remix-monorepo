@@ -583,7 +583,7 @@ function validInstant(value) {
   );
 }
 
-function inspect(p, bases, canonicalOwner) {
+function inspect(p, bases, canonicalOwner, sharedHead) {
   const {
     number,
     title,
@@ -720,10 +720,12 @@ function inspect(p, bases, canonicalOwner) {
     contexts,
     bases.get(base).required,
     p.number,
-    commit.associatedPullRequests,
+    sharedHead ? null : commit.associatedPullRequests,
   );
   const stop = [],
     pending = [];
+  if (sharedHead)
+    pending.push("tête partagée entre PR ouvertes, contrôles à confirmer");
   if (p.mergeable === "CONFLICTING" || merge === "DIRTY")
     stop.push("conflit avec " + base);
   if (p.reviewDecision === "CHANGES_REQUESTED")
@@ -829,9 +831,18 @@ async function run() {
     const started = performance.now();
     const bases = new Map();
     const { prs, canonicalOwner } = read();
+    // Examiner toute la file avant de croire les associations, même si
+    // deux pages donnent chacune une seule PR pour le même commit.
+    const heads = new Set();
+    const shared = new Set();
+    for (const { state, headRefOid } of prs) {
+      if (state !== "OPEN") continue;
+      if (heads.has(headRefOid)) shared.add(headRefOid);
+      heads.add(headRefOid);
+    }
     rows = prs.map((p) => {
       try {
-        return inspect(p, bases, canonicalOwner);
+        return inspect(p, bases, canonicalOwner, shared.has(p.headRefOid));
       } catch (e) {
         return {
           number: p.number,
