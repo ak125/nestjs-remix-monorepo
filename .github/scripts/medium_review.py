@@ -295,6 +295,7 @@ def sources(head, paths):
 
 DIAGNOSTIC = ("scripts/ci/pr-state.mjs", "scripts/ci/pr-state.sh", "scripts/ci/pr-state.test.sh")
 TRAIN = ("scripts/ci/merge-train.mjs", "scripts/ci/merge-circuit.test.mjs")
+CLASSIFICATION = ("scripts/ci/merge-circuit.mjs", "scripts/registry/check-new-files.js")
 
 
 def digest(raw):
@@ -380,13 +381,22 @@ def diagnostic_context(pr, head, base, start, pin):
     logs[snapshot] = read(snapshot, 4_000_000)
     require(manifest["tests"] == {k: {"bytes": len(v), "sha256": digest(v)} for k, v in logs.items()})
     results = diagnostic_results(logs, pr, base, head)
-    source = deps[TRAIN[0]]
+    # The pinned DEV manifest covers the tested train and its tests. Read the
+    # classifier separately from trusted Git, never from an archive or PR path.
+    sources = {TRAIN[0]: deps[TRAIN[0]]}
+    for path in CLASSIFICATION:
+        sources[path] = blob(base, path)
+        require(blob(head, path) == sources[path])
+    require(sum(map(len, sources.values())) <= LIMIT)
+    context = "".join(
+        f"\nSource non fiable {path} depuis la base {base}, identique dans la tête, "
+        f"{len(content)} octets, SHA-256 {digest(content)}.\n" + content.decode()
+        for path, content in sources.items())
     return (f"\nObservations DEV, manifeste SHA-256 {pin} fourni par le pilote. "
             f"Empreintes des trois fichiers, du train, de ses tests et des quatre relevés "
             f"vérifiées sur le PC. {results} Ces données déclaratives ne certifient ni "
             "l’exécution, ni l’exhaustivité des tests ou de GitHub, ni un verdict.\n"
-            f"Source non fiable {TRAIN[0]} depuis la base {base}, identique dans la tête, "
-            f"{len(source)} octets, SHA-256 {digest(source)}.\n" + source.decode())
+            + context)
 
 
 def diagnostic_scope(start, head):
