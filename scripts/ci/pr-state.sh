@@ -2,6 +2,7 @@
  # pr-state.sh [--repo owner/dépôt] [--attendre s] [--intervalle s] [--json] (--toutes | PR...)
  # Diagnostic en lecture seule avec gh, Git et les dépendances Node du dépôt de confiance.
  # --toutes inclut les brouillons et omet les distances. --json produit {at, repo, rows}.
+ # En attente globale, les PR sorties de la file sont revérifiées par numéro et conservées.
  # Les revues et contrôles sont relus à chaque passage. Seul le circuit élevé de main
  # peut reporter un accord via le moteur du train et les objets Git disponibles.
  # Le propriétaire attendu est le compte du dépôt (ak125), calcul sur les règles Git de main. Sans objets ou chemins complets, aucune PR prête.
@@ -20,7 +21,7 @@ STEP=20
 PRS=()
 ALL=0
 FORMAT=text
-usage() { sed -n '2,13p' "$0" >&2; exit 2; }
+usage() { sed -n '2,14p' "$0" >&2; exit 2; }
 # Option qui attend une valeur : absente (dernier argument) ou suivie d'une autre option, erreur
 # d'usage. Sans ce contrôle, « shift 2 » échoue sans rien décaler et la boucle ne finit jamais.
 valeur() {

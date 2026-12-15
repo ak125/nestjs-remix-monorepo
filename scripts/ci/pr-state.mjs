@@ -13,7 +13,7 @@ import {
 import yaml from "js-yaml";
 import { classifyCircuit, parseCodeowners } from "./merge-circuit.mjs";
 
-const [, , repo, wait, interval, format, ...ids] = process.argv;
+const [, , repo, wait, interval, format, ...targets] = process.argv;
 const [owner, name] = repo.split("/");
 const circuitCheck = "🚦 Circuit de fusion";
 const sha = /^[0-9a-f]{40}$/;
@@ -115,7 +115,7 @@ function api(...args) {
   return JSON.parse(raw);
 }
 
-function read() {
+function read(ids) {
   if (
     !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repo) ||
     ids.some((id) => !/^[1-9][0-9]*$/.test(id))
@@ -833,7 +833,24 @@ async function run() {
   for (;;) {
     const started = performance.now();
     const bases = new Map();
-    const { prs, canonicalOwner } = read();
+    const { prs, canonicalOwner } = read(targets);
+    // Seule la liste des numéros survit à une relecture. Une sortie de
+    // la file ne prouve ni la fermeture ni la fusion de la PR.
+    if (!targets.length && rows?.length) {
+      const open = new Set(prs.map((p) => p.number));
+      const absent = rows
+        .filter((r) => !open.has(r.number))
+        .map((r) => String(r.number));
+      if (absent.length) {
+        const departed = read(absent);
+        if (
+          departed.canonicalOwner !== canonicalOwner ||
+          departed.prs.some((p) => !["CLOSED", "MERGED"].includes(p.state))
+        )
+          throw Error("sortie de file non confirmée");
+        for (const p of departed.prs) prs.push(p);
+      }
+    }
     // Examiner toute la file avant de croire les associations, même si
     // deux pages donnent chacune une seule PR pour le même commit.
     const heads = new Set();
@@ -883,7 +900,7 @@ async function run() {
     if (remaining() <= 0) break;
   }
   // Les distances sont informatives. Une seule comparaison, après l'attente, par PR ciblée.
-  for (const r of rows.filter((r) => ids.length && r.ci)) {
+  for (const r of rows.filter((r) => targets.length && r.ci)) {
     if (remaining() <= 0) break;
     try {
       const c = api(

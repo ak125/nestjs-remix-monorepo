@@ -73,6 +73,17 @@ case "$2" in
         esac
       done
       if [[ "${SLOW:-}" == pages ]]; then sleep 0.65; fi
+      if [[ -n "${DEPART:-}" ]]; then
+        if [[ ! -f "$STUB_STATE/premier" ]]; then
+          : > "$STUB_STATE/premier"
+          jq --arg repo "$repo" '{data:{repository:{nameWithOwner:$repo,pullRequests:{
+            totalCount:1,pageInfo:{hasNextPage:false,endCursor:"a"},nodes:[.]}}}}' "$D/pr1.0.json"
+        else
+          jq -n --arg repo "$repo" '{data:{repository:{nameWithOwner:$repo,pullRequests:{
+            totalCount:0,pageInfo:{hasNextPage:false,endCursor:null},nodes:[]}}}}'
+        fi
+        exit
+      fi
       jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" --argjson page "$page" '
         def page($more; $cursor; $rows):
           {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:9,
@@ -95,6 +106,10 @@ case "$2" in
         elif $bad=="overflow" then .[1].data.repository.pullRequests.pageInfo.hasNextPage=true
         elif $bad=="empty" then [page(false; null; [])] | .[0].data.repository.pullRequests.totalCount=0
         else . end | .[$page]' "$D/pr5.0.json" "$D/pr70.0.json"
+      exit
+    fi
+    if [[ -n "${DEPART:-}" ]]; then
+      jq --arg repo "$repo" --arg etat "$DEPART" '{data:{repository:{nameWithOwner:$repo,p1:(.state=$etat)}}}' "$D/pr1.0.json"
       exit
     fi
     results=()
@@ -466,6 +481,15 @@ chk "$o" '"rows":[]' "file vide complète et sans curseur"
 for bad in merged duplicate missing count cursor extra partial repeat overflow; do
   o=$(BAD_PAGE=$bad run --toutes --json)
   chk "$o" "rc=2" "pagination incohérente ou incomplète refusée ($bad)"
+done
+# Départ de la dernière PR pendant une attente globale.
+for etat in CLOSED MERGED OPEN; do
+  o=$(DEPART="$etat" run --toutes --json --attendre 10 --intervalle 5)
+  case "$etat" in
+    CLOSED) chk "$o" "rc=1" "fermeture sans fusion conservée"; chk "$o" '"state":"CLOSED"' "sortie de file explicitée" ;;
+    MERGED) chk "$o" "rc=0" "fusion vérifiée par numéro"; chk "$o" '"verdict":"FUSIONNÉE"' "fusion conservée dans le résultat" ;;
+    OPEN) chk "$o" "rc=2" "disparition contradictoire refusée" ;;
+  esac
 done
 # Deux événements peuvent porter le même contrôle requis sur la même tête (#2370).
 events='.commits.nodes[0].commit.statusCheckRollup.contexts |= (
