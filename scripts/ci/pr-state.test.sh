@@ -630,6 +630,18 @@ chk "$o" "rc=0" "armement daté valide"
   exit "$fail"
 )
 if [ "$?" -ne 0 ]; then fail=1; fi
+for author in 'null' '{}' '{"login":""}' '{"login":" "}' '{"login":42}'; do
+  for state in APPROVED DISMISSED CHANGES_REQUESTED; do
+    pr 98 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .author=$author | .state=\"$state\")]" "$green"
+    o=$(run --json 98)
+    chk "$o" "rc=3" "auteur indisponible après approbation ($state, $author)"
+    chk "$o" '"valid":false' "aucun accord présumé ($state, $author)"
+    chk "$o" '"cancelled":false' "aucune annulation présumée ($state, $author)"
+  done
+done
+pr 99 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .author=null | .state=\"COMMENTED\")]" "$green"
+o=$(run --json 99)
+chk "$o" "rc=0" "aucune ambiguïté pour un simple commentaire anonyme"
 # Garder le vrai Git, sauf pour simuler une commande qui ne répond plus.
 export REAL_GIT
 REAL_GIT=$(command -v git) || exit 2

@@ -636,43 +636,47 @@ function inspect(p, bases, canonicalOwner) {
     state: r.state,
     submitted_at: r.submittedAt,
   }));
-  // Un avis décisif sans commit peut aussi invalider un accord exact
-  // antérieur. Empêcher toute conclusion sur l’accord dans ce cas.
-  const missingReviewCommit = reviews.some(
-    (r) =>
-      r.user?.login === canonicalOwner &&
-      ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state) &&
-      (typeof r.commit_id !== "string" || !sha.test(r.commit_id)),
-  );
-  const missingReviewDate = reviews.some(
-    (r) =>
-      r.user?.login === canonicalOwner &&
-      r.state === "APPROVED" &&
-      !validInstant(r.submitted_at),
-  );
-  const approval =
-    missingReviewCommit || missingReviewDate
-      ? {
-          valid: false,
-          mode: null,
-          at: null,
-          from: null,
-          cancelled: false,
-          reason: missingReviewCommit
-            ? "commit de revue indisponible"
-            : "date d’approbation indisponible",
-        }
-      : ownerApproval({
-          reviews,
-          head,
-          owner: canonicalOwner,
-          carry: (from, to) =>
-            circuit === "eleve"
-              ? carry(from, to, main)
-              : // Sans comparaison, ownerApproval doit conserver la provenance
-                // de l’avis sans déclarer son annulation ni le reporter.
-                { ok: false, unread: true, reason: "report hors périmètre" },
-        });
+  // Un avis décisif incomplet peut concerner la tête actuelle, même
+  // en présence d’une approbation exacte. Ne jamais déduire son auteur.
+  let reviewGap;
+  for (const r of reviews) {
+    if (!["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state))
+      continue;
+    const login = r.user?.login;
+    if (typeof login !== "string" || !login || /\s/.test(login)) {
+      reviewGap = "auteur de revue indisponible";
+      break;
+    }
+    if (login !== canonicalOwner) continue;
+    if (typeof r.commit_id !== "string" || !sha.test(r.commit_id)) {
+      reviewGap = "commit de revue indisponible";
+      break;
+    }
+    if (r.state === "APPROVED" && !validInstant(r.submitted_at)) {
+      reviewGap = "date d’approbation indisponible";
+      break;
+    }
+  }
+  const approval = reviewGap
+    ? {
+        valid: false,
+        mode: null,
+        at: null,
+        from: null,
+        cancelled: false,
+        reason: reviewGap,
+      }
+    : ownerApproval({
+        reviews,
+        head,
+        owner: canonicalOwner,
+        carry: (from, to) =>
+          circuit === "eleve"
+            ? carry(from, to, main)
+            : // Sans comparaison, ownerApproval doit conserver la provenance
+              // de l’avis sans déclarer son annulation ni le reporter.
+              { ok: false, unread: true, reason: "report hors périmètre" },
+      });
   const contexts = commit.statusCheckRollup
     ? complete(commit.statusCheckRollup.contexts)
     : [];
@@ -691,7 +695,7 @@ function inspect(p, bases, canonicalOwner) {
   if (ci.optional.length)
     stop.push("hors requis en échec : " + ci.optional.join(", "));
   if (circuit === "eleve" && !approval.valid) {
-    if (missingReviewCommit || missingReviewDate) pending.push(approval.reason);
+    if (reviewGap) pending.push(approval.reason);
     else if (approval.from && !approval.cancelled)
       pending.push("report non vérifiable, relire les objets Git");
     else
