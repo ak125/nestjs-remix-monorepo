@@ -912,6 +912,31 @@ for mode in 5 --toutes; do
 done
 pr 5 0 '.isDraft=true' "$green"
 # Fin du retard.
+
+# Tâche active au moment d’un succès plus récent de la même source.
+for sens in normal inverse; do
+  tri='.'
+  if [[ $sens == inverse ]]; then tri='reverse'; fi
+  for cible in A facultatif '🚦 Circuit de fusion'; do
+    for etat in IN_PROGRESS QUEUED COMPLETED; do
+      cas=".commits.nodes[0].commit.statusCheckRollup.contexts |= (
+        .nodes += [(.nodes[1] | .name=\"$cible\" | .databaseId=6 |
+          .checkSuite.workflowRun.runNumber=6 | .status=\"$etat\" |
+          .conclusion=(if .status==\"COMPLETED\" then \"FAILURE\" else null end)),
+          (.nodes[1] | .name=\"$cible\" | .databaseId=7 | .checkSuite.workflowRun.runNumber=7)] |
+        .totalCount=5 | .nodes |= $tri)"
+      pr 188 0 "$cas" "$green"
+      o=$(run --json 188)
+      if [[ $etat == COMPLETED ]]; then
+        chk "$o" 'rc=0' "résultat terminé remplacé ($cible, $sens)"
+      else
+        chk "$o" 'rc=3' "tâche active conservée ($cible, $etat, $sens)"
+        chk "$o" '"verdict":"ATTENDRE"' "pas de succès prématuré ($cible, $etat, $sens)"
+      fi
+    done
+  done
+done
+# Fin des tâches actives.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
   o=$(PROTECTION_CASE=$cas run --json 70)

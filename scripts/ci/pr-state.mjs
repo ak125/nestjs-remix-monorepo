@@ -529,6 +529,8 @@ function checks(contexts, required, numberPR, associated) {
     // Pour les statuts classiques les deux ordres sont la date de création.
     return group.filter(
       (item) =>
+        // Une tâche encore active peut échouer après le succès suivant.
+        (item.run && item.state === "pending") ||
         !group.some((other) => other.order > item.order && other.id > item.id),
     );
   });
