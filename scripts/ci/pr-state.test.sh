@@ -538,7 +538,8 @@ chmod +x "$D/git" || exit 2
   git switch -q main; sed -i '20s/20/main/' commun; echo autre > autre; git add autre commun; git commit -qm autre
   BASE_SHA=$(git rev-parse HEAD)
   export BASE_SHA
-  git switch -q lot; git merge -q --no-edit main
+  # Le manifeste réserve stdout aux assertions. Conserver le journal Git sur stderr.
+  git switch -q lot; git merge -q --no-edit main >&2
   for n in 19 20; do
     if [ "$n" = 20 ]; then echo modification >> lot; git commit -qam suite; fi
     head=$(git rev-parse HEAD)
