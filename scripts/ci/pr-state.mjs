@@ -619,6 +619,20 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     baseRefName: base,
     mergeStateStatus: merge,
   } = p;
+  // En lecture ciblée, valider les données de la PR avant toute
+  // conclusion de fermeture, de fusion ou de sortie du train.
+  if (!["OPEN", "CLOSED", "MERGED"].includes(state))
+    throw Error("état de PR absent ou inconnu");
+  if (
+    typeof head !== "string" ||
+    !sha.test(head) ||
+    typeof base !== "string" ||
+    !base ||
+    /\s/.test(base) ||
+    typeof p.isCrossRepository !== "boolean" ||
+    typeof draft !== "boolean"
+  )
+    throw Error("provenance incertaine");
   const row = {
     number,
     title,
@@ -648,8 +662,6 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
         "hors du train de main, examiner la base et la provenance séparément",
       ],
     };
-  if (p.isCrossRepository !== false || typeof draft !== "boolean")
-    throw Error("provenance incertaine");
   // GitHub peut ne rendre aucune décision (null), mais une réponse
   // incomplète ne permet pas d’exclure une demande de modifications.
   if (
@@ -659,7 +671,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   )
     throw Error("décision de revue absente ou inconnue");
   const main = p.baseRef?.target?.oid;
-  if (!sha.test(head) || !sha.test(main)) throw Error("référence absente");
+  if (typeof main !== "string" || !sha.test(main))
+    throw Error("référence absente");
   const commit = p.commits.nodes[0].commit;
   if (commit.oid !== head) throw Error("tête modifiée");
   const labels = complete(p.labels)

@@ -804,6 +804,30 @@ for niveau in '.' "$exact"; do
   done
 done
 # Fin de la décision globale.
+# État explicite et provenance avant de conclure à une sortie du train.
+for fault in 'del(.state)' '.state=null' '.state="INCONNU"' '.state=1' \
+  'del(.baseRefName)' '.baseRefName=""' '.baseRefName=1' \
+  'del(.isCrossRepository)' '.isCrossRepository="false"' \
+  '.baseRefName="autre" | del(.isDraft)' 'del(.headRefOid) | .state="MERGED"' \
+  '.state="CLOSED" | .headRefOid=["a"*40]' '.isCrossRepository=true | .headRefOid="?"'; do
+  pr 176 0 "$fault" "$green"
+  o=$(run --json 176)
+  chk "$o" "rc=2" "réponse partielle en lecture ciblée ($fault)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucune sortie déduite ($fault)"
+done
+for etat in MERGED CLOSED OPEN; do
+  pr 176 0 ".state=\"$etat\"" "$green"
+  o=$(run --json 176)
+  case "$etat" in
+    MERGED) chk "$o" "rc=0" "fusion ciblée" ; chk "$o" '"verdict":"FUSIONNÉE"' "fusion explicite" ;;
+    CLOSED) chk "$o" "rc=1" "fermeture ciblée" ; chk "$o" '"verdict":"ÉCARTÉE"' "fermeture explicite" ;;
+    OPEN) chk "$o" "rc=0" "ouverte ciblée" ; chk "$o" '"verdict":"PRÊTE"' "ouverte contrôlée" ;;
+  esac
+done
+pr 176 0 '.isCrossRepository=true' "$green"
+o=$(run --json 176)
+chk "$o" "rc=1" "PR externe explicitement hors train"
+# Fin des états ciblés.
 # Avis illisible avant ou après l’approbation, ne présumer ni validation ni retrait.
 for fault in 'del(.state)' '.state=null' '.state=""' '.state="INCONNU"' '.state=1'; do
   for tri in '.' '.reviews.nodes |= reverse'; do
