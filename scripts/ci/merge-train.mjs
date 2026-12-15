@@ -163,8 +163,9 @@ function currentChecks(runs) {
     // Seule la copie du groupe est triée, jamais les données de l’appelant.
     let newest = 0;
     for (const run of group.sort((a, b) => b.id - a.id)) {
-      if (run.runNumber < newest) continue;
-      newest = run.runNumber;
+      // Un succès ultérieur ne termine pas une tâche encore active.
+      if (run.runNumber < newest && run.status === "completed") continue;
+      newest = Math.max(newest, run.runNumber);
       current.push(run);
     }
   }

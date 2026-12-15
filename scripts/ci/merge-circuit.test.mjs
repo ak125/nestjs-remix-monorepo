@@ -1192,3 +1192,17 @@ test("train : deux PR ouvertes sur une tête commune restent hors de la file, m�
     prs.reverse();
   }
 });
+
+test("train : une tâche active ne disparaît pas devant un succès ultérieur de sa source", () => {
+  for (const status of ["queued", "in_progress", "waiting", "requested", "pending"]) {
+    const active = { ...check(10, null), status };
+    const green = check(11, "success");
+    for (const runs of [[active, green], [green, active]]) {
+      assert.equal(gate(runs), "pending");
+      assert.deepEqual(requiredState([{ context: "test" }],
+        runs.map(r => ({ ...r, name: "test" }))).missing, ["test"]);
+      assert.equal(gate([...runs, check(12, "failure")]), "failure");
+    }
+  }
+  assert.equal(gate([check(10, "failure"), check(11, "success")]), "success");
+});
