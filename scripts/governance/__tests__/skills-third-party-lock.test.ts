@@ -29,7 +29,7 @@ const {
   computeSkillFolderHash,
   validateLock,
 } = require("../validate-skills-frontmatter.js");
-const { markThirdParty, registrySummary, sameRegistry } = require("../build-skills-registry.js");
+const { markThirdParty, registrySummary, sameRegistry, writeRegistry } = require("../build-skills-registry.js");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const REF = "c9be0e931b7930f7d02126d04774d904c381e7d7";
@@ -282,4 +282,24 @@ test("registry regeneration ignores only the top-level timestamp", () => {
   assert.equal(sameRegistry(build(stamp), build(later, stamp, "b")), false);
   assert.equal(sameRegistry(build("invalid"), build(later)), false);
   assert.equal(sameRegistry(build(stamp).replace(/^  "generatedAt".*$/m, ""), build(later)), false);
+});
+
+test("registry publication replaces the entry without writing through a link", () => {
+  const output = path.join(tmp, "registry.json");
+  const other = path.join(tmp, "other.json");
+  fs.writeFileSync(other, "untouched");
+  fs.symlinkSync(other, output);
+  writeRegistry(output, "new");
+  assert.equal(fs.lstatSync(output).isFile(), true);
+  assert.equal(fs.readFileSync(output, "utf8"), "new");
+  assert.equal(fs.readFileSync(other, "utf8"), "untouched");
+});
+
+test("a failed registry replacement keeps the destination and no temporary file", () => {
+  const dir = fs.mkdtempSync(path.join(tmp, "publish-"));
+  const output = path.join(dir, "registry.json");
+  fs.mkdirSync(output);
+  assert.throws(() => writeRegistry(output, "new"), { code: /^(EISDIR|EPERM|EACCES)$/ });
+  assert.deepEqual(fs.readdirSync(dir), ["registry.json"]);
+  assert.equal(fs.lstatSync(output).isDirectory(), true);
 });

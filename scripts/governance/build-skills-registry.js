@@ -158,20 +158,43 @@ function sameRegistry(current, next) {
   return stamp.test(current) && current.replace(stamp, "") === next.replace(stamp, "");
 }
 
+// Publish a complete file in one rename, without following the destination
+// if another process replaces it with a symlink after the comparison.
+function writeRegistry(output, serialized) {
+  const temp = output + "." + crypto.randomUUID() + ".tmp";
+  const fd = fs.openSync(temp, "wx");
+  try {
+    try {
+      fs.writeFileSync(fd, serialized);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(temp, output);
+  } catch (error) {
+    fs.rmSync(temp, { force: true });
+    throw error;
+  }
+}
+
 function main() {
   const args = parseArgs();
   const registry = buildRegistry();
   const serialized = serialize(registry);
 
-  const exists = fs.existsSync(OUTPUT_PATH);
-  if (exists && sameRegistry(fs.readFileSync(OUTPUT_PATH, "utf8"), serialized)) {
+  let current;
+  try {
+    current = fs.readFileSync(OUTPUT_PATH, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (current !== undefined && sameRegistry(current, serialized)) {
     process.stdout.write(
       `[build-skills-registry] ✓ registry is up-to-date (${registrySummary(registry.skills)})\n`
     );
     return;
   }
   if (args.check) {
-    if (!exists) {
+    if (current === undefined) {
       process.stderr.write(
         `[FATAL] registry file missing : ${OUTPUT_PATH}\n` +
           "Run without --check to generate it.\n"
@@ -185,7 +208,7 @@ function main() {
   }
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-  fs.writeFileSync(OUTPUT_PATH, serialized);
+  writeRegistry(OUTPUT_PATH, serialized);
   process.stdout.write(
     `[build-skills-registry] wrote ${OUTPUT_PATH}\n` +
       `  ${registrySummary(registry.skills)}, ${registry.issues.length} issue(s)\n`
@@ -202,4 +225,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildRegistry, markThirdParty, registrySummary, sameRegistry };
+module.exports = { buildRegistry, markThirdParty, registrySummary, sameRegistry, writeRegistry };
