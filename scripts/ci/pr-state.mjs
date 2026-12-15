@@ -676,8 +676,11 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   // en présence d’une approbation exacte. Ne jamais déduire son auteur.
   let reviewGap;
   for (const r of reviews) {
-    if (!["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state))
-      continue;
+    if (r.state === "COMMENTED" || r.state === "PENDING") continue;
+    if (!["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state)) {
+      reviewGap = "état de revue indisponible ou inconnu";
+      break;
+    }
     const login = r.user?.login;
     if (typeof login !== "string" || !login || /\s/.test(login)) {
       reviewGap = "auteur de revue indisponible";

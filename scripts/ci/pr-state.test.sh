@@ -695,6 +695,22 @@ for missing in 'null' '{}' '{"oid":"abc"}' '{"oid":123}' ; do
   chk "$o" "commit de revue indisponible" "preuve de revue manquante ($missing)"
   chk "$o" "rc=3" "attente de la preuve de revue ($missing)"
 done
+# Avis illisible avant ou après l’approbation, ne présumer ni validation ni retrait.
+for fault in 'del(.state)' '.state=null' '.state=""' '.state="INCONNU"' '.state=1'; do
+  for tri in '.' '.reviews.nodes |= reverse'; do
+    pr 167 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | $fault)] | $tri" "$green"
+    o=$(run --json 167)
+    chk "$o" "rc=3" "état de revue à confirmer ($fault, $tri)"
+    chk "$o" '"valid":false' "aucune validation sur avis illisible ($fault, $tri)"
+    chk "$o" '"cancelled":false' "aucune annulation supposée ($fault, $tri)"
+  done
+done
+for state in COMMENTED PENDING; do
+  pr 168 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [{state:\"$state\"}]" "$green"
+  o=$(run --json 168)
+  chk "$o" "rc=0" "avis sans décision sur un accord exact ($state)"
+done
+# Fin des états de revue.
 for state in DISMISSED CHANGES_REQUESTED APPROVED; do
   pr 89 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"$state\")]" "$green"
   o=$(run --json 89)
