@@ -531,6 +531,7 @@ jobs:
           docker image prune -f
 
       - name: ✅ Validate PROD
+        id: validate_prod
         run: |
           sleep 30
           FAILED=0
@@ -625,12 +626,31 @@ jobs:
         #     untouched, so rolling back would be wrong.
         #   ROLLBACK_IMAGE_ID — empty only in break-glass mode (no rollback
         #     point existed); the script fails loudly rather than pretend.
+        id: rollback_prod
         if: ${{ failure() && env.DEPLOY_STARTED == '1' }}
         env:
           ROLLBACK_IMAGE_ID: ${{ env.ROLLBACK_IMAGE_ID }}
         run: |
           cd ~/production
           bash "$GITHUB_WORKSPACE/scripts/ci/prod-rollback.sh"
+
+      - name: 🧹 Purge Cloudflare — www.automecanik.com/pieces/ only
+        # Cloudflare keeps the /pieces/ HTML for 24 h. After a version change, a
+        # cached page carries the previous build's manifest version: an add-to-cart
+        # then reloads the page instead of opening the cart.
+        #
+        # Runs once the served version is proven: by "Validate PROD", or by the
+        # rollback script (which exits 0 only after its own checks). It stays AFTER
+        # the rollback step, with continue-on-error: a purge failure must never
+        # roll back, or turn red, a release that passed validation. The script
+        # reports it as an ::error:: annotation and in the job summary.
+        if: ${{ !cancelled() && (steps.validate_prod.outcome == 'success' || steps.rollback_prod.outcome == 'success') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: bash "$GITHUB_WORKSPACE/scripts/ops/cloudflare-purge-pieces.sh"
 
       - name: 🔔 Notify Slack on success
         if: ${{ success() && env.SLACK_WEBHOOK_URL != '' }}
