@@ -490,6 +490,16 @@ chmod +x "$D/git" || exit 2
     if [ "$n" = 19 ]; then
       chk "$o" "owner empreinte" "synchronisation pure, accord réutilisé"
       chk "$o" "rc=0" "accord reporté"
+      git clone -q --no-local --depth=1 "$T/repo" "$T/shallow"
+      git -C "$T/shallow" fetch -q --depth=1 origin main
+      test "$(git -C "$T/shallow" rev-parse --is-shallow-repository)" = true
+      o=$(cd "$T/shallow" && run "$n")
+      chk "$o" "report non vérifiable" "historique incomplet, aucun avis déclaré périmé"
+      chk "$o" "rc=3" "clone superficiel, preuve Git à compléter"
+      git -C "$T/shallow" fetch -q --unshallow origin
+      o=$(cd "$T/shallow" && run "$n")
+      chk "$o" "owner empreinte" "report vérifiable après récupération des parents"
+      chk "$o" "rc=0" "historique complété sans nouvelle approbation"
       for op in rev-parse merge-tree diff-tree; do
         o=$(SLOW_GIT=$op LIMITE=3 run --attendre 1 "$n")
         chk "$o" "rc=2" "Git bloqué pendant $op, délai respecté et lecture refusée"

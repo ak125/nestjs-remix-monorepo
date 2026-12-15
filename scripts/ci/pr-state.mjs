@@ -245,6 +245,11 @@ function carry(from, head, main) {
   };
   let result;
   try {
+    // À la frontière d’un clone superficiel, rev-list tronque les parents
+    // et merge-base peut nier une ascendance réelle. Ne pas invalider un
+    // accord sur cette base. Aucun téléchargement depuis le diagnostic.
+    if (text(["rev-parse", "--is-shallow-repository"]) !== "false")
+      return { ok: false, unread: true, reason: "historique Git incomplet" };
     const objects = text([
       "rev-parse",
       "--path-format=absolute",
