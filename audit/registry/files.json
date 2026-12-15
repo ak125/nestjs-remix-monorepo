@@ -13339,7 +13339,7 @@
         "backend/src/modules/products/services/stock.service.ts"
       ],
       "kind": "test",
-      "loc": 228,
+      "loc": 269,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/controllers/cart-items.controller.test.ts",
       "risk": "low",
@@ -68655,7 +68655,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 160,
+      "loc": 192,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "low",

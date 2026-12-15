@@ -132,7 +132,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 22,
-      "loc_total": 4241,
+      "loc_total": 4282,
       "has_barrel": false
     },
     "catalog": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 459,
-      "loc_total": 92130,
+      "loc_total": 92162,
       "has_barrel": true
     },
     "upload": {
