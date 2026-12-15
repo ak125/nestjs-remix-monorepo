@@ -11,40 +11,40 @@ import { type CartItem as CartItemType } from "~/schemas/cart.schemas";
 import { trackRemoveFromCart } from "~/utils/analytics";
 import { formatPrice, MAX_CART_QUANTITY } from "./cart-utils";
 
-export function CartItemRow({ item }: { item: CartItemType }) {
+export function CartItemRow({
+  item,
+  draft,
+  onDraftChange,
+  clearing,
+}: {
+  item: CartItemType;
+  draft?: number;
+  onDraftChange: (id: string, quantity?: number) => void;
+  clearing: boolean;
+}) {
   const updateFetcher = useFetcher();
   const removeFetcher = useFetcher();
-  const [currentQuantity, setCurrentQuantity] = useState(item.quantity);
+  const currentQuantity = draft ?? item.quantity;
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const confirmedQuantityRef = useRef(item.quantity);
-
   const isUpdating = updateFetcher.state !== "idle";
   const isRemoving = removeFetcher.state !== "idle";
+  const pending = draft !== undefined || isUpdating;
 
-  // Sync local quantity with server truth on revalidation
-  useEffect(() => {
-    setCurrentQuantity(item.quantity);
-    confirmedQuantityRef.current = item.quantity;
-  }, [item.quantity]);
-
-  // Cleanup debounce on unmount
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      onDraftChange(item.id);
     };
-  }, []);
+  }, [item.id, onDraftChange]);
 
-  // Rollback on error, sync navbar on success
+  // Le loader revalidé fait foi, y compris après un refus.
   useEffect(() => {
     if (updateFetcher.state === "idle" && updateFetcher.data) {
-      const data = updateFetcher.data as { success?: boolean; error?: string };
-      if (data.error || data.success === false) {
-        setCurrentQuantity(confirmedQuantityRef.current);
-      }
+      onDraftChange(item.id);
       window.dispatchEvent(new Event("cart:updated"));
     }
-  }, [updateFetcher.state, updateFetcher.data]);
+  }, [item.id, onDraftChange, updateFetcher.state, updateFetcher.data]);
 
   useEffect(() => {
     if (removeFetcher.state === "idle" && removeFetcher.data) {
@@ -61,11 +61,15 @@ export function CartItemRow({ item }: { item: CartItemType }) {
       )
         return;
 
-      setCurrentQuantity(newQuantity);
-
       // Debounce 300ms
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (newQuantity === item.quantity) {
+        onDraftChange(item.id);
+        return;
+      }
+      onDraftChange(item.id, newQuantity);
       debounceRef.current = setTimeout(() => {
+        debounceRef.current = null;
         updateFetcher.submit(
           {
             intent: "update",
@@ -76,7 +80,14 @@ export function CartItemRow({ item }: { item: CartItemType }) {
         );
       }, 300);
     },
-    [currentQuantity, item.product_id, updateFetcher],
+    [
+      currentQuantity,
+      item.id,
+      item.quantity,
+      item.product_id,
+      onDraftChange,
+      updateFetcher,
+    ],
   );
 
   const handleRemove = useCallback(() => {
@@ -172,7 +183,7 @@ export function CartItemRow({ item }: { item: CartItemType }) {
           {!showConfirmDelete ? (
             <button
               onClick={() => setShowConfirmDelete(true)}
-              disabled={isUpdating || isRemoving}
+              disabled={clearing || pending || isRemoving}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center text-red-900 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30"
               aria-label="Supprimer cet article"
             >
@@ -188,7 +199,7 @@ export function CartItemRow({ item }: { item: CartItemType }) {
               </button>
               <button
                 onClick={handleRemove}
-                disabled={isRemoving}
+                disabled={clearing || pending || isRemoving}
                 className="px-3 py-2 min-h-[44px] text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 {isRemoving ? "..." : "Confirmer"}
@@ -205,7 +216,9 @@ export function CartItemRow({ item }: { item: CartItemType }) {
             <div className="flex items-center border rounded-lg overflow-hidden bg-slate-50">
               <button
                 onClick={() => handleQuantityChange(currentQuantity - 1)}
-                disabled={isUpdating || isRemoving || currentQuantity <= 1}
+                disabled={
+                  clearing || isUpdating || isRemoving || currentQuantity <= 1
+                }
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 aria-label="Diminuer la quantité"
               >
@@ -217,6 +230,7 @@ export function CartItemRow({ item }: { item: CartItemType }) {
               <button
                 onClick={() => handleQuantityChange(currentQuantity + 1)}
                 disabled={
+                  clearing ||
                   isUpdating ||
                   isRemoving ||
                   currentQuantity >= MAX_CART_QUANTITY
@@ -231,7 +245,7 @@ export function CartItemRow({ item }: { item: CartItemType }) {
 
           <div className="text-right">
             <div className="text-2xl font-bold text-navy">
-              {formatPrice(totalPrice)}
+              {pending ? "…" : formatPrice(totalPrice)}
             </div>
             <div className="text-xs text-slate-500">
               {currentQuantity > 1
@@ -241,16 +255,19 @@ export function CartItemRow({ item }: { item: CartItemType }) {
           </div>
         </div>
 
-        {(isUpdating || isRemoving) && (
+        {(pending || isRemoving) && (
           <div className="mt-3 flex items-center justify-center gap-2 text-cta text-sm">
             <div className="animate-spin w-4 h-4 border-2 border-cta border-t-transparent rounded-full"></div>
-            <span>{isUpdating ? "Mise à jour..." : "Suppression..."}</span>
+            <span>{pending ? "Mise à jour..." : "Suppression..."}</span>
           </div>
         )}
 
-        {updateFetcher.state === "idle" &&
+        {!pending &&
           (updateFetcher.data as { error?: string } | undefined)?.error && (
-            <p className="mt-2 text-sm text-red-600 bg-red-50 rounded px-3 py-1.5">
+            <p
+              role="alert"
+              className="mt-2 text-sm text-red-600 bg-red-50 rounded px-3 py-1.5"
+            >
               {(updateFetcher.data as { error: string }).error}
             </p>
           )}

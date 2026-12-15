@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 
 import { PiecesGridView } from "~/components/pieces/PiecesGridView";
+import { PiecesListView } from "~/components/pieces/PiecesListView";
 import { type PieceData } from "~/types/pieces-route.types";
 
 /**
@@ -13,10 +14,15 @@ import { type PieceData } from "~/types/pieces-route.types";
  *  - price > 0 → price shown, add-to-cart enabled.
  * (Mocks the cart/analytics/sub-component deps, per the repo test convention.)
  */
-vi.mock("~/hooks/useCart", () => ({
-  useCart: () => ({ addToCart: vi.fn().mockResolvedValue(true) }),
+const { addToCart, openCartSidebar, showError } = vi.hoisted(() => ({
+  addToCart: vi.fn(),
+  openCartSidebar: vi.fn(),
+  showError: vi.fn(),
 }));
-vi.mock("~/hooks/useCartSidebar", () => ({ openCartSidebar: vi.fn() }));
+vi.mock("~/hooks/useCart", () => ({
+  useCart: () => ({ addToCart }),
+}));
+vi.mock("~/hooks/useCartSidebar", () => ({ openCartSidebar }));
 vi.mock("~/utils/logger", () => ({
   logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -28,7 +34,7 @@ vi.mock("~/components/pieces/PieceDetailModal", () => ({
 vi.mock("~/components/pieces/ProductGallery", () => ({
   ProductGallery: () => null,
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: showError } }));
 
 const piece = (over: Partial<PieceData>): PieceData => ({
   id: 0,
@@ -58,7 +64,12 @@ describe("PiecesGridView — can_sell gate (#850)", () => {
     render(
       <PiecesGridView
         pieces={[
-          piece({ id: 2, name: "Vendable", price: 42.9, priceFormatted: "42,90" }),
+          piece({
+            id: 2,
+            name: "Vendable",
+            price: 42.9,
+            priceFormatted: "42,90",
+          }),
         ]}
         typeId={1}
       />,
@@ -68,4 +79,33 @@ describe("PiecesGridView — can_sell gate (#850)", () => {
     expect((btn as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText("Indisponible")).toBeNull();
   });
+});
+
+it("la carte ne capture pas Entrée et Espace sur le bouton d'ajout", () => {
+  render(<PiecesGridView pieces={[piece({ id: 1, price: 10.56 })]} />);
+  const button = screen.getByRole("button", { name: /Ajouter .* au panier/i });
+  for (const key of ["Enter", " "])
+    expect(fireEvent.keyDown(button, { key })).toBe(true);
+  expect(
+    fireEvent.keyDown(screen.getByRole("button", { name: /Voir .*10,56/ }), {
+      key: "Enter",
+    }),
+  ).toBe(false);
+});
+
+it("la liste rend le refus visible et ne confirme que la réussite", async () => {
+  addToCart.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  render(
+    <PiecesListView
+      pieces={[piece({ id: 6381981, price: 10.56 })]}
+      typeId={19052}
+    />,
+  );
+  const button = screen.getByRole("button", { name: /Ajouter .* au panier/i });
+  fireEvent.click(button);
+  await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
+  expect(openCartSidebar).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await waitFor(() => expect(openCartSidebar).toHaveBeenCalledTimes(1));
+  expect(addToCart).toHaveBeenCalledWith(6381981, 1, 19052, 1056);
 });
