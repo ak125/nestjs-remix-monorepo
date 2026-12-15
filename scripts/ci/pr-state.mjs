@@ -774,6 +774,31 @@ function requiredChecks(ref, base, main) {
   return checks;
 }
 
+function readProtection(base, main) {
+  const ref = api(
+    "--method",
+    "GET",
+    `repos/${repo}/branches/${encodeURIComponent(base)}`,
+  );
+  return requiredChecks(ref, base, main);
+}
+
+// Les exigences de la branche peuvent changer sans nouveau commit.
+// Comparer une fois par base, indépendamment de l’ordre de la réponse.
+function confirmProtections(rows, bases) {
+  const sources = (checks) =>
+    new Map(checks.map(({ context, app_id }) => [context, app_id]));
+  const ready = new Set(
+    rows.filter((r) => r.verdict === "PRÊTE").map((r) => r.base),
+  );
+  for (const base of ready) {
+    const { oid, required } = bases.get(base);
+    const current = readProtection(base, oid);
+    if (!isDeepStrictEqual(sources(required), sources(current)))
+      throw new DiagnosticError("contrôles requis modifiés");
+  }
+}
+
 function validSha(value) {
   return typeof value === "string" && sha.test(value);
 }
@@ -881,12 +906,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     .filter((n) => n.startsWith("circuit:"));
   const label = labels.length === 1 ? labels[0].slice(8) : "";
   if (!bases.has(base)) {
-    const ref = api(
-      "--method",
-      "GET",
-      `repos/${repo}/branches/${encodeURIComponent(base)}`,
-    );
-    const required = requiredChecks(ref, base, main);
+    const required = readProtection(base, main);
     let rules;
     try {
       rules = readRules(main, canonicalOwner);
@@ -899,7 +919,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
         "lecture Git ou règles de gouvernance de main invalides",
       );
     }
-    bases.set(base, { oid: ref.commit.sha, required, rules });
+    bases.set(base, { oid: main, required, rules });
   }
   if (main !== bases.get(base).oid) throw new DiagnosticError("base modifiée");
   const { rules } = bases.get(base);
@@ -1145,7 +1165,7 @@ function validComparison(comparison, base, head) {
 
 // Contrôler les révisions ensemble après la dernière comparaison. Une
 // réponse compare sur deux anciens SHA peut rester parfaitement valide.
-function confirmTargets(rows, byNumber) {
+function confirmTargets(rows, byNumber, bases) {
   if (!rows.some((r) => r.verdict === "PRÊTE")) return;
   // Une révocation ou un échec tardif ne change pas nécessairement
   // reviewDecision. Relire toutes les preuves avec les mêmes champs et
@@ -1160,6 +1180,7 @@ function confirmTargets(rows, byNumber) {
     );
     if (!current.prs.every((p) => isDeepStrictEqual(p, byNumber.get(p.number))))
       throw new DiagnosticError("preuves modifiées pendant la lecture");
+    confirmProtections(rows, bases);
     if (selected.length <= chunk) return;
     // Dernière vérification groupée des identités entre plusieurs lots.
     const selection = selected
@@ -1215,7 +1236,7 @@ function confirmTargets(rows, byNumber) {
   for (const r of rows) {
     if (r.verdict !== "PRÊTE") continue;
     r.verdict = "ILLISIBLE";
-    r.reasons.push("révisions finales modifiées ou non confirmées");
+    r.reasons.push("révisions, avis, contrôles ou protections non confirmés");
   }
 }
 
@@ -1228,10 +1249,10 @@ async function run() {
   }
   if (Number(interval) < 5) throw new DiagnosticError("intervalle invalide");
   if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
-  let rows, byNumber;
+  let rows, byNumber, bases;
   for (;;) {
     const started = performance.now();
-    const bases = new Map();
+    bases = new Map();
     const { prs, canonicalOwner } = read(targets);
     // Seule la liste des numéros survit à une relecture. Une sortie de
     // la file ne prouve ni la fermeture ni la fusion de la PR.
@@ -1320,7 +1341,7 @@ async function run() {
       r.reasons.push("comparaison indisponible");
     }
   }
-  confirmTargets(rows, byNumber);
+  confirmTargets(rows, byNumber, bases);
   const at = new Date().toISOString();
   if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
   else {

@@ -22,7 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-unset GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
+unset PROTECTION_FINALE GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -194,6 +194,13 @@ case "$2" in
     [ "$3" = GET ] || exit 9
     case "$4" in
       *branches/*) [ -z "${BAD_BASE:-}" ] || exit 1
+        if [[ -n "${PROTECTION_FINALE:-}" ]]; then
+          if [[ -f "$STUB_STATE/protection" ]]; then
+            [[ "$PROTECTION_FINALE" != panne ]] || exit 1
+            export PROTECTION_CASE="$PROTECTION_FINALE"
+          fi
+          : > "$STUB_STATE/protection"
+        fi
         jq -n '
           {name:"main",protected:true,commit:{sha:env.BASE_SHA},
            protection:{required_status_checks:{
@@ -204,7 +211,11 @@ case "$2" in
           if $cas=="wrong-base" then .name="autre"
           elif $cas=="disabled" then .protected=false
           else .protection.required_status_checks |= (
-            if $cas=="no-checks" then del(.checks)
+            if $cas=="ajout" then .checks+=[{context:"Nouveau",app_id:1}] | .contexts+=["Nouveau"]
+            elif $cas=="retrait" then .checks= .checks[1:] | .contexts= .contexts[1:]
+            elif $cas=="origine" then .checks[0].app_id=42
+            elif $cas=="ordre" then .checks|=reverse | .contexts|=reverse
+            elif $cas=="no-checks" then del(.checks)
             elif $cas=="no-contexts" then del(.contexts)
             elif $cas=="fewer-checks" then del(.checks[0])
             elif $cas=="fewer-contexts" then del(.contexts[0])
@@ -669,6 +680,17 @@ for mode in 200 --toutes; do
 done
 pr 70 0 . "$green"
 # Fin des avis et contrôles.
+# Protection après les comparaisons, sans modification du commit.
+for mode in 70 --toutes; do
+  o=$(VARIATION=stable PROTECTION_FINALE=ordre run --json "$mode")
+  chk "$o" "rc=0" "mêmes exigences en ordre inverse ($mode)"
+  for cas in ajout retrait origine panne disabled; do
+    o=$(VARIATION=stable PROTECTION_FINALE="$cas" run --json "$mode")
+    chk "$o" "rc=2" "protection finale modifiée ou inaccessible ($mode, $cas)"
+    chk "$o" '"verdict":"ILLISIBLE"' "aucun accord sur protection périmée ($mode, $cas)"
+  done
+done
+# Fin de la protection.
 # Fin des révisions.
 # Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
