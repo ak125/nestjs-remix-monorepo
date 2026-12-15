@@ -169,19 +169,19 @@ export const cartApi = {
 
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || data?.success !== true) {
         // Session expirée → redirection login
         if (handle401Redirect(response)) {
           return { success: false, error: "Session expirée" };
         }
         logger.error(
-          "❌ [cartApi.addItem] Erreur HTTP:",
+          "❌ [cartApi.addItem] Ajout non confirmé :",
           response.status,
           data,
         );
         return {
           success: false,
-          error: data.message || `Erreur HTTP ${response.status}`,
+          error: data?.message || "Ajout au panier non confirmé",
         };
       }
 
