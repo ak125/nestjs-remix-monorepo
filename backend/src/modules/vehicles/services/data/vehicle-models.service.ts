@@ -4,7 +4,11 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { SupabaseRpcError } from '@security/rpc-gate/rpc-gate.errors';
 import { ilikeContains } from '@common/utils/postgrest-filter.util';
-import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
+import {
+  VehicleCacheService,
+  CacheType,
+  isCompleteVehiclePage,
+} from '../core/vehicle-cache.service';
 import {
   VehicleModel,
   PaginationOptions,
@@ -453,25 +457,13 @@ export class VehicleModelsService extends SupabaseBaseService {
         executeQuery,
       );
     }
-    const { page = 0, limit = 50 } = options;
     return this.cacheService.getOrSet(
       CacheType.MODELS,
       'period-v1:' + cacheKey,
       executeQuery,
       (result) => {
-        const { data, total } = result;
-        if (
-          !complete ||
-          !result.success ||
-          result.incomplete ||
-          result.page !== page ||
-          result.limit !== limit ||
-          !Number.isSafeInteger(total) ||
-          !Array.isArray(data) ||
-          !data.length ||
-          data.length !== Math.min(limit, total - page * limit)
-        )
-          return false;
+        if (!complete || !isCompleteVehiclePage(result, options)) return false;
+        const { data } = result;
         const ids = new Set<number>();
         for (const model of data) {
           if (!model) return false;

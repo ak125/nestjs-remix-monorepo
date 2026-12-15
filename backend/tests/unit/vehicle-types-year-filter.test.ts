@@ -444,6 +444,38 @@ describe('Cache des listes du sélecteur', () => {
     expect(manager.set).not.toHaveBeenCalled();
   });
 
+  it('ignore une ancienne page tronquée sans drapeau et conserve sa correction', async () => {
+    const { svc, chains } = types(CLIO_III);
+    const manager = withCache(svc);
+    manager.get.mockResolvedValueOnce({
+      success: true,
+      data: [CLIO_III[0]],
+      total: 2,
+      page: 0,
+      limit: 50,
+    });
+    const read = () => svc.getTypesByModel(140004, { year: 2010 });
+    const corrected = await read();
+    expect(corrected.data.length).toBeGreaterThan(1);
+    const count = chains.length;
+    expect(await read()).toEqual(corrected);
+    expect(chains).toHaveLength(count);
+    expect(manager.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne mémorise pas une liste raccourcie à l’enrichissement', async () => {
+    const { svc } = types(CLIO_III);
+    const manager = withCache(svc);
+    Object.assign(svc, {
+      enrichmentService: {
+        enrichVehicles: async (rows: Row[]) => rows.slice(0, 1),
+      },
+    });
+    const response = await svc.getTypesByModel(140004, { year: 2010 });
+    expect(response.total).toBeGreaterThan(response.data.length);
+    expect(manager.set).not.toHaveBeenCalled();
+  });
+
   it('ne garde pas une réponse partielle de motorisations', async () => {
     const { svc } = types([
       ...CLIO_III,

@@ -1,6 +1,27 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import type {
+  PaginationOptions,
+  VehicleResponse,
+} from '../../types/vehicle.types';
+
+/** La dernière page peut être plus courte, jamais plus courte que son total ne le prévoit. */
+export function isCompleteVehiclePage<T>(
+  result: VehicleResponse<T>,
+  { page = 0, limit = 50 }: PaginationOptions,
+): boolean {
+  return (
+    result.success === true &&
+    !result.incomplete &&
+    result.page === page &&
+    result.limit === limit &&
+    Number.isSafeInteger(result.total) &&
+    Array.isArray(result.data) &&
+    result.data.length > 0 &&
+    result.data.length === Math.min(limit, result.total - page * limit)
+  );
+}
 
 /**
  * 🗄️ VEHICLE CACHE SERVICE - Gestion du cache Redis pour les véhicules
