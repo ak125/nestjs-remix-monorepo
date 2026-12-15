@@ -51,6 +51,7 @@ export interface PaginationOptions {
 }
 
 export interface VehicleResponse<T> {
+  incomplete?: boolean;
   success: boolean;
   data: T[];
   total: number;

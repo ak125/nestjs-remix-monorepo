@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 85650e107d68cdf964ebb43cb12e757c6a74897385379540d7028e0b0a72f4c1
+source_sha256: 5bc8fbe1667b53e1d455222eb88e02ab85237833f5563f5d2ece711b21107ad2
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3363 |
+| Files (Layer 1) | 3366 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `8df2ba22d3b0`.
+Source sotFingerprint: `06bebcbfa44e`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `8df2ba22d3b0`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 204 (test=186, service=13, config=4, controller=1)
+- **Files**: 205 (test=187, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (188), __unassigned__ (16)
+- **Top owners**: @ak125 (189), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=188
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=189
 
 ### D3 — SEO & Sitemap
 
@@ -61,11 +61,11 @@ Source sotFingerprint: `8df2ba22d3b0`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 118 (service=67, test=33, config=12, controller=6)
+- **Files**: 119 (service=68, test=33, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (40)
+- **Top owners**: @ak125/vehicle-team (78), @ak125 (41)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=71, UNKNOWN=47
+- **Status**: LIVE=72, UNKNOWN=47
 
 ### D5 — Blog / Content
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `8df2ba22d3b0`.
 
 ### D15 — Security & Governance
 
-- **Files**: 381 (test=229, service=86, script=63, config=2, controller=1)
+- **Files**: 382 (test=230, service=86, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (381)
+- **Top owners**: @ak125 (382)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=322
+- **Status**: LIVE=59, UNKNOWN=323
 
 ### D16 — Maintenance
 
