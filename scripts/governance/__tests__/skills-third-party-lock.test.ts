@@ -290,8 +290,13 @@ test("registry publication replaces the entry without writing through a link", (
   fs.writeFileSync(other, "untouched");
   fs.symlinkSync(other, output);
   writeRegistry(output, "new");
-  assert.equal(fs.lstatSync(output).isFile(), true);
-  assert.equal(fs.readFileSync(output, "utf8"), "new");
+  const fd = fs.openSync(output, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    assert.equal(fs.fstatSync(fd).isFile(), true);
+    assert.equal(fs.readFileSync(fd, "utf8"), "new");
+  } finally {
+    fs.closeSync(fd);
+  }
   assert.equal(fs.readFileSync(other, "utf8"), "untouched");
 });
 
