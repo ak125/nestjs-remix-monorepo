@@ -1073,6 +1073,20 @@ for fault in '.headRefOid="MARQUEUR"' '.headRefOid={test:"MARQUEUR"}' \
   done
 done
 # Fin des sorties.
+# DRAFT figure encore dans le schéma historique. isDraft fait foi.
+for etat in CLEAN BEHIND DRAFT; do
+  pr 5 0 ".isDraft=true | .mergeStateStatus=\"$etat\"" "$green"
+  o=$(run --json 5)
+  chk "$o" "rc=1" "brouillon ciblé ($etat)"
+  chk "$o" '"verdict":"ÉCARTÉE"' "brouillon lisible ($etat)"
+done
+o=$(run --json --toutes)
+chk "$o" "rc=1" "la file reste lisible avec un brouillon DRAFT"
+chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" "ÉCARTÉE" "brouillon DRAFT hors train"
+pr 183 0 '.mergeStateStatus="DRAFT"' "$green"
+o=$(run --json 183)
+chk "$o" "rc=3" "état DRAFT contradictoire à confirmer"
+# Fin des brouillons.
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e

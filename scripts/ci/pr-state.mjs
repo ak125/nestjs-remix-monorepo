@@ -747,6 +747,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     throw new DiagnosticError("décision de revue absente ou inconnue");
   if (
     ![
+      "DRAFT", // Ancienne valeur GraphQL. isDraft reste déterminant.
       "DIRTY",
       "UNKNOWN",
       "BLOCKED",
