@@ -24,61 +24,6 @@
       "cible": "scripts/review-ready/"
     },
     {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "../wiki-batch.md"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_meta/quality-gates.md"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_meta/source-catalog.yaml"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "compute-symptom-confidence.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "exports/diag-canon-slugs.json"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "migrate-symptoms-to-relations.ts"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "quality-gates.py"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "scripts/wiki/migrate-symptoms-to-relations.ts"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/wiki/CLAUDE.md",
-      "cible": "_scripts/quality-gates.py"
-    },
-    {
-      "controle": "LANCE",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_scripts/compute-confidence-score.py"
-    },
-    {
-      "controle": "LANCE",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "_scripts/quality-gates.py"
-    },
-    {
       "controle": "SKILL",
       "fichier": "workspaces/marketing/.claude/skills/amk-marketing-operations/SKILL.md",
       "cible": "racine"
@@ -186,11 +131,6 @@
     {
       "controle": "WORKFLOW",
       "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "wiki-protected-paths.yml"
-    },
-    {
-      "controle": "WORKFLOW",
-      "fichier": "workspaces/wiki/CLAUDE.md",
       "cible": "wiki-protected-paths.yml"
     }
   ]

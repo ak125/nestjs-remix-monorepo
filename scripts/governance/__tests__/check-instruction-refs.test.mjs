@@ -680,3 +680,50 @@ test("un workspace avec contrat et skills locaux signale une seule fois son lien
     ["workspaces/x/.agents/skills"],
   );
 });
+
+test("un dossier Codex partiel signale le seul skill local inaccessible malgré le gel racine", (t) => {
+  const a = "workspaces/x/.claude/skills/a/SKILL.md";
+  const b = "workspaces/x/.claude/skills/b/SKILL.md";
+  const r = garde(
+    t,
+    {
+      "workspaces/x/AGENTS.override.md": "# X\n",
+      [a]: SKILL.replace("demo", "a"),
+      [b]: SKILL.replace("demo", "b"),
+    },
+    {
+      liens: { "workspaces/x/.agents/skills/a": "../../.claude/skills/a" },
+      baseline: [a, b].map((fichier) => ({
+        controle: "SKILL",
+        fichier,
+        cible: "racine",
+      })),
+    },
+  );
+  assert.equal(r.status, 0);
+  assert.deepEqual(
+    r.json.avis.map(({ controle, fichier, cible }) => [
+      controle,
+      fichier,
+      cible,
+    ]),
+    [["LIEN", b, "workspaces/x/.agents/skills/b/SKILL.md"]],
+  );
+});
+
+test("un alias de dossier cassé produit un seul avis pour tous les skills du workspace", (t) => {
+  const r = garde(
+    t,
+    {
+      "workspaces/x/AGENTS.md": "# X\n",
+      "workspaces/x/.claude/skills/a/SKILL.md": SKILL.replace("demo", "a"),
+      "workspaces/x/.claude/skills/b/SKILL.md": SKILL.replace("demo", "b"),
+    },
+    { liens: { "workspaces/x/.agents/skills": "../absent" } },
+  );
+  rouge(r, ["SKILL racine", "SKILL racine"]);
+  assert.deepEqual(
+    r.json.avis.map((a) => a.fichier),
+    ["workspaces/x/.agents/skills"],
+  );
+});
