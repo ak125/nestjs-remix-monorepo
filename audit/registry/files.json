@@ -49243,7 +49243,7 @@
         "~/utils/analytics"
       ],
       "kind": "config",
-      "loc": 261,
+      "loc": 278,
       "owner": "__unassigned__",
       "path": "frontend/app/components/cart/CartItemRow.tsx",
       "risk": "low",
@@ -49267,7 +49267,7 @@
         "~/schemas/cart.schemas"
       ],
       "kind": "config",
-      "loc": 188,
+      "loc": 221,
       "owner": "__unassigned__",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -49288,7 +49288,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 49,
+      "loc": 44,
       "owner": "__unassigned__",
       "path": "frontend/app/components/cart/CartVehicleBanner.tsx",
       "risk": "low",
@@ -49490,7 +49490,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 279,
+      "loc": 276,
       "owner": "__unassigned__",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -56636,7 +56636,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1124,
+      "loc": 1125,
       "owner": "__unassigned__",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -62339,7 +62339,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 583,
+      "loc": 611,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "low",
@@ -62433,7 +62433,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1349,
+      "loc": 1337,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -67505,10 +67505,11 @@
       ],
       "imports": [
         "frontend/app/utils/url-builder.utils.ts",
+        "frontend/app/utils/vehicle-type-label.ts",
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 258,
+      "loc": 266,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/vehicle-cookie.ts",
       "risk": "low",
@@ -67548,7 +67549,8 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/vehicle-type-label.ts",
       "importedBy": [
-        "frontend/app/components/vehicle/VehicleSelector.tsx"
+        "frontend/app/components/vehicle/VehicleSelector.tsx",
+        "frontend/app/utils/vehicle-cookie.ts"
       ],
       "imports": [
         "@repo/database-types"
@@ -68561,6 +68563,25 @@
       "loc": 167,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart-backup-restore-offer.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 152,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -71218,7 +71239,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 351,
+      "loc": 355,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",
