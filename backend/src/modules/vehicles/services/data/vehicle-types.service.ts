@@ -3,7 +3,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { SupabaseRpcError } from '@security/rpc-gate/rpc-gate.errors';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
-import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
+import {
+  VehicleCacheService,
+  CacheType,
+  isCompleteVehiclePage,
+} from '../core/vehicle-cache.service';
 import { VehicleEnrichmentService } from '../core/vehicle-enrichment.service';
 import {
   VehicleType,
@@ -215,7 +219,7 @@ export class VehicleTypesService extends SupabaseBaseService {
   ): Promise<VehicleResponse<VehicleType>> {
     const cacheKey = `types_by_model:${modeleId}:name-id-period-v2:${JSON.stringify(options)}`;
 
-    return await this.cacheService.getOrSet(
+    return await this.cacheService.getOrSet<VehicleResponse<VehicleType>>(
       CacheType.TYPES,
       cacheKey,
       async () => {
@@ -334,6 +338,7 @@ export class VehicleTypesService extends SupabaseBaseService {
           throw error;
         }
       },
+      (page) => isCompleteVehiclePage(page, options),
     );
   }
 

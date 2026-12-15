@@ -11,6 +11,7 @@
  * Données : types de la Clio III (modèle 140004) relevés par l'API DEV le
  * 12 déc. 2026. Aucune base : `supabase.rpc` est un double.
  */
+import { VehicleCacheService } from '../../src/modules/vehicles/services/core/vehicle-cache.service';
 import { VehicleModelsService } from '../../src/modules/vehicles/services/data/vehicle-models.service';
 import { VehicleTypesService } from '../../src/modules/vehicles/services/data/vehicle-types.service';
 import { isProducedInYear } from '../../src/modules/vehicles/utils/production-period';
@@ -322,5 +323,169 @@ describe('même règle pour les modèles et les motorisations', () => {
     const result = await svc.getTypesByModel(140004, { year: 2010 });
     expect(ids(result)).toEqual([3]);
     expect(result).toMatchObject({ total: 1, incomplete: true });
+  });
+});
+
+describe('Cache des listes du sélecteur', () => {
+  function withCache<T extends object>(service: T) {
+    const store = new Map<string, unknown>();
+    const manager = {
+      get: jest.fn(async (key: string) => store.get(key)),
+      set: jest.fn(async (key: string, value: unknown) => {
+        store.set(key, value);
+      }),
+    };
+    Object.assign(service, {
+      cacheService: new VehicleCacheService(
+        manager as unknown as ConstructorParameters<
+          typeof VehicleCacheService
+        >[0],
+      ),
+    });
+    return manager;
+  }
+
+  const model = {
+    modele_id: 140004,
+    modele_marque_id: 140,
+    modele_name: 'Clio III',
+  };
+  const models = () =>
+    make(VehicleModelsService.prototype, {
+      get_vehicle_api_brand_models: [model],
+      get_vehicle_api_types_by_models: CLIO_III,
+    });
+
+  it('réutilise une page complète sans confondre marque, année, page ou filtre', async () => {
+    const { svc, chains } = models();
+    const manager = withCache(svc);
+    const opts = { year: 2010, page: 0, limit: 100 };
+    const first = await svc.getModelsByBrand(140, opts);
+    expect(first.data).toHaveLength(1);
+    const reads = chains.length;
+    expect(await svc.getModelsByBrand(140, opts)).toEqual(first);
+    expect(chains).toHaveLength(reads);
+    for (const change of [
+      { year: 2007 },
+      { page: 1 },
+      { limit: 20 },
+      { search: 'cli' },
+      { includeAll: true },
+    ]) {
+      await svc.getModelsByBrand(140, { ...opts, ...change });
+    }
+    await svc.getModelsByBrand(141, opts);
+    expect(new Set(manager.get.mock.calls.map(([key]) => key)).size).toBe(7);
+  });
+
+  it('relit après erreur, page tronquée ou vide et ne conserve que la réponse complète', async () => {
+    const { svc } = models();
+    const manager = withCache(svc);
+    const rpc = jest.fn();
+    Object.assign(svc, { callRpc: rpc });
+    const prepare = () =>
+      rpc
+        .mockResolvedValueOnce({ data: [model] })
+        .mockResolvedValueOnce({ data: CLIO_III });
+    const run = () => svc.getModelsByBrand(140, { year: 2010 });
+    rpc.mockRejectedValueOnce(new Error('indisponible'));
+    await expect(run()).rejects.toThrow('indisponible');
+    for (const reply of [
+      { data: [model], count: 2 },
+      { data: [], count: 0 },
+      { data: [model, model], count: 2 },
+    ]) {
+      prepare().mockResolvedValueOnce(reply);
+      await run();
+      expect(manager.set).not.toHaveBeenCalled();
+    }
+    prepare().mockResolvedValueOnce({ data: [model], count: 1 });
+    expect((await run()).data).toHaveLength(1);
+    expect(manager.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('conserve séparément la première page et le reste des modèles', async () => {
+    const rows = Array.from({ length: 177 }, (_, i) => ({
+      ...model,
+      modele_id: 101 + i,
+    }));
+    const { svc, chains } = make(VehicleModelsService.prototype, {
+      get_vehicle_api_brand_models: rows,
+      get_vehicle_api_types_by_models: rows.map(({ modele_id }) => ({
+        ...row(modele_id, 'v', 2005, 2012),
+        type_modele_id: String(modele_id),
+      })),
+    });
+    const manager = withCache(svc);
+    const read = (page: number) =>
+      svc.getModelsByBrand(140, { year: 2010, page, limit: 100 });
+    const first = await read(0);
+    const last = await read(1);
+    const reads = chains.length;
+    expect(first.data).toHaveLength(100);
+    expect(last.data).toHaveLength(77);
+    expect(await read(1)).toEqual(last);
+    expect(await read(0)).toEqual(first);
+    expect(chains).toHaveLength(reads);
+    expect(manager.set).toHaveBeenCalledTimes(2);
+  });
+
+  it('écarte du cache les modèles issus de périodes incohérentes', async () => {
+    const { svc } = make(VehicleModelsService.prototype, {
+      get_vehicle_api_brand_models: [model],
+      get_vehicle_api_types_by_models: [
+        ...CLIO_III,
+        row(99, 'invalide', 2013, 2010),
+      ],
+    });
+    const manager = withCache(svc);
+    const list = await svc.getModelsByBrand(140, { year: 2010 });
+    expect(list.data).toHaveLength(1);
+    expect(manager.set).not.toHaveBeenCalled();
+  });
+
+  it('ignore une ancienne page tronquée sans drapeau et conserve sa correction', async () => {
+    const { svc, chains } = types(CLIO_III);
+    const manager = withCache(svc);
+    manager.get.mockResolvedValueOnce({
+      success: true,
+      data: [CLIO_III[0]],
+      total: 2,
+      page: 0,
+      limit: 50,
+    });
+    const read = () => svc.getTypesByModel(140004, { year: 2010 });
+    const corrected = await read();
+    expect(corrected.data.length).toBeGreaterThan(1);
+    const count = chains.length;
+    expect(await read()).toEqual(corrected);
+    expect(chains).toHaveLength(count);
+    expect(manager.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne mémorise pas une liste raccourcie à l’enrichissement', async () => {
+    const { svc } = types(CLIO_III);
+    const manager = withCache(svc);
+    Object.assign(svc, {
+      enrichmentService: {
+        enrichVehicles: async (rows: Row[]) => rows.slice(0, 1),
+      },
+    });
+    const response = await svc.getTypesByModel(140004, { year: 2010 });
+    expect(response.total).toBeGreaterThan(response.data.length);
+    expect(manager.set).not.toHaveBeenCalled();
+  });
+
+  it('ne garde pas une réponse partielle de motorisations', async () => {
+    const { svc } = types([
+      ...CLIO_III,
+      { ...row(99, 'invalide', 2013, 2010) },
+    ]);
+    const manager = withCache(svc);
+    manager.get.mockResolvedValueOnce({ incomplete: true, data: [] });
+    const response = await svc.getTypesByModel(140004, { year: 2010 });
+    expect(response.data.length).toBeGreaterThan(0);
+    expect(response.incomplete).toBe(true);
+    expect(manager.set).not.toHaveBeenCalled();
   });
 });
