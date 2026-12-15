@@ -23,6 +23,7 @@ export interface VehicleCookie {
   type_id: number;
   type_name: string;
   type_alias: string;
+  year?: number; // Les sélections antérieures ne précisent pas l’année.
   selected_at: string; // ISO timestamp
 }
 
