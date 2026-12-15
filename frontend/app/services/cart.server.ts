@@ -510,7 +510,8 @@ class CartServerService {
         currency: "EUR",
       },
       metadata: {
-        user_id: backendData.user_id as string | undefined,
+        // L’API renvoie null pour un invité, le contrat frontend omet son identifiant.
+        user_id: (backendData.user_id ?? undefined) as string | undefined,
         session_id: backendData.cart_id as string | undefined,
         last_updated: new Date().toISOString(),
         ...metadata,

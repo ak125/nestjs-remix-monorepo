@@ -157,7 +157,11 @@ describe("cart — sauvegarde locale et offre de restauration", () => {
 
   it("panier vidé sur la page : la sauvegarde est effacée, aucune offre", async () => {
     renderCart({ data: filledCart() });
-    fireEvent.click(await screen.findByText("Vider le panier"));
+    const clear = await screen.findByRole("button", {
+      name: "Vider le panier",
+    });
+    await waitFor(() => expect(clear).toHaveProperty("disabled", false));
+    fireEvent.click(clear);
     fireEvent.click(await screen.findByRole("button", { name: "Confirmer" }));
     await waitFor(() => expect(screen.queryByText("Mon panier")).toBeNull());
     await waitFor(() => expect(localStorage.getItem(BACKUP_KEY)).toBeNull());
