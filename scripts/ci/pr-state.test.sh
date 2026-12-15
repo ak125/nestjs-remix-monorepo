@@ -277,6 +277,13 @@ for endpoint in graphql base compare; do
 done
 o=$(SLOW=graphql LIMITE=3 run --attendre 1 --toutes)
 chk "$o" "rc=2" "délai de lecture en mode --toutes"
+for budget in 8 20; do
+  o=$(LIMITE=$((budget + 2)) run --attendre "$budget" 1)
+  chk "$o" "rc=0" "dernière lecture dans le budget de $budget s avec intervalle par défaut"
+  pause=$(sed -n 's/^relecture dans \([0-9]*\) s$/\1/p' "$T/err")
+  if ! [[ "$pause" =~ ^[0-9]+$ ]] || ((pause < 5 || pause >= budget)); then exit 1; fi
+  echo "ok    pause de 5 s minimum et réserve pour la relecture ($budget s)"
+done
 o=$(LIMITE=3 run --attendre 1 3)
 chk "$o" "rc=3" "attente inachevée sans relance hors délai"
 for option in --attendre --intervalle; do

@@ -682,6 +682,7 @@ async function run() {
   if (Number(wait) > 0) deadline = performance.now() + Number(wait) * 1000;
   let rows;
   for (;;) {
+    const started = performance.now();
     const bases = new Map();
     const { prs, canonicalOwner } = read();
     rows = prs.map((p) => {
@@ -712,9 +713,14 @@ async function run() {
       rows.some((r) => r.verdict === "ILLISIBLE")
     )
       break;
-    const step = Number(interval) * 1000;
-    if (left <= step) break;
-    console.error(`relecture dans ${Number(interval)} s`);
+    // Réserver une dernière lecture même quand le budget correspond à
+    // l’intervalle par défaut. Estimer son coût par le dernier relevé,
+    // garder au moins une seconde et ne jamais sonder à moins de 5 s.
+    const reserve = Math.max(1000, Math.ceil(performance.now() - started));
+    const step =
+      Math.min(Number(interval), Math.floor((left - reserve) / 1000)) * 1000;
+    if (step < 5000) break;
+    console.error(`relecture dans ${step / 1000} s`);
     await sleep(step);
     if (remaining() <= 0) break;
   }
