@@ -188,6 +188,10 @@ case "$2" in
           elif env.BAD_PAIR=="repo" then .url=("https://api.github.com/repos/inconnu/"+$path)
           elif env.BAD_PAIR=="site" then .html_url=(.html_url+"?autre")
           elif env.BAD_PAIR=="sans-url" then del(.url)
+          elif env.BAD_PAIR=="first-base" then .commits[0].sha=$base
+          elif env.BAD_PAIR=="first-ancestor" then .commits[0].sha=.merge_base_commit.sha
+          elif env.BAD_PAIR=="first-head" then .commits[0].sha=$head
+          elif env.BAD_PAIR=="first-invalid" then .commits[0].sha=["x"]
           elif env.BAD_PAIR=="commit" then .commits[0].sha=("d"*40)
           elif env.BAD_PAIR=="vide" then .commits=[]
           elif env.BAD_PAIR=="base" then .base_commit.sha=("d"*40)
@@ -848,6 +852,13 @@ o=$(CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
 chk "$o" "rc=0" "première page distincte de la tête pour plusieurs commits"
 o=$(BAD_PAIR=head CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
 chk "$o" "rc=2" "même première page, autre tête"
+for cas in first-base first-ancestor first-head first-invalid; do
+  for retard in 0 2; do
+    o=$(BAD_PAIR=$cas CMP_DATA="{\"behind_by\":$retard,\"ahead_by\":61}" run --json 70)
+    chk "$o" "rc=2" "premier commit incohérent ($cas, retard $retard)"
+    chk "$o" '"verdict":"ILLISIBLE"' "distance non validée ($cas, retard $retard)"
+  done
+done
 # Fin des distances.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do

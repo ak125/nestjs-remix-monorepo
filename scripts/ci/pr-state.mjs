@@ -1001,9 +1001,7 @@ function validComparison(comparison, base, head) {
     typeof html !== "string" ||
     html.toLowerCase() !== "https://github.com/" + path ||
     !Array.isArray(commits) ||
-    commits.length !== (ahead ? 1 : 0) ||
-    (ahead && !validSha(commits[0]?.sha)) ||
-    (ahead === 1 && commits[0].sha !== head)
+    commits.length !== (ahead ? 1 : 0)
   )
     return false;
   if (
@@ -1013,6 +1011,19 @@ function validComparison(comparison, base, head) {
     !validSha(ancestor)
   )
     return false;
+  // La première page ne contient qu’un commit propre à la tête.
+  // Il ne peut être commun aux deux côtés et ne peut terminer une
+  // série de plusieurs commits qu’à la dernière page.
+  if (ahead > 0) {
+    const first = commits[0]?.sha;
+    if (
+      !validSha(first) ||
+      first === base ||
+      first === ancestor ||
+      (first === head) !== (ahead === 1)
+    )
+      return false;
+  }
   // Aucun commit propre à un côté si et seulement si ce côté est
   // l’ancêtre commun. Deux SHA distincts ne peuvent pas être identiques.
   if (
