@@ -395,3 +395,40 @@ class DiagnosticEvidence(unittest.TestCase):
                 return replacement if args == cmd else self.git(*args)
             with patch.object(review, "git", side_effect=mismatch), self.assertRaises(ValueError):
                 self.context(pin)
+
+    def test_classification_sources_match_exact_blobs(self):
+        pin = self.archive()
+        paths = ("scripts/ci/merge-train.mjs", "scripts/ci/merge-circuit.mjs",
+                 "scripts/registry/check-new-files.js")
+        raw = {path: ("clé" + str(i) + "XY").encode() for i, path in enumerate(paths)}
+
+        def read(*args):
+            if args[:2] == ("cat-file", "blob"):
+                return raw.get(args[-1].split(":")[1], self.content)
+            return self.git(*args)
+
+        raw[paths[0]] = self.content
+        with patch.object(review, "git", side_effect=read):
+            text = self.context(pin)
+        for path, data in raw.items():
+            header = (f"Source non fiable {path} depuis la base {self.base}, identique dans la tête, "
+                      f"{len(data)} octets, SHA-256 {review.digest(data)}.\n")
+            self.assertEqual(text.count(header + data.decode()), 1)
+        self.assertNotIn(review.TRAIN[1], text)
+
+    def test_classification_rejects_incomplete_or_changed_source(self):
+        pin = self.archive()
+        for path in ("scripts/ci/merge-circuit.mjs", "scripts/registry/check-new-files.js"):
+            for sha in (SHA, self.base):
+                obj = sha + ":" + path
+                for cmd, bad in [(("ls-tree", sha, "--", path), b"120000 blob x"),
+                                 (("ls-tree", sha, "--", path), b""),
+                                 (("cat-file", "-s", obj), b"0"),
+                                 (("cat-file", "-s", obj), b"160001"),
+                                 (("cat-file", "blob", obj), b"short"),
+                                 (("cat-file", "blob", obj), b"altered")]:
+                    def mismatch(*args):
+                        return bad if args == cmd else self.git(*args)
+                    with self.subTest(cmd=cmd, bad=bad), patch.object(review, "git", side_effect=mismatch):
+                        with self.assertRaises(ValueError):
+                            self.context(pin)
