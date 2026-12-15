@@ -603,22 +603,56 @@ function preCommit(t) {
     git("add", "--", fichier);
     return commit();
   };
-  return { ...r, git, commit, changer };
+  const verifier = (fichier, casse, motif, valide = PROPRE[fichier]) => {
+    const erreur = changer(fichier, casse);
+    assert.equal(erreur.match(/check-skills —/g)?.length, 1, erreur);
+    assert.match(erreur, motif);
+    assert.match(erreur, /Avis consignes \(code 1\)/);
+    const ok = changer(fichier, valide);
+    assert.match(ok, /1\/1 contrôles ok/);
+    assert.doesNotMatch(ok, /ÉCHEC|frontmatter|test de hook/);
+  };
+  return { ...r, git, commit, changer, verifier };
 }
 
-test("pré-commit : un avis sur une règle cassée, correction, puis aucun contrôle hors sujet", (t) => {
-  const { changer } = preCommit(t);
-  const regle = ".claude/rules/regle.md";
-  const erreur = changer(regle, "Lire `scripts/manquant.sh`.");
-  assert.equal(erreur.match(/check-skills —/g)?.length, 1, erreur);
-  assert.match(erreur, /manquant\.sh/);
-  assert.match(erreur, /Avis consignes \(code 1\)/);
-  const ok = changer(regle, "Lire `scripts/ok.sh`.");
-  assert.match(ok, /1\/1 contrôles ok/);
-  assert.doesNotMatch(ok, /ÉCHEC|frontmatter|test de hook/);
+test("pré-commit : règle cassée, correction, puis aucun contrôle hors sujet", (t) => {
+  const { changer, verifier } = preCommit(t);
+  verifier(
+    ".claude/rules/regle.md",
+    "Lire `scripts/manquant.sh`.",
+    /manquant\.sh/,
+  );
   assert.doesNotMatch(
     changer("docs/guide.md", "Guide"),
     /check-skills|Avis consignes/,
+  );
+});
+
+test("pré-commit : scripts npm cités à la racine et dans un paquet", (t) => {
+  const { changer, verifier } = preCommit(t);
+  verifier("package.json", '{"name":"x"}', /lint.*package\.json/);
+  changer(".claude/rules/regle.md", "Lancer `npm run dev -w @x/backend`.");
+  verifier(
+    "backend/package.json",
+    '{"name":"@x/backend"}',
+    /dev.*backend\/package\.json/,
+  );
+});
+
+test("pré-commit : job renommé dans un workflow autre que ci.yml", (t) => {
+  const { changer, verifier } = preCommit(t);
+  const fichier = ".github/workflows/verification.yaml";
+  const workflow = PROPRE[".github/workflows/ci.yml"];
+  changer(fichier, workflow);
+  changer(
+    ".claude/rules/regle.md",
+    "Le job `verifier` de `verification.yaml`.",
+  );
+  verifier(
+    fichier,
+    workflow.replace("verifier", "renomme"),
+    /verifier.*verification\.yaml/,
+    workflow,
   );
 });
 

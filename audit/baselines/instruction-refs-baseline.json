@@ -10,11 +10,6 @@
     },
     {
       "controle": "CHEMIN",
-      "fichier": ".claude/skills/frontend-design/SKILL.md",
-      "cible": "tailwind.config.ts"
-    },
-    {
-      "controle": "CHEMIN",
       "fichier": ".claude/skills/governance-vault-ops/SKILL.md",
       "cible": "_scripts/preflight-write.sh"
     },

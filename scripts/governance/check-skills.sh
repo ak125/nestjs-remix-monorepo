@@ -35,10 +35,11 @@ if [ "${1:-}" = --staged ]; then
   racine='^(\.claude/skills/|skills-lock\.json$|\.spec/00-canon/ai-registry/skill|scripts/governance/(validate-skills|build-skills|check-skills))'
   consignes='^(workspaces/[^/]+/)?((AGENTS(\.override)?|CLAUDE)\.md$|\.claude/(rules/|skills/|settings\.json$)|\.agents/skills)'
   controles='^audit/baselines/instruction-refs-baseline\.json$|^scripts/(governance/(check-instruction-refs|__tests__/(check-instruction-refs|skills-third-party-lock))|claude-hooks/|agents/validate-agents-md)'
-  circuits='^\.husky/pre-commit$|^\.github/workflows/(ci|agents-md-validation|skills-canon-gate)\.yml$'
+  # Un script npm ou un job cité peut disparaître sans renommage du fichier.
+  cibles='(^|/)package\.json$|^\.github/workflows/[^/]+\.ya?ml$|^\.husky/pre-commit$'
   if ! grep -Eq "$racine" <<<"$chemins"; then
     registre=0
-    if ! grep -Eq "$consignes|$controles|$circuits" <<<"$chemins"; then
+    if ! grep -Eq "$consignes|$controles|$cibles" <<<"$chemins"; then
       # Un renommage peut casser une citation sans toucher à la consigne.
       grep -Eq '^(scripts/|\.github/workflows/)' <<<"$chemins" || exit 0
       git diff --cached --no-renames --quiet --diff-filter=D -- scripts/ .github/workflows/

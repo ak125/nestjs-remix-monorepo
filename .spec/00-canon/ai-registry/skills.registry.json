@@ -1,6 +1,6 @@
 {
   "compliantCount": 19,
-  "generatedAt": "2026-12-14T22:48:06.956Z",
+  "generatedAt": "2026-12-15T10:43:00.654Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -212,9 +212,9 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:750b518adb6ab24a45c782cee6b8553065e1e2e733f27cbd8c62a9042a3666d3",
+      "checksum": "sha256:772c65eb99f5c509bca0a5b10900ed67975c4a76b2226bef1dd586e7c874dfe9",
       "domain": "D15",
-      "last_verified": "2026-05-18",
+      "last_verified": "2026-12-15",
       "llm_safe": true,
       "metadata": {
         "spec": "agentskills.io/specification v1",
