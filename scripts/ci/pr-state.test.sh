@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Test hors ligne de scripts/ci/pr-state.sh (mandat HA) : un faux gh dans un dossier temporaire,
-# par défaut, aucun accès réseau ni GitHub. Usage : bash scripts/ci/pr-state.test.sh ; code 0 si tout passe.
-# Non branché en CI : le brancher demande de modifier un workflow, hors du mandat HA.
+# HA hors CI. bash scripts/ci/pr-state.test.sh utilise un faux gh sans réseau par défaut.
 set -uo pipefail
 S="$(cd "$(dirname "$0")" && pwd)/pr-state.sh"
 command -v jq >/dev/null || { echo "jq absent" >&2; exit 2; }
@@ -1386,6 +1384,10 @@ for state in COMMENTED PENDING; do
 done
 # Fin des états de revue.
 for state in DISMISSED CHANGES_REQUESTED APPROVED; do
+  pr 98 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .author.login=\"autre\" | .state=\"$state\")]" "$green"
+  o=$(run --json 98)
+  chk "$o" rc=1 "auteur inattendu ($state)"
+  chk "$o" '"valid":false' "accord refusé ($state)"
   pr 89 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .commit=null | .state=\"$state\")]" "$green"
   o=$(run --json 89)
   chk "$o" "rc=3" "ancien accord exact insuffisant si un avis est ambigu ($state)"

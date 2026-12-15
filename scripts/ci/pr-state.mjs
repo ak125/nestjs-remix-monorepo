@@ -962,9 +962,9 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     state: r.state,
     submitted_at: r.submittedAt,
   }));
-  // Un avis décisif incomplet peut concerner la tête actuelle, même
-  // en présence d’une approbation exacte. Ne jamais déduire son auteur.
+  // Tout avis décisif doit correspondre au filtre par propriétaire.
   let reviewGap;
+  let foreign = false;
   let previousReview = -Infinity;
   for (const r of reviews) {
     if (r.state === "COMMENTED" || r.state === "PENDING") continue;
@@ -977,7 +977,11 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       reviewGap = "auteur de revue indisponible";
       break;
     }
-    if (login !== canonicalOwner) continue;
+    if (login !== canonicalOwner) {
+      foreign = true;
+      reviewGap = "auteur contraire au filtre de revue";
+      break;
+    }
     if (!validSha(r.commit_id)) {
       reviewGap = "commit de revue indisponible";
       break;
@@ -1045,7 +1049,8 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   }
   if (ci.optional.length)
     stop.push("hors requis en échec : " + ci.optional.join(", "));
-  if (circuit === "eleve" && !approval.valid) {
+  if (foreign) stop.push(reviewGap);
+  else if (circuit === "eleve" && !approval.valid) {
     if (reviewGap) pending.push(approval.reason);
     else if (approval.from && !approval.cancelled)
       pending.push("report non vérifiable, relire les objets Git");
