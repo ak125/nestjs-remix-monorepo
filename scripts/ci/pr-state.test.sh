@@ -158,8 +158,36 @@ pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z
 pr 70 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
 # LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
-run() { STUB_STATE=$(private_dir "$T") || exit 2; export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
-chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
+run() {
+  STUB_STATE=$(private_dir "$T") || exit 2
+  export STUB_STATE
+  local rc=0
+  PATH="$D:$PATH" timeout --kill-after=2 "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err" || rc=$?
+  # Même une sortie interrompue sans saut de ligne ne peut modifier le statut.
+  printf '\nrc=%d\n' "$rc"
+}
+matches_result() {
+  if [[ "$2" == rc=* ]]; then
+    [[ "${1##*$'\n'}" == "$2" ]]
+  else
+    grep -qF -- "$2" <<<"$1"
+  fi
+}
+chk() {
+  if matches_result "$1" "$2"; then
+    echo "ok    $3"
+  else
+    echo "ÉCHEC $3 (attendu : $2)"
+    printf '%s\n' "$1" | sed 's/^/      /'
+    fail=1
+  fi
+}
+# Un timeout ou un message antérieur ne peut simuler le statut attendu.
+for bad in rc=124 rc=137 rc=10 $'rc=1\nrc=0' 'message rc=1'; do
+  if matches_result "$bad" rc=1; then exit 1; fi
+done
+echo "ok    statut final exact malgré un préfixe ou un message trompeur"
+chk $'rc=124\nrc=1' rc=1 "seul le statut final fait foi"
 
 # Exercices sans redirection vers le résultat d’un mktemp simulé.
 if (mktemp() { return 1; }; private_dir "$T"); then exit 1; fi
