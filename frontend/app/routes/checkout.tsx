@@ -45,6 +45,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useHydrated } from "~/hooks/useHydrated";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
@@ -426,6 +427,7 @@ function clearCheckoutState() {
 }
 
 export default function CheckoutPage() {
+  const ready = useHydrated();
   const data = useLoaderData<typeof loader>();
   const { cart, user, userProfile, paymentMethods, vehicle, googleClientId } =
     data as {
@@ -888,8 +890,10 @@ export default function CheckoutPage() {
               </span>
             </p>
           )}
-          <p className="text-slate-600 mt-1">
-            Complétez vos coordonnées pour accéder au paiement sécurisé.
+          <p role="status" className="text-slate-600 mt-1">
+            {ready
+              ? "Complétez vos coordonnées pour accéder au paiement sécurisé."
+              : "Chargement de la commande…"}
           </p>
 
           {/* Reassurance badges */}
@@ -983,7 +987,11 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <fieldset
+          disabled={!ready}
+          aria-busy={!ready}
+          className="m-0 min-w-0 border-0 p-0 grid grid-cols-1 lg:grid-cols-3 gap-8"
+        >
           {/* Left column: Accordion */}
           <div className="lg:col-span-2">
             {/* Vehicle context banner */}
@@ -1174,7 +1182,7 @@ export default function CheckoutPage() {
           <div className="lg:col-span-1">
             <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
           </div>
-        </div>
+        </fieldset>
       </Form>
 
       {/* Redirecting overlay with progressive states */}
@@ -1258,11 +1266,13 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={isLocked}
+            disabled={!ready || isLocked}
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
-            {isLocked ? (
+            {!ready ? (
+              <span>Chargement de la commande…</span>
+            ) : isLocked ? (
               <>
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>

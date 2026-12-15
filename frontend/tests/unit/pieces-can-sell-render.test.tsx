@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 
 import { PiecesGridView } from "~/components/pieces/PiecesGridView";
@@ -109,3 +110,18 @@ it("la liste rend le refus visible et ne confirme que la réussite", async () =>
   await waitFor(() => expect(openCartSidebar).toHaveBeenCalledTimes(1));
   expect(addToCart).toHaveBeenCalledWith(6381981, 1, 19052, 1056);
 });
+
+it.each([PiecesGridView, PiecesListView])(
+  "empêche un ajout inactif avant le démarrage de React (%#)",
+  (View) => {
+    const markup = renderToString(
+      <View pieces={[piece({ id: 1, price: 10 })]} />,
+    );
+    const doc = new DOMParser().parseFromString(markup, "text/html");
+    expect(
+      doc
+        .querySelector('button[aria-label="Ajouter Pièce au panier"]')
+        ?.matches(":disabled"),
+    ).toBe(true);
+  },
+);
