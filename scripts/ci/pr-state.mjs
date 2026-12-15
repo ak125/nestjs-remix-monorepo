@@ -354,6 +354,28 @@ function onlyPR(link, number) {
   );
 }
 
+// Enums GraphQL CheckStatusState et CheckConclusionState. Une valeur
+// inconnue interdit le remplacement, même par une exécution plus récente.
+const checkStates = new Set([
+  "REQUESTED",
+  "QUEUED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "WAITING",
+  "PENDING",
+]);
+const checkConclusions = new Set([
+  "ACTION_REQUIRED",
+  "TIMED_OUT",
+  "CANCELLED",
+  "FAILURE",
+  "SUCCESS",
+  "NEUTRAL",
+  "SKIPPED",
+  "STARTUP_FAILURE",
+  "STALE",
+]);
+
 function checks(contexts, required, numberPR, associated) {
   const unique = onlyPR(associated, numberPR);
   // Une revue verte ne remplace pas un échec de pull_request_target.
@@ -400,7 +422,16 @@ function checks(contexts, required, numberPR, associated) {
     const id = run ? c.databaseId : Date.parse(c.createdAt);
     if (!Number.isSafeInteger(id)) throw Error("contrôle illisible");
     if (run) {
-      if (id <= 0 || runIds.has(id) || !c.status)
+      // Un job en cours peut déjà avoir une conclusion connue. Il reste
+      // en attente. Seul un job non terminé peut avoir une conclusion nulle.
+      if (
+        id <= 0 ||
+        runIds.has(id) ||
+        !checkStates.has(c.status) ||
+        (c.conclusion === null
+          ? c.status === "COMPLETED"
+          : !checkConclusions.has(c.conclusion))
+      )
         throw Error("contrôle incohérent");
       runIds.add(id);
       runs.push({

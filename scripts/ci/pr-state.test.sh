@@ -239,7 +239,7 @@ pr() {
 ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
 DOD_KO=$(ck "DoD x" COMPLETED FAILURE 2026-01-01T00:00:00Z); DOD_OK=$(ck "DoD x" COMPLETED SUCCESS 2026-01-01T01:00:00Z)
 # 1 : échec DoD relancé avec succès ; A en cours au premier relevé, réussi au second
-pr 1 0 . "[$DOD_KO,$DOD_OK,$(ck A IN_PROGRESS '' 2026-01-01T01:00:00Z)]"
+pr 1 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].conclusion=null' "[$DOD_KO,$DOD_OK,$(ck A IN_PROGRESS '' 2026-01-01T01:00:00Z)]"
 pr 1 1 . "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 # 2 : circuit élevé sans approbation, statut externe en erreur, requis A non enregistré
 pr 2 0 '.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
@@ -698,6 +698,34 @@ for conclusion in NEUTRAL SKIPPED; do
   chk "$o" "rc=0" "conclusion valide sur un CheckRun hors circuit ($conclusion)"
 done
 # Fin des statuts classiques.
+# Contrôler chaque tâche avant d’éliminer les exécutions remplacées.
+for sens in '.' 'reverse'; do
+  for fault in '.status="INCONNU"' '.status="completed"' '.status="SUCCESS"' 'del(.status)' \
+    '.conclusion="EXPECTED"' '.conclusion="UNKNOWN"' '.conclusion="success"' \
+    '.conclusion=null' 'del(.conclusion)' '.status="QUEUED"|.conclusion="INVALID"' \
+    '.status="IN_PROGRESS"|del(.conclusion)'; do
+    pr 178 0 ".commits.nodes[0].commit.statusCheckRollup.contexts |= (
+      .nodes[0] |= ($fault) | .nodes |= $sens)" "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
+    o=$(run --json 178)
+    chk "$o" "rc=2" "tâche invalide avant remplacement ($fault, $sens)"
+    chk "$o" '"verdict":"ILLISIBLE"' "tâche illisible conservée ($fault, $sens)"
+  done
+done
+for etat in REQUESTED QUEUED IN_PROGRESS WAITING PENDING; do
+  pr 178 0 ".commits.nodes[0].commit.statusCheckRollup.contexts.nodes[0] |= (.status=\"$etat\" | .conclusion=null)" "$green"
+  o=$(run --json 178)
+  chk "$o" "rc=3" "tâche inachevée ($etat)"
+done
+# Import Firewall 152377127302, conclusion reçue avant le statut final.
+pr 178 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[0].status="IN_PROGRESS"' "$green"
+o=$(run --json 178)
+chk "$o" "rc=3" "succès prématuré en attente"
+for conclusion in ACTION_REQUIRED TIMED_OUT CANCELLED FAILURE STARTUP_FAILURE STALE; do
+  pr 178 0 ".commits.nodes[0].commit.statusCheckRollup.contexts.nodes[0].conclusion=\"$conclusion\"" "$green"
+  o=$(run --json 178)
+  chk "$o" "rc=1" "conclusion défavorable ($conclusion)"
+done
+# Fin des tâches.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
