@@ -1077,7 +1077,12 @@ test("train : deux tâches homonymes de la même exécution restent visibles", (
       assert.equal(gate(runs), expected);
       const ordinary = requiredState([{ context: "tests" }], runs.map(r => ({ ...r, name: "tests" })));
       assert.deepEqual(ordinary[expected === "failure" ? "failed" : "missing"], ["tests"]);
-      assert.equal(gate([...runs, check(12, "success")]), "success");
+      const next = check(12, "success");
+      for (const all of [[...runs, next], [next, ...runs]]) {
+        assert.equal(gate(all), expected);
+        const results = requiredState([{ context: "tests" }], all.map(r => ({ ...r, name: "tests" })));
+        assert.deepEqual(results[expected === "failure" ? "failed" : "missing"], ["tests"]);
+      }
     }
   }
 });
@@ -1098,5 +1103,16 @@ test("train : aucun remplacement si le numéro de l’exécution est absent ou i
     const ok = check(2, "success");
     assert.equal(gate([{ ...fail, runNumber }, ok]), "failure");
     assert.equal(gate([fail, { ...ok, runNumber }]), "failure");
+  }
+});
+
+test("train : les homonymes ne rendent ambiguë que leur propre source", () => {
+  const fail = check(1, "failure");
+  const good = check(2, "success");
+  const twin = { ...check(3, "success"), runNumber: 2 };
+  assert.equal(gate([fail, good, twin]), "failure");
+  assert.equal(gate([good, twin, check(4, "success")]), "success");
+  for (const source of [{ workflow: "autre" }, { event: "autre" }, { app: { id: 2 } }, { name: "autre" }]) {
+    assert.equal(gate([fail, good, { ...twin, ...source }]), "success");
   }
 });

@@ -140,22 +140,33 @@ export function ownerApproval({ reviews, head, owner, carry }) {
 // Une relance ne supplante que le même contrôle de la même source.
 // Sans identité de workflow complète, conserver chaque résultat.
 function currentChecks(runs) {
-  // Lire les tâches par identifiant décroissant, sans modifier la liste reçue.
-  // Pour remplacer un résultat, le numéro de son exécution ET l’identifiant
-  // de sa tâche doivent progresser. Une relance tardive ou deux homonymes
-  // simultanés restent donc visibles, quel que soit l’ordre des pages.
-  const newest = new Map();
+  const groups = new Map();
   const current = [];
-  for (const run of [...runs].sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
+  for (const run of runs) {
     if (run.classic || !run.workflow || !run.event || !run.app?.id ||
         !Number.isSafeInteger(run.runNumber) || run.runNumber <= 0) {
       current.push(run);
       continue;
     }
     const key = JSON.stringify([run.name, run.app.id, run.workflow, run.event]);
-    if (run.runNumber < (newest.get(key) ?? 0)) continue;
-    newest.set(key, run.runNumber);
-    current.push(run);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(run);
+  }
+  for (const group of groups.values()) {
+    // Deux tâches de même nom dans une exécution rendent toute correspondance
+    // incertaine avec les autres exécutions de cette source.
+    if (new Set(group.map(r => r.runNumber)).size < group.length) {
+      current.push(...group);
+      continue;
+    }
+    // Une relance tardive reste visible si les deux ordres divergent.
+    // Seule la copie du groupe est triée, jamais les données de l’appelant.
+    let newest = 0;
+    for (const run of group.sort((a, b) => b.id - a.id)) {
+      if (run.runNumber < newest) continue;
+      newest = run.runNumber;
+      current.push(run);
+    }
   }
   return current;
 }
