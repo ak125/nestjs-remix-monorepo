@@ -991,6 +991,21 @@ function display(r) {
 function validComparison(comparison, base, head) {
   const { ahead_by: ahead, behind_by: behind, status } = comparison;
   const ancestor = comparison.merge_base_commit?.sha;
+  // per_page=1 ne fournit que le premier commit. Les URL de la réponse
+  // identifient la paire complète, même si plusieurs têtes partagent ce début.
+  const path = repo.toLowerCase() + "/compare/" + base + "..." + head;
+  const { url, html_url: html, commits } = comparison;
+  if (
+    typeof url !== "string" ||
+    url.toLowerCase() !== "https://api.github.com/repos/" + path ||
+    typeof html !== "string" ||
+    html.toLowerCase() !== "https://github.com/" + path ||
+    !Array.isArray(commits) ||
+    commits.length !== (ahead ? 1 : 0) ||
+    (ahead && !validSha(commits[0]?.sha)) ||
+    (ahead === 1 && commits[0].sha !== head)
+  )
+    return false;
   if (
     ![ahead, behind].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     comparison.total_commits !== ahead ||

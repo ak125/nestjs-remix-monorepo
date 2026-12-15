@@ -173,14 +173,24 @@ case "$2" in
         base=${pair%%...*}
         head=${pair#*...}
         head=${head%%\?*}
-        jq -cn --arg base "$base" --arg head "$head" '
+        repo=${4#repos/}
+        jq -cn --arg repo "${repo%%/compare/*}" --arg base "$base" --arg head "$head" '
           (if env.CMP_DATA then env.CMP_DATA|fromjson else {behind_by:2,ahead_by:1} end) |
           .base_commit.sha=$base | .total_commits=.ahead_by |
           .status=(if .ahead_by==0 and .behind_by==0 then "identical"
                    elif .ahead_by==0 then "behind"
                    elif .behind_by==0 then "ahead" else "diverged" end) |
           .merge_base_commit.sha=(if .behind_by==0 then $base elif .ahead_by==0 then $head else "f"*40 end) |
-          if env.BAD_PAIR=="base" then .base_commit.sha=("d"*40)
+          ($repo + "/compare/" + $base + "..." + $head) as $path |
+          .url=("https://api.github.com/repos/"+$path) | .html_url=("https://github.com/"+$path) |
+          .commits=(if .ahead_by==0 then [] elif .ahead_by==1 then [{sha:$head}] else [{sha:("e"*40)}] end) |
+          if env.BAD_PAIR=="head" then .url=(.url[:-40]+("d"*40)) | .html_url=(.html_url[:-40]+("d"*40))
+          elif env.BAD_PAIR=="repo" then .url=("https://api.github.com/repos/inconnu/"+$path)
+          elif env.BAD_PAIR=="site" then .html_url=(.html_url+"?autre")
+          elif env.BAD_PAIR=="sans-url" then del(.url)
+          elif env.BAD_PAIR=="commit" then .commits[0].sha=("d"*40)
+          elif env.BAD_PAIR=="vide" then .commits=[]
+          elif env.BAD_PAIR=="base" then .base_commit.sha=("d"*40)
           elif env.BAD_PAIR=="status" then .status="behind"
           elif env.BAD_PAIR=="total" then .total_commits=42
           elif env.BAD_PAIR=="ancestor" then .merge_base_commit.sha=$head
@@ -829,11 +839,15 @@ for valeur in '0 0' '0 1' '1 0' '2 1'; do
   chk "$o" "rc=2" "distances incompatibles avec les SHA ($valeur)"
   chk "$o" '"verdict":"ILLISIBLE"' "aucun résultat prêt pour une paire incohérente ($valeur)"
 done
-for cas in base status total ancestor absent; do
+for cas in base status total ancestor absent head repo site sans-url commit vide; do
   o=$(BAD_PAIR=$cas run --json 70)
   chk "$o" "rc=2" "réponse de comparaison incohérente ($cas)"
   chk "$o" '"verdict":"ILLISIBLE"' "aucune validation sur une comparaison invalide ($cas)"
 done
+o=$(CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
+chk "$o" "rc=0" "première page distincte de la tête pour plusieurs commits"
+o=$(BAD_PAIR=head CMP_DATA='{"behind_by":2,"ahead_by":61}' run --json 70)
+chk "$o" "rc=2" "même première page, autre tête"
 # Fin des distances.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
