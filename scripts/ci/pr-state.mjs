@@ -800,6 +800,10 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     };
   const main = p.baseRef?.target?.oid;
   if (!validSha(main)) throw new DiagnosticError("référence absente");
+  if (main === head && merge === "BEHIND")
+    throw new DiagnosticError(
+      "retard impossible sur deux références identiques",
+    );
   if (main === head && !emptyDiff(p))
     throw new DiagnosticError("tête identique à main avec diff non confirmé");
   const commits = p.commits?.nodes;
@@ -1144,6 +1148,7 @@ async function run() {
       );
       if (
         !validComparison(c, r.main, r.head) ||
+        (r.merge === "BEHIND" && c.behind_by === 0) ||
         (c.ahead_by === 0 && !emptyDiff(byNumber.get(r.number)))
       )
         throw new DiagnosticError("comparaison incohérente");

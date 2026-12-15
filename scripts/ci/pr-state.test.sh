@@ -895,6 +895,23 @@ o=$(run --json 185)
 chk "$o" 'rc=0' 'dernier commit unique'
 chk "$o" '"verdict":"PRÊTE"' 'tête unique vérifiée'
 # Fin du commit.
+
+# État BEHIND. Un retard nul contredit l’état annoncé par GitHub.
+pr 187 0 '.mergeStateStatus="BEHIND"' "$green"
+o=$(CMP_DATA='{"behind_by":0,"ahead_by":1}' run --json 187)
+chk "$o" "rc=2" "BEHIND avec avance seule"
+chk "$o" '"verdict":"ILLISIBLE"' "BEHIND sans retard ne valide pas une PR"
+o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 187)
+chk "$o" 'rc=0' 'BEHIND avec retard confirmé'
+chk "$o" '"verdict":"PRÊTE"' 'branche actualisable par le train'
+pr 5 0 '.mergeStateStatus="BEHIND" | .headRefOid=env.BASE_SHA | .commits.nodes[0].commit.oid=.headRefOid | .changedFiles=0 | .files={totalCount:0,nodes:[]}' "$green"
+for mode in 5 --toutes; do
+  o=$(CMP_DATA='{"behind_by":0,"ahead_by":0}' run --json "$mode")
+  chk "$o" 'rc=2' "BEHIND et références identiques ($mode)"
+  chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" 'ILLISIBLE' "retard impossible ($mode)"
+done
+pr 5 0 '.isDraft=true' "$green"
+# Fin du retard.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
   o=$(PROTECTION_CASE=$cas run --json 70)
