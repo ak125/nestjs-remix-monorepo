@@ -35,7 +35,7 @@ import {
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
-import { getSelectorBrands } from "~/utils/vehicle-brands.server";
+import { getSelectorBrands } from "../utils/vehicle-brands.server";
 
 // ─── SEO page role ───────────────────────────────────────
 export const handle = {

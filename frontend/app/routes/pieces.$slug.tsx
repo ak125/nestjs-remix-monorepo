@@ -75,8 +75,8 @@ import {
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
-import { getSelectorBrands } from "~/utils/vehicle-brands.server";
 import { normalizeAlias } from "../utils/url-builder.utils";
+import { getSelectorBrands } from "../utils/vehicle-brands.server";
 import { getVehicleClient, type VehicleCookie } from "../utils/vehicle-cookie";
 
 /**
