@@ -108733,7 +108733,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 1383,
+      "loc": 1385,
       "owner": "@ak125",
       "path": "scripts/ci/pr-state.mjs",
       "risk": "medium",
@@ -112634,11 +112634,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "d0c113dc8d57066b6ecf884e714e6db49effa9d878766bc1c0ab7521ab411b9d",
+      "audit/registry/files.json": "0bc7ddcc8fdf40cad24527d07fc3c0471ed131f3152156c71a5157a73584b689",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "eb575c5e74c7"
+    "sotFingerprint": "51c806b08681"
   },
   "runtime": [
     {
