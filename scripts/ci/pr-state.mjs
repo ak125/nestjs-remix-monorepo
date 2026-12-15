@@ -963,7 +963,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     submitted_at: r.submittedAt,
   }));
   // Tout avis décisif doit correspondre au filtre par propriétaire.
-  let reviewGap;
+  let reviewGap, lastDecision;
   let foreign = false;
   let previousReview = -Infinity;
   for (const r of reviews) {
@@ -998,6 +998,7 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
       break;
     }
     previousReview = instant;
+    lastDecision = r.state;
   }
   if (!rules?.ownerConfirmed)
     reviewGap = "compte de revue non confirmé par les workflows de main";
@@ -1040,7 +1041,10 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
     pending.push("tête partagée entre PR ouvertes, contrôles à confirmer");
   if (p.mergeable === "CONFLICTING" || merge === "DIRTY")
     stop.push("conflit avec " + base);
-  if (p.reviewDecision === "CHANGES_REQUESTED")
+  if (
+    p.reviewDecision === "CHANGES_REQUESTED" ||
+    (!reviewGap && lastDecision === "CHANGES_REQUESTED")
+  )
     stop.push("modifications demandées");
   if (ci.failed.length) stop.push("requis en échec : " + ci.failed.join(", "));
   for (const item of ci.blocking) {
@@ -1050,9 +1054,9 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
   if (ci.optional.length)
     stop.push("hors requis en échec : " + ci.optional.join(", "));
   if (foreign) stop.push(reviewGap);
+  else if (reviewGap) pending.push(reviewGap);
   else if (circuit === "eleve" && !approval.valid) {
-    if (reviewGap) pending.push(approval.reason);
-    else if (approval.from && !approval.cancelled)
+    if (approval.from && !approval.cancelled)
       pending.push("report non vérifiable, relire les objets Git");
     else
       stop.push(
@@ -1347,9 +1351,7 @@ async function run() {
     }
   }
   confirmTargets(rows, byNumber, bases);
-  // Dernière lecture de la file ouverte, y compris vide ou sur une seule
-  // page. Les PR fermées relues par numéro ne font pas partie de ces pages.
-  // Ce contrôle borne le relevé sans garantir une transaction entre API.
+  // Confirmer les pages ouvertes, même si la file est vide.
   confirmQueue?.();
   // Conserver les confirmations et la priorité des refus et erreurs.
   for (const r of rows) {

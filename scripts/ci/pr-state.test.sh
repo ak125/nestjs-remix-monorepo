@@ -393,16 +393,13 @@ pr() {
 }
 ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
 DOD_KO=$(ck "DoD x" COMPLETED FAILURE 2026-01-01T00:00:00Z); DOD_OK=$(ck "DoD x" COMPLETED SUCCESS 2026-01-01T01:00:00Z)
-# 1 : échec DoD relancé avec succès ; A en cours au premier relevé, réussi au second
+# DoD relancé, A passe au second relevé.
 pr 1 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[2].conclusion=null' "[$DOD_KO,$DOD_OK,$(ck A IN_PROGRESS '' 2026-01-01T01:00:00Z)]"
 pr 1 1 . "[$DOD_KO,$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
-# 2 : circuit élevé sans approbation, statut externe en erreur, requis A non enregistré
+# Circuit élevé sans accord, statut en erreur, A absent.
 pr 2 0 '.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve"' "[$DOD_OK,{\"__typename\":\"StatusContext\",\"context\":\"ext\",\"state\":\"ERROR\",\"createdAt\":\"2026-01-01T01:00:00Z\"}]"
-# 3 : requis A non enregistré seulement
 pr 3 0 '.headRefOid=("3"*40) | .commits.nodes[0].commit.oid=.headRefOid' "[$DOD_OK]"
-# 5 : brouillon, fusion automatique armée
 pr 5 0 '.isDraft=true | .autoMergeRequest={enabledAt:"2026-01-01T01:00:00Z"}' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
-# 6 : fusionnée
 pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
 pr 70 0 . "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
@@ -646,7 +643,6 @@ for rollup in 'null' '{"contexts":{"totalCount":0,"nodes":[]}}'; do
   chk "$o" "rc=3" "bilan explicitement vide ($rollup)"
   chk "$o" '"verdict":"ATTENDRE"' "aucun succès présumé ($rollup)"
 done
-# Fin du bilan.
 pr 11 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.totalCount=101' "$green"
 pr 12 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].checkSuite.app.databaseId=2' "$green"
 pr 13 0 '.autoMergeRequest=null | .labels.nodes[0].name="circuit:moyen"' "$green"
@@ -741,7 +737,6 @@ for mode in 200 --toutes; do
   done
 done
 pr 70 0 . "$green"
-# Fin des avis et contrôles.
 # Protection après les comparaisons, sans modification du commit.
 for mode in 70 --toutes; do
   attendu=0; [[ $mode == --toutes ]] && attendu=3
@@ -753,7 +748,6 @@ for mode in 70 --toutes; do
     chk "$o" '"verdict":"ILLISIBLE"' "aucun accord sur protection périmée ($mode, $cas)"
   done
 done
-# Fin de la protection.
 # Ultime contrôle des identités, après la vérification des preuves.
 for taille in empty une deux; do
   o=$(BAD_PAGE="$taille" VARIATION=stable run --json --toutes)
@@ -762,9 +756,6 @@ for taille in empty une deux; do
   o=$(BAD_PAGE="$taille" VARIATION=stable ARRIVEE=oui run --json --toutes)
   chk "$o" "rc=2" "ouverture tardive d’un brouillon ($taille)"
 done
-# Fin du contrôle de file.
-# Fin des révisions.
-# Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
 for etat in CLOSED MERGED OPEN; do
   o=$(DEPART="$etat" run --toutes --json --attendre 10 --intervalle 5)
@@ -962,7 +953,6 @@ for conclusion in NEUTRAL SKIPPED; do
   o=$(run --json 177)
   chk "$o" "rc=0" "conclusion valide sur un CheckRun hors circuit ($conclusion)"
 done
-# Fin des statuts classiques.
 # Contrôler chaque tâche avant d’éliminer les exécutions remplacées.
 for sens in '.' 'reverse'; do
   for fault in '.status="INCONNU"' '.status="completed"' '.status="SUCCESS"' 'del(.status)' \
@@ -990,7 +980,6 @@ for conclusion in ACTION_REQUIRED TIMED_OUT CANCELLED FAILURE STARTUP_FAILURE ST
   o=$(run --json 178)
   chk "$o" "rc=1" "conclusion défavorable ($conclusion)"
 done
-# Fin des tâches.
 # Identité de remplacement. Deux champs malformés identiques ne
 # prouvent pas que le second résultat remplace le premier.
 for sens in '.' 'reverse'; do
@@ -1006,7 +995,6 @@ for sens in '.' 'reverse'; do
     chk "$o" '"verdict":"ILLISIBLE"' "remplacement non établi ($fault, $sens)"
   done
 done
-# Fin des identités.
 # Expiration pendant la première comparaison ciblée. Ne pas confondre
 # l’absence de temps pour les suivantes avec une lecture réussie.
 pr 180 0 '.headRefOid=("b"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
@@ -1020,7 +1008,6 @@ chk "$(sed '$d' <<<"$o" | jq -c '[.rows[].verdict]')" '["ILLISIBLE","ILLISIBLE",
 chk "$(cat "$STUB_STATE/compares")" "appel" "une comparaison a démarré"
 [[ $(wc -l < "$STUB_STATE/compares") -eq 1 ]] || exit 1
 echo "ok    pas de nouvel appel hors délai"
-# Fin de l’expiration.
 # Distance de comparaison. Une branche ne peut pas avoir un nombre
 # négatif de commits d’avance ou de retard. Zéro est une réponse normale.
 for cle in ahead_by behind_by; do
@@ -1092,7 +1079,6 @@ for hote in 'git.example.test/' 'x@exemple.test' 'https://git.example.test' 'git
   o=$(GH_HOST="$hote" run --json 70)
   chk "$o" 'rc=2' "hôte invalide ($hote)"
 done
-# Fin des hôtes.
 for cas in base status total ancestor absent head repo site sans-url commit vide; do
   o=$(BAD_PAIR=$cas run --json 70)
   chk "$o" "rc=2" "réponse de comparaison incohérente ($cas)"
@@ -1109,7 +1095,6 @@ for cas in first-base first-ancestor first-head first-invalid; do
     chk "$o" '"verdict":"ILLISIBLE"' "distance non validée ($cas, retard $retard)"
   done
 done
-# Fin des distances.
 
 # Un seul commit doit répondre à commits(last: 1).
 for fault in '.commits.nodes += [.commits.nodes[0]]' '.commits.nodes += [{commit:{oid:("b"*40)}}]' '.commits.nodes=[]' '.commits.nodes={"0":.commits.nodes[0]}' '.commits.nodes=[null]' 'del(.commits)'; do
@@ -1122,7 +1107,6 @@ pr 185 0 '.' "$green"
 o=$(run --json 185)
 chk "$o" 'rc=0' 'dernier commit unique'
 chk "$o" '"verdict":"PRÊTE"' 'tête unique vérifiée'
-# Fin du commit.
 
 # État BEHIND. Un retard nul contredit l’état annoncé par GitHub.
 pr 187 0 '.mergeStateStatus="BEHIND"' "$green"
@@ -1145,7 +1129,6 @@ for mode in 5 --toutes; do
   chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" 'ILLISIBLE' "retard impossible ($mode)"
 done
 pr 5 0 '.isDraft=true' "$green"
-# Fin du retard.
 
 # Tâche active au moment d’un succès plus récent de la même source.
 for sens in normal inverse; do
@@ -1170,7 +1153,6 @@ for sens in normal inverse; do
     done
   done
 done
-# Fin des tâches actives.
 # Échec en attente d’un résultat probant, y compris pour les statuts classiques.
 for tri in '.' 'reverse'; do
   for cible in A facultatif; do
@@ -1201,7 +1183,6 @@ for tri in '.' 'reverse'; do
     done
   done
 done
-# Fin des échecs.
 # Deux listes de protection indépendantes, sans hypothèse sur leur ordre.
 for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-check duplicate-context both-duplicate bad-name blank wrong-base disabled; do
   o=$(PROTECTION_CASE=$cas run --json 70)
@@ -1210,7 +1191,6 @@ for cas in no-checks no-contexts fewer-checks fewer-contexts other duplicate-che
 done
 o=$(PROTECTION_CASE=reverse run --json 70)
 chk "$o" "rc=0" "mêmes contrôles requis dans un autre ordre"
-# Fin des protections.
 for invalid in '"2026-02-30T00:00:00Z"' '"2026-02-01"' '"2026-02-01T24:00:00Z"' '2028' 'null'; do
   pr 95 0 "$classic | .commits.nodes[0].commit.statusCheckRollup.contexts |= (
     .nodes += [(.nodes[3] | .state=\"SUCCESS\" | .createdAt=$invalid)] | .totalCount=5)" "$green"
@@ -1261,6 +1241,8 @@ for kind in faible moyen inconnu; do
     moyen) route='.files.nodes[0].path="intermediaire" | .labels.nodes[0].name="circuit:moyen"'; expected=moyen;;
     inconnu) route='.files.nodes[0].changeType="RENAMED"'; expected="";;
   esac
+  pr 87 0 "$exact | .reviews.nodes[0].state=\"CHANGES_REQUESTED\" | $route" "$green"
+  chk "$(run 87)" rc=1 "refus propriétaire sans décision globale ($kind)"
   pr 87 0 "$exact | .reviews.nodes[0].commit.oid=(\"c\"*40) | $route" "$green"
   o=$(run --json 87)
   chk "$o" "\"circuit\":\"$expected\"" "classement témoin ($kind)"
@@ -1296,7 +1278,6 @@ done
   exit "$fail"
 )
 if [ "$?" -ne 0 ]; then fail=1; fi
-# Fin du contrat du train.
 for missing in 'null' '{}' '{"oid":"abc"}' '{"oid":123}' ; do
   pr 88 0 "$exact | .reviews.nodes[0].commit=$missing" "$green"
   o=$(run --json 88)
@@ -1323,7 +1304,6 @@ for etat in CHANGES_REQUESTED DISMISSED; do
     chk "$o" '"cancelled":false' "pas de péremption déduite ($etat, $anomalie)"
   done
 done
-# Fin de la chronologie.
 # Décision globale nullable sur GitHub. Un avis exact ne répare pas
 # une réponse partielle, même avec des contrôles intégralement verts.
 for niveau in '.' "$exact"; do
@@ -1342,7 +1322,6 @@ for niveau in '.' "$exact"; do
     esac
   done
 done
-# Fin de la décision globale.
 # État explicite et provenance avant de conclure à une sortie du train.
 for fault in 'del(.state)' '.state=null' '.state="INCONNU"' '.state=1' \
   'del(.baseRefName)' '.baseRefName=""' '.baseRefName=1' \
@@ -1366,7 +1345,6 @@ done
 pr 176 0 '.isCrossRepository=true' "$green"
 o=$(run --json 176)
 chk "$o" "rc=1" "PR externe explicitement hors train"
-# Fin des états ciblés.
 # Avis illisible avant ou après l’approbation, ne présumer ni validation ni retrait.
 for fault in 'del(.state)' '.state=null' '.state=""' '.state="INCONNU"' '.state=1'; do
   for tri in '.' '.reviews.nodes |= reverse'; do
@@ -1382,7 +1360,6 @@ for state in COMMENTED PENDING; do
   o=$(run --json 168)
   chk "$o" "rc=0" "avis sans décision sur un accord exact ($state)"
 done
-# Fin des états de revue.
 for state in DISMISSED CHANGES_REQUESTED APPROVED; do
   pr 98 0 "$exact | .reviews.totalCount=2 | .reviews.nodes += [(.reviews.nodes[0] | .author.login=\"autre\" | .state=\"$state\")]" "$green"
   o=$(run --json 98)
@@ -1445,7 +1422,6 @@ chk "$o" "rc=0" "armement daté valide"
   exit "$fail"
 )
 if [ "$?" -ne 0 ]; then fail=1; fi
-# Fin des objets.
 # Une réponse malformée ou une erreur CLI peut contenir des données privées.
 for incident in base graphql compare commande; do
   for format in texte json; do
@@ -1464,7 +1440,6 @@ for incident in base graphql compare commande; do
     fi
   done
 done
-# Fin du masquage.
 # Aucune valeur brute invalide dans les champs de sortie du diagnostic.
 for fault in '.headRefOid="MARQUEUR"' '.headRefOid={test:"MARQUEUR"}' \
   '.state="CLOSED" | .headRefOid=["MARQUEUR"]' '.isCrossRepository=true | .headRefOid="MARQUEUR"' \
@@ -1485,7 +1460,6 @@ for fault in '.headRefOid="MARQUEUR"' '.headRefOid={test:"MARQUEUR"}' \
     fi
   done
 done
-# Fin des sorties.
 # DRAFT figure encore dans le schéma historique. isDraft fait foi.
 for etat in CLEAN BEHIND DRAFT; do
   pr 5 0 ".isDraft=true | .mergeStateStatus=\"$etat\"" "$green"
@@ -1499,7 +1473,6 @@ chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" "ÉCARTÉE" "brouillon DRAF
 pr 183 0 '.mergeStateStatus="DRAFT"' "$green"
 o=$(run --json 183)
 chk "$o" "rc=3" "état DRAFT contradictoire à confirmer"
-# Fin des brouillons.
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e
