@@ -160,7 +160,7 @@ case "$2" in
     while read -r n; do
       k=$(cat "$STUB_STATE/n.$n" 2>/dev/null || echo 0)
       echo $((k+1)) > "$STUB_STATE/n.$n"
-      if [[ $k -gt 0 && ( -n "${FINAL_CHECK:-}" || "$*" == *"query ConfirmHeads("* ) ]]; then k=$((k-1)); fi
+      if [[ $k -gt 0 && -n "${FINAL_CHECK:-}" ]]; then k=$((k-1)); fi
       f="$D/pr$n.$k.json"; [ -f "$f" ] || f="$D/pr$n.0.json"
       if [[ -e "$STUB_STATE/page.0" ]]; then
         f="$STUB_STATE/relue.$n"
@@ -171,7 +171,11 @@ case "$2" in
     jq -s --arg repo "$repo" --arg bad "${BAD_TARGET:-}" '
       {data:{repository:((map({key:("p"+(.number|tostring)),value:.})|from_entries)+{nameWithOwner:$repo})}} |
       .data.repository |= (
-        if env.FINAL_CHECK=="1" then
+        if env.FINAL_CHECK=="1" and length==10 and env.COURSE=="retrait-tardif" then
+          .p191.reviews.nodes[0].state="DISMISSED"
+        elif env.FINAL_CHECK=="1" and length==10 and env.COURSE=="rouge-tardif" then
+          .p191.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].conclusion="FAILURE"
+        elif env.FINAL_CHECK=="1" then
           if env.COURSE=="retrait" then .[] |= (if type=="object" and .reviews.totalCount==1 then .reviews.nodes[0].state="DISMISSED" else . end)
           elif env.COURSE=="rouge" then .[] |= (if type=="object" then .commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].conclusion="FAILURE" else . end)
           elif env.COURSE=="tete" then .p191.headRefOid=("b"*40)
@@ -666,6 +670,16 @@ o=$(run --json {191..199})
 chk "$o" 'rc=0' "neuf têtes stables après deux lots et neuf comparaisons"
 o=$(COURSE=tete run --json 191)
 chk "$o" 'rc=2' "nouveau commit pendant une comparaison unique"
+# Simuler le retrait ou l’échec uniquement quand la réponse couvre les
+# neuf PR ensemble. Une confirmation des seules identités ne les voit pas.
+pr 191 0 '.headRefOid=(("a"*37)+"191") | .commits.nodes[0].commit.oid=.headRefOid | '"$exact" "$green"
+o=$(run --json {191..199})
+chk "$o" 'rc=0' "avis stable sur le premier des neuf résultats"
+for course in retrait-tardif rouge-tardif; do
+  o=$(COURSE="$course" run --json {191..199})
+  chk "$o" 'rc=2' "preuve du premier lot modifiée à la confirmation ($course)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucune admission sur preuve tardive ($course)"
+done
 # Avis et contrôles après comparaison, décision globale toujours nulle.
 pr 200 0 "$exact" "$green"
 pr 70 0 "$exact" "$green"

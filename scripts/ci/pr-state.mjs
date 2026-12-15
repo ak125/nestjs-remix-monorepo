@@ -182,21 +182,29 @@ function read(ids, confirm = false) {
   // Les associations de suites rendent les pages de 15 trop lourdes
   // pour GitHub (HTTP 504 observé). Même plafond en lecture ciblée.
   const all = ids.length === 0;
-  // Un appel gh par page. Le plafond par appel ne dépend pas du nombre de PR,
-  // et timeLimit conserve le budget global demandé pour toutes les pages.
+  // Garder la pagination pour la découverte. Confirmer les preuves dans
+  // une seule réponse, même au-delà de huit PR. Si le serveur ne peut
+  // pas la produire, ne jamais reconstruire un accord avec plusieurs lots.
+  const size = confirm ? ids.length : chunk;
+  const fragment = confirm
+    ? `fragment Evidence on PullRequest {${fields}}`
+    : "";
   const cursors = new Set();
   const pages = [];
   let count, canonical, after;
-  for (let i = 0; all || i < ids.length; i += chunk) {
+  for (let i = 0; all || i < ids.length; i += size) {
     const selection = all
       ? `pullRequests(states:OPEN,first:${chunk},after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{${fields}}}`
       : ids
-          .slice(i, i + chunk)
-          .map((n) => `p${n}:pullRequest(number:${n}){${fields}}`)
+          .slice(i, i + size)
+          .map(
+            (n) =>
+              `p${n}:pullRequest(number:${n}){${confirm ? "...Evidence" : fields}}`,
+          )
           .join("\n");
     const operation = confirm ? "query ConfirmTargets" : "query";
     const query = `${operation}($owner:String!,$name:String!${all ? ",$endCursor:String" : ""}){
-      repository(owner:$owner,name:$name){nameWithOwner ${selection}}}`;
+      repository(owner:$owner,name:$name){nameWithOwner ${selection}}}${fragment}`;
     const page = api(
       "graphql",
       ...(after ? ["-f", "endCursor=" + after] : []),
@@ -220,7 +228,7 @@ function read(ids, confirm = false) {
     )
       throw new DiagnosticError("dépôt inattendu");
     if (!all) {
-      const requested = ids.slice(i, i + chunk);
+      const requested = ids.slice(i, i + size);
       if (Object.keys(r).length !== requested.length + 1)
         throw new DiagnosticError("réponse ciblée incohérente");
       for (const n of requested) {
@@ -1181,54 +1189,7 @@ function confirmTargets(rows, byNumber, bases) {
     if (!current.prs.every((p) => isDeepStrictEqual(p, byNumber.get(p.number))))
       throw new DiagnosticError("preuves modifiées pendant la lecture");
     confirmProtections(rows, bases);
-    if (selected.length <= chunk) return;
-    // Dernière vérification groupée des identités entre plusieurs lots.
-    const selection = selected
-      .map(
-        ({ number }) =>
-          `p${number}:pullRequest(number:${number}){
-      number state isDraft headRefOid baseRefName baseRef { target { oid } }
-      reviewDecision mergeStateStatus mergeable autoMergeRequest { enabledAt }
-    }`,
-      )
-      .join("\n");
-    const response = api(
-      "graphql",
-      "-f",
-      "query=query ConfirmHeads($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner " +
-        selection +
-        "}}",
-      "-f",
-      "owner=" + owner,
-      "-f",
-      "name=" + name,
-    );
-    const seen = response.data?.repository;
-    if (
-      !response.errors?.length &&
-      seen?.nameWithOwner?.toLowerCase() === repo.toLowerCase() &&
-      Object.keys(seen).length === selected.length + 1 &&
-      selected.every(({ number }) => {
-        const before = byNumber.get(number);
-        const after = seen["p" + number];
-        return (
-          after?.number === number &&
-          [
-            "state",
-            "isDraft",
-            "headRefOid",
-            "baseRefName",
-            "reviewDecision",
-            "mergeStateStatus",
-            "mergeable",
-          ].every((key) => before[key] === after[key]) &&
-          before.baseRef?.target?.oid === after.baseRef?.target?.oid &&
-          before.autoMergeRequest?.enabledAt ===
-            after.autoMergeRequest?.enabledAt
-        );
-      })
-    )
-      return;
+    return;
   } catch {
     // Une panne ou un délai épuisé interdit aussi de publier un état prêt.
   }
