@@ -527,6 +527,22 @@ fi
 exec "$REAL_GIT" "$@"
 STUB
 chmod +x "$D/git" || exit 2
+# Accélérer seulement le plafond de 60 s des lectures de règles dans ce
+# sous-processus de test. Node interrompt vraiment le Git lent, sans
+# modifier l’horloge globale de 80 s ni fabriquer le code de l’erreur.
+cat > "$T/base/timeout.cjs" <<'NODE' || exit 2
+const cp = require("node:child_process");
+const exec = cp.execFileSync;
+cp.execFileSync = (file, args, options) => {
+  if (file === "git" && args.includes("cat-file") && options.timeout === 60000)
+    options = { ...options, timeout: 100 };
+  return exec(file, args, options);
+};
+require("node:module").syncBuiltinESMExports();
+NODE
+o=$(NODE_OPTIONS=--require=./timeout.cjs SLOW_GIT=--no-replace-objects LIMITE=4 run --attendre 80 7)
+chk "$o" "rc=2" "expiration de la lecture des règles avant le délai global"
+chk "$o" "délai Git épuisé" "panne de lecture distincte des objets manquants"
 # Dépôt isolé et vraie fusion automatique. Le changement suivant invalide l'accord.
 (
   set -e

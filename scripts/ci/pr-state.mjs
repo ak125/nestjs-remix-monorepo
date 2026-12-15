@@ -556,8 +556,10 @@ function inspect(p, bases, canonicalOwner) {
     let rules;
     try {
       rules = readRules(main);
-    } catch {
-      if (remaining() <= 0) throw Error("délai Git épuisé");
+    } catch (error) {
+      // Le plafond de chaque appel Git peut précéder l’échéance globale.
+      if (error?.code === "ETIMEDOUT" || remaining() <= 0)
+        throw Error("délai Git épuisé");
       // Sans les objets locaux, garder les résultats CI mais refuser PRÊTE.
     }
     bases.set(base, { oid: ref.commit.sha, required, rules });
