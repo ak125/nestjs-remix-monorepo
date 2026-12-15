@@ -1005,6 +1005,26 @@ chk "$o" "rc=0" "approbation datée valide avec fraction de seconde"
 pr 94 0 '.autoMergeRequest.enabledAt="2024-02-29T18:22:21Z"' "$green"
 o=$(run --json 94)
 chk "$o" "rc=0" "armement daté valide"
+# Git peut retourner "missing" avec le code 0 malgré une erreur de lecture.
+(
+  set -e
+  git init -q -b main "$T/alternat"
+  cd "$T/alternat"
+  o=$(run --json 70)
+  chk "$o" "rc=3" "objet absent sans erreur de lecture"
+  printf '%s\n' "$T/objets-inaccessibles" > .git/objects/info/alternates
+  git --no-replace-objects cat-file '--batch-check=%(objecttype)' <<< "$BASE_SHA" > "$T/sortie" 2> "$T/diagnostic"
+  test -s "$T/diagnostic"
+  test "$(cat "$T/sortie")" = "$BASE_SHA missing"
+  o=$(run --json 70)
+  chk "$o" "rc=2" "répertoire alternatif inaccessible"
+  chk "$o" '"verdict":"ILLISIBLE"' "erreur Git distincte d’un objet absent"
+  if [[ $o == *objets-inaccessibles* ]] || grep -q objets-inaccessibles "$T/err"; then exit 1; fi
+  echo "ok    chemin privé de l’erreur Git non divulgué"
+  exit "$fail"
+)
+if [ "$?" -ne 0 ]; then fail=1; fi
+# Fin des objets.
 # Règles indisponibles ou invalides sur la base exacte.
 (
   set -e
@@ -1057,11 +1077,11 @@ chk "$o" "rc=0" "aucune ambiguïté pour un simple commentaire anonyme"
 # modifier l’horloge globale de 80 s ni fabriquer le code de l’erreur.
 cat > "$T/base/timeout.cjs" <<'NODE' || exit 2
 const cp = require("node:child_process");
-const exec = cp.execFileSync;
-cp.execFileSync = (file, args, options) => {
+const spawn = cp.spawnSync;
+cp.spawnSync = (file, args, options) => {
   if (file === "git" && args.includes("cat-file") && options.timeout === 60000)
     options = { ...options, timeout: 100 };
-  return exec(file, args, options);
+  return spawn(file, args, options);
 };
 require("node:module").syncBuiltinESMExports();
 NODE

@@ -228,18 +228,33 @@ function gitEnvironment() {
 
 // Adaptateur borné pour carriedApproval. La décision et le calcul de
 // l'empreinte restent ceux du train. L'environnement est privé à ces appels.
-function commitAvailable(oid, env) {
-  const type = execFileSync(
+// Même avec un statut nul, Git peut diagnostiquer sur stderr un magasin
+// d’objets illisible. Ne jamais publier ce diagnostic ni déduire une absence.
+function readObject(args, env, maxBuffer, input) {
+  const result = spawnSync(
     "git",
-    ["--no-replace-objects", "cat-file", "--batch-check=%(objecttype)"],
+    ["--no-replace-objects", "cat-file", ...args],
     {
       ...timeLimit(),
       env,
-      input: oid + "\n",
+      input,
       encoding: "utf8",
-      stdio: ["pipe", "pipe", "ignore"],
-      maxBuffer: 1024,
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      maxBuffer,
     },
+  );
+  if (result.error) throw result.error;
+  if (result.status !== 0 || result.stderr !== "")
+    throw Error("lecture d’objet Git impossible");
+  return result.stdout;
+}
+
+function commitAvailable(oid, env) {
+  const type = readObject(
+    ["--batch-check=%(objecttype)"],
+    env,
+    1024,
+    oid + "\n",
   ).trim();
   if (type === oid + " missing") return false;
   if (type !== "commit") throw Error("base Git invalide");
@@ -263,7 +278,7 @@ function carry(from, head, main) {
       stdio: ["ignore", "pipe", "pipe"],
     });
     if (r.error?.code === "ETIMEDOUT") expired = true;
-    if (r.error || !allowed.includes(r.status)) {
+    if (r.error || !allowed.includes(r.status) || r.stderr.length > 0) {
       failed = true;
       throw Error("lecture Git impossible");
     }
@@ -569,17 +584,7 @@ function readRules(main, canonicalOwner) {
   // dans une base disponible constituent une erreur de lecture.
   if (!commitAvailable(main, gitEnvironment())) return undefined;
   const blob = (path) =>
-    execFileSync(
-      "git",
-      ["--no-replace-objects", "cat-file", "blob", main + ":" + path],
-      {
-        ...timeLimit(),
-        env: gitEnvironment(),
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        maxBuffer: 8 << 20,
-      },
-    );
+    readObject(["blob", main + ":" + path], gitEnvironment(), 8 << 20);
   const { entries } = yaml.load(
     blob(".spec/00-canon/repository-registry/ownership.yaml"),
   );
