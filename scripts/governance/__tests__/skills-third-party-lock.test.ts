@@ -29,7 +29,7 @@ const {
   computeSkillFolderHash,
   validateLock,
 } = require("../validate-skills-frontmatter.js");
-const { markThirdParty } = require("../build-skills-registry.js");
+const { markThirdParty, registrySummary, sameRegistry } = require("../build-skills-registry.js");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const REF = "c9be0e931b7930f7d02126d04774d904c381e7d7";
@@ -256,4 +256,30 @@ describe("registry marking (build-skills-registry)", () => {
       entry,
     );
   });
+});
+
+test("registry reports local schema results separately from third-party pins", () => {
+  const local = { spec_compliant: true };
+  const upstream = { origin: "third_party", spec_compliant: false };
+  assert.equal(
+    registrySummary([local, upstream]),
+    "2 skills, local schema 1/1, third-party pins 1"
+  );
+  assert.equal(
+    registrySummary([local, { spec_compliant: false }, { ...upstream, spec_compliant: true }]),
+    "3 skills, local schema 1/2, third-party pins 1"
+  );
+  assert.equal(registrySummary([]), "0 skills, local schema 0/0, third-party pins 0");
+});
+
+test("registry regeneration ignores only the top-level timestamp", () => {
+  const stamp = "2026-01-01T00:00:00.000Z";
+  const later = "2026-01-02T00:00:00.000Z";
+  const build = (generatedAt: string, nested = stamp, checksum = "a") =>
+    JSON.stringify({ generatedAt, skills: [{ checksum, metadata: { generatedAt: nested } }] }, null, 2);
+  assert.equal(sameRegistry(build(stamp), build(later)), true);
+  assert.equal(sameRegistry(build(stamp), build(later, later)), false);
+  assert.equal(sameRegistry(build(stamp), build(later, stamp, "b")), false);
+  assert.equal(sameRegistry(build("invalid"), build(later)), false);
+  assert.equal(sameRegistry(build(stamp).replace(/^  "generatedAt".*$/m, ""), build(later)), false);
 });

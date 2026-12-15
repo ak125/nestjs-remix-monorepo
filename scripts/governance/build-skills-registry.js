@@ -144,28 +144,39 @@ function serialize(obj) {
   return JSON.stringify(JSON.parse(stableStringify(obj)), null, 2) + "\n";
 }
 
+// P40: the lock validator checks upstream integrity. Only local entries
+// participate in the schema ratio. Keep the exported registry format stable.
+function registrySummary(skills) {
+  const local = skills.filter((s) => s.origin !== "third_party");
+  const compliant = local.filter((s) => s.spec_compliant).length;
+  return `${skills.length} skills, local schema ${compliant}/${local.length}, third-party pins ${skills.length - local.length}`;
+}
+
+// Ignore only the generator's own ISO timestamp, never a skill's metadata.
+function sameRegistry(current, next) {
+  const stamp = /^  "generatedAt": "\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z",$/m;
+  return stamp.test(current) && current.replace(stamp, "") === next.replace(stamp, "");
+}
+
 function main() {
   const args = parseArgs();
   const registry = buildRegistry();
   const serialized = serialize(registry);
 
+  const exists = fs.existsSync(OUTPUT_PATH);
+  if (exists && sameRegistry(fs.readFileSync(OUTPUT_PATH, "utf8"), serialized)) {
+    process.stdout.write(
+      `[build-skills-registry] ✓ registry is up-to-date (${registrySummary(registry.skills)})\n`
+    );
+    return;
+  }
   if (args.check) {
-    if (!fs.existsSync(OUTPUT_PATH)) {
+    if (!exists) {
       process.stderr.write(
         `[FATAL] registry file missing : ${OUTPUT_PATH}\n` +
           "Run without --check to generate it.\n"
       );
       process.exit(1);
-    }
-    const current = fs.readFileSync(OUTPUT_PATH, "utf8");
-    // Allow generatedAt drift (timestamp). Strip it before diff.
-    const normalize = (s) =>
-      s.replace(/"generatedAt":\s*"[^"]*"/, '"generatedAt":"<ts>"');
-    if (normalize(current) === normalize(serialized)) {
-      process.stdout.write(
-        `[build-skills-registry] ✓ registry is up-to-date (${registry.totalSkills} skills, ${registry.compliantCount} compliant)\n`
-      );
-      process.exit(0);
     }
     process.stderr.write(
       `[build-skills-registry] ✗ registry DRIFT detected — run without --check to update\n`
@@ -177,7 +188,7 @@ function main() {
   fs.writeFileSync(OUTPUT_PATH, serialized);
   process.stdout.write(
     `[build-skills-registry] wrote ${OUTPUT_PATH}\n` +
-      `  ${registry.totalSkills} skills, ${registry.compliantCount} compliant, ${registry.issues.length} issue(s)\n`
+      `  ${registrySummary(registry.skills)}, ${registry.issues.length} issue(s)\n`
   );
 }
 
@@ -191,4 +202,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildRegistry, markThirdParty };
+module.exports = { buildRegistry, markThirdParty, registrySummary, sameRegistry };

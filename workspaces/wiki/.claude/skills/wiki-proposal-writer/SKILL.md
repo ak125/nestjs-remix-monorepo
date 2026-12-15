@@ -199,7 +199,7 @@ Le skill ne déplace aucune fiche. Le décideur Wiki statue sur preuves après r
 - canon contract data : `automecanik-rag/docs/GAMME_PAGE_CONTRACT.md` v2.0 (PR-A.rag mergée 2026-04-30 commit `224e4c63`)
 - contrôles Python, dont les 9 motifs ADR-033 du §5.bis de `automecanik-wiki/_meta/quality-gates.md` — `automecanik-wiki/_scripts/quality-gates.py`
 - formule `confidence_score` : `automecanik-wiki/_meta/quality-gates.md` §4
-- workflow `wiki-protected-paths.yml` (4 markers commit message)
+- workflow `automecanik-wiki/.github/workflows/wiki-protected-paths.yml` (4 markers commit message)
 - mémoire `skills-first-architecture.md` (0-LLM structure, Anthropic seul rédactionnel)
 - mémoire `feedback_wiki_scope_discipline.md` (sas markdown ≠ sas DB)
 - mémoire `diag-symptom-db-convention.md` (slugs anglais snake_case `brake_*`)

@@ -4,21 +4,6 @@
   "garde": "scripts/governance/check-instruction-refs.js",
   "ecarts": [
     {
-      "controle": "CHEMIN",
-      "fichier": ".claude/rules/deployment.md",
-      "cible": ".claude/worktrees/"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": ".claude/skills/governance-vault-ops/SKILL.md",
-      "cible": "_scripts/preflight-write.sh"
-    },
-    {
-      "controle": "CHEMIN",
-      "fichier": "workspaces/marketing/.claude/skills/fafa-brand-safety-reviewer/SKILL.md",
-      "cible": "scripts/review-ready/"
-    },
-    {
       "controle": "SKILL",
       "fichier": "workspaces/marketing/.claude/skills/amk-marketing-operations/SKILL.md",
       "cible": "racine"
@@ -117,16 +102,6 @@
       "controle": "SKILL",
       "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
       "cible": "racine"
-    },
-    {
-      "controle": "WORKFLOW",
-      "fichier": ".claude/rules/deployment.md",
-      "cible": "deploy-prod.yml"
-    },
-    {
-      "controle": "WORKFLOW",
-      "fichier": "workspaces/wiki/.claude/skills/wiki-proposal-writer/SKILL.md",
-      "cible": "wiki-protected-paths.yml"
     }
   ]
 }
