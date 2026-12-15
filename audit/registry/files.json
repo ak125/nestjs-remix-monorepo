@@ -77528,7 +77528,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 306,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "scripts/governance/__tests__/skills-third-party-lock.test.ts",
       "risk": "low",
