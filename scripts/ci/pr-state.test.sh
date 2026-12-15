@@ -72,10 +72,10 @@ case "$2" in
       if [[ "${SLOW:-}" == pages ]]; then sleep 0.65; fi
       jq -s --arg repo "$repo" --arg bad "${BAD_PAGE:-}" --argjson page "$page" '
         def page($more; $cursor; $rows):
-          {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:16,
+          {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:9,
             pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
         .[0] as $draft | .[1] as $open |
-        [page(true; "a"; [$draft] + [range(101;115) as $id | $open | .number=$id |
+        [page(true; "a"; [$draft] + [range(101;108) as $id | $open | .number=$id |
             .commits.nodes[0].commit |= (
               .associatedPullRequests.nodes[0].number=$id |
               .statusCheckRollup.contexts.nodes[].checkSuite.matchingPullRequests.nodes[0].number=$id)]),
@@ -83,7 +83,7 @@ case "$2" in
         if $bad=="merged" then .[1].data.repository.pullRequests.nodes[0].state="MERGED"
         elif $bad=="duplicate" then .[1].data.repository.pullRequests.nodes[0].number=5
         elif $bad=="missing" then .[:1]
-        elif $bad=="count" then .[1].data.repository.pullRequests.totalCount=17
+        elif $bad=="count" then .[1].data.repository.pullRequests.totalCount=10
         elif $bad=="cursor" then .[0].data.repository.pullRequests.pageInfo.endCursor=null
         elif $bad=="extra" then .[0].data.repository.pullRequests.pageInfo.hasNextPage=false
         elif $bad=="partial" then .[1].errors=[{message:"partial"}]
@@ -270,7 +270,7 @@ if (mode === "toutes") {
   assert.match(parsed, /pullRequests\(/);
   assert.match(parsed, /after:\s*\$endCursor/);
   assert.match(parsed, /states:\s*OPEN\b/);
-  assert.match(parsed, /first:\s*15\b/);
+  assert.match(parsed, /first:\s*8\b/);
   assert.match(parsed, /pageInfo\s*\{\s*hasNextPage\s+endCursor\s*\}/);
 } else {
   for (const id of [5, 6]) assert.ok(parsed.includes("p" + id + ": pullRequest("));
@@ -412,7 +412,7 @@ o=$(BAD_CMP=1 run 7); chk "$o" "rc=2" "comparaison inaccessible"
 o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=1" "pas de comparaison globale"
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
 o=$(run --toutes --json)
-chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "16,5,70,true" "deux pages ouvertes dont une PR en brouillon"
+chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "9,5,70,true" "deux pages ouvertes dont une PR en brouillon"
 o=$(SLOW=pages LIMITE=4 run --attendre 1 --toutes)
 chk "$o" "rc=2" "budget commun aux deux pages de la file"
 o=$(BAD_PAGE=empty run --toutes --json)
@@ -536,6 +536,19 @@ for sens in normal inverse; do
   pr 163 0 "$target.checkSuite.matchingPullRequests.nodes[0].number=999 | $tri" "$green"
   o=$(run 163 --json)
   chk "$o" "rc=3" "un succès d’une autre PR ne suffit pas ($sens)"
+done
+# La suite reste liée à la PR, même sans workflow ou pour un autre événement.
+for meta in 'null' '{event:"push"}' '{event:null}'; do
+  pr 164 0 "$target.checkSuite.workflowRun=$meta |
+    $target.checkSuite.matchingPullRequests.nodes[0].number=999" "$green"
+  o=$(run 164 --json)
+  chk "$o" "rc=3" "succès étranger non transféré ($meta)"
+  pr 165 0 "$target.checkSuite.workflowRun=$meta" "$green"
+  o=$(run 165 --json)
+  chk "$o" "rc=0" "association exacte sans dépendre de l’événement ($meta)"
+  pr 166 0 "$target.checkSuite.workflowRun=$meta | $target.checkSuite.matchingPullRequests=null" "$green"
+  o=$(run 166 --json)
+  chk "$o" "rc=3" "association invérifiable, succès écarté ($meta)"
 done
 pr 48 0 "$optional" "$green"
 pr 49 0 "$optional | $checks |= reverse" "$green"

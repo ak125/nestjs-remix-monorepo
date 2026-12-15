@@ -122,7 +122,9 @@ function read() {
   )
     throw Error("arguments invalides");
   const rows = [];
-  const chunk = 15;
+  // Les associations de suites rendent les pages de 15 trop lourdes
+  // pour GitHub (HTTP 504 observé). Même plafond en lecture ciblée.
+  const chunk = 8;
   const all = ids.length === 0;
   // Un appel gh par page. Le plafond par appel ne dépend pas du nombre de PR,
   // et timeLimit conserve le budget global demandé pour toutes les pages.
@@ -367,11 +369,10 @@ function checks(contexts, required, numberPR, associated) {
     // complète, conserver chaque check au lieu de supposer une relance.
     const workflow = c.checkSuite?.workflowRun?.workflow?.id;
     const number = c.checkSuite?.workflowRun?.runNumber;
+    // L’événement décrit le déclenchement, jamais la PR bénéficiaire.
+    // Une application peut publier un contrôle sans workflow GitHub.
     const ambiguous =
-      run &&
-      (!unique ||
-        (event?.startsWith("pull_request") &&
-          !onlyPR(c.checkSuite.matchingPullRequests, numberPR)));
+      run && (!unique || !onlyPR(c.checkSuite?.matchingPullRequests, numberPR));
     const distinct =
       run &&
       (ambiguous ||
