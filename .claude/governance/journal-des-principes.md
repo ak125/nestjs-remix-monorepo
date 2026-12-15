@@ -136,15 +136,17 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   CSV" passe donc par cet import RAW vers __seo_keywords, avec la provenance de chaque ligne, et
   non par une lecture directe des fichiers ? ». À 23:26, « oui » à la correction des règles du
   dépôt RAW, qui y distingue la connaissance et les mesures (PR ak125/automecanik-raw#92).
-  Application (relevé du 2026-12-12, `main` `9736f5040`) : non câblé, intention seulement.
-  L'import gouverné n'existe pas. `__seo_keywords` n'a aucune colonne pour le fichier RAW, le
-  commit ou l'empreinte ; de l'origine, elle ne garde que `source` et `collected_at`. Écart :
-  quatre scripts y écrivent depuis un fichier local passé en argument, sans cette provenance
-  (`scripts/seo/import-gads-kp.py`, `scripts/import-keyword-volume.ts`,
-  `scripts/import-keyword-json.ts`, `scripts/insert-missing-keywords.ts`). Écart :
-  `scripts/seo/seo-r3-consolidation-evidence.ts` lit RAW directement ; aucune garde ne l'interdit
-  (P10). Le dépôt des exports dans RAW et son contrôle (gate K) sont dans la PR RAW n° 92, non
-  fusionnée.
+  Application (relevé du 2026-12-13, PR de l'import gouverné) : L2, pas en service. Importeur
+  unique `scripts/seo/import_seo_keywords_raw.py`, mode d'emploi
+  `docs/seo/import-mesures-seo-raw.md`. Testé sur une base jetable avec les huit exports
+  (`scripts/db/test-seo-keywords-import.sh`, qui lit le dépôt RAW, privé) et sans base pour les
+  règles et la lecture du lot (`scripts/seo/__tests__/test_seo_keywords_import.py`) : contrôles lancés
+  à la main, aucun en CI. Aucune mesure n'est entrée par cette voie dans la base partagée :
+  l'importeur la refuse, la migration de provenance est proposée hors branche et n'y est pas
+  appliquée, et les dérivés normalisés attendent leur PR RAW. Les quatre anciens scripts refusent
+  d'écrire et `seo-r3-consolidation-evidence.ts` ne lit plus RAW ; ce second test échoue si un
+  script SEO relit RAW. Écart : les lignes déjà en base restent sans provenance.
+  Les exports Google Search Console n'ont pas encore de contrat d'entrée.
 - **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
   (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
   autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés

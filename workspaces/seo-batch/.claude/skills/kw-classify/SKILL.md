@@ -9,7 +9,8 @@ allowed-tools: Read, mcp__supabase__execute_sql, Glob
 
 ## Principe
 
-Les KW Google Ads KP sont importés bruts dans `__seo_keywords` par `scripts/seo/import-gads-kp.py`.
+Les KW Google Ads KP de `__seo_keywords` viennent des imports antérieurs au 2026-12-13. L'ajout de nouveaux KW
+est fermé en base partagée (P53) : voir `docs/seo/import-mesures-seo-raw.md`.
 Ce skill classifie contextuellement chaque KW dans `R1/R3/R4/R6` ou l'exclut (pollution sémantique).
 
 **Pourquoi skills-first :**
@@ -39,7 +40,7 @@ SELECT pg_id, pg_alias, pg_name FROM pieces_gamme WHERE pg_alias = '{input}';
 ```
 
 Ne pas lire le RAG (`rag/knowledge/`) : il est réservé au chatbot (CLAUDE.md racine, invariant 4).
-Les termes interdits sont filtrés à l'import par `scripts/seo/import-gads-kp.py`. Aucune liste
+Les termes interdits des imports antérieurs ont été filtrés par `scripts/seo/import-gads-kp.py`. Aucune liste
 `must_not_contain` / `confusion_with` n'est établie hors du RAG : appliquer les règles de sens de
 l'étape 4 et signaler les cas douteux, sans inventer de liste.
 
@@ -50,7 +51,7 @@ SELECT COUNT(*) FROM __seo_keywords
 WHERE pg_id = {pg_id} AND source = 'google-ads-kp';
 ```
 
-Si 0 → `STOP. Lancer d'abord l'import : python3 scripts/seo/import-gads-kp.py`.
+Si 0 → `STOP. Aucune mesure importée pour cette gamme ; import fermé en base partagée (docs/seo/import-mesures-seo-raw.md).`
 
 ### Étape 3 — Charger les KW par tranche de volume
 
@@ -194,9 +195,9 @@ Prochaine étape : /automecanik-digital-intelligence {pg_alias}
 ## Architecture skills-first
 
 ```
-1. Toi : Chrome → export Google Ads KP CSV
-2. VPS : python3 scripts/seo/import-gads-kp.py {csv}
-     → __seo_keywords (raw, sans role)
+1. Export Google Ads KP déposé dans RAW avec sa fiche (automecanik-raw, sources/seo-keywords/)
+2. Import gouverné : scripts/seo/import_seo_keywords_raw.py (fermé en base partagée, P53)
+     → mesures avec provenance, puis __seo_keywords sur option
 3. Claude Code : /kw-classify {gamme}
      → __seo_keyword_results (classifié par role, vol percentile)
 4. Claude Code : /automecanik-digital-intelligence {gamme}

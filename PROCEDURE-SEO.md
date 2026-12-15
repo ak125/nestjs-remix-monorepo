@@ -233,7 +233,7 @@ WHERE sgc_pg_id = '{pg_id}' AND sgc_section_type = '{section}'
 | `python scripts/seo/rag-check.py --missing-only` | Gammes avec blocs manquants | 5s |
 | `python scripts/seo/paa-inject.py {slug}` | Injecter PAA dans DB | 2s |
 | `python scripts/seo/paa-inject.py {slug} --dry-run` | Simulation injection | 1s |
-| `python scripts/seo/import_csv_google.py {csv} {pg_id}` | Import CSV Google KW Planner | 5s |
+| `python3 scripts/seo/import_seo_keywords_raw.py --help` | Import des mesures depuis RAW, fermé en base partagée (P53) | 1 min |
 | `python backend/get_search_volumes.py` | Volumes via pytrends (indices) | 5min |
 
 ### SQL rapide (MCP Supabase)
@@ -268,7 +268,7 @@ FROM __seo_gamme_conseil WHERE sgc_pg_id = '{pg_id}' ORDER BY sgc_order;
 | `scripts/seo/rag-check.py` | Verificateur suffisance RAG |
 | `scripts/seo/paa-inject.py` | Injecteur PAA dans DB |
 | `scripts/seo/batch-audit.sql` | Dashboard SQL rapide |
-| `scripts/seo/import_csv_google.py` | Import CSV Google Keyword Planner |
+| `scripts/seo/import_seo_keywords_raw.py` | Import gouverné des mesures RAW (`docs/seo/import-mesures-seo-raw.md`) |
 | `backend/get_search_volumes.py` | Volumes pytrends (indices relatifs) |
 | `backend/src/config/keyword-plan.constants.ts` | Constantes pipeline (gates, thresholds, MediaSlot) |
 | `backend/src/config/conseil-pack.constants.ts` | Packs (standard/pro/eeat), scoring, phrases generiques |
