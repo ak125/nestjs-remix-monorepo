@@ -673,7 +673,9 @@ o=$(run 13); chk "$o" "fusion non armée" "circuit vert sans armement"; chk "$o"
 o=$(run 16); chk "$o" "rc=1" "contrôle périmé"
 o=$(BAD_BASE=1 run 7); chk "$o" "rc=2" "protection inaccessible"
 o=$(BAD_CMP=1 run 7); chk "$o" "rc=2" "comparaison inaccessible"
-o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=1" "pas de comparaison globale"
+o=$(BAD_CMP=1 run --toutes --json); chk "$o" '"draft":true' "file complète avec brouillon"; chk "$o" "rc=2" "comparaison indisponible en file"
+o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json --toutes)
+chk "$(sed '$d' <<<"$o" | jq -r '.rows[]|select(.number==107)|.verdict')" ATTENDRE "retard malgré CLEAN en file"
 o=$(run --toutes 7); chk "$o" "rc=2" "modes incompatibles"
 o=$(run --toutes --json)
 chk "$(sed '$d' <<<"$o" | jq -r '.rows | [length, .[0].number, .[-1].number, all(.state=="OPEN")] | @csv')" "9,5,70,true" "deux pages ouvertes dont une PR en brouillon"
@@ -1133,7 +1135,7 @@ o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 187)
 chk "$o" 'rc=3' 'BEHIND avec retard confirmé'
 chk "$o" 'synchroniser' 'branche actualisable par le train'
 pr 5 0 '.mergeStateStatus="BEHIND" | .headRefOid=("5"*40) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
-o=$(run --json --toutes)
+o=$(CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json --toutes)
 chk "$(sed '$d' <<<"$o" | jq -r '.rows[0].verdict')" ATTENDRE 'retard en file'
 chk "$o" 'synchroniser' 'raison du retard en file'
 o=$(PROTECTION_FINALE=ajout CMP_DATA='{"behind_by":2,"ahead_by":1}' run --json 187)

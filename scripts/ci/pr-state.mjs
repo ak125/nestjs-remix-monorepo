@@ -1198,23 +1198,12 @@ function validComparison(comparison, base, head) {
 // Contrôler les révisions ensemble après la dernière comparaison. Une
 // réponse compare sur deux anciens SHA peut rester parfaitement valide.
 function confirmTargets(rows, byNumber, bases) {
-  if (!rows.some((r) => r.verdict === "PRÊTE")) return;
-  // Une seule réponse pour les preuves décisives. Une demande de 24
-  // dossiers complets a expiré (HTTP 504). Les autres têtes restent
-  // contrôlées, sans jamais leur conférer un accord par déduction.
   const ready = rows.filter((r) => r.verdict === "PRÊTE");
-  const confirm = new Set(ready.slice(0, chunk).map((r) => r.number));
-  for (const r of ready.slice(chunk)) {
-    r.verdict = "ATTENDRE";
-    r.reasons.push(
-      `confirmation limitée à ${chunk} PR, lecture ciblée requise pour #${r.number}`,
-    );
-  }
+  if (!ready.length) return;
+  const confirm = new Set(ready.map((r) => r.number));
   try {
     const current = read(
-      (targets.length ? rows : ready.slice(0, chunk)).map((r) =>
-        String(r.number),
-      ),
+      (targets.length ? rows : ready).map((r) => String(r.number)),
       confirm,
     );
     for (const p of current.prs) {
@@ -1321,10 +1310,18 @@ async function run() {
     await sleep(step);
     if (remaining() <= 0) break;
   }
-  // Comparer chaque PR ciblée après l’attente. À budget épuisé, timeLimit
-  // refuse tout nouvel appel gh et chaque comparaison manquante est signalée.
+  // Confirmer au plus huit dossiers complets (24 ont expiré, HTTP 504).
+  // En file, comparer seulement ces candidats avant la confirmation finale.
+  const ready = rows.filter((r) => r.verdict === "PRÊTE");
+  for (const r of ready.slice(chunk)) {
+    r.verdict = "ATTENDRE";
+    r.reasons.push(
+      `confirmation limitée à ${chunk} PR, lecture ciblée requise pour #${r.number}`,
+    );
+  }
   const behind = new Set();
-  for (const r of rows.filter((r) => targets.length && r.ci)) {
+  const compare = targets.length ? rows.filter((r) => r.ci) : ready.slice(0, chunk);
+  for (const r of compare) {
     try {
       const c = api(
         "--method",
@@ -1338,7 +1335,7 @@ async function run() {
       )
         throw new DiagnosticError("comparaison incohérente");
       if (c.behind_by) behind.add(r);
-      r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
+      if (targets.length) r.distance = ` · retard ${c.behind_by}, avance ${c.ahead_by}`;
     } catch {
       r.verdict = "ILLISIBLE";
       r.reasons.push("comparaison indisponible");
