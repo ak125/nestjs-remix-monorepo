@@ -744,9 +744,11 @@ function inspect(p, bases, canonicalOwner, sharedHead) {
               // de l’avis sans déclarer son annulation ni le reporter.
               { ok: false, unread: true, reason: "report hors périmètre" },
       });
-  const contexts = commit.statusCheckRollup
-    ? complete(commit.statusCheckRollup.contexts)
-    : [];
+  // null est une réponse explicite. Un champ omis ou invalide
+  // indique une lecture incomplète, jamais une file de contrôles vide.
+  const rollup = commit.statusCheckRollup;
+  if (rollup === undefined) throw Error("bilan des contrôles absent");
+  const contexts = rollup === null ? [] : complete(rollup.contexts);
   const ci = checks(
     contexts,
     bases.get(base).required,

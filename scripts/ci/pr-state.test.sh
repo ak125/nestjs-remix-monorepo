@@ -448,6 +448,20 @@ pr 7 0 "$exact" "$green"
 pr 8 0 "$exact | .reviews.nodes[0].author.login=\"autre\"" "$green"
 pr 9 0 "$exact | .reviews.nodes[0].state=\"DISMISSED\"" "$green"
 pr 10 0 "$exact | .reviews.nodes[0].commit.oid=(\"c\"*40)" "$green"
+# Le champ du bilan peut valoir null mais ne doit jamais manquer.
+for fault in 'del(.statusCheckRollup)' '.statusCheckRollup=false' '.statusCheckRollup=0' '.statusCheckRollup=""' '.statusCheckRollup={}' '.statusCheckRollup.contexts=null'; do
+  pr 170 0 ".commits.nodes[0].commit |= ($fault)" "$green"
+  o=$(run --json 170)
+  chk "$o" "rc=2" "bilan incomplet ou invalide ($fault)"
+  chk "$o" '"verdict":"ILLISIBLE"' "erreur de lecture du bilan ($fault)"
+done
+for rollup in 'null' '{"contexts":{"totalCount":0,"nodes":[]}}'; do
+  pr 171 0 ".commits.nodes[0].commit.statusCheckRollup=$rollup" "$green"
+  o=$(run --json 171)
+  chk "$o" "rc=3" "bilan explicitement vide ($rollup)"
+  chk "$o" '"verdict":"ATTENDRE"' "aucun succès présumé ($rollup)"
+done
+# Fin du bilan.
 pr 11 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.totalCount=101' "$green"
 pr 12 0 '.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[1].checkSuite.app.databaseId=2' "$green"
 pr 13 0 '.autoMergeRequest=null | .labels.nodes[0].name="circuit:moyen"' "$green"
