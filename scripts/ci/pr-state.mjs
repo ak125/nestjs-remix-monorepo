@@ -1141,6 +1141,68 @@ function validComparison(comparison, base, head) {
   return status === "diverged";
 }
 
+// Contrôler les révisions ensemble après la dernière comparaison. Une
+// réponse compare sur deux anciens SHA peut rester parfaitement valide.
+function confirmTargets(rows, byNumber) {
+  if (!rows.some((r) => r.verdict === "PRÊTE")) return;
+  const selection = rows
+    .map(
+      ({ number }) =>
+        `p${number}:pullRequest(number:${number}){
+      number state isDraft headRefOid baseRefName baseRef { target { oid } }
+      reviewDecision mergeStateStatus mergeable autoMergeRequest { enabledAt }
+    }`,
+    )
+    .join("\n");
+  try {
+    const response = api(
+      "graphql",
+      "-f",
+      "query=query ConfirmTargets($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner " +
+        selection +
+        "}}",
+      "-f",
+      "owner=" + owner,
+      "-f",
+      "name=" + name,
+    );
+    const seen = response.data?.repository;
+    if (
+      !response.errors?.length &&
+      seen?.nameWithOwner?.toLowerCase() === repo.toLowerCase() &&
+      Object.keys(seen).length === rows.length + 1 &&
+      rows.every(({ number }) => {
+        const before = byNumber.get(number);
+        const after = seen["p" + number];
+        return (
+          after?.number === number &&
+          [
+            "state",
+            "isDraft",
+            "headRefOid",
+            "baseRefName",
+            "reviewDecision",
+            "mergeStateStatus",
+            "mergeable",
+          ].every((key) => before[key] === after[key]) &&
+          before.baseRef?.target?.oid === after.baseRef?.target?.oid &&
+          before.autoMergeRequest?.enabledAt ===
+            after.autoMergeRequest?.enabledAt
+        );
+      })
+    )
+      return;
+  } catch {
+    // Une panne ou un délai épuisé interdit aussi de publier un état prêt.
+  }
+  // Les associations de contrôles dépendent de l'ensemble des têtes.
+  for (const r of rows) {
+    if (r.verdict !== "PRÊTE") continue;
+    r.verdict = "ILLISIBLE";
+    r.reasons.push("révisions finales modifiées ou non confirmées");
+  }
+}
+
 async function run() {
   if (!validHost()) throw new DiagnosticError("hôte gh invalide");
   // Node limite la durée des temporisations à 2^31 - 1 ms.
@@ -1242,6 +1304,7 @@ async function run() {
       r.reasons.push("comparaison indisponible");
     }
   }
+  if (targets.length) confirmTargets(rows, byNumber);
   const at = new Date().toISOString();
   if (format === "json") console.log(JSON.stringify({ at, repo, rows }));
   else {

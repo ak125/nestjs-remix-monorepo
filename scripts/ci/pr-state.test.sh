@@ -22,7 +22,7 @@ if [ "$#" -gt 0 ]; then
   done
   exit 0
 fi
-unset GH_HOST TEST_WEB TEST_API VARIATION CONFIRM
+unset GH_HOST TEST_WEB TEST_API VARIATION CONFIRM COURSE FINAL_CHECK
 # Chemin absolu avant tout changement de répertoire. Aucune écriture
 # ni suppression si mktemp échoue ou ne fournit pas le dossier demandé.
 private_dir() {
@@ -74,6 +74,10 @@ case "$2" in
     file="$STUB_STATE/query.graphql"
     for arg in "$@"; do
       if [[ $arg == query=* ]]; then
+        if [[ $arg == *"query ConfirmTargets("* ]]; then
+          export FINAL_CHECK=1
+          file="$STUB_STATE/final.graphql"
+        fi
         if [[ $arg == *"page0:pullRequests("* ]]; then
           export CONFIRM=1
           [[ " $* " == *" after1=a "* ]] || exit 9
@@ -160,7 +164,17 @@ case "$2" in
     jq -s --arg repo "$repo" --arg bad "${BAD_TARGET:-}" '
       {data:{repository:((map({key:("p"+(.number|tostring)),value:.})|from_entries)+{nameWithOwner:$repo})}} |
       .data.repository |= (
-        if $bad=="wrong" then .p70.number=71
+        if env.FINAL_CHECK=="1" then
+          if env.COURSE=="tete" then .p191.headRefOid=("b"*40)
+          elif env.COURSE=="derniere" then .p199.headRefOid=("b"*40)
+          elif env.COURSE=="base" then .p191.baseRef.target.oid=("f"*40)
+          elif env.COURSE=="etat" then .p191.state="CLOSED"
+          elif env.COURSE=="brouillon" then .p191.isDraft=true
+          elif env.COURSE=="decision" then .p191.reviewDecision="CHANGES_REQUESTED"
+          elif env.COURSE=="absente" then del(.p191)
+          elif env.COURSE=="erreur" then null
+          else . end
+        elif $bad=="wrong" then .p70.number=71
         elif $bad=="string" then .p70.number="70"
         elif $bad=="swap" then .p70.number=6 | .p6.number=70
         elif $bad=="extra" then .p71=.p70
@@ -443,6 +457,16 @@ NODE
 }
 check_query cible 5 6
 check_query toutes --toutes
+run --json 70 >/dev/null
+(cd "$(dirname "$S")/../.." && node --input-type=module - "$STUB_STATE/final.graphql" <<'NODE'
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { format } from "prettier";
+const query = await format(readFileSync(process.argv[2], "utf8"), { parser: "graphql" });
+assert.match(query, /query ConfirmTargets/);
+assert.ok(query.includes("p70: pullRequest(") && query.includes("headRefOid"));
+NODE
+) || exit 1
 for bad in wrong string swap extra repo; do
   o=$(BAD_TARGET=$bad run --json 70 6)
   chk "$o" "rc=2" "dépôt ou alias incohérent en mode ciblé ($bad)"
@@ -515,6 +539,8 @@ exact='.files.nodes[0].path="prive" | .labels.nodes[0].name="circuit:eleve" | .r
 # La liste de contrôles peut précéder la mise à jour du statut GitHub.
 pr 52 0 '.mergeStateStatus="UNSTABLE"' "$green"
 pr 52 1 . "$green"
+# Le dernier relevé confirme la transition UNSTABLE → CLEAN.
+pr 52 2 . "$green"
 pr 53 0 '.mergeStateStatus="UNKNOWN"' "$green"
 pr 54 0 '.mergeStateStatus="BLOCKED"' "$green"
 pr 55 0 '.mergeStateStatus="DIRTY"' "$green"
@@ -606,6 +632,20 @@ for variation in stable echange tete base brouillon fin total absent erreur; do
     chk "$o" 'rc=2' "file modifiée ou confirmation incomplète ($variation)"
   fi
 done
+# Révision après comparaison, y compris si un second lot a été nécessaire.
+for id in {191..199}; do
+  pr "$id" 0 '.headRefOid=(("a"*37)+(.number|tostring)) | .commits.nodes[0].commit.oid=.headRefOid' "$green"
+done
+for course in tete derniere base etat brouillon decision absente erreur; do
+  o=$(COURSE="$course" run --json {191..199})
+  chk "$o" 'rc=2' "changement pendant la comparaison ($course)"
+  chk "$o" '"verdict":"ILLISIBLE"' "aucun accord transféré ($course)"
+done
+o=$(run --json {191..199})
+chk "$o" 'rc=0' "neuf têtes stables après deux lots et neuf comparaisons"
+o=$(COURSE=tete run --json 191)
+chk "$o" 'rc=2' "nouveau commit pendant une comparaison unique"
+# Fin des révisions.
 # Fin des permutations.
 # Départ de la dernière PR pendant une attente globale.
 for etat in CLOSED MERGED OPEN; do
