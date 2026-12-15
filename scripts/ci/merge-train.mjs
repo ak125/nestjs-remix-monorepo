@@ -143,7 +143,7 @@ function currentChecks(runs) {
   const groups = new Map();
   const current = [];
   for (const run of runs) {
-    if (run.classic || !run.workflow || !run.event || !run.app?.id ||
+    if (run.ambiguous || run.classic || !run.workflow || !run.event || !run.app?.id ||
         !Number.isSafeInteger(run.runNumber) || run.runNumber <= 0) {
       current.push(run);
       continue;
@@ -183,6 +183,7 @@ export function requiredState(required, runs) {
       if (run.status !== "completed") pending = true;
       else if (run.conclusion !== "success" &&
         (circuit || run.classic || !["skipped", "neutral"].includes(run.conclusion))) return "failure";
+      else if (run.ambiguous) pending = true;
     }
     return pending ? "pending" : "success";
   };
@@ -290,6 +291,7 @@ const CHECKS = `query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $end
     object(oid:$sha) {
       ... on Commit {
         oid
+        associatedPullRequests(first:1) { totalCount nodes { number } }
         statusCheckRollup {
           contexts(first:100, after:$endCursor) {
             totalCount
@@ -298,7 +300,11 @@ const CHECKS = `query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $end
               __typename
               ... on CheckRun {
                 databaseId name status conclusion
-                checkSuite { app { databaseId } workflowRun { event runNumber workflow { id } } }
+                checkSuite {
+                  app { databaseId }
+                  matchingPullRequests(first:1) { totalCount nodes { number } }
+                  workflowRun { event runNumber workflow { id } }
+                }
               }
               ... on StatusContext { context state }
             }
@@ -309,16 +315,25 @@ const CHECKS = `query($repoOwner:String!, $name:String!, $sha:GitObjectID!, $end
   }
 }`;
 
-export function readChecks(sha, pages) {
+// Un même SHA peut servir plusieurs PR. Une association absente, multiple
+// ou contradictoire ne prouve ni un succès ni le remplacement d'un échec.
+function onlyPR(link, number) {
+  return link?.totalCount === 1 && Array.isArray(link.nodes) &&
+    link.nodes.length === 1 && link.nodes[0]?.number === number;
+}
+
+export function readChecks(sha, pages, number) {
   const invalid = () => { throw new Error("contrôles GitHub incomplets ou incohérents"); };
-  if (!SHA.test(sha) || !Array.isArray(pages) || !pages.length) invalid();
+  if (!Number.isSafeInteger(number) || number <= 0 || !SHA.test(sha) || !Array.isArray(pages) || !pages.length) invalid();
   const ids = new Set();
   const cursors = new Set();
   const runs = [];
   let total;
+  let unique = true;
   for (const [i, page] of pages.entries()) {
     const commit = page.data?.repository?.object;
     if (page.errors?.length || commit?.oid !== sha) invalid();
+    if (!onlyPR(commit.associatedPullRequests, number)) unique = false;
     if (commit.statusCheckRollup === null && pages.length === 1) return [];
     const ctx = commit.statusCheckRollup?.contexts;
     const next = i + 1 < pages.length;
@@ -341,12 +356,14 @@ export function readChecks(sha, pages) {
         !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) invalid();
       ids.add(id);
       const workflow = node.checkSuite?.workflowRun;
-      runs.push({ id, name: node.name, status: node.status.toLowerCase(),
+      runs.push({ id, ambiguous: !onlyPR(node.checkSuite?.matchingPullRequests, number), name: node.name, status: node.status.toLowerCase(),
         conclusion: node.conclusion?.toLowerCase(), app: { id: node.checkSuite?.app?.databaseId },
         event: workflow?.event, runNumber: workflow?.runNumber, workflow: workflow?.workflow?.id });
     }
   }
   if (runs.length !== total) invalid();
+  // Une ambiguïté sur une seule page vaut pour l'ensemble du commit.
+  if (!unique) for (const run of runs) run.ambiguous = true;
   return runs;
 }
 
@@ -388,11 +405,11 @@ export function createGitHub({ repo, bot, readOnly = true }) {
       if (!checks.some((c) => c.context === CHECK_CIRCUIT)) throw new Error(`contrôles requis de main illisibles, ou sans « ${CHECK_CIRCUIT} »`);
       return checks;
     },
-    checkRuns(sha) {
+    checkRuns(sha, number) {
       if (!SHA.test(sha)) throw new Error("tête de PR invalide");
       const [repoOwner, name] = repo.split("/");
       return readChecks(sha, JSON.parse(gh(["api", "graphql", "--paginate", "--slurp",
-        "-f", `query=${CHECKS}`, "-f", `repoOwner=${repoOwner}`, "-f", `name=${name}`, "-f", `sha=${sha}`])));
+        "-f", `query=${CHECKS}`, "-f", `repoOwner=${repoOwner}`, "-f", `name=${name}`, "-f", `sha=${sha}`])), number);
     },
     // PR fusionnées depuis "since" : sert seulement à clore leur commentaire.
     mergedSince: (since) => get(`${R}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`)
@@ -411,17 +428,27 @@ const ACTIFS = /^(maj|attente):/;
 
 /** Relit GitHub et Git, puis rend le plan. "fetch(prs)" apporte les têtes et main ; "git" travaille sur les objets. */
 export function gather({ api, git, fetch, owner, now, maxWaitMinutes }) {
-  const candidates = api.openPulls(owner).filter((p) => !p.draft && p.base === "main" && p.sameRepo);
+  const open = api.openPulls(owner);
+  // Inclure aussi les brouillons et les autres bases dans la recherche
+  // des têtes partagées, avant tout filtrage des candidats.
+  const heads = new Set();
+  const shared = new Set();
+  for (const p of open) {
+    if (heads.has(p.headSha)) shared.add(p.headSha);
+    heads.add(p.headSha);
+  }
+  const candidates = open.filter((p) => !p.draft && p.base === "main" && p.sameRepo);
   const main = fetch(candidates);
   const required = api.requiredChecks();
-  const prs = candidates.map((p) => {
+  // Une ambiguïté ne signifie pas que le propriétaire a retiré son accord.
+  const prs = candidates.filter(p => !shared.has(p.headSha)).map((p) => {
     // Ni armée ni revue par l'owner : aucune autorisation possible, inutile de dépenser des appels.
     if (!p.armedAt && !p.reviewed) return { ...p, circuit: null, approval: null };
     const circuit = api.circuit(p.number);
     const approval = circuit === "eleve"
       ? ownerApproval({ reviews: api.reviews(p.number), head: p.headSha, owner, carry: (a, b) => carriedApproval(git, a, b, main) })
       : null;
-    const pr = { ...p, circuit, approval, checks: requiredState(required, api.checkRuns(p.headSha)), behind: !git.isAncestor(main, p.headSha) };
+    const pr = { ...p, circuit, approval, checks: requiredState(required, api.checkRuns(p.headSha, p.number)), behind: !git.isAncestor(main, p.headSha) };
     pr.conflict = pr.behind && authorizedAt(pr) !== null && git.mergeTree(p.headSha, main) === null;
     return pr;
   });

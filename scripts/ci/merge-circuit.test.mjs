@@ -733,7 +733,7 @@ function githubSimule(d) {
     reviews: (n) => pr(n).reviews,
     circuit: (n) => pr(n).circuit,
     requiredChecks: () => [{ context: "🧪 Backend Tests", app_id: 1 }, { context: "🚦 Circuit de fusion", app_id: 1 }],
-    checkRuns: (sha) => [...prs.values()].find((p) => p.headSha === sha).runs,
+    checkRuns: (sha, n) => { assert.equal(pr(n).headSha, sha); return pr(n).runs; },
     mergedSince: () => [...prs.values()].filter((p) => p.mergedSha).map((p) => p.number),
     comment: (n) => commentaires.get(n) ?? null,
     createComment(n, body) { assert.ok(!commentaires.has(n), "un seul commentaire par PR"); commentaires.set(n, { id: ++id, n, body }); },
@@ -1010,30 +1010,36 @@ test("train : un statut classique ne remplace pas un contrôle ni une applicatio
 
 test("train : lecture GitHub liée au commit et à toutes les pages de contrôles", () => {
   const a = { __typename: "CheckRun", name: circuitName, databaseId: 101, status: "COMPLETED",
-    conclusion: "FAILURE", checkSuite: { app: { databaseId: 1 },
+    conclusion: "FAILURE", checkSuite: { matchingPullRequests: linkTo(1), app: { databaseId: 1 },
       workflowRun: { event: "pull_request_target", runNumber: 7, workflow: { id: "W" } } } };
   const b = { ...a, databaseId: 102, conclusion: "SUCCESS",
     checkSuite: { ...a.checkSuite, workflowRun: { ...a.checkSuite.workflowRun, event: "pull_request_review" } } };
   const page = (nodes, hasNextPage, totalCount = 2, oid = HEAD) => ({ data: { repository: { object: {
-    oid, statusCheckRollup: { contexts: { nodes, totalCount, pageInfo: { hasNextPage, endCursor: "end" } } },
+    oid, associatedPullRequests: linkTo(1), statusCheckRollup: { contexts: { nodes, totalCount, pageInfo: { hasNextPage, endCursor: "end" } } },
   } } } });
+  const read = pages => readChecks(HEAD, pages, 1);
   const first = page([a], true);
   const last = page([b], false);
-  assert.equal(gate(readChecks(HEAD, [first, last])), "failure");
+  assert.equal(gate(read([first, last])), "failure");
   const green = { ...a, databaseId: 103, conclusion: "SUCCESS" };
-  assert.equal(gate(readChecks(HEAD, [first, page([green], false)])), "failure");
+  assert.equal(gate(read([first, page([green], false)])), "failure");
   const later = { ...green, checkSuite: { ...a.checkSuite,
     workflowRun: { ...a.checkSuite.workflowRun, runNumber: 8 } } };
-  assert.equal(gate(readChecks(HEAD, [page([a, later], false)])), "success");
+  assert.equal(gate(read([page([a, later], false)])), "success");
+  for (const position of [0, 1]) {
+    const pages = [page([a], true), page([later], false)];
+    pages[position].data.repository.object.associatedPullRequests = linkTo(2);
+    assert.equal(gate(read(pages)), "failure");
+  }
   const status = { __typename: "StatusContext", context: circuitName, state: "ERROR" };
-  const both = readChecks(HEAD, [page([status, b], false)]);
+  const both = read([page([status, b], false)]);
   assert.equal(gate(both, null), "failure");
   assert.equal(gate(both, 1), "success");
-  assert.deepEqual(readChecks(HEAD, [{ data: { repository: { object: { oid: HEAD, statusCheckRollup: null } } } }]), []);
+  assert.deepEqual(read([{ data: { repository: { object: { oid: HEAD, statusCheckRollup: null } } } }]), []);
   for (const bad of [[], [first], [last], [first, page([a], false)], [first, page([b], false, 3)],
     [page([a, b], false, 2, "0".repeat(40))], [page([null, b], false)],
     [page([{}, b], false)], [{ ...page([a, b], false), errors: [{ message: "partial" }] }]]) {
-    assert.throws(() => readChecks(HEAD, bad));
+    assert.throws(() => read(bad));
   }
 });
 
@@ -1049,7 +1055,7 @@ test("train : vraie requête GraphQL de contrôles, SHA, pagination et identité
     process.env.PATH = dir + ":" + previous;
     const api = createGitHub({ repo: "o/r", bot: "b" });
     assert.throws(() => api.checkRuns("main"));
-    assert.deepEqual(api.checkRuns(HEAD), []);
+    assert.deepEqual(api.checkRuns(HEAD, 1), []);
   } finally {
     process.env.PATH = previous;
   }
@@ -1064,6 +1070,8 @@ test("train : vraie requête GraphQL de contrôles, SHA, pagination et identité
   assert.match(parsed, /after:\s*\$endCursor/);
   assert.match(parsed, /pageInfo\s*\{\s*hasNextPage\s+endCursor\s*\}/);
   assert.match(parsed, /workflowRun\s*\{\s*event\s+runNumber\s+workflow\s*\{\s*id/);
+  for (const source of ["associatedPullRequests", "matchingPullRequests"])
+    assert.match(parsed, new RegExp(source + String.raw`\(first:\s*1\)\s*\{\s*totalCount\s+nodes\s*\{\s*number`));
   assert.match(parsed, /on StatusContext\b/);
   await assert.rejects(parse(query + "}"), SyntaxError);
   await assert.rejects(parse(query.trimEnd().slice(0, -1)), SyntaxError);
@@ -1114,5 +1122,73 @@ test("train : les homonymes ne rendent ambiguë que leur propre source", () => {
   assert.equal(gate([good, twin, check(4, "success")]), "success");
   for (const source of [{ workflow: "autre" }, { event: "autre" }, { app: { id: 2 } }, { name: "autre" }]) {
     assert.equal(gate([fail, good, { ...twin, ...source }]), "success");
+  }
+});
+
+const linkTo = (number) => ({ totalCount: 1, nodes: [{ number }] });
+const checkPage = (nodes, pr = 1) => ({ data: { repository: { object: {
+  oid: HEAD, associatedPullRequests: linkTo(pr),
+  statusCheckRollup: { contexts: { nodes, totalCount: nodes.length, pageInfo: { hasNextPage: false } } },
+} } } });
+const taskFor = (pr, databaseId, conclusion) => ({
+  __typename: "CheckRun", databaseId, name: circuitName, status: "COMPLETED", conclusion,
+  checkSuite: { app: { databaseId: 1 }, matchingPullRequests: linkTo(pr),
+    workflowRun: { event: "pull_request", runNumber: databaseId, workflow: { id: "W" } } },
+});
+
+test("train : un autre numéro de PR ne peut remplacer un échec sur le même commit", () => {
+  const a = taskFor(1, 101, "FAILURE");
+  const b = taskFor(2, 102, "SUCCESS");
+  for (const nodes of [[a, b], [b, a]]) {
+    assert.equal(gate(readChecks(HEAD, [checkPage(nodes)], 1)), "failure");
+    assert.equal(gate(readChecks(HEAD, [checkPage(nodes, 2)], 2)), "failure");
+  }
+  assert.equal(gate(readChecks(HEAD, [checkPage([a, taskFor(1, 102, "SUCCESS")])], 1)), "success");
+});
+
+test("train : association unique exigée sur la suite et le commit, avec ou sans workflow", () => {
+  for (const workflow of [true, false]) {
+    for (const link of [undefined, null, {}, linkTo(2), linkTo("1"), { totalCount: 2, nodes: [{ number: 1 }] },
+      { totalCount: 1, nodes: [{ number: 1 }, { number: 1 }] }]) {
+      for (const side of ["suite", "commit"]) {
+        const a = taskFor(1, 101, "SUCCESS");
+        const page = checkPage([a]);
+        if (!workflow) delete a.checkSuite.workflowRun;
+        if (side === "suite") a.checkSuite.matchingPullRequests = link;
+        else page.data.repository.object.associatedPullRequests = link;
+        assert.equal(gate(readChecks(HEAD, [page], 1)), "pending");
+        a.conclusion = "FAILURE";
+        assert.equal(gate(readChecks(HEAD, [page], 1)), "failure");
+      }
+    }
+  }
+  for (const number of [undefined, -1, 0, "1", 1.2]) assert.throws(() => readChecks(HEAD, [checkPage([])], number));
+});
+
+test("train : un statut classique sur une tête partagée ne valide pas une obligation", () => {
+  const a = { __typename: "StatusContext", context: "test", state: "SUCCESS" };
+  const state = () => requiredState([{ context: "test" }], readChecks(HEAD, [checkPage([a], 2)], 1));
+  assert.deepEqual(state().missing, ["test"]);
+  a.state = "ERROR";
+  assert.deepEqual(state().failed, ["test"]);
+});
+
+test("train : deux PR ouvertes sur une tête commune restent hors de la file, même avec une page ambiguë", () => {
+  const prs = [1, 2, 3].map(number => ({ number, base: "main", sameRepo: true, armedAt: new Date(T0).toISOString(),
+    headSha: number === 3 ? "b".repeat(40) : "a".repeat(40) }));
+  const api = { openPulls: () => prs, requiredChecks: () => [{ context: circuitName }], circuit: () => "moyen",
+    checkRuns: (sha, number) => {
+      assert.equal(number, 3);
+      assert.equal(sha, "b".repeat(40));
+      return [check(3, "success")];
+    }, comment: n => { assert.equal(n, 3); return null; }, mergedSince: () => [] };
+  const plan = () => gather({ api, git: { isAncestor: () => false, mergeTree: () => HEAD },
+    fetch: () => HEAD, owner: OWNER, now: T0 });
+  for (const draft of [false, true]) {
+    prs[1].draft = draft;
+    assert.deepEqual(plan().file.map(p => p.number), [3]);
+    prs.reverse();
+    assert.deepEqual(plan().file.map(p => p.number), [3]);
+    prs.reverse();
   }
 });
