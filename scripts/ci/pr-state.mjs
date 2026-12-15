@@ -54,6 +54,10 @@ const fields = `
     nodes {
       commit {
         oid
+        associatedPullRequests(first: 1) {
+          totalCount
+          nodes { number }
+        }
         statusCheckRollup {
           contexts(first: 100) {
             totalCount
@@ -66,6 +70,10 @@ const fields = `
                 status
                 checkSuite {
                   app { databaseId }
+                  matchingPullRequests(first: 1) {
+                    totalCount
+                    nodes { number }
+                  }
                   workflowRun {
                     event
                     runNumber
@@ -330,7 +338,19 @@ function complete(connection) {
   return connection.nodes;
 }
 
-function checks(contexts, required) {
+// Une seule association est probante. Le compteur détecte une deuxième
+// PR même si la requête ne ramène que le premier numéro.
+function onlyPR(link, number) {
+  return (
+    link?.totalCount === 1 &&
+    Array.isArray(link.nodes) &&
+    link.nodes.length === 1 &&
+    link.nodes[0]?.number === number
+  );
+}
+
+function checks(contexts, required, numberPR, associated) {
+  const unique = onlyPR(associated, numberPR);
   // Une revue verte ne remplace pas un échec de pull_request_target.
   const groups = new Map();
   const runs = [];
@@ -344,9 +364,15 @@ function checks(contexts, required) {
     // complète, conserver chaque check au lieu de supposer une relance.
     const workflow = c.checkSuite?.workflowRun?.workflow?.id;
     const number = c.checkSuite?.workflowRun?.runNumber;
+    const ambiguous =
+      run &&
+      (!unique ||
+        (event?.startsWith("pull_request") &&
+          !onlyPR(c.checkSuite.matchingPullRequests, numberPR)));
     const distinct =
       run &&
-      !(workflow && event && app && Number.isSafeInteger(number) && number > 0);
+      (ambiguous ||
+        !(workflow && event && app && Number.isSafeInteger(number) && number > 0));
     const key = JSON.stringify([
       c.__typename,
       event,
@@ -384,7 +410,7 @@ function checks(contexts, required) {
         : run
           ? c.conclusion
           : c.state;
-    const state =
+    const result =
       c.name === circuitCheck && ["NEUTRAL", "SKIPPED"].includes(status)
         ? "failed"
         : ["EXPECTED", "PENDING"].includes(status)
@@ -392,6 +418,9 @@ function checks(contexts, required) {
           : ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(status)
             ? "ok"
             : "failed";
+    // Un succès d’une autre PR ne prouve rien ici. Un échec encore
+    // visible sur le commit reste bloquant, sans présumer son remplacement.
+    const state = ambiguous && result === "ok" ? "pending" : result;
     if (state === "failed") failures++;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({
@@ -683,7 +712,12 @@ function inspect(p, bases, canonicalOwner) {
   const contexts = commit.statusCheckRollup
     ? complete(commit.statusCheckRollup.contexts)
     : [];
-  const ci = checks(contexts, bases.get(base).required);
+  const ci = checks(
+    contexts,
+    bases.get(base).required,
+    p.number,
+    commit.associatedPullRequests,
+  );
   const stop = [],
     pending = [];
   if (p.mergeable === "CONFLICTING" || merge === "DIRTY")

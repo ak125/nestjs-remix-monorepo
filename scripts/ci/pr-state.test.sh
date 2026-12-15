@@ -67,7 +67,10 @@ case "$2" in
           {data:{repository:{nameWithOwner:$repo,pullRequests:{totalCount:16,
             pageInfo:{hasNextPage:$more,endCursor:$cursor},nodes:$rows}}}};
         .[0] as $draft | .[1] as $open |
-        [page(true; "a"; [$draft] + [range(101;115) as $id | $open | .number=$id]),
+        [page(true; "a"; [$draft] + [range(101;115) as $id | $open | .number=$id |
+            .commits.nodes[0].commit |= (
+              .associatedPullRequests.nodes[0].number=$id |
+              .statusCheckRollup.contexts.nodes[].checkSuite.matchingPullRequests.nodes[0].number=$id)]),
          page(false; "b"; [$open])] |
         if $bad=="merged" then .[1].data.repository.pullRequests.nodes[0].state="MERGED"
         elif $bad=="duplicate" then .[1].data.repository.pullRequests.nodes[0].number=5
@@ -163,9 +166,9 @@ pr() {
     changedFiles:1, files:{totalCount:1,nodes:[{path:"public",changeType:"MODIFIED"}]},
     mergeable:"MERGEABLE", mergeStateStatus:"CLEAN", labels:{totalCount:1,nodes:[{name:"circuit:faible"}]},
     autoMergeRequest:{enabledAt:"2026-01-01T01:00:00Z"}, reviewDecision:"", reviews:{totalCount:0,nodes:[]},
-    commits:{nodes:[{commit:{oid:("a"*40),statusCheckRollup:{contexts:{
+    commits:{nodes:[{commit:{oid:("a"*40),associatedPullRequests:{totalCount:1,nodes:[{number:$n}]},statusCheckRollup:{contexts:{
       totalCount:(($roll|length)+1), nodes:(($roll + [{__typename:"CheckRun",name:"🚦 Circuit de fusion",status:"COMPLETED",conclusion:"SUCCESS"}])
-        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{app:{databaseId:1},workflowRun:{event:"pull_request",runNumber:(.key+1),workflow:{name:"W",id:"W_1"}}}}))}}}}]}
+        | to_entries | map(.value+{databaseId:(.key+1),checkSuite:{matchingPullRequests:{totalCount:1,nodes:[{number:$n}]},app:{databaseId:1},workflowRun:{event:"pull_request",runNumber:(.key+1),workflow:{name:"W",id:"W_1"}}}}))}}}}]}
   } | '"$3" > "$D/pr$1.$2.json" || exit 2
 }
 ck() { printf '{"__typename":"CheckRun","workflowName":"W","name":"%s","status":"%s","conclusion":"%s","createdAt":"%s"}' "$@"; }
@@ -265,6 +268,9 @@ if (mode === "toutes") {
 assert.match(parsed, /autoMergeRequest\s*\{\s*enabledAt\s*\}/);
 assert.match(parsed, /submittedAt/);
 assert.match(parsed, /statusCheckRollup/);
+for (const field of ["associatedPullRequests", "matchingPullRequests"]) {
+  assert.ok(parsed.includes(field + "(first: 1)"));
+}
 assert.match(parsed, /StatusContext/);
 assert.match(parsed, /CheckRun/);
 assert.match(parsed, /workflow\s*\{\s*id\s*\}/);
@@ -495,6 +501,26 @@ for sens in normal inverse; do
       .totalCount=6)" "$green"
   o=$(run 153 --json)
   chk "$o" '"optional":["facultatif"]' "échec facultatif homonyme toujours visible ($sens)"
+done
+# Même SHA et même source sur deux PR. Ni l’ordre des lignes ni celui
+# des exécutions ne permettent de transférer un résultat entre elles.
+for sens in normal inverse; do
+  tri='.'
+  if [[ $sens == inverse ]]; then tri="$checks |= reverse"; fi
+  for lien in '{totalCount:1,nodes:[{number:999}]}' '{totalCount:2,nodes:[{number:161}]}' '{totalCount:0,nodes:[]}' 'null'; do
+    pr 161 0 "$sameEvent | $second.runNumber=8 |
+      ${checks}[3].checkSuite.matchingPullRequests=$lien | $tri" "$green"
+    o=$(run 161 --json)
+    chk "$o" '"circuit":"failure"' "succès étranger ou ambigu sans remplacement ($sens, $lien)"
+    chk "$o" "rc=1" "échec initial conservé ($sens, $lien)"
+  done
+  pr 162 0 "$sameEvent | $second.runNumber=8 |
+    .commits.nodes[0].commit.associatedPullRequests.totalCount=2 | $tri" "$green"
+  o=$(run 162 --json)
+  chk "$o" "rc=1" "commit partagé, aucune substitution ($sens)"
+  pr 163 0 "$target.checkSuite.matchingPullRequests.nodes[0].number=999 | $tri" "$green"
+  o=$(run 163 --json)
+  chk "$o" "rc=3" "un succès d’une autre PR ne suffit pas ($sens)"
 done
 pr 48 0 "$optional" "$green"
 pr 49 0 "$optional | $checks |= reverse" "$green"
