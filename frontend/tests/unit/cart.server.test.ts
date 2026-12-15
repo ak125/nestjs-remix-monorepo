@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getCart } from "~/services/cart.server";
+import { getCart, updateQuantity } from "~/services/cart.server";
 import { buildOrderLines } from "~/services/order.server";
 
 vi.mock("~/utils/logger", () => ({
@@ -14,6 +14,35 @@ function makeRequest(): Request {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("cartServerService.updateQuantity", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it("envoie une quantité de remplacement avec la session du panier et transmet le refus", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ message: "Quantité refusée" }, { status: 400 }),
+      );
+    vi.stubGlobal("fetch", send);
+    await expect(
+      updateQuantity(makeRequest(), "123", 2),
+    ).resolves.toMatchObject({ success: false, error: "Quantité refusée" });
+    expect(send).toHaveBeenCalledTimes(1);
+    const [url, request] = send.mock.calls[0];
+    expect(new URL(url).pathname).toBe("/api/cart/items");
+    expect(request).toMatchObject({
+      method: "POST",
+      headers: { Cookie: "connect.sid=abc" },
+    });
+    expect(JSON.parse(request.body)).toEqual({
+      product_id: 123,
+      quantity: 2,
+      replace: true,
+    });
+  });
 });
 
 describe("cartServerService.getCart — no silent fallback", () => {
@@ -63,7 +92,10 @@ describe("cartServerService.getCart — no silent fallback", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        new Response("boom", { status: 500, statusText: "Internal Server Error" }),
+        new Response("boom", {
+          status: 500,
+          statusText: "Internal Server Error",
+        }),
       ),
     );
 

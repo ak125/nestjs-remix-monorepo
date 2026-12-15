@@ -431,6 +431,7 @@ const VehicleSelector = memo(function VehicleSelector({
               normalizeAlias(selectedModel.modele_name),
             type_id: type.type_id,
             type_name: type.type_name,
+            type_power_ps: type.type_power_ps,
             type_alias: type.type_alias || normalizeAlias(type.type_name),
           });
         } catch {

@@ -42843,7 +42843,7 @@
         "backend/src/modules/products/services/stock.service.ts"
       ],
       "kind": "test",
-      "loc": 228,
+      "loc": 269,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/controllers/cart-items.controller.test.ts",
       "risk": "high",
@@ -80078,7 +80078,7 @@
         "~/utils/analytics"
       ],
       "kind": "config",
-      "loc": 261,
+      "loc": 278,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartItemRow.tsx",
       "risk": "low",
@@ -80103,7 +80103,7 @@
         "~/schemas/cart.schemas"
       ],
       "kind": "config",
-      "loc": 188,
+      "loc": 221,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -80125,7 +80125,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 49,
+      "loc": 44,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartVehicleBanner.tsx",
       "risk": "low",
@@ -80336,7 +80336,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 279,
+      "loc": 276,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -87770,7 +87770,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1124,
+      "loc": 1125,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -93681,7 +93681,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 583,
+      "loc": 611,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/cart.tsx",
       "risk": "medium",
@@ -93778,7 +93778,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1349,
+      "loc": 1337,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -99007,10 +99007,11 @@
       ],
       "imports": [
         "frontend/app/utils/url-builder.utils.ts",
+        "frontend/app/utils/vehicle-type-label.ts",
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 258,
+      "loc": 266,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/vehicle-cookie.ts",
       "risk": "medium",
@@ -99052,7 +99053,8 @@
       "domain": "D8",
       "id": "frontend/app/utils/vehicle-type-label.ts",
       "importedBy": [
-        "frontend/app/components/vehicle/VehicleSelector.tsx"
+        "frontend/app/components/vehicle/VehicleSelector.tsx",
+        "frontend/app/utils/vehicle-cookie.ts"
       ],
       "imports": [
         "@repo/database-types"
@@ -100126,6 +100128,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 152,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/cart-checkout-quantity.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/cart-confirmation.test.ts",
       "importedBy": [],
       "imports": [],
@@ -100190,7 +100212,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 160,
+      "loc": 192,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart.server.test.ts",
       "risk": "medium",
@@ -102910,7 +102932,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 351,
+      "loc": 355,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "medium",
@@ -112587,11 +112609,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "5674701c3115024056735a9aff0c76045fb5f937e3d8f6e38a0a6bc1c39636a1",
+      "audit/registry/files.json": "96957bad21048dcc210a453a2e9eec4b1f62b653e6ceae29631da4ab3ed6ae46",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "008b17868a2a"
+    "sotFingerprint": "80f3e9b8792f"
   },
   "runtime": [
     {

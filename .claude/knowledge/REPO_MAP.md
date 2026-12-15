@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: e3eb28c68a9c07d2e4924cedf69d7a5fed2d655ca6973af9e986d087d818b06f
+source_sha256: 75501bc78334ce7629f1ac13b0af60b449c122361349647178d000b46386aa9d
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3360 |
+| Files (Layer 1) | 3361 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `008b17868a2a`.
+Source sotFingerprint: `80f3e9b8792f`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `008b17868a2a`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 203 (test=185, service=13, config=4, controller=1)
+- **Files**: 204 (test=186, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (187), __unassigned__ (16)
+- **Top owners**: @ak125 (188), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=187
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=188
 
 ### D3 — SEO & Sitemap
 

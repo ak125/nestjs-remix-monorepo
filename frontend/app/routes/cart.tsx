@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -42,7 +42,10 @@ import {
   type CrossSellGamme,
 } from "~/components/cart/CartCrossSell";
 import { CartItemRow } from "~/components/cart/CartItemRow";
-import { CartSummaryBlock } from "~/components/cart/CartSummaryBlock";
+import {
+  CartSummaryBlock,
+  CheckoutLink,
+} from "~/components/cart/CartSummaryBlock";
 import { EmptyCart } from "~/components/cart/EmptyCart";
 import { FreeShippingProgress } from "~/components/cart/FreeShippingProgress";
 import { CheckoutStepper } from "~/components/checkout/CheckoutStepper";
@@ -65,6 +68,7 @@ import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import {
   getVehicleFromCookie,
+  formatVehicleName,
   getVehicleBreadcrumbData,
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
@@ -230,9 +234,20 @@ export default function CartPage() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const isClearPending = clearFetcher.state !== "idle";
-  const isAnyMutating = fetchers.some(
-    (f) => f.state !== "idle" && f.formData?.get("intent"),
-  );
+  // Les fetchers ne sont visibles qu'après les 300 ms de regroupement des clics.
+  const [drafts, setDrafts] = useState<Record<string, number>>({});
+  const onDraftChange = useCallback((id: string, quantity?: number) => {
+    setDrafts((previous) => {
+      if (previous[id] === quantity) return previous;
+      const next = { ...previous };
+      if (quantity === undefined) delete next[id];
+      else next[id] = quantity;
+      return next;
+    });
+  }, []);
+  const isAnyMutating =
+    Object.keys(drafts).length > 0 ||
+    fetchers.some((f) => f.state !== "idle" && f.formData?.get("intent"));
 
   // GA4: track view_cart once on mount
   useEffect(() => {
@@ -414,13 +429,19 @@ export default function CartPage() {
                 Mon panier
               </h1>
               <p className="text-slate-600">
-                {cart.items.length} référence
-                {cart.items.length > 1 ? "s" : ""} · {cart.summary.total_items}{" "}
-                unité
-                {cart.summary.total_items > 1 ? "s" : ""}{" "}
-                {cart.summary.total_items > 1
-                  ? "prêtes à être commandées"
-                  : "prête à être commandée"}
+                {isAnyMutating ? (
+                  "Mise à jour du panier…"
+                ) : (
+                  <>
+                    {cart.items.length} référence
+                    {cart.items.length > 1 ? "s" : ""} ·{" "}
+                    {cart.summary.total_items} unité
+                    {cart.summary.total_items > 1 ? "s" : ""}{" "}
+                    {cart.summary.total_items > 1
+                      ? "prêtes à être commandées"
+                      : "prête à être commandée"}
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -428,14 +449,22 @@ export default function CartPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
-            <FreeShippingProgress subtotal={cart.summary.subtotal} />
+            <div className={isAnyMutating ? "invisible" : undefined}>
+              <FreeShippingProgress subtotal={cart.summary.subtotal} />
+            </div>
 
             {cart.items.map((item) => (
-              <CartItemRow key={item.id} item={item as CartItemType} />
+              <CartItemRow
+                key={item.id}
+                item={item as CartItemType}
+                draft={drafts[item.id]}
+                onDraftChange={onDraftChange}
+                clearing={isClearPending}
+              />
             ))}
 
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-6 pt-4 border-t border-slate-200">
-              <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 mt-6 pt-4 border-t border-slate-200">
+              <div className="flex min-w-0 flex-col sm:flex-row sm:flex-wrap gap-2">
                 <Button variant="outline" asChild className="gap-2">
                   <Link to="/">
                     <ChevronLeft className="h-4 w-4" />
@@ -446,7 +475,7 @@ export default function CartPage() {
                   <Button
                     variant="ghost"
                     asChild
-                    className="gap-2 text-slate-500"
+                    className="h-auto min-h-11 whitespace-normal gap-2 text-center text-slate-500"
                   >
                     <Link
                       to={
@@ -454,9 +483,10 @@ export default function CartPage() {
                       }
                     >
                       <Car className="h-4 w-4" />
-                      Voir d'autres pièces compatibles pour mon{" "}
-                      {(vehicle as VehicleCookie).marque_name}{" "}
-                      {(vehicle as VehicleCookie).modele_name}
+                      <span>
+                        Autres pièces pour{" "}
+                        {formatVehicleName(vehicle as VehicleCookie)}
+                      </span>
                     </Link>
                   </Button>
                 )}
@@ -466,7 +496,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(true)}
-                  disabled={isClearPending}
+                  disabled={isAnyMutating}
                   className="inline-flex items-center gap-1.5 min-h-[44px] text-slate-500 hover:text-red-600 text-sm transition-colors disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -475,21 +505,21 @@ export default function CartPage() {
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
+                <div className="flex flex-wrap items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
                   <span className="text-sm text-red-700">
                     Supprimer {cart.summary.total_items} article
                     {cart.summary.total_items > 1 ? "s" : ""} ?
                   </span>
                   <button
                     onClick={() => setShowClearConfirm(false)}
-                    disabled={isClearPending}
+                    disabled={isAnyMutating}
                     className="px-3 py-2 min-h-[44px] text-sm bg-white border border-slate-300 hover:bg-slate-50 rounded transition-colors"
                   >
                     Annuler
                   </button>
                   <button
                     onClick={handleClearCart}
-                    disabled={isClearPending}
+                    disabled={isAnyMutating}
                     className="px-3 py-2 min-h-[44px] text-sm bg-red-500 hover:bg-red-600 text-white rounded transition-colors disabled:opacity-50"
                   >
                     {isClearPending ? "Vidage..." : "Confirmer"}
@@ -509,7 +539,6 @@ export default function CartPage() {
               <CartSummaryBlock
                 summary={cart.summary as CartSummaryType}
                 isUpdating={isAnyMutating}
-                checkoutDisabled={isAnyMutating}
               />
             </div>
           </div>
@@ -519,10 +548,9 @@ export default function CartPage() {
       </Container>
 
       <MobileBottomBar>
-        <Link
-          to="/checkout"
-          aria-disabled={isAnyMutating}
-          className={`flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target ${isAnyMutating ? "pointer-events-none opacity-50" : ""}`}
+        <CheckoutLink
+          disabled={isAnyMutating}
+          className="flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target"
         >
           <span className="text-black font-bold">
             {cart.summary.total_items} article
@@ -530,7 +558,7 @@ export default function CartPage() {
             {formatPrice(cart.summary.total_price || cart.summary.subtotal)}
           </span>
           <ArrowRight className="h-5 w-5 text-black" />
-        </Link>
+        </CheckoutLink>
       </MobileBottomBar>
 
       {/* Mini footer transactionnel (le mega footer est masqué via hideGlobalFooter) */}
