@@ -15606,7 +15606,7 @@
     },
     {
       "file": "backend/src/modules/admin/services/seo-control.service.ts",
-      "line": 631,
+      "line": 634,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"

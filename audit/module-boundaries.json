@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 157,
-      "loc_total": 44761,
+      "loc_total": 44764,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -603,7 +603,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 21,
-      "loc_total": 4460,
+      "loc_total": 4516,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -797,7 +797,7 @@
         "backend/src/modules/seo-logs/services"
       ],
       "files_count": 20,
-      "loc_total": 5736,
+      "loc_total": 5940,
       "has_barrel": false
     },
     "seo-monitoring": {
@@ -811,7 +811,7 @@
         "backend/src/modules/seo-monitoring/services"
       ],
       "files_count": 53,
-      "loc_total": 12125,
+      "loc_total": 12309,
       "has_barrel": false
     },
     "seo-projection": {

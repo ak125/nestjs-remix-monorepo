@@ -10553,7 +10553,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 639,
+      "loc": 642,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/seo-control.service.ts",
       "risk": "low",
@@ -27622,7 +27622,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
       "importedBy": [
-        "backend/src/modules/seo-logs/seo-logs.module.ts"
+        "backend/src/modules/seo-logs/seo-logs.module.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -27630,7 +27631,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts"
       ],
       "kind": "controller",
-      "loc": 318,
+      "loc": 289,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
       "risk": "low",
@@ -27647,7 +27648,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
       "importedBy": [
-        "backend/src/modules/seo-logs/seo-logs.module.ts"
+        "backend/src/modules/seo-logs/seo-logs.module.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -27659,7 +27661,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "controller",
-      "loc": 230,
+      "loc": 236,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
       "risk": "low",
@@ -27928,7 +27930,8 @@
         "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
         "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
         "backend/src/modules/seo-logs/seo-logs.module.ts",
-        "backend/src/modules/seo-logs/services/crawl-budget-audit.service.test.ts"
+        "backend/src/modules/seo-logs/services/crawl-budget-audit.service.test.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts"
       ],
       "imports": [
         "@repo/seo-types"
@@ -27975,12 +27978,16 @@
       "id": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
       "importedBy": [],
       "imports": [
-        "@common/exceptions",
+        "@auth/authenticated.guard",
+        "@auth/is-admin.guard",
+        "backend/src/modules/seo-logs/controllers/crawl-budget-audit.controller.ts",
+        "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
+        "backend/src/modules/seo-logs/services/crawl-budget-audit.service.ts",
         "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "test",
-      "loc": 214,
+      "loc": 416,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
       "risk": "low",
@@ -28008,7 +28015,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "service",
-      "loc": 428,
+      "loc": 453,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
       "risk": "low",
@@ -28874,7 +28881,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
-      "loc": 679,
+      "loc": 701,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
       "risk": "low",
@@ -28899,7 +28906,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 695,
+      "loc": 871,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.test.ts",
       "risk": "low",
@@ -28924,7 +28931,7 @@
         "@repo/seo-types"
       ],
       "kind": "service",
-      "loc": 145,
+      "loc": 131,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
       "risk": "low",
@@ -74622,7 +74629,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 110,
+      "loc": 157,
       "owner": "__unassigned__",
       "path": "packages/seo-types/src/observability.test.ts",
       "risk": "low",
@@ -74641,7 +74648,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 334,
+      "loc": 343,
       "owner": "__unassigned__",
       "path": "packages/seo-types/src/observability.ts",
       "risk": "low",
