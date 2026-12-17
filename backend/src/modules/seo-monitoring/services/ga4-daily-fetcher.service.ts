@@ -13,9 +13,12 @@
  *    par run → tout jour sans run était perdu définitivement.
  *  - Pagination `offset`/`rowCount` (avant : `limit` sans pagination = troncature muette).
  *  - Réponse vide = avertissement explicite, rien n'est écrit (jamais un faux zéro).
+ *  - Collision de clé non résolue = clé non écrite, date journalisée partielle
+ *    (`dates.partial` du payload de run, règle dans `ga4-day-rows.ts`).
  *  - `dryRun` : aucune écriture, journal compris ; `fetched_at` rafraîchi.
  *  Limite assumée : un jour GA4 est « présent » dès qu'une ligne existe ; un
- *  upsert multi-lots interrompu reste journalisé `ingestion_run_failed`.
+ *  upsert multi-lots interrompu reste journalisé `ingestion_run_failed`, et un
+ *  jour partiel écrit n'est relu que par la fenêtre glissante ou une reprise CLI.
  *
  * Refs:
  * - ADR-025-seo-department-architecture
@@ -66,6 +69,8 @@ export interface Ga4FetchResult {
   apiCalls: number;
   durationSeconds: number;
   warnings: string[];
+  /** La date a au moins une clé écartée par une collision. */
+  partial?: boolean;
 }
 
 export interface Ga4WindowOptions {
@@ -92,6 +97,8 @@ export interface Ga4WindowResult extends Ga4FetchResult {
     deferred: string[];
     ingested: string[];
     empty: string[];
+    /** Dates dont au moins une clé a été écartée (collision), écrites ou non. */
+    partial: string[];
     failed: Array<{
       date: string;
       errorClass: IngestionErrorClass;
@@ -196,7 +203,8 @@ export class Ga4DailyFetcherService {
       );
       result.apiCalls += day.apiCalls;
       result.rowsFetched = day.rows.length;
-      if (day.rows.length === 0)
+      result.partial = day.partial;
+      if (day.rows.length === 0 && !day.partial)
         result.warnings.push(this.emptyWarning(options.date, day));
       result.rowsInserted = await this.upsertRows(day.rows, {
         dryRun,
@@ -213,6 +221,7 @@ export class Ga4DailyFetcherService {
           durationSeconds: result.durationSeconds,
           apiCalls: result.apiCalls,
           warnings: result.warnings,
+          extra: { dates: { partial: day.partial ? [options.date] : [] } },
         });
       }
       this.logger.log(
@@ -230,6 +239,7 @@ export class Ga4DailyFetcherService {
           errorMessage: message,
           partialRowsInserted: result.rowsInserted,
           retryScheduled: false,
+          extra: { dates: { partial: result.partial ? [options.date] : [] } },
         });
       }
       this.logger.error(`❌ GA4 fetch ${options.date} failed: ${message}`);
@@ -262,6 +272,7 @@ export class Ga4DailyFetcherService {
         deferred: [],
         ingested: [],
         empty: [],
+        partial: [],
         failed: [],
       },
     };
@@ -335,9 +346,13 @@ export class Ga4DailyFetcherService {
             );
             result.apiCalls += day.apiCalls;
             result.rowsFetched += day.rows.length;
+            if (day.partial) dates.partial.push(date);
             if (day.rows.length === 0) {
-              dates.empty.push(date);
-              result.warnings.push(this.emptyWarning(date, day));
+              // Toutes les clés en collision : date partielle, pas « vide ».
+              if (!day.partial) {
+                dates.empty.push(date);
+                result.warnings.push(this.emptyWarning(date, day));
+              }
               continue;
             }
             result.rowsInserted += await this.upsertRows(day.rows, {
@@ -388,7 +403,7 @@ export class Ga4DailyFetcherService {
       this.logger.log(
         `${dates.failed.length ? '⚠️' : '✅'} GA4 window ${options.anchorDate}${dryRun ? ' [dry-run]' : ''}: ` +
           `refresh=${dates.refresh.length} backfill=${dates.backfill.length} deferred=${dates.deferred.length} ` +
-          `ingested=${dates.ingested.length} empty=${dates.empty.length} failed=${dates.failed.length} — ` +
+          `ingested=${dates.ingested.length} empty=${dates.empty.length} partial=${dates.partial.length} failed=${dates.failed.length} — ` +
           `${result.rowsInserted} rows in ${result.durationSeconds}s`,
       );
       return result;
@@ -429,6 +444,7 @@ export class Ga4DailyFetcherService {
     rows: Array<Record<string, unknown>>;
     apiCalls: number;
     emptyReason: string | null;
+    partial: boolean;
   }> {
     const cells: Ga4ReportCell[] = [];
     let apiCalls = 0;
@@ -551,7 +567,12 @@ export class Ga4DailyFetcherService {
     }
     const day = reconcileGa4DayRows(date, cells);
     warnings.push(...day.warnings);
-    return { rows: day.rows, apiCalls, emptyReason };
+    return {
+      rows: day.rows,
+      apiCalls,
+      emptyReason,
+      partial: day.unresolvedKeys > 0,
+    };
   }
 
   /** Upsert idempotent `(date, page, channel)`, `fetched_at` rafraîchi. */
@@ -669,6 +690,7 @@ export class Ga4DailyFetcherService {
       deferred_count: d.deferred.length,
       ingested: d.ingested,
       empty: d.empty,
+      partial: d.partial,
       failed: d.failed.map((f) => ({
         date: f.date,
         error_class: f.errorClass,

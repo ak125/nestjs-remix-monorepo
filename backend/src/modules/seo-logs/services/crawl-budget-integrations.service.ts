@@ -1,17 +1,41 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SITE_ORIGIN } from '../../../config/app.config';
-import { CrawlBudgetSupabaseService } from './crawl-budget-supabase.service';
+import {
+  CrawlBudgetSupabaseService,
+  type CrawlBudgetExperiment,
+} from './crawl-budget-supabase.service';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { CreateCrawlBudgetExperimentDto } from '../dto/crawl-budget-experiment.dto';
-import {
-  DatabaseException,
-  ErrorCodes,
-  ExternalServiceException,
-} from '@common/exceptions';
+import { DatabaseException, ErrorCodes } from '@common/exceptions';
 
 /** Motif rendu tant que la collecte GSC/GA4 de ce module n'est pas branchée. */
 export const CRAWL_BUDGET_NOT_MEASURED =
   'Collecte GSC/GA4 du crawl budget non branchée : non mesuré';
+
+/** Baseline mesurée : les deux sources le déclarent, sinon ce n'est pas une mesure. */
+function isMeasuredBaseline(
+  baseline: CrawlBudgetExperiment['baseline'],
+): boolean {
+  return (
+    baseline?.measured?.crawl === true && baseline?.measured?.traffic === true
+  );
+}
+
+/**
+ * Expérience telle que l'API la rend. Une baseline sans provenance mesurée
+ * (dont celles écrites avec les valeurs d'exemple d'avant le marqueur
+ * `measured`) sort vide, avec un état explicite ; la ligne en base n'est pas
+ * modifiée.
+ */
+export function exposeExperiment(experiment: CrawlBudgetExperiment) {
+  const measured = isMeasuredBaseline(experiment.baseline);
+  return {
+    ...experiment,
+    baseline: measured ? experiment.baseline : null,
+    baseline_state: measured ? ('MEASURED' as const) : ('WAIT' as const),
+    baseline_reason: measured ? null : CRAWL_BUDGET_NOT_MEASURED,
+  };
+}
 
 /**
  * 🔌 Intégration Google Search Console API
@@ -298,6 +322,9 @@ export class CrawlBudgetOrchestratorService {
 
   /**
    * 📈 Collecter métriques quotidiennes
+   *
+   * Mesure manquante : état `WAIT`, valeur `null`, aucune ligne écrite (un 0
+   * ou une valeur d'exemple en base serait lu comme un vrai résultat).
    */
   async collectDailyMetrics(experimentId: string) {
     const today = new Date().toISOString().split('T')[0];
@@ -314,17 +341,15 @@ export class CrawlBudgetOrchestratorService {
       today,
     );
 
-    // Aucune ligne écrite sans mesure : un 0 ou une valeur d'exemple en base
-    // serait lu comme un vrai résultat d'expérience.
     if (gscStats === null || gaStats === null) {
-      throw new ExternalServiceException({
-        code: ErrorCodes.EXTERNAL.SERVICE_ERROR,
-        serviceName: gscStats === null ? 'google-search-console' : 'ga4',
-        message: `${CRAWL_BUDGET_NOT_MEASURED}, aucune métrique écrite`,
-      });
+      return {
+        state: 'WAIT' as const,
+        reason: `${CRAWL_BUDGET_NOT_MEASURED}, aucune métrique écrite`,
+        metric: null,
+      };
     }
 
-    return this.supabase.addMetric({
+    const metric = await this.supabase.addMetric({
       experiment_id: experimentId,
       date: today,
       total_crawled_urls: gscStats.totalCrawledUrls,
@@ -335,6 +360,7 @@ export class CrawlBudgetOrchestratorService {
       organic_sessions: gaStats.organicSessions,
       organic_conversions: gaStats.organicConversions,
     });
+    return { state: 'MEASURED' as const, reason: null, metric };
   }
 
   /**
@@ -364,8 +390,7 @@ export class CrawlBudgetOrchestratorService {
 
     // Baseline sans provenance mesurée (dont celles écrites avec les valeurs
     // d'exemple d'avant ce marqueur) : aucun delta, aucune recommandation.
-    const measured = experiment.baseline?.measured;
-    if (measured?.crawl !== true || measured?.traffic !== true) {
+    if (!isMeasuredBaseline(experiment.baseline)) {
       return [
         {
           action: 'WAIT',

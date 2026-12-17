@@ -492,28 +492,54 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     );
   });
 
-  it('période de bascule, canal absent sous ses deux formes pour une même page : une ligne, taux pondérés par les sessions', async () => {
+  it('canal absent sous ses deux formes, mesures identiques : doublon gardé une fois, date complète', async () => {
+    const { result, runs } = await ingest([
+      ga4Cell('/pieces/a', '(not set)', [30, 1, 0.5, 10]),
+      ga4Cell('/pieces/a', '', [30, 1, 0.5, 10]),
+      ga4Cell('/pieces/a', 'Organic Search', [20, 2, 0.25, 80]),
+    ]);
+    expect(result.warnings).toEqual([
+      `ga4_channel_variant_duplicates:${GA4_DAY}:1`,
+    ]);
+    expect(result.partial).toBe(false);
+    expect(runs.logCompleted.mock.calls[0][1]).toMatchObject({
+      warnings: result.warnings,
+      extra: { dates: { partial: [] } },
+    });
+    expect(storedRows().map((r) => [r.channel, r.sessions])).toEqual([
+      ['(not set)', 30],
+      ['organic search', 20],
+    ]);
+  });
+
+  it('canal absent sous ses deux formes, mesures différentes : jamais additionné, ligne en base intacte, date partielle', async () => {
+    const key = `${GA4_DAY}|/pieces/a|(not set)`;
+    const stored = {
+      date: GA4_DAY,
+      page: '/pieces/a',
+      channel: '(not set)',
+      sessions: 30,
+      conversions: 1,
+    };
+    mockGa4Db.rows.set(key, stored);
     const { result, runs } = await ingest([
       ga4Cell('/pieces/a', '(not set)', [30, 1, 0.5, 10]),
       ga4Cell('/pieces/a', '', [10, 2, 0.1, 50]),
       ga4Cell('/pieces/a', 'Organic Search', [20, 2, 0.25, 80]),
     ]);
-    expect(result.warnings).toEqual([`ga4_absent_channel_merged:${GA4_DAY}:1`]);
-    expect(runs.logCompleted.mock.calls[0][1].warnings).toEqual(
-      result.warnings,
-    );
-    const rows = storedRows();
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({
-      page: '/pieces/a',
-      channel: '(not set)',
-      sessions: 40,
-      conversions: 3,
+    expect(result.warnings).toEqual([
+      `ga4_channel_variant_collision:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(result.partial).toBe(true);
+    expect(runs.logCompleted.mock.calls[0][1]).toMatchObject({
+      warnings: result.warnings,
+      extra: { dates: { partial: [GA4_DAY] } },
     });
-    // (30 × 0,5 + 10 × 0,1) / 40 et (30 × 10 + 10 × 50) / 40 — ni somme ni moyenne simple.
-    expect(rows[0].bounce_rate).toBeCloseTo(0.4, 10);
-    expect(rows[0].avg_session_duration).toBeCloseTo(20, 10);
-    expect(rows[1]).toMatchObject({ channel: 'organic search', sessions: 20 });
+    expect(mockGa4Db.upserts.flat().map((r) => r.channel)).toEqual([
+      'organic search',
+    ]);
+    expect(mockGa4Db.rows.get(key)).toEqual(stored);
   });
 
   it('page absente sous ses deux formes : indépendance non prouvée, clé non écrite, ligne en base intacte', async () => {
@@ -529,7 +555,11 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
       ga4Cell('', 'Direct', [5, 0, 1, 0]),
       ga4Cell('/', 'Direct', [40, 0, 0.5, 30]),
     ]);
-    expect(result.warnings).toEqual([`ga4_absent_page_collision:${GA4_DAY}:1`]);
+    expect(result.warnings).toEqual([
+      `ga4_absent_page_collision:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(result.partial).toBe(true);
     expect(result.rowsInserted).toBe(1);
     expect(mockGa4Db.upserts.flat().map((r) => r.page)).toEqual(['/']);
     expect(mockGa4Db.rows.get(`${GA4_DAY}|(not set)|direct`)).toMatchObject({
@@ -568,6 +598,82 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     ]);
   });
 
+  it('page relue avec d’autres mesures : la dernière ne gagne pas, clé non écrite, date partielle', async () => {
+    const runReport = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          rows: [
+            ga4Cell('/a', 'Direct'),
+            ga4Cell('/b', 'Direct', [5, 0, 1, 0]),
+          ],
+          rowCount: 3,
+        },
+      ])
+      .mockResolvedValueOnce([
+        { rows: [ga4Cell('/b', 'Direct', [8, 0, 1, 0])], rowCount: 3 },
+      ]);
+    const { service } = await buildService(runReport);
+    const r = await service.fetchAndPersist({ date: GA4_DAY, rowLimit: 2 });
+    expect(r.warnings).toEqual([
+      `ga4_duplicate_cell_collision:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(r.partial).toBe(true);
+    expect(storedRows().map((row) => row.page)).toEqual(['/a']);
+  });
+
+  it('fenêtre : dates partielles au journal, en succès comme en échec ; jour sans clé sûre ni « vide » ni « ingéré »', async () => {
+    const collision = [
+      ga4Cell('', 'Direct', [5, 0, 1, 0]),
+      ga4Cell('(not set)', 'Direct', [7, 0, 1, 0]),
+    ];
+    const byDate: Record<string, unknown[]> = {
+      '2027-01-15': [ga4Cell('/', 'Direct'), ...collision],
+      '2027-01-13': collision,
+      '2027-01-14': [ga4Cell('/', 'Direct')],
+    };
+    const env = {
+      SEO_GA4_BACKFILL_FLOOR_DATE: '2027-01-13',
+      SEO_GA4_BACKFILL_LOOKBACK_DAYS: '3',
+      SEO_GA4_BACKFILL_MAX_DAYS_PER_RUN: '2',
+    };
+    const reply = (req: any) => {
+      const rows = byDate[req.dateRanges[0].startDate];
+      return Promise.resolve([{ rows, rowCount: rows.length }]);
+    };
+    const a = await buildService(jest.fn().mockImplementation(reply), env);
+    const r = await a.service.fetchAndPersistWindow({ anchorDate: GA4_DAY });
+    expect(r.dates).toMatchObject({
+      ingested: ['2027-01-15', '2027-01-14'],
+      partial: ['2027-01-15', '2027-01-13'],
+      empty: [],
+      failed: [],
+    });
+    expect(a.runs.logCompleted.mock.calls[0][1].extra.dates.partial).toEqual(
+      r.dates.partial,
+    );
+
+    mockGa4Db.rows = new Map();
+    const b = await buildService(
+      jest
+        .fn()
+        .mockImplementation((req: any) =>
+          req.dateRanges[0].startDate === '2027-01-14'
+            ? Promise.reject(
+                Object.assign(new Error('socket hang up'), { code: 14 }),
+              )
+            : reply(req),
+        ),
+      env,
+    );
+    await b.service.fetchAndPersistWindow({ anchorDate: GA4_DAY });
+    expect(b.runs.logFailed.mock.calls[0][1].extra.dates.partial).toEqual([
+      '2027-01-15',
+      '2027-01-13',
+    ]);
+  });
+
   it('dry-run : lignes normalisées comptées, aucune écriture ni journal', async () => {
     const { result, runs } = await ingest(GA4_RESPONSE_AFTER_2027, {
       dryRun: true,
@@ -579,62 +685,132 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
   });
 });
 
-describe('reconcileGa4DayRows — métriques non additives', () => {
-  const c = (
+describe('reconcileGa4DayRows — une règle par collision, aucune addition', () => {
+  const cell = (
+    rawPage: string | undefined,
     rawChannel: string | undefined,
-    sessions: number,
-    bounceRate: number | null,
-    avgSessionDuration: number | null,
+    m: Partial<Ga4ReportCell> = {},
   ): Ga4ReportCell => ({
-    rawPage: '/p',
+    rawPage,
     rawChannel,
-    sessions,
-    conversions: 0,
-    bounceRate,
-    avgSessionDuration,
+    sessions: 10,
+    conversions: 1,
+    bounceRate: 0.5,
+    avgSessionDuration: 20,
+    ...m,
+  });
+  const MEASURES = {
+    sessions: 10,
+    conversions: 1,
+    bounce_rate: 0.5,
+    avg_session_duration: 20,
+  };
+
+  it.each([
+    ['même cellule relue', ['Direct', 'Direct'], 'ga4_duplicate_cells'],
+    [
+      'canal absent, deux formes',
+      ['(not set)', ''],
+      'ga4_channel_variant_duplicates',
+    ],
+    [
+      'canal réel, deux casses',
+      ['Direct', 'direct'],
+      'ga4_channel_variant_duplicates',
+    ],
+  ])(
+    '%s, mesures identiques : une ligne, date complète',
+    (_label, channels, warning) => {
+      const { rows, warnings, unresolvedKeys } = reconcileGa4DayRows(
+        GA4_DAY,
+        channels.map((c) => cell('/p', c)),
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject(MEASURES);
+      expect(warnings).toEqual([`${warning}:${GA4_DAY}:1`]);
+      expect(unresolvedKeys).toBe(0);
+    },
+  );
+
+  describe.each([
+    [
+      'même cellule relue',
+      ['Direct', 'Direct'],
+      'ga4_duplicate_cell_collision',
+    ],
+    [
+      'canal absent, deux formes',
+      ['(not set)', ''],
+      'ga4_channel_variant_collision',
+    ],
+    [
+      'canal réel, deux casses',
+      ['Direct', 'direct'],
+      'ga4_channel_variant_collision',
+    ],
+  ])('%s', (_label, [first, second], warning) => {
+    it.each([
+      ['sessions', { sessions: 11 }],
+      ['événements clés', { conversions: 2 }],
+      ['taux de rebond', { bounceRate: 0.4 }],
+      ['durée moyenne', { avgSessionDuration: 21 }],
+      ['taux manquant', { bounceRate: null }],
+    ])('%s différent : clé non écrite, date partielle', (_m, diff) => {
+      const cells = [cell('/p', first), cell('/p', second, diff)];
+      // L'ordre de réception ne change rien : aucune cellule ne l'emporte.
+      for (const order of [cells, [...cells].reverse()]) {
+        expect(reconcileGa4DayRows(GA4_DAY, order)).toEqual({
+          rows: [],
+          warnings: [`${warning}:${GA4_DAY}:1`, `ga4_partial:${GA4_DAY}:1`],
+          unresolvedKeys: 1,
+        });
+      }
+    });
   });
 
-  it('métrique manquante sur une cellule porteuse de sessions : taux indéterminé (null), pas un zéro', () => {
-    const { rows } = reconcileGa4DayRows(GA4_DAY, [
-      c('(not set)', 10, 0.5, null),
-      c('', 30, 0.1, 20),
+  it('page absente sous deux formes : clé non écrite même à mesures égales, les autres clés passent', () => {
+    const { rows, warnings, unresolvedKeys } = reconcileGa4DayRows(GA4_DAY, [
+      cell('(not set)', 'Direct'),
+      cell('', 'Direct'),
+      cell('/', 'Direct'),
     ]);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].sessions).toBe(40);
-    expect(rows[0].bounce_rate).toBeCloseTo(0.2, 10);
-    expect(rows[0].avg_session_duration).toBeNull();
+    expect(rows.map((r) => r.page)).toEqual(['/']);
+    expect(warnings).toEqual([
+      `ga4_absent_page_collision:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(unresolvedKeys).toBe(1);
   });
 
-  it('cellule sans session : ne pèse pas dans le taux ; aucune session : null', () => {
-    const one = reconcileGa4DayRows(GA4_DAY, [
-      c('(not set)', 0, 1, 999),
-      c(undefined, 8, 0.25, 40),
+  it('plusieurs collisions le même jour : chaque nature comptée, total dans ga4_partial', () => {
+    const { warnings, unresolvedKeys } = reconcileGa4DayRows(GA4_DAY, [
+      cell('/a', 'Direct'),
+      cell('/a', 'Direct', { sessions: 1 }),
+      cell('/b', ''),
+      cell('/b', '(not set)', { sessions: 1 }),
+      cell('', 'Direct'),
+      cell(undefined, 'Direct'),
+      cell('(not set)', 'Direct'),
     ]);
-    expect(one.rows[0]).toMatchObject({
-      sessions: 8,
-      bounce_rate: 0.25,
-      avg_session_duration: 40,
-    });
-    const none = reconcileGa4DayRows(GA4_DAY, [
-      c('(not set)', 0, 1, 5),
-      c('', 0, 0, 7),
+    expect(warnings).toEqual([
+      `ga4_duplicate_cell_collision:${GA4_DAY}:1`,
+      `ga4_channel_variant_collision:${GA4_DAY}:1`,
+      `ga4_absent_page_collision:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:3`,
     ]);
-    expect(none.rows[0]).toMatchObject({
-      sessions: 0,
-      bounce_rate: null,
-      avg_session_duration: null,
-    });
+    expect(unresolvedKeys).toBe(3);
   });
 
   it('libellé « (Not Set) » et blancs seuls : même absence ; jour vide : aucune ligne ni avertissement', () => {
     const { rows, warnings } = reconcileGa4DayRows(GA4_DAY, [
-      { ...c('(Not Set)', 1, 0, 0), rawPage: '   ' },
+      cell('   ', '(Not Set)'),
     ]);
     expect(rows[0]).toMatchObject({ page: '(not set)', channel: '(not set)' });
     expect(warnings).toEqual([]);
     expect(reconcileGa4DayRows(GA4_DAY, [])).toEqual({
       rows: [],
       warnings: [],
+      unresolvedKeys: 0,
     });
   });
 });

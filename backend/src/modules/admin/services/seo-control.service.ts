@@ -196,9 +196,12 @@ export class SeoControlService extends SupabaseBaseService {
       );
     }
 
-    // Chemin GA4 absent (`(not set)`, chaîne vide à partir de 2027) ou agrégé
-    // (`(other)`) : ce n'est pas une page, aucune commande ne peut s'y
-    // rattacher. Ni ligne ni décision de conversion pour ces sessions.
+    // Garde défensive : un chemin GA4 absent (`(not set)`, chaîne vide à partir
+    // de 2027) ou agrégé (`(other)`) n'est pas une page. Elle empêche de le
+    // publier, mais agit après le LIMIT de la RPC : la place prise par une telle
+    // ligne n'est pas rendue à une vraie page. Le correctif est le prédicat
+    // `page LIKE '/%'` avant agrégation et LIMIT dans rpc_seo_conversion_v1
+    // (migration 20261213_seo_conversion_rpc_url_pages_only).
     const conversionRows = (conversionArr ?? []).filter((r: any) =>
       isGa4UrlPagePath(r?.page),
     );

@@ -248,16 +248,25 @@ export const GA4DailyRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /**
    * GA4 `pagePath` as stored (`/`, `/pieces/...`) — a path, not an absolute
-   * URL — or `GA4_DIMENSION_ABSENT` / `GA4_DIMENSION_AGGREGATED`.
+   * URL — or one of the two explicit markers `GA4_DIMENSION_ABSENT` /
+   * `GA4_DIMENSION_AGGREGATED`. Anything else (empty string, blanks, absolute
+   * URL, free text) is rejected.
    */
-  page: z.string().min(1),
+  page: z.union([
+    z.string().startsWith("/"),
+    z.literal(GA4_DIMENSION_ABSENT),
+    z.literal(GA4_DIMENSION_AGGREGATED),
+  ]),
   /**
    * GA4 default channel group as stored by `normalizeGa4Channel`. Not
    * enum-gated because GA4 may add new channels (e.g. "audio" was added
    * 2024). No default : an absent channel is `GA4_DIMENSION_ABSENT`, never
-   * an organic one. See `GA4_CHANNEL_CANON` for the documented values.
+   * an organic one. Only the stored form is accepted (lowercase, absence
+   * under its single marker). See `GA4_CHANNEL_CANON` for documented values.
    */
-  channel: z.string().min(1),
+  channel: z.string().refine((v) => v === normalizeGa4Channel(v), {
+    message: "canal hors forme stockée (normalizeGa4Channel)",
+  }),
   sessions: z.number().int().nonnegative(),
   conversions: z.number().int().nonnegative(),
   bounce_rate: z.number().min(0).max(1).nullable(),

@@ -9,18 +9,21 @@
  * résolution, l'upsert du lot échouerait (Postgres 21000 : une même ligne
  * ne peut pas être touchée deux fois par `ON CONFLICT DO UPDATE`).
  *
- * Trois cas, du plus sûr au moins sûr :
- *  1. même cellule lue deux fois (segments qui se recoupent, page de
- *     résultats relue) : une seule est gardée, la dernière reçue ;
- *  2. même page, canal absent sous ses deux formes : le canal est une
- *     dimension de session, une session n'a qu'une valeur de canal, les deux
- *     cellules comptent donc des sessions disjointes. Sessions et événements
- *     clés s'additionnent ; taux de rebond et durée moyenne sont pondérés par
- *     les sessions (jamais additionnés ni moyennés à parts égales) ;
- *  3. page absente sous ses deux formes : `pagePath` est une dimension
- *     d'événement, une même session peut figurer dans les deux cellules.
- *     Leur indépendance n'est pas prouvée : la clé n'est pas écrite, un
- *     avertissement est émis, la ligne déjà en base reste intacte.
+ * Règle : rien n'est additionné, aucune cellule ne l'emporte sur une autre.
+ * Quand plusieurs cellules visent la même clé :
+ *  - même page et mesures toutes identiques → doublon, gardé une fois :
+ *    `ga4_duplicate_cells` (même cellule relue : segments qui se recoupent,
+ *    page de résultats relue) ou `ga4_channel_variant_duplicates` (canal sous
+ *    deux formes : absence ou casse) ;
+ *  - même page et mesures différentes → collision, clé non écrite :
+ *    `ga4_duplicate_cell_collision` (même cellule relue) ou
+ *    `ga4_channel_variant_collision` (canal sous deux formes) ;
+ *  - page absente sous plusieurs formes → collision, clé non écrite même à
+ *    mesures égales : `ga4_absent_page_collision`. `pagePath` est une
+ *    dimension d'événement, une session peut figurer dans les deux cellules.
+ *
+ * Une clé non écrite laisse intacte la ligne déjà en base et rend la date
+ * partielle (`unresolvedKeys` > 0, avertissement `ga4_partial`).
  */
 import { normalizeGa4Channel, normalizeGa4PagePath } from '@repo/seo-types';
 
@@ -46,44 +49,29 @@ type Ga4DailyRowWrite = {
   avg_session_duration: number | null;
 };
 
-type Ga4DayRows = { rows: Ga4DailyRowWrite[]; warnings: string[] };
+type Ga4DayRows = {
+  rows: Ga4DailyRowWrite[];
+  warnings: string[];
+  /** Clés écartées par une collision ; > 0 : la date est partielle. */
+  unresolvedKeys: number;
+};
 
-/**
- * Moyenne pondérée par les sessions. `null` si une cellule porteuse de
- * sessions n'a pas la métrique : le taux d'ensemble est alors indéterminé.
- */
-function sessionWeighted(
-  cells: Ga4ReportCell[],
-  pick: (c: Ga4ReportCell) => number | null,
-): number | null {
-  let weight = 0;
-  let acc = 0;
-  for (const c of cells) {
-    if (!(c.sessions > 0)) continue;
-    const v = pick(c);
-    if (v == null) return null;
-    weight += c.sessions;
-    acc += v * c.sessions;
-  }
-  return weight > 0 ? acc / weight : null;
+function sameMeasures(a: Ga4ReportCell, b: Ga4ReportCell): boolean {
+  return (
+    Object.is(a.sessions, b.sessions) &&
+    Object.is(a.conversions, b.conversions) &&
+    Object.is(a.bounceRate, b.bounceRate) &&
+    Object.is(a.avgSessionDuration, b.avgSessionDuration)
+  );
 }
 
 export function reconcileGa4DayRows(
   date: string,
   cells: Ga4ReportCell[],
 ): Ga4DayRows {
-  // 1. Même cellule brute lue plusieurs fois → la dernière reçue.
-  const byRaw = new Map<string, Ga4ReportCell>();
-  let duplicates = 0;
-  for (const c of cells) {
-    const rawKey = JSON.stringify([c.rawPage ?? '', c.rawChannel ?? '']);
-    if (byRaw.has(rawKey)) duplicates += 1;
-    byRaw.set(rawKey, c);
-  }
-
-  // 2. Regroupement sur la clé stockée, dans l'ordre de première apparition.
+  // Regroupement sur la clé stockée, dans l'ordre de première apparition.
   const byKey = new Map<string, Ga4ReportCell[]>();
-  for (const c of byRaw.values()) {
+  for (const c of cells) {
     const key = JSON.stringify([
       normalizeGa4PagePath(c.rawPage),
       normalizeGa4Channel(c.rawChannel),
@@ -94,51 +82,49 @@ export function reconcileGa4DayRows(
   }
 
   const rows: Ga4DailyRowWrite[] = [];
-  let merged = 0;
+  let duplicates = 0;
+  let variantDuplicates = 0;
+  let duplicateCollisions = 0;
+  let variantCollisions = 0;
   let pageCollisions = 0;
   for (const group of byKey.values()) {
     const first = group[0];
-    const page = normalizeGa4PagePath(first.rawPage);
-    const channel = normalizeGa4Channel(first.rawChannel);
-    if (group.length === 1) {
-      rows.push({
-        date,
-        page,
-        channel,
-        sessions: first.sessions,
-        conversions: first.conversions,
-        bounce_rate: first.bounceRate,
-        avg_session_duration: first.avgSessionDuration,
-      });
-      continue;
-    }
-    const samePage = group.every(
-      (c) => (c.rawPage ?? '') === (first.rawPage ?? ''),
-    );
-    if (!samePage) {
-      // Indépendance non prouvée : rien n'est écrit pour cette clé.
+    const pageForms = new Set(group.map((c) => c.rawPage ?? '')).size;
+    const channelForms = new Set(group.map((c) => c.rawChannel ?? '')).size;
+    if (pageForms > 1) {
       pageCollisions += 1;
       continue;
     }
-    merged += 1;
-    const bounce = sessionWeighted(group, (c) => c.bounceRate);
+    if (!group.every((c) => sameMeasures(c, first))) {
+      if (channelForms > 1) variantCollisions += 1;
+      else duplicateCollisions += 1;
+      continue;
+    }
+    variantDuplicates += channelForms - 1;
+    duplicates += group.length - channelForms;
     rows.push({
       date,
-      page,
-      channel,
-      sessions: group.reduce((s, c) => s + c.sessions, 0),
-      conversions: group.reduce((s, c) => s + c.conversions, 0),
-      bounce_rate: bounce == null ? null : Math.min(1, Math.max(0, bounce)),
-      avg_session_duration: sessionWeighted(group, (c) => c.avgSessionDuration),
+      page: normalizeGa4PagePath(first.rawPage),
+      channel: normalizeGa4Channel(first.rawChannel),
+      sessions: first.sessions,
+      conversions: first.conversions,
+      bounce_rate: first.bounceRate,
+      avg_session_duration: first.avgSessionDuration,
     });
   }
 
-  const warnings: string[] = [];
-  if (duplicates > 0)
-    warnings.push(`ga4_duplicate_cells:${date}:${duplicates}`);
-  if (merged > 0) warnings.push(`ga4_absent_channel_merged:${date}:${merged}`);
-  if (pageCollisions > 0) {
-    warnings.push(`ga4_absent_page_collision:${date}:${pageCollisions}`);
-  }
-  return { rows, warnings };
+  const unresolvedKeys =
+    duplicateCollisions + variantCollisions + pageCollisions;
+  const counts: Array<[name: string, count: number]> = [
+    ['ga4_duplicate_cells', duplicates],
+    ['ga4_channel_variant_duplicates', variantDuplicates],
+    ['ga4_duplicate_cell_collision', duplicateCollisions],
+    ['ga4_channel_variant_collision', variantCollisions],
+    ['ga4_absent_page_collision', pageCollisions],
+    ['ga4_partial', unresolvedKeys],
+  ];
+  const warnings = counts
+    .filter(([, count]) => count > 0)
+    .map(([name, count]) => `${name}:${date}:${count}`);
+  return { rows, warnings, unresolvedKeys };
 }

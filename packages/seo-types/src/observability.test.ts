@@ -106,4 +106,51 @@ describe("GA4DailyRowSchema — contrat réellement stocké", () => {
       false,
     );
   });
+
+  it("page : chemin « /… » ou marqueur explicite, rien d'autre", () => {
+    const ok = ["/", "/pieces/a.html", GA4_DIMENSION_ABSENT, "(other)"];
+    for (const page of ok) {
+      assert.equal(
+        GA4DailyRowSchema.safeParse({ ...ligne, page }).success,
+        true,
+        page,
+      );
+    }
+    const rejets = [
+      "",
+      "   ",
+      " /pieces",
+      "(Not Set)",
+      "(not set) ",
+      "pieces/a.html",
+      "https://www.automecanik.com/pieces/a.html",
+      "accueil",
+      null,
+      undefined,
+    ];
+    for (const page of rejets) {
+      assert.equal(
+        GA4DailyRowSchema.safeParse({ ...ligne, page }).success,
+        false,
+        String(page),
+      );
+    }
+  });
+
+  it("canal : seule la forme stockée est acceptée, canal inconnu compris", () => {
+    for (const channel of ["direct", "(other)", "(not set)", "canal futur"]) {
+      assert.equal(
+        GA4DailyRowSchema.safeParse({ ...ligne, channel }).success,
+        true,
+        channel,
+      );
+    }
+    for (const channel of ["", "   ", "(Not Set)", "Organic Search", null]) {
+      assert.equal(
+        GA4DailyRowSchema.safeParse({ ...ligne, channel }).success,
+        false,
+        String(channel),
+      );
+    }
+  });
 });
