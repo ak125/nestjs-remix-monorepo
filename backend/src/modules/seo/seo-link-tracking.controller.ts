@@ -141,7 +141,8 @@ export class SeoLinkTrackingController {
       linkPosition: dto.linkPosition,
       sessionId: dto.sessionId,
       userAgent: dto.userAgent || userAgent,
-      referer: dto.referer || referer,
+      // L'en-tête porte l'adresse complète de la page : origine et chemin seuls.
+      referer: (dto.referer || referer)?.split(/[?#]/, 1)[0],
       deviceType,
       // A/B Testing fields
       switchVerbId: dto.switchVerbId,
