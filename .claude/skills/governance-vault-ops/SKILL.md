@@ -48,8 +48,8 @@ règle est encore en vigueur. En cas de doute, `CLAUDE.md` §Gouvernance prime s
 1. **Aucune écriture dans le vault.** Un agent n'y ouvre, ne fusionne et ne ferme aucune PR.
    Jusqu'à l'archivage, les PR qui restent sont signées, fusionnées ou fermées par l'owner. Une
    écriture exceptionnelle avant l'archivage exige son mandat nominatif ; la procédure (worktree,
-   commits signés, checks requis) est dans le vault lui-même : `_scripts/preflight-write.sh` et
-   `.githooks/`.
+   commits signés, checks requis) est dans le vault lui-même : `governance-vault/_scripts/preflight-write.sh`
+   et `governance-vault/.githooks/`.
 2. **Jamais d'écriture dans le clone.** Le clone de `$GOVERNANCE_VAULT_PATH` reste sur `main` : le
    lire avec `git -C`, ne jamais y faire `cd`, `checkout` ni commit. Jamais d'écriture dans
    `app/.local/governance-vault/`.

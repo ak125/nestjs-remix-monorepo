@@ -615,7 +615,7 @@ def main():
         print(f"  Rejets: {dict(total_rejects)}")
 
     print(f"\nProchaine etape: /kw-classify <gamme>")
-    print(f"  → Contenu : boucle /seo-content-loop <gamme> (RAW → WIKI → projection).")
+    print(f"  → Contenu : skill /automecanik-digital-intelligence <gamme> (RAW → WIKI → projection).")
 
 
 if __name__ == '__main__':

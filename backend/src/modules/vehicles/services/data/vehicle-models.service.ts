@@ -4,16 +4,26 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { SupabaseRpcError } from '@security/rpc-gate/rpc-gate.errors';
 import { ilikeContains } from '@common/utils/postgrest-filter.util';
-import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
+import {
+  VehicleCacheService,
+  CacheType,
+  isCompleteVehiclePage,
+} from '../core/vehicle-cache.service';
 import {
   VehicleModel,
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import { isProducedInYear } from '../../utils/production-period';
 
 type TypePartial = Pick<
   AutoType,
-  'type_id' | 'type_modele_id' | 'type_year_from' | 'type_year_to' | 'type_fuel'
+  | 'type_id'
+  | 'type_modele_id'
+  | 'type_year_from'
+  | 'type_year_to'
+  | 'type_fuel'
+  | 'type_display'
 >;
 
 /** Code PostgREST d'une plage demandée au-delà du nombre de lignes (HTTP 416). */
@@ -197,16 +207,12 @@ export class VehicleModelsService extends SupabaseBaseService {
   ): Promise<VehicleResponse<Record<string, unknown>>> {
     const cacheKey = `models_by_brand:${marqueId}:${JSON.stringify(options)}`;
 
-    // 🔧 TEMPORAIRE: Désactiver le cache pour tester le filtrage des motorisations
-    const skipCache = options.year !== undefined;
-
-    if (skipCache) {
-      this.logger.log(
-        `⚠️ Cache désactivé pour test filtrage année ${options.year}`,
-      );
-    }
-
-    const executeQuery = async () => {
+    // Une période incohérente peut masquer un choix. Ne pas figer la liste
+    // partielle, même si d'autres modèles restent utilisables.
+    let complete = true;
+    const executeQuery = async (): Promise<
+      VehicleResponse<Record<string, unknown>>
+    > => {
       try {
         this.logger.debug(
           `🚗 Récupération des modèles pour marque: ${marqueId}, options: ${JSON.stringify(options)}`,
@@ -221,12 +227,24 @@ export class VehicleModelsService extends SupabaseBaseService {
         // `row_security=off`, donc une lecture directe d'une table sous RLS lève
         // 42501. Mêmes filtres, tri et pagination qu'avant, posés par PostgREST.
         const { data: allModels, error: modelsError } = await this.callRpc<
-          Array<{ modele_id: number }>
+          Array<{
+            modele_id: number;
+            modele_year_from?: number | null;
+            modele_year_to?: number | null;
+          }>
         >(
           'get_vehicle_api_brand_models',
           { p_marque_id: marqueId },
           { source: 'api', role: 'service_role' },
-          { get: true, refine: (rpc) => rpc.select('modele_id') },
+          {
+            get: true,
+            refine: (rpc) =>
+              rpc.select(
+                year === undefined
+                  ? 'modele_id'
+                  : 'modele_id, modele_year_from, modele_year_to',
+              ),
+          },
         );
 
         if (modelsError || !allModels) {
@@ -235,7 +253,22 @@ export class VehicleModelsService extends SupabaseBaseService {
           throw cause;
         }
 
-        const allModelIds = allModels.map((m) => m.modele_id);
+        const allModelIds = allModels
+          .filter((m) => {
+            if (year === undefined) return true;
+            const matches = isProducedInYear(
+              {
+                type_year_from: m.modele_year_from,
+                type_year_to: m.modele_year_to,
+              },
+              year,
+            );
+            if (matches === undefined) complete = false;
+            return matches;
+          })
+          .map((m) => m.modele_id);
+        if (!allModelIds.length)
+          return { success: true, data: [], total: 0, page, limit };
         // ⚠️ type_modele_id est TEXT dans auto_type, convertir en strings
         const allModelIdsStr = allModelIds.map((id) => id.toString());
         this.logger.log(
@@ -246,7 +279,7 @@ export class VehicleModelsService extends SupabaseBaseService {
         // ⚠️ type_modele_id est TEXT dans auto_type
         // ⚠️ Supabase PostgREST max-rows = 1000. Paginer pour les grosses marques (Toyota 3510+).
         const typesSelect =
-          'type_id, type_modele_id, type_year_from, type_year_to, type_fuel';
+          'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display';
         const allTypes: TypePartial[] = [];
         let typesOffset = 0;
         const typesBatchSize = 1000;
@@ -262,7 +295,10 @@ export class VehicleModelsService extends SupabaseBaseService {
             {
               get: true,
               refine: (rpc) =>
-                rpc.select(typesSelect).range(from, from + typesBatchSize - 1),
+                rpc
+                  .select(typesSelect)
+                  .order('type_id')
+                  .range(from, from + typesBatchSize - 1),
             },
           );
 
@@ -272,8 +308,19 @@ export class VehicleModelsService extends SupabaseBaseService {
             throw cause;
           }
 
+          if (!batch) complete = false;
           if (!batch || batch.length === 0) break;
-          allTypes.push(...batch);
+          // Filtrer chaque motorisation avant de grouper. La même ligne doit
+          // être visible et couvrir l'année, y compris pour les compteurs.
+          for (const type of batch) {
+            if (year !== undefined) {
+              if (!options.includeAll && type.type_display !== '1') continue;
+              const matches = isProducedInYear(type, year);
+              if (matches === undefined) complete = false;
+              if (!matches) continue;
+            }
+            allTypes.push(type);
+          }
 
           // Si on a reçu moins que le batch, c'est la dernière page
           if (batch.length < typesBatchSize) break;
@@ -296,40 +343,9 @@ export class VehicleModelsService extends SupabaseBaseService {
           modelIdsByType.get(modelIdStr)!.push(type);
         });
 
-        // 🔧 Étape 4: Filtrer les modèles selon disponibilité des motorisations
-        let modelIdsWithTypes: number[];
-
-        if (year) {
-          this.logger.debug(`🗓️ Filtrage par année: ${year}`);
-
-          // Garder uniquement les modèles ayant au moins une motorisation pour cette année
-          modelIdsWithTypes = Array.from(modelIdsByType.entries())
-            .filter(([, types]) => {
-              return types.some((type: TypePartial) => {
-                const yearFrom = parseInt(String(type.type_year_from), 10) || 0;
-                const yearTo = parseInt(String(type.type_year_to), 10) || 9999;
-                return yearFrom <= year && year <= yearTo;
-              });
-            })
-            .map(([modelIdStr]) => parseInt(modelIdStr, 10));
-
-          this.logger.debug(
-            `✅ ${modelIdsWithTypes.length}/${allModelIds.length} modèles avec motorisations pour ${year}`,
-          );
-          this.logger.log(
-            `🔍 DEBUG année ${year}: IDs filtrés = [${modelIdsWithTypes.slice(0, 5).join(', ')}...]`,
-          );
-        } else {
-          // Sans année, prendre tous les modèles qui ont au moins une motorisation
-          // Convertir les clés string en numbers
-          modelIdsWithTypes = Array.from(modelIdsByType.keys()).map((k) =>
-            parseInt(k, 10),
-          );
-
-          this.logger.debug(
-            `✅ ${modelIdsWithTypes.length}/${allModelIds.length} modèles avec motorisations`,
-          );
-        }
+        const modelIdsWithTypes = allModelIds.filter((id) =>
+          modelIdsByType.has(String(id)),
+        );
 
         // 🚫 Si aucun modèle avec motorisations, retourner vide
         if (modelIdsWithTypes.length === 0) {
@@ -362,10 +378,14 @@ export class VehicleModelsService extends SupabaseBaseService {
                   );
                 }
 
-                return query
-                  .limit(rangeTo - rangeFrom + 1)
-                  .range(rangeFrom, rangeTo)
-                  .order('modele_name');
+                return (
+                  query
+                    .limit(rangeTo - rangeFrom + 1)
+                    .range(rangeFrom, rangeTo)
+                    // Plusieurs modèles peuvent porter le même nom entre deux pages.
+                    .order('modele_name')
+                    .order('modele_id')
+                );
               },
             },
           );
@@ -430,16 +450,38 @@ export class VehicleModelsService extends SupabaseBaseService {
       }
     };
 
-    // Exécuter avec ou sans cache selon le besoin
-    if (skipCache) {
-      return await executeQuery();
-    } else {
-      return await this.cacheService.getOrSet(
+    if (options.year === undefined) {
+      return this.cacheService.getOrSet(
         CacheType.MODELS,
         cacheKey,
         executeQuery,
       );
     }
+    return this.cacheService.getOrSet(
+      CacheType.MODELS,
+      'period-v1:' + cacheKey,
+      executeQuery,
+      (result) => {
+        if (!complete || !isCompleteVehiclePage(result, options)) return false;
+        const { data } = result;
+        const ids = new Set<number>();
+        for (const model of data) {
+          if (!model) return false;
+          const id = Number(model.modele_id);
+          if (
+            !Number.isSafeInteger(id) ||
+            id <= 0 ||
+            ids.has(id) ||
+            Number(model.modele_marque_id) !== marqueId ||
+            typeof model.modele_name !== 'string' ||
+            !model.modele_name.trim()
+          )
+            return false;
+          ids.add(id);
+        }
+        return true;
+      },
+    );
   }
 
   /**

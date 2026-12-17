@@ -10,14 +10,10 @@
  */
 
 import { Truck } from "lucide-react";
-import React, { useState, useRef, useMemo, useCallback, memo } from "react";
-import { toast } from "sonner";
+import React, { useState, useMemo, useCallback, memo } from "react";
 
-import { openCartSidebar } from "~/hooks/useCartSidebar";
-import { logger } from "~/utils/logger";
-import { useCart } from "../../hooks/useCart";
+import { useListingCart } from "~/hooks/usePieceCart";
 import { type PieceData } from "../../types/pieces-route.types";
-import { trackAddToCart } from "../../utils/analytics";
 import { isSellable } from "../../utils/stock.utils";
 import { BrandLogo } from "../ui/BrandLogo";
 import { PieceDetailModal } from "./PieceDetailModal";
@@ -179,6 +175,7 @@ const PieceCard = memo(function PieceCard({
       }`}
       onClick={handleClick}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           handleClick();
@@ -186,7 +183,7 @@ const PieceCard = memo(function PieceCard({
       }}
       role="button"
       tabIndex={0}
-      aria-label={`Voir ${piece.name} ${piece.brand} — ${piece.priceFormatted || ""}`}
+      aria-label={`Voir ${piece.name} ${piece.brand} — ${hasStock ? `${priceWhole},${priceCents} € TTC` : "Hors vente"}`}
     >
       {/* Header: Logo + Barre Fiabilité */}
       <div className="flex items-center justify-between gap-2 p-2.5 pb-1">
@@ -405,60 +402,13 @@ export function PiecesGridView({
   vehicleMarque,
   typeId,
 }: PiecesGridViewProps) {
-  const { addToCart } = useCart();
-
-  // État pour gérer le loading par produit (anti-double-clic)
-  const loadingItemsRef = useRef<Set<number>>(new Set());
-  const [loadingItems, setLoadingItems] = useState<Set<number>>(new Set());
+  const { handleAddToCart, isLoading } = useListingCart(pieces, typeId);
 
   // État pour le modal de détail
   const [selectedPieceId, setSelectedPieceId] = useState<number | null>(null);
 
   // ⚡ Pré-calculer Set pour lookups O(1)
   const selectedSet = useMemo(() => new Set(selectedPieces), [selectedPieces]);
-
-  // ⚡ Handler mémorisé pour ajout panier (useRef guard = pas de stale closure)
-  const handleAddToCart = useCallback(
-    async (pieceId: number) => {
-      if (loadingItemsRef.current.has(pieceId)) return;
-      loadingItemsRef.current.add(pieceId);
-      setLoadingItems(new Set(loadingItemsRef.current));
-
-      const piece = pieces.find((p) => p.id === pieceId);
-      if (piece) {
-        trackAddToCart(
-          {
-            id: String(piece.id),
-            name: piece.name,
-            price: piece.price,
-            brand: piece.brand,
-          },
-          1,
-        );
-      }
-
-      const unitPriceCents =
-        piece && typeof piece.price === "number" && Number.isFinite(piece.price)
-          ? Math.round(piece.price * 100)
-          : null;
-      try {
-        const success = await addToCart(pieceId, 1, typeId, unitPriceCents);
-        if (success) {
-          toast.success(`${piece?.name || "Article"} ajouté au panier`);
-          openCartSidebar();
-        } else {
-          toast.error("Erreur lors de l'ajout au panier");
-        }
-      } catch (error) {
-        logger.error("❌ Erreur ajout panier:", error);
-        toast.error("Erreur lors de l'ajout au panier");
-      } finally {
-        loadingItemsRef.current.delete(pieceId);
-        setLoadingItems(new Set(loadingItemsRef.current));
-      }
-    },
-    [pieces, addToCart, typeId],
-  );
 
   // ⚡ Handler mémorisé pour ouvrir détail
   const handleOpenDetail = useCallback((id: number) => {
@@ -561,7 +511,7 @@ export function PiecesGridView({
             key={piece.id}
             piece={piece}
             isSelected={selectedSet.has(piece.id)}
-            isLoading={loadingItems.has(piece.id)}
+            isLoading={isLoading(piece)}
             onSelect={onSelectPiece}
             onAddToCart={handleAddToCart}
             onOpenDetail={handleOpenDetail}
@@ -571,6 +521,11 @@ export function PiecesGridView({
       </div>
       <PieceDetailModal
         pieceId={selectedPieceId}
+        listingPiece={
+          selectedPieceId === null
+            ? undefined
+            : pieces.find((p) => p.id === selectedPieceId)
+        }
         vehicleMarque={vehicleMarque}
         typeId={typeId}
         onClose={handleCloseModal}

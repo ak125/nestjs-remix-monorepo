@@ -15,17 +15,43 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { useHydrated } from "~/hooks/useHydrated";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
 import { formatPrice, FREE_SHIPPING_THRESHOLD } from "./cart-utils";
+
+export function CheckoutLink({
+  disabled,
+  className,
+  children,
+}: {
+  disabled: boolean;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const ready = useHydrated();
+  if (!ready || disabled)
+    return (
+      <button
+        type="button"
+        disabled
+        className={className + " opacity-70 text-black font-bold"}
+      >
+        {ready ? "Mise à jour du panier…" : "Chargement du panier…"}
+      </button>
+    );
+  return (
+    <Link to="/checkout" className={className}>
+      {children}
+    </Link>
+  );
+}
 
 export function CartSummaryBlock({
   summary,
   isUpdating,
-  checkoutDisabled,
 }: {
   summary: CartSummaryType;
-  isUpdating?: boolean;
-  checkoutDisabled?: boolean;
+  isUpdating: boolean;
 }) {
   const total =
     summary.total_price ||
@@ -42,7 +68,7 @@ export function CartSummaryBlock({
 
   return (
     <div
-      className={`bg-white border-2 border-slate-200 rounded-2xl shadow-xl overflow-hidden transition-all ${
+      className={`grid grid-cols-1 bg-white border-2 border-slate-200 rounded-2xl shadow-xl overflow-hidden transition-all ${
         isUpdating ? "opacity-50 scale-[0.98]" : "hover:shadow-2xl"
       }`}
     >
@@ -55,7 +81,18 @@ export function CartSummaryBlock({
         </h2>
       </div>
 
-      <div className="p-4 sm:p-6 space-y-3">
+      {isUpdating && (
+        <p
+          role="status"
+          className="col-start-1 row-start-2 flex items-center justify-center px-4 text-center text-sm font-medium text-slate-700"
+        >
+          Actualisation du total et des frais de livraison…
+        </p>
+      )}
+      <div
+        aria-busy={isUpdating}
+        className={`col-start-1 row-start-2 p-4 sm:p-6 space-y-3 ${isUpdating ? "invisible" : ""}`}
+      >
         {!isLite && (
           <div className="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-200">
             <span className="font-semibold text-slate-700 flex items-center gap-2">
@@ -152,18 +189,16 @@ export function CartSummaryBlock({
           </div>
         </div>
       </div>
-
       <div className="px-4 sm:px-6 pb-4 sm:pb-6 space-y-3">
-        <Link
-          to="/checkout"
-          aria-disabled={checkoutDisabled}
-          className={`w-full py-4 px-6 bg-cta hover:bg-cta-hover rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 ${checkoutDisabled ? "pointer-events-none opacity-50" : ""}`}
+        <CheckoutLink
+          disabled={isUpdating}
+          className="w-full py-4 px-6 bg-cta hover:bg-cta-hover rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3"
         >
           <span className="text-black font-bold text-lg">
             Continuer vers la livraison
           </span>
           <ArrowRight className="h-5 w-5 text-black" />
-        </Link>
+        </CheckoutLink>
 
         <div className="grid grid-cols-3 gap-3 pt-2 text-center text-xs text-slate-500">
           <div className="flex flex-col items-center gap-1">

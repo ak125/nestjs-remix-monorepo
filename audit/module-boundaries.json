@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6271,
+      "loc_total": 6307,
       "has_barrel": true
     },
     "blog": {
@@ -132,7 +132,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 22,
-      "loc_total": 4241,
+      "loc_total": 4282,
       "has_barrel": false
     },
     "catalog": {
@@ -225,8 +225,8 @@
         "backend/src/modules/rm/services/__tests__",
         "backend/src/modules/rm/utils"
       ],
-      "files_count": 15,
-      "loc_total": 3642,
+      "files_count": 16,
+      "loc_total": 3802,
       "has_barrel": false
     },
     "diagnostic-engine": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116099,
+      "loc_total": 116126,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -342,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 590,
-      "loc_total": 112254,
+      "files_count": 593,
+      "loc_total": 113074,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 234,
-      "loc_total": 58864,
+      "files_count": 239,
+      "loc_total": 64717,
       "has_barrel": true
     },
     "search": {
@@ -716,7 +716,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6266,
+      "loc_total": 6306,
       "has_barrel": false
     },
     "seo": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 448,
-      "loc_total": 89500,
+      "files_count": 461,
+      "loc_total": 93323,
       "has_barrel": true
     },
     "upload": {
@@ -1016,10 +1016,11 @@
         "backend/src/modules/vehicles/services/data",
         "backend/src/modules/vehicles/services/search",
         "backend/src/modules/vehicles/services/seo",
-        "backend/src/modules/vehicles/types"
+        "backend/src/modules/vehicles/types",
+        "backend/src/modules/vehicles/utils"
       ],
-      "files_count": 31,
-      "loc_total": 9351,
+      "files_count": 32,
+      "loc_total": 9520,
       "has_barrel": false
     },
     "wiki": {
@@ -1722,7 +1723,7 @@
     {
       "from": "dev-only",
       "to": "database",
-      "count": 1
+      "count": 3
     },
     {
       "from": "dev-only",
@@ -1757,7 +1758,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 348
+      "count": 350
     },
     {
       "from": "frontend-shared",

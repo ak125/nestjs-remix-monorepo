@@ -22,6 +22,10 @@ import { type DeviceType, type Surface } from "@repo/cwv-taxonomy";
 import { priorityTierFromSurface } from "@repo/cwv-taxonomy/priority-tier";
 import { classifyRoute } from "@repo/cwv-taxonomy/route-group";
 
+import {
+  reduceToOriginAndPath,
+  stripQueryAndFragment,
+} from "~/utils/analytics-sanitize";
 import { isChunkLoadErrorMessage } from "~/utils/chunk-error-classification";
 import { safeSessionStorage } from "~/utils/safe-storage";
 
@@ -106,7 +110,7 @@ function sendEvent(
       // l'envoie quand même pour cohérence client.
       priority_tier: priorityTierFromSurface(surface),
       device: detectDevice(),
-      url: window.location.href.slice(0, 2000),
+      url: reduceToOriginAndPath(window.location.href),
       session_id: getSessionId() ?? undefined,
       message: message?.slice(0, 500),
       meta,
@@ -213,7 +217,7 @@ function captureChunkLoadErrors(): void {
       sendEvent(
         "seo.runtime.chunk_load_error",
         {
-          filename: event.filename ?? "unknown",
+          filename: reduceToOriginAndPath(event.filename) ?? "unknown",
           lineno: event.lineno ?? 0,
         },
         msg,
@@ -262,7 +266,7 @@ export function startRuntimeErrorReporter(): void {
 export function reportNavigationAbort(targetUrl: string): void {
   sendEvent(
     "seo.runtime.navigation_abort",
-    { target_url: targetUrl.slice(0, 500) },
+    { target_url: stripQueryAndFragment(targetUrl).slice(0, 500) },
     "Navigation aborted",
   );
 }

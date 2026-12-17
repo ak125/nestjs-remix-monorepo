@@ -2942,6 +2942,7 @@
       ".github/workflows/marketing-voice-hash.yml",
       ".github/workflows/merge-circuits-relais.yml",
       ".github/workflows/merge-circuits.yml",
+      ".github/workflows/merge-train.yml",
       ".github/workflows/migration-ledger-freshness.yml",
       ".github/workflows/monorepo-invariants.yml",
       ".github/workflows/morning-health-digest.yml",
@@ -3100,7 +3101,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1682,
+  "runtime_files_count": 1683,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3141,6 +3142,7 @@
     ".github/workflows/marketing-voice-hash.yml",
     ".github/workflows/merge-circuits-relais.yml",
     ".github/workflows/merge-circuits.yml",
+    ".github/workflows/merge-train.yml",
     ".github/workflows/migration-ledger-freshness.yml",
     ".github/workflows/monorepo-invariants.yml",
     ".github/workflows/morning-health-digest.yml",
