@@ -81,6 +81,21 @@ describe("navigation state naming the path to open", () => {
       expect(readDiagnosticEntryMode(state)).toBeUndefined();
   });
 
+  it("falls back on the address when the state is lost", () => {
+    const address = (search: string) => new URLSearchParams(search);
+    expect(readDiagnosticEntryMode(null, address("mode=entretien"))).toBe(
+      "maintenance",
+    );
+    expect(
+      readDiagnosticEntryMode(
+        { diagnosticMode: "diagnostic" },
+        address("mode=entretien"),
+      ),
+    ).toBe("diagnostic");
+    for (const search of ["", "mode=", "mode=admin", "mode=maintenance"])
+      expect(readDiagnosticEntryMode(null, address(search))).toBeUndefined();
+  });
+
   it("opens the maintenance path when the link asks for it", async () => {
     render(<DiagnosticWizard entry={{ mode: "maintenance", key: "k1" }} />);
     await waitFor(() => expect(pressed(MAINTENANCE)).toBe("true"));
@@ -128,12 +143,14 @@ describe("navigation state naming the path to open", () => {
   });
 
   it.each([
-    [{ diagnosticMode: "maintenance" }, MAINTENANCE],
-    [{ diagnosticMode: "admin" }, SYMPTOM],
-    [null, SYMPTOM],
+    [{ diagnosticMode: "maintenance" }, "", MAINTENANCE],
+    [{ diagnosticMode: "admin" }, "", SYMPTOM],
+    [null, "", SYMPTOM],
+    [null, "?mode=entretien", MAINTENANCE],
+    [null, "?mode=admin", SYMPTOM],
   ])(
-    "page passes a validated state %j to the tool",
-    async (state, expected) => {
+    "page passes a validated state %j or address %j to the tool",
+    async (state, search, expected) => {
       const router = createMemoryRouter(
         [
           {
@@ -143,7 +160,7 @@ describe("navigation state naming the path to open", () => {
             HydrateFallback: () => null,
           },
         ],
-        { initialEntries: [{ pathname: "/", state }] },
+        { initialEntries: [{ pathname: "/", search, state }] },
       );
       render(<RouterProvider router={router} />);
       await screen.findByRole("group", { name: "Choisir le parcours" });

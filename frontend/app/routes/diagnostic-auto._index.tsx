@@ -308,7 +308,7 @@ export default function DiagnosticAutoIndex() {
   const [searchParams] = useSearchParams();
   // A link may name the path to open in its navigation state.
   const location = useLocation();
-  const entryMode = readDiagnosticEntryMode(location.state);
+  const entryMode = readDiagnosticEntryMode(location.state, searchParams);
   // How this visit of the tool started: read once, so that a link followed
   // inside the page neither renames the source nor counts a second view.
   const [arrival] = useState(() => ({
