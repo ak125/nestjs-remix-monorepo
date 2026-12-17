@@ -69179,7 +69179,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 171,
+      "loc": 178,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "risk": "low",
