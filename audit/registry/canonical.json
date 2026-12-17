@@ -63088,7 +63088,7 @@
         "backend/src/modules/seo/seo-link-tracking.controller.ts"
       ],
       "kind": "test",
-      "loc": 163,
+      "loc": 191,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/seo-link-tracking.controller.test.ts",
       "risk": "high",
@@ -63114,7 +63114,7 @@
         "backend/src/modules/seo/infrastructure/seo-link-tracking.service.ts"
       ],
       "kind": "controller",
-      "loc": 319,
+      "loc": 320,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/seo-link-tracking.controller.ts",
       "risk": "high",
@@ -98324,6 +98324,7 @@
         "~/services/api/rm-api.service",
         "~/services/common/errors",
         "~/services/pieces/pieces-route.service",
+        "~/utils/analytics-sanitize",
         "~/utils/fetch.utils",
         "~/utils/internal-api.server",
         "~/utils/logger",
@@ -98337,7 +98338,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 760,
+      "loc": 762,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-vehicle.loader.server.ts",
       "risk": "medium",
@@ -102300,7 +102301,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 703,
+      "loc": 721,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-vehicle-loader-canonical-redirect.test.ts",
       "risk": "medium",
@@ -112717,11 +112718,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "670f235da527778db6958970906def7b6ef85c82066c53d838fc41a9da65acc1",
+      "audit/registry/files.json": "6ef8b46f538a4ee1871b05e3c5d4d59a3b5226c2d418bc59476deabddc0a0880",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "a5ed2d31fc81"
+    "sotFingerprint": "9d63003b62aa"
   },
   "runtime": [
     {
