@@ -116,6 +116,34 @@ describe('SeoLinkTrackingController — malformed body resilience', () => {
         }),
       );
     });
+
+    it.each([
+      ['the Referer header', {}, 'https://www.example.com/search?q=frein#haut'],
+      [
+        'the body',
+        { referer: 'https://www.example.com/search?q=frein' },
+        undefined,
+      ],
+    ])(
+      'records the referer from %s without query string or fragment',
+      async (_source, extra, header) => {
+        await call.trackClick(
+          {
+            linkType: 'CrossSelling',
+            sourceUrl: '/a.html',
+            destinationUrl: '/b.html',
+            ...extra,
+          },
+          undefined,
+          header,
+        );
+        expect(service.trackClick).toHaveBeenCalledWith(
+          expect.objectContaining({
+            referer: 'https://www.example.com/search',
+          }),
+        );
+      },
+    );
   });
 });
 

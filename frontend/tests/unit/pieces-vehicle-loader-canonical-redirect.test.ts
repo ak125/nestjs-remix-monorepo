@@ -465,6 +465,24 @@ describe("R2 — panne catalogue distincte d'un catalogue vide", () => {
     expect(fetch).toHaveBeenCalled();
   });
 
+  it("vrai catalogue vide : la mesure reçoit le referer sans requête ni fragment", async () => {
+    vi.mocked(fetchRmPageV2).mockResolvedValue(empty as never);
+    await handleRequest(
+      new Request(`${ORIGIN}${CANONICAL_PATH}`, {
+        headers: {
+          referer: "https://www.example.com/search?q=frein&session=abc#haut",
+        },
+      }),
+    );
+    const beacon = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => String(input).includes("/track-soft-404"));
+    expect(beacon).toBeDefined();
+    expect(new Headers(beacon?.[1]?.headers).get("referer")).toBe(
+      "https://www.example.com/search",
+    );
+  });
+
   it("vrai catalogue vide avec r : nettoie le paramètre avant de servir les alternatives", async () => {
     vi.mocked(fetchRmPageV2).mockResolvedValue(empty as never);
     const res = await get(`${CANONICAL_PATH}?r=1&brand=bosch`);

@@ -32898,7 +32898,7 @@
         "backend/src/modules/seo/seo-link-tracking.controller.ts"
       ],
       "kind": "test",
-      "loc": 163,
+      "loc": 191,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/seo-link-tracking.controller.test.ts",
       "risk": "low",
@@ -32923,7 +32923,7 @@
         "backend/src/modules/seo/infrastructure/seo-link-tracking.service.ts"
       ],
       "kind": "controller",
-      "loc": 319,
+      "loc": 320,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/seo-link-tracking.controller.ts",
       "risk": "low",
@@ -66852,6 +66852,7 @@
         "~/services/api/rm-api.service",
         "~/services/common/errors",
         "~/services/pieces/pieces-route.service",
+        "~/utils/analytics-sanitize",
         "~/utils/fetch.utils",
         "~/utils/internal-api.server",
         "~/utils/logger",
@@ -66865,7 +66866,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 760,
+      "loc": 762,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/pieces-vehicle.loader.server.ts",
       "risk": "low",
@@ -70640,7 +70641,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 703,
+      "loc": 721,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/pieces-vehicle-loader-canonical-redirect.test.ts",
       "risk": "low",

@@ -15,6 +15,7 @@ import {
   fetchBlogArticleWithRelated,
   fetchSeoSwitches,
 } from "~/services/pieces/pieces-route.service";
+import { reduceReferrer } from "~/utils/analytics-sanitize";
 import { fetchJsonOrNull } from "~/utils/fetch.utils";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
@@ -448,7 +449,8 @@ export async function piecesVehicleLoader({
       headers: {
         "Content-Type": "application/json",
         "user-agent": request.headers.get("user-agent") ?? "",
-        referer: request.headers.get("referer") ?? "",
+        referer:
+          reduceReferrer(request.headers.get("referer") ?? undefined) ?? "",
       },
       body: JSON.stringify({ pg_id: gammeId, type_id: vehicleIds.typeId }),
     }).catch(() => {
