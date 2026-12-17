@@ -148,9 +148,11 @@ describe("navigation state naming the path to open", () => {
     [null, "", SYMPTOM],
     [null, "?mode=entretien", MAINTENANCE],
     [null, "?mode=admin", SYMPTOM],
+    [null, "?mode=entretien&symptome=bruit", SYMPTOM],
   ])(
     "page passes a validated state %j or address %j to the tool",
     async (state, search, expected) => {
+      window.history.replaceState({}, "", "/diagnostic-auto" + search);
       const router = createMemoryRouter(
         [
           {
@@ -164,7 +166,12 @@ describe("navigation state naming the path to open", () => {
       );
       render(<RouterProvider router={router} />);
       await screen.findByRole("group", { name: "Choisir le parcours" });
-      await waitFor(() => expect(pressed(expected)).toBe("true"));
+      // The draft is saved once the link is applied: before that, the first
+      // render shows the symptom path whatever the link asks for.
+      await waitFor(() =>
+        expect(localStorage.getItem("diag-wizard-draft")).not.toBeNull(),
+      );
+      expect(pressed(expected)).toBe("true");
     },
   );
 });
