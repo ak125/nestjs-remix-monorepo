@@ -50033,7 +50033,7 @@
         "@repo/seo-types"
       ],
       "kind": "config",
-      "loc": 21,
+      "loc": 26,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
@@ -69179,7 +69179,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 154,
+      "loc": 171,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "risk": "low",
