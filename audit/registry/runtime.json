@@ -3255,9 +3255,7 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [
-        "runtime:backend/src/modules/rm/services/rm-builder.service.ts"
-      ],
+      "dependsOn": [],
       "id": "runtime:backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
       "kind": "other",
       "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",

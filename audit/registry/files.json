@@ -17082,10 +17082,10 @@
       "importedBy": [],
       "imports": [
         "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
-        "backend/src/modules/rm/services/rm-builder.service.ts"
+        "backend/src/modules/rm/index.ts"
       ],
       "kind": "test",
-      "loc": 165,
+      "loc": 167,
       "owner": "__unassigned__",
       "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
       "risk": "low",
@@ -17108,8 +17108,7 @@
       "imports": [
         "backend/src/modules/diagnostic-engine/ports/vehicle-offer.port.ts",
         "backend/src/modules/diagnostic-engine/services/r2-sellable-offer.ts",
-        "backend/src/modules/rm/services/rm-builder.service.ts",
-        "backend/src/modules/rm/utils/page-v2-response.ts"
+        "backend/src/modules/rm/index.ts"
       ],
       "kind": "service",
       "loc": 84,
@@ -26320,6 +26319,32 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/rm/index.ts",
+      "importedBy": [
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts"
+      ],
+      "imports": [
+        "backend/src/modules/rm/services/rm-builder.service.ts",
+        "backend/src/modules/rm/utils/page-v2-response.ts"
+      ],
+      "kind": "service",
+      "loc": 4,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/rm/index.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -26359,7 +26384,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 316,
+      "loc": 321,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/rm.types.ts",
       "risk": "low",
@@ -26539,9 +26564,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/rm/services/rm-builder.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
         "backend/src/modules/rm/controllers/rm.controller.ts",
+        "backend/src/modules/rm/index.ts",
         "backend/src/modules/rm/rm.module.ts",
         "backend/src/modules/rm/services/__tests__/rm-builder-page-v2-cache.test.ts",
         "backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts",
@@ -26559,7 +26583,7 @@
         "backend/src/modules/seo-shadow-observatory/seo-shadow-observatory.service.ts"
       ],
       "kind": "service",
-      "loc": 1003,
+      "loc": 1005,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/services/rm-builder.service.ts",
       "risk": "low",
@@ -26603,8 +26627,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/rm/utils/page-v2-response.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
         "backend/src/modules/rm/controllers/rm.controller.ts",
+        "backend/src/modules/rm/index.ts",
         "backend/src/modules/rm/services/rm-builder.service.ts"
       ],
       "imports": [],

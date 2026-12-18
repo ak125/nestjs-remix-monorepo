@@ -46720,10 +46720,10 @@
       "importedBy": [],
       "imports": [
         "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
-        "backend/src/modules/rm/services/rm-builder.service.ts"
+        "backend/src/modules/rm/index.ts"
       ],
       "kind": "test",
-      "loc": 165,
+      "loc": 167,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
       "risk": "medium",
@@ -46747,8 +46747,7 @@
       "imports": [
         "backend/src/modules/diagnostic-engine/ports/vehicle-offer.port.ts",
         "backend/src/modules/diagnostic-engine/services/r2-sellable-offer.ts",
-        "backend/src/modules/rm/services/rm-builder.service.ts",
-        "backend/src/modules/rm/utils/page-v2-response.ts"
+        "backend/src/modules/rm/index.ts"
       ],
       "kind": "service",
       "loc": 84,
@@ -56268,6 +56267,33 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D2",
+      "id": "backend/src/modules/rm/index.ts",
+      "importedBy": [
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts"
+      ],
+      "imports": [
+        "backend/src/modules/rm/services/rm-builder.service.ts",
+        "backend/src/modules/rm/utils/page-v2-response.ts"
+      ],
+      "kind": "service",
+      "loc": 4,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/rm/index.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D2",
@@ -56308,7 +56334,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 316,
+      "loc": 321,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/rm.types.ts",
       "risk": "medium",
@@ -56496,9 +56522,8 @@
       "domain": "D2",
       "id": "backend/src/modules/rm/services/rm-builder.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
         "backend/src/modules/rm/controllers/rm.controller.ts",
+        "backend/src/modules/rm/index.ts",
         "backend/src/modules/rm/rm.module.ts",
         "backend/src/modules/rm/services/__tests__/rm-builder-page-v2-cache.test.ts",
         "backend/src/modules/rm/services/__tests__/rm-builder-seo-legacy-markers.test.ts",
@@ -56516,7 +56541,7 @@
         "backend/src/modules/seo-shadow-observatory/seo-shadow-observatory.service.ts"
       ],
       "kind": "service",
-      "loc": 1003,
+      "loc": 1005,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rm/services/rm-builder.service.ts",
       "risk": "medium",
@@ -56562,8 +56587,8 @@
       "domain": "D2",
       "id": "backend/src/modules/rm/utils/page-v2-response.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
         "backend/src/modules/rm/controllers/rm.controller.ts",
+        "backend/src/modules/rm/index.ts",
         "backend/src/modules/rm/services/rm-builder.service.ts"
       ],
       "imports": [],
@@ -112481,11 +112506,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "94f17cc07295866f93ccbaf7268549b266006c3ae6dbf63043c6534a9bca41e0",
+      "audit/registry/files.json": "141212d5be9a0d89139b2fd652525f513011be896f96bee2e874a40e53545f04",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
-      "audit/registry/runtime.json": "4e0e5f88d0309a25615311192fc1b2226bf46f2e570d8f8b4e6b7a271849249d"
+      "audit/registry/runtime.json": "06103e0d98e89822718ad70489d6a5ff9ede8336a8eef2a5958cbc1a6ca07d1c"
     },
-    "sotFingerprint": "32e47db1f60c"
+    "sotFingerprint": "b5d46b1be195"
   },
   "runtime": [
     {
@@ -115743,9 +115768,7 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [
-        "runtime:backend/src/modules/rm/services/rm-builder.service.ts"
-      ],
+      "dependsOn": [],
       "id": "runtime:backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
       "kind": "other",
       "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
