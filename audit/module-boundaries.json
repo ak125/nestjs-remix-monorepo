@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 82,
-      "loc_total": 17411,
+      "files_count": 83,
+      "loc_total": 17520,
       "has_barrel": false
     },
     "errors": {
@@ -1747,7 +1747,7 @@
     {
       "from": "diagnostic-engine",
       "to": "dev-only",
-      "count": 2
+      "count": 3
     },
     {
       "from": "diagnostic-engine",
