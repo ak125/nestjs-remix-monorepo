@@ -225,9 +225,9 @@
         "backend/src/modules/rm/services/__tests__",
         "backend/src/modules/rm/utils"
       ],
-      "files_count": 15,
-      "loc_total": 3642,
-      "has_barrel": false
+      "files_count": 16,
+      "loc_total": 3653,
+      "has_barrel": true
     },
     "diagnostic-engine": {
       "dirs": [
@@ -240,7 +240,7 @@
         "backend/src/modules/diagnostic-engine/types"
       ],
       "files_count": 82,
-      "loc_total": 17409,
+      "loc_total": 17411,
       "has_barrel": false
     },
     "errors": {
@@ -1747,7 +1747,7 @@
     {
       "from": "diagnostic-engine",
       "to": "dev-only",
-      "count": 3
+      "count": 2
     },
     {
       "from": "diagnostic-engine",
@@ -2629,21 +2629,6 @@
     {
       "from": "backend/src/modules/catalog/services/seo-template.service.ts",
       "to": "backend/src/modules/seo/services/seo-placeholder-events.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
-      "to": "backend/src/modules/rm/services/rm-builder.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
-      "to": "backend/src/modules/rm/services/rm-builder.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
-      "to": "backend/src/modules/rm/utils/page-v2-response.ts",
       "rule": "no-deep-module-access"
     },
     {
