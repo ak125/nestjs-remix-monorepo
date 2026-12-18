@@ -728,7 +728,9 @@ export class RmBuilderService extends SupabaseBaseService {
           // dispatchée via setImmediate. Aucune mutation de result.seo possible
           // depuis ce module (I3 — pas de branche mode === 'on').
           result.seo = legacySeo;
-          this.fireShadowObservation(ctx, legacySeo);
+          if (params.observe !== false) {
+            this.fireShadowObservation(ctx, legacySeo);
+          }
         }
 
         // Clean internal fields before caching

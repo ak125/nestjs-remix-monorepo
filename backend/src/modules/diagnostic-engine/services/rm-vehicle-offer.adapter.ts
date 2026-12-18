@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { RmBuilderService } from '../../rm/services/rm-builder.service';
-import { classifyPageV2Result } from '../../rm/utils/page-v2-response';
+import { RmBuilderService, classifyPageV2Result } from '../../rm';
 import type {
   VehicleOfferCheck,
   VehicleOfferPort,
@@ -66,6 +65,7 @@ export class RmVehicleOfferAdapter implements VehicleOfferPort {
       const page = await rmBuilder.getPageCompleteV2({
         gamme_id: gammeId,
         vehicle_id: vehicleTypeId,
+        observe: false,
       });
       const outcome = classifyPageV2Result(page);
       // A page that could not be read proves nothing about its offers.

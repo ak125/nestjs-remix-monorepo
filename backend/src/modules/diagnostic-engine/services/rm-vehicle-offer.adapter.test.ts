@@ -7,7 +7,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY =
 import { Injectable, Module } from '@nestjs/common';
 import type { ModuleRef } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { RmBuilderService } from '../../rm/services/rm-builder.service';
+import { RmBuilderService } from '../../rm';
 import { RmVehicleOfferAdapter } from './rm-vehicle-offer.adapter';
 
 function build(getPageCompleteV2: jest.Mock) {
@@ -30,10 +30,12 @@ describe('RmVehicleOfferAdapter — offre vendable lue par la page R2', () => {
     expect(getPageCompleteV2).toHaveBeenCalledWith({
       gamme_id: 402,
       vehicle_id: 19052,
+      observe: false,
     });
     expect(getPageCompleteV2).toHaveBeenCalledWith({
       gamme_id: 259,
       vehicle_id: 19052,
+      observe: false,
     });
   });
 

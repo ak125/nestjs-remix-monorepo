@@ -312,4 +312,9 @@ export interface GetPageV2Params {
   gamme_id: number;
   vehicle_id: number;
   limit?: number;
+  /**
+   * false = lecture interne (ex. contrôle d'offre du diagnostic) : pas d'observation
+   * SEO fantôme, réservée aux pages réellement servies. Défaut : true.
+   */
+  observe?: boolean;
 }
