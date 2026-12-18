@@ -17123,6 +17123,27 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.observation.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/rm/index.ts"
+      ],
+      "kind": "test",
+      "loc": 109,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.observation.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
@@ -26326,7 +26347,8 @@
       "id": "backend/src/modules/rm/index.ts",
       "importedBy": [
         "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.test.ts",
-        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts"
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.adapter.ts",
+        "backend/src/modules/diagnostic-engine/services/rm-vehicle-offer.observation.test.ts"
       ],
       "imports": [
         "backend/src/modules/rm/services/rm-builder.service.ts",
