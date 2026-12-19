@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 77,
+      "loc_total": 17013,
       "has_barrel": false
     },
     "errors": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113074,
+      "loc_total": 113079,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 461,
-      "loc_total": 93323,
+      "files_count": 462,
+      "loc_total": 93848,
       "has_barrel": true
     },
     "upload": {

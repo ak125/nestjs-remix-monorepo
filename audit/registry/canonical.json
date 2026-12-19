@@ -44899,6 +44899,7 @@
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-session-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-symptoms-integrity.test.ts",
+        "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
         "backend/src/modules/diagnostic-engine/maintenance-calendar-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/maintenance-flow.test.ts"
       ],
@@ -44908,6 +44909,7 @@
         "backend/src/config/feature-flags.service.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
+        "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
         "backend/src/modules/diagnostic-engine/handoff-target.ts",
         "backend/src/modules/diagnostic-engine/ports/vehicle-context.port.ts",
         "backend/src/modules/diagnostic-engine/services/diagnostic-content.service.ts",
@@ -44920,7 +44922,7 @@
         "backend/src/modules/diagnostic-engine/vehicle-context-mapping.ts"
       ],
       "kind": "controller",
-      "loc": 607,
+      "loc": 621,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
       "risk": "medium",
@@ -45082,7 +45084,7 @@
         "backend/src/modules/diagnostic-engine/types/evidence-pack.schema.ts"
       ],
       "kind": "service",
-      "loc": 658,
+      "loc": 662,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
       "risk": "medium",
@@ -45401,18 +45403,21 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
       "importedBy": [
+        "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
         "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.test.ts",
+        "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
         "backend/src/modules/diagnostic-engine/maintenance-flow.test.ts"
       ],
       "imports": [
         "backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
         "backend/src/modules/diagnostic-engine/types/diagnostic-input.schema.ts"
       ],
       "kind": "service",
-      "loc": 390,
+      "loc": 471,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
       "risk": "medium",
@@ -45531,6 +45536,33 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D4",
+      "id": "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
+        "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
+        "backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
+        "backend/src/modules/diagnostic-engine/types/diagnostic-input.schema.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 252,
+      "owner": "@ak125/vehicle-team",
+      "path": "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -46548,6 +46580,8 @@
       "importedBy": [
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
+        "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
+        "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
         "backend/src/modules/diagnostic-engine/maintenance-calendar-integrity.test.ts"
       ],
       "imports": [
@@ -46714,6 +46748,7 @@
         "backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
         "backend/src/modules/diagnostic-engine/engines/signal-interpretation.engine.ts",
         "backend/src/modules/diagnostic-engine/handoff-target.ts",
+        "backend/src/modules/diagnostic-engine/maintenance-bilan-calendar-rule.test.ts",
         "backend/src/modules/diagnostic-engine/validate-phase0.ts",
         "backend/src/modules/mcp-validation/types/mcp-diagnose.schema.ts"
       ],
@@ -81382,7 +81417,7 @@
         "~/components/ui/label"
       ],
       "kind": "config",
-      "loc": 276,
+      "loc": 281,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/steps/StepMaintenance.tsx",
       "risk": "low",
@@ -99680,7 +99715,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 311,
+      "loc": 447,
       "owner": "@ak125",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "medium",
@@ -101076,6 +101111,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/diagnostic-maintenance-calendar-rule.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 97,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/diagnostic-maintenance-calendar-rule.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/diagnostic-maintenance-flow.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -102400,7 +102455,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 360,
+      "loc": 652,
       "owner": "@ak125",
       "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "medium",
@@ -112717,11 +112772,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "670f235da527778db6958970906def7b6ef85c82066c53d838fc41a9da65acc1",
+      "audit/registry/files.json": "e2ed6a4aa13d8f25c6c22d373317dca23fc2cd84b7afde6543617554caa4a8fa",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
-      "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
+      "audit/registry/runtime.json": "6dcb373feba41fd0028f4a0e44620efdd47b88a60c7c0f27c7f0cbd722f05095"
     },
-    "sotFingerprint": "144a3a2e4d02"
+    "sotFingerprint": "9403f186f675"
   },
   "runtime": [
     {
@@ -115682,6 +115737,7 @@
         "runtime:backend/src/config/feature-flags.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
         "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
+        "runtime:backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/diagnostic-content.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts",
         "runtime:backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts",
@@ -115776,7 +115832,8 @@
     },
     {
       "dependsOn": [
-        "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts"
+        "runtime:backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
+        "runtime:backend/src/modules/diagnostic-engine/services/maintenance-calculator.service.ts"
       ],
       "id": "runtime:backend/src/modules/diagnostic-engine/engines/maintenance-intelligence.engine.ts",
       "kind": "other",
