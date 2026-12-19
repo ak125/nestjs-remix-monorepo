@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { createMemoryRouter, Link, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,6 +53,12 @@ const sent = (type: string) =>
     .mock.calls.map(([event]) => event)
     .filter((event) => event.event_type === type);
 
+// The view is reported by an effect, which may run after the page is drawn.
+async function pageShown() {
+  await screen.findByRole("group", { name: "Choisir le parcours" });
+  await waitFor(() => expect(sent("diag_hub_view")).not.toHaveLength(0));
+}
+
 async function openPage(state: unknown) {
   const router = createMemoryRouter(
     [
@@ -65,7 +72,7 @@ async function openPage(state: unknown) {
     { initialEntries: [{ pathname: "/", state }] },
   );
   render(<RouterProvider router={router} />);
-  await screen.findByRole("group", { name: "Choisir le parcours" });
+  await pageShown();
   return router;
 }
 
@@ -181,7 +188,7 @@ describe("diagnostic funnel: entry source and path of the hub view", () => {
     );
     render(<RouterProvider router={router} />);
     fireEvent.click(await screen.findByRole("link", { name: "Outil" }));
-    await screen.findByRole("group", { name: "Choisir le parcours" });
+    await pageShown();
     expect(sent("diag_hub_view")[0].payload).toMatchObject({
       entry_source: "other",
     });
