@@ -26,11 +26,22 @@
  *    mesures égales : `ga4_absent_page_collision`. `pagePath` est une
  *    dimension d'événement, une session peut figurer dans les deux cellules.
  *
+ * Page atypique : une page qui n'est ni un chemin `/…` ni un marqueur
+ * (`isGa4StoredPage`, règle de `GA4DailyRowSchema`) n'est pas écrite :
+ * `ga4_atypical_page`. Elle n'est pas rangée en « absente » : GA4 a envoyé
+ * une valeur, et ses mesures entreraient en collision avec la vraie ligne
+ * absente. La valeur reçue n'est pas recopiée au journal, seul le nombre de
+ * clés l'est. Tant que GA4 renvoie cette valeur, la date reste partielle.
+ *
  * Une clé non écrite laisse intacte la ligne déjà en base. Clés non écrites
  * et clés gardées une fois pour plusieurs cellules rendent la date partielle
  * (`partialKeys` > 0, avertissement `ga4_partial`).
  */
-import { normalizeGa4Channel, normalizeGa4PagePath } from '@repo/seo-types';
+import {
+  isGa4StoredPage,
+  normalizeGa4Channel,
+  normalizeGa4PagePath,
+} from '@repo/seo-types';
 
 /** Cellule brute d'une réponse `runReport` (pagePath × canal). */
 export type Ga4ReportCell = {
@@ -58,8 +69,8 @@ type Ga4DayRows = {
   rows: Ga4DailyRowWrite[];
   warnings: string[];
   /**
-   * Clés non écrites (collision) ou gardées une fois pour plusieurs cellules
-   * (sous-comptage possible) ; > 0 : la date est partielle.
+   * Clés non écrites (collision, page atypique) ou gardées une fois pour
+   * plusieurs cellules (sous-comptage possible) ; > 0 : la date est partielle.
    */
   partialKeys: number;
 };
@@ -96,8 +107,13 @@ export function reconcileGa4DayRows(
   let duplicateCollisions = 0;
   let variantCollisions = 0;
   let pageCollisions = 0;
+  let atypicalPages = 0;
   for (const group of byKey.values()) {
     const first = group[0];
+    if (!isGa4StoredPage(normalizeGa4PagePath(first.rawPage))) {
+      atypicalPages += 1;
+      continue;
+    }
     const pageForms = new Set(group.map((c) => c.rawPage ?? '')).size;
     const channelForms = new Set(group.map((c) => c.rawChannel ?? '')).size;
     if (pageForms > 1) {
@@ -124,13 +140,18 @@ export function reconcileGa4DayRows(
   }
 
   const partialKeys =
-    duplicateCollisions + variantCollisions + pageCollisions + keptOnce;
+    duplicateCollisions +
+    variantCollisions +
+    pageCollisions +
+    atypicalPages +
+    keptOnce;
   const counts: Array<[name: string, count: number]> = [
     ['ga4_duplicate_cells', duplicates],
     ['ga4_channel_variant_duplicates', variantDuplicates],
     ['ga4_duplicate_cell_collision', duplicateCollisions],
     ['ga4_channel_variant_collision', variantCollisions],
     ['ga4_absent_page_collision', pageCollisions],
+    ['ga4_atypical_page', atypicalPages],
     ['ga4_partial', partialKeys],
   ];
   const warnings = counts

@@ -6,6 +6,7 @@ import {
   GA4_DIMENSION_ABSENT,
   GA4_DIMENSION_AGGREGATED,
   isGa4DimensionAbsent,
+  isGa4StoredPage,
   isGa4UrlPagePath,
   normalizeGa4Channel,
   normalizeGa4PagePath,
@@ -134,6 +135,12 @@ describe("GA4DailyRowSchema — contrat réellement stocké", () => {
         false,
         String(page),
       );
+    }
+    // Même règle que le collecteur (isGa4StoredPage), sur les mêmes valeurs.
+    for (const page of ok) assert.equal(isGa4StoredPage(page), true, page);
+    for (const page of rejets) {
+      if (typeof page === "string")
+        assert.equal(isGa4StoredPage(page), false, page);
     }
   });
 

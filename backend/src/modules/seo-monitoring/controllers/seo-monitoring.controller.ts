@@ -153,9 +153,13 @@ export class SeoMonitoringController {
 
   /** Dates GA4 partielles du journal, classées selon la fenêtre du job quotidien. */
   private ga4PartialState(): Promise<Ga4PartialState> {
+    const { rollingDays, lookbackDays, floorDate } =
+      this.ga4Fetcher.ingestionConfig;
     return this.runsService.getGa4PartialDates(this.supabase, {
       todayUtc: new Date().toISOString().slice(0, 10),
-      rollingDays: this.ga4Fetcher.ingestionConfig.rollingDays,
+      rollingDays,
+      lookbackDays,
+      floorDate,
     });
   }
 

@@ -487,9 +487,50 @@ describe("écran SEO Observability — dates GA4 partielles à l'ingestion", () 
     async (_label, ga4_partial, expected) => {
       await renderScreen({ runs: { body: { rows: [], ga4_partial } } });
 
+      // Tuile « Runs récents » : l'état inconnu est dit, comme dans la carte.
+      expect(
+        screen.getByText(
+          "event_log fetchers · dates GA4 partielles : état indisponible",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText("event_log fetchers")).toBeNull();
+      expect(screen.queryByText(/date\(s\) GA4 partielle\(s\)/)).toBeNull();
       openRuns();
       expect(screen.getByText(expected)).toBeTruthy();
       expect(screen.queryByText(/Aucune date partielle/)).toBeNull();
     },
   );
+
+  it("date partielle absente de la base : « relue par le rattrapage », sans commande", async () => {
+    const LABEL =
+      "relue par le rattrapage du job quotidien (date absente de la base)";
+    await renderScreen({
+      runs: {
+        body: {
+          rows: [],
+          ga4_partial: {
+            ...READ,
+            dates: [
+              {
+                date: "2026-09-20",
+                run_id: "r-3",
+                seen_at: "2026-10-08T04:00:00Z",
+                resume: "backfill",
+                resume_label: LABEL,
+                dry_run_command: null,
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    expect(
+      screen.getByText("event_log fetchers · 1 date(s) GA4 partielle(s)"),
+    ).toBeTruthy();
+    openRuns();
+    expect(screen.getByText(LABEL)).toBeTruthy();
+    expect(screen.queryByText("à reprendre par la CLI")).toBeNull();
+    expect(screen.queryByText(/run-ingestion-backfill/)).toBeNull();
+  });
 });

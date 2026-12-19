@@ -10,9 +10,13 @@ import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { SITE_HOSTNAME } from '@config/site.constants';
 import { Ga4DailyFetcherService } from './ga4-daily-fetcher.service';
+import { GA4DailyRowSchema } from '@repo/seo-types';
 import { reconcileGa4DayRows, type Ga4ReportCell } from './ga4-day-rows';
 import { GoogleCredentialsService } from './google-credentials.service';
-import { SeoMonitoringRunsService } from './seo-monitoring-runs.service';
+import {
+  SeoMonitoringRunsService,
+  summarizeGa4PartialDates,
+} from './seo-monitoring-runs.service';
 
 // Base Supabase en mémoire (présence par date + upsert idempotent date,page,channel).
 type Row = Record<string, any>;
@@ -584,6 +588,12 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     ]);
     expect(twoSegments.result.partial).toBe(true);
     expect(storedRows().map((r) => r.sessions)).toEqual([3]);
+    expect(twoSegments.runs.logCompleted.mock.calls[0][1].extra.dates).toEqual({
+      segment: [GA4_DAY],
+      ingested: [],
+      empty: [],
+      partial: [GA4_DAY],
+    });
 
     mockGa4Db.rows = new Map();
     const runReport = jest
@@ -607,6 +617,118 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
       ['/a', '(not set)', 3],
       ['/b', '(not set)', 3],
     ]);
+  });
+
+  it('run limité à des segments de pages : lignes écrites, date ni « ingérée » ni « vide » au journal, état partiel antérieur gardé', async () => {
+    const journalDates = (r: Awaited<ReturnType<typeof ingest>>) =>
+      r.runs.logCompleted.mock.calls[0][1].extra.dates;
+    const segment = await ingest([ga4Cell('/pieces/a', 'Direct')], {
+      pagePathPatterns: ['/pieces'],
+    });
+    expect(storedRows()).toHaveLength(1);
+    expect(segment.result.partial).toBe(false);
+    expect(journalDates(segment)).toEqual({
+      segment: [GA4_DAY],
+      ingested: [],
+      empty: [],
+      partial: [],
+    });
+    // Segment sans ligne : pas « vide » non plus (les autres pages ne sont pas lues).
+    expect(
+      journalDates(await ingest([], { pagePathPatterns: ['/x'] })),
+    ).toEqual({ segment: [GA4_DAY], ingested: [], empty: [], partial: [] });
+    // Lecteur du journal : le run par segment ne lève pas l'état partiel du run précédent.
+    const event = (created_at: string, run_id: string, dates: unknown) => ({
+      created_at,
+      payload: { source: 'ga4', run_id, dates },
+    });
+    const partialBefore = event('2027-01-18T04:00:00Z', 'r-full', {
+      ingested: [GA4_DAY],
+      partial: [GA4_DAY],
+    });
+    const ctx = {
+      todayUtc: '2027-01-20',
+      rollingDays: 1,
+      lookbackDays: 120,
+      floorDate: '2026-06-01',
+    };
+    expect(
+      summarizeGa4PartialDates(
+        [
+          event('2027-01-19T09:00:00Z', 'r-seg', journalDates(segment)),
+          partialBefore,
+        ],
+        ctx,
+      ).map((d) => [d.date, d.run_id]),
+    ).toEqual([[GA4_DAY, 'r-full']]);
+
+    // Lecture complète (sans segment, ou un seul segment sans filtre) : inchangée.
+    for (const opts of [{}, { pagePathPatterns: [''] }]) {
+      const full = await ingest([ga4Cell('/pieces/a', 'Direct')], opts);
+      expect(journalDates(full)).toEqual({
+        ingested: [GA4_DAY],
+        empty: [],
+        partial: [],
+      });
+      expect(
+        summarizeGa4PartialDates(
+          [
+            event('2027-01-19T09:00:00Z', 'r-2', journalDates(full)),
+            partialBefore,
+          ],
+          ctx,
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it('chemin atypique (ni « /… » ni marqueur) : rejeté et journalisé, date partielle ; toute ligne écrite passe GA4DailyRowSchema', async () => {
+    const { result, runs } = await ingest([
+      ga4Cell('/pieces/a', 'Direct'),
+      ga4Cell('pieces/a', 'Direct'),
+      ga4Cell('https://www.automecanik.com/pieces/a', 'Direct'),
+      ga4Cell(' /pieces', 'Direct'),
+      ga4Cell('(other)', 'Direct'),
+      ga4Cell('', 'Direct'),
+    ]);
+    expect(storedRows().map((r) => r.page)).toEqual([
+      '(not set)',
+      '(other)',
+      '/pieces/a',
+    ]);
+    expect(result.warnings).toEqual([
+      `ga4_atypical_page:${GA4_DAY}:3`,
+      `ga4_partial:${GA4_DAY}:3`,
+    ]);
+    expect(result.partial).toBe(true);
+    expect(runs.logCompleted.mock.calls[0][1].extra.dates).toEqual({
+      ingested: [GA4_DAY],
+      empty: [],
+      partial: [GA4_DAY],
+    });
+    // Jour fait de seuls chemins atypiques : rien d'écrit, partiel et non « vide ».
+    mockGa4Db.rows = new Map();
+    const only = await ingest([ga4Cell('accueil', 'Direct')]);
+    expect(storedRows()).toEqual([]);
+    expect(only.runs.logCompleted.mock.calls[0][1].extra.dates).toEqual({
+      ingested: [],
+      empty: [],
+      partial: [GA4_DAY],
+    });
+    // Même règle des deux côtés : ce que le collecteur écrit, le schéma l'accepte.
+    for (const response of [
+      GA4_RESPONSE_BEFORE_2027,
+      GA4_RESPONSE_AFTER_2027,
+      GA4_RESPONSE_MISSING_VALUE,
+      [ga4Cell('accueil', 'Direct'), ga4Cell('/', 'Organic Search')],
+    ]) {
+      mockGa4Db.rows = new Map();
+      await ingest(response);
+      const stored = storedRows();
+      expect(stored.length).toBeGreaterThan(0);
+      for (const row of stored)
+        expect(GA4DailyRowSchema.safeParse(row).success).toBe(true);
+    }
   });
 
   it('page relue avec d’autres mesures : la dernière ne gagne pas, clé non écrite, date partielle', async () => {
@@ -664,6 +786,30 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     expect(a.runs.logCompleted.mock.calls[0][1].extra.dates.partial).toEqual(
       r.dates.partial,
     );
+    // Le 13, planifié en rattrapage et sans ligne écrite, reste absent de la
+    // base : le journal de ce run suffit à le dire « relu par le rattrapage ».
+    // Le 15 a des lignes écrites : hors fenêtre glissante, il relève de la CLI.
+    const journal = a.runs.logCompleted.mock.calls[0][1].extra;
+    expect(journal.dates.backfill).toEqual(['2027-01-13', '2027-01-14']);
+    expect(
+      summarizeGa4PartialDates(
+        [
+          {
+            created_at: '2027-01-18T04:00:00Z',
+            payload: { source: 'ga4', run_id: 'r-18', ...journal },
+          },
+        ],
+        {
+          todayUtc: '2027-01-18',
+          rollingDays: 1,
+          lookbackDays: 120,
+          floorDate: '2027-01-13',
+        },
+      ).map((d) => [d.date, d.resume]),
+    ).toEqual([
+      ['2027-01-15', 'cli'],
+      ['2027-01-13', 'backfill'],
+    ]);
 
     mockGa4Db.rows = new Map();
     const b = await buildService(
@@ -841,6 +987,27 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
       `ga4_partial:${GA4_DAY}:4`,
     ]);
     expect(partialKeys).toBe(4);
+  });
+
+  it('page atypique : clé non écrite et comptée une fois, jamais rangée en « absente » ; marqueurs et chemins gardés', () => {
+    const { rows, warnings, partialKeys } = reconcileGa4DayRows(GA4_DAY, [
+      cell('accueil', 'Direct'),
+      cell('accueil', 'Direct'),
+      cell('accueil', 'Email'),
+      cell('(not set)', 'Direct'),
+      cell('(other)', 'Direct'),
+      cell('/', 'Direct'),
+    ]);
+    expect(rows.map((r) => [r.page, r.channel])).toEqual([
+      ['(not set)', 'direct'],
+      ['(other)', 'direct'],
+      ['/', 'direct'],
+    ]);
+    expect(warnings).toEqual([
+      `ga4_atypical_page:${GA4_DAY}:2`,
+      `ga4_partial:${GA4_DAY}:2`,
+    ]);
+    expect(partialKeys).toBe(2);
   });
 
   it('libellé « (Not Set) » et blancs seuls : même absence ; jour vide : aucune ligne ni avertissement', () => {

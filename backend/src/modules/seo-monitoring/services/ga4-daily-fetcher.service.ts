@@ -100,6 +100,7 @@ export interface Ga4WindowResult extends Ga4FetchResult {
     backfill: string[];
     deferred: string[];
     ingested: string[];
+    /** Dates sans ligne dans la réponse : rien d'écrit, rien de supprimé. */
     empty: string[];
     /**
      * Dates dont au moins une clé est non écrite (collision) ou gardée une
@@ -198,13 +199,18 @@ export class Ga4DailyFetcherService {
         });
     result.runId = runId;
     const fetchedAt = new Date().toISOString();
+    // Lecture complète = un seul segment sans filtre. Tout autre choix ne lit
+    // qu'une part des pages : la date n'est alors ni « ingérée » ni « vide »
+    // au journal, elle ne lève aucun état partiel.
+    const segments = options.pagePathPatterns ?? [''];
+    const fullRead = segments.length === 1 && segments[0] === '';
 
     try {
       const day = await this.fetchDate(
         client,
         property,
         options.date,
-        options.pagePathPatterns ?? [''],
+        segments,
         options.rowLimit ?? 100000,
         result.warnings,
       );
@@ -231,9 +237,14 @@ export class Ga4DailyFetcherService {
           extra: {
             anchor_date: options.date,
             dates: {
-              ingested: result.rowsInserted > 0 ? [options.date] : [],
+              ...(fullRead ? {} : { segment: [options.date] }),
+              ingested:
+                fullRead && result.rowsInserted > 0 ? [options.date] : [],
+              // Vide : rien d'écrit ni de supprimé, un état partiel antérieur tient.
               empty:
-                day.rows.length === 0 && !day.partial ? [options.date] : [],
+                fullRead && day.rows.length === 0 && !day.partial
+                  ? [options.date]
+                  : [],
               partial: day.partial ? [options.date] : [],
             },
           },
@@ -367,6 +378,9 @@ export class Ga4DailyFetcherService {
             if (day.partial) dates.partial.push(date);
             if (day.rows.length === 0) {
               // Toutes les clés en collision : date partielle, pas « vide ».
+              // Vide : rien d'écrit ni de supprimé ; les lignes d'une lecture
+              // partielle antérieure restent en base, son état partiel tient
+              // (`summarizeGa4PartialDates` ne lit pas `empty`).
               if (!day.partial) {
                 dates.empty.push(date);
                 result.warnings.push(this.emptyWarning(date, day));

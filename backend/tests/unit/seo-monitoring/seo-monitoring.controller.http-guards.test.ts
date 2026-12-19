@@ -114,7 +114,11 @@ function makeMocks() {
       fetchAndPersist: jest.fn().mockResolvedValue({ runId: 'mock' }),
     },
     ga4Fetcher: {
-      ingestionConfig: { rollingDays: 1 },
+      ingestionConfig: {
+        rollingDays: 1,
+        lookbackDays: 120,
+        floorDate: '2026-06-01',
+      },
       fetchAndPersist: jest.fn().mockResolvedValue({ runId: 'mock' }),
     },
     auditFindings: {
@@ -260,7 +264,7 @@ describe('SeoMonitoringController — guards admin (HTTP)', () => {
     expect(mocks.supabaseFrom).toHaveBeenCalledWith('__seo_event_log');
   });
 
-  it('cron/health : dates GA4 partielles exposées, fenêtre glissante du fetcher transmise, statut global inchangé', async () => {
+  it('cron/health : dates GA4 partielles exposées, fenêtres du fetcher (glissante, rattrapage) transmises, statut global inchangé', async () => {
     mocks.services.runsService.getRunsHealth.mockResolvedValueOnce([]);
     const res = await send(app, ROUTES[1], 'adminFlag');
     expect(res.status).toBe(200);
@@ -271,6 +275,8 @@ describe('SeoMonitoringController — guards admin (HTTP)', () => {
       {
         todayUtc: new Date().toISOString().slice(0, 10),
         rollingDays: 1,
+        lookbackDays: 120,
+        floorDate: '2026-06-01',
       },
     );
   });

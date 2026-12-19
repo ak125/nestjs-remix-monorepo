@@ -243,6 +243,20 @@ export function isGa4UrlPagePath(value: string | null | undefined): boolean {
   return typeof value === "string" && value.startsWith("/");
 }
 
+/**
+ * Vrai quand la valeur est une page admise dans `__seo_ga4_daily.page` : un
+ * chemin du site (`/…`) ou l'un des deux marqueurs. Règle unique, appliquée
+ * par le collecteur avant écriture et par `GA4DailyRowSchema` : une autre
+ * valeur (URL absolue, texte libre) n'est pas une absence, elle est rejetée.
+ */
+export function isGa4StoredPage(value: string): boolean {
+  return (
+    isGa4UrlPagePath(value) ||
+    value === GA4_DIMENSION_ABSENT ||
+    value === GA4_DIMENSION_AGGREGATED
+  );
+}
+
 /** One row of GA4 daily data — one (date, page, channel) tuple. */
 export const GA4DailyRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -250,13 +264,12 @@ export const GA4DailyRowSchema = z.object({
    * GA4 `pagePath` as stored (`/`, `/pieces/...`) — a path, not an absolute
    * URL — or one of the two explicit markers `GA4_DIMENSION_ABSENT` /
    * `GA4_DIMENSION_AGGREGATED`. Anything else (empty string, blanks, absolute
-   * URL, free text) is rejected.
+   * URL, free text) is rejected, by the same rule as the collector
+   * (`isGa4StoredPage`).
    */
-  page: z.union([
-    z.string().startsWith("/"),
-    z.literal(GA4_DIMENSION_ABSENT),
-    z.literal(GA4_DIMENSION_AGGREGATED),
-  ]),
+  page: z.string().refine(isGa4StoredPage, {
+    message: "page hors forme stockée (chemin « /… » ou marqueur)",
+  }),
   /**
    * GA4 default channel group as stored by `normalizeGa4Channel`. Not
    * enum-gated because GA4 may add new channels (e.g. "audio" was added

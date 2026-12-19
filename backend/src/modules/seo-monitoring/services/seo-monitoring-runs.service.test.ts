@@ -57,7 +57,12 @@ describe('runtimeIdentity — git_sha journalisé', () => {
 
 describe('dates GA4 partielles lues au journal', () => {
   // Passage quotidien du 19 déc. : ancre J-3 = 16 déc. ; demain : 17 déc.
-  const ctx = { todayUtc: '2026-12-19', rollingDays: 1 };
+  const ctx = {
+    todayUtc: '2026-12-19',
+    rollingDays: 1,
+    lookbackDays: 120,
+    floorDate: '2026-06-01',
+  };
   const run = (
     created_at: string,
     run_id: string,
@@ -120,7 +125,8 @@ describe('dates GA4 partielles lues au journal', () => {
           partial: [],
           failed: [{ date: '2026-12-05', error_class: 'network' }],
         }),
-        // 07 : relue sans collision le 11 → sortie. 06 : relue vide → sortie.
+        // 07 : relue sans collision le 11 → sortie. 06 : relue vide, rien
+        // d'écrit ni de supprimé → reste partielle, citée par le run du 10.
         run('2026-12-11T09:00:00Z', 'r-cli', {
           ingested: ['2026-12-07'],
           empty: ['2026-12-06'],
@@ -131,6 +137,7 @@ describe('dates GA4 partielles lues au journal', () => {
       ctx,
     );
     expect(out.map((d) => [d.date, d.run_id])).toEqual([
+      ['2026-12-06', 'r-10'],
       ['2026-12-05', 'r-10'],
     ]);
     // Relue et de nouveau partielle : c'est le run récent qui est cité.
@@ -142,6 +149,140 @@ describe('dates GA4 partielles lues au journal', () => {
       ctx,
     );
     expect(again.find((d) => d.date === '2026-12-07')?.run_id).toBe('r-cli');
+  });
+
+  it('relecture vide : l’état partiel antérieur tient, seule une relecture complète réécrite le lève', () => {
+    const partialRun = run('2026-12-10T04:00:00Z', 'r-10', {
+      ingested: ['2026-12-07'],
+      partial: ['2026-12-07'],
+    });
+    const emptyReread = run('2026-12-11T04:00:00Z', 'r-11', {
+      refresh: ['2026-12-07'],
+      ingested: [],
+      empty: ['2026-12-07'],
+      partial: [],
+    });
+    expect(
+      summarizeGa4PartialDates([emptyReread, partialRun], ctx).map((d) => [
+        d.date,
+        d.run_id,
+      ]),
+    ).toEqual([['2026-12-07', 'r-10']]);
+    // Vide deux fois de suite : toujours partielle.
+    expect(
+      summarizeGa4PartialDates(
+        [
+          { ...emptyReread, created_at: '2026-12-12T04:00:00Z' },
+          emptyReread,
+          partialRun,
+        ],
+        ctx,
+      ),
+    ).toHaveLength(1);
+    const fullReread = run('2026-12-12T04:00:00Z', 'r-12', {
+      ingested: ['2026-12-07'],
+      partial: [],
+    });
+    expect(
+      summarizeGa4PartialDates([fullReread, emptyReread, partialRun], ctx),
+    ).toEqual([]);
+  });
+
+  it('date partielle sans ligne écrite, planifiée en rattrapage : « relue par le rattrapage », sans commande, dans la limite du lookback', () => {
+    // 01 : absente de la base (rattrapage), toutes ses clés en collision.
+    // 02 : rattrapage aussi, mais des lignes écrites → présente en base.
+    const event = run('2026-12-18T04:00:00Z', 'r-18', {
+      refresh: ['2026-12-15'],
+      backfill: ['2026-12-01', '2026-12-02'],
+      ingested: ['2026-12-15', '2026-12-02'],
+      partial: ['2026-12-01', '2026-12-02'],
+    });
+    const out = summarizeGa4PartialDates([event], ctx);
+    expect(out).toEqual([
+      expect.objectContaining({
+        date: '2026-12-02',
+        resume: 'cli',
+        resume_label: 'à reprendre par la CLI',
+        dry_run_command: expect.stringContaining('--from 2026-12-02'),
+      }),
+      {
+        date: '2026-12-01',
+        run_id: 'r-18',
+        seen_at: '2026-12-18T04:00:00Z',
+        resume: 'backfill',
+        resume_label:
+          'relue par le rattrapage du job quotidien (date absente de la base)',
+        dry_run_command: null,
+      },
+    ]);
+    const resumeOf = (c: typeof ctx, events = [event]) =>
+      summarizeGa4PartialDates(events, c).find((d) => d.date === '2026-12-01')
+        ?.resume;
+    // Demain : ancre 17 déc. Lookback 17 → fenêtre du 1er au 17 ; 16 → du 2.
+    expect(resumeOf({ ...ctx, lookbackDays: 17 })).toBe('backfill');
+    expect(resumeOf({ ...ctx, lookbackDays: 16 })).toBe('cli');
+    // Sous le plancher : jamais replanifiée.
+    expect(resumeOf({ ...ctx, floorDate: '2026-12-02' })).toBe('cli');
+    // Sans preuve d'absence (date non planifiée en rattrapage) : CLI.
+    expect(
+      resumeOf(ctx, [
+        run('2026-12-18T04:00:00Z', 'r-18', { partial: ['2026-12-01'] }),
+      ]),
+    ).toBe('cli');
+    // Un run par segment plus récent a pu écrire la date : preuve caduque.
+    expect(
+      resumeOf(ctx, [
+        run('2026-12-18T09:00:00Z', 'r-seg', {
+          segment: ['2026-12-01'],
+          ingested: [],
+          empty: [],
+          partial: [],
+        }),
+        event,
+      ]),
+    ).toBe('cli');
+  });
+
+  it('run limité à des segments de pages : ne lève jamais un état partiel, même s’il a écrit des lignes', () => {
+    const partialRun = run('2026-12-10T04:00:00Z', 'r-10', {
+      ingested: ['2026-12-07'],
+      partial: ['2026-12-07'],
+    });
+    const listed = (events: Parameters<typeof summarizeGa4PartialDates>[0]) =>
+      summarizeGa4PartialDates(events, ctx).map((d) => [d.date, d.run_id]);
+    // Forme journalisée par le collecteur : ni « ingérée » ni « vide ».
+    expect(
+      listed([
+        run('2026-12-11T09:00:00Z', 'r-seg', {
+          segment: ['2026-12-07'],
+          ingested: [],
+          empty: [],
+          partial: [],
+        }),
+        partialRun,
+      ]),
+    ).toEqual([['2026-12-07', 'r-10']]);
+    // Même si la date figurait dans `ingested`, `segment` l'emporte.
+    expect(
+      listed([
+        run('2026-12-11T09:00:00Z', 'r-seg', {
+          segment: ['2026-12-07'],
+          ingested: ['2026-12-07'],
+          partial: [],
+        }),
+        partialRun,
+      ]),
+    ).toEqual([['2026-12-07', 'r-10']]);
+    // Un segment peut en revanche rendre une date partielle.
+    expect(
+      listed([
+        run('2026-12-11T09:00:00Z', 'r-seg', {
+          segment: ['2026-12-08'],
+          ingested: [],
+          partial: ['2026-12-08'],
+        }),
+      ]),
+    ).toEqual([['2026-12-08', 'r-seg']]);
   });
 
   it('charges anciennes ou mal formées (sans dates, listes non conformes) : ignorées sans erreur', () => {
@@ -202,7 +343,10 @@ describe('dates GA4 partielles lues au journal', () => {
       dates: [{ date: '2026-12-16', resume: 'cli' }],
     });
     expect(state.state === 'READ' && state.note).toContain(
-      'Aucune reprise automatique',
+      'Aucune reprise automatique hors du job quotidien',
+    );
+    expect(state.state === 'READ' && state.note).toContain(
+      '120 derniers jours, les dates absentes de la base',
     );
   });
 

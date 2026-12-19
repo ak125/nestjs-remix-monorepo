@@ -183,7 +183,7 @@ interface Ga4PartialDate {
   date: string;
   run_id: string | null;
   seen_at: string;
-  resume: "rolling_window" | "cli";
+  resume: "rolling_window" | "backfill" | "cli";
   resume_label: string;
   dry_run_command: string | null;
 }
@@ -342,8 +342,9 @@ export default function SeoHubObservability() {
   const hasGa4Data = data.ga4Daily.length > 0;
   const ga4Scope = data.ga4Scope;
   const runsUnavailable = data.unavailable.some((u) => u.source === "Runs");
+  // Absent ou UNAVAILABLE : état inconnu, jamais « aucune date partielle ».
   const ga4PartialCount =
-    data.ga4Partial?.state === "READ" ? data.ga4Partial.dates.length : 0;
+    data.ga4Partial?.state === "READ" ? data.ga4Partial.dates.length : null;
   const gscCov = data.gscCoverage;
   const gscDaysLabel =
     gscCov && gscCov.days_expected > 0
@@ -561,9 +562,11 @@ export default function SeoHubObservability() {
           hint={
             runsUnavailable
               ? "Runs indisponibles"
-              : ga4PartialCount > 0
-                ? `event_log fetchers · ${ga4PartialCount} date(s) GA4 partielle(s)`
-                : "event_log fetchers"
+              : ga4PartialCount === null
+                ? "event_log fetchers · dates GA4 partielles : état indisponible"
+                : ga4PartialCount > 0
+                  ? `event_log fetchers · ${ga4PartialCount} date(s) GA4 partielle(s)`
+                  : "event_log fetchers"
           }
         />
       </div>
