@@ -564,6 +564,7 @@ hors admin sauf mention.
   | DoD1 | Couverture globale du frontend | 0 % : aucun plancher effectif | `frontend/vitest.config.ts`, `coverage.thresholds` |
   | DoD1 | Couverture d'un fichier modifié | pas de baisse ; aucun écart toléré chiffré | règle, DoD1, test 4 |
   | DoD2 | Assignation | 1 personne au moins | `scripts/ci/pr-dod-gate.mjs`, `evaluateDoD` |
+  | DoD2 | Enregistrement de revue | 1, qui nomme le SHA de tête (40 caractères) ; niveau A, B ou C selon le fichier le plus risqué | règle, DoD2, tests 2 à 4 |
   | DoD2 | Approbation humaine | 1 au moins ; en avis, non bloquant | `pr-dod-gate.mjs`, `OWNERSHIP_MIN_APPROVALS` ; `pr-dod-gate.yml`, `DOD_ADVISORY_ITEMS` |
   | DoD3 | Plan de retour écrit avant la fusion | 1 ; aucune durée maximale de retour | règle, DoD3 |
   | DoD4 | Latence d'un endpoint nouveau ou modifié | p50, p95 et p99 suivis ; aucune valeur limite | règle, DoD4, test 2 |
@@ -592,7 +593,8 @@ hors admin sauf mention.
   ligne, ni la durée de DoD7, ni l'âge d'un TODO : intention seulement pour les autres lignes.
   Écarts : l'alerte des sauts cite `weekly-vault-lint`, absent de ce dépôt (P33) ; la règle dit
   DoD7 non négociable pour `runtime-critical` et `seo-runtime`, mais le check accepte `N/A` pour
-  tous les types de travail.
+  tous les types de travail ; la règle remplace l'approbation GitHub de DoD2 par l'enregistrement
+  de revue, mais le check compte l'approbation et ne lit pas l'enregistrement.
 
 ## Méthode
 
