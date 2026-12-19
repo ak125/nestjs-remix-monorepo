@@ -11,6 +11,7 @@ import {
   type VehicleType,
   type PaginationOptions,
 } from "@repo/database-types";
+import { VEHICLE_CATALOG_MIN_YEAR } from "@repo/database-types/constants";
 
 type VehicleResponse<T> = {
   data?: T;
@@ -430,7 +431,7 @@ class EnhancedVehicleApiService {
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
     const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    // VehiclesQuerySchema accepte seulement les années de 1900 à 2100.
+    // Même plancher que le serveur ; VehiclesQuerySchema s'arrête à 2100.
     const rows = vehicleRows(res);
     const years = rows
       .map((row) =>
@@ -438,7 +439,7 @@ class EnhancedVehicleApiService {
           row && typeof row === "object" && "year" in row ? row.year : row,
         ),
       )
-      .filter((year) => year >= 1900 && year <= 2100);
+      .filter((year) => year >= VEHICLE_CATALOG_MIN_YEAR && year <= 2100);
     if (rows.length && !years.length)
       throw new Error("Années véhicule invalides");
     return years;

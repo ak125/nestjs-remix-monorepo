@@ -61,7 +61,7 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
   try {
     // Récupérer les types du modèle
     const typesResponse = await fetch(
-      `${baseUrl}/api/vehicles/models/${modelId}/types`,
+      `${baseUrl}/api/vehicles/models/${modelId}/types?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },
@@ -98,7 +98,7 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
       if (firstType.type_marque_id) {
         // Récupérer les infos de la marque pour ce modèle
         const brandResponse = await fetch(
-          `${baseUrl}/api/vehicles/brands/${firstType.type_marque_id}/models?limit=100`,
+          `${baseUrl}/api/vehicles/brands/${firstType.type_marque_id}/models?limit=100&includeHistorical=true`,
           {
             headers: { "internal-call": "true" },
           },
