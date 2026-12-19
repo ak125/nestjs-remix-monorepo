@@ -33,6 +33,7 @@ export default defineConfig({
       "@repo/cwv-taxonomy",
       "@repo/cwv-taxonomy/priority-tier",
       "@repo/cwv-taxonomy/route-group",
+      "@repo/database-types/constants",
       "@repo/database-types/family-registry",
       "@repo/registry",
       "@repo/seo-types",

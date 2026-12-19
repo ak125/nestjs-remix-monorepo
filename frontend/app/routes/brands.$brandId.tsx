@@ -40,7 +40,10 @@ export const handle = {
 /**
  * 🔍 SEO Meta Tags
  */
-export const meta: MetaFunction<typeof loader> = ({ loaderData: data, location }) => {
+export const meta: MetaFunction<typeof loader> = ({
+  loaderData: data,
+  location,
+}) => {
   const brandName = data?.brand?.marque_name || "Marque";
   const modelsCount = data?.models?.length || 0;
   const canonicalUrl = `https://www.automecanik.com${location.pathname}`;
@@ -95,7 +98,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   try {
     // Récupérer les modèles de la marque (utilise l'API existante optimisée)
     const modelsResponse = await fetch(
-      `${baseUrl}/api/vehicles/brands/${brandId}/models`,
+      `${baseUrl}/api/vehicles/brands/${brandId}/models?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },
