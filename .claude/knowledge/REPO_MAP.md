@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 414dfa2cb08314c5f4ef76594aa84c828df2d8d4e026526f125ab2893abb0500
+source_sha256: 9fee68e0286512eefa4fcbb28a3a57cc752374957e433bf5b7e0f06e34cd16b7
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `144a3a2e4d02`.
+Source sotFingerprint: `9b9c480537f4`.
 
 ## Comment l'utiliser
 
