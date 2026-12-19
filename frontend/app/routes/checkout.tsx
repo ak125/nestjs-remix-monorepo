@@ -797,7 +797,12 @@ export default function CheckoutPage() {
             <p>{loaderError || "Erreur lors du chargement"}</p>
           </div>
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link to="/cart" className="text-cta hover:underline text-sm">
+            {/* Navigation document : voir CartSidebarSimple. */}
+            <Link
+              to="/cart"
+              reloadDocument
+              className="text-cta hover:underline text-sm"
+            >
               &larr; Retour au panier
             </Link>
             <Link
@@ -860,7 +865,10 @@ export default function CheckoutPage() {
         {/* Header */}
         <div className="mb-8">
           <PublicBreadcrumb
-            items={[{ label: "Panier", href: "/cart" }, { label: "Commande" }]}
+            items={[
+              { label: "Panier", href: "/cart", reloadDocument: true },
+              { label: "Commande" },
+            ]}
             className="hidden sm:block"
           />
           <CheckoutStepper current="checkout" />
