@@ -492,7 +492,7 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     );
   });
 
-  it('canal absent sous ses deux formes, mesures identiques : doublon gardé une fois, date complète', async () => {
+  it('canal absent sous ses deux formes, mesures identiques : une ligne gardée, date partielle, clé comptée dans ga4_partial', async () => {
     const { result, runs } = await ingest([
       ga4Cell('/pieces/a', '(not set)', [30, 1, 0.5, 10]),
       ga4Cell('/pieces/a', '', [30, 1, 0.5, 10]),
@@ -500,11 +500,16 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     ]);
     expect(result.warnings).toEqual([
       `ga4_channel_variant_duplicates:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
     ]);
-    expect(result.partial).toBe(false);
+    expect(result.partial).toBe(true);
+    // Journal d'une date seule : mêmes listes que la fenêtre, date lisible.
     expect(runs.logCompleted.mock.calls[0][1]).toMatchObject({
       warnings: result.warnings,
-      extra: { dates: { partial: [] } },
+      extra: {
+        anchor_date: GA4_DAY,
+        dates: { ingested: [GA4_DAY], empty: [], partial: [GA4_DAY] },
+      },
     });
     expect(storedRows().map((r) => [r.channel, r.sessions])).toEqual([
       ['(not set)', 30],
@@ -568,14 +573,16 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
     });
   });
 
-  it('même cellule rendue par deux segments ou deux pages de résultats : comptée une fois', async () => {
+  it('même cellule rendue par deux segments ou deux pages de résultats : comptée une fois, date partielle', async () => {
     const twoSegments = await ingest([ga4Cell('/pieces/a', 'Direct')], {
       pagePathPatterns: ['/pieces', '/pieces/a'],
     });
     expect(twoSegments.runReport).toHaveBeenCalledTimes(2);
     expect(twoSegments.result.warnings).toEqual([
       `ga4_duplicate_cells:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
     ]);
+    expect(twoSegments.result.partial).toBe(true);
     expect(storedRows().map((r) => r.sessions)).toEqual([3]);
 
     mockGa4Db.rows = new Map();
@@ -591,7 +598,11 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
       rowLimit: 2,
     });
     expect(runReport.mock.calls[1][0].offset).toBe(2);
-    expect(paged.warnings).toEqual([`ga4_duplicate_cells:${GA4_DAY}:1`]);
+    expect(paged.warnings).toEqual([
+      `ga4_duplicate_cells:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(paged.partial).toBe(true);
     expect(storedRows().map((r) => [r.page, r.channel, r.sessions])).toEqual([
       ['/a', '(not set)', 3],
       ['/b', '(not set)', 3],
@@ -706,31 +717,58 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
     avg_session_duration: 20,
   };
 
+  it('même cellule relue, mesures identiques : une ligne, date partielle', () => {
+    const { rows, warnings, partialKeys } = reconcileGa4DayRows(GA4_DAY, [
+      cell('/p', 'Direct'),
+      cell('/p', 'Direct'),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject(MEASURES);
+    expect(warnings).toEqual([
+      `ga4_duplicate_cells:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(partialKeys).toBe(1);
+  });
+
   it.each([
-    ['même cellule relue', ['Direct', 'Direct'], 'ga4_duplicate_cells'],
-    [
-      'canal absent, deux formes',
-      ['(not set)', ''],
-      'ga4_channel_variant_duplicates',
-    ],
-    [
-      'canal réel, deux casses',
-      ['Direct', 'direct'],
-      'ga4_channel_variant_duplicates',
-    ],
+    ['canal absent, deux formes', ['(not set)', '']],
+    ['canal réel, deux casses', ['Direct', 'direct']],
+    ['canal absent, trois formes', ['(not set)', '', '(Not Set)']],
   ])(
-    '%s, mesures identiques : une ligne, date complète',
-    (_label, channels, warning) => {
-      const { rows, warnings, unresolvedKeys } = reconcileGa4DayRows(
-        GA4_DAY,
-        channels.map((c) => cell('/p', c)),
-      );
-      expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject(MEASURES);
-      expect(warnings).toEqual([`${warning}:${GA4_DAY}:1`]);
-      expect(unresolvedKeys).toBe(0);
+    '%s, mesures identiques : une ligne gardée, date partielle, clé comptée une fois',
+    (_label, channels) => {
+      const cells = channels.map((c) => cell('/p', c));
+      for (const order of [cells, [...cells].reverse()]) {
+        const { rows, warnings, partialKeys } = reconcileGa4DayRows(
+          GA4_DAY,
+          order,
+        );
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject(MEASURES);
+        expect(warnings).toEqual([
+          `ga4_channel_variant_duplicates:${GA4_DAY}:${channels.length - 1}`,
+          `ga4_partial:${GA4_DAY}:1`,
+        ]);
+        expect(partialKeys).toBe(1);
+      }
     },
   );
+
+  it('deux formes de canal, dont une relue : une seule clé comptée dans ga4_partial', () => {
+    const { rows, warnings, partialKeys } = reconcileGa4DayRows(GA4_DAY, [
+      cell('/p', ''),
+      cell('/p', ''),
+      cell('/p', '(not set)'),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(warnings).toEqual([
+      `ga4_duplicate_cells:${GA4_DAY}:1`,
+      `ga4_channel_variant_duplicates:${GA4_DAY}:1`,
+      `ga4_partial:${GA4_DAY}:1`,
+    ]);
+    expect(partialKeys).toBe(1);
+  });
 
   describe.each([
     [
@@ -762,14 +800,14 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
         expect(reconcileGa4DayRows(GA4_DAY, order)).toEqual({
           rows: [],
           warnings: [`${warning}:${GA4_DAY}:1`, `ga4_partial:${GA4_DAY}:1`],
-          unresolvedKeys: 1,
+          partialKeys: 1,
         });
       }
     });
   });
 
   it('page absente sous deux formes : clé non écrite même à mesures égales, les autres clés passent', () => {
-    const { rows, warnings, unresolvedKeys } = reconcileGa4DayRows(GA4_DAY, [
+    const { rows, warnings, partialKeys } = reconcileGa4DayRows(GA4_DAY, [
       cell('(not set)', 'Direct'),
       cell('', 'Direct'),
       cell('/', 'Direct'),
@@ -779,11 +817,11 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
       `ga4_absent_page_collision:${GA4_DAY}:1`,
       `ga4_partial:${GA4_DAY}:1`,
     ]);
-    expect(unresolvedKeys).toBe(1);
+    expect(partialKeys).toBe(1);
   });
 
-  it('plusieurs collisions le même jour : chaque nature comptée, total dans ga4_partial', () => {
-    const { warnings, unresolvedKeys } = reconcileGa4DayRows(GA4_DAY, [
+  it('plusieurs cas le même jour : chaque nature comptée, total dans ga4_partial', () => {
+    const { rows, warnings, partialKeys } = reconcileGa4DayRows(GA4_DAY, [
       cell('/a', 'Direct'),
       cell('/a', 'Direct', { sessions: 1 }),
       cell('/b', ''),
@@ -791,14 +829,18 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
       cell('', 'Direct'),
       cell(undefined, 'Direct'),
       cell('(not set)', 'Direct'),
+      cell('/c', 'Email'),
+      cell('/c', 'email'),
     ]);
+    expect(rows.map((r) => [r.page, r.channel])).toEqual([['/c', 'email']]);
     expect(warnings).toEqual([
+      `ga4_channel_variant_duplicates:${GA4_DAY}:1`,
       `ga4_duplicate_cell_collision:${GA4_DAY}:1`,
       `ga4_channel_variant_collision:${GA4_DAY}:1`,
       `ga4_absent_page_collision:${GA4_DAY}:1`,
-      `ga4_partial:${GA4_DAY}:3`,
+      `ga4_partial:${GA4_DAY}:4`,
     ]);
-    expect(unresolvedKeys).toBe(3);
+    expect(partialKeys).toBe(4);
   });
 
   it('libellé « (Not Set) » et blancs seuls : même absence ; jour vide : aucune ligne ni avertissement', () => {
@@ -810,7 +852,7 @@ describe('reconcileGa4DayRows — une règle par collision, aucune addition', ()
     expect(reconcileGa4DayRows(GA4_DAY, [])).toEqual({
       rows: [],
       warnings: [],
-      unresolvedKeys: 0,
+      partialKeys: 0,
     });
   });
 });

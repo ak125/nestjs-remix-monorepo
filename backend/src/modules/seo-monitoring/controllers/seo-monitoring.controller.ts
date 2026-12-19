@@ -105,6 +105,9 @@ export class SeoMonitoringController {
    * Source : `__seo_event_log` (event_type ENUM + payload JSONB) + manifest
    * `rag/knowledge/.last-sync.json` (cron sync-wiki-exports-to-rag.py).
    * Utilisé pour monitoring externe (Slack alerting / dashboard / readiness probe).
+   *
+   * `ga4_partial` : dates GA4 partielles encore ouvertes et leur reprise. Clé
+   * ajoutée, sans effet sur `overall` ni sur `status`.
    */
   @Get('cron/health')
   async cronHealth() {
@@ -128,6 +131,7 @@ export class SeoMonitoringController {
 
     // PR-E.2 — fraîcheur du mirror L3 RAG (ADR-046)
     const ragMirror = await this.ragMirrorFreshness.checkFreshness();
+    const ga4Partial = await this.ga4PartialState();
 
     const sourcesHealthy = sources.every((s) => s.status === 'healthy');
     const ragMirrorHealthy = ragMirror.status === 'healthy';
@@ -139,8 +143,17 @@ export class SeoMonitoringController {
       checked_at: new Date().toISOString(),
       stale_threshold_hours: staleThresholdHours,
       sources,
+      ga4_partial: ga4Partial,
       rag_mirror: ragMirror,
     };
+  }
+
+  /** Dates GA4 partielles du journal, classées selon la fenêtre du job quotidien. */
+  private ga4PartialState() {
+    return this.runsService.getGa4PartialDates(this.supabase, {
+      todayUtc: new Date().toISOString().slice(0, 10),
+      rollingDays: this.ga4Fetcher.ingestionConfig.rollingDays,
+    });
   }
 
   /**
@@ -491,7 +504,7 @@ export class SeoMonitoringController {
       .limit(max);
 
     if (error) return { error: error.message, rows: [] };
-    return { rows: data ?? [] };
+    return { rows: data ?? [], ga4_partial: await this.ga4PartialState() };
   }
 
   @Post('run/gsc')

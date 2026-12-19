@@ -68,6 +68,13 @@ const ROUTES: Array<[method: 'get' | 'post', path: string, body?: object]> = [
   ['post', '/audit/r-content/run', { sources: ['conseil'] }],
 ];
 
+/** État des dates GA4 partielles rendu par le lecteur du journal (mock). */
+const GA4_PARTIAL = {
+  state: 'READ',
+  rolling_days: 1,
+  dates: [{ date: '2026-09-05', resume: 'cli' }],
+};
+
 function makeMocks() {
   const supabaseFrom = jest.fn(() => {
     const builder: Record<string, unknown> = {};
@@ -107,6 +114,7 @@ function makeMocks() {
       fetchAndPersist: jest.fn().mockResolvedValue({ runId: 'mock' }),
     },
     ga4Fetcher: {
+      ingestionConfig: { rollingDays: 1 },
       fetchAndPersist: jest.fn().mockResolvedValue({ runId: 'mock' }),
     },
     auditFindings: {
@@ -114,7 +122,10 @@ function makeMocks() {
       countOpenBySeverity: jest.fn().mockResolvedValue({}),
     },
     rContentAuditor: { audit: jest.fn().mockResolvedValue({ by_source: {} }) },
-    runsService: { getRunsHealth: jest.fn().mockResolvedValue({}) },
+    runsService: {
+      getRunsHealth: jest.fn().mockResolvedValue({}),
+      getGa4PartialDates: jest.fn().mockResolvedValue(GA4_PARTIAL),
+    },
     ragMirrorFreshness: {
       checkFreshness: jest.fn().mockResolvedValue({ status: 'ok' }),
     },
@@ -245,8 +256,23 @@ describe('SeoMonitoringController — guards admin (HTTP)', () => {
   it('administrateur (isAdmin) → lecture servie', async () => {
     const res = await send(app, ROUTES[6], 'adminFlag');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ rows: [] });
+    expect(res.body).toEqual({ rows: [], ga4_partial: GA4_PARTIAL });
     expect(mocks.supabaseFrom).toHaveBeenCalledWith('__seo_event_log');
+  });
+
+  it('cron/health : dates GA4 partielles exposées, fenêtre glissante du fetcher transmise, statut global inchangé', async () => {
+    mocks.services.runsService.getRunsHealth.mockResolvedValueOnce([]);
+    const res = await send(app, ROUTES[1], 'adminFlag');
+    expect(res.status).toBe(200);
+    expect(res.body.ga4_partial).toEqual(GA4_PARTIAL);
+    expect(res.body.overall).toBe('stale');
+    expect(mocks.services.runsService.getGa4PartialDates).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        todayUtc: new Date().toISOString().slice(0, 10),
+        rollingDays: 1,
+      },
+    );
   });
 
   it('administrateur → POST run/gsc atteint le fetcher (mock, aucun appel réel)', async () => {

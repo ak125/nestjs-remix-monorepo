@@ -14,7 +14,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
 import * as os from 'os';
+import { addDaysIso } from '@repo/seo-types';
 import { resolveBuildIdentity } from '@common/utils/build-identity.util';
+import { ga4RereadDryRunCommand } from '../cli/run-ingestion-backfill.args';
 
 export type IngestionSource =
   | 'gsc'
@@ -78,6 +80,90 @@ export interface RunFailContext {
   partialRowsInserted: number;
   retryScheduled: boolean;
   extra?: RunPayloadExtra;
+}
+
+/** Runs GA4 terminés relus pour l'état des dates partielles (un par jour : ~6 mois). */
+export const GA4_PARTIAL_JOURNAL_RUNS = 200;
+
+interface Ga4PartialDate {
+  date: string;
+  /** Run le plus récent qui a lu la date ; il l'a laissée partielle. */
+  run_id: string | null;
+  seen_at: string;
+  resume: 'rolling_window' | 'cli';
+  resume_label: string;
+  /** Plan à blanc de la relecture ; null si la fenêtre glissante relit la date. */
+  dry_run_command: string | null;
+}
+
+type Ga4PartialState =
+  | {
+      state: 'READ';
+      runs_read: number;
+      runs_limit: number;
+      /** Borne de lecture atteinte : une date partielle plus ancienne n'apparaît pas. */
+      truncated: boolean;
+      oldest_run_at: string | null;
+      rolling_days: number;
+      dates: Ga4PartialDate[];
+      note: string;
+    }
+  | { state: 'UNAVAILABLE'; reason: string; dates: null };
+
+const isoDates = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string') : [];
+
+/**
+ * Dates GA4 encore partielles d'après le journal, `events` du plus récent au
+ * plus ancien. Le run le plus récent qui a lu une date décide : une relecture
+ * sans collision la sort de la liste. Une date en échec n'a pas été relue,
+ * son état précédent tient.
+ *
+ * Reprise : le passage quotidien de demain ancre sur J-2 et relit
+ * `rollingDays` jours ; une date plus ancienne n'est relue par aucun passage
+ * à venir, elle est « à reprendre par la CLI ». Aucune reprise n'est lancée
+ * d'ici.
+ */
+export function summarizeGa4PartialDates(
+  events: ReadonlyArray<{ created_at: string; payload: unknown }>,
+  ctx: { todayUtc: string; rollingDays: number },
+): Ga4PartialDate[] {
+  const rollingFrom = addDaysIso(ctx.todayUtc, -(1 + ctx.rollingDays));
+  const latest = new Map<string, Ga4PartialDate | null>();
+  for (const event of events) {
+    const payload = (event.payload ?? {}) as {
+      run_id?: unknown;
+      dates?: Record<string, unknown> | null;
+    };
+    const dates = payload.dates ?? {};
+    const partial = new Set(isoDates(dates.partial));
+    const read = [
+      ...partial,
+      ...isoDates(dates.ingested),
+      ...isoDates(dates.empty),
+    ];
+    for (const date of read) {
+      if (latest.has(date)) continue;
+      if (!partial.has(date)) {
+        latest.set(date, null);
+        continue;
+      }
+      const byWindow = date >= rollingFrom;
+      latest.set(date, {
+        date,
+        run_id: typeof payload.run_id === 'string' ? payload.run_id : null,
+        seen_at: event.created_at,
+        resume: byWindow ? 'rolling_window' : 'cli',
+        resume_label: byWindow
+          ? 'relue par la fenêtre glissante du job quotidien'
+          : 'à reprendre par la CLI',
+        dry_run_command: byWindow ? null : ga4RereadDryRunCommand(date),
+      });
+    }
+  }
+  return [...latest.values()]
+    .filter((d): d is Ga4PartialDate => d !== null)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
 @Injectable()
@@ -199,6 +285,48 @@ export class SeoMonitoringRunsService {
     }
 
     return out;
+  }
+
+  /**
+   * Dates GA4 partielles encore ouvertes, lues dans le journal
+   * (`payload.dates` des runs terminés). Lecture seule et bornée. Un journal
+   * illisible rend `UNAVAILABLE`, jamais une liste vide.
+   */
+  async getGa4PartialDates(
+    supabase: SupabaseClient,
+    ctx: { todayUtc: string; rollingDays: number },
+  ): Promise<Ga4PartialState> {
+    const { data, error } = await supabase
+      .from('__seo_event_log')
+      .select('created_at, payload')
+      .in('event_type', ['ingestion_run_completed', 'ingestion_run_failed'])
+      .eq('payload->>source', 'ga4')
+      .order('created_at', { ascending: false })
+      .limit(GA4_PARTIAL_JOURNAL_RUNS);
+    if (error) {
+      return {
+        state: 'UNAVAILABLE',
+        reason: `journal GA4 illisible : ${error.message}`,
+        dates: null,
+      };
+    }
+    const events = (data ?? []) as Array<{
+      created_at: string;
+      payload: unknown;
+    }>;
+    return {
+      state: 'READ',
+      runs_read: events.length,
+      runs_limit: GA4_PARTIAL_JOURNAL_RUNS,
+      truncated: events.length === GA4_PARTIAL_JOURNAL_RUNS,
+      oldest_run_at: events[events.length - 1]?.created_at ?? null,
+      rolling_days: ctx.rollingDays,
+      dates: summarizeGa4PartialDates(events, ctx),
+      note:
+        'Aucune reprise automatique. La commande est un plan à blanc, à lancer ' +
+        "depuis backend/ sur le code compilé ; l'écriture demande --apply et " +
+        "l'accord de l'owner.",
+    };
   }
 
   /**

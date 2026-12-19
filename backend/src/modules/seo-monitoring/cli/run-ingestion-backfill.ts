@@ -7,7 +7,9 @@
  * le Redis partagé et le process consommerait les files. Seuls les 4 providers
  * nécessaires sont instanciés.
  *
- * Idempotent : une plage déjà commitée re-planifie 0 date.
+ * Idempotent : une plage déjà commitée re-planifie 0 date. `--refresh` (GA4
+ * seul) planifie au contraire toutes les dates de la plage, présentes ou non :
+ * c'est la reprise d'une date partielle (`ga4_partial` au journal).
  * Sans `--apply` : GSC = 1 lecture DB + 1 sonde API ; GA4 = lectures de présence ;
  * AUCUNE écriture (ni données ni `__seo_event_log`).
  *
@@ -66,9 +68,10 @@ async function main(): Promise<void> {
     await app.close();
     process.exit(2);
   }
-  const { source, from, to, apply, rangeDays } = parsed.args;
+  const { source, from, to, apply, refresh, rangeDays } = parsed.args;
   const common = {
-    rollingDays: 0,
+    // Fenêtre glissante = plage entière : chaque date est relue, même présente.
+    rollingDays: refresh ? rangeDays : 0,
     lookbackDays: rangeDays,
     maxBackfillDays: rangeDays,
     floorDate: from,
@@ -93,6 +96,7 @@ async function main(): Promise<void> {
         from,
         to,
         apply,
+        refresh,
         runId: result.runId,
         warnings: result.warnings,
         rowsInserted: result.rowsInserted,

@@ -11,10 +11,14 @@
  *
  * Règle : rien n'est additionné, aucune cellule ne l'emporte sur une autre.
  * Quand plusieurs cellules visent la même clé :
- *  - même page et mesures toutes identiques → doublon, gardé une fois :
- *    `ga4_duplicate_cells` (même cellule relue : segments qui se recoupent,
- *    page de résultats relue) ou `ga4_channel_variant_duplicates` (canal sous
- *    deux formes : absence ou casse) ;
+ *  - mesures toutes identiques → une seule ligne gardée, et la date est
+ *    partielle : `ga4_duplicate_cells` (même page, même canal, à la lettre :
+ *    segments qui se recoupent, page de résultats relue) ou
+ *    `ga4_channel_variant_duplicates` (canal sous deux formes, absence ou
+ *    casse). Rien ne prouve que les cellules sont la même : deux cellules
+ *    distinctes (canal sous deux formes, ligne `(other)` de deux rapports
+ *    segmentés) peuvent porter par hasard les mêmes mesures, la ligne gardée
+ *    sous-compte alors la clé ;
  *  - même page et mesures différentes → collision, clé non écrite :
  *    `ga4_duplicate_cell_collision` (même cellule relue) ou
  *    `ga4_channel_variant_collision` (canal sous deux formes) ;
@@ -22,8 +26,9 @@
  *    mesures égales : `ga4_absent_page_collision`. `pagePath` est une
  *    dimension d'événement, une session peut figurer dans les deux cellules.
  *
- * Une clé non écrite laisse intacte la ligne déjà en base et rend la date
- * partielle (`unresolvedKeys` > 0, avertissement `ga4_partial`).
+ * Une clé non écrite laisse intacte la ligne déjà en base. Clés non écrites
+ * et clés gardées une fois pour plusieurs cellules rendent la date partielle
+ * (`partialKeys` > 0, avertissement `ga4_partial`).
  */
 import { normalizeGa4Channel, normalizeGa4PagePath } from '@repo/seo-types';
 
@@ -52,8 +57,11 @@ type Ga4DailyRowWrite = {
 type Ga4DayRows = {
   rows: Ga4DailyRowWrite[];
   warnings: string[];
-  /** Clés écartées par une collision ; > 0 : la date est partielle. */
-  unresolvedKeys: number;
+  /**
+   * Clés non écrites (collision) ou gardées une fois pour plusieurs cellules
+   * (sous-comptage possible) ; > 0 : la date est partielle.
+   */
+  partialKeys: number;
 };
 
 function sameMeasures(a: Ga4ReportCell, b: Ga4ReportCell): boolean {
@@ -84,6 +92,7 @@ export function reconcileGa4DayRows(
   const rows: Ga4DailyRowWrite[] = [];
   let duplicates = 0;
   let variantDuplicates = 0;
+  let keptOnce = 0;
   let duplicateCollisions = 0;
   let variantCollisions = 0;
   let pageCollisions = 0;
@@ -101,6 +110,7 @@ export function reconcileGa4DayRows(
       continue;
     }
     variantDuplicates += channelForms - 1;
+    if (group.length > 1) keptOnce += 1;
     duplicates += group.length - channelForms;
     rows.push({
       date,
@@ -113,18 +123,18 @@ export function reconcileGa4DayRows(
     });
   }
 
-  const unresolvedKeys =
-    duplicateCollisions + variantCollisions + pageCollisions;
+  const partialKeys =
+    duplicateCollisions + variantCollisions + pageCollisions + keptOnce;
   const counts: Array<[name: string, count: number]> = [
     ['ga4_duplicate_cells', duplicates],
     ['ga4_channel_variant_duplicates', variantDuplicates],
     ['ga4_duplicate_cell_collision', duplicateCollisions],
     ['ga4_channel_variant_collision', variantCollisions],
     ['ga4_absent_page_collision', pageCollisions],
-    ['ga4_partial', unresolvedKeys],
+    ['ga4_partial', partialKeys],
   ];
   const warnings = counts
     .filter(([, count]) => count > 0)
     .map(([name, count]) => `${name}:${date}:${count}`);
-  return { rows, warnings, unresolvedKeys };
+  return { rows, warnings, partialKeys };
 }

@@ -178,6 +178,29 @@ interface RunRow {
   resolved_at: string | null;
 }
 
+/** Miroir de `ga4_partial` (routes `runs` et `cron/health`). */
+interface Ga4PartialDate {
+  date: string;
+  run_id: string | null;
+  seen_at: string;
+  resume: "rolling_window" | "cli";
+  resume_label: string;
+  dry_run_command: string | null;
+}
+
+type Ga4PartialState =
+  | {
+      state: "READ";
+      runs_read: number;
+      runs_limit: number;
+      truncated: boolean;
+      oldest_run_at: string | null;
+      rolling_days: number;
+      dates: Ga4PartialDate[];
+      note: string;
+    }
+  | { state: "UNAVAILABLE"; reason: string; dates: null };
+
 interface CredentialsHealth {
   monitoring_enabled: boolean;
   readiness: {
@@ -272,6 +295,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       unavailable,
       cwvRows: (cwvData?.rows ?? []) as CwvRow[],
       runs: (runsData?.rows ?? []) as RunRow[],
+      // Absent (journal des runs illisible, backend antérieur) : null = inconnu.
+      ga4Partial: (runsData?.ga4_partial ?? null) as Ga4PartialState | null,
       dateFrom,
       dateTo,
       days,
@@ -292,6 +317,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       unavailable: [] as UnavailableSource[],
       cwvRows: [] as CwvRow[],
       runs: [] as RunRow[],
+      ga4Partial: null as Ga4PartialState | null,
       dateFrom: new Date(Date.now() - 30 * 86_400_000)
         .toISOString()
         .slice(0, 10),
@@ -316,6 +342,8 @@ export default function SeoHubObservability() {
   const hasGa4Data = data.ga4Daily.length > 0;
   const ga4Scope = data.ga4Scope;
   const runsUnavailable = data.unavailable.some((u) => u.source === "Runs");
+  const ga4PartialCount =
+    data.ga4Partial?.state === "READ" ? data.ga4Partial.dates.length : 0;
   const gscCov = data.gscCoverage;
   const gscDaysLabel =
     gscCov && gscCov.days_expected > 0
@@ -530,7 +558,13 @@ export default function SeoHubObservability() {
           icon={<Clock className="size-4" />}
           label="Runs récents"
           value={runsUnavailable ? "—" : data.runs.length.toString()}
-          hint={runsUnavailable ? "Runs indisponibles" : "event_log fetchers"}
+          hint={
+            runsUnavailable
+              ? "Runs indisponibles"
+              : ga4PartialCount > 0
+                ? `event_log fetchers · ${ga4PartialCount} date(s) GA4 partielle(s)`
+                : "event_log fetchers"
+          }
         />
       </div>
 
@@ -768,6 +802,7 @@ export default function SeoHubObservability() {
 
         {/* Runs tab */}
         <TabsContent value="runs" className="space-y-4">
+          <Ga4PartialDatesCard partial={data.ga4Partial} />
           <Card>
             <CardHeader>
               <CardTitle>Audit trail fetchers</CardTitle>
@@ -878,6 +913,78 @@ function KpiCard({
         {hint ? (
           <p className="text-xs text-muted-foreground mt-1">{hint}</p>
         ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Dates GA4 dont l'ingestion a laissé au moins une clé non écrite ou gardée
+ * une fois (`ga4_partial` au journal). Lecture seule : la commande affichée
+ * est un plan à blanc, rien n'est relancé d'ici.
+ */
+function Ga4PartialDatesCard({ partial }: { partial: Ga4PartialState | null }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Dates GA4 partielles à l'ingestion</CardTitle>
+        <CardDescription>
+          Dernier état lu au journal des runs GA4 (ga4_partial). Lecture seule :
+          rien n'est relancé depuis cet écran.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {partial === null ? (
+          <p className="text-sm text-muted-foreground">
+            État des dates partielles indisponible : non lu.
+          </p>
+        ) : partial.state === "UNAVAILABLE" ? (
+          <p className="text-sm text-muted-foreground">
+            État des dates partielles indisponible : {partial.reason}
+          </p>
+        ) : partial.dates.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Aucune date partielle sur les {partial.runs_read} derniers runs GA4
+            lus{partial.truncated ? " (borne de lecture atteinte)" : ""}.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Reprise</TableHead>
+                  <TableHead>Commande à blanc (depuis backend/)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {partial.dates.map((d) => (
+                  <TableRow key={d.date}>
+                    <TableCell className="font-mono text-xs">
+                      {d.date}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={d.resume === "cli" ? "default" : "outline"}
+                      >
+                        {d.resume_label}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs break-all">
+                      {d.dry_run_command ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="text-xs text-muted-foreground">
+              {partial.note}
+              {partial.truncated
+                ? " Borne de lecture atteinte : une date plus ancienne peut manquer."
+                : ""}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

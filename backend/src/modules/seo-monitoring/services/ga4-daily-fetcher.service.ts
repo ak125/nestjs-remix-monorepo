@@ -13,7 +13,8 @@
  *    par run → tout jour sans run était perdu définitivement.
  *  - Pagination `offset`/`rowCount` (avant : `limit` sans pagination = troncature muette).
  *  - Réponse vide = avertissement explicite, rien n'est écrit (jamais un faux zéro).
- *  - Collision de clé non résolue = clé non écrite, date journalisée partielle
+ *  - Collision de clé = clé non écrite, ou gardée une fois si les mesures sont
+ *    identiques ; dans les deux cas la date est journalisée partielle
  *    (`dates.partial` du payload de run, règle dans `ga4-day-rows.ts`).
  *  - `dryRun` : aucune écriture, journal compris ; `fetched_at` rafraîchi.
  *  Limite assumée : un jour GA4 est « présent » dès qu'une ligne existe ; un
@@ -69,7 +70,10 @@ export interface Ga4FetchResult {
   apiCalls: number;
   durationSeconds: number;
   warnings: string[];
-  /** La date a au moins une clé écartée par une collision. */
+  /**
+   * La date a au moins une clé non écrite (collision) ou gardée une fois
+   * pour plusieurs cellules (sous-comptage possible).
+   */
   partial?: boolean;
 }
 
@@ -97,7 +101,10 @@ export interface Ga4WindowResult extends Ga4FetchResult {
     deferred: string[];
     ingested: string[];
     empty: string[];
-    /** Dates dont au moins une clé a été écartée (collision), écrites ou non. */
+    /**
+     * Dates dont au moins une clé est non écrite (collision) ou gardée une
+     * fois pour plusieurs cellules ; la date peut avoir des lignes écrites.
+     */
     partial: string[];
     failed: Array<{
       date: string;
@@ -221,7 +228,15 @@ export class Ga4DailyFetcherService {
           durationSeconds: result.durationSeconds,
           apiCalls: result.apiCalls,
           warnings: result.warnings,
-          extra: { dates: { partial: day.partial ? [options.date] : [] } },
+          extra: {
+            anchor_date: options.date,
+            dates: {
+              ingested: result.rowsInserted > 0 ? [options.date] : [],
+              empty:
+                day.rows.length === 0 && !day.partial ? [options.date] : [],
+              partial: day.partial ? [options.date] : [],
+            },
+          },
         });
       }
       this.logger.log(
@@ -239,7 +254,10 @@ export class Ga4DailyFetcherService {
           errorMessage: message,
           partialRowsInserted: result.rowsInserted,
           retryScheduled: false,
-          extra: { dates: { partial: result.partial ? [options.date] : [] } },
+          extra: {
+            anchor_date: options.date,
+            dates: { partial: result.partial ? [options.date] : [] },
+          },
         });
       }
       this.logger.error(`❌ GA4 fetch ${options.date} failed: ${message}`);
@@ -571,7 +589,7 @@ export class Ga4DailyFetcherService {
       rows: day.rows,
       apiCalls,
       emptyReason,
-      partial: day.unresolvedKeys > 0,
+      partial: day.partialKeys > 0,
     };
   }
 
