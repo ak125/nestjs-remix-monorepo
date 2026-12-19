@@ -50036,7 +50036,7 @@
         "@repo/seo-types"
       ],
       "kind": "config",
-      "loc": 64,
+      "loc": 85,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
@@ -63288,7 +63288,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 984,
+      "loc": 983,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "low",
@@ -69163,7 +69163,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 220,
+      "loc": 253,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
       "risk": "low",
