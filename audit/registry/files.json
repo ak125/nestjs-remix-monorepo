@@ -46786,6 +46786,63 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 255,
+      "owner": "__unassigned__",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 110,
+      "owner": "__unassigned__",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 56,
+      "owner": "__unassigned__",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
@@ -48720,11 +48777,10 @@
         "~/components/content/SectionImage",
         "~/components/guide",
         "~/components/guide/GlossaryTooltip",
-        "~/components/seo/HtmlContent",
-        "~/components/ui/card"
+        "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 174,
+      "loc": 158,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/ConseilSections.tsx",
       "risk": "low",
@@ -48745,10 +48801,11 @@
       ],
       "imports": [
         "frontend/app/components/blog/conseil/section-config.tsx",
+        "~/components/guide/GuideCard",
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 46,
+      "loc": 38,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/GarageCallout.tsx",
       "risk": "low",
@@ -48773,6 +48830,25 @@
       "loc": 47,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/MetaLinksSection.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/blog/conseil/SommaireMobile.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "config",
+      "loc": 43,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/blog/conseil/SommaireMobile.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -48834,7 +48910,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 455,
+      "loc": 432,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-config.tsx",
       "risk": "low",
@@ -51438,7 +51514,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 85,
+      "loc": 74,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideAlert.tsx",
       "risk": "low",
@@ -51470,7 +51546,7 @@
         "~/components/blog/conseil/section-config"
       ],
       "kind": "config",
-      "loc": 75,
+      "loc": 112,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -51495,7 +51571,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 100,
+      "loc": 92,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideChecklist.tsx",
       "risk": "low",
@@ -51520,7 +51596,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 43,
+      "loc": 41,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideFaq.tsx",
       "risk": "low",
@@ -51569,7 +51645,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 146,
+      "loc": 144,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -51594,7 +51670,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 48,
+      "loc": 46,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -51619,7 +51695,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 53,
+      "loc": 51,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/MiniDiagnosticTable.tsx",
       "risk": "low",
@@ -62057,6 +62133,7 @@
         "~/components/blog/VehicleCarousel",
         "~/components/blog/conseil/ConseilSections",
         "~/components/blog/conseil/MetaLinksSection",
+        "~/components/blog/conseil/SommaireMobile",
         "~/components/blog/conseil/SourcesDisclaimer",
         "~/components/blog/conseil/SummarySnippet",
         "~/components/blog/conseil/section-config",
@@ -62078,7 +62155,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 895,
+      "loc": 883,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/blog-pieces-auto.conseils.$pg_alias.tsx",
       "risk": "low",
@@ -68151,7 +68228,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 311,
+      "loc": 447,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -69123,6 +69200,25 @@
       "loc": 356,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/command-center-view.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/conseil-section-order.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 92,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/conseil-section-order.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -70735,7 +70831,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 360,
+      "loc": 652,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "low",

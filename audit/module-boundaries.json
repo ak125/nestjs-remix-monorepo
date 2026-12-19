@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116126,
+      "loc_total": 116114,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -342,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 593,
-      "loc_total": 113074,
+      "files_count": 594,
+      "loc_total": 113080,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -949,6 +949,7 @@
         "docs/audit/mandat-ee-noms-motorisation-20261120",
         "docs/audit/mandat-eh-sources-noms-motorisation-20261120",
         "docs/audits/editorial-filtre-huile-20261030/tools",
+        "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils",
         "frontend",
         "frontend/frontend/tests/e2e",
         "frontend/tests/e2e",
@@ -970,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 461,
-      "loc_total": 93323,
+      "files_count": 465,
+      "loc_total": 94264,
       "has_barrel": true
     },
     "upload": {

@@ -77522,6 +77522,66 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual"
+      ],
+      "domain": "D5",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 255,
+      "owner": "@ak125/content-team",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D5",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 110,
+      "owner": "@ak125/content-team",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D5",
+      "id": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 56,
+      "owner": "@ak125/content-team",
+      "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "reachability"
       ],
       "domain": "UNKNOWN",
@@ -79533,11 +79593,10 @@
         "~/components/content/SectionImage",
         "~/components/guide",
         "~/components/guide/GlossaryTooltip",
-        "~/components/seo/HtmlContent",
-        "~/components/ui/card"
+        "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 174,
+      "loc": 158,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/ConseilSections.tsx",
       "risk": "low",
@@ -79559,10 +79618,11 @@
       ],
       "imports": [
         "frontend/app/components/blog/conseil/section-config.tsx",
+        "~/components/guide/GuideCard",
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 46,
+      "loc": 38,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/GarageCallout.tsx",
       "risk": "low",
@@ -79588,6 +79648,26 @@
       "loc": 47,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/MetaLinksSection.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "frontend/app/components/blog/conseil/SommaireMobile.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "config",
+      "loc": 43,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/components/blog/conseil/SommaireMobile.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -79652,7 +79732,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 455,
+      "loc": 432,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-config.tsx",
       "risk": "low",
@@ -82365,7 +82445,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 85,
+      "loc": 74,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideAlert.tsx",
       "risk": "low",
@@ -82398,7 +82478,7 @@
         "~/components/blog/conseil/section-config"
       ],
       "kind": "config",
-      "loc": 75,
+      "loc": 112,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -82424,7 +82504,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 100,
+      "loc": 92,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideChecklist.tsx",
       "risk": "low",
@@ -82450,7 +82530,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 43,
+      "loc": 41,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideFaq.tsx",
       "risk": "low",
@@ -82501,7 +82581,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 146,
+      "loc": 144,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -82527,7 +82607,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 48,
+      "loc": 46,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -82553,7 +82633,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 53,
+      "loc": 51,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/MiniDiagnosticTable.tsx",
       "risk": "low",
@@ -93391,6 +93471,7 @@
         "~/components/blog/VehicleCarousel",
         "~/components/blog/conseil/ConseilSections",
         "~/components/blog/conseil/MetaLinksSection",
+        "~/components/blog/conseil/SommaireMobile",
         "~/components/blog/conseil/SourcesDisclaimer",
         "~/components/blog/conseil/SummarySnippet",
         "~/components/blog/conseil/section-config",
@@ -93412,7 +93493,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 895,
+      "loc": 883,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/blog-pieces-auto.conseils.$pg_alias.tsx",
       "risk": "medium",
@@ -99680,7 +99761,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 311,
+      "loc": 447,
       "owner": "@ak125",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "medium",
@@ -100703,6 +100784,26 @@
       "loc": 356,
       "owner": "@ak125",
       "path": "frontend/tests/unit/command-center-view.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/conseil-section-order.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 92,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/conseil-section-order.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102400,7 +102501,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 360,
+      "loc": 652,
       "owner": "@ak125",
       "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "medium",
@@ -112717,11 +112818,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "670f235da527778db6958970906def7b6ef85c82066c53d838fc41a9da65acc1",
+      "audit/registry/files.json": "3b7d71859845a22c545207a8398ce2f340097c8dbebb55beb40c33f0b3b57268",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "144a3a2e4d02"
+    "sotFingerprint": "952bce7b1dbd"
   },
   "runtime": [
     {
