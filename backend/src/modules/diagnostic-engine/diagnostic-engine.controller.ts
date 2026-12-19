@@ -40,6 +40,7 @@ import { FeatureFlagsService } from '../../config/feature-flags.service';
 import { DiagnosticResolutionPipelineService } from './services/diagnostic-resolution-pipeline.service';
 import { OutcomeEmitterService } from './services/outcome-emitter.service';
 import { hasVehicleContext, resolveHandoffTarget } from './handoff-target';
+import { isDiagnosticSessionReadExpired } from './constants/session-read.constants';
 import {
   HandoffInputSchema,
   type AnalyzeResponseV1A0,
@@ -560,7 +561,8 @@ export class DiagnosticEngineController {
   /**
    * GET /api/diagnostic-engine/sessions/:id
    *
-   * Retrieve a single diagnostic session by UUID (for revisiting results)
+   * Retrieve a single diagnostic session by UUID (for revisiting results),
+   * for DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS after its creation.
    */
   @Get('sessions/:id')
   async getSession(@Param('id') id: string) {
@@ -574,7 +576,8 @@ export class DiagnosticEngineController {
     }
 
     const session = await this.dataService.getSession(id);
-    if (!session) {
+    // Past the reading window, a saved result answers like an unknown id.
+    if (!session || isDiagnosticSessionReadExpired(session.created_at)) {
       return { success: false, error: 'Session introuvable.' };
     }
 

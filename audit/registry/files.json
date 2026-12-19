@@ -15292,6 +15292,29 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/diagnostic-engine/constants/session-read.constants.ts",
+      "importedBy": [
+        "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
+        "backend/src/modules/diagnostic-engine/diagnostic-session-integrity.test.ts"
+      ],
+      "imports": [],
+      "kind": "config",
+      "loc": 36,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/diagnostic-engine/constants/session-read.constants.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -15332,6 +15355,7 @@
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
         "backend/src/config/feature-flags.service.ts",
+        "backend/src/modules/diagnostic-engine/constants/session-read.constants.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
         "backend/src/modules/diagnostic-engine/handoff-target.ts",
@@ -15346,7 +15370,7 @@
         "backend/src/modules/diagnostic-engine/vehicle-context-mapping.ts"
       ],
       "kind": "controller",
-      "loc": 607,
+      "loc": 610,
       "owner": "__unassigned__",
       "path": "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
       "risk": "low",
@@ -15652,11 +15676,12 @@
       "imports": [
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
+        "backend/src/modules/diagnostic-engine/constants/session-read.constants.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts"
       ],
       "kind": "test",
-      "loc": 281,
+      "loc": 403,
       "owner": "__unassigned__",
       "path": "backend/src/modules/diagnostic-engine/diagnostic-session-integrity.test.ts",
       "risk": "low",
@@ -63501,10 +63526,11 @@
         "~/components/seo/HtmlContent",
         "~/utils/internal-api.server",
         "~/utils/logger",
-        "~/utils/page-role.types"
+        "~/utils/page-role.types",
+        "~/utils/saved-diagnostic-link-policy"
       ],
       "kind": "route",
-      "loc": 500,
+      "loc": 505,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/legal.$pageKey.tsx",
       "risk": "low",
@@ -67259,6 +67285,25 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/utils/saved-diagnostic-link-policy.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 23,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/saved-diagnostic-link-policy.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
@@ -68151,7 +68196,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 311,
+      "loc": 447,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -70735,7 +70780,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 360,
+      "loc": 652,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/purchase-probe-trace.test.ts",
       "risk": "low",
@@ -71080,6 +71125,25 @@
       "loc": 136,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/sanitize-editorial-html.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/saved-diagnostic-link-policy.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 126,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/saved-diagnostic-link-policy.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

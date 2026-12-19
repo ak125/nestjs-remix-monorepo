@@ -2,16 +2,16 @@
 module: diagnostic-engine
 sources:
 - backend/src/modules/diagnostic-engine
-last_scan: '2026-10-15'
+last_scan: '2026-12-19'
 primary_files:
 - backend/src/modules/diagnostic-engine/constants/gamme-map.constants.ts
+- backend/src/modules/diagnostic-engine/constants/session-read.constants.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.controller.test.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.test.ts
 - backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts
-- backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts
 depends_on:
 - DatabaseModule
 - VehicleContextModule
@@ -48,13 +48,13 @@ ADR-031 : aucun enrichissement RAG ne produit de faits diagnostic. La voie `RagE
 
 ### Fichiers primaires
 - [backend/src/modules/diagnostic-engine/constants/gamme-map.constants.ts](../../../backend/src/modules/diagnostic-engine/constants/gamme-map.constants.ts)
+- [backend/src/modules/diagnostic-engine/constants/session-read.constants.ts](../../../backend/src/modules/diagnostic-engine/constants/session-read.constants.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.controller.test.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.controller.test.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.data-service.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.test.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.test.ts)
 - [backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts)
-- [backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts](../../../backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts)
 
 <!-- END AUTO-GENERATED -->
 
