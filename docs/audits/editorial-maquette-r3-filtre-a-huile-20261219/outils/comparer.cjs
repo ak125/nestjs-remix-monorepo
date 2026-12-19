@@ -2,6 +2,7 @@
 // Usage : node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs \
 //   <dossierRelevés> <alias[,alias…]> [labelAvant=avant] [labelAprès=apres]
 // Code de sortie 1 si un invariant A.1 à A.7, A.9 ou A.10 est rompu. A.8 (liens) et B (ordre) sont listés.
+// A.4 (critère F.4) : un H3 ajouté est admis s'il est masqué à l'écran ; il est listé.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -54,9 +55,14 @@ for (const alias of aliases.split(",")) {
     check("A.3 H1", same(a.h1, b.h1), { avant: a.h1, apres: b.h1 });
     const ha = bag(a.headings.filter((h) => h.tag !== "H1").map((h) => `${h.tag} ${h.text}`));
     const hb = bag(b.headings.filter((h) => h.tag !== "H1").map((h) => `${h.tag} ${h.text}`));
-    check("A.4 ensemble des H2 et H3", !minus(ha, hb).length && !minus(hb, ha).length, {
+    const masques = bag(
+      b.headings.filter((h) => h.tag === "H3" && !h.shown).map((h) => `${h.tag} ${h.text}`),
+    );
+    const ajoutes = minus(hb, ha);
+    const ajoutesAffiches = minus(bag(ajoutes), masques);
+    check("A.4 ensemble des H2 et H3", !minus(ha, hb).length && !ajoutesAffiches.length, {
       retirés: minus(ha, hb),
-      ajoutés: minus(hb, ha),
+      "ajoutés et affichés": ajoutesAffiches,
     });
     const ia = bag(a.sections.map((s) => s.id).concat(a.ids.filter((i) => i === "diagnostic-rapide")));
     const ib = bag(b.sections.map((s) => s.id).concat(b.ids.filter((i) => i === "diagnostic-rapide")));
@@ -91,6 +97,7 @@ for (const alias of aliases.split(",")) {
         .map((h) => `${h.top} ${h.tag} ${h.text.slice(0, 60)}`);
     result[alias][vp] = {
       invariants: lines,
+      "A.4 H3 ajoutés, masqués à l'écran": ajoutes,
       "A.8 liens retirés": minus(lka, lkb),
       "A.8 liens ajoutés": minus(lkb, lka),
       "B ordre avant": order(a),

@@ -3,7 +3,9 @@
 //   node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs \
 //     <baseUrl> <label> <dossierSortie> <alias[,alias…]> [dossierPng]
 // GET seulement : toute requête d'écriture et tout domaine de mesure d'audience sont bloqués.
-// Aucune interaction autre que le défilement.
+// Aucune interaction autre que le défilement, sauf avec OUVRIR_VEHICULES=1 : un appui sur le
+// bouton « Voir les véhicules » (mobile), pour capturer la liste ouverte.
+// LARGEURS=390,1440 limite les largeurs capturées.
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
@@ -21,6 +23,8 @@ const VIEWPORTS = [
   { name: "1280", width: 1280, height: 800, mobile: false, png: false },
   { name: "1440", width: 1440, height: 900, mobile: false, png: true },
 ];
+const LARGEURS = (process.env.LARGEURS || "").split(",").filter(Boolean);
+const OUVRIR = process.env.OUVRIR_VEHICULES === "1";
 const SEGMENT = 4000; // px CSS par tranche : une capture d'un seul tenant se dégrade au-delà de 16 384 px
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
 const sortKeys = (v) =>
@@ -67,7 +71,7 @@ async function fullPagePng(page, vp, dsf, file) {
   for (const alias of aliases.split(",")) {
     const urlPath = "/blog-pieces-auto/conseils/" + alias;
     const report = { path: urlPath, label, at: new Date().toISOString(), viewports: {} };
-    for (const vp of VIEWPORTS) {
+    for (const vp of VIEWPORTS.filter((v) => !LARGEURS.length || LARGEURS.includes(v.name))) {
       const dsf = vp.mobile ? 2 : 1;
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
@@ -108,6 +112,28 @@ async function fullPagePng(page, vp, dsf, file) {
       const resp = await page.goto(base + urlPath, { waitUntil: "networkidle", timeout: 60000 });
       await page.waitForTimeout(800);
       const stem = path.join(outDir, `${label}-${alias}-${vp.name}`);
+      // bouton « Voir les véhicules » : état au chargement, puis appui si demandé
+      const bouton = page.locator("summary", { hasText: "Voir les véhicules" });
+      let vehicules = { bouton: "absent" };
+      if (await bouton.count()) {
+        const box = await bouton.first().boundingBox();
+        vehicules = {
+          bouton: box ? "affiché" : "masqué",
+          hauteurBouton: box ? Math.round(box.height) : null,
+          ouvertAuChargement: await bouton
+            .first()
+            .evaluate((el) => el.parentElement.hasAttribute("open")),
+        };
+        if (OUVRIR && box) {
+          const requetes = [];
+          const noter = (r) => requetes.push(`${r.resourceType()} ${r.url().slice(0, 120)}`);
+          page.on("request", noter);
+          await bouton.first().click();
+          await page.waitForTimeout(1500);
+          page.off("request", noter);
+          vehicules.requetesApresAppui = requetes;
+        }
+      }
       await sharp(await page.screenshot({ type: "png" }))
         .webp({ quality: 76 })
         .toFile(stem + "-ecran1.webp");
@@ -235,6 +261,7 @@ async function fullPagePng(page, vp, dsf, file) {
         status: resp.status(),
         errors,
         blockedRequests: blocked,
+        vehicules,
         ...dom,
       };
       await ctx.close();
