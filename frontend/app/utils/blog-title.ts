@@ -13,7 +13,8 @@ export function guideExcerpt(excerpt: string, content?: string) {
   const intro =
     typeof content === "string" ? content.match(/<p>(.*?)<\/p>/is)?.[1] : null;
   if (!intro) return "";
-  const first = stripHtmlForMeta(intro, 240).split(/(?<=[.!?])\s/)[0];
+  const text = stripHtmlForMeta(intro, 240);
+  const first = text.match(/^.*?[.!?](?=\s)/s)?.[0] ?? text;
   const subject = excerpt
     .slice("Guide d'achat ".length)
     .split(". Identifier,")[0];

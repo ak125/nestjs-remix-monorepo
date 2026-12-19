@@ -135,7 +135,8 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
 };
 
 // Loader optimisé avec gestion d'erreurs avancée
-export async function loader({ request, url }: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
+  const url = new URL(request.url);
   const searchParams = {
     query: url.searchParams.get("q")?.trim().slice(0, 120) || undefined,
     category: url.searchParams.get("category") || undefined,
