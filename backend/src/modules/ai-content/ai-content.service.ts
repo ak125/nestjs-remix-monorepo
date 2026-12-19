@@ -61,12 +61,22 @@ function assertArticleMarkup(original: string, result: string): void {
     }
     return JSON.stringify(tags);
   };
+  // Image Markdown « ![texte](cible) » : découpage linéaire. Une expression
+  // régulière relirait la fin du texte à chaque « ![ » (coût quadratique).
+  const hasMarkdownImage = (text: string): boolean =>
+    text
+      .split(']')
+      .some(
+        (part, i, parts) =>
+          part.includes('![') && parts[i + 1]?.startsWith('('),
+      );
   if (
     !original.trim() ||
     !result.trim() ||
-    /Examen média interne|00-existant\.md|06-remise\.md|verifier-medias\.mjs|!\[[^\]]*\]\(/i.test(
+    /Examen média interne|00-existant\.md|06-remise\.md|verifier-medias\.mjs/i.test(
       result,
     ) ||
+    hasMarkdownImage(result) ||
     structure(result) !== structure(original)
   )
     reject();

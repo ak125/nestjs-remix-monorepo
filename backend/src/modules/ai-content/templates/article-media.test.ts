@@ -76,6 +76,12 @@ jest.mock('../providers/anthropic.provider', () => ({
       if (user.includes('alt-test')) return '<img title="a>b" src="autre">';
       if (user.includes('historique'))
         return '<p>Relu</p><img alt="historique" src="ok">';
+      if (user.includes('markdown-lien'))
+        return '<p>Contrôle ![note] (voir) [guide](/guide)</p>';
+      if (user.includes('markdown-long'))
+        return `<p>${'!['.repeat(150_000)}</p>`;
+      if (user.includes('markdown-image'))
+        return '<p>Contrôle ![a ![schéma](media.webp)</p>';
       if (user.includes('interne')) return '06-remise.md';
       if (user.includes('insertion'))
         return '<p>Contrôle</p><img src="nouveau">';
@@ -113,6 +119,7 @@ it.each(['seo_content_R1', 'seo_content_R3'] as const)(
       '<img src="ok" srcset="srcset-test 2x">',
       '<style>p{background:url(css-test)}</style>',
       '<img title="a>b" src="alt-test">',
+      '<p>markdown-image</p>',
       'interne',
       'insertion',
       '<p>Contrôle</p><img src="existant">',
@@ -123,6 +130,29 @@ it.each(['seo_content_R1', 'seo_content_R3'] as const)(
     }
   },
 );
+
+it('lit un retour Markdown sans coût quadratique ni faux rejet', async () => {
+  const service = new AiContentService(
+    new ConfigService({
+      ANTHROPIC_API_KEY: 'fixture',
+      AI_PROVIDER: 'anthropic',
+    }),
+  );
+  const generate = (draft: string) =>
+    service.generateContent({
+      type: 'seo_content_R3',
+      prompt: 'améliore cet article',
+      context: { draft },
+      useCache: false,
+    });
+  await expect(generate('<p>markdown-lien</p>')).resolves.toMatchObject({
+    content: '<p>Contrôle ![note] (voir) [guide](/guide)</p>',
+  });
+  // Ancienne expression régulière : plusieurs secondes sur cette entrée.
+  const start = performance.now();
+  await generate('<p>markdown-long</p>');
+  expect(performance.now() - start).toBeLessThan(1_000);
+});
 
 it.each(['seo_content_R1', 'seo_content_R3'] as const)(
   'demande un brouillon pour polir %s avant cache ou fournisseur',
