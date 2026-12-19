@@ -41,7 +41,7 @@ const CONFIG = {
 } as const;
 
 const DangerSubHeader = () => (
-  <div className="grid grid-cols-3 text-center text-[10px] font-semibold uppercase tracking-wider border-b border-neutral-100 bg-neutral-50 text-error">
+  <div className="grid grid-cols-3 text-center text-xs font-semibold uppercase tracking-wider border-b border-neutral-100 bg-neutral-50 text-error">
     <span className="py-2">Erreur courante</span>
     <span className="py-2 border-x border-neutral-100">Risque</span>
     <span className="py-2">Correctif</span>

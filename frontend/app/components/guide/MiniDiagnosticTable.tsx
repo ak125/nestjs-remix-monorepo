@@ -37,7 +37,7 @@ export function MiniDiagnosticTable({ section }: MiniDiagnosticTableProps) {
       <div className="overflow-x-auto">
         <HtmlContent
           html={section.content}
-          className="w-full text-xs sm:text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-neutral-50 [&_th]:px-2 [&_th]:py-2 sm:[&_th]:px-4 sm:[&_th]:py-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-navy [&_th]:text-[11px] sm:[&_th]:text-xs [&_th]:uppercase sm:[&_th]:tracking-wide [&_td]:px-2 [&_td]:py-2 sm:[&_td]:px-4 sm:[&_td]:py-3 [&_td]:border-t [&_td]:border-neutral-100 [&_td]:align-top [&_td]:text-neutral-600 [&_tr:hover_td]:bg-neutral-50"
+          className="w-full text-xs sm:text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-neutral-50 [&_th]:px-2 [&_th]:py-2 sm:[&_th]:px-4 sm:[&_th]:py-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-navy [&_th]:text-xs [&_th]:uppercase sm:[&_th]:tracking-wide [&_td]:px-2 [&_td]:py-2 sm:[&_td]:px-4 sm:[&_td]:py-3 [&_td]:border-t [&_td]:border-neutral-100 [&_td]:align-top [&_td]:text-neutral-600 [&_tr:hover_td]:bg-neutral-50"
           trackLinks={false}
         />
       </div>

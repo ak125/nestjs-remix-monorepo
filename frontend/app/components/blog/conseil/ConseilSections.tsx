@@ -127,7 +127,7 @@ export function ConseilSections({
               trackLinks={true}
             />
             {conseilItem.sources.length > 0 && (
-              <div className="mt-3 pt-2 border-t border-gray-100 flex items-center gap-1.5 text-[10px] text-gray-400">
+              <div className="mt-3 pt-2 border-t border-gray-100 flex items-center gap-1.5 text-xs text-gray-400">
                 <FileText className="w-3 h-3" />
                 Rédaction : {conseilItem.sources.join(" · ")}
               </div>

@@ -30,7 +30,7 @@ export function SummarySnippet({ conseil }: SummarySnippetProps) {
               {i + 1}
             </span>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
+              <span className="text-xs font-semibold uppercase tracking-widest text-neutral-400">
                 {point.label}
               </span>
               <p className="text-sm text-neutral-600 leading-relaxed">
