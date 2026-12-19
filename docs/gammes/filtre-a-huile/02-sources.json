@@ -1,0 +1,907 @@
+{
+  "gamme": "filtre-a-huile",
+  "pg_id": 7,
+  "date": "2026-12-11",
+  "method": "méthode directe, skill contenu-gamme (mandat HE) ; passages courts mot pour mot, vérifiés dans le texte récupéré ; « […] » marque une coupure de colonne du PDF",
+  "sources": [
+    {
+      "id": "S1",
+      "key": "FILTRON",
+      "url": "https://filtron.eu/en/insights/filter-guide/spin-on-oil-filter-valves.html",
+      "title": "Valves in oil filters",
+      "publisher": "FILTRON (MANN+HUMMEL)",
+      "domain": "filtron.eu",
+      "group": "MANN+HUMMEL",
+      "type": "équipementier",
+      "retrieved_at": "2026-09-13",
+      "robots": "lu par le runner (capture RAW)",
+      "http": null,
+      "sha256": "b8431d6ff4d46f8f4e7acf118fa89b3679683572706f59d159e6ab5e1c01ba6f",
+      "allowlist": "allow",
+      "raw_archive": "sources/auto-captures/filtre-a-huile/filtron-eu-wl-filtre-a-huile-clapets-b8431d6f.md",
+      "passages": [
+        {
+          "claims": [
+            "A5"
+          ],
+          "text": "Their use in a given filter depends on the design of the filter, as determined by the engine or vehicle manufacturer"
+        },
+        {
+          "claims": [
+            "A6"
+          ],
+          "text": "The purpose of the anti-drainback valve is to prevent the oil from escaping from the filter when the engine is switched off"
+        },
+        {
+          "claims": [
+            "A7"
+          ],
+          "text": "The use of a bypass valve results from the fact that dirty oil is always better for the engine than its total absence"
+        },
+        {
+          "claims": [
+            "A39"
+          ],
+          "text": "with the difference that the valve is placed on the \"clean side\" of the filter"
+        },
+        {
+          "claims": [
+            "A41"
+          ],
+          "text": "The anti-drainback valve is required in filters screwed from the side or top of the engine body"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S2",
+      "key": "MAHLE_CAP",
+      "url": "https://www.mahle-aftermarket.com/na/en/products-and-services/filters/oil-filters/",
+      "title": "Oil filters (MAHLE Aftermarket NA)",
+      "publisher": "MAHLE",
+      "domain": "mahle-aftermarket.com",
+      "group": "MAHLE",
+      "type": "équipementier",
+      "retrieved_at": "2026-09-13",
+      "robots": "lu par le runner (capture RAW)",
+      "http": null,
+      "sha256": "fa488c047addedba6909fc86d9a4c3d1b6529dc93c7039a84f0589342fc0a77b",
+      "allowlist": "allow",
+      "raw_archive": "sources/auto-captures/filtre-a-huile/mahle-aftermarket-com-wl-filtre-a-huile-conception-media-fa488c04.md",
+      "passages": [
+        {
+          "claims": [
+            "A1"
+          ],
+          "text": "MAHLE oil filters reliably prevent contaminants from entering the lubrication system"
+        },
+        {
+          "claims": [
+            "A3"
+          ],
+          "text": "which are inseparably connected and must therefore be changed as a unit"
+        },
+        {
+          "claims": [
+            "A5"
+          ],
+          "text": "many filters look identical but have completely different insides depending on the engine"
+        },
+        {
+          "claims": [
+            "A6"
+          ],
+          "text": "A non-return flow valve prevents the draining of the filter when the engine is switched off and ensures adequate oil supply when the engine is started"
+        },
+        {
+          "claims": [
+            "A8"
+          ],
+          "text": "filters are replaced within the maintenance intervals stipulated by the automobile manufacturers"
+        },
+        {
+          "claims": [
+            "A10"
+          ],
+          "text": "an oil filter needs changing after about 30,000 km on average"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S3",
+      "key": "RENAULT_CAP",
+      "url": "https://www.user-manual.renault.com/fr/chapitre1-faites-connaissance-avec-votre-v%C3%A9hicule/temoins-lumineux",
+      "title": "Témoins lumineux (notice Renault)",
+      "publisher": "Renault",
+      "domain": "user-manual.renault.com",
+      "group": "Alliance Renault-Nissan",
+      "type": "constructeur",
+      "retrieved_at": "2026-09-14",
+      "robots": "lu par le runner (capture RAW)",
+      "http": null,
+      "sha256": "a64b110a256a86ffebaf26d3db725afef93e914f922ecb8f4eff96c13b70e884",
+      "allowlist": "allow",
+      "raw_archive": "sources/auto-captures/filtre-a-huile/user-manual-renault-com-wl-filtre-a-huile-alerte-pression-re-a64b110a.md",
+      "passages": [
+        {
+          "claims": [
+            "A20"
+          ],
+          "text": "arrêtez-vous impérativement et coupez le contact"
+        },
+        {
+          "claims": [
+            "A20"
+          ],
+          "text": "Vérifiez le niveau d'huile"
+        },
+        {
+          "claims": [
+            "A21"
+          ],
+          "text": "Si le niveau est normal, cela provient d'une autre cause"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S4",
+      "key": "MAHLE_TM",
+      "url": "https://www.techtips.ie/MAHLE/corrosion-on-oil-spin-on-filters-due-to-installation-errors.pdf",
+      "title": "Technical Messenger 09/2022 — Corrosion on oil spin-on filters due to installation errors",
+      "publisher": "MAHLE Aftermarket (PDF hébergé par techtips.ie)",
+      "domain": "www.techtips.ie",
+      "group": "MAHLE",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "26c822ea3a4986c4438730e8ec640b0579ed0333b3989da066587e1fc8657a4c",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A2"
+          ],
+          "text": "Oil filters are available as filter elements (OX) and spin-on filters"
+        },
+        {
+          "claims": [
+            "A4"
+          ],
+          "text": "loosened with a tool, such as a socket spanner"
+        },
+        {
+          "claims": [
+            "A12"
+          ],
+          "text": "If necessary, remove the old seal on the oil filter flange and clean the sealing area"
+        },
+        {
+          "claims": [
+            "A13"
+          ],
+          "text": "Coat the seal of the new filter with clean engine oil"
+        },
+        {
+          "claims": [
+            "A14"
+          ],
+          "text": "screw it in by turning it the specified minimum number of times until the seal is in contact"
+        },
+        {
+          "claims": [
+            "A14"
+          ],
+          "text": "in accordance with the vehicle manufacturer’s specifications"
+        },
+        {
+          "claims": [
+            "A16"
+          ],
+          "text": "tightening may only be done by hand"
+        },
+        {
+          "claims": [
+            "A18b"
+          ],
+          "text": "Fill with engine oil, start the engine, and check the oil level"
+        },
+        {
+          "claims": [
+            "A38"
+          ],
+          "text": "It can corrode rapidly if the protective coating is damaged"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S5",
+      "key": "MAHLE_WH",
+      "url": "https://workshop-heroes.mahle.com/en/article/changing-filters-and-gaskets",
+      "title": "Changing the filter means changing the seals",
+      "publisher": "MAHLE (Workshop Heroes)",
+      "domain": "workshop-heroes.mahle.com",
+      "group": "MAHLE",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "8c928767dfe7adb467880d560cfa6596f3fd467c7613f49d8e1cf3fcc0e67d60",
+      "allowlist": "allow (mahle.com, sous-domaine : à vérifier par le runner)",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A15"
+          ],
+          "text": "Overtightening can damage the surface and cause the filter to leak"
+        },
+        {
+          "claims": [
+            "A40"
+          ],
+          "text": "Overtightening can damage the surface and cause the filter to leak"
+        },
+        {
+          "claims": [
+            "A19"
+          ],
+          "text": "the oil pressure indicator can light up when the engine is running"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S6",
+      "key": "MANN",
+      "url": "https://www.mann-filter.com/en/parts/oil-filter.html",
+      "title": "Oil filters – top engine performance",
+      "publisher": "MANN-FILTER",
+      "domain": "www.mann-filter.com",
+      "group": "MANN+HUMMEL",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "9809d738f00237e6b3869973ef7717f4c974462afb0112841760a22c2480aa4b",
+      "allowlist": "allow",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A1"
+          ],
+          "text": "Our automotive oil filters extract residue and impurities, ensuring only clean, pure oil circulates around the engine"
+        },
+        {
+          "claims": [
+            "A2"
+          ],
+          "text": "Spin-on Oil Filter"
+        },
+        {
+          "claims": [
+            "A7"
+          ],
+          "text": "In cold conditions the bypass valve is essential to making sure your car starts"
+        },
+        {
+          "claims": [
+            "A9"
+          ],
+          "text": "Just changing the oil isn’t enough – you also need to change the filter"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S7",
+      "key": "WIX_TSB",
+      "url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11018208-0001.pdf",
+      "title": "WIX spin-on filters — product update 02/25/2025",
+      "publisher": "WIX Filters (MANN+HUMMEL), document déposé chez NHTSA",
+      "domain": "static.nhtsa.gov",
+      "group": "MANN+HUMMEL",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "absent (HTTP 404) : allowed",
+      "http": 200,
+      "sha256": "5f35396ced3880bcba0c044ad2803f225e14e5341e403a8dbd70d8da21a8d260",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A12"
+          ],
+          "text": "always clean the engine oil filter base sealing surface"
+        },
+        {
+          "claims": [
+            "A13"
+          ],
+          "text": "Lubricate the gasket with fresh oil"
+        },
+        {
+          "claims": [
+            "A14"
+          ],
+          "text": "Always follow the complete installation instructions printed on the filter"
+        },
+        {
+          "claims": [
+            "A14"
+          ],
+          "text": "Tighten the filter until the gasket contacts the engine oil filter base sealing surface"
+        },
+        {
+          "claims": [
+            "A16"
+          ],
+          "text": "it may be necessary to use a cap wrench to tighten the filter"
+        },
+        {
+          "claims": [
+            "A17"
+          ],
+          "text": "¾ to 1 full turn after gasket contact"
+        },
+        {
+          "claims": [
+            "A18c"
+          ],
+          "text": "check for leaks at engine start-up"
+        },
+        {
+          "claims": [
+            "A25"
+          ],
+          "text": "dispose of all used oil and filters in accordance with all legal and regulatory requirements"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S8",
+      "key": "FRAM",
+      "url": "https://www.fram.com/vehicle-maintenance-center/post/how-to-change-your-oil-filter-step-by-step-instructions",
+      "title": "How to Change Your Oil Filter: Step-by-Step Instructions",
+      "publisher": "FRAM",
+      "domain": "www.fram.com",
+      "group": "FRAM",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "52b28ac93718481ab080fe1cfe856eafd183f0b0ed6f57c33acb9fb8ec984f26",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A1"
+          ],
+          "text": "designed to completely remove contaminants and impurities from the engine oil"
+        },
+        {
+          "claims": [
+            "A12"
+          ],
+          "text": "Make sure the old gasket is removed along with the filter"
+        },
+        {
+          "claims": [
+            "A13"
+          ],
+          "text": "Apply a small amount of oil to the rubber gasket on the new oil filter"
+        },
+        {
+          "claims": [
+            "A15"
+          ],
+          "text": "being careful not to overtighten"
+        },
+        {
+          "claims": [
+            "A16"
+          ],
+          "text": "Tighten the filter by hand or with a wrench"
+        },
+        {
+          "claims": [
+            "A18c"
+          ],
+          "text": "Start the engine and let it run for a few minutes, checking for any leaks around the oil filter and drain plug"
+        },
+        {
+          "claims": [
+            "A18b"
+          ],
+          "text": "Check the oil level with the dipstick"
+        },
+        {
+          "claims": [
+            "A23"
+          ],
+          "text": "Always wear gloves, safety glasses, and protective equipment when servicing your vehicle"
+        },
+        {
+          "claims": [
+            "A25"
+          ],
+          "text": "dispose of the old oil and filter properly, as they can be harmful to the environment"
+        },
+        {
+          "claims": [
+            "A8"
+          ],
+          "text": "follow the recommended change interval specified by your car manufacturer"
+        },
+        {
+          "claims": [
+            "A18a"
+          ],
+          "text": "refill the engine with the recommended amount of oil"
+        },
+        {
+          "claims": [
+            "A43"
+          ],
+          "text": "if you're new to car maintenance or not confident in your abilities, it's recommended that you consult with a professional mechanic"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S9",
+      "key": "RYCO",
+      "url": "https://rycofilters.com.au/articles/oil-filter-valves",
+      "title": "What Are The Different Valves, Their Purpose and Operation.",
+      "publisher": "Ryco Filters",
+      "domain": "rycofilters.com.au",
+      "group": "Ryco",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "5b7bd031d2d84fce5096497fbb6fd65c8654c7c05fcd11af8816ca04acc240b2",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A5"
+          ],
+          "text": "Not all filters require anti drain back valve due to the construction of the engine"
+        },
+        {
+          "claims": [
+            "A6"
+          ],
+          "text": "Ensures a quick flow of oil to engine on start up"
+        },
+        {
+          "claims": [
+            "A7"
+          ],
+          "text": "Allows oil to bypass the filter if it is blocked or if the oil is particularly thick, which happens when an engine is cold"
+        },
+        {
+          "claims": [
+            "A39"
+          ],
+          "text": "Prevents oil from draining out from the filter outlet"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S10",
+      "key": "COMLINE",
+      "url": "https://comline.uk.com/wp-content/uploads/2023/07/Comline-Technical-Bulletin_FILTERS_VAL.pdf",
+      "title": "Technical Bulletin — The Value of Valves",
+      "publisher": "Comline",
+      "domain": "comline.uk.com",
+      "group": "Comline",
+      "type": "équipementier",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "f4482018f099c2b2e0da57fd7a792170d21e5376b1a95a73d6263dbae8f1a964",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A5"
+          ],
+          "text": "Whilst the use of valves will vary […] by make and model based on the specifications of the vehicle […] manufacturer"
+        },
+        {
+          "claims": [
+            "A6"
+          ],
+          "text": "designed to stop oil from ‘draining back’ out of the filter when the engine is switched off"
+        },
+        {
+          "claims": [
+            "A7"
+          ],
+          "text": "It is the lesser of two evils for the […] engine to be fed unfiltered oil than no oil at all"
+        },
+        {
+          "claims": [
+            "A39"
+          ],
+          "text": "an anti-syphon valve is situated on the ‘clean side’ of […] the spin-on oil filter"
+        },
+        {
+          "claims": [
+            "A41"
+          ],
+          "text": "In applications where the filter housing faces upwards an anti-drainback valve is not required"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S11",
+      "key": "ADEME_HUILE",
+      "url": "https://quefairedemesdechets.ademe.fr/dechet/huile-de-vidange/",
+      "title": "Que faire de mon huile de vidange",
+      "publisher": "ADEME (Que faire de mes déchets)",
+      "domain": "quefairedemesdechets.ademe.fr",
+      "group": "État français",
+      "type": "autorité publique",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "bd91887a6903f6a6713b4194ac1ee81191cbc57f40a169e197e9c02b0ff02d21",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A26"
+          ],
+          "text": "Rapportez votre huile de vidange (ou votre huile de moteur périmée) en point de collecte"
+        },
+        {
+          "claims": [
+            "A27"
+          ],
+          "text": "Veillez à ne pas mélanger votre huile usagée avec d'autres produits"
+        },
+        {
+          "claims": [
+            "A28"
+          ],
+          "text": "dans un récipient spécifique, fermé et étanche"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S12",
+      "key": "ADEME_FILTRE",
+      "url": "https://quefairedemesdechets.ademe.fr/dechet/filtres-a-huile/",
+      "title": "Filtres à huile → fiche « Produit chimique »",
+      "publisher": "ADEME (Que faire de mes déchets)",
+      "domain": "quefairedemesdechets.ademe.fr",
+      "group": "État français",
+      "type": "autorité publique",
+      "retrieved_at": "2026-12-11T07:58:10Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "e6ca0d5c8b3a7ba18e92e988b6111f2e56eb8a66c85531f9756194c945d14507",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A30"
+          ],
+          "text": "apportez le produit dans une déchèterie acceptant les déchets ménagers spéciaux et dangereux"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S13",
+      "key": "ECOLOGIE",
+      "url": "https://www.ecologie.gouv.fr/politiques-publiques/huiles-minerales-synthetiques",
+      "title": "Huiles minérales ou synthétiques",
+      "publisher": "Ministère de la Transition écologique",
+      "domain": "www.ecologie.gouv.fr",
+      "group": "État français",
+      "type": "autorité publique",
+      "retrieved_at": "2026-12-11T07:58:15Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "b36e0a4c79add29dc9a0e4dc9ab6cc1fd433100792322d6c3337535b342928fa",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A25"
+          ],
+          "text": "Leur rejet dans l’environnement est interdit"
+        },
+        {
+          "claims": [
+            "A27"
+          ],
+          "text": "interdiction de mélange"
+        },
+        {
+          "claims": [
+            "A29"
+          ],
+          "text": "sans frais pour les détenteurs"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S14",
+      "key": "CYCLEVIA",
+      "url": "https://www.cyclevia.fr/",
+      "title": "Cyclevia — éco-organisme des huiles",
+      "publisher": "Cyclevia",
+      "domain": "www.cyclevia.fr",
+      "group": "Cyclevia",
+      "type": "éco-organisme",
+      "retrieved_at": "2026-12-11T07:59:01Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "dd2df53a761291e87feb7df6c44d8c4426c39df56e7c67247cb27c05d100a315",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A26"
+          ],
+          "text": "Trouvez le point de collecte le plus proche de chez vous, en déchèterie ou chez l'un de nos partenaires"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S15",
+      "key": "NISSAN_IE",
+      "url": "https://www.nissan.ie/ownership/car-owner-manual/manuals/iom/juke/0f16/e1/2024/engine-oil-pressure-warning-light-1.shtml",
+      "title": "Engine oil pressure warning light (notice Nissan Juke)",
+      "publisher": "Nissan",
+      "domain": "www.nissan.ie",
+      "group": "Alliance Renault-Nissan",
+      "type": "constructeur",
+      "retrieved_at": "2026-12-11T07:58:12Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "80b94fa97b7241dd8c1320309d4e63b8870dd8e306c6161e27104699f80185fe",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A20"
+          ],
+          "text": "Stop the vehicle safely as soon as possible. Stop the engine immediately"
+        },
+        {
+          "claims": [
+            "A22"
+          ],
+          "text": "The engine oil pressure warning light is not designed to indicate a low oil level"
+        },
+        {
+          "claims": [
+            "A21"
+          ],
+          "text": "Stop the engine immediately and call a NISSAN dealer or qualified workshop."
+        },
+        {
+          "claims": [
+            "A42"
+          ],
+          "text": "Running the engine with the engine oil pressure warning light illuminated could cause serious damage to the engine."
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S16",
+      "key": "MAZDA",
+      "url": "https://owners-manual.mazda.com/gen/en/cx-30/cx-30_8hq1ee19i/contents/08070308.html",
+      "title": "Engine Oil Warning Indication/Warning Light",
+      "publisher": "Mazda",
+      "domain": "owners-manual.mazda.com",
+      "group": "Mazda",
+      "type": "constructeur",
+      "retrieved_at": "2026-12-11T07:58:11Z",
+      "robots": "absent (HTTP 404) : allowed",
+      "http": 200,
+      "sha256": "8599f6c3bf20b4a54db164d877fc23f83d463aaa2fcfe0904594693efd831ff1",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A20"
+          ],
+          "text": "Turn off the engine and wait 5 minutes for the oil to drain back into the sump"
+        },
+        {
+          "claims": [
+            "A20"
+          ],
+          "text": "Inspect the engine oil level"
+        },
+        {
+          "claims": [
+            "A21"
+          ],
+          "text": "If the light remains illuminated even though the oil level is normal or after adding oil, stop the engine immediately and have your vehicle towed"
+        },
+        {
+          "claims": [
+            "A18a"
+          ],
+          "text": "add the appropriate amount of engine oil while being careful not to overfill"
+        },
+        {
+          "claims": [
+            "A42"
+          ],
+          "text": "Do not run the engine if the oil pressure is low. Otherwise, it could result in extensive engine damage."
+        },
+        {
+          "claims": [
+            "A21b"
+          ],
+          "text": "stop the engine immediately and have your vehicle towed to an expert repairer"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S17",
+      "key": "KIA",
+      "url": "https://ownersmanual.kia.com/full_webhelp/CD/2021/fr_FR/topics/chapter8_7_2.html",
+      "title": "Changement de l'huile moteur et du filtre (notice Kia)",
+      "publisher": "Kia",
+      "domain": "ownersmanual.kia.com",
+      "group": "Hyundai-Kia",
+      "type": "constructeur",
+      "retrieved_at": "2026-12-11T08:00:51Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "7914ae92cc94a280e3964f98495c8d0895e43e14bee779334bd3326e18873ee5",
+      "allowlist": "allow",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A8"
+          ],
+          "text": "remplacez l'huile moteur conformément au calendrier"
+        },
+        {
+          "claims": [
+            "A24"
+          ],
+          "text": "L'huile moteur usagée peut irriter la peau"
+        },
+        {
+          "claims": [
+            "A24"
+          ],
+          "text": "ou provoquer un cancer de la peau si elle reste en contact avec celle-ci pendant"
+        },
+        {
+          "claims": [
+            "A24"
+          ],
+          "text": "lavez-vous systématiquement les mains au savon et à l'eau chaude tout de suite après"
+        },
+        {
+          "claims": [
+            "A43"
+          ],
+          "text": "Faire remplacer le filtre à huile par un atelier professionnel. Kia recommande de consulter un concessionnaire/réparateur"
+        },
+        {
+          "claims": [
+            "A44"
+          ],
+          "text": "L'huile moteur est très chaude après que le véhicule a roulé et peut entraîner des brûlures lors du remplacement. Remplacez l'huile moteur après que l'huile moteur a refroidi."
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S18",
+      "key": "CERFA",
+      "url": "https://www.formulaires.service-public.fr/gf/cerfa_13749_05.do",
+      "title": "Cerfa 13749*05 (demande d'immatriculation)",
+      "publisher": "service-public.fr",
+      "domain": "www.formulaires.service-public.fr",
+      "group": "État français",
+      "type": "autorité publique",
+      "retrieved_at": "2026-12-11T07:58:11Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "a0a26f6c82e5b97f7b21022cfbbc0c3d622402a577f47c9f8e206993fc11cef5",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A31"
+          ],
+          "text": "Type Variante Version (D.2)"
+        }
+      ],
+      "license_status": "unknown"
+    },
+    {
+      "id": "S19",
+      "key": "CG_ORG",
+      "url": "https://www.carte-grise.org/champ-d2-type-variante-version-tvv.php",
+      "title": "Champ D2 carte grise : type variante version",
+      "publisher": "carte-grise.org",
+      "domain": "www.carte-grise.org",
+      "group": "carte-grise.org",
+      "type": "média spécialisé",
+      "retrieved_at": "2026-12-11T08:00:50Z",
+      "robots": "allowed",
+      "http": 200,
+      "sha256": "b3007294b401199f0315d6cbeafeda2c67ff381041ccd4d9409ff09f6d9df81a",
+      "allowlist": "absent",
+      "raw_archive": "non capturé : capture des sources découvertes non active (RAW #88 en brouillon) ; cité par URL et passage court",
+      "passages": [
+        {
+          "claims": [
+            "A31"
+          ],
+          "text": "Le champ D2 correspond au \"type variante version\" d'un véhicule"
+        },
+        {
+          "claims": [
+            "A32"
+          ],
+          "text": "La case D2.1 correspond au Code National d'Identification du Type ou CNIT"
+        }
+      ],
+      "license_status": "unknown"
+    }
+  ],
+  "consultees_non_retenues": [
+    {
+      "key": "FMC_93_3",
+      "url": "https://autocare.org/docs/default-source/communities-files/fmc/bulletins/93-3-installation-instruction-for-spin-on-engine-oil-filters",
+      "why": "HTTP 202, corps vide"
+    },
+    {
+      "key": "VW_UK",
+      "url": "https://www.volkswagen.co.uk/en/owners-and-services/my-car/warning-light/engine-oil-pressure.html",
+      "why": "HTTP 404"
+    },
+    {
+      "key": "EURLEX_1999_37",
+      "url": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:31999L0037",
+      "why": "HTTP 202, corps vide"
+    },
+    {
+      "key": "SP_CARTEGRISE",
+      "url": "https://www.service-public.fr/particuliers/vosdroits/F1480",
+      "why": "lu (200), aucun passage utile sur D.2"
+    }
+  ]
+}
