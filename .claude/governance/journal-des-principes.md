@@ -437,8 +437,10 @@ hors admin sauf mention.
 ## Changements, revue et fusion
 
 - **P20.** Un changement passe par une branche et une PR. La fusion suit l'un des trois circuits.
-  - **Faible** : CI verte, puis fusion automatique.
-  - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte.
+  - **Faible** : CI verte et GO de la même revue indépendante que le circuit moyen, puis fusion
+    par l'App.
+  - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte, puis
+    fusion par l'App.
     Claude par défaut, OpenAI ou OpenRouter selon la configuration du dépôt (#2373).
     Pour une PR désignée, le PC peut lancer Codex sur DEV en session ChatGPT isolée. Le PC
     signe le résultat pour le dépôt, le numéro, la base et la tête. Validité d'une heure.
@@ -449,18 +451,40 @@ hors admin sauf mention.
     `🚦 Circuit de fusion` aux checks requis de `main`. »). Ce circuit couvre les zones CODEOWNERS,
     tout risque `high`/`critical` de `ownership.yaml` et tout chemin non classé.
 
+  Les circuits faible et moyen fusionnent sans approbation de l'owner. Carte de Marwane du
+  19 décembre 2026 à 14:05:36 UTC, à la question « Quelles PR doivent fusionner seules, sans ton
+  approbation ? » : « Faible et moyen seuls, élevé à toi » (« Docs, Dependabot, montée WIKI et code
+  courant fusionnent après CI et revue IA indépendante. Tu ne gardes que paiement, commande,
+  sécurité, base et tag PROD. »). Un HOLD, une revue absente ou en panne, un contrôle requis rouge :
+  la PR ne fusionne pas. Un doute sur le classement vaut le circuit élevé.
+  - **Dependabot** : la PR est classée comme les autres. Une montée npm mineure ou corrective suit
+    le circuit moyen ; une montée majeure, ou dont le type n'est pas lisible, suit le circuit élevé.
+    Une montée d'action GitHub touche les workflows : circuit élevé.
+  - **Montée du WIKI** : la PR de Dependabot qui ne change que le pin du sous-module
+    `backend/content/automecanik-wiki` suit le circuit moyen. Le contenu a été validé dans le dépôt
+    WIKI (P10) ; la revue vérifie que seul le pin bouge. Ceci amende ADR-059, qui demandait une
+    relecture humaine de chaque montée. Le pin reste la seule autorité de la version des exports.
+
   Le circuit est calculé par `scripts/ci/merge-circuit.mjs`. Un agent ne fusionne jamais lui-même
   et n'arme jamais l'auto-fusion : seul le workflow des circuits l'arme
   (`.github/workflows/merge-circuits.yml`), par l'App GitHub `automecanik-actions`, dont la clé
   n'existe que dans l'environnement `app-actions` restreint à `main`, jamais sur le DEV.
   La transition est close (décision 120 : « Oui pour le circuit faible, observé en service ; la
   porte ADR-124 est close, son script n'étant appelé par aucun workflow. »). Le circuit faible est
-  déclaré activé ; la décision ne déclare activé que celui-là. La porte ADR-124 ne s'applique
-  plus : aucune fusion ne passe par elle. Source : décisions 72, 91, 105 et 120 ; ADR-138 D2.
+  déclaré activé ; la décision 120 n'activait que celui-là. La porte ADR-124 ne s'applique
+  plus : aucune fusion ne passe par elle. La décision 332 déclare activés les circuits faible et
+  moyen, et lève la suspension du 7 décembre 2026 sur la fusion autonome ; elle précise la
+  décision 274. Source : décisions 72, 91, 105, 120 et 332 ; ADR-138 D2.
   Les circuits amendent ADR-102, ADR-123 et ADR-124 sur ce point ; ADR-124 leur a cédé, ADR-123
-  leur cède une fois les circuits activés.
-  Application, relevé du 2026-11-17 : le workflow est sur `main` (#2093, #2107, #2110) ; test
-  `scripts/ci/merge-circuit.test.mjs` vert au relevé du 2026-11-16.
+  leur cède.
+  Application, relevé du 2026-12-19 : la règle entre en service quand l'owner pose la variable de
+  dépôt `AUTONOMOUS_MERGE_ENABLED` à `true`, une fois les workflows qui la lisent sur `main`.
+  Jusque-là, le workflow fusionne le circuit faible sur la seule CI et laisse toute PR Dependabot
+  sur manifeste npm ou pin du WIKI au circuit élevé. Fusions par l'App parmi les PR étiquetées au
+  relevé : faible, 9 sur 11 (#2109 à #2161) ; moyen, 6 sur 11 (#2133 à #2348). Élevé : l'App arme
+  après l'approbation de l'owner (25 dernières PR fusionnées, #2372 à #2402).
+  Relevé antérieur, du 2026-11-17, gardé pour l'historique : le workflow est sur `main` (#2093,
+  #2107, #2110) ; test `scripts/ci/merge-circuit.test.mjs` vert au relevé du 2026-11-16.
   - Faible : L4, observé deux fois de bout en bout (PR #2109, fusionnée par l'App le 2026-11-16 à
     22:21 UTC ; PR #2119, le 2026-11-17 à 02:06 UTC).
   - Moyen : L2, jamais observé en service ; aucune PR n'a porté le label `circuit:moyen`, aucune
@@ -593,13 +617,15 @@ hors admin sauf mention.
   et P19 pour le WIKI et le diagnostic, P20 et P22 pour le code, l'approbation de l'owner pour une
   règle de ce journal (règle de vigueur) et pour ce que son domaine lui réserve (par exemple
   `content_approved` en marketing, `workspaces/marketing/fafa-media-factory/README.md`).
-  « Toujours indépendante du producteur » ne s'applique pas au circuit faible (décision 120 :
-  « Non : pour le code de risque faible, la CI est la validation ; l'écrire dans P31. »).
-  Source : ADR-129, qui conserve AI2 et AI4 de `rules-ai-cos` ; décision 120 pour le circuit
+  « Toujours indépendante du producteur » s'applique aussi au circuit faible : la décision 332 y
+  demande une revue IA indépendante (P20). Elle remplace sur ce point la décision 120 (« Non : pour
+  le code de risque faible, la CI est la validation ; l'écrire dans P31. »).
+  Source : ADR-129, qui conserve AI2 et AI4 de `rules-ai-cos` ; décision 332 pour le circuit
   faible.
   Application : intention seulement dans le monorepo. Le WIKI refuse une autorité de relecture
   auto-déclarée (`promotion_decision.py`, motif `REVIEW_AUTHORITY_CLAIMED`). Pour le code de
-  risque faible, la validation est celle des checks requis de `main` (P20, circuit faible).
+  risque faible, la validation reste celle des checks requis de `main` tant que la variable de P20
+  n'est pas posée.
 - **P40.** Un skill tiers se déclare dans `skills-lock.json`, à la racine du dépôt. Pour chaque
   dossier de `.claude/skills/` qu'il liste, le verrou épingle un dépôt GitHub, un commit de
   40 caractères, le chemin du `SKILL.md` amont et l'empreinte du dossier. Le dossier commité doit
@@ -752,7 +778,7 @@ depuis un tag `v*` seulement, zones STOP. » Lignes « Application » relevées 
   d'observabilité. Source : décision 120 ; `CLAUDE.md`, invariant 9.
   Application : L1, partielle. Les chemins de code du paiement, du prix, du stock, du panier, de
   la commande, des migrations, des workflows et du déploiement PROD sont en zone CODEOWNERS, donc
-  en circuit élevé (P20). La revue indépendante du circuit moyen rend HOLD sur une zone STOP
+  en circuit élevé (P20). La revue indépendante des circuits (P20) rend HOLD sur une zone STOP
   (`merge-circuits.yml`). Gardes d'agent pour la PROD (P2, P38). « Accord nominatif » : aucun
   mécanisme ne le vérifie hors de l'approbation de la PR. RLS, SEO indexé et tout acte fait hors
   d'une PR (base, exécution) : intention seulement.
