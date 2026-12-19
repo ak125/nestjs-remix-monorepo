@@ -1,6 +1,6 @@
 // Captures et relevé de la page conseil R3 (mandat KE), d'après l'outil de la maquette R1 (#2210).
 // Usage, depuis la racine du dépôt (les modules viennent de ses node_modules) :
-//   node docs/audits/maquette-r3-filtre-a-huile-20261219/outils/capture.cjs \
+//   node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs \
 //     <baseUrl> <label> <dossierSortie> <alias[,alias…]> [dossierPng]
 // GET seulement : toute requête d'écriture et tout domaine de mesure d'audience sont bloqués.
 // Aucune interaction autre que le défilement.

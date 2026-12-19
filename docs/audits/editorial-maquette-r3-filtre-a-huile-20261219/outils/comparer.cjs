@@ -1,5 +1,5 @@
 // Compare les relevés « avant » et « après » de capture.cjs, critère par critère (maquette-r3.md, §1).
-// Usage : node docs/audits/maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs \
+// Usage : node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs \
 //   <dossierRelevés> <alias[,alias…]> [labelAvant=avant] [labelAprès=apres]
 // Code de sortie 1 si un invariant A.1 à A.7, A.9 ou A.10 est rompu. A.8 (liens) et B (ordre) sont listés.
 const fs = require("node:fs");

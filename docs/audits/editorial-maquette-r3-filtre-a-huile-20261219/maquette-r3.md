@@ -3,7 +3,10 @@
 Statut : proposition à valider par Marwane (décision 57). Rien n'est fusionné, rien n'est servi.
 
 Ce dossier est sous `docs/audits/` parce que `docs/gammes/` n'existe pas sur `main` au
-19 déc. 2026. Il se déplacera dans le dossier de la gamme quand celui-ci existera.
+19 déc. 2026. Il se déplacera dans le dossier de la gamme quand celui-ci existera. Son nom
+commence par `editorial-` : c'est le motif des dossiers éditoriaux déjà inscrit au registre
+de propriété du dépôt (`docs/audits/editorial-*/**`), sans lequel la garde des nouveaux
+fichiers refuse le dossier.
 
 ## 1. Critères de réception, fixés avant le premier rendu
 
@@ -310,8 +313,8 @@ Depuis la racine du dépôt, sur une machine qui a un backend DEV en lecture :
 
 1. construire le frontend (`npx react-router build` dans `frontend/`) et le servir avec
    `react-router-serve` ;
-2. lancer `node docs/audits/maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs`
+2. lancer `node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/proxy-lecture.mjs`
    (variables `LISTEN`, `APP`, `DEV` : ports du proxy, du build servi et du backend) ;
-3. `node docs/audits/maquette-r3-filtre-a-huile-20261219/outils/capture.cjs <url du proxy> apres <dossier> filtre-a-huile,plaquette-de-frein,bougie-d-allumage` ;
+3. `node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs <url du proxy> apres <dossier> filtre-a-huile,plaquette-de-frein,bougie-d-allumage` ;
 4. refaire 1 à 3 avec le build de `7c31fb060` et le libellé `avant` ;
-5. `node docs/audits/maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs <dossier> filtre-a-huile,plaquette-de-frein,bougie-d-allumage`.
+5. `node docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs <dossier> filtre-a-huile,plaquette-de-frein,bougie-d-allumage`.
