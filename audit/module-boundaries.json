@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116121,
+      "loc_total": 116228,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -797,7 +797,7 @@
         "backend/src/modules/seo-logs/services"
       ],
       "files_count": 20,
-      "loc_total": 5940,
+      "loc_total": 6050,
       "has_barrel": false
     },
     "seo-monitoring": {
@@ -811,7 +811,7 @@
         "backend/src/modules/seo-monitoring/services"
       ],
       "files_count": 53,
-      "loc_total": 12309,
+      "loc_total": 12748,
       "has_barrel": false
     },
     "seo-projection": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 451,
-      "loc_total": 90131,
+      "loc_total": 90240,
       "has_barrel": true
     },
     "upload": {
