@@ -1,23 +1,21 @@
-import {
-  Award,
-  BookOpen,
-  Car,
-  HelpCircle,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import { Award, BookOpen, Car, HelpCircle, ShieldCheck } from "lucide-react";
 
 // Ordre = ordre des sections de la page R1 (maquette mandat DS : compatibilité d'abord)
 const SECTIONS = [
-  { id: "reference", label: "Compatibilité", icon: Car },
+  { id: "reference", label: "Véhicule", icon: Car },
   { id: "bien-choisir", label: "Bien choisir", icon: ShieldCheck },
   { id: "qualite-prix", label: "Prix & Marques", icon: Award },
-  { id: "emplacement", label: "Emplacement", icon: MapPin },
   { id: "faq", label: "FAQ", icon: HelpCircle },
   { id: "aller-plus-loin", label: "Voir aussi", icon: BookOpen },
 ];
 
-export default function GammeQuickNav() {
+export default function GammeQuickNav({
+  hasChoice = true,
+  hasFaq = true,
+}: {
+  hasChoice?: boolean;
+  hasFaq?: boolean;
+}) {
   return (
     <nav
       aria-label="Navigation rapide"
@@ -26,20 +24,42 @@ export default function GammeQuickNav() {
       <div className="max-w-7xl mx-auto px-page">
         <div className="flex items-center gap-2 overflow-x-auto lg:justify-center scrollbar-hide">
           {/* Cibles tactiles ≥ 44 px (min-h-11) ; survol sans déplacement si reduced-motion (complément 2) */}
-          {SECTIONS.map((s) => {
+          {SECTIONS.filter(
+            (s) =>
+              (s.id !== "bien-choisir" || hasChoice) &&
+              (s.id !== "faq" || hasFaq),
+          ).map((s) => {
             const Icon = s.icon;
             return (
               <button
                 key={s.id}
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
                   // Défilement instantané si l'utilisateur demande moins d'animations (complément 3).
                   // « instant » et non « auto » : root.tsx (useScrollBehavior) met scroll-behavior: smooth sur <html>.
                   const reduce = window.matchMedia(
                     "(prefers-reduced-motion: reduce)",
                   ).matches;
-                  document.getElementById(s.id)?.scrollIntoView({
-                    behavior: reduce ? "instant" : "smooth",
+                  const target = document.getElementById(s.id);
+                  if (!target) return;
+                  // Les sections hors écran ne mesurent que 700 px tant que le
+                  // navigateur ignore leur contenu. Mesurer le chemin avant le
+                  // saut demandé, sans alourdir le premier affichage de R1.
+                  const page =
+                    event.currentTarget.closest("nav")?.parentElement;
+                  for (const section of page?.querySelectorAll<HTMLElement>(
+                    ":scope > .cv-auto",
+                  ) ?? []) {
+                    section.style.contentVisibility = "visible";
+                    if (section.contains(target)) break;
+                  }
+                  // Sur un trajet long, des images intermédiaires peuvent
+                  // disparaître en cours d’animation et déplacer la cible.
+                  const far =
+                    Math.abs(target.getBoundingClientRect().top) >
+                    window.innerHeight;
+                  target.scrollIntoView({
+                    behavior: reduce || far ? "instant" : "smooth",
                     block: "start",
                   });
                 }}

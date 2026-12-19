@@ -3,10 +3,11 @@ import {
   Car,
   ChevronRight,
   Filter,
+  HelpCircle,
   Gauge,
   Search,
 } from "lucide-react";
-import { useState } from "react";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -25,6 +26,7 @@ interface GammeHeroProps {
   kpis: { motorisationsCount: number; modelsCount: number; equipCount: number };
   onVehicleSelect?: (vehicle: any) => void;
   selectedVehicle?: any;
+  vehicleEntry?: Ref<() => void>;
 }
 
 const TAB_ITEMS = [
@@ -40,10 +42,25 @@ export default function GammeHero({
   breadcrumbs,
   kpis: _kpis,
   onVehicleSelect,
+  vehicleEntry,
 }: GammeHeroProps) {
   const navigate = useNavigate();
+  const [failedImage, setFailedImage] = useState<string>();
+  const heroImage = r1HeroPath || pgPic;
   const [activeTab, setActiveTab] = useState(0);
   const [mineCode, setMineCode] = useState("");
+  const selector = useRef<HTMLDivElement>(null);
+  useImperativeHandle(
+    vehicleEntry,
+    () => () => {
+      setActiveTab(0);
+      const group = selector.current;
+      if (!group) return;
+      group.focus({ preventScroll: true });
+      group.scrollIntoView({ block: "start", behavior: "instant" });
+    },
+    [],
+  );
 
   return (
     <section className="bg-gradient-to-b from-navy to-navy-light">
@@ -74,61 +91,70 @@ export default function GammeHero({
       {/* Desktop: 2 columns (image + selector), Mobile: selector first, image below */}
       <div className="max-w-7xl mx-auto px-page pb-5 lg:pb-8">
         <div className="flex flex-col lg:flex-row lg:items-stretch lg:gap-8">
-          {/* Product image */}
-          <div className="order-last lg:order-none lg:w-[280px] lg:shrink-0 flex">
-            <div className="mx-0 mt-4 lg:mt-0 w-full max-h-[280px] bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/[0.12] rounded-2xl overflow-hidden flex items-center justify-center backdrop-blur-xs">
-              {r1HeroPath || pgPic ? (
-                (() => {
-                  const imgPath = r1HeroPath
-                    ? `uploads/${r1HeroPath}`
-                    : pgPic!.replace(/^\/img\//, "");
-                  const pictureSet = ImageOptimizer.getPictureImageSet(
-                    imgPath,
-                    {
-                      widths: [360, 720],
-                      quality: 90,
-                      sizes: "(max-width: 1024px) 100vw, 360px",
-                      width: 360,
-                      height: 360,
-                    },
-                  );
-                  return (
-                    <picture className="block w-full h-full">
-                      <source
-                        srcSet={pictureSet.avifSrcSet}
-                        type="image/avif"
-                        sizes={pictureSet.sizes}
-                      />
-                      <source
-                        srcSet={pictureSet.webpSrcSet}
-                        type="image/webp"
-                        sizes={pictureSet.sizes}
-                      />
-                      <img
-                        src={pictureSet.fallbackSrc}
-                        alt={r1HeroAlt || gammeName}
-                        width={360}
-                        height={360}
-                        className="block w-full h-full object-cover"
-                        loading="eager"
-                        fetchPriority="high"
-                        onError={(e) => {
-                          e.currentTarget.src =
-                            "/images/categories/default.svg";
-                          e.currentTarget.onerror = null;
-                        }}
-                      />
-                    </picture>
-                  );
-                })()
-              ) : (
-                <Filter size={56} className="text-white/15" />
-              )}
+          {/* Une source de picture reste prioritaire sur img.src en cas d’échec. */}
+          {heroImage && heroImage === failedImage ? null : (
+            <div className="order-last lg:order-none lg:w-[280px] lg:shrink-0 flex">
+              <div className="mx-0 mt-4 lg:mt-0 w-full max-h-[280px] bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/[0.12] rounded-2xl overflow-hidden flex items-center justify-center backdrop-blur-xs">
+                {r1HeroPath || pgPic ? (
+                  (() => {
+                    const imgPath = r1HeroPath
+                      ? `uploads/${r1HeroPath}`
+                      : pgPic!.replace(/^\/img\//, "");
+                    const pictureSet = ImageOptimizer.getPictureImageSet(
+                      imgPath,
+                      {
+                        widths: [360, 720],
+                        quality: 90,
+                        sizes: "(max-width: 1024px) 100vw, 360px",
+                        width: 360,
+                        height: 360,
+                      },
+                    );
+                    return (
+                      <picture className="block w-full h-full">
+                        <source
+                          srcSet={pictureSet.avifSrcSet}
+                          type="image/avif"
+                          sizes={pictureSet.sizes}
+                        />
+                        <source
+                          srcSet={pictureSet.webpSrcSet}
+                          type="image/webp"
+                          sizes={pictureSet.sizes}
+                        />
+                        <img
+                          src={pictureSet.fallbackSrc}
+                          alt={r1HeroAlt || gammeName}
+                          width={360}
+                          height={360}
+                          className="block w-full h-full object-cover"
+                          loading="eager"
+                          fetchPriority="high"
+                          key={heroImage}
+                          ref={(node) => {
+                            // L’image a pu échouer avant l’hydratation.
+                            if (node?.complete && !node.naturalWidth)
+                              setFailedImage(heroImage);
+                          }}
+                          onError={() => setFailedImage(heroImage)}
+                        />
+                      </picture>
+                    );
+                  })()
+                ) : (
+                  <Filter size={56} className="text-white/15" />
+                )}
+              </div>
             </div>
-          </div>
-
+          )}
           {/* Vehicle selector — same design as homepage */}
-          <div className="flex-1 flex flex-col">
+          <div
+            ref={selector}
+            tabIndex={-1}
+            role="group"
+            aria-label="Sélection du véhicule"
+            className="flex-1 flex flex-col scroll-mt-32 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
             {/* ── MOBILE SELECTOR ── */}
             <div className="relative lg:hidden">
               <div className="absolute inset-x-3 top-0 h-24 rounded-[28px] bg-white/8 blur-2xl" />
@@ -313,6 +339,38 @@ export default function GammeHero({
                 </div>
               </div>
             </div>
+            <details
+              className="group mt-2 rounded-2xl text-white open:bg-white open:text-slate-900"
+              data-vehicle-help=""
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:[display:none]">
+                <HelpCircle aria-hidden="true" size={17} className="shrink-0" />
+                <span className="flex-1">Je ne trouve pas mon véhicule</span>
+                <ChevronRight
+                  aria-hidden="true"
+                  size={18}
+                  className="rotate-90 group-open:-rotate-90"
+                />
+              </summary>
+              <div className="space-y-2 px-4 pb-3 text-sm leading-relaxed text-slate-700">
+                <p>
+                  Vérifiez la marque, le modèle et l’année. Si plusieurs
+                  versions apparaissent, comparez le carburant et la puissance.
+                  En cas de doute, évitez de choisir une version au hasard.
+                </p>
+                <p>
+                  Vous pouvez demander de l’aide même sans carte grise. Indiquez
+                  les informations que vous connaissez dans la rubrique «
+                  Produit / Pièce détachée ».
+                </p>
+                <Link
+                  to="/contact"
+                  className="inline-flex min-h-11 items-center rounded-md font-semibold text-blue-800 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-blue-600"
+                >
+                  Contacter l’équipe
+                </Link>
+              </div>
+            </details>
           </div>
         </div>
       </div>

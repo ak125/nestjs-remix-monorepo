@@ -132,7 +132,8 @@ export function buildGammeJsonLd(params: {
   gammeId: number;
   motorisationsSchema?: MotorSchemaItem[];
   faq?: FaqItem[] | null;
-  fallbackFaq: FaqItem[];
+  fallbackFaq?: FaqItem[];
+  visibleFaq?: FaqItem[];
 }) {
   const {
     pgName,
@@ -141,16 +142,13 @@ export function buildGammeJsonLd(params: {
     gammeId,
     motorisationsSchema,
     faq,
-    fallbackFaq,
+    fallbackFaq = [],
   } = params;
 
-  // Même résolution que la FAQ affichée (resolveR1Faq). La page y ajoute ses
-  // questions éditoriales et masque une question qui commence comme l'une
-  // d'elles (mergeFaqBlocks) : seul ce cas déclare une question non affichée.
-  const faqItems = resolveR1Faq(faq, fallbackFaq).items.filter(
-    (f) => f.question?.trim() && f.answer?.trim(),
-  );
-  const cappedFaq = validateFaqItems(faqItems);
+  // Quand la route a déjà résolu la liste, ne pas ajouter de questions
+  // de secours, même si la liste affichée est vide.
+  const cappedFaq =
+    params.visibleFaq ?? validateFaqItems(resolveR1Faq(faq, fallbackFaq).items);
 
   return {
     "@context": "https://schema.org",

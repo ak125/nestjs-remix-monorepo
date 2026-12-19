@@ -6,6 +6,7 @@
  * (états de la pièce, contrôles, intervalles et gestes de R3 et R5).
  */
 
+import { type EditorialBlocks } from "~/utils/editorial-parser";
 import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const R1_FORBIDDEN_PATTERNS = [
@@ -42,10 +43,74 @@ export function toShippingDelay(text: string): string {
   });
 }
 
+/** R1 oriente vers les résultats. Écarter les promesses historiques du sélecteur. */
+export function hasR1SelectionClaim(text: string): boolean {
+  return /100\s*%\s*compatibles?\b|compatibilité\s+(?:constructeur\s+)?(?:vérifiée|garantie)|vérifié(?:e?s?)\s+compatibles?\b|sélecteur\s+affiche\s+instantanément|code moteur[^.!?]{0,100}\bD\.2\b/i.test(
+    text,
+  );
+}
+
 /** Nettoie un texte pour R1 : retourne null si diagnostic détecté */
 export function sanitizeForR1Router(
   text: string | null | undefined,
 ): string | null {
   if (!text?.trim()) return null;
-  return isR3R5Content(text) ? null : toShippingDelay(text);
+  return isR3R5Content(text) || hasR1SelectionClaim(text)
+    ? null
+    : toShippingDelay(text);
+}
+
+/** Ne pas proposer une procédure d'atelier comme critère d'achat. */
+export function hasWorkshopSteps(text: string): boolean {
+  return /\b(?:dévisser|graisser|serrer|desserrer|déposer|démonter|remonter|débrancher|purger)\b|couple de serrage|ouverture du couvercle|remplacement étape par étape/i.test(
+    text,
+  );
+}
+
+/** Seuls les critères propres à la gamme alimentent les repères interactifs. */
+export function getR1ChoiceRows(
+  section?: {
+    source: string;
+    data: Array<{ element: string; howToCheck: string }>;
+  },
+  gammeId?: number,
+) {
+  if (section?.source !== "prompt") return [];
+  const seen = new Set<string>();
+  return section.data.filter(({ element, howToCheck }) => {
+    const key = element.trim().toLowerCase();
+    const text = [element, howToCheck].join(" ");
+    if (
+      !key ||
+      !howToCheck.trim() ||
+      seen.has(key) ||
+      hasWorkshopSteps(text) ||
+      hasR1SelectionClaim(text) ||
+      isR3R5Content(text) ||
+      (gammeId === 7 &&
+        /^(présence clapet anti[- ]retour|compatibilité huile longlife)$/i.test(
+          key,
+        ))
+    )
+      return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Conserver une cible R4 déjà fournie par l’éditorial et la référence.
+ * Ne pas créer de nouvelle cible à partir du nom de gamme. */
+export function retainedReferenceLink(blocks: EditorialBlocks, slug?: string) {
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) return null;
+  const href = "/reference-auto/" + slug;
+  const linked = (html: string) => html.includes(' href="' + href + '"');
+  if (![...blocks.locationSection, ...blocks.unmatched].some(linked))
+    return null;
+  return [
+    ...blocks.priceSection,
+    ...blocks.chooseSection,
+    ...blocks.referenceSection,
+  ].some(linked)
+    ? null
+    : href;
 }

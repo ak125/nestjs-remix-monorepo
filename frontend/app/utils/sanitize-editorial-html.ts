@@ -85,19 +85,46 @@ const ALLOWED_ATTR = [
  * @param html - HTML éditorial brut (ex. `sg_content`).
  * @returns HTML sûr (mêmes balises légitimes préservées, XSS strippé) ou `""`.
  */
-export function sanitizeEditorialHtml(html: string): string {
+export function sanitizeEditorialHtml(
+  html: string,
+  omitParagraph?: (text: string) => boolean,
+): string {
   if (!html || typeof html !== "string") return "";
 
   // 🛡️ Unique autorité de sanitisation. L'allowlist retire scripts, handlers,
   // iframes, `javascript:`, les balises hors-allowlist (résidus Word `<o:p>`,
   // `<spancalibri>`…) et les attributs hors-allowlist (dont `style=` → SSR-safe).
   // Pas de strip de balise par regex (sanitisation regex = incomplète, CWE-116).
-  const safe = DOMPurify.sanitize(html, {
-    ALLOWED_TAGS,
-    ALLOWED_ATTR,
-  });
+  const config = { ALLOWED_TAGS, ALLOWED_ATTR };
+  if (omitParagraph) {
+    // R1 peut écarter une unité éditoriale après purification, sans injecter de HTML.
+    const body = DOMPurify.sanitize(html, { ...config, RETURN_DOM: true });
+    if (body.nodeType !== 1) return "";
+    const root = body as Element;
+    for (const node of root.querySelectorAll("p, li, dd")) {
+      if (omitParagraph(node.textContent ?? "")) node.remove();
+    }
+    for (const list of root.querySelectorAll("ul, ol")) {
+      if (!list.children.length) list.remove();
+    }
+    return root.innerHTML.replace(/\s+/g, " ").trim();
+  }
+  const safe = DOMPurify.sanitize(html, config);
 
   // Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
   // de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
   return safe.replace(/\s+/g, " ").trim();
+}
+
+// Lecture isolée de la structure de FAQ. Aucun attribut ni fragment de ce
+// DOM n'est destiné au rendu HTML. L'allowlist des autres usages reste intacte.
+export function readEditorialFaqDom(html: string): Element | null {
+  const body = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [...ALLOWED_TAGS, "details", "summary"],
+    ALLOWED_ATTR: [],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    RETURN_DOM: true,
+  });
+  return body.nodeType === 1 ? (body as Element) : null;
 }

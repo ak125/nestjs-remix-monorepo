@@ -330,7 +330,10 @@ const MotorisationsSection = memo(function MotorisationsSection({
               ) : (
                 <>
                   <ChevronDown className="w-5 h-5" />
-                  <span>Voir les {hiddenCount} autres compatibilités</span>
+                  <span>
+                    Voir les {hiddenCount} autres{" "}
+                    {isR1 ? "motorisations" : "compatibilités"}
+                  </span>
                 </>
               )}
             </button>

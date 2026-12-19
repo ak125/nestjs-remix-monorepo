@@ -55,3 +55,71 @@ describe('GammeRpcService.getGammeThumbnails', () => {
     expect(getHomepageFamilies).not.toHaveBeenCalled();
   });
 });
+
+describe('GammeRpcService.getOfferedBrands — catalogue R1', () => {
+  const rows = Array.from({ length: 13 }, (_, i) => ({
+    pm_id: i + 1,
+    pm_name: `Marque ${i + 1}`,
+    pm_logo: null,
+    pieces: [{ piece_id: i + 1 }],
+  }));
+
+  function setup(data = rows, count = data.length, error: unknown = null) {
+    const query = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      gt: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      abortSignal: jest.fn().mockResolvedValue({ data, count, error }),
+    };
+    const svc = Object.create(GammeRpcService.prototype) as GammeRpcService;
+    Object.assign(svc, {
+      logger: { warn: jest.fn() },
+      supabase: { from: jest.fn().mockReturnValue(query) },
+    });
+    return { svc, query };
+  }
+
+  it('ne plafonne que les pièces témoins de chaque marque', async () => {
+    const { svc, query } = setup();
+    const brands = await svc.getOfferedBrands(7, 'Filtre à huile');
+    expect(brands?.map((b) => b.pm_name)).toEqual(rows.map((r) => r.pm_name));
+    expect(brands?.[0]).not.toHaveProperty('pieces');
+    expect(query.limit).toHaveBeenCalledTimes(1);
+    expect(query.limit).toHaveBeenCalledWith(1, { referencedTable: 'pieces' });
+    expect(query.eq).toHaveBeenCalledWith(
+      'pieces.piece_fil_name',
+      'Filtre à huile',
+    );
+    expect(query.eq).toHaveBeenCalledWith('pieces.piece_display', true);
+    expect(query.eq).toHaveBeenCalledWith(
+      'pieces.pieces_relation_type.rtp_pg_id',
+      7,
+    );
+    expect(query.in).toHaveBeenCalledWith('pieces.pieces_price.pri_dispo', [
+      '1',
+      '2',
+      '3',
+    ]);
+    expect(query.gt).toHaveBeenCalledWith(
+      'pieces.pieces_price.pri_vente_ttc_n',
+      0,
+    );
+  });
+
+  it('distingue liste vide, liste tronquée et panne', async () => {
+    for (const { svc } of [
+      setup(rows, 14),
+      setup([], 0, { code: 'timeout' }),
+    ]) {
+      await expect(
+        svc.getOfferedBrands(7, 'Filtre à huile'),
+      ).resolves.toBeNull();
+    }
+    await expect(
+      setup([]).svc.getOfferedBrands(7, 'Filtre à huile'),
+    ).resolves.toEqual([]);
+  });
+});

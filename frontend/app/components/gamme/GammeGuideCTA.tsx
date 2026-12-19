@@ -22,10 +22,10 @@ export default function GammeGuideCTA({ gammeName, href }: GammeGuideCTAProps) {
         </div>
         <div className="flex-1">
           <div className="text-[13px] lg:text-[14px] font-bold text-slate-900 group-hover:text-blue-700 transition-colors font-heading">
-            Guide complet : {gammeName}
+            Conseils sur la pièce · {gammeName}
           </div>
           <div className="text-[11px] lg:text-[12px] text-slate-500 font-normal mt-0.5">
-            Critères de choix, budget, marques recommandées
+            Consulter le guide d’entretien et de remplacement
           </div>
         </div>
         <ArrowRight

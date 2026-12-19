@@ -66,14 +66,14 @@ describe("cartes véhicule R1 — lien dans le rendu serveur", () => {
     const c = cartes(doc);
     expect(c.slice(0, 12).filter(repliee)).toHaveLength(0);
     expect(c.slice(12).every(repliee)).toBe(true);
-    expect(doc.body.textContent).toContain("Voir les 7 autres compatibilités");
+    expect(doc.body.textContent).toContain("Voir les 7 autres motorisations");
   });
 
   it("le bouton révèle les cartes repliées, puis les replie", () => {
     const { container } = render(section());
     expect(cartes(container).filter(repliee)).toHaveLength(7);
     fireEvent.click(
-      screen.getByRole("button", { name: /Voir les 7 autres compatibilités/ }),
+      screen.getByRole("button", { name: /Voir les 7 autres motorisations/ }),
     );
     expect(cartes(container)).toHaveLength(19);
     expect(cartes(container).filter(repliee)).toHaveLength(0);
@@ -86,7 +86,7 @@ describe("cartes véhicule R1 — lien dans le rendu serveur", () => {
   it("le bouton annonce l'état replié ou déplié et désigne la grille de cartes (complément n° 16)", () => {
     const { container } = render(section());
     const bouton = screen.getByRole("button", {
-      name: /Voir les 7 autres compatibilités/,
+      name: /Voir les 7 autres motorisations/,
       expanded: false,
     });
     const grille = document.getElementById(

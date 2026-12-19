@@ -18,7 +18,7 @@ afterEach(cleanup);
  */
 const DELAI = "Expédié sous 24-48h";
 const TEXTE =
-  "Filtre à air : sélectionnez votre véhicule pour voir uniquement les références 100% compatibles.";
+  "Filtre à air : sélectionnez votre véhicule pour voir les références sur la page suivante.";
 const LIVRAISON = /livraison[^.·]*24/i;
 
 describe("délai d'expédition", () => {

@@ -366,6 +366,45 @@ export class GammeRpcService extends SupabaseBaseService {
     return [...new Set(data.map((g) => String(g.mc_pg_id)))];
   }
 
+  /** R1 : une seule pièce témoin par marque, sans transmettre les offres.
+   * null = lecture indisponible ou tronquée, [] = aucun résultat confirmé. */
+  async getOfferedBrands(pgId: number, productName: string) {
+    try {
+      const { data, error, count } = await this.supabase
+        .from('pieces_marque')
+        .select(
+          'pm_id,pm_name,pm_logo,pieces!inner(piece_id,pieces_price!inner(),pieces_relation_type!inner())',
+          { count: 'exact' },
+        )
+        .eq('pm_display', '1')
+        .eq('pieces.piece_pg_id', pgId)
+        .eq('pieces.piece_display', true)
+        .eq('pieces.piece_fil_name', productName)
+        .eq('pieces.pieces_relation_type.rtp_pg_id', pgId)
+        .in('pieces.pieces_price.pri_dispo', ['1', '2', '3'])
+        .gt('pieces.pieces_price.pri_vente_ttc_n', 0)
+        .limit(1, { referencedTable: 'pieces' })
+        .order('pm_name')
+        .abortSignal(AbortSignal.timeout(3000));
+
+      if (error || !data || count !== data.length) {
+        throw new Error(error?.code || 'incomplete');
+      }
+      return data
+        .map(({ pm_id, pm_name, pm_logo }) => ({
+          pm_id: String(pm_id),
+          pm_name: String(pm_name ?? '').trim(),
+          pm_logo: pm_logo ?? undefined,
+        }))
+        .filter((row) => row.pm_name);
+    } catch (error) {
+      this.logger.warn(
+        `R1 marques indisponibles pg=${pgId} (${error instanceof Error ? error.message : 'unknown'})`,
+      );
+      return null;
+    }
+  }
+
   /**
    * Récupère les logos équipementiers (pieces_marque.pm_logo) pour une liste de
    * noms de marques. Le fallback `top_brands` (gamme_stats) n'expose pas le logo ;

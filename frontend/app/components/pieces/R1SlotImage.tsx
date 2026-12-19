@@ -62,6 +62,10 @@ export function R1SlotImage({
         <source srcSet={imgSet.avifSrcSet} sizes={sizes} type="image/avif" />
         <source srcSet={imgSet.webpSrcSet} sizes={sizes} type="image/webp" />
         <img
+          ref={(image) => {
+            // Une réponse en erreur peut précéder l’hydratation et donc onError.
+            if (image?.complete && image.naturalWidth === 0) setError(true);
+          }}
           src={imgSet.fallbackSrc}
           alt={resolvedAlt}
           loading={loading}

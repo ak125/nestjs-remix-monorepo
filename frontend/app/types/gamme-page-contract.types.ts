@@ -68,6 +68,7 @@ export interface GammePagePerformance {
   motorisations_count: number;
   catalogue_famille_count?: number;
   equipementiers_count?: number;
+  equipementiers_degraded?: number;
   conseils_count?: number;
   informations_count?: number;
   guide_available?: number;
@@ -390,6 +391,7 @@ export const PerformanceSchema = z
     motorisations_count: z.coerce.number(),
     catalogue_famille_count: z.coerce.number().optional(),
     equipementiers_count: z.coerce.number().optional(),
+    equipementiers_degraded: z.coerce.number().optional(),
     conseils_count: z.coerce.number().optional(),
     informations_count: z.coerce.number().optional(),
     guide_available: z.coerce.number().optional(),

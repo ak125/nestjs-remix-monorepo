@@ -1,5 +1,6 @@
 import {
   Car,
+  ChevronDown,
   CheckCircle,
   FileSearch,
   Filter,
@@ -8,8 +9,10 @@ import {
   Shield,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
-import { Reveal, Section, SectionHeader } from "~/components/layout";
+import { useId, useState } from "react";
+import { Reveal } from "~/components/layout";
+
+const MOBILE_LIMIT = 3;
 
 interface CheckItem {
   label: string;
@@ -48,18 +51,75 @@ export default function GammeChecklist({
   const checks = items && items.length > 0 ? items : [];
   const [checked, setChecked] = useState<number[]>([]);
 
+  const [expanded, setExpanded] = useState(false);
+  const extraId = useId();
   if (checks.length === 0) return null;
 
   const toggle = (i: number) =>
     setChecked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
 
   const total = checks.length;
+  // L’ordre relève du contenu de la gamme. Aucun classement calculé dans la vue.
+  const renderCheck = (s: CheckItem, i: number) => {
+    const ok = checked.includes(i);
+    const Icon = s.icon || inferIcon(s.label);
+    return (
+      <Reveal key={s.label} delay={i * 60}>
+        <button
+          key={s.label}
+          type="button"
+          aria-pressed={ok}
+          onClick={() => toggle(i)}
+          className={`w-full h-full border rounded-[18px] p-4 text-left transition-all duration-200 relative shadow-[0_6px_18px_rgba(15,23,42,0.05)] ${
+            ok
+              ? "bg-emerald-50 border-emerald-300 shadow-md shadow-emerald-100 -translate-y-0.5 ring-2 ring-emerald-200"
+              : "bg-slate-50/50 border-slate-200 hover:border-blue-200 hover:bg-white hover:shadow-sm hover:-translate-y-0.5"
+          }`}
+        >
+          {ok ? (
+            <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm animate-subtle-fade-in">
+              <CheckCircle size={11} className="text-white" />
+            </div>
+          ) : (
+            <div className="absolute -top-1.5 -left-1.5 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shadow-sm border-2 border-white text-[9px] font-bold text-white">
+              {i + 1}
+            </div>
+          )}
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all ${
+                ok
+                  ? "bg-emerald-500 shadow-md shadow-emerald-200"
+                  : "bg-blue-50"
+              }`}
+            >
+              <Icon size={15} className={ok ? "text-white" : "text-blue-600"} />
+            </div>
+            <div>
+              <div
+                className={`text-[15px] font-semibold leading-tight break-words ${
+                  ok ? "text-emerald-700" : "text-slate-800"
+                }`}
+              >
+                {s.label}
+              </div>
+              <div className="text-sm leading-relaxed text-slate-600 mt-1 break-words">
+                {s.desc}
+              </div>
+            </div>
+          </div>
+        </button>
+      </Reveal>
+    );
+  };
 
   return (
-    <Section variant="white">
-      <SectionHeader
-        title={h2Override || "Checklist"}
-        trailing={
+    <div data-section="reperes-achat" className="mb-8">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="font-semibold text-base text-slate-800">
+          {h2Override || "Avant l’achat"}
+        </h3>
+        <span aria-live="polite">
           <span
             className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
               checked.length === total
@@ -69,8 +129,8 @@ export default function GammeChecklist({
           >
             {checked.length}/{total}
           </span>
-        }
-      />
+        </span>
+      </div>
 
       {/* Progress bar */}
       <div className="h-1.5 bg-slate-100 rounded-full mb-5">
@@ -80,71 +140,53 @@ export default function GammeChecklist({
         />
       </div>
 
-      <div className="grid grid-cols-2 xl:grid-cols-5 gap-2.5">
-        {checks.map((s, i) => {
-          const ok = checked.includes(i);
-          const Icon = s.icon || inferIcon(s.label);
-          return (
-            <Reveal key={s.label} delay={i * 60}>
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => toggle(i)}
-                className={`border rounded-[18px] p-3.5 text-left transition-all duration-200 relative shadow-[0_6px_18px_rgba(15,23,42,0.05)] ${
-                  ok
-                    ? "bg-emerald-50 border-emerald-300 shadow-md shadow-emerald-100 -translate-y-0.5 ring-2 ring-emerald-200"
-                    : "bg-slate-50/50 border-slate-200 hover:border-blue-200 hover:bg-white hover:shadow-sm hover:-translate-y-0.5"
-                }`}
-              >
-                {ok ? (
-                  <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm animate-subtle-fade-in">
-                    <CheckCircle size={11} className="text-white" />
-                  </div>
-                ) : (
-                  <div className="absolute -top-1.5 -left-1.5 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shadow-sm border-2 border-white text-[9px] font-bold text-white">
-                    {i + 1}
-                  </div>
-                )}
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all ${
-                      ok
-                        ? "bg-emerald-500 shadow-md shadow-emerald-200"
-                        : "bg-blue-50"
-                    }`}
-                  >
-                    <Icon
-                      size={15}
-                      className={ok ? "text-white" : "text-blue-600"}
-                    />
-                  </div>
-                  <div>
-                    <div
-                      className={`text-[12px] font-semibold leading-tight ${
-                        ok ? "text-emerald-700" : "text-slate-800"
-                      }`}
-                    >
-                      {s.label}
-                    </div>
-                    <div className="text-[10px] text-neutral-400 font-normal mt-0.5">
-                      {s.desc}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            </Reveal>
-          );
-        })}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,295px),1fr))] gap-3">
+        {checks.slice(0, MOBILE_LIMIT).map(renderCheck)}
+        {total > MOBILE_LIMIT && (
+          <>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={extraId}
+              className="md:hidden [@media(scripting:none)]:[display:none] flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 text-sm font-semibold text-blue-900 focus-visible:ring-2 focus-visible:ring-blue-600"
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded
+                ? "Masquer les critères supplémentaires"
+                : total === MOBILE_LIMIT + 1
+                  ? "Voir le dernier critère"
+                  : "Voir les autres critères (" + (total - MOBILE_LIMIT) + ")"}
+              <ChevronDown
+                aria-hidden="true"
+                size={18}
+                className={expanded ? "rotate-180" : ""}
+              />
+            </button>
+            <div
+              id={extraId}
+              className={
+                expanded
+                  ? "contents"
+                  : "hidden md:contents [@media(scripting:none)]:contents"
+              }
+            >
+              {checks
+                .slice(MOBILE_LIMIT)
+                .map((item, index) => renderCheck(item, index + MOBILE_LIMIT))}
+            </div>
+          </>
+        )}
       </div>
 
       {checked.length === total && (
         <div className="mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 animate-subtle-fade-in">
           <CheckCircle size={16} className="text-emerald-500 shrink-0" />
           <span className="text-[12px] font-semibold text-emerald-700">
-            Tout validé — commandez en confiance.
+            Vous avez relu tous les points. Vérifiez les conditions de montage
+            sur la page des pièces de votre véhicule.
           </span>
         </div>
       )}
-    </Section>
+    </div>
   );
 }

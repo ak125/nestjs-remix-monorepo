@@ -24,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { enhancedVehicleApi } from "~/services/api/enhanced-vehicle.api";
+import { clearVehicleClient, getVehicleClient } from "~/utils/vehicle-cookie";
 
 vi.mock("~/services/api/enhanced-vehicle.api", () => ({
   enhancedVehicleApi: {
@@ -43,7 +44,7 @@ const CLIO_III = {
   modele_id: 140004,
   modele_name: "CLIO III",
   modele_alias: "clio-iii",
-  marque_id: 140,
+  modele_marque_id: 140,
 };
 const T19052 = {
   type_id: 19052,
@@ -86,6 +87,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  clearVehicleClient();
   vi.clearAllMocks();
 });
 
@@ -188,6 +190,23 @@ describe.each(["mobile-premium", "compact"] as const)(
       expect(onVehicleSelect.mock.calls.map((c) => c[0].type.type_id)).toEqual([
         19053,
       ]);
+    });
+
+    it("mémorise seulement le choix validé et efface le véhicule au reset", async () => {
+      const { motorisation } = await choisirJusquAuModele(mode);
+      const choisir = (value: string) =>
+        fireEvent.change(motorisation, { target: { value } });
+      choisir("19052");
+      expect(getVehicleClient()).toBeNull();
+      fireEvent.click(bouton());
+      expect(getVehicleClient()).toMatchObject({ type_id: 19052, year: 2008 });
+      choisir("19053");
+      expect(getVehicleClient()?.type_id).toBe(19052);
+      fireEvent.click(bouton());
+      expect(getVehicleClient()?.type_id).toBe(19053);
+      fireEvent.click(screen.getByRole("button", { name: /réinitialiser/i }));
+      expect(getVehicleClient()).toBeNull();
+      expect(bouton().disabled).toBe(true);
     });
 
     it("texte navy sur le bouton orange (P44)", async () => {

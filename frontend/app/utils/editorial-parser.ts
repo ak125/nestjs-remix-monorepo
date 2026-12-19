@@ -1,6 +1,6 @@
 /**
  * Editorial Parser — Extrait les blocs éditoriaux du HTML sg_content
- * et les redistribue dans les 6 sections H2 narratives de la page R1.
+ * et les redistribue dans les sections H2 narratives de la page R1.
  *
  * Le contenu éditorial est un blob HTML avec ses propres H2. Ce parser
  * les classe par section cible pour éviter les doublons de H2.
@@ -13,24 +13,29 @@
  * DOMPurify conserve `<h2>` : le split + downgrade H2→H3 restent intacts.
  */
 
-import { sanitizeEditorialHtml } from "./sanitize-editorial-html";
+import { hasR1SelectionClaim, hasWorkshopSteps } from "./r1-copy-gate";
+import {
+  readEditorialFaqDom,
+  sanitizeEditorialHtml,
+} from "./sanitize-editorial-html";
 
 export interface EditorialBlocks {
   /** Blocs pour "Bien choisir votre {gamme}" — types, critères, choix */
   chooseSection: string[];
   /** Blocs pour "Qualité, prix et marques" — prix, marques, qualité */
   priceSection: string[];
-  /** Blocs pour "Où se trouve et quand remplacer" — rôle, emplacement, entretien */
+  /** Anciens blocs de rôle et entretien, conservés hors de la sélection R1 */
   locationSection: string[];
   /** Blocs pour "Trouver la bonne référence" — compatibilité, commande */
   referenceSection: string[];
   /** Questions FAQ extraites du contenu éditorial */
   faqSection: string[];
-  /** Blocs non classifiés — rendus à la fin de la section "Bien choisir" */
+  /** Blocs non classifiés, sans affichage automatique sur R1 */
   unmatched: string[];
 }
 
 /** Patterns de classification H2 → section */
+const FAQ_HEADING = /questions?\s+fr[eé]quentes?|\bfaq\b|foire\s+aux/i;
 const SECTION_PATTERNS: Array<{
   section: keyof EditorialBlocks;
   keywords: RegExp;
@@ -38,7 +43,7 @@ const SECTION_PATTERNS: Array<{
   // FAQ — doit être testé en premier
   {
     section: "faqSection",
-    keywords: /questions?\s+fr[eé]quentes?|faq|foire\s+aux/i,
+    keywords: FAQ_HEADING,
   },
   // Emplacement, rôle, remplacement — AVANT chooseSection car "rôle" est un signal fort
   {
@@ -95,7 +100,10 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
   // 🛡️ Sanitisation en ENTRÉE : tous les fragments dérivés ci-dessous sont
   // ensuite rendus en HTML brut → on sécurise une seule fois ici. DOMPurify
   // conserve `<h2>`, donc le split + le downgrade H2→H3 fonctionnent à l'identique.
-  const safe = sanitizeEditorialHtml(html);
+  const safe = sanitizeEditorialHtml(
+    html,
+    (text) => hasR1SelectionClaim(text) || hasWorkshopSteps(text),
+  );
   if (!safe.trim()) return result;
 
   // Pas de H2 dans le contenu → tout dans chooseSection
@@ -112,7 +120,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     if (!trimmed) continue;
 
     // Extraire le texte du H2 pour classifier
-    const h2Match = trimmed.match(/<h2[^>]*>(.*?)<\/h2>/i);
+    const h2Match = trimmed.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
     if (!h2Match) {
       // Texte avant le premier H2 → locationSection (contexte général rôle/intro)
       // Seulement si suffisamment long, sinon unmatched
@@ -143,45 +151,83 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     }
   }
 
+  // Le rendu éditorial ordinaire retire details/summary. Relire seulement
+  // les rubriques FAQ dans un DOM isolé, sans élargir ses droits de rendu.
+  if (result.faqSection.length && /<details\b/i.test(html)) {
+    const root = readEditorialFaqDom(html);
+    if (!root) return result;
+    const sections = root.innerHTML
+      .split(/(?=<h2>)/i)
+      .filter((part) =>
+        FAQ_HEADING.test(
+          part.match(/^<h2>([\s\S]*?)<\/h2>/i)?.[1]?.replace(/<[^>]+>/g, "") ??
+            "",
+        ),
+      );
+    if (sections.length) result.faqSection = sections.map(downgradeH2toH3);
+  }
   return result;
 }
 
-/**
- * Fusionne les blocs FAQ éditoriaux avec les FAQ statiques.
- * Priorité : FAQ éditorial, puis fallback statique (sans doublons).
- */
+function readFaqItems(block: string) {
+  const root = readEditorialFaqDom(block);
+  if (!root) return [];
+  const items: Array<{
+    question: string;
+    answer: string;
+    fromDisclosure?: true;
+  }> = [];
+  const text = (node: Node) =>
+    (node.textContent ?? "").replace(/\s+/g, " ").trim();
+  for (const br of root.querySelectorAll("br")) br.replaceWith(" ");
+  for (const node of root.querySelectorAll("details, h3, dt")) {
+    if (node.parentElement?.closest("details,dd,summary,dt")) continue;
+    if (node.tagName === "DETAILS") {
+      const summary = node.firstElementChild;
+      if (
+        summary?.tagName !== "SUMMARY" ||
+        node.querySelectorAll("summary").length !== 1 ||
+        node.querySelector("details,h2,h3,dt,dd")
+      )
+        continue;
+      const question = text(summary);
+      const answer = Array.from(node.childNodes)
+        .filter((child) => child !== summary)
+        .map(text)
+        .filter(Boolean)
+        .join(" ");
+      if (question && answer && !FAQ_HEADING.test(question))
+        items.push({ question, answer, fromDisclosure: true });
+      continue;
+    }
+    const question = text(node);
+    if (!question.endsWith("?") || FAQ_HEADING.test(question)) continue;
+    if (node.tagName === "DT") {
+      const dd = node.nextElementSibling;
+      if (dd?.tagName === "DD" && !dd.querySelector("details,h3,dt"))
+        items.push({ question, answer: text(dd), fromDisclosure: true });
+      continue;
+    }
+    const parts: string[] = [];
+    for (let next = node.nextSibling; next; next = next.nextSibling) {
+      if (
+        next.nodeType === 1 &&
+        ((next as Element).matches("h2,h3,h4,details,dl,dt,summary") ||
+          (next as Element).querySelector("h2,h3,h4,details,dl,dt,summary"))
+      )
+        break;
+      if (text(next)) parts.push(text(next));
+    }
+    if (parts.length) items.push({ question, answer: parts.join(" ") });
+  }
+  return items;
+}
+
+/** L'éditorial précède la source de gamme. La validation et la déduplication
+ * interviennent avant le rendu et la construction du schéma. */
 export function mergeFaqBlocks(
   editorialFaqHtml: string[],
   staticFaq: Array<{ question: string; answer: string }>,
-): Array<{ question: string; answer: string }> {
-  // Extraire les questions/réponses du HTML éditorial
-  const editorialQuestions: Array<{ question: string; answer: string }> = [];
-
-  for (const block of editorialFaqHtml) {
-    // Chercher des patterns <h3>Question</h3><p>Réponse</p> ou <dt>/<dd>
-    const qaPairs = block.matchAll(
-      /<h3[^>]*>(.*?)<\/h3>\s*([\s\S]*?)(?=<h3|$)/gi,
-    );
-    for (const match of qaPairs) {
-      const question = match[1].replace(/<[^>]+>/g, "").trim();
-      const answer = match[2].replace(/<[^>]+>/g, "").trim();
-      if (question && answer) {
-        editorialQuestions.push({ question, answer });
-      }
-    }
-  }
-
-  if (editorialQuestions.length === 0) return staticFaq;
-
-  // Dédupliquer : ne pas ajouter une question statique si une similaire existe déjà
-  const editorialTexts = new Set(
-    editorialQuestions.map((q) =>
-      (q.question || "").toLowerCase().slice(0, 30),
-    ),
-  );
-  const uniqueStatic = staticFaq.filter(
-    (q) => !editorialTexts.has((q.question || "").toLowerCase().slice(0, 30)),
-  );
-
-  return [...editorialQuestions, ...uniqueStatic];
+) {
+  return [...editorialFaqHtml.flatMap(readFaqItems), ...staticFaq];
 }
