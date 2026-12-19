@@ -2791,7 +2791,6 @@
       "id": "backend/src/common/pipes/strict-zod-query-validation.pipe.ts",
       "importedBy": [
         "backend/src/common/pipes/index.ts",
-        "backend/src/modules/vehicles/vehicles-forms-simple.controller.ts",
         "backend/src/modules/vehicles/vehicles.controller.ts"
       ],
       "imports": [],
@@ -40518,7 +40517,7 @@
         "backend/src/modules/vehicles/services/seo/brand-seo.service.ts"
       ],
       "kind": "controller",
-      "loc": 509,
+      "loc": 508,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/brands.controller.ts",
       "risk": "low",
@@ -40588,7 +40587,7 @@
         "backend/src/modules/vehicles/dto/vehicles-query.schema.ts"
       ],
       "kind": "test",
-      "loc": 219,
+      "loc": 198,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/dto/vehicles-query.schema.test.ts",
       "risk": "low",
@@ -40607,14 +40606,13 @@
       "id": "backend/src/modules/vehicles/dto/vehicles-query.schema.ts",
       "importedBy": [
         "backend/src/modules/vehicles/dto/vehicles-query.schema.test.ts",
-        "backend/src/modules/vehicles/vehicles-forms-simple.controller.ts",
         "backend/src/modules/vehicles/vehicles.controller.ts"
       ],
       "imports": [
         "backend/src/common/schemas/numeric-param.schema.ts"
       ],
       "kind": "config",
-      "loc": 135,
+      "loc": 125,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/dto/vehicles-query.schema.ts",
       "risk": "low",
@@ -40675,7 +40673,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 140,
+      "loc": 139,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/dto/vehicles.dto.ts",
       "risk": "low",
@@ -40777,15 +40775,13 @@
         "backend/src/modules/vehicles/services/enhanced-vehicle.service.ts",
         "backend/src/modules/vehicles/services/search/vehicle-mine.service.ts",
         "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
-        "backend/src/modules/vehicles/vehicles-forms-simple.controller.ts",
         "backend/src/modules/vehicles/vehicles.module.ts"
       ],
       "imports": [
-        "@repo/database-types",
         "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 217,
+      "loc": 195,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
       "risk": "low",
@@ -40841,11 +40837,10 @@
         "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
-        "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts"
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 736,
+      "loc": 716,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
       "risk": "low",
@@ -40870,7 +40865,7 @@
         "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
       ],
       "kind": "test",
-      "loc": 314,
+      "loc": 293,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-data-read-failures.test.ts",
       "risk": "low",
@@ -40904,7 +40899,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 887,
+      "loc": 878,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
       "risk": "low",
@@ -40938,7 +40933,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 773,
+      "loc": 775,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "low",
@@ -40995,11 +40990,10 @@
         "@repo/database-types",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
-        "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts"
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 520,
+      "loc": 526,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/search/vehicle-mine.service.ts",
       "risk": "low",
@@ -41027,11 +41021,10 @@
         "@repo/database-types",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
-        "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts"
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 501,
+      "loc": 494,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
       "risk": "low",
@@ -41212,12 +41205,11 @@
         "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "backend/src/modules/vehicles/services/enhanced-vehicle.service.ts",
         "backend/src/modules/vehicles/services/search/vehicle-mine.service.ts",
-        "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts"
+        "backend/src/modules/vehicles/services/search/vehicle-search.service.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 118,
+      "loc": 115,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/types/vehicle.types.ts",
       "risk": "low",
@@ -41235,20 +41227,12 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/vehicles/utils/production-period.ts",
       "importedBy": [
-        "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
-        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
-        "backend/src/modules/vehicles/services/search/vehicle-mine.service.ts",
-        "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
-        "backend/src/modules/vehicles/vehicles-forms-simple.controller.ts",
-        "backend/src/modules/vehicles/vehicles.service.ts"
+        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts"
       ],
-      "imports": [
-        "@repo/database-types",
-        "backend/src/modules/vehicles/types/vehicle.types.ts"
-      ],
+      "imports": [],
       "kind": "service",
-      "loc": 191,
+      "loc": 38,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/utils/production-period.ts",
       "risk": "low",
@@ -41269,17 +41253,12 @@
       ],
       "imports": [
         "@common/utils/error.utils",
-        "@repo/database-types",
-        "backend/src/common/pipes/strict-zod-query-validation.pipe.ts",
-        "backend/src/modules/vehicles/dto/vehicles-query.schema.ts",
-        "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
         "backend/src/modules/vehicles/vehicles.service.ts"
       ],
       "kind": "controller",
-      "loc": 353,
+      "loc": 318,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/vehicles-forms-simple.controller.ts",
       "risk": "low",
@@ -41320,7 +41299,7 @@
         "backend/src/modules/vehicles/vehicles.service.ts"
       ],
       "kind": "controller",
-      "loc": 461,
+      "loc": 445,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/vehicles.controller.ts",
       "risk": "low",
@@ -41393,11 +41372,10 @@
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "backend/src/modules/vehicles/dto/vehicles.dto.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts"
+        "backend/src/modules/vehicles/dto/vehicles.dto.ts"
       ],
       "kind": "service",
-      "loc": 201,
+      "loc": 184,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/vehicles.service.ts",
       "risk": "low",
@@ -42711,7 +42689,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 107,
+      "loc": 101,
       "owner": "__unassigned__",
       "path": "backend/tests/__mocks__/@repo/database-types.ts",
       "risk": "low",
@@ -45694,7 +45672,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 318,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "low",
@@ -45732,7 +45710,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 896,
+      "loc": 492,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-types-year-filter.test.ts",
       "risk": "low",
@@ -45751,7 +45729,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 249,
+      "loc": 156,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicles-controller-validation.test.ts",
       "risk": "low",
@@ -62323,7 +62301,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 303,
+      "loc": 300,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/brands.$brandId.tsx",
       "risk": "low",
@@ -65012,11 +64990,10 @@
         "frontend/app/components/vehicle/VehicleSelector.tsx"
       ],
       "imports": [
-        "@repo/database-types",
-        "@repo/database-types/constants"
+        "@repo/database-types"
       ],
       "kind": "config",
-      "loc": 526,
+      "loc": 525,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/enhanced-vehicle.api.ts",
       "risk": "low",
@@ -71328,7 +71305,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 813,
+      "loc": 812,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-brands.test.tsx",
       "risk": "low",
@@ -71461,7 +71438,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 231,
+      "loc": 230,
       "owner": "__unassigned__",
       "path": "frontend/vite.config.ts",
       "risk": "low",
@@ -71841,7 +71818,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 393,
+      "loc": 387,
       "owner": "__unassigned__",
       "path": "packages/database-types/src/constants.ts",
       "risk": "low",
