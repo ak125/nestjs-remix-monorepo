@@ -811,7 +811,7 @@
         "backend/src/modules/seo-monitoring/services"
       ],
       "files_count": 53,
-      "loc_total": 12748,
+      "loc_total": 12751,
       "has_barrel": false
     },
     "seo-projection": {
