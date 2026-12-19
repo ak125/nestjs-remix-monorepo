@@ -33,7 +33,6 @@ Niveaux : **BLOCK** (refusé, guard local) · **WARN** (averti, autorisé) · **
 | `docker down/stop/rm` (prod) | **BLOCK** | bash-guard G2 |
 | Toute instruction hors lecture via `execute_sql` (DDL, DML, `GRANT`, `DO`, `COPY`, `SET`…) et tout `apply_migration` | **BLOCK** | supabase-guard — liste d'autorisation : `SELECT`, `WITH` sans écriture, `VALUES`, `TABLE`, `SHOW`, `EXPLAIN` d'une lecture ; migration = fichier + workflow ([db-migration](../skills/db-migration/SKILL.md)) |
 | `.env` / `.github` / docker / lock / build config | **BLOCK** | file-guard G1-G4 |
-| `backend/src/modules/rm/` | **BLOCK** | file-guard G5 |
 | `supabase.rpc` direct (commerce) / order-cart status writes | **BLOCK** *(code)* | ast-grep `commerce-*` |
 | `payments/` edits | **WARN** | file-guard G3 + [payments.md](../rules/payments.md) |
 | `gh pr merge` → main | **GATED (CI)** | branch protection : checks stricts + `enforce_admins` (merge = PREPROD ; PROD tag-gated) |
@@ -41,6 +40,10 @@ Niveaux : **BLOCK** (refusé, guard local) · **WARN** (averti, autorisé) · **
 | Mutation métier (`pieces`, `pieces_price`, `__seo_*`…) | **BLOCK** | supabase-guard (ci-dessus, #879) — passer par module/RPC gouverné |
 
 > #879 = durcissement owner-gated — **renforcer, jamais affaiblir** un guard.
+>
+> File-guard G5 (`backend/src/modules/rm/`, BLOCK) retirée le 2026-12-19 par PR approuvée par
+> l'owner (mandat JW) : `RmModule` est chargé par `backend/src/app.module.ts` et permis en PROD
+> (décision 120, Q11). Build et imports restent contrôlés par la CI ; G1-G4 valent sous ce chemin.
 
 ## 3. Périmètre autorisé
 
