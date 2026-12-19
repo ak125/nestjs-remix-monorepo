@@ -40,7 +40,10 @@ import {
   type AuditType,
 } from '../services/audit-findings.service';
 import { RContentAuditorService } from '../services/r-content-auditor.service';
-import { SeoMonitoringRunsService } from '../services/seo-monitoring-runs.service';
+import {
+  SeoMonitoringRunsService,
+  type Ga4PartialState,
+} from '../services/seo-monitoring-runs.service';
 import { RagMirrorFreshnessService } from '../services/rag-mirror-freshness.service';
 
 /**
@@ -149,7 +152,7 @@ export class SeoMonitoringController {
   }
 
   /** Dates GA4 partielles du journal, classées selon la fenêtre du job quotidien. */
-  private ga4PartialState() {
+  private ga4PartialState(): Promise<Ga4PartialState> {
     return this.runsService.getGa4PartialDates(this.supabase, {
       todayUtc: new Date().toISOString().slice(0, 10),
       rollingDays: this.ga4Fetcher.ingestionConfig.rollingDays,

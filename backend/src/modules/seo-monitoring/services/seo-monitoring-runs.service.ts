@@ -96,7 +96,7 @@ interface Ga4PartialDate {
   dry_run_command: string | null;
 }
 
-type Ga4PartialState =
+export type Ga4PartialState =
   | {
       state: 'READ';
       runs_read: number;
