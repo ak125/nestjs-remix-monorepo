@@ -100748,7 +100748,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 213,
+      "loc": 220,
       "owner": "@ak125",
       "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
       "risk": "medium",
@@ -112485,11 +112485,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "ab98bddf921b73c69b85ab24c5a0ab91b228b561fab307e1e90c065d5e34e15a",
+      "audit/registry/files.json": "bc2ade4505bcf7156c19e1a2d506040d34b967baa787ba0d23281d167ca8bcc7",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "b8d779be3066"
+    "sotFingerprint": "269d4567c136"
   },
   "runtime": [
     {

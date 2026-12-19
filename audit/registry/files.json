@@ -69163,7 +69163,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 213,
+      "loc": 220,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
       "risk": "low",
