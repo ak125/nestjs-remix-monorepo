@@ -11,9 +11,11 @@ import { join } from "node:path";
 import {
   evaluateDoD,
   DOD_IDS,
+  driftIsProjectionsOnly,
   parseAdvisoryItems,
   readAssignees,
   readAuthor,
+  readFiles,
 } from "./pr-dod-gate.mjs";
 
 // GitHub state that satisfies DoD2 (assignee + 1 human approval).
@@ -192,6 +194,71 @@ describe("DOD_ADVISORY_ITEMS — phased rollout", () => {
     assert.deepEqual(parseAdvisoryItems(undefined), []);
     assert.deepEqual(parseAdvisoryItems(" DoD2 , DoD7 "), ["DoD2", "DoD7"]);
     assert.throws(() => parseAdvisoryItems("DoD2,DoD10"), /unknown id\(s\) DoD10/);
+  });
+});
+
+// PR #2411, 2026-12-19: one unticked DoD5 box about projections took the PR out
+// of the merge train; regenerating them in the branch cancelled the approval.
+describe("evaluateDoD — DoD5 when only generated projections can be stale", () => {
+  const body = fullBody().replace(
+    "- [x] **DoD5** Drift zéro",
+    "- [ ] DoD5 — Drift zéro: aucune migration ; projections non régénérées ici",
+  );
+  // constants.ts is hand-written code, as in #2411.
+  const code = ["frontend/app/root.tsx", "audit/registry/files.json", "packages/database-types/src/constants.ts"];
+
+  test("an unticked DoD5 is reported, not blocking", () => {
+    const r = evaluateDoD(body, [], 1, { ...OWNED, files: code });
+    assert.equal(r.pass, true);
+    assert.equal(r.advisory.length, 1);
+    assert.ok(r.advisory[0].startsWith("DoD5:"));
+  });
+
+  test("it still blocks when the PR touches what DoD5 measures beyond projections", () => {
+    for (const f of [
+      "backend/supabase/migrations/20261219_x.sql",
+      "backend/supabase/migrations/notes.txt",
+      "backend/sql/x.SQL",
+      "audit/baselines/ledger-catalog-baseline.json",
+      "packages/database-types/src/types.ts",
+      "packages/database-types/src/supabase-generated.types.ts",
+      "packages/database-types/src/schemas.ts",
+      ".spec/00-canon/repository-registry/ownership.yaml",
+    ]) {
+      const r = evaluateDoD(body, [], 1, { ...OWNED, files: [...code, f] });
+      assert.equal(r.pass, false, f);
+      assert.ok(r.reasons.some((x) => x.startsWith("DoD5:")), f);
+    }
+  });
+
+  test("it still blocks when the file list is unknown, empty or at the API limit", () => {
+    const full = (n) => Array.from({ length: n }, (_, i) => `a/${i}.ts`);
+    for (const files of [undefined, [], full(3000)]) {
+      assert.equal(driftIsProjectionsOnly(files), false);
+      assert.equal(evaluateDoD(body, [], 1, { ...OWNED, files }).pass, false);
+    }
+    assert.equal(driftIsProjectionsOnly(full(2999)), true);
+  });
+
+  test("a missing DoD5 line, disagreeing lines and other unticked items still block", () => {
+    const files = code;
+    const missing = body.split("\n").filter((l) => !l.includes("DoD5")).join("\n");
+    assert.equal(evaluateDoD(missing, [], 1, { ...OWNED, files }).pass, false);
+    assert.equal(evaluateDoD(`${body}\n- [x] DoD5 — vert`, [], 1, { ...OWNED, files }).pass, false);
+    const other = body.replace("- [x] **DoD3** Rollback: revert PR", "- [ ] **DoD3** Rollback");
+    const r = evaluateDoD(other, [], 1, { ...OWNED, files });
+    assert.equal(r.pass, false);
+    assert.deepEqual(r.reasons.map((x) => x.slice(0, 5)), ["DoD3:"]);
+  });
+
+  test("readFiles gives the paths, undefined when the list is absent or empty", () => {
+    const list = join(mkdtempSync(join(tmpdir(), "dod-gate-")), "files.txt");
+    writeFileSync(list, "a.ts\n\nb/c.sql\n");
+    assert.deepEqual(readFiles(list), ["a.ts", "b/c.sql"]);
+    writeFileSync(list, "\n");
+    assert.equal(readFiles(list), undefined);
+    assert.equal(readFiles(`${list}.absent`), undefined);
+    assert.equal(readFiles(undefined), undefined);
   });
 });
 
