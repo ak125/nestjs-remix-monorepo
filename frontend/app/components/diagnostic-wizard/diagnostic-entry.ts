@@ -42,9 +42,30 @@ export function readDiagnosticInitialMode(address: URLSearchParams): DiagMode {
 }
 
 /**
+ * Where the browser came from, when `pathname` is the page it loaded: a
+ * navigation inside the site leaves that value as it was. The page gives
+ * its history entry a key before the router reads it, so the key of the
+ * location does not tell a loaded page from the others.
+ */
+export function readDocumentLanding(
+  navigationType: string,
+  pathname: string,
+): { referrer: string; origin: string } | undefined {
+  // A link followed inside the site is not a loaded page.
+  if (navigationType !== "POP" || typeof document === "undefined") return;
+  try {
+    const [loaded] = performance.getEntriesByType("navigation");
+    if (!loaded || new URL(loaded.name).pathname !== pathname) return;
+    return { referrer: document.referrer, origin: window.location.origin };
+  } catch {
+    return;
+  }
+}
+
+/**
  * The home page when the link that led here says so. The state is lost in a
  * new tab: `landing` is then the page the browser came from, given only for
- * the first page it loaded. Any other arrival is "other".
+ * the page it loaded. Any other arrival is "other".
  */
 export function readDiagnosticEntrySource(
   state: unknown,

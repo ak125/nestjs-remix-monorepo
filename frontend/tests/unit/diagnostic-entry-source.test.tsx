@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   readDiagnosticEntryMode,
   readDiagnosticEntrySource,
+  readDocumentLanding,
 } from "~/components/diagnostic-wizard/diagnostic-entry";
 import DiagnosticAutoIndex, { loader } from "~/routes/diagnostic-auto._index";
 import { emitFunnel } from "~/utils/funnel-beacon";
@@ -59,7 +60,16 @@ async function pageShown() {
   await waitFor(() => expect(sent("diag_hub_view")).not.toHaveLength(0));
 }
 
-async function openPage(state: unknown) {
+// The page the browser loaded, and the page it came from.
+function browserLoaded(pathname: string, referrer: string) {
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+    { name: window.location.origin + pathname } as PerformanceNavigationTiming,
+  ]);
+  vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);
+}
+
+// The served page gives its history entry a key before the router starts.
+async function openPage(state: unknown, key = "served") {
   const router = createMemoryRouter(
     [
       {
@@ -69,7 +79,7 @@ async function openPage(state: unknown) {
         HydrateFallback: () => null,
       },
     ],
-    { initialEntries: [{ pathname: "/", state }] },
+    { initialEntries: [{ pathname: "/", state, key }] },
   );
   render(<RouterProvider router={router} />);
   await pageShown();
@@ -112,6 +122,25 @@ describe("entry source named by the navigation state", () => {
       expect(from(referrer)).toBe("other");
     // Without the page the browser came from, only the link can say so.
     expect(readDiagnosticEntrySource(null)).toBe("other");
+  });
+
+  it("gives the page the browser came from for the loaded page only", () => {
+    const origin = window.location.origin;
+    browserLoaded("/diagnostic-auto", origin + "/");
+    expect(readDocumentLanding("POP", "/diagnostic-auto")).toEqual({
+      referrer: origin + "/",
+      origin,
+    });
+    expect(readDocumentLanding("PUSH", "/diagnostic-auto")).toBeUndefined();
+    expect(readDocumentLanding("REPLACE", "/diagnostic-auto")).toBeUndefined();
+    expect(readDocumentLanding("POP", "/")).toBeUndefined();
+    // A browser that does not describe the loaded page names no source.
+    vi.mocked(performance.getEntriesByType).mockReturnValue([]);
+    expect(readDocumentLanding("POP", "/diagnostic-auto")).toBeUndefined();
+    vi.mocked(performance.getEntriesByType).mockImplementation(() => {
+      throw new Error("unsupported");
+    });
+    expect(readDocumentLanding("POP", "/diagnostic-auto")).toBeUndefined();
   });
 
   it("does not change the path a link asks for", () => {
@@ -161,19 +190,23 @@ describe("diagnostic funnel: entry source and path of the hub view", () => {
   });
 
   it("reports the home page for its link opened in a new tab", async () => {
-    vi.spyOn(document, "referrer", "get").mockReturnValue(
-      window.location.origin + "/",
-    );
+    browserLoaded("/", window.location.origin + "/");
     await openPage(null);
     expect(sent("diag_hub_view")[0].payload).toMatchObject({
       entry_source: "r0",
     });
   });
 
+  it("does not read where the browser came from when it loaded another page", async () => {
+    browserLoaded("/page", window.location.origin + "/");
+    await openPage(null);
+    expect(sent("diag_hub_view")[0].payload).toMatchObject({
+      entry_source: "other",
+    });
+  });
+
   it("does not read where the browser came from after a navigation in the site", async () => {
-    vi.spyOn(document, "referrer", "get").mockReturnValue(
-      window.location.origin + "/",
-    );
+    browserLoaded("/", window.location.origin + "/");
     const router = createMemoryRouter(
       [
         { path: "/page", Component: () => <Link to="/">Outil</Link> },

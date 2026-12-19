@@ -33,6 +33,7 @@ import {
   Link,
   useLoaderData,
   useLocation,
+  useNavigationType,
   useRouteError,
   useSearchParams,
   isRouteErrorResponse,
@@ -42,6 +43,7 @@ import {
   readDiagnosticEntryMode,
   readDiagnosticEntrySource,
   readDiagnosticInitialMode,
+  readDocumentLanding,
 } from "~/components/diagnostic-wizard/diagnostic-entry";
 import { DiagnosticWizard } from "~/components/diagnostic-wizard/DiagnosticWizard";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
@@ -309,17 +311,14 @@ export default function DiagnosticAutoIndex() {
   const [searchParams] = useSearchParams();
   // A link may name the path to open in its navigation state.
   const location = useLocation();
+  const navigationType = useNavigationType();
   const entryMode = readDiagnosticEntryMode(location.state, searchParams);
   // How this visit of the tool started: read once, so that a link followed
   // inside the page neither renames the source nor counts a second view.
   const [arrival] = useState(() => ({
     entry_source: readDiagnosticEntrySource(
       location.state,
-      // Where the browser came from is known for the first page it loaded
-      // only: a navigation inside the site leaves that value as it was.
-      location.key === "default" && typeof document !== "undefined"
-        ? { referrer: document.referrer, origin: window.location.origin }
-        : undefined,
+      readDocumentLanding(navigationType, location.pathname),
     ),
     ...(entryMode && { mode: entryMode }),
   }));
