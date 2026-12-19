@@ -481,10 +481,7 @@ export class SeoMonitorProcessor extends SupabaseBaseService {
       });
     }
 
-    // TODO: Envoyer vers Slack/Email si erreurs critiques
-    // if (alerts.some(a => a.status === 'error')) {
-    //   await this.notificationService.sendSlackAlert({...});
-    // }
+    // Ces alertes ne sortent que dans les journaux : aucun envoi Slack ou email.
   }
 
   /**
