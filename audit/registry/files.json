@@ -49999,6 +49999,7 @@
       "importedBy": [],
       "imports": [
         "@repo/seo-types",
+        "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
         "frontend/app/components/diagnostic-wizard/hooks/use-diagnostic-vehicle-selector.ts",
         "frontend/app/components/diagnostic-wizard/results/DiagnosticResults.tsx",
         "frontend/app/components/diagnostic-wizard/results/ResultCatalog.tsx",
@@ -50012,7 +50013,7 @@
         "~/utils/funnel-beacon"
       ],
       "kind": "config",
-      "loc": 1039,
+      "loc": 1049,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx",
       "risk": "low",
@@ -50028,12 +50029,14 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/components/diagnostic-wizard/DiagnosticWizard.tsx"
+      ],
       "imports": [
         "@repo/seo-types"
       ],
       "kind": "config",
-      "loc": 26,
+      "loc": 64,
       "owner": "__unassigned__",
       "path": "frontend/app/components/diagnostic-wizard/diagnostic-entry.ts",
       "risk": "low",
@@ -63285,7 +63288,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 975,
+      "loc": 984,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/diagnostic-auto._index.tsx",
       "risk": "low",
@@ -69160,7 +69163,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 160,
+      "loc": 213,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-source.test.tsx",
       "risk": "low",
@@ -69179,7 +69182,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 178,
+      "loc": 290,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/diagnostic-entry-state.test.tsx",
       "risk": "low",
