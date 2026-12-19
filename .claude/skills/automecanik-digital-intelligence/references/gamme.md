@@ -104,6 +104,11 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 
 ## 5. Rédiger, puis relire
 
+Pour R1 et R3, reprendre l’examen [médias §6](medias.md) du relevé initial avec
+les preuves de la table avant la rédaction. Contrôler chaque usage au retour de
+la relecture. Reporter le verdict dans la remise du 06, y compris pour le texte seul.
+Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche WIKI.
+
 - Rédiger **d'après la table seulement** (`04-contenu.md`). Chaque paragraphe porte en
   commentaire les identifiants des faits qu'il utilise. Une consigne de prudence générale
   (« suivre la notice du véhicule ») n'est pas un fait, mais elle ne doit rien affirmer d'autre.

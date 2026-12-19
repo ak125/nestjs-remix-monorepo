@@ -22,7 +22,15 @@ Page gamme/catégorie. Intention : **aider l'utilisateur à trouver la bonne pi�
 - **generator.md** : génère `r1s_*` — micro-copy (buy_args, equip, motorisations, faq, intro_role)
 - Les deux coexistent sur la page. Pas de chevauchement : `sg_content` = contenu long, `r1s_*` = widgets courts.
 
-## Sources d'images
+## Images R1 après B4
+
+À la création ou à la révision, le skill `automecanik-digital-intelligence` examine les besoins visuels. Une demande de média reste une proposition privée. Le texte seul est possible. Les commandes de génération RAG ont été retirées des trois écrans et de l’API. Les données RAG affichées sur d’anciennes lignes sont historiques. La curation manuelle et les images sélectionnées restent en place.
+
+### Provenance WIKI des conseils associés
+
+R1 compose les rôles existants. Pour R3, monter en lecture seule une même révision WIKI approuvée avec `exports/seo` (variable `SEO_PROJECTION_EXPORTS_ROOT`), `wiki/gamme` et `_meta/source-catalog.yaml`. L’écriture vérifie la fiche, son empreinte, les sections et leurs sources actives. L’absence de preuve bloque l’écriture avec un conflit `gate_blocked`. Une relecture nécessite la révision correspondante. Le lecteur ne consulte ni RAW ni WIKI. Les lignes anciennes doivent être contrôlées avant activation. Les options de lecture restent inchangées.
+
+### Inventaire historique des builders isolés
 
 | Slot | Builder | Intention visuelle | RAG champs | Rendu |
 |------|---------|-------------------|-----------|-------|
@@ -43,7 +51,7 @@ Page gamme/catégorie. Intention : **aider l'utilisateur à trouver la bonne pi�
 |---------|--------|-----------|-----------|
 | `/content-gen --r1` (neutralise le 2026-07-02 → `seo-content-loop`, lui-même retiré le 2026-12-13 → `automecanik-digital-intelligence` ; retiré le 2026-12-11) | `sg_content`, meta draft | On-demand | Guard anti-régression (longueur ≥ existant) |
 | `r1-content-batch` (retiré le 2026-12-11) | `r1s_*` (5 colonnes) | Batch | Cannib guard score ≥ 65 |
-| `r1-image-prompt.service` | `__seo_r1_image_prompts` | Admin trigger | Anti-overwrite (ne pas écraser image existante) |
+| `r1-image-prompt.service` | `__seo_r1_image_prompts` | Action manuelle | Consultation, dépôt et validation, sans génération |
 | Admin UI | Upload/select/approve | Manuel | forceSelect pour remplacement, index DB unique |
 
 ## Frontend

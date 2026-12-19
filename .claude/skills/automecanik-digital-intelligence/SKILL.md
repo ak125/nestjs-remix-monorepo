@@ -1,15 +1,13 @@
 ---
 name: automecanik-digital-intelligence
 description: >
-  Use when an AutoMecanik mission is about a product range (gamme), customer questions, search
+  Use when a mission covers an AutoMecanik product range (gamme), vehicle or manufacturer content, customer questions, search
   intent, Google expressions, competitors, SEO or the R pages, automotive knowledge, sources and
-  evidence, images, videos, social networks or editorial content — collect only, research only,
-  build a sourced range dossier and draft, review a text submitted by hand, or analyse,
-  design or render media. One session runs the method directly, without engine or timer, for department 06, and
-  ends with a WIKI proposal (qualification by department 11, Codex review and promotion follow
-  the existing circuit). Replaces seo-content-loop. Triggers — "gamme X",
+  evidence, images, videos, social networks or editorial content. Collect, research, draft,
+  review or design media for department 06 up to a WIKI proposal with independent review. Triggers — "gamme X", "Traite Renault, puis Clio III 1.5 dCi",
   "contenu de la gamme", "dossier de gamme", "collecte pour la gamme", "questions des
   internautes", "concurrence", "expressions Google", "V-Level", "images de la gamme",
+  "améliore cet article", "prépare un visuel", "créer ou relire un article R1 ou R3",
   "script vidéo", "réseaux sociaux", "améliorer la page R3", "cannibalisation", "maillage". Not for code, CI, database,
   payment, pricing, stock, orders, deployment or vehicle-data maintenance tasks.
 type: technique
@@ -18,14 +16,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-13'
+last_verified: '2026-12-15'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.4"
+  version: "2.7"
   spec: agentskills.io/specification v1
 ---
 
@@ -46,13 +44,25 @@ aucun canon et, en cas d'écart, le journal et la feuille priment.
 
 ## 1. Charger ou non
 
-Charger pour : une gamme, les questions et intentions des internautes, les expressions Google,
+Charger pour : une gamme, le contenu constructeur, véhicule ou gamme × véhicule, les questions et intentions des internautes, les expressions Google,
 la concurrence, le SEO et les pages R, des connaissances techniques à sourcer, une collecte de
 données publiques, des images, des vidéos, des réseaux sociaux, un texte éditorial.
 
 Ne pas charger pour : du code, une CI, la base, le paiement, les prix, le stock, le panier ou
 les commandes, un déploiement, la maintenance des données véhicules (`vehicle-ops`), l'audit
 d'une gamme seul (`seo-gamme-audit`, lecture seule). Une mission sans rapport n'utilise rien d'ici.
+
+Pour une gamme, un constructeur, un véhicule ou un couple gamme × véhicule,
+lire [la résolution du périmètre](references/seo-pages.md#résolution-du-périmètre)
+avant de choisir le mode. Reprendre le dossier et les arbitrages existants. Enquêter avant toute
+question. Si un choix métier reste ouvert, proposer une décision à la fois avec recommandation,
+conséquences et réponse libre. Attendre sur ce seul point et consigner la réponse avec sa portée.
+
+Pour créer, améliorer ou relire un article R1 ou R3, même sans demande de visuel,
+**lire [la méthode médias](references/medias.md) §6 avant le plan**, puis appliquer
+son contrôle avant la remise. Même entrée pour « prépare un visuel ». Identifier le
+pg_id et le rôle d’après le dossier actif. En cas d’ambiguïté, résoudre la cible
+avant de proposer. L’examen seul est automatique, jamais la production.
 
 ## 2. Choisir le mode (la mission fixe les étapes, jamais l'inverse)
 
@@ -125,16 +135,17 @@ rédige » (archive) n'est pas repris.
 
 ## 5. Départements
 
-| Département | Dans cette méthode | Contrat (`.spec/00-canon/ai-registry/agent-operating-map.yaml`) |
+| Département | Dans cette méthode | Responsabilités documentées par IX-3 (décisions 316 à 321, #2361 en revue, voir `.spec/00-canon/ai-registry/agent-operating-map.yaml`) |
 |---|---|---|
-| 06 Contenu éditorial | demande la mission, possède le dossier de gamme, rédige (par la session) | `content` : article par gamme aligné sur la fiche (décisions 46, 47) ; la possession du dossier n'y est pas écrite |
+| 06 Contenu éditorial | demande la mission, possède le dossier de gamme, rédige (par la session) | `content` : article par gamme aligné sur la fiche (décisions 46, 47), possession du dossier (267), besoin d'image (316), renvoi des faits juridiques au 18 (320) |
 | 09 Knowledge RAW et WIKI | preuves en RAW, fiche WIKI, admission des sources | `wiki` (décisions 31, 42, 46) |
 | 11 Expertise technique | qualification des faits de sécurité et des valeurs chiffrées | `diagnostic` : passage de « proposée » à « qualifiée » (décision 31) |
-| 07 Pages et SEO | intégration dans les pages, V-Level, correction des affirmations servies sans preuve | `seo` : ni le V-Level ni cette correction n'y sont écrits |
-| 08 Media et Fafa | vidéos seulement ; images et réseaux sociaux : à établir par le 02 | `media` : vidéos seulement (décision 43) |
+| 07 Pages et SEO | intégration dans les pages, V-Level (mis en œuvre avec le 03, avis V1 du 04, V1 décidé par Marwane), correction des affirmations servies sans preuve, emplacements et prompts d'image | `seo` : correction (décision 267), emplacements et prompts (316), V-Level (321) |
+| 08 Media et Fafa | vidéos et déclinaisons, images éditoriales et générées, carrousels ; registre des droits ; les autres publications relèvent du 04 | `media` : vidéos (décisions 43, 317), images et carrousels (316, 318), registre des droits (319) ; `media.images` est décidée, pas construite |
 | 02 Gouvernance | le principe au journal | `governance` : contrats et contradictions ; le journal relève de CLAUDE.md §Gouvernance |
 
-Le contrat prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
+Les attributions ci-dessus ne prouvent ni la présence d’un outil ni son activation.
+Le contrat en vigueur prime ; un rôle absent du contrat est un écart à signaler au 02, pas un droit.
 
 ## 6. Amélioration de la méthode
 
@@ -168,6 +179,17 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.7 (2026-12-15) — Rapprochement des responsabilités IX-3 et du périmètre HE16.
+Revue dès la demande et refus par original. Les deux versions 2.5 ci-dessous sont des propositions distinctes.
+
+2.6 (2026-12-15) — Examen des médias et contrôle du dossier pour les articles R1 et R3.
+
+2.5 (2026-12-15, relais HE) — aiguillage constructeur, véhicule et couple, essai des variantes,
+relecture des mesures et des liens par usage. Périmètre éditorial et droits inchangés.
+
+2.5 (2026-12-13, IX-3) — affectation des images, des réseaux sociaux et du V-Level selon
+les décisions 316 à 321 (§5, references/medias.md §3 et §5).
 
 2.4 (2026-12-13, mandat HE, complément 16) : `seo-content-loop` retiré du workspace seo-batch ;
 sa carte du circuit est déplacée dans references/circuit.md. 2.3 (2026-12-12, mandat HE, complément 12) : mesures lues dans `__seo_keywords`, jamais dans

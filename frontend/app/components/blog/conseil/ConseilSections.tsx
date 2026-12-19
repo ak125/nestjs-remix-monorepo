@@ -46,6 +46,7 @@ export function ConseilSections({
         // --- Reusable image block for sections with approved images ---
         const sectionImage = conseilItem.image ? (
           <SectionImage
+            hideOnError
             src={conseilItem.image.src}
             alt={conseilItem.image.alt}
             caption={conseilItem.image.caption}

@@ -14,6 +14,7 @@
  * @see frontend/app/components/heroes/_hero.contract.md
  */
 
+import { useState } from "react";
 import { ResponsiveImage } from "~/components/ui/ResponsiveImage";
 import {
   type ImagePlacement,
@@ -35,6 +36,8 @@ interface SectionImageProps {
   caption?: string;
   /** Chargement immediat (pour images above-fold) */
   priority?: boolean;
+  /** Une légende technique ne doit jamais décrire une photo générique de repli. */
+  hideOnError?: boolean;
   /** Classes CSS additionnelles */
   className?: string;
 }
@@ -64,8 +67,12 @@ export function SectionImage({
   size,
   caption,
   priority = false,
+  hideOnError = false,
   className,
 }: SectionImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string>();
+  if (hideOnError && (!src || failedSrc === src)) return null;
+
   const widthPx = IMAGE_SIZES[size];
   const isFull = placement === "full";
 
@@ -78,6 +85,8 @@ export function SectionImage({
       )}
     >
       <ResponsiveImage
+        key={src}
+        onError={hideOnError ? () => setFailedSrc(src) : undefined}
         src={src}
         alt={alt}
         className={cn(

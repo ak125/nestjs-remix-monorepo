@@ -41,9 +41,9 @@ export function R1SlotImage({
   quality = 85,
   sizes = "(max-width: 640px) 100vw, 640px",
 }: R1SlotImageProps) {
-  const [error, setError] = useState(false);
+  const [failedPath, setFailedPath] = useState<string>();
 
-  if (error || !path) return null;
+  if (!path || failedPath === path) return null;
 
   // Fallback alt chain: alt → caption → fallbackAlt → "Image"
   const resolvedAlt = alt || caption || fallbackAlt || "Image";
@@ -66,12 +66,12 @@ export function R1SlotImage({
           alt={resolvedAlt}
           loading={loading}
           decoding="async"
-          onError={() => setError(true)}
+          onError={() => setFailedPath(path)}
           className={`w-full rounded-xl object-contain ${aspectClass}`}
         />
       </picture>
       {caption && (
-        <figcaption className="text-xs text-slate-400 mt-1.5 text-center">
+        <figcaption className="text-xs text-slate-600 mt-1.5 text-center">
           {caption}
         </figcaption>
       )}

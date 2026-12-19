@@ -1,5 +1,29 @@
 # SEO, V-Level, concurrence et pages R
 
+## Résolution du périmètre
+
+Rechercher d’abord la demande et ses variantes dans le dossier, les PR, les projections et le rendu.
+Résoudre les identifiants par le catalogue avec le 10. Vérifier le rôle dans la matrice et le contrat.
+
+- Gamme, singulier ou pluriel → même `pg_id` vérifié. Séparer choix R1 et entretien R3.
+  Pour une requête de prix, comparer les URL GSC par requête, pays, appareil, type et périodes
+  comparables. Distinguer orientation et offre du couple. Ne pas déduire une perte de deux URL.
+- Constructeur → reprendre le hub R7 une fois. « Clio 3 » et « Clio III » sont des pistes de
+  rapprochement. Confirmer marque, modèle, génération, phase, marché, carrosserie, période,
+  puissance et code moteur. Garder chaque `type_id` distinct. Signaler les champs incertains.
+  Sans variante résolue (dont Type Mine ambigu), proposer le choix et suspendre sa seule attribution R8.
+- Couple → vérifier séparément chaque `(pg_id, type_id)` et comparer les identifiants produits
+  depuis R1 et R8 vers R2, les restrictions et la différence réelle entre sœurs. Distinguer liste
+  vide et indisponibilité. Ne déduire aucune offre et ne pas juxtaposer deux articles.
+  Vérifier le retour après validation, le changement et la remise à zéro dans le navigateur.
+- Comparer SSR et rendu hydraté. Identifier producteur et règle de chaque lien (injection, CTA,
+  navigation, produit, fil ou sélecteur) avant d’appliquer les limites. Rapporter les conflits au
+  07 et au 02 sans modifier la politique. Une simulation privée ne prouve aucune admission.
+
+Au rejeu, rapprocher identifiants, rôle, URL, usage et empreinte. Réutiliser les preuves inchangées,
+ne reprendre que les dépendances modifiées. Relire les absences de mesure comme inconnues.
+Essais de transfert en lecture seule sur les dossiers existants, sans lancer le catalogue.
+
 ## Priorité des gammes
 
 L'ordre des gammes vient du 03 (décision 42, « ordre du 03 » ; contrat `strategy` : score des

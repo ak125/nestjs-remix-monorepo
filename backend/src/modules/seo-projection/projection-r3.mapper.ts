@@ -20,7 +20,7 @@
  * reformulés. `safety_warnings` devient un encadré de la première procédure présente (D2/D4).
  *
  * **Fail-closed sur le contrat de bloc** : un bloc qui revendique une position de la table DOIT
- * satisfaire le contrat (`content_md` non-vide · `source_ids` tableau de chaînes · `truth_level` ∈
+ * satisfaire le contrat (`content_md` non-vide · `source_ids` non vide, identifiants préfixés · `truth_level` ∈
  * `BlockTruthLevel` · `usefulness_target` string|null si présent). Sinon → `block_contract_invalid`,
  * **aucun composant émis** : jamais de valeur synthétique (`''` / `[]`) substituée à un champ requis.
  * Un `content` absent/non-objet rend la section illisible : le bloc ne revendique rien → `unmapped`.
@@ -155,7 +155,11 @@ function blockContractViolations(content: Record<string, unknown>): string[] {
   }
   if (
     !Array.isArray(content.source_ids) ||
-    !content.source_ids.every((s) => typeof s === 'string')
+    content.source_ids.length === 0 ||
+    !content.source_ids.every(
+      (s) =>
+        typeof s === 'string' && /^(db|oem|raw|web|specialist):\S+$/.test(s),
+    )
   ) {
     bad.push('source_ids');
   }

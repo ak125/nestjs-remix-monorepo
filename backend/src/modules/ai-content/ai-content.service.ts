@@ -7,7 +7,7 @@ import {
   ContentResponse,
   ContentType,
 } from './dto/generate-content.dto';
-import { buildPrompt } from './templates/content-templates';
+import { articleReview, buildPrompt } from './templates/content-templates';
 import { createHash } from 'crypto';
 import {
   AnthropicProvider,
@@ -20,10 +20,57 @@ import { AiContentCacheService } from './ai-content-cache.service';
 import {
   ExternalServiceException,
   ConfigurationException,
+  BusinessRuleException,
+  DomainValidationException,
   OperationFailedException,
   ErrorCodes,
 } from '@common/exceptions';
 import { getErrorMessage, getErrorStack } from '@common/utils/error.utils';
+
+// Le polissage peut changer le texte courant, jamais la structure ou les
+// attributs. Ce contrôle de conservation ne remplace pas le nettoyage HTML
+// du lecteur. Refuser les formes ambiguës plutôt que reconstruire le DOM.
+function assertArticleMarkup(original: string, result: string): void {
+  const reject = (): never => {
+    throw new BusinessRuleException({
+      message: 'Revue média requise avant réutilisation du texte',
+    });
+  };
+  const structure = (html: string) => {
+    const tags: string[] = [];
+    const tag = /<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/iy;
+    let pos = 0;
+    let caption = false;
+    while (pos < html.length) {
+      const start = html.indexOf('<', pos);
+      if (caption) tags.push(html.slice(pos, start < 0 ? undefined : start));
+      if (start < 0) break;
+      tag.lastIndex = start;
+      const raw = tag.exec(html)?.[0];
+      if (!raw) return reject();
+      if (
+        /^<\/?(?:style|script|svg|math|object|embed|iframe|template|noscript|textarea|xmp|plaintext)\b/i.test(
+          raw,
+        )
+      )
+        return reject();
+      if (/^<figcaption\b/i.test(raw)) caption = true;
+      if (/^<\/figcaption\b/i.test(raw)) caption = false;
+      tags.push(raw);
+      pos = tag.lastIndex;
+    }
+    return JSON.stringify(tags);
+  };
+  if (
+    !original.trim() ||
+    !result.trim() ||
+    /Examen média interne|00-existant\.md|06-remise\.md|verifier-medias\.mjs|!\[[^\]]*\]\(/i.test(
+      result,
+    ) ||
+    structure(result) !== structure(original)
+  )
+    reject();
+}
 
 @Injectable()
 export class AiContentService {
@@ -141,6 +188,8 @@ export class AiContentService {
   ): string {
     const hash = createHash('sha256');
     hash.update(JSON.stringify({ type, context }));
+    const review = articleReview(type);
+    if (review) hash.update('polish-html-v2').update(review);
     return `ai-content:${type}:${hash.digest('hex')}`;
   }
 
@@ -268,13 +317,37 @@ export class AiContentService {
   async generateContent(dto: GenerateContentDto): Promise<ContentResponse> {
     const startTime = Date.now();
 
+    const review = articleReview(dto.type);
+    // Le polissage exige un brouillon. Les autres modèles R1 restent
+    // suspendus sans source autorisée, même avec un cache déjà rempli.
+    if (
+      review &&
+      dto.type !== 'seo_content_R1' &&
+      dto.type !== 'seo_content_R3'
+    ) {
+      throw new BusinessRuleException({
+        message:
+          'Production R1 suspendue en l’absence de producteur WIKI validé',
+      });
+    }
+    const original =
+      typeof dto.context?.draft === 'string' ? dto.context.draft : '';
+    if (review && !original.trim()) {
+      throw new DomainValidationException({
+        message: 'Le polissage R1 ou R3 exige un brouillon dans context.draft',
+      });
+    }
+
     try {
+      if (review) assertArticleMarkup(original, original);
+
       // Check cache if enabled
       if (dto.useCache && this.cacheService) {
         const cacheKey = this.generateCacheKey(dto.type, dto.context || {});
         const cached = await this.cacheService.get<ContentResponse>(cacheKey);
 
         if (cached) {
+          if (review) assertArticleMarkup(original, cached.content);
           this.logger.log(`Cache hit for ${dto.type}`);
           return {
             ...cached,
@@ -303,6 +376,8 @@ export class AiContentService {
           maxTokens: dto.maxLength,
         },
       );
+
+      if (review) assertArticleMarkup(original, content);
 
       const response: ContentResponse = {
         id: this.generateContentId(),
@@ -340,6 +415,7 @@ export class AiContentService {
 
       return response;
     } catch (error) {
+      if (review && error instanceof BusinessRuleException) throw error;
       this.logger.error(
         `Error generating content: ${getErrorMessage(error)}`,
         getErrorStack(error),
