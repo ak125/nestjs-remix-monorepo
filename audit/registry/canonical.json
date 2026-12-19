@@ -77529,7 +77529,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 255,
+      "loc": 282,
       "owner": "@ak125/content-team",
       "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/capture.cjs",
       "risk": "low",
@@ -77549,7 +77549,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 110,
+      "loc": 117,
       "owner": "@ak125/content-team",
       "path": "docs/audits/editorial-maquette-r3-filtre-a-huile-20261219/outils/comparer.cjs",
       "risk": "low",
@@ -79537,12 +79537,11 @@
       "id": "frontend/app/components/blog/VehicleCarousel.tsx",
       "importedBy": [],
       "imports": [
-        "~/components/layout/LazySection",
         "~/components/ui/badge",
         "~/components/ui/card"
       ],
       "kind": "config",
-      "loc": 334,
+      "loc": 352,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/VehicleCarousel.tsx",
       "risk": "low",
@@ -93493,7 +93492,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 883,
+      "loc": 879,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/blog-pieces-auto.conseils.$pg_alias.tsx",
       "risk": "medium",
@@ -103064,6 +103063,26 @@
       "loc": 78,
       "owner": "@ak125",
       "path": "frontend/tests/unit/utils/vehicle-page-status.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/vehicle-carousel-ssr.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 75,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/vehicle-carousel-ssr.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -112818,11 +112837,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "3b7d71859845a22c545207a8398ce2f340097c8dbebb55beb40c33f0b3b57268",
+      "audit/registry/files.json": "159bcd8b8517a7187583e60dd80bbcc44568536e6585c2b56243c7ae95554a52",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "7354a07888ec1428181b868f08aa6ec3a0e211bc7c236e60593135c3de25dbc9"
     },
-    "sotFingerprint": "952bce7b1dbd"
+    "sotFingerprint": "2fc5c31e15ae"
   },
   "runtime": [
     {
