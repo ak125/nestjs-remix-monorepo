@@ -1,18 +1,11 @@
 import type { Request } from 'express';
 import { isIP, BlockList } from 'node:net';
 import { z } from 'zod';
-import { ThrottlerException } from '@nestjs/throttler';
 
 // Only the embedded SSR handler and the successful, ordinary BotGuard path
 // can opt in. Neither identity is inferred from a request header.
 export const SSR_DOCUMENT = Symbol('SSR_DOCUMENT');
 export const passedBotGuard: WeakMap<Request, string> = new WeakMap();
-
-export class SearchQuotaExceeded extends ThrottlerException {
-  constructor(readonly seconds: number) {
-    super();
-  }
-}
 
 export const SEARCH_ROOT = 'bot-guard:{search-quota}:v1';
 export const CLAUDE_POLICY = SEARCH_ROOT + ':claude-search:pieces:policy';

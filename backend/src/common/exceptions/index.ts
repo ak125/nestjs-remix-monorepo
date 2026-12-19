@@ -1,4 +1,8 @@
-export { DomainException, DomainExceptionOptions } from './domain.exception';
+export {
+  DomainException,
+  DomainExceptionOptions,
+  SearchQuotaExceeded,
+} from './domain.exception';
 export { DomainNotFoundException } from './domain-not-found.exception';
 export { DomainValidationException } from './domain-validation.exception';
 export { BusinessRuleException } from './business-rule.exception';

@@ -8,9 +8,8 @@ import {
 } from '@nestjs/common';
 import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { Request, Response } from 'express';
-import { SearchQuotaExceeded } from '../../bot-guard/search-policy';
 import { ErrorService } from '../services/error.service';
-import { DomainException } from '@common/exceptions';
+import { DomainException, SearchQuotaExceeded } from '@common/exceptions';
 import { RedirectException } from '../../../auth/redirected-error.exception';
 
 /**
