@@ -13,30 +13,27 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { ArticleBadges } from "./ArticleBadges";
 import {
   type BlogArticle,
-  type BlogCategory,
   getArticleUrl,
   formatReadingTime,
   formatViews,
   formatDate,
   getTypeLabel,
 } from "./blog-helpers";
+import { CATEGORY_CARDS } from "./CategoriesSection";
 
 interface ContentTabsProps {
   filteredArticles: BlogArticle[];
   recentArticles: BlogArticle[];
-  categories: BlogCategory[];
 }
 
 export function ContentTabs({
   filteredArticles,
   recentArticles,
-  categories,
 }: ContentTabsProps) {
   return (
     <section className="py-20 bg-gradient-to-br from-gray-50 to-slate-50">
@@ -53,7 +50,7 @@ export function ContentTabs({
             </div>
 
             <div className="flex items-center gap-3 w-full md:w-auto">
-              <TabsList className="grid grid-cols-2 md:grid-cols-3 w-full md:w-auto">
+              <TabsList className="grid h-auto grid-cols-3 w-full md:w-auto [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-sm [&_svg]:hidden sm:[&_svg]:block">
                 <TabsTrigger
                   value="popular"
                   className="flex items-center gap-2"
@@ -86,7 +83,7 @@ export function ContentTabs({
           {/* Articles populaires */}
           <TabsContent value="popular" className="mt-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredArticles.slice(0, 9).map((article) => (
+              {filteredArticles.map((article) => (
                 <div
                   key={article.id}
                   className="hover:-translate-y-1 transition-transform duration-300"
@@ -101,7 +98,7 @@ export function ContentTabs({
                           height={192}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                         />
                         {article.isPopular && (
                           <div className="absolute top-3 right-3">
@@ -128,8 +125,8 @@ export function ContentTabs({
                         </div>
                       </div>
                       <ArticleBadges badges={article.badges} maxBadges={2} />
-                      <CardTitle className="text-xl group-hover:text-blue-600 transition-colors line-clamp-2 mt-1">
-                        {article.title}
+                      <CardTitle className="text-xl group-hover:text-blue-600 transition-colors leading-tight mt-1">
+                        <Link to={getArticleUrl(article)}>{article.title}</Link>
                       </CardTitle>
                     </CardHeader>
 
@@ -172,21 +169,6 @@ export function ContentTabs({
                 </div>
               ))}
             </div>
-
-            {filteredArticles.length > 9 && (
-              <div className="text-center mt-12">
-                <Link to="/blog-pieces-auto/popular">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="group px-8 py-4 text-lg"
-                  >
-                    Voir tous les articles populaires
-                    <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                </Link>
-              </div>
-            )}
           </TabsContent>
 
           {/* Articles récents */}
@@ -198,26 +180,28 @@ export function ContentTabs({
                     key={article.id}
                     className="hover:translate-x-1 transition-transform duration-200"
                   >
-                    <Card className="group flex flex-row h-32 hover:shadow-lg transition-all duration-300 border-0 bg-white/80 backdrop-blur-xs overflow-hidden">
+                    <Card className="group flex flex-row min-h-32 hover:shadow-lg transition-all duration-300 border-0 bg-white/80 backdrop-blur-xs overflow-hidden">
                       {article.featuredImage && (
-                        <div className="w-32 h-full relative overflow-hidden">
+                        <div className="w-20 sm:w-32 shrink-0 relative overflow-hidden">
                           <img
                             src={article.featuredImage}
                             alt={article.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
                           />
                         </div>
                       )}
-                      <div className="flex-1 p-4 flex flex-col justify-between">
+                      <div className="min-w-0 flex-1 p-3 flex flex-col gap-2 justify-between">
                         <div>
                           <div className="flex items-center gap-2 mb-2">
                             <Badge variant="secondary" className="text-xs">
                               {getTypeLabel(article.type)}
                             </Badge>
                           </div>
-                          <h3 className="font-semibold line-clamp-2 group-hover:text-blue-600 transition-colors">
-                            {article.title}
+                          <h3 className="text-base sm:text-lg leading-snug font-semibold group-hover:text-blue-600 transition-colors">
+                            <Link to={getArticleUrl(article)}>
+                              {article.title}
+                            </Link>
                           </h3>
                         </div>
                         <div className="flex items-center justify-between text-xs text-gray-500">
@@ -255,46 +239,28 @@ export function ContentTabs({
 
           {/* Catégories */}
           <TabsContent value="categories" className="mt-8">
-            {categories && categories.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {categories.map((category) => (
-                  <div
-                    key={category.id}
-                    className="hover:-translate-y-1 hover:scale-105 transition-all duration-200"
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {CATEGORY_CARDS.map(
+                ({ title, href, icon: Icon, description }) => (
+                  <Link
+                    key={href}
+                    to={href}
+                    className="group rounded-xl focus-visible:ring-2"
                   >
-                    <Link to={`/blog-pieces-auto/category/${category.slug}`}>
-                      <Card className="group text-center h-full hover:shadow-xl transition-all duration-300 border-0 bg-gradient-to-br from-white to-gray-50 hover:from-blue-50 hover:">
-                        <CardHeader>
-                          <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-blue-500 rounded-2xl flex items-center justify-center text-white text-2xl font-bold group-hover:scale-110 transition-transform duration-300">
-                            {category.icon || category.name.charAt(0)}
-                          </div>
-                          <CardTitle className="text-xl group-hover:text-blue-600 transition-colors">
-                            {category.name}
-                          </CardTitle>
-                          <p className="text-gray-600 mt-2 line-clamp-2">
-                            {category.description}
-                          </p>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="text-3xl font-bold text-blue-600 mb-2">
-                            {category.articlesCount || 0}
-                          </div>
-                          <div className="text-gray-500 flex items-center justify-center">
-                            articles disponibles
-                            <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <Hash className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                <p className="text-gray-600">Aucune catégorie disponible</p>
-              </div>
-            )}
+                    <Card className="h-full hover:shadow-md">
+                      <CardHeader>
+                        <Icon className="h-6 w-6 text-blue-700" />
+                        <CardTitle className="flex items-center justify-between gap-2 text-lg">
+                          {title}
+                          <ChevronRight className="h-5 w-5 shrink-0" />
+                        </CardTitle>
+                        <p className="text-sm text-gray-600">{description}</p>
+                      </CardHeader>
+                    </Card>
+                  </Link>
+                ),
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>

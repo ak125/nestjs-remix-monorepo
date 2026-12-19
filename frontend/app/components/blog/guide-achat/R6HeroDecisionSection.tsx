@@ -21,12 +21,13 @@ export function R6HeroDecisionSection({
   pgId,
 }: Props) {
   if (!heroDecision?.promise) return null;
+  const action = heroDecision.cta_label;
 
   return (
     <section id="decision-achat" className="mb-8">
       <div className="rounded-xl border-2 border-blue-200 overflow-hidden shadow-lg">
-        <div className="bg-gradient-to-r from-blue-600 px-6 py-5 text-white">
-          <p className="text-sm font-medium text-blue-100 leading-relaxed">
+        <div className="bg-blue-800 px-6 py-5 text-white">
+          <p className="text-sm font-medium text-white leading-relaxed">
             {heroDecision.promise}
           </p>
         </div>
@@ -45,7 +46,9 @@ export function R6HeroDecisionSection({
             to={heroDecision.cta_href || `/pieces/${pgAlias}-${pgId}.html`}
             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
           >
-            {heroDecision.cta_label || `Voir les ${gammeName}`}
+            {!action || action === "Voir les " + gammeName
+              ? "Voir les pièces compatibles"
+              : action}
           </Link>
         </div>
       </div>

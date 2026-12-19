@@ -84,7 +84,10 @@ export function BlogPiecesAutoNavigation() {
   const isAutoActive = location.pathname.includes("/auto");
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+    <nav
+      data-blog-navigation
+      className="bg-white border-b border-gray-200 lg:sticky lg:top-0 lg:z-50 shadow-sm"
+    >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between py-4">
           {/* Logo/Home */}
@@ -106,7 +109,7 @@ export function BlogPiecesAutoNavigation() {
           </Link>
 
           {/* Navigation principale */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-4">
             {navigationItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -116,7 +119,7 @@ export function BlogPiecesAutoNavigation() {
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    "group relative px-6 py-3 rounded-xl font-semibold transition-all duration-200",
+                    "group relative px-3 xl:px-5 py-3 rounded-xl font-semibold transition-all duration-200",
                     "hover:shadow-md hover:-translate-y-0.5",
                     active
                       ? `${item.bgColor} ${item.color} border-2 ${item.borderColor} shadow-sm`
@@ -149,7 +152,7 @@ export function BlogPiecesAutoNavigation() {
           </div>
 
           {/* Boutons secondaires */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden xl:flex items-center gap-3">
             <Link
               to="/blog-pieces-auto"
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors font-medium text-sm"
@@ -168,8 +171,8 @@ export function BlogPiecesAutoNavigation() {
         </div>
 
         {/* Navigation mobile */}
-        <div className="md:hidden pb-4">
-          <div className="grid grid-cols-2 gap-3">
+        <div className="lg:hidden pb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {navigationItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -179,13 +182,13 @@ export function BlogPiecesAutoNavigation() {
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    "flex flex-col items-center gap-2 p-4 rounded-xl transition-all",
+                    "flex items-center justify-center gap-2 p-2 rounded-xl transition-all",
                     active
                       ? `${item.bgColor} ${item.color} border-2 ${item.borderColor}`
                       : "bg-gray-50 text-gray-600 hover:bg-gray-100 border-2 border-transparent",
                   )}
                 >
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-5 h-5 shrink-0" />
                   <span className="text-xs font-semibold text-center leading-tight">
                     {item.label}
                   </span>
@@ -198,7 +201,7 @@ export function BlogPiecesAutoNavigation() {
         {/* Breadcrumb contextuel */}
         {(isConseilsActive || isAutoActive) && (
           <div className="pb-3 pt-1">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
               <Link to="/" className="hover:text-blue-600 transition-colors">
                 Accueil
               </Link>

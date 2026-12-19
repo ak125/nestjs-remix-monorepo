@@ -55,6 +55,9 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { ResponsiveImage } from "~/components/ui/ResponsiveImage";
+import { cardCopy, guidePhoto } from "~/utils/blog-editorial.server";
+import { cataloguePhotos, indexLoadedGuides } from "~/utils/blog-search.server";
+import { guideExcerpt } from "~/utils/blog-title";
 import { buildCacheHeaders } from "~/utils/cache-control";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
@@ -114,18 +117,24 @@ interface LoaderData {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const backendUrl = getInternalApiUrl("");
 
-  const [guidesResult, adviceResult, postureResult] = await Promise.allSettled([
-    fetch(`${backendUrl}/api/blog/guides?limit=300&type=achat`, {
-      headers: { "Content-Type": "application/json" },
-    }),
-    fetch(`${backendUrl}/api/blog/advice?limit=8&page=1`, {
-      headers: { "Content-Type": "application/json" },
-    }),
-    // Consolidation R6→R3 (flag-gated côté serveur) : posture d'indexation du hub
-    fetch(`${backendUrl}/api/r6-guide/hub-posture`, {
-      headers: { Accept: "application/json" },
-    }),
-  ]);
+  const [guidesResult, adviceResult, postureResult, photosResult] =
+    await Promise.allSettled([
+      fetch(`${backendUrl}/api/blog/guides?limit=300&type=achat`, {
+        headers: { "Content-Type": "application/json" },
+      }),
+      fetch(`${backendUrl}/api/blog/advice?limit=8&page=1`, {
+        headers: { "Content-Type": "application/json" },
+      }),
+      // Consolidation R6→R3 (flag-gated côté serveur) : posture d'indexation du hub
+      fetch(`${backendUrl}/api/r6-guide/hub-posture`, {
+        headers: { Accept: "application/json" },
+      }),
+      cataloguePhotos(),
+    ]);
+  const photos =
+    photosResult.status === "fulfilled" ? photosResult.value : null;
+  if (!photos)
+    logger.warn("Photos du catalogue indisponibles pour les guides d’achat");
 
   // Parse guides
   let guides: BlogGuide[] = [];
@@ -133,7 +142,34 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (guidesResult.status === "fulfilled" && guidesResult.value.ok) {
       const data = await guidesResult.value.json();
       if (data?.success && data.data?.guides) {
-        guides = data.data.guides as BlogGuide[];
+        if (data.data.total === data.data.guides.length)
+          indexLoadedGuides(data);
+        guides = (data.data.guides as (BlogGuide & { content?: string })[]).map(
+          (item) => ({
+            // Les cartes n'ont pas besoin du corps des 224 articles ni des sections.
+            id: item.id,
+            type: item.type,
+            slug: item.slug,
+            publishedAt: item.publishedAt,
+            viewsCount: item.viewsCount,
+            h2Count: item.h2Count,
+            h3Count: item.h3Count,
+            readingTime: item.readingTime,
+            keywords: item.keywords,
+            tags: item.tags,
+            gammeSort: item.gammeSort,
+            excerpt: guideExcerpt(item.excerpt, item.content),
+            ...cardCopy("guide", item.slug, item.title),
+            featuredImage: guidePhoto(
+              item.slug,
+              item.featuredImage?.startsWith(
+                "/img/uploads/articles/gammes-produits/catalogue/",
+              )
+                ? (photos?.get(item.slug) ?? item.featuredImage)
+                : item.featuredImage,
+            ),
+          }),
+        );
       }
     }
   } catch (e) {
@@ -147,7 +183,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (adviceResult.status === "fulfilled" && adviceResult.value.ok) {
       const data = await adviceResult.value.json();
       if (data?.success && data.data?.articles) {
-        relatedAdvice = (data.data.articles as AdviceSummary[]).slice(0, 8);
+        relatedAdvice = (data.data.articles as AdviceSummary[])
+          .slice(0, 8)
+          .map((item) => ({
+            ...item,
+            ...cardCopy("advice", item.pg_alias, item.title),
+          }));
         totalAdvice = data.data.total ?? relatedAdvice.length;
       }
     }
@@ -211,7 +252,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
     "https://www.automecanik.com/blog-pieces-auto/guide-achat";
 
   const description =
-    "Guides d'achat pieces auto : choisir une piece compatible (VIN/immat), comparer marques et prix, eviter les erreurs. Mis a jour 2026.";
+    "Quelle pièce choisir pour votre voiture ? Comparez les références, les dimensions et les fixations selon le modèle et la motorisation.";
 
   // CollectionPage + ItemList + BreadcrumbList
   const schema = {
@@ -220,15 +261,15 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       {
         "@type": "CollectionPage",
         "@id": canonicalUrl,
-        name: "Guides d'Achat Pieces Auto",
+        name: "Guides d’achat de pièces auto",
         description,
         url: canonicalUrl,
         mainEntity: { "@id": `${canonicalUrl}#list` },
         breadcrumb: { "@id": `${canonicalUrl}#breadcrumb` },
         about: [
-          { "@type": "Thing", name: "Pieces auto" },
+          { "@type": "Thing", name: "Pièces auto" },
           { "@type": "Thing", name: "Guide d'achat" },
-          { "@type": "Thing", name: "Compatibilite vehicule" },
+          { "@type": "Thing", name: "Compatibilité du véhicule" },
           { "@type": "Thing", name: "OEM et equipementier" },
         ],
         publisher: {
@@ -240,7 +281,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       {
         "@type": "ItemList",
         "@id": `${canonicalUrl}#list`,
-        name: "Guides d'Achat Pieces Auto",
+        name: "Guides d’achat de pièces auto",
         numberOfItems: count,
         itemListElement: (data?.guides || []).map((guide, i) => ({
           "@type": "ListItem",
@@ -316,13 +357,13 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
           {
             "@type": "ListItem",
             position: 2,
-            name: "Blog Pieces Auto",
+            name: "Blog pièces auto",
             item: "https://www.automecanik.com/blog-pieces-auto",
           },
           {
             "@type": "ListItem",
             position: 3,
-            name: "Guides d'Achat",
+            name: "Guides d’achat",
           },
         ],
       },
@@ -331,30 +372,30 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
 
   return [
     {
-      title: `Guides d'Achat Pieces Auto${count > 0 ? ` (${count})` : ""} - Comparatifs & Conseils | Automecanik`,
+      title: `Guides d’achat de pièces auto${count > 0 ? ` (${count})` : ""} | AutoMecanik`,
     },
     { name: "description", content: description },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
     { name: "robots", content: data?.robots ?? "index, follow" },
-    { property: "og:title", content: "Guides d'Achat Pieces Auto" },
+    { property: "og:title", content: "Guides d’achat de pièces auto" },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content: "https://www.automecanik.com/images/og/guide-achat.webp",
+      content: "https://www.automecanik.com/logo-og.webp",
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:title",
-      content: "Guides d'Achat Pieces Auto",
+      content: "Guides d’achat de pièces auto",
     },
     { name: "twitter:description", content: description },
     {
       name: "twitter:image",
-      content: "https://www.automecanik.com/images/og/guide-achat.webp",
+      content: "https://www.automecanik.com/logo-og.webp",
     },
     { "script:ld+json": schema },
   ];
@@ -420,31 +461,6 @@ const FAMILY_ICON_BY_ID: Record<number, string> = {
 };
 const DEFAULT_FAMILY_ICON = "/images/categories/default.svg";
 
-/** Image de couverture par famille keyed par mf_id */
-const FAMILY_COVER_BY_ID: Record<number, string> = {
-  1: "/images/og/guide-achat.webp", // Filtration
-  2: "/images/og/guide-achat.webp", // Freinage
-  3: "/images/og/outil.webp", // Distribution
-  4: "/images/og/guide-achat.webp", // Allumage
-  5: "/images/og/diagnostic.webp", // Direction
-  6: "/images/og/diagnostic.webp", // Amortisseur
-  7: "/images/og/guide-achat.webp", // Support moteur
-  8: "/images/og/glossaire-reference.webp", // Embrayage
-  9: "/images/og/guide-achat.webp", // Transmission
-  10: "/images/og/guide-achat.webp", // Electrique
-  11: "/images/og/guide-achat.webp", // Alimentation
-  12: "/images/og/guide-achat.webp", // Capteurs
-  13: "/images/og/guide-achat.webp", // Moteur
-  14: "/images/og/guide-achat.webp", // Refroidissement
-  15: "/images/og/guide-achat.webp", // Climatisation
-  16: "/images/og/panne-symptome.webp", // Echappement
-  17: "/images/og/selection.webp", // Eclairage
-  18: "/images/og/transaction.webp", // Accessoires
-  19: "/images/og/blog-conseil.webp", // Turbo
-  20: "/images/og/guide-achat.webp", // Pièces équipementier
-};
-const DEFAULT_FAMILY_COVER = "/images/og/guide-achat.webp";
-
 /** Résout un tag famille vers son icône */
 const getFamilyIconByTag = (tag: string): string => {
   const mfId = findFamilyIdByKeyword(tag);
@@ -453,13 +469,40 @@ const getFamilyIconByTag = (tag: string): string => {
     : DEFAULT_FAMILY_ICON;
 };
 
-/** Résout un tag famille vers son image de couverture */
-const getFamilyCoverByTag = (tag: string): string => {
-  const mfId = findFamilyIdByKeyword(tag);
-  return mfId != null
-    ? (FAMILY_COVER_BY_ID[mfId as number] ?? DEFAULT_FAMILY_COVER)
-    : DEFAULT_FAMILY_COVER;
-};
+// Une icône de lecture signale un guide sans photo de pièce disponible.
+function GuidePhoto({
+  guide,
+  featured = false,
+}: {
+  guide: BlogGuide;
+  featured?: boolean;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = guide.featuredImage;
+  if (!src || src === failed || src.startsWith("/images/og/")) {
+    return (
+      <div
+        aria-hidden="true"
+        data-guide-icon=""
+        className="grid h-full min-h-24 w-full place-items-center bg-emerald-50 text-emerald-700"
+      >
+        <BookOpen className={featured ? "h-16 w-16" : "h-9 w-9"} />
+      </div>
+    );
+  }
+  return (
+    <ResponsiveImage
+      key={src}
+      src={src}
+      alt={cleanGuideTitle(guide.title)}
+      loading={featured ? "eager" : "lazy"}
+      onError={() => setFailed(src)}
+      className="h-full w-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
+      widths={featured ? [320, 480, 640] : [160, 240, 320]}
+      sizes={featured ? "(max-width: 768px) 100vw, 320px" : "144px"}
+    />
+  );
+}
 
 /** Nombre max de guides affichés par famille avant "Afficher plus" */
 const FAMILY_PREVIEW_COUNT = 8;
@@ -474,10 +517,10 @@ const PINNED_GUIDES: BlogGuide[] = [
   {
     id: "pinned-selecteur-vehicule",
     type: "achat",
-    title: "Selecteur de vehicule pieces auto : comment trouver la bonne piece",
+    title: "Trouver une pièce compatible avec son véhicule",
     slug: "comment-utiliser-selecteur-vehicule-pieces-auto",
     excerpt:
-      "4 methodes pour identifier votre vehicule et trouver les pieces compatibles : immatriculation, code VIN, selection manuelle ou reference OEM.",
+      "Cherchez par immatriculation, code VIN ou référence d’origine, ou sélectionnez votre modèle.",
     publishedAt: "2026-02-01T00:00:00Z",
     viewsCount: 0,
     featuredImage: null,
@@ -505,17 +548,19 @@ const START_HERE = [
   },
   {
     slug: "_oem-vs-equipementier",
-    fallbackTitle: "OEM vs equipementier : que choisir ?",
+    fallbackHref: "#origine",
+    fallbackTitle: "Pièce d’origine ou équipementier ?",
     fallbackExcerpt:
-      "Comprendre les differences entre pieces d'origine (OEM), equipementier et adaptable pour faire le bon choix.",
+      "Comparez les références d’origine et les alternatives compatibles.",
     icon: Shield,
-    color: "from-blue-500",
+    color: "from-blue-600 to-indigo-700",
   },
   {
     slug: "_erreurs-achat",
-    fallbackTitle: "5 erreurs a eviter lors de l'achat",
+    fallbackHref: "#etape-5",
+    fallbackTitle: "Erreurs à éviter avant l’achat",
     fallbackExcerpt:
-      "Les pieges courants : mauvaise compatibilite, prix trop bas, absence de garantie...",
+      "Une ressemblance ou une année de fabrication ne suffit pas pour choisir.",
     icon: CheckCircle,
     color: "from-amber-500 to-orange-600",
   },
@@ -578,7 +623,7 @@ function FaqSection() {
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
-            Questions frequentes sur les guides d'achat pieces auto
+            Questions fréquentes sur l’achat de pièces auto
           </h2>
 
           <div className="space-y-3">
@@ -728,33 +773,18 @@ export default function BlogGuidesIndex() {
 
       {/* ========== HERO INTENTION ========== */}
       <section className="relative py-12 md:py-16 bg-gradient-to-br from-green-600 via-emerald-600 to-green-700 text-white overflow-hidden">
-        {/* Hero background image */}
-        <div className="absolute inset-0 opacity-[0.15]">
-          <img
-            src="/images/og/guide-achat.webp"
-            alt=""
-            className="w-full h-full object-cover"
-            loading="eager"
-          />
-        </div>
         {/* Gradient overlay for readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-green-700/40 to-emerald-800/60" />
 
         <div className="container mx-auto px-4 relative">
           <div className="max-w-4xl mx-auto text-center">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 leading-tight">
-              Guides d'achat pieces auto
+              Guides d’achat de pièces auto
             </h1>
             <p className="text-base md:text-lg text-green-100 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Choisir la bonne piece auto avant d'acheter, c'est eviter les
-              erreurs de compatibilite, les retours inutiles et les mauvaises
-              surprises au montage. Dans nos guides d'achat, vous apprenez a
-              identifier la reference compatible (immatriculation, VIN,
-              dimensions, motorisation), comparer qualite OEM / equipementier /
-              adaptable, et choisir le bon niveau de performance selon votre
-              budget. Chaque guide vous donne une methode simple, des criteres
-              techniques a verifier, les marques recommandees selon les cas, et
-              les erreurs frequentes a eviter.
+              Deux voitures du même modèle peuvent avoir des pièces différentes.
+              Vérifiez la référence avec votre immatriculation ou le code VIN,
+              puis comparez les dimensions, les marques et les prix.
             </p>
 
             {/* 2 CTAs */}
@@ -766,14 +796,14 @@ export default function BlogGuidesIndex() {
               >
                 <Link to="/blog-pieces-auto/guide-achat/comment-utiliser-selecteur-vehicule-pieces-auto">
                   <Car className="w-4 h-4 mr-2" />
-                  Trouver une piece compatible
+                  Trouver une pièce compatible
                 </Link>
               </Button>
               <Button
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-2 border-white/80 text-white hover:bg-white/10 font-semibold px-6"
+                className="bg-transparent border-2 border-white/80 text-white hover:bg-green-800 hover:text-white font-semibold px-6"
               >
                 <a href="#familles">
                   <BookOpen className="w-4 h-4 mr-2" />
@@ -786,17 +816,15 @@ export default function BlogGuidesIndex() {
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-green-100">
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-green-300" />
-                <span>
-                  Verifier la compatibilite (VIN/immat, moteur, dimensions)
-                </span>
+                <span>Vérifier la compatibilité avec le véhicule</span>
               </div>
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-green-300" />
-                <span>Comparer qualite, marques, prix et duree de vie</span>
+                <span>Comparer les marques et les prix</span>
               </div>
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-green-300" />
-                <span>Acheter la bonne reference des la premiere commande</span>
+                <span>Confirmer la référence avant de commander</span>
               </div>
             </div>
           </div>
@@ -812,7 +840,7 @@ export default function BlogGuidesIndex() {
           <div className="max-w-5xl mx-auto">
             <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-green-600" />
-              Par ou commencer ?
+              Par où commencer ?
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {START_HERE.map((item) => {
@@ -825,7 +853,7 @@ export default function BlogGuidesIndex() {
                   : item.fallbackExcerpt;
                 const href = guide
                   ? `/blog-pieces-auto/guide-achat/${guide.slug}`
-                  : "/blog-pieces-auto/conseils";
+                  : (item.fallbackHref ?? "#methode");
                 const Icon = item.icon;
 
                 return (
@@ -869,33 +897,29 @@ export default function BlogGuidesIndex() {
                 {
                   href: "#start-here",
                   icon: ScanLine,
-                  label: "Compatibilite vehicule",
-                  sub: "VIN, immatriculation, reference",
-                  img: "/images/og/selection.webp",
+                  label: "Compatibilité du véhicule",
+                  sub: "VIN, immatriculation, référence",
                   color: "from-green-600/80 to-emerald-700/80",
                 },
                 {
-                  href: "#methode",
+                  href: "#origine",
                   icon: Shield,
-                  label: "OEM vs equipementier",
-                  sub: "Qualite, marques, garanties",
-                  img: "/images/og/glossaire-reference.webp",
-                  color: "from-blue-600/80 /80",
+                  label: "Origine ou équipementier",
+                  sub: "Qualité, marques, garanties",
+                  color: "from-blue-700 to-indigo-800",
                 },
                 {
-                  href: "#methode",
+                  href: "#budget",
                   icon: Wallet,
-                  label: "Budget et qualite/prix",
+                  label: "Budget et qualité",
                   sub: "Comparer sans se tromper",
-                  img: "/images/og/transaction.webp",
                   color: "from-amber-600/80 to-yellow-700/80",
                 },
                 {
                   href: "#etape-5",
                   icon: TriangleAlert,
-                  label: "Erreurs a eviter",
-                  sub: "Pieges courants, retours",
-                  img: "/images/og/diagnostic.webp",
+                  label: "Erreurs à éviter",
+                  sub: "Pièges courants, retours",
                   color: "from-red-600/80 to-rose-700/80",
                 },
               ].map((tile) => (
@@ -906,12 +930,6 @@ export default function BlogGuidesIndex() {
                 >
                   <Card className="h-full overflow-hidden border border-gray-100 hover:border-green-300 hover:shadow-lg transition-all group-hover:-translate-y-0.5">
                     <div className="relative h-24 overflow-hidden">
-                      <img
-                        src={tile.img}
-                        alt=""
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                      />
                       <div
                         className={`absolute inset-0 bg-gradient-to-br ${tile.color}`}
                       />
@@ -947,28 +965,7 @@ export default function BlogGuidesIndex() {
                   <div className="flex flex-col md:flex-row">
                     {/* Image */}
                     <div className="relative md:w-80 h-48 md:h-auto shrink-0 overflow-hidden">
-                      {featuredGuide.featuredImage ? (
-                        <ResponsiveImage
-                          src={featuredGuide.featuredImage}
-                          alt={cleanGuideTitle(featuredGuide.title)}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="eager"
-                          showPlaceholder
-                          fallback="/images/pieces/default.png"
-                          widths={[320, 480, 640]}
-                          sizes="(max-width: 768px) 100vw, 320px"
-                        />
-                      ) : (
-                        <div className="w-full h-full min-h-[200px] relative">
-                          <img
-                            src={getFamilyCoverByTag(getFamily(featuredGuide))}
-                            alt={cleanGuideTitle(featuredGuide.title)}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            loading="eager"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-br from-green-600/30 to-emerald-600/30" />
-                        </div>
-                      )}
+                      <GuidePhoto guide={featuredGuide} featured />
                       <Badge className="absolute top-3 left-3 bg-success text-white border-0 shadow-lg">
                         <Sparkles className="w-3 h-3 mr-1" />
                         Guide le plus complet
@@ -1046,14 +1043,8 @@ export default function BlogGuidesIndex() {
                     <Card className="h-full hover:shadow-xl hover:shadow-blue-100/50 transition-all duration-300 border border-blue-200 hover:border-blue-400 group-hover:-translate-y-0.5 bg-white overflow-hidden">
                       <div className="flex flex-row h-full">
                         <div className="relative w-28 shrink-0 overflow-hidden">
-                          <img
-                            src="/images/og/outil.webp"
-                            alt=""
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/40 /30" />
-                          <Wrench className="absolute bottom-2 right-2 w-5 h-5 text-white/80" />
+                          <div className="absolute inset-0 bg-gradient-to-br from-blue-700 to-indigo-800" />
+                          <Wrench className="absolute inset-0 m-auto w-9 h-9 text-white" />
                         </div>
                         <CardContent className="flex-1 p-4">
                           <div className="flex-1 min-w-0">
@@ -1093,7 +1084,7 @@ export default function BlogGuidesIndex() {
       {/* ========== RECHERCHE + NAVIGATION FAMILLES ========== */}
       <section
         id="familles"
-        className="py-6 bg-white border-b border-gray-100 sticky top-0 z-10 md:static md:z-auto"
+        className="scroll-mt-48 py-6 bg-white border-b border-gray-100"
       >
         <div className="container mx-auto px-4">
           <div className="max-w-5xl mx-auto">
@@ -1102,7 +1093,8 @@ export default function BlogGuidesIndex() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               <Input
                 type="text"
-                placeholder="Rechercher un guide... (ex: disque, plaquette, ampoule)"
+                aria-label="Rechercher un guide"
+                placeholder="Rechercher un guide"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 pr-10"
@@ -1201,34 +1193,11 @@ export default function BlogGuidesIndex() {
                     >
                       <Card className="h-full hover:shadow-xl hover:shadow-green-100/50 transition-all duration-300 border border-gray-100 hover:border-green-300 group-hover:-translate-y-0.5">
                         <div className="flex flex-row h-full">
-                          <div className="relative w-36 shrink-0 overflow-hidden">
-                            {guide.featuredImage ? (
-                              <ResponsiveImage
-                                src={guide.featuredImage}
-                                alt={cleanGuideTitle(guide.title)}
-                                loading="lazy"
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                showPlaceholder
-                                fallback="/images/pieces/default.png"
-                                widths={[160, 240, 320]}
-                                sizes="144px"
-                              />
-                            ) : (
-                              <div className="relative w-full h-full min-h-[140px] overflow-hidden">
-                                <img
-                                  src={getFamilyCoverByTag(family)}
-                                  alt=""
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                  loading="lazy"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-br from-green-700/50 to-emerald-800/30" />
-                                <BookOpen className="absolute bottom-2 right-2 w-5 h-5 text-white/70" />
-                              </div>
-                            )}
+                          <div className="relative w-24 sm:w-36 shrink-0 overflow-hidden">
+                            <GuidePhoto guide={guide} />
                           </div>
-
                           <CardContent className="flex-1 p-4">
-                            <h4 className="font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-green-600 transition-colors leading-tight">
+                            <h4 className="text-base font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors leading-tight">
                               {cleanGuideTitle(guide.title)}
                             </h4>
 
@@ -1303,12 +1272,7 @@ export default function BlogGuidesIndex() {
                   >
                     <Card className="h-full hover:shadow-lg transition-all duration-200 border border-green-100 hover:border-green-300 group-hover:-translate-y-0.5 bg-white overflow-hidden">
                       <div className="relative h-24 overflow-hidden">
-                        <img
-                          src={getFamilyCoverByTag(getFamily(guide))}
-                          alt=""
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          loading="lazy"
-                        />
+                        <GuidePhoto guide={guide} />
                         <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent" />
                         <Star className="absolute top-2 right-2 w-4 h-4 text-amber-400 drop-shadow" />
                       </div>
@@ -1441,25 +1405,8 @@ export default function BlogGuidesIndex() {
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">
-              Comment choisir une piece auto compatible
+              Comment choisir une pièce auto compatible
             </h2>
-
-            {/* Illustration methode */}
-            <div className="relative rounded-xl overflow-hidden mb-8 h-40 md:h-52">
-              <img
-                src="/images/og/outil.webp"
-                alt="Methode pour choisir une piece auto compatible"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-green-800/60 to-transparent" />
-              <div className="absolute bottom-4 left-4 text-white">
-                <p className="text-lg font-bold">5 etapes cles</p>
-                <p className="text-sm text-green-100">
-                  De l'identification vehicule au bon choix
-                </p>
-              </div>
-            </div>
 
             <h3 className="text-xl font-bold text-gray-900 mt-8 mb-3">
               1) Identifier votre vehicule (sans approximation)
@@ -1475,8 +1422,11 @@ export default function BlogGuidesIndex() {
               la reference d'origine (OEM) inscrite sur la piece.
             </p>
 
-            <h3 className="text-xl font-bold text-gray-900 mt-8 mb-3">
-              2) Comprendre les trois grandes qualites
+            <h3
+              id="origine"
+              className="scroll-mt-48 text-xl font-bold text-gray-900 mt-8 mb-3"
+            >
+              2) Comparer les pièces d’origine, équipementier et adaptables
             </h3>
             <ul className="text-gray-600 space-y-2 mb-4 list-disc list-inside">
               <li>
@@ -1510,7 +1460,10 @@ export default function BlogGuidesIndex() {
               epaisseur + ventilation).
             </p>
 
-            <h3 className="text-xl font-bold text-gray-900 mt-8 mb-3">
+            <h3
+              id="budget"
+              className="scroll-mt-48 text-xl font-bold text-gray-900 mt-8 mb-3"
+            >
               4) Choisir selon l'usage et le budget
             </h3>
             <p className="text-gray-600 leading-relaxed mb-4">
@@ -1522,9 +1475,9 @@ export default function BlogGuidesIndex() {
 
             <h3
               id="etape-5"
-              className="text-xl font-bold text-gray-900 mt-8 mb-3"
+              className="scroll-mt-48 text-xl font-bold text-gray-900 mt-8 mb-3"
             >
-              5) Eviter les erreurs frequentes
+              5) Éviter les erreurs fréquentes
             </h3>
             <p className="text-gray-600 leading-relaxed mb-2">
               Les erreurs classiques : choisir "a l'oeil", se baser uniquement
@@ -1648,17 +1601,12 @@ export default function BlogGuidesIndex() {
               className="group flex items-center gap-4 rounded-lg p-3 hover:bg-blue-100/60 transition-colors"
             >
               <div className="relative w-20 h-20 rounded-lg overflow-hidden shrink-0">
-                <img
-                  src="/images/og/blog-conseil.webp"
-                  alt="Conseils pratiques auto"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
+                <Wrench className="absolute inset-0 m-auto w-8 h-8 text-blue-800" />
                 <div className="absolute inset-0 bg-blue-600/20" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-blue-800 group-hover:text-blue-900">
-                  Vous cherchez une procedure de montage ?
+                  Vous cherchez une procédure de montage ?
                 </p>
                 <p className="text-xs text-blue-600 mt-0.5">
                   Ce hub concerne le choix avant achat. Pour les tutoriels
@@ -1696,20 +1644,14 @@ export default function BlogGuidesIndex() {
 
       {/* ========== CTA FINAL ========== */}
       <section className="relative py-14 text-white overflow-hidden">
-        <img
-          src="/images/og/transaction.webp"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-          loading="lazy"
-        />
         <div className="absolute inset-0 bg-gradient-to-r from-green-700/90 to-emerald-700/85" />
         <div className="container mx-auto px-4 text-center relative">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">
-            Besoin de conseils personnalises ?
+            Besoin de conseils personnalisés ?
           </h2>
           <p className="text-green-100 mb-6 max-w-xl mx-auto">
-            Nos experts vous aident a choisir les pieces adaptees a votre
-            vehicule
+            Nos experts vous aident à choisir les pièces adaptées à votre
+            véhicule.
           </p>
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Button
@@ -1723,9 +1665,9 @@ export default function BlogGuidesIndex() {
               asChild
               size="lg"
               variant="outline"
-              className="border-2 border-white text-white hover:bg-white/10 font-semibold px-6"
+              className="bg-transparent border-2 border-white text-white hover:bg-green-800 hover:text-white font-semibold px-6"
             >
-              <Link to="/blog-pieces-auto/auto">Pieces par constructeur</Link>
+              <Link to="/blog-pieces-auto/auto">Pièces par constructeur</Link>
             </Button>
           </div>
         </div>

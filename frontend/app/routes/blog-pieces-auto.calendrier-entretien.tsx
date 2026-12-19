@@ -51,11 +51,11 @@ import {
    =========================================================================== */
 
 export const meta: MetaFunction = () => [
-  { title: "Calendrier d'entretien automobile | Blog AutoMecanik" },
+  { title: "Quand faire la vidange et changer les filtres de sa voiture ?" },
   {
     name: "description",
     content:
-      "Calendrier d'entretien complet pour votre vehicule : vidange, filtres, freins, distribution, controles saisonniers. Intervalles en km et en mois.",
+      "Planifiez la vidange, le remplacement des filtres et le contrôle des freins selon le temps écoulé et le kilométrage de votre voiture.",
   },
   { name: "robots", content: "noindex, nofollow" },
 ];

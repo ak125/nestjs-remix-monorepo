@@ -29,7 +29,7 @@ import {
   data,
   Link,
   useLoaderData,
-  useNavigate,
+  useLocation,
   useRouteError,
   isRouteErrorResponse,
   type ShouldRevalidateFunction,
@@ -70,12 +70,15 @@ import { Card, CardContent } from "~/components/ui/card";
 
 // Utils
 import { type R6GuidePayload } from "~/types/r6-guide.types";
+import { editorialPage } from "~/utils/blog-editorial.server";
+import { blogPageTitle } from "~/utils/blog-title";
 import {
   buildCacheHeaders,
   NO_STORE_CACHE_CONTROL,
 } from "~/utils/cache-control";
 import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { stripHtmlForMeta } from "~/utils/seo-clean.utils";
@@ -221,7 +224,12 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 
       if (guide && (!guide.intentType || guide.intentType === "R6")) {
         const r4Reference = await fetchR4Reference(guide.page.pg_id, request);
-        return { guide, pg_alias, r4Reference, robots };
+        return {
+          guide: { ...guide, page: editorialPage("guide", guide.page) },
+          pg_alias,
+          r4Reference,
+          robots,
+        };
       }
       r6Absent = true;
     }
@@ -297,7 +305,12 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     };
 
     const r4Reference = await fetchR4Reference(guide.page.pg_id, request);
-    return { guide, pg_alias, r4Reference, robots };
+    return {
+      guide: { ...guide, page: editorialPage("guide", guide.page) },
+      pg_alias,
+      r4Reference,
+      robots,
+    };
   } catch (error) {
     if (error instanceof Response) throw error;
 
@@ -361,10 +374,10 @@ export const meta: MetaFunction<typeof loader> = ({
     includeHost: true,
   });
   const cleanDescription = stripHtmlForMeta(page.metaDescription);
-  const title = page.metaTitle || page.title;
+  const title = blogPageTitle(page.metaTitle || page.title, "guide");
 
   const { articleSchema, faqSchema, breadcrumbSchema } = buildR6GuideSchemas(
-    page,
+    { ...page, title: page.heading },
     guide.faq,
     canonicalUrl,
   );
@@ -381,9 +394,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content:
-        page.featuredImage ||
-        "https://www.automecanik.com/images/og/guide-achat.webp",
+      content: getOgImageUrl(page.featuredImage),
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
@@ -553,7 +564,11 @@ function buildTocSections(guide: R6GuidePayload) {
 
 export default function R6GuidePage() {
   const { guide, pg_alias, r4Reference } = useLoaderData<typeof loader>();
-  const navigate = useNavigate();
+  const { state } = useLocation();
+  const search =
+    typeof state?.blogSearch === "string" && state.blogSearch.startsWith("?")
+      ? state.blogSearch
+      : "";
   const page = guide.page;
 
   const tocSections = buildTocSections(guide);
@@ -566,29 +581,48 @@ export default function R6GuidePage() {
 
       {/* Hero */}
       <HeroBlog
-        title={page.title}
+        title={page.heading}
         description={page.heroSubtitle ?? undefined}
-        metaLine={`Mis a jour le ${new Date(page.updatedAt).toLocaleDateString("fr-FR")} · ${page.readingTime} min de lecture`}
+        metaLine={`Mis à jour le ${new Date(page.updatedAt).toLocaleDateString("fr-FR")} · ${page.readingTime} min de lecture`}
         ctaSoft={{
-          label: "Voir les pieces compatibles",
+          label: "Voir les pièces compatibles",
           href: `/pieces/${pg_alias}-${page.pg_id}.html`,
         }}
         breadcrumb={[
           { label: "Blog", href: "/blog-pieces-auto" },
-          { label: "Guides d'Achat" },
-          { label: page.title },
+          { label: "Guides d’achat", href: "/blog-pieces-auto/guide-achat" },
+          { label: page.heading },
         ]}
       />
 
       <div className="container mx-auto px-4 max-w-6xl py-8">
-        <button
-          onClick={() => navigate("/blog-pieces-auto")}
+        <Link
+          to={{ pathname: "/blog-pieces-auto", search }}
           className="mb-6 px-4 py-2 bg-white hover:bg-gray-50 rounded-lg transition-all flex items-center gap-2 border border-gray-200 shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="font-medium text-gray-700">Retour au blog</span>
-        </button>
+          <span className="font-medium text-gray-700">
+            {search ? "Retour aux résultats" : "Retour au blog"}
+          </span>
+        </Link>
       </div>
+
+      {page.featuredImage && (
+        <div className="container mx-auto max-w-6xl px-4 pb-6">
+          <img
+            src={page.featuredImage}
+            alt={page.title}
+            width={800}
+            height={220}
+            className="h-44 sm:h-56 w-full object-contain rounded-xl bg-white p-3"
+            decoding="async"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+            key={page.featuredImage}
+          />
+        </div>
+      )}
 
       {/* Main content */}
       <div className="bg-gray-50 min-h-screen py-12">
@@ -612,13 +646,17 @@ export default function R6GuidePage() {
                     <div className="flex items-center gap-2">
                       <ExternalLink className="w-4 h-4 text-blue-600 shrink-0" />
                       <p className="text-sm text-gray-700">
-                        Procedure de remplacement ?{" "}
                         <Link
-                          to={`/blog-pieces-auto/conseils/${pg_alias}`}
+                          to={
+                            page.adviceTitle
+                              ? "/blog-pieces-auto/conseils/" + pg_alias
+                              : "/blog-pieces-auto/conseils"
+                          }
                           className="font-medium text-blue-600 hover:text-blue-800 underline"
                           rel="noopener"
                         >
-                          Consultez le guide conseil {page.title}
+                          {page.adviceTitle ??
+                            "Consulter les conseils d’entretien et de réparation"}
                         </Link>
                       </p>
                     </div>
@@ -634,7 +672,7 @@ export default function R6GuidePage() {
                   {/* Actions (share + save) */}
                   <ArticleActionsBar
                     articleId={String(page.pg_id)}
-                    articleTitle={page.title}
+                    articleTitle={page.heading}
                     articleExcerpt={stripHtmlForMeta(page.metaDescription, 200)}
                   />
 
@@ -660,7 +698,7 @@ export default function R6GuidePage() {
 
             {/* Sidebar (1/4) — Sticky */}
             <aside className="lg:col-span-1 order-1 lg:order-2">
-              <div className="lg:sticky lg:top-20 space-y-6">
+              <div className="lg:sticky lg:top-40 space-y-6">
                 {tocSections.length > 0 && (
                   <TableOfContents sections={tocSections} />
                 )}
@@ -671,7 +709,7 @@ export default function R6GuidePage() {
                       Trouvez votre piece
                     </p>
                     <SoftCTA
-                      label="Voir les pieces compatibles"
+                      label="Voir les pièces compatibles"
                       href={`/pieces/${pg_alias}-${page.pg_id}.html`}
                     />
                   </div>

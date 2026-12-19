@@ -178,10 +178,10 @@ export const meta: MetaFunction<typeof loader> = ({
 
   const title =
     metadata?.title ||
-    `Pièces détachées ${brand?.name?.toUpperCase()} à prix pas cher`;
+    `Pièces ${brand?.name ?? "auto"} par modèle et motorisation`;
   const description =
     metadata?.description ||
-    `Découvrez tous les modèles ${brand?.name} (${modelsCount} versions disponibles). Pièces détachées et accessoires pour votre véhicule ${brand?.name}.`;
+    `Retrouvez votre véhicule parmi les ${modelsCount} modèles ${brand?.name ?? ""}. Vérifiez la génération et la motorisation avant de choisir une pièce.`;
   const keywords =
     metadata?.keywords ||
     `${brand?.name}, pièces détachées ${brand?.name}, accessoires auto`;

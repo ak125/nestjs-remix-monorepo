@@ -191,12 +191,10 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: rawData }) => {
   const count = data?.stats?.totalBrands ?? 0;
 
   // Utiliser les métadonnées de la base de données si disponibles
-  const title =
-    metadata?.title ||
-    "Catalogue Technique Auto - Toutes les marques | Automecanik";
+  const title = metadata?.title || `Pièces auto par marque et modèle`;
   const description =
     metadata?.description ||
-    `Découvrez notre catalogue technique de ${count} marques automobiles. Pièces détachées et accessoires pour tous les véhicules. Qualité OEM garantie.`;
+    `Choisissez le constructeur de votre voiture parmi ${count} marques, puis son modèle et sa motorisation pour retrouver les pièces compatibles.`;
   const keywords =
     metadata?.keywords ||
     "catalogue auto, pièces détachées, marques automobiles, pièces OEM, accessoires auto";
@@ -264,7 +262,7 @@ export default function BlogPiecesAutoIndex() {
       {/* Header Compact Réutilisable */}
       <CompactBlogHeader
         title={metadata?.h1 || "Catalogue des Constructeurs"}
-        description={`${stats.totalBrands} marques • 5000+ versions disponibles`}
+        description={`${stats.totalBrands} marques • Sélectionnez votre constructeur`}
         stats={[
           { icon: Factory, value: stats.totalBrands, label: "Marques" },
           { icon: Car, value: "5K+", label: "Versions" },

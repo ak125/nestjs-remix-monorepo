@@ -1,15 +1,7 @@
 /**
  * PillarArticlesGrid — 3 articles en vedette (piliers)
  */
-import {
-  Clock,
-  Eye,
-  Sparkles,
-  ChevronRight,
-  Share2,
-  Bookmark,
-  Star,
-} from "lucide-react";
+import { Clock, Eye, ChevronRight, Share2, Bookmark } from "lucide-react";
 import { Link, useFetcher } from "react-router";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -37,14 +29,11 @@ export function PillarArticlesGrid({ articles }: PillarArticlesGridProps) {
     <section className="py-20 bg-gradient-to-r from-blue-50">
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
-          <Badge className="mb-4 bg-gradient-to-r from-blue-600 text-white px-6 py-2 text-lg">
-            <Star className="w-4 h-4 mr-2" />À la une
-          </Badge>
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Articles en vedette
+            À la une
           </h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Nos contenus les plus appréciés par la communauté
+            Repérez les signes d’usure et préparez le remplacement de la pièce.
           </p>
         </div>
 
@@ -65,14 +54,8 @@ export function PillarArticlesGrid({ articles }: PillarArticlesGridProps) {
                       loading={index === 0 ? "eager" : "lazy"}
                       decoding={index === 0 ? "sync" : "async"}
                       fetchPriority={index === 0 ? "high" : undefined}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      className="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute top-4 left-4">
-                      <Badge className="bg-gradient-to-r from-orange-500 to-red-500 text-white">
-                        <Sparkles className="w-3 h-3 mr-1" />
-                        Featured
-                      </Badge>
-                    </div>
                   </div>
                 )}
 
@@ -91,8 +74,8 @@ export function PillarArticlesGrid({ articles }: PillarArticlesGridProps) {
                     )}
                   </div>
                   <ArticleBadges badges={article.badges} maxBadges={2} />
-                  <CardTitle className="text-xl group-hover:text-blue-600 transition-colors line-clamp-2 leading-tight mt-2">
-                    {article.title}
+                  <CardTitle className="text-xl group-hover:text-blue-600 transition-colors leading-tight mt-2">
+                    <Link to={getArticleUrl(article)}>{article.title}</Link>
                   </CardTitle>
                 </CardHeader>
 
