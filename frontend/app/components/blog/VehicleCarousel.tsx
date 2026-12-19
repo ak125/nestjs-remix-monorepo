@@ -1,11 +1,11 @@
 /**
  * 🚗 VehicleCarousel - Affichage moderne des véhicules compatibles
  * Grid responsive avec cartes véhicules élégantes (shadcn/ui)
+ * Rendu par le serveur, sans rendu différé : les liens des véhicules sont dans le HTML servi.
  */
 
 import { Car, Fuel, Gauge, Calendar, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import LazySection from "~/components/layout/LazySection";
 import { Badge } from "~/components/ui/badge";
 import { Card } from "~/components/ui/card";
 
@@ -79,32 +79,47 @@ const VehicleCarousel: React.FC<VehicleCarouselProps> = ({
   const hasMore = vehicles.length > visibleCount;
 
   return (
-    <LazySection minHeight={400}>
-      <section className="my-8 bg-gradient-to-br from-blue-50 via-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-2xl p-4 shadow-lg sm:my-12 sm:p-8">
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
-            {dynamicTitle}
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mt-2">
-            Voici un échantillon de{" "}
-            <strong className="text-gray-800">
-              {vehicles.length} motorisations
-            </strong>{" "}
-            compatibles d'après les données de compatibilité constructeur —
-            usure normale, usage spécifique ou kilométrage élevé.
-          </p>
-        </div>
+    <section className="my-8 bg-gradient-to-br from-blue-50 via-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-2xl p-4 shadow-lg sm:my-12 sm:p-8">
+      {/* Header */}
+      <div className="mb-8 text-center">
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+          {dynamicTitle}
+        </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mt-2">
+          Voici un échantillon de{" "}
+          <strong className="text-gray-800">
+            {vehicles.length} motorisations
+          </strong>{" "}
+          compatibles d'après les données de compatibilité constructeur — usure
+          normale, usage spécifique ou kilométrage élevé.
+        </p>
+      </div>
 
-        {/* Mobile : rangée défilante (12 cartes empilées = plusieurs écrans) ; grille dès 768 px */}
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:pb-0 lg:grid-cols-3 xl:grid-cols-4">
-          {vehicles.slice(0, visibleCount).map((vehicle) => (
+      {/* Sous 768 px, la liste ne sert qu'au maillage : elle est repliée derrière ce bouton,
+          fermée au chargement. Le <details> ne contient que le bouton et la liste est son
+          voisin (peer-open) : dès 768 px elle reste affichée, quel que soit le navigateur. */}
+      <details className="group peer md:hidden">
+        <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-xl border border-neutral-200 bg-white px-5 py-3 text-sm font-semibold text-navy shadow-sm [&::-webkit-details-marker]:[display:none]">
+          Voir les véhicules
+          <ChevronDown
+            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+        </summary>
+      </details>
+
+      <div className="hidden peer-open:block md:block">
+        {/* Tous les liens sont rendus par le serveur ; les cartes au-delà de visibleCount
+            sont masquées en CSS. Mobile : rangée défilante ; grille dès 768 px */}
+        <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:mt-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:pb-0 lg:grid-cols-3 xl:grid-cols-4">
+          {vehicles.map((vehicle, index) => (
             <VehicleCard
               key={vehicle.type_id}
               vehicle={vehicle}
               fuelTypeMap={fuelTypeMap}
               gamme={gamme}
               seoSwitches={seoSwitches}
+              masquee={index >= visibleCount}
             />
           ))}
         </div>
@@ -130,8 +145,8 @@ const VehicleCarousel: React.FC<VehicleCarouselProps> = ({
             motorisation de votre véhicule avant commande.
           </p>
         </div>
-      </section>
-    </LazySection>
+      </div>
+    </section>
   );
 };
 
@@ -141,6 +156,8 @@ interface VehicleCardProps {
   fuelTypeMap: Record<string, string>;
   gamme?: string;
   seoSwitches?: SeoItemSwitch[];
+  /** Carte au-delà de « Voir plus » : dans le HTML, masquée en CSS */
+  masquee?: boolean;
 }
 
 const VehicleCard: React.FC<VehicleCardProps> = ({
@@ -148,6 +165,7 @@ const VehicleCard: React.FC<VehicleCardProps> = ({
   fuelTypeMap,
   gamme,
   seoSwitches = [],
+  masquee = false,
 }) => {
   const fuelDisplay = fuelTypeMap[vehicle.type_fuel] || vehicle.type_fuel;
 
@@ -190,7 +208,7 @@ const VehicleCard: React.FC<VehicleCardProps> = ({
   return (
     <a
       href={vehicle.catalog_url}
-      className="block group h-full w-[82%] shrink-0 snap-start md:w-auto"
+      className={`${masquee ? "hidden" : "block"} group h-full w-[82%] shrink-0 snap-start md:w-auto`}
       aria-label={`Voir les pièces pour ${vehicle.marque_name} ${vehicle.modele_name} ${vehicle.type_name}`}
     >
       <Card className="h-full hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 transform hover:-translate-y-1">

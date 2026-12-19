@@ -38,7 +38,9 @@ import { SummarySnippet } from "~/components/blog/conseil/SummarySnippet";
 import CTAButton from "~/components/blog/CTAButton";
 import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import { TableOfContents } from "~/components/blog/TableOfContents";
-import { type CompatibleVehicle } from "~/components/blog/VehicleCarousel";
+import VehicleCarousel, {
+  type CompatibleVehicle,
+} from "~/components/blog/VehicleCarousel";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
   GuideHero,
@@ -75,7 +77,6 @@ const RelatedArticlesSidebar = lazy(() =>
     default: m.RelatedArticlesSidebar,
   })),
 );
-const VehicleCarousel = lazy(() => import("~/components/blog/VehicleCarousel"));
 
 // Types
 
@@ -745,27 +746,22 @@ export default function R3GuidePage() {
               </Card>
             </article>
 
-            {/* Véhicules Compatibles */}
+            {/* Véhicules compatibles : import direct, sans Suspense, pour que les liens
+                soient à leur place dans le HTML servi et non dans un segment différé */}
             {guide.vehicles.length > 0 && (
               <div className="lg:col-span-3 order-3">
-                <Suspense
-                  fallback={
-                    <div className="h-48 animate-pulse bg-gray-100 rounded-lg" />
+                <VehicleCarousel
+                  vehicles={guide.vehicles as unknown as CompatibleVehicle[]}
+                  gamme={pg_alias}
+                  seoSwitches={
+                    guide.seoSwitches as unknown as Array<{
+                      sis_id: string;
+                      sis_pg_id: string;
+                      sis_alias: string;
+                      sis_content: string;
+                    }>
                   }
-                >
-                  <VehicleCarousel
-                    vehicles={guide.vehicles as unknown as CompatibleVehicle[]}
-                    gamme={pg_alias}
-                    seoSwitches={
-                      guide.seoSwitches as unknown as Array<{
-                        sis_id: string;
-                        sis_pg_id: string;
-                        sis_alias: string;
-                        sis_content: string;
-                      }>
-                    }
-                  />
-                </Suspense>
+                />
               </div>
             )}
 
