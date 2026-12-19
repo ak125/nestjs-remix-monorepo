@@ -1,7 +1,7 @@
 /**
  * GuideChecklist — "Avant de commencer" (S1) or "Après montage" (S6).
- * variant="before" → blue info checklist with s1-prose
- * variant="after" → sky checklist with rodage-prose
+ * variant="before" → liste d'information, s1-prose
+ * variant="after" → liste de contrôle à copier, rodage-prose
  */
 
 import { Info, ClipboardCheck, Clipboard, Check } from "lucide-react";
@@ -22,26 +22,20 @@ interface GuideChecklistProps {
 const CONFIG = {
   before: {
     icon: Info,
-    gradient: "from-blue-600",
-    border: "border-blue-200",
-    labelColor: "text-blue-100",
     label: "Avant de commencer",
-    bodyBg: "bg-blue-50/50",
+    bodyBg: "bg-white",
     proseClass: "s1-prose",
-    htmlClass: `text-sm text-gray-700 leading-relaxed
-      [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline [&_a]:underline-offset-2
-      [&_strong]:font-semibold [&_strong]:text-gray-900`,
+    htmlClass: `text-sm text-neutral-600 leading-relaxed
+      [&_p]:mb-3 [&_a]:text-cta-700 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-cta-800
+      [&_strong]:font-semibold [&_strong]:text-navy`,
   },
   after: {
     icon: ClipboardCheck,
-    gradient: "from-sky-500 to-blue-500",
-    border: "border-sky-200",
-    labelColor: "text-sky-100",
     label: "Après montage",
-    bodyBg: "bg-sky-50",
+    bodyBg: "bg-neutral-50",
     proseClass: "rodage-prose",
-    htmlClass: `text-sm text-sky-900 leading-relaxed
-      [&_p]:mb-3 [&_strong]:font-semibold [&_strong]:text-sky-800`,
+    htmlClass: `text-sm text-neutral-600 leading-relaxed
+      [&_p]:mb-3 [&_strong]:font-semibold [&_strong]:text-navy`,
   },
 } as const;
 
@@ -63,18 +57,16 @@ export function GuideChecklist({ section, variant }: GuideChecklistProps) {
       anchor={section.anchor}
       icon={c.icon}
       label={c.label}
-      gradient={c.gradient}
-      border={c.border}
-      labelColor={c.labelColor}
+      tone="navy"
       bodyBg={c.bodyBg}
       sources={section.sources}
       subHeader={
         variant === "after" ? (
-          <div className="flex justify-end px-5 py-2 bg-sky-50/80 border-b border-sky-100">
+          <div className="flex justify-end px-4 sm:px-5 py-2 bg-neutral-50 border-b border-neutral-100">
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-700 bg-white border border-sky-200 rounded-md hover:bg-sky-50 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-navy bg-white border border-neutral-200 rounded-md hover:bg-neutral-50 transition-colors motion-reduce:transition-none"
             >
               {copied ? (
                 <Check className="w-3.5 h-3.5" />

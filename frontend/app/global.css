@@ -775,7 +775,7 @@
   justify-content: center;
   min-width: 1.25rem;
   height: 1.25rem;
-  background: #10b981;
+  background: #1E8449; /* jeton semantic.success */
   color: white;
   border-radius: 50%;
   font-size: 0.65rem;
@@ -813,7 +813,7 @@
   top: 0;
   width: 1.75rem;
   height: 1.75rem;
-  background: #334155;
+  background: var(--navy);
   color: white;
   border-radius: 50%;
   display: flex;
@@ -893,7 +893,7 @@
   padding: 0.5rem 0.75rem;
   background: white;
   border-radius: 0.5rem;
-  border: 1px solid #bae6fd;
+  border: 1px solid #E5E7EB; /* jeton neutral.100 */
 }
 .rodage-prose ul li::before {
   content: "\2713";
@@ -902,7 +902,7 @@
   justify-content: center;
   min-width: 1.25rem;
   height: 1.25rem;
-  background: #0ea5e9;
+  background: #1E8449; /* jeton semantic.success */
   color: white;
   border-radius: 0.25rem;
   font-size: 0.65rem;

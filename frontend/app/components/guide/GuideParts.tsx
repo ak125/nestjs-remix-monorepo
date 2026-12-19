@@ -75,7 +75,7 @@ function parseParts(html: string): PartItem[] {
 }
 
 const PART_CARD =
-  "flex items-center gap-3 px-4 py-3 bg-white rounded-lg border border-green-100";
+  "flex min-h-11 items-center gap-3 px-4 py-3 bg-white rounded-lg border border-neutral-200";
 
 export function GuideParts({ section, pgAlias, pgId }: GuidePartsProps) {
   const parts = parseParts(section.content);
@@ -87,10 +87,8 @@ export function GuideParts({ section, pgAlias, pgId }: GuidePartsProps) {
       anchor={section.anchor}
       icon={Package}
       label="Pièces complémentaires"
-      gradient="from-green-600 to-emerald-600"
-      border="border-green-200"
-      labelColor="text-green-100"
-      bodyBg="bg-green-50/30"
+      tone="navy"
+      bodyBg="bg-neutral-50"
       sources={section.sources}
     >
       {parts.length > 0 ? (
@@ -101,22 +99,22 @@ export function GuideParts({ section, pgAlias, pgId }: GuidePartsProps) {
                 key={part.href}
                 to={part.href}
                 prefetch="intent"
-                className={`group ${PART_CARD} hover:border-green-300 hover:shadow-sm transition-all`}
+                className={`group ${PART_CARD} hover:border-navy/40 hover:shadow-sm transition-all motion-reduce:transition-none`}
               >
-                <div className="shrink-0 p-1.5 bg-green-100 rounded-md group-hover:bg-green-200 transition-colors">
-                  <Package className="w-4 h-4 text-green-700" />
+                <div className="shrink-0 p-1.5 bg-navy-50 rounded-md">
+                  <Package className="w-4 h-4 text-navy" />
                 </div>
-                <span className="flex-1 text-sm font-medium text-gray-800 group-hover:text-green-800 capitalize">
+                <span className="flex-1 text-sm font-medium text-navy capitalize">
                   {part.name}
                 </span>
-                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-green-500 transition-colors" />
+                <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-cta-700 transition-colors motion-reduce:transition-none" />
               </Link>
             ) : (
               <div key={`name:${part.name}`} className={PART_CARD}>
-                <div className="shrink-0 p-1.5 bg-green-100 rounded-md">
-                  <Package className="w-4 h-4 text-green-700" />
+                <div className="shrink-0 p-1.5 bg-navy-50 rounded-md">
+                  <Package className="w-4 h-4 text-navy" />
                 </div>
-                <span className="flex-1 text-sm font-medium text-gray-800 capitalize">
+                <span className="flex-1 text-sm font-medium text-navy capitalize">
                   {part.name}
                 </span>
               </div>
@@ -124,16 +122,16 @@ export function GuideParts({ section, pgAlias, pgId }: GuidePartsProps) {
           )}
         </div>
       ) : (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-neutral-500">
           Aucune pièce complémentaire répertoriée.
         </p>
       )}
       {gammeUrl && (
-        <div className="mt-4 pt-3 border-t border-green-100">
+        <div className="mt-4 pt-3 border-t border-neutral-200">
           <Link
             to={gammeUrl}
             prefetch="intent"
-            className="inline-flex items-center gap-1.5 text-sm text-green-700 hover:text-green-900 font-medium transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-cta-700 hover:text-cta-800 font-medium underline underline-offset-2 transition-colors motion-reduce:transition-none"
           >
             Voir toutes les pièces compatibles
             <ArrowRight className="w-4 h-4" />

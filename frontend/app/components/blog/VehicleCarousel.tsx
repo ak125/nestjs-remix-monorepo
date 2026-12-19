@@ -80,7 +80,7 @@ const VehicleCarousel: React.FC<VehicleCarouselProps> = ({
 
   return (
     <LazySection minHeight={400}>
-      <section className="my-12 bg-gradient-to-br from-blue-50 via-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-2xl p-8 shadow-lg">
+      <section className="my-8 bg-gradient-to-br from-blue-50 via-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-2xl p-4 shadow-lg sm:my-12 sm:p-8">
         {/* Header */}
         <div className="mb-8 text-center">
           <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
@@ -96,8 +96,8 @@ const VehicleCarousel: React.FC<VehicleCarouselProps> = ({
           </p>
         </div>
 
-        {/* Grid responsive */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {/* Mobile : rangée défilante (12 cartes empilées = plusieurs écrans) ; grille dès 768 px */}
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:pb-0 lg:grid-cols-3 xl:grid-cols-4">
           {vehicles.slice(0, visibleCount).map((vehicle) => (
             <VehicleCard
               key={vehicle.type_id}
@@ -190,7 +190,7 @@ const VehicleCard: React.FC<VehicleCardProps> = ({
   return (
     <a
       href={vehicle.catalog_url}
-      className="block group h-full"
+      className="block group h-full w-[82%] shrink-0 snap-start md:w-auto"
       aria-label={`Voir les pièces pour ${vehicle.marque_name} ${vehicle.modele_name} ${vehicle.type_name}`}
     >
       <Card className="h-full hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 transform hover:-translate-y-1">

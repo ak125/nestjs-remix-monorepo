@@ -68,88 +68,51 @@ export const SECTION_ICONS: Record<string, typeof Info> = {
   S2_DIAG: Stethoscope,
 };
 
-export const SECTION_STYLES: Record<
-  string,
-  { border: string; headerBg: string; label: string }
-> = {
+/** Libellé court de chaque type de section (résumé « L'essentiel »). */
+export const SECTION_STYLES: Record<string, { label: string }> = {
   S1: {
-    border: "border-blue-200",
-    headerBg: "bg-gradient-to-r from-blue-600",
     label: "Avant de commencer",
   },
   S2: {
-    border: "border-amber-200",
-    headerBg: "bg-gradient-to-r from-amber-500 to-orange-500",
     label: "Signes d'usure",
   },
   S3: {
-    border: "border-emerald-300",
-    headerBg: "bg-gradient-to-r from-emerald-600 to-green-600",
     label: "Compatibilité",
   },
   S4_DEPOSE: {
-    border: "border-slate-200",
-    headerBg: "bg-gradient-to-r from-slate-600 to-gray-700",
     label: "Démontage",
   },
   S4_REPOSE: {
-    border: "border-slate-200",
-    headerBg: "bg-gradient-to-r from-slate-600 to-gray-700",
     label: "Remontage",
   },
   S5: {
-    border: "border-red-200",
-    headerBg: "bg-gradient-to-r from-red-500 to-rose-500",
     label: "Erreurs à éviter",
   },
   S6: {
-    border: "border-sky-200",
-    headerBg: "bg-gradient-to-r from-sky-500 to-blue-500",
     label: "Vérification finale",
   },
   S7: {
-    border: "border-green-200",
-    headerBg: "bg-gradient-to-r from-green-600 to-emerald-600",
     label: "Pièces complémentaires",
   },
   S8: {
-    border: "border-violet-200",
-    headerBg: "bg-gradient-to-r",
     label: "FAQ",
   },
   META: {
-    border: "border-gray-200",
-    headerBg: "bg-gradient-to-r from-gray-400 to-gray-500",
     label: "Articles associés",
   },
   S_GARAGE: {
-    border: "border-amber-300",
-    headerBg: "bg-gradient-to-r from-amber-500 to-yellow-500",
     label: "Quand aller au garage",
   },
   S2_DIAG: {
-    border: "border-violet-200",
-    headerBg: "bg-gradient-to-r",
     label: "Diagnostic rapide",
   },
 };
 
-const DEFAULT_SECTION_STYLE = {
-  border: "border-green-200",
-  headerBg: "bg-gradient-to-r from-green-600 to-emerald-600",
-  label: "Conseil",
-};
+// --- Helpers ---
 
-export function getSectionStyle(type: string | null) {
-  if (!type) return DEFAULT_SECTION_STYLE;
-  return SECTION_STYLES[type] || DEFAULT_SECTION_STYLE;
-}
-
-// --- Helper components ---
-
-export function SectionIcon({ type }: { type: string | null }) {
-  const IconComponent = (type && SECTION_ICONS[type]) || Settings;
-  return <IconComponent className="w-6 h-6" />;
+/** Icône d'un type de section ; icône générique pour un type absent de la table. */
+export function getSectionIcon(type: string | null) {
+  return (type && SECTION_ICONS[type]) || Settings;
 }
 
 export function slugifyTitle(title: string): string {
@@ -218,21 +181,39 @@ export function normalizeFaqHtml(html: string): string {
 }
 
 // --- Canonical section order (Page Contract R3) ---
+// Maquette R3 : le diagnostic rapide (S2_DIAG) suit les signes d'usure (S2).
+// L'API sert encore S2_DIAG après S_GARAGE (CANONICAL_ORDER du backend,
+// html-normalize.utils.ts) : la route réordonne à l'affichage.
 
 const CANONICAL_ORDER: Record<string, number> = {
   S1: 10,
   S2: 20,
+  S2_DIAG: 25,
   S3: 30,
   S4_DEPOSE: 40,
   S4_REPOSE: 50,
   S6: 55,
   S5: 60,
   S_GARAGE: 65,
-  S2_DIAG: 67,
   S7: 80,
   S8: 85,
   META: 99,
 };
+
+/** Rang d'un type absent de la table : après la FAQ, avant META. */
+const UNKNOWN_SECTION_RANK = 90;
+
+/**
+ * Sections du corps dans l'ordre d'affichage de la page. Tri stable : deux
+ * sections de même rang gardent l'ordre reçu. Le tableau reçu n'est pas modifié.
+ */
+export function orderConseilSections<T extends { sectionType: string | null }>(
+  sections: readonly T[],
+): T[] {
+  const rank = (s: T) =>
+    CANONICAL_ORDER[s.sectionType ?? ""] ?? UNKNOWN_SECTION_RANK;
+  return [...sections].sort((a, b) => rank(a) - rank(b));
+}
 
 // --- Source de vérité canonique (Phase B) ---
 
@@ -410,16 +391,12 @@ export function resolveCanonicalSections(
     ) ?? false;
 
   const body = hasConseil
-    ? conseil!
-        .filter(
+    ? orderConseilSections(
+        conseil!.filter(
           (c) =>
             c.sectionType && c.sectionType !== "S1" && c.sectionType !== "META",
-        )
-        .sort((a, b) => {
-          const oa = CANONICAL_ORDER[a.sectionType ?? ""] ?? 90;
-          const ob = CANONICAL_ORDER[b.sectionType ?? ""] ?? 90;
-          return oa - ob;
-        })
+        ),
+      )
     : articleSections;
 
   const s1 = conseil?.filter((c) => c.sectionType === "S1") ?? [];

@@ -28,17 +28,15 @@ export function GuideSteps({ section, variant = "depose" }: GuideStepsProps) {
       anchor={section.anchor}
       icon={Wrench}
       label={LABELS[variant]}
-      gradient="from-slate-600 to-gray-700"
-      border="border-slate-200"
-      labelColor="text-slate-300"
+      tone="navy"
       sources={section.sources}
     >
       <div className="step-prose">
         <HtmlContent
           html={normalizeStepHtml(section.content)}
-          className="text-sm text-gray-700 leading-relaxed
-            [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline-offset-2
-            [&_strong]:font-semibold [&_strong]:text-gray-900"
+          className="text-sm text-neutral-600 leading-relaxed
+            [&_p]:mb-3 [&_a]:text-cta-700 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-cta-800
+            [&_strong]:font-semibold [&_strong]:text-navy"
           trackLinks={true}
         />
       </div>

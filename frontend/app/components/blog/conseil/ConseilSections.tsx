@@ -8,6 +8,7 @@ import { FileText } from "lucide-react";
 import { SectionImage } from "~/components/content/SectionImage";
 import {
   GuideAlert,
+  GuideCard,
   GuideSteps,
   GuideChecklist,
   MiniDiagnosticTable,
@@ -17,14 +18,8 @@ import {
 } from "~/components/guide";
 import { annotateGlossaryTerms } from "~/components/guide/GlossaryTooltip";
 import { HtmlContent } from "~/components/seo/HtmlContent";
-import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { GarageCallout } from "./GarageCallout";
-import {
-  type GammeConseil,
-  getSectionStyle,
-  SectionIcon,
-  slugifyTitle,
-} from "./section-config";
+import { type GammeConseil, getSectionIcon } from "./section-config";
 
 interface ConseilSectionsProps {
   sections: GammeConseil[];
@@ -108,64 +103,53 @@ export function ConseilSections({
         }
 
         // --- Generic card fallback (S3 + any future types) ---
-        const style = getSectionStyle(conseilItem.sectionType);
         const content = annotateGlossaryTerms(conseilItem.content);
 
         return (
-          <div
+          <GuideCard
             key={index}
-            id={conseilItem.anchor ?? slugifyTitle(conseilItem.title)}
-            className="mb-8"
+            title={conseilItem.title}
+            anchor={conseilItem.anchor}
+            icon={getSectionIcon(conseilItem.sectionType)}
+            tone="navy"
           >
-            <Card
-              className={`shadow-xl border-2 ${style.border} overflow-hidden`}
-            >
-              <CardHeader className={`${style.headerBg} text-white`}>
-                <h2 className="flex items-center gap-2 text-2xl font-semibold leading-none tracking-tight">
-                  <SectionIcon type={conseilItem.sectionType} />
-                  {conseilItem.title}
-                </h2>
-              </CardHeader>
-              <CardContent className="p-6">
-                <HtmlContent
-                  html={content}
-                  className="text-sm text-gray-700 leading-relaxed
-                    [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline-offset-2
-                    [&_strong]:font-semibold [&_strong]:text-gray-900
-                    [&_table]:w-full [&_table]:border-collapse [&_table]:my-4
-                    [&_th]:bg-gray-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left
-                    [&_th]:text-xs [&_th]:font-semibold [&_th]:text-gray-800 [&_th]:uppercase
-                    [&_td]:px-3 [&_td]:py-2 [&_td]:border-t [&_td]:border-gray-100
-                    [&_td]:align-top [&_td]:text-gray-700
-                    [&_tr:hover_td]:bg-gray-50/50"
-                  trackLinks={true}
+            <HtmlContent
+              html={content}
+              className="text-sm text-neutral-600 leading-relaxed
+                [&_p]:mb-3 [&_a]:text-cta-700 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-cta-800
+                [&_strong]:font-semibold [&_strong]:text-navy
+                [&_table]:w-full [&_table]:border-collapse [&_table]:my-4
+                [&_th]:bg-neutral-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left
+                [&_th]:text-xs [&_th]:font-semibold [&_th]:text-navy [&_th]:uppercase
+                [&_td]:px-3 [&_td]:py-2 [&_td]:border-t [&_td]:border-neutral-100
+                [&_td]:align-top [&_td]:text-neutral-600
+                [&_tr:hover_td]:bg-neutral-50"
+              trackLinks={true}
+            />
+            {conseilItem.sources.length > 0 && (
+              <div className="mt-3 pt-2 border-t border-gray-100 flex items-center gap-1.5 text-[10px] text-gray-400">
+                <FileText className="w-3 h-3" />
+                Rédaction : {conseilItem.sources.join(" · ")}
+              </div>
+            )}
+            {sectionImage && <div className="pt-4">{sectionImage}</div>}
+            {conseilItem.sectionType === "S3" && pgAlias && pgId && (
+              <div className="mt-4 flex flex-col gap-2">
+                <SoftCTA
+                  label="Vérifier la compatibilité avec votre véhicule"
+                  href={`/pieces/${pgAlias}-${pgId}.html`}
+                  variant="inline"
                 />
-                {conseilItem.sources.length > 0 && (
-                  <div className="mt-3 pt-2 border-t border-gray-100 flex items-center gap-1.5 text-[10px] text-gray-400">
-                    <FileText className="w-3 h-3" />
-                    Rédaction : {conseilItem.sources.join(" · ")}
-                  </div>
-                )}
-              </CardContent>
-              {sectionImage && <div className="px-6 pb-2">{sectionImage}</div>}
-              {conseilItem.sectionType === "S3" && pgAlias && pgId && (
-                <div className="px-6 pb-4 flex flex-col gap-2">
+                {buyingGuideHref && (
                   <SoftCTA
-                    label="Vérifier la compatibilité avec votre véhicule"
-                    href={`/pieces/${pgAlias}-${pgId}.html`}
+                    label="Consulter notre guide d'achat complet"
+                    href={buyingGuideHref}
                     variant="inline"
                   />
-                  {buyingGuideHref && (
-                    <SoftCTA
-                      label="Consulter notre guide d'achat complet"
-                      href={buyingGuideHref}
-                      variant="inline"
-                    />
-                  )}
-                </div>
-              )}
-            </Card>
-          </div>
+                )}
+              </div>
+            )}
+          </GuideCard>
         );
       })}
     </>

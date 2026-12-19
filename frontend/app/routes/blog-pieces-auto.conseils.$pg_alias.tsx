@@ -6,7 +6,7 @@
  * Intention : Comprendre comment installer/entretenir une pièce
  */
 
-import { ArrowLeft, Tag, BookOpen, ExternalLink } from "lucide-react";
+import { Tag, BookOpen, ExternalLink } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import {
   type LoaderFunctionArgs,
@@ -16,7 +16,6 @@ import {
   Await,
   Link,
   useLoaderData,
-  useNavigate,
   useRouteError,
   isRouteErrorResponse,
   type ShouldRevalidateFunction,
@@ -31,7 +30,9 @@ import { MetaLinksSection } from "~/components/blog/conseil/MetaLinksSection";
 import {
   type GammeConseil,
   type HeroBadge,
+  orderConseilSections,
 } from "~/components/blog/conseil/section-config";
+import { SommaireMobile } from "~/components/blog/conseil/SommaireMobile";
 import { SourcesDisclaimer } from "~/components/blog/conseil/SourcesDisclaimer";
 import { SummarySnippet } from "~/components/blog/conseil/SummarySnippet";
 import CTAButton from "~/components/blog/CTAButton";
@@ -478,12 +479,35 @@ function R4FallbackCard() {
 
 export default function R3GuidePage() {
   const { guide, pg_alias, r4Reference } = useLoaderData<typeof loader>();
-  const navigate = useNavigate();
   const page = guide.page;
 
   // Sections already split server-side
   const { s1Sections, bodySections, metaSections } = guide;
   const sourceType = page.sourceType;
+
+  // Ordre d'affichage du corps (maquette R3) : le diagnostic rapide suit les
+  // signes d'usure. Affichage seulement : le JSON-LD garde l'ordre de l'API.
+  const displaySections =
+    sourceType === "conseil"
+      ? orderConseilSections(bodySections)
+      : bodySections;
+
+  // Sommaire (barre latérale ≥ 1024 px, repliable en dessous) — ancres pré-calculées
+  const tocSections = [
+    ...s1Sections.map((s) => ({
+      level: 2 as const,
+      title: s.title,
+      anchor: s.anchor,
+    })),
+    ...displaySections.map((s) => ({
+      level: (s.level ?? 2) as 2 | 3,
+      title: s.title,
+      anchor: s.anchor,
+    })),
+  ];
+
+  // CTA catalogue de fin d'article — mode conseil uniquement
+  const showCatalogCta = sourceType === "conseil" && Boolean(page.cta_link);
 
   // Hero badges from pre-computed metadata
   const heroBadges = buildHeroBadges(page);
@@ -520,7 +544,7 @@ export default function R3GuidePage() {
   }, [page.pg_id, page.title]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
+    <div className="min-h-screen bg-neutral-50">
       {/* Navigation */}
       <BlogPiecesAutoNavigation />
 
@@ -549,62 +573,34 @@ export default function R3GuidePage() {
         }
       />
 
-      <div className="container mx-auto px-4 max-w-6xl py-8">
-        {/* Bouton retour */}
-        <button
-          onClick={() => navigate("/blog-pieces-auto/conseils")}
-          className="mb-6 px-4 py-2 bg-white hover:bg-gray-50 rounded-lg transition-all flex items-center gap-2 border border-gray-200 shadow-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="font-medium text-gray-700">Retour au blog</span>
-        </button>
-
-        {/* Featured Image */}
-        {page.featuredImage && (
-          <Card className="mb-8 border shadow-lg overflow-hidden">
-            <CardContent className="p-0">
-              <div className="bg-gradient-to-br from-gray-50 via-white to-gray-100 p-6 flex items-center justify-center">
-                <img
-                  src={page.featuredImage}
-                  alt={page.title}
-                  width={800}
-                  height={256}
-                  sizes="(max-width: 640px) 100vw, 800px"
-                  className="w-full h-64 object-contain drop-shadow-lg"
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Tags */}
-        {page.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-8">
-            {page.tags.slice(0, 6).map((tag) => (
-              <Badge
-                key={tag}
-                variant="secondary"
-                className="px-3 py-1 text-sm"
-              >
-                <Tag className="w-3 h-3 mr-1.5 inline" />
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Contenu Principal */}
-      <div className="bg-gray-50 min-h-screen py-12">
+      <div className="py-6 lg:py-10">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Article - 3 colonnes */}
-            <article className="lg:col-span-3 order-2 lg:order-1">
-              <Card className="shadow-xl border-0 overflow-hidden">
-                <CardContent className="p-8 lg:p-12">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+            {/* Article - 3 colonnes. Sur mobile : en premier, sans cadre extérieur */}
+            <article className="lg:col-span-3 order-1">
+              <Card className="border-0 bg-transparent shadow-none sm:bg-card sm:shadow-lg">
+                <CardContent className="p-0 sm:p-8 lg:p-10">
+                  {/* Image vedette */}
+                  {page.featuredImage && (
+                    <div className="mb-6 flex items-center justify-center rounded-xl border border-neutral-200 bg-white p-4">
+                      <img
+                        src={page.featuredImage}
+                        alt={page.title}
+                        width={800}
+                        height={256}
+                        sizes="(max-width: 640px) 100vw, 800px"
+                        className="h-40 w-full object-contain sm:h-56"
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
+                      />
+                    </div>
+                  )}
+
+                  {/* Sommaire repliable (< 1024 px) */}
+                  <SommaireMobile sections={tocSections} />
+
                   {/* Sections S1 — Avant de commencer */}
                   {s1Sections.map((s1, idx) => (
                     <GuideChecklist
@@ -617,31 +613,6 @@ export default function R3GuidePage() {
                   {/* Résumé en N points — featured snippet */}
                   {sourceType === "conseil" && (
                     <SummarySnippet conseil={conseilForSnippet} />
-                  )}
-
-                  {/* CTA Catalogue R1 — maillage conseil → transaction */}
-                  {sourceType === "conseil" && page.cta_link && (
-                    <div className="my-6 rounded-xl border-2 border-blue-200 bg-gradient-to-r from-blue-50 p-5">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-900 text-lg">
-                            Besoin de cette pièce ?
-                          </p>
-                          <p className="text-sm text-gray-600 mt-1">
-                            Trouvez la pièce compatible avec votre véhicule.
-                          </p>
-                        </div>
-                        {/* page.title est le titre du guide (« Comment changer… ») :
-                            il ne nomme pas la pièce, d'où un libellé fixe */}
-                        <Link
-                          to={page.cta_link}
-                          className="inline-flex items-center gap-2 px-5 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm whitespace-nowrap"
-                        >
-                          <Tag className="h-4 w-4" />
-                          Voir les pièces compatibles
-                        </Link>
-                      </div>
-                    </div>
                   )}
 
                   {/* CTA Principal — mode article uniquement */}
@@ -684,56 +655,83 @@ export default function R3GuidePage() {
                   {/* Sections conseil S2-S8 */}
                   {sourceType === "conseil" && (
                     <ConseilSections
-                      sections={bodySections.map(toConseil)}
+                      sections={displaySections.map(toConseil)}
                       pgAlias={pg_alias}
                       pgId={page.pg_id}
                       buyingGuideHref={page.buyingGuideHref}
                     />
                   )}
 
-                  {/* CTA catalogue bas de page — après lecture complète */}
-                  {sourceType === "conseil" && page.cta_link && (
-                    <div className="my-6 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
-                      <div className="flex items-center gap-3">
-                        <Tag className="w-5 h-5 text-emerald-600 shrink-0" />
-                        <p className="text-sm text-gray-700">
-                          Trouvez la{" "}
-                          <Link
-                            to={page.cta_link}
-                            className="font-medium text-emerald-600 hover:text-emerald-800 underline"
-                          >
-                            pièce compatible avec votre véhicule
-                          </Link>{" "}
-                          dans le catalogue.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
                   {/* Sources / responsabilité */}
                   {sourceType === "conseil" && <SourcesDisclaimer />}
+
+                  {/* Fin d'article : une seule action principale (catalogue R1),
+                      puis le guide d'achat R6 (cible décidée par le backend, ADR-103 D5) */}
+                  {(showCatalogCta || page.buyingGuideHref) && (
+                    <div className="my-8 rounded-xl bg-navy p-5 text-white sm:p-6">
+                      {showCatalogCta && page.cta_link && (
+                        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                          <div className="flex-1">
+                            <p className="text-lg font-semibold">
+                              Besoin de cette pièce ?
+                            </p>
+                            <p className="mt-1 text-sm text-white/80">
+                              Trouvez la pièce compatible avec votre véhicule.
+                            </p>
+                          </div>
+                          {/* page.title est le titre du guide (« Comment changer… ») :
+                              il ne nomme pas la pièce, d'où un libellé fixe */}
+                          <Link
+                            to={page.cta_link}
+                            className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg bg-cta px-5 py-3 font-semibold text-navy no-underline transition-colors hover:bg-cta-hover motion-reduce:transition-none"
+                          >
+                            <Tag className="h-4 w-4" />
+                            Voir les pièces compatibles
+                          </Link>
+                        </div>
+                      )}
+                      {page.buyingGuideHref && (
+                        <div
+                          className={`flex items-center gap-2 ${
+                            showCatalogCta
+                              ? "mt-4 border-t border-white/15 pt-4"
+                              : ""
+                          }`}
+                        >
+                          <ExternalLink className="h-4 w-4 shrink-0 text-white/70" />
+                          <p className="text-sm text-white/80">
+                            Choisir la bonne piece ?{" "}
+                            <Link
+                              to={page.buyingGuideHref}
+                              className="font-medium text-white underline underline-offset-2"
+                              rel="noopener"
+                            >
+                              Consultez le guide d&apos;achat {page.title}
+                            </Link>
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Pour aller plus loin (META sections) */}
                   {sourceType === "conseil" && metaSections.length > 0 && (
                     <MetaLinksSection sections={metaSections.map(toConseil)} />
                   )}
 
-                  {/* Cross-link R6 guide d'achat (cible décidée par le backend, ADR-103 D5) */}
-                  {page.buyingGuideHref && (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 mb-8">
-                      <div className="flex items-center gap-2">
-                        <ExternalLink className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <p className="text-sm text-gray-700">
-                          Choisir la bonne piece ?{" "}
-                          <Link
-                            to={page.buyingGuideHref}
-                            className="font-medium text-emerald-600 hover:text-emerald-800 underline"
-                            rel="noopener"
-                          >
-                            Consultez le guide d&apos;achat {page.title}
-                          </Link>
-                        </p>
-                      </div>
+                  {/* Tags */}
+                  {page.tags.length > 0 && (
+                    <div className="mb-8 flex flex-wrap gap-2">
+                      {page.tags.slice(0, 6).map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="px-3 py-1 text-sm"
+                        >
+                          <Tag className="w-3 h-3 mr-1.5 inline" />
+                          {tag}
+                        </Badge>
+                      ))}
                     </div>
                   )}
 
@@ -771,24 +769,14 @@ export default function R3GuidePage() {
               </div>
             )}
 
-            {/* Sidebar (1/3) - Sticky */}
-            <aside className="lg:col-span-1 order-1 lg:order-2">
+            {/* Sidebar (1/3) - Sticky. Sur mobile : après l'article et les véhicules */}
+            <aside className="lg:col-span-1 order-4 lg:order-2">
               <div className="lg:sticky lg:top-20 space-y-6">
-                {/* Table des matières — anchors pré-calculés */}
-                {(s1Sections.length > 0 || bodySections.length > 0) && (
+                {/* Table des matières (≥ 1024 px) */}
+                {tocSections.length > 0 && (
                   <TableOfContents
-                    sections={[
-                      ...s1Sections.map((s) => ({
-                        level: 2 as const,
-                        title: s.title,
-                        anchor: s.anchor,
-                      })),
-                      ...bodySections.map((s) => ({
-                        level: (s.level ?? 2) as 2 | 3,
-                        title: s.title,
-                        anchor: s.anchor,
-                      })),
-                    ]}
+                    sections={tocSections}
+                    className="hidden lg:block"
                   />
                 )}
 
