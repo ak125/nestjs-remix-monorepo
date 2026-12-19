@@ -16,6 +16,7 @@ import { CrawlBudgetExperimentController } from '../controllers/crawl-budget-exp
 import { CrawlBudgetAuditService } from './crawl-budget-audit.service';
 import {
   CRAWL_BUDGET_NOT_MEASURED,
+  CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED,
   CrawlBudgetOrchestratorService,
   GoogleAnalyticsService,
   GoogleSearchConsoleService,
@@ -273,7 +274,13 @@ describe('routes crawl-budget — valeur vide et état explicite, jamais un chif
         CrawlBudgetOrchestratorService,
         { provide: GoogleSearchConsoleService, useValue: gsc },
         { provide: GoogleAnalyticsService, useValue: ga },
-        { provide: SitemapGeneratorService, useValue: {} },
+        {
+          provide: SitemapGeneratorService,
+          useFactory: () =>
+            new SitemapGeneratorService(
+              supabase as unknown as CrawlBudgetSupabaseService,
+            ),
+        },
         { provide: CrawlBudgetAuditService, useValue: {} },
         { provide: CrawlBudgetSupabaseService, useValue: supabase },
       ],
@@ -393,6 +400,68 @@ describe('routes crawl-budget — valeur vide et état explicite, jamais un chif
       '/seo-logs/crawl-budget/experiments/exp-1/collect-metrics',
     );
     expect(res.status).toBe(500);
+  });
+
+  it.each([
+    ['exclude', undefined],
+    ['include', undefined],
+    ['reduce', 50],
+  ])(
+    'sitemap filtré (%s) sans source d’URL : état WAIT, liste vide, ni URL d’exemple ni <urlset>',
+    async (action, reduction_percent) => {
+      supabase.getExperiment.mockResolvedValue({
+        ...experiment(null),
+        action,
+        target_families: ['PNEU_VIEUX'],
+        reduction_percent,
+      });
+      const res = await request(app.getHttpServer()).get(
+        '/seo-logs/crawl-budget/experiments/exp-1/sitemap.xml',
+      );
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        success: true,
+        state: 'WAIT',
+        message: CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED,
+        data: null,
+        urls: [],
+      });
+      expect(res.text).not.toMatch(/products\/piece|<loc>|<urlset|https?:\/\//);
+    },
+  );
+
+  it('sitemap filtré : seules des URL fournies par la source y entrent, le filtre de l’expérience s’applique', async () => {
+    supabase.getExperiment.mockResolvedValue({
+      ...experiment(null),
+      action: 'exclude',
+      target_families: ['PNEU_VIEUX'],
+    });
+    const source = jest
+      .spyOn(
+        SitemapGeneratorService.prototype as unknown as {
+          getAllProductUrls: () => Promise<unknown[]>;
+        },
+        'getAllProductUrls',
+      )
+      .mockResolvedValue([
+        { url: 'https://example.test/a', familyCode: 'FREIN', priority: 0.8 },
+        {
+          url: 'https://example.test/b',
+          familyCode: 'PNEU_VIEUX',
+          priority: 0.5,
+        },
+      ]);
+    try {
+      const res = await request(app.getHttpServer()).get(
+        '/seo-logs/crawl-budget/experiments/exp-1/sitemap.xml',
+      );
+      expect(res.status).toBe(200);
+      expect(res.text.match(/<loc>[^<]*<\/loc>/g)).toEqual([
+        '<loc>https://example.test/a</loc>',
+      ]);
+    } finally {
+      source.mockRestore();
+    }
   });
 
   it('top-gammes : liste vide et état WAIT, ni gamme ni recommandation d’exemple', async () => {

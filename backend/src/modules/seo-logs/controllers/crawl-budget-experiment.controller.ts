@@ -135,12 +135,25 @@ export class CrawlBudgetExperimentController {
 
   /**
    * 🗑️ Générer un sitemap filtré pour l'expérience
+   *
+   * Source des URL non branchée : 200, `data: null`, `state: 'WAIT'`, liste
+   * vide — jamais un sitemap bâti sur des URL d'exemple, ni un `<urlset>`
+   * vide qui se lirait comme un sitemap valide.
    */
   @Get('experiments/:id/sitemap.xml')
   async getExperimentSitemap(@Param('id') id: string) {
     const sitemap = await this.sitemapGen.generateFilteredSitemap(id);
+    if (sitemap.state === 'WAIT') {
+      return {
+        success: true,
+        state: sitemap.state,
+        message: sitemap.reason,
+        data: null,
+        urls: sitemap.urls,
+      };
+    }
 
-    return sitemap; // Raw XML
+    return sitemap.xml; // Raw XML
   }
 
   /**

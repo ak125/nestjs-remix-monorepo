@@ -12,6 +12,30 @@ import { DatabaseException, ErrorCodes } from '@common/exceptions';
 export const CRAWL_BUDGET_NOT_MEASURED =
   'Collecte GSC/GA4 du crawl budget non branchée : non mesuré';
 
+/** Motif rendu tant que la liste des URL du sitemap d'expérience n'est pas branchée. */
+export const CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED =
+  "Source des URL du sitemap d'expérience non branchée : aucun sitemap filtré";
+
+/** URL candidate au sitemap filtré d'une expérience. */
+type ExperimentSitemapUrl = {
+  url: string;
+  familyCode: string;
+  priority: number;
+};
+
+/**
+ * Sitemap filtré d'une expérience. Sans URL de départ réelle : état `WAIT`,
+ * liste vide et pas de XML, jamais un sitemap bâti sur des URL d'exemple.
+ */
+type ExperimentSitemap =
+  | { state: 'WAIT'; reason: string; urls: []; xml: null }
+  | {
+      state: 'BUILT';
+      reason: null;
+      urls: Array<{ url: string; priority: number }>;
+      xml: string;
+    };
+
 /** Baseline mesurée : les deux sources le déclarent, sinon ce n'est pas une mesure. */
 function isMeasuredBaseline(
   baseline: CrawlBudgetExperiment['baseline'],
@@ -132,8 +156,13 @@ export class SitemapGeneratorService {
 
   /**
    * 🏗️ Générer un sitemap filtré basé sur l'expérience
+   *
+   * Sans lien avec le sitemap servi (`sitemap-v10-pieces.service.ts` lit
+   * `min_items_threshold` en base, sans passer par ici).
    */
-  async generateFilteredSitemap(experimentId: string): Promise<string> {
+  async generateFilteredSitemap(
+    experimentId: string,
+  ): Promise<ExperimentSitemap> {
     const experiment = await this.supabase.getExperiment(experimentId);
 
     if (!experiment) {
@@ -143,10 +172,18 @@ export class SitemapGeneratorService {
       });
     }
 
-    // TODO: Récupérer toutes les URLs depuis Supabase
-    // SELECT url FROM products WHERE gamme_code NOT IN (experiment.target_families)
-
     const allUrls = await this.getAllProductUrls();
+    if (allUrls.length === 0) {
+      this.logger.warn(
+        `🚧 Sitemap filtré de l'expérience ${experimentId} : ${CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED}`,
+      );
+      return {
+        state: 'WAIT',
+        reason: CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED,
+        urls: [],
+        xml: null,
+      };
+    }
     const filteredUrls = this.applyFilter(
       allUrls,
       experiment.action,
@@ -158,38 +195,29 @@ export class SitemapGeneratorService {
       `🗺️ Sitemap filtré généré: ${filteredUrls.length} URLs (${experiment.action})`,
     );
 
-    return this.buildSitemapXml(filteredUrls);
+    return {
+      state: 'BUILT',
+      reason: null,
+      urls: filteredUrls,
+      xml: this.buildSitemapXml(filteredUrls),
+    };
   }
 
   /**
-   * 📦 Récupérer toutes les URLs produits depuis Supabase
+   * 📦 URL produits de départ du sitemap filtré.
+   *
+   * Non branchée : liste vide, jamais d'URL d'exemple. Le branchement lira
+   * les URL réelles du catalogue (TODO), sans en construire ni en deviner.
    */
-  private async getAllProductUrls(): Promise<
-    Array<{ url: string; familyCode: string; priority: number }>
-  > {
-    // TODO: Query Supabase
-    // const { data } = await this.supabase.from(TABLES.products).select('url, gamme_code, views_count');
-
-    // Mock data
-    return [
-      {
-        url: `${SITE_ORIGIN}/products/piece-1`,
-        familyCode: 'PIECE_MOTEUR',
-        priority: 0.8,
-      },
-      {
-        url: `${SITE_ORIGIN}/products/piece-2`,
-        familyCode: 'PNEU_VIEUX',
-        priority: 0.5,
-      },
-    ];
+  private async getAllProductUrls(): Promise<ExperimentSitemapUrl[]> {
+    return [];
   }
 
   /**
    * 🎯 Appliquer le filtre selon l'action
    */
   private applyFilter(
-    urls: Array<{ url: string; familyCode: string; priority: number }>,
+    urls: ExperimentSitemapUrl[],
     action: string,
     targetFamilies: string[],
     reductionPercent?: number,
