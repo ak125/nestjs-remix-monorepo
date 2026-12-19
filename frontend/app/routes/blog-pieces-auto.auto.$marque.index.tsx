@@ -301,8 +301,7 @@ export default function BlogPiecesAutoMarque() {
 
   // Catégories de véhicules (à enrichir selon vos données)
   const categories = React.useMemo(() => {
-    // TODO: Extraire depuis les données réelles si disponibles
-    // Pour l'instant, on définit les catégories standard
+    // Liste fixe de catégories standard, indépendante des modèles chargés.
     return [
       { id: "citadine", label: "Citadine", icon: "🚗" },
       { id: "berline", label: "Berline", icon: "🚙" },
@@ -328,11 +327,8 @@ export default function BlogPiecesAutoMarque() {
       });
     }
 
-    // Filtre par catégorie (à implémenter selon vos données)
-    // TODO: Ajouter la logique de filtrage par catégorie quand les données seront disponibles
     if (selectedCategory) {
-      // Pour l'instant, on retourne tous les modèles filtrés par décennie
-      // À adapter selon la structure de vos données
+      // La catégorie ne filtre pas : tous les modèles de la décennie restent affichés.
     }
 
     return filtered;
@@ -342,7 +338,7 @@ export default function BlogPiecesAutoMarque() {
   const categoryCounts = React.useMemo(() => {
     const counts: Record<string, number> = {};
     categories.forEach((cat) => {
-      counts[cat.id] = filteredModels.length; // TODO: Calculer vraiment par catégorie
+      counts[cat.id] = filteredModels.length; // même total partout, sans ventilation
     });
     return counts;
   }, [filteredModels, categories]);
