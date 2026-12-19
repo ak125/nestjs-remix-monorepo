@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 414dfa2cb08314c5f4ef76594aa84c828df2d8d4e026526f125ab2893abb0500
+source_sha256: 714085771b19881d4bccfc49171f5d382d42ff75f5a5c32e229ea6e89bbd6ab3
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3365 |
+| Files (Layer 1) | 3367 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `144a3a2e4d02`.
+Source sotFingerprint: `bb21dc83330a`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `144a3a2e4d02`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 205 (test=187, service=13, config=4, controller=1)
+- **Files**: 206 (test=188, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (189), __unassigned__ (16)
+- **Top owners**: @ak125 (190), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=189
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=190
 
 ### D3 — SEO & Sitemap
 
@@ -61,11 +61,11 @@ Source sotFingerprint: `144a3a2e4d02`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 119 (service=68, test=33, config=12, controller=6)
+- **Files**: 120 (service=68, test=34, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (41)
+- **Top owners**: @ak125/vehicle-team (79), @ak125 (41)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=72, UNKNOWN=47
+- **Status**: LIVE=72, UNKNOWN=48
 
 ### D5 — Blog / Content
 
@@ -169,7 +169,7 @@ Source sotFingerprint: `144a3a2e4d02`.
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=139, UNKNOWN=104
+- **Status**: LIVE=138, UNKNOWN=105
 
 ## Voir aussi
 
