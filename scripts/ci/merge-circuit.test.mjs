@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { classifyCircuit, parseCodeowners } from "./merge-circuit.mjs";
+import { bumpUpdateTypes, classifyCircuit, classifyDependabot, parseCodeowners } from "./merge-circuit.mjs";
 import {
   carriedApproval, createGit, createGitHub, execute, gather, ownDiffFingerprint, ownerApproval, planTrain, renderComment, requiredState, trainMessage, writeAllowed,
 } from "./merge-train.mjs";
@@ -57,6 +57,113 @@ test("tout doute vaut le circuit élevé : non classé, domaine inconnu, aucune 
   assert.equal(classifyCircuit(["nowhere/x.ts"], entries, codeowners).reasons[0].code, "UNCLASSIFIED");
   assert.equal(classifyCircuit(["tmp/x.ts"], entries, codeowners).circuit, "eleve");
   assert.equal(classifyCircuit([], entries, codeowners).circuit, "eleve");
+});
+
+// ─── PR Dependabot (décision 332) : seul le motif « non classé » peut descendre au circuit moyen ───
+const PR_BOT = { login: "dependabot[bot]", headRepo: "o/r", baseRepo: "o/r", headSha: "c".repeat(40), headRef: "dependabot/npm_and_yarn/x" };
+const push = (type, actor = "dependabot[bot]", after = PR_BOT.headSha) => ({ type, actor, after });
+const PUSHES = [push("force_push"), push("branch_creation", undefined, "b".repeat(40))];
+const bump = (...types) => ({
+  login: "dependabot[bot]", committer: "web-flow", verified: true, parents: 1,
+  message: `build(deps): Bump x\n\n---\nupdated-dependencies:\n${types
+    .map((t, i) => `- dependency-name: "@x/p${i}"\n  dependency-type: direct:production\n${t ? `  update-type: version-update:semver-${t}\n` : ""}`)
+    .join("")}...\n\nSigned-off-by: dependabot[bot] <support@github.com>`,
+});
+const PIN = "backend/content/automecanik-wiki";
+const NPM = ["frontend/package.json", "package-lock.json"];
+const dependabot = (paths, commits, pr = PR_BOT, pushes = PUSHES) => classifyDependabot(classifyCircuit(paths, entries, codeowners), pr, commits, pushes).circuit;
+
+test("Dependabot : types de montée lus dans le commit, illisible = null", () => {
+  assert.deepEqual(bumpUpdateTypes(bump("minor", "patch").message), ["version-update:semver-minor", "version-update:semver-patch"]);
+  assert.deepEqual(bumpUpdateTypes(bump("").message), [null]);
+  for (const m of ["", "build(deps): Bump x", "---\nupdated-dependencies:\n...\n", "---\nupdated-dependencies:\n- [\n...\n"]) assert.equal(bumpUpdateTypes(m), null, m);
+});
+
+test("Dependabot : montée npm mineure ou corrective, et pin du WIKI seul → circuit moyen", () => {
+  assert.equal(dependabot(NPM, [bump("minor", "patch")]), "moyen");
+  assert.equal(dependabot([PIN], [bump("")]), "moyen");
+  const maj = { login: "automecanik-actions[bot]", committer: "web-flow", verified: true, parents: 2, message: "Merge branch 'main'" };
+  assert.equal(dependabot(NPM, [bump("patch"), maj]), "moyen", "mise à jour par le train");
+});
+
+test("Dependabot : majeure, type illisible, chemin étranger ou zone réservée → circuit élevé", () => {
+  for (const types of [["major"], ["patch", "major"], [""]]) assert.equal(dependabot(NPM, [bump(...types)]), "eleve", types.join());
+  for (const path of [".github/CODEOWNERS", "scripts/ci/prod-x.sh", "backend/supabase/migrations/a.sql", "backend/src/modules/payments/package.json", "backend/Dockerfile", "x/package.json"]) {
+    assert.equal(dependabot([...NPM, path], [bump("patch")]), "eleve", path);
+  }
+  assert.equal(dependabot([PIN, "docs/a.md"], [bump("")]), "eleve", "le pin du WIKI bouge seul");
+  assert.equal(dependabot([], [bump("patch")]), "eleve");
+  // Un manifeste npm placé en zone CODEOWNERS ou en risque high y reste.
+  for (const code of ["CODEOWNERS_ZONE", "RISK_HIGH"]) {
+    const reserve = { circuit: "eleve", reasons: [{ circuit: "eleve", code, path: "package-lock.json" }] };
+    assert.deepEqual(classifyDependabot(reserve, PR_BOT, [bump("patch")], PUSHES), reserve, code);
+  }
+});
+
+test("Dependabot : une poussée étrangère sur la branche, même un squash signé à son nom → circuit élevé", () => {
+  const ok = [bump("patch")];
+  const main = push("push", "automecanik-actions[bot]");
+  assert.equal(dependabot(NPM, ok, PR_BOT, [main, ...PUSHES]), "moyen", "mise à jour par le train");
+  for (const pushes of [
+    [], // activité illisible ou vide
+    [push("pr_merge", "quelqu-un"), ...PUSHES], // squash d'une PR Dependabot dans cette branche
+    [push("force_push"), push("push", "quelqu-un"), PUSHES[1]],
+    [push("force_push"), push("branch_creation", "quelqu-un")],
+    [push("force_push")], // création de la branche non vue
+    [push("force_push", undefined, "d".repeat(40)), PUSHES[1]], // la tête de la PR n'est pas la dernière poussée
+  ]) {
+    assert.equal(dependabot(NPM, ok, PR_BOT, pushes), "eleve", JSON.stringify(pushes));
+    assert.equal(dependabot([PIN], ok, PR_BOT, pushes), "eleve");
+  }
+  // Une branche de même nom, supprimée avant la création de celle-ci, ne compte pas.
+  assert.equal(dependabot(NPM, ok, PR_BOT, [...PUSHES, push("branch_deletion", "quelqu-un")]), "moyen");
+  assert.equal(dependabot(NPM, ok, { ...PR_BOT, headSha: undefined }, [push("push", undefined, undefined), PUSHES[1]]), "eleve");
+});
+
+test("Dependabot : provenance incomplète → le classement par chemin reste", () => {
+  const ok = bump("patch");
+  const humain = { ...ok, login: "quelqu-un" };
+  for (const commits of [[], [humain], [ok, humain], [{ ...ok, verified: false }], [{ ...ok, committer: "dependabot[bot]" }], [ok, { ...humain, parents: 2 }]]) {
+    assert.equal(dependabot(NPM, commits), "eleve", JSON.stringify(commits));
+    assert.equal(dependabot([PIN], commits), "eleve");
+  }
+  assert.equal(dependabot(NPM, [ok], { ...PR_BOT, login: "quelqu-un" }), "eleve");
+  assert.equal(dependabot(NPM, [ok], { ...PR_BOT, headRepo: "fork/r" }), "eleve");
+  assert.equal(dependabot(NPM, [ok], { ...PR_BOT, headRepo: null, baseRepo: null }), "eleve");
+});
+
+test("ligne de commande : sans AUTONOMOUS_MERGE_ENABLED=true, une PR Dependabot garde son circuit", () => {
+  const dir = mkdtempSync(join(tmpdir(), "merge-circuit-cli-"));
+  try {
+    const log = join(dir, "gh.log");
+    writeFileSync(join(dir, "gh"), `#!/usr/bin/env bash
+echo "$*" >> "$GH_LOG"
+case "$*" in
+  *"/pulls/7/files "*) printf 'frontend/package.json\\t\\npackage-lock.json\\t\\n' ;;
+  *"/pulls/7/commits "*) cat "$GH_COMMITS" ;;
+  *"/pulls/7 "*) cat "$GH_PR" ;;
+  *"/activity?ref=refs%2Fheads%2Fdependabot%2Fnpm_and_yarn%2Fx&per_page=100 "*) cat "$GH_PUSHES" ;;
+  *) exit 64 ;;
+esac
+`);
+    chmodSync(join(dir, "gh"), 0o755);
+    writeFileSync(join(dir, "commits"), `${JSON.stringify(bump("patch"))}\n`);
+    writeFileSync(join(dir, "pr"), `${JSON.stringify(PR_BOT)}\n`);
+    writeFileSync(join(dir, "pushes"), PUSHES.map((p) => `${JSON.stringify(p)}\n`).join(""));
+    const run = (flag) => {
+      writeFileSync(log, "");
+      const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_LOG: log, GH_COMMITS: join(dir, "commits"), GH_PR: join(dir, "pr"), GH_PUSHES: join(dir, "pushes") };
+      delete env.AUTONOMOUS_MERGE_ENABLED;
+      if (flag !== undefined) env.AUTONOMOUS_MERGE_ENABLED = flag;
+      const r = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "merge-circuit.mjs"), "--pr", "7"], { env, encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+      return [JSON.parse(r.stdout).circuit, readFileSync(log, "utf8").trim().split("\n").length];
+    };
+    for (const flag of [undefined, "", "false", "1", "TRUE"]) assert.deepEqual(run(flag), ["eleve", 1], String(flag));
+    assert.deepEqual(run("true"), ["moyen", 4]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // ─── Workflow merge-circuits.yml : ses étapes shell sont exécutées telles quelles, avec un `gh`
