@@ -5,6 +5,7 @@ s’ils ne sont pas chargés. Codex combine les AGENTS de la racine au dossier
 courant (priorité locale à `AGENTS.override.md`), sans importer les liens ni
 les règles Claude. Appliquer « Exécution, autonomie et fin » du contrat commun.
 Vérifier mandat et attribution du worktree avant écriture.
+Fin de tour dans un worktree : P57 du [journal](.claude/governance/journal-des-principes.md).
 
 Lire la règle du domaine, dont `.claude/rules/deployment.md` avant toute
 action infra et `.claude/rules/guardrails.md` avant de modifier une garde.

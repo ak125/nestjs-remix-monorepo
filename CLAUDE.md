@@ -80,6 +80,7 @@ devient une archive.
   Utiliser `scripts/agents/worktree-claim.sh` pour les worktrees gérés par cet outil.
   Vérifier branche, SHA, diff, fichiers non suivis, preuves et prochaine action.
   En cas de doute sur le détenteur, rester en lecture sur ce lot.
+- Fin de chaque tour livré dans un worktree : appliquer P57 du journal des principes.
 - Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
   les protections et permissions effectives de chaque outil. Si une protection
   nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
