@@ -1,6 +1,27 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import type {
+  PaginationOptions,
+  VehicleResponse,
+} from '../../types/vehicle.types';
+
+/** La dernière page peut être plus courte, jamais plus courte que son total ne le prévoit. */
+export function isCompleteVehiclePage<T>(
+  result: VehicleResponse<T>,
+  { page = 0, limit = 50 }: PaginationOptions,
+): boolean {
+  return (
+    result.success === true &&
+    !result.incomplete &&
+    result.page === page &&
+    result.limit === limit &&
+    Number.isSafeInteger(result.total) &&
+    Array.isArray(result.data) &&
+    result.data.length > 0 &&
+    result.data.length === Math.min(limit, result.total - page * limit)
+  );
+}
 
 /**
  * 🗄️ VEHICLE CACHE SERVICE - Gestion du cache Redis pour les véhicules
@@ -126,10 +147,11 @@ export class VehicleCacheService {
     type: CacheType,
     identifier: string,
     factory: () => Promise<T>,
+    canReuse?: (value: T) => boolean,
   ): Promise<T> {
     // Tentative de récupération depuis le cache
     const cached = await this.get<T>(type, identifier);
-    if (cached !== null) {
+    if (cached !== null && (!canReuse || canReuse(cached))) {
       return cached;
     }
 
@@ -138,7 +160,11 @@ export class VehicleCacheService {
       const value = await factory();
 
       // Mise en cache si la valeur n'est pas nulle/undefined
-      if (value !== null && value !== undefined) {
+      if (
+        value !== null &&
+        value !== undefined &&
+        (!canReuse || canReuse(value))
+      ) {
         await this.set(type, identifier, value);
       }
 

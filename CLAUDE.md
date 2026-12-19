@@ -59,6 +59,10 @@ devient une archive.
 
 ## Exécution, autonomie et fin
 
+- Audit seul en lecture. Pour un prompt, rendre un mandat unique prêt à copier
+  pour la cible, sans l’exécuter. Adapter expertise, contexte, objectif,
+  contraintes, méthode, livrable et preuve à la demande, sans plan imposé.
+  Respecter modèle et effort. Vérifier les sources avant toute question.
 - Exécuter les tâches simples et réversibles déjà autorisées jusqu'à vérification.
   Planifier les changements complexes ; demander une décision seulement si un choix
   incertain ou une action sensible dépasse le mandat. Pas de refactor, cleanup,
@@ -68,13 +72,19 @@ devient une archive.
   Command Center ne sont pas 24 processus : consulter au besoin
   `audit/automecanik-departments-map.md` et
   `scripts/governance/build-command-center-snapshot.js`.
-- Frontière d'exécution, rappel de la consigne 5 du pilotage de l'owner (tenue hors
-  dépôt) : Codex et ChatGPT consultent, diagnostiquent et documentent hors du dépôt,
-  sans le modifier ni lancer de test ou d'opération technique sur le DEV. Sous mandat,
-  Claude Code CLI est le seul exécutant de ces changements et tests, skills, règles,
-  documentation et préparation de PR compris ; indisponible, le signaler et conserver
-  l'état. PROD : Marwane seul (invariant 9). Ce rappel n'accorde aucun droit et ne
-  modifie ni la gouvernance ni les règles propres à Hermes et au contrôleur Codex
+- **Exécution DEV sous mandat** (journal des principes, P21). Claude Code CLI,
+  Codex ou tout autre assistant habilité peut coder, documenter, préparer une PR
+  et réaliser les tests et opérations DEV autorisés. Un seul exécutant par lot.
+  En cas de relais, reprendre le dossier existant, identifier la session sortante,
+  vérifier la fin de ses écritures et consigner le successeur avant de poursuivre.
+  Utiliser `scripts/agents/worktree-claim.sh` pour les worktrees gérés par cet outil.
+  Vérifier branche, SHA, diff, fichiers non suivis, preuves et prochaine action.
+  En cas de doute sur le détenteur, rester en lecture sur ce lot.
+- Lire les règles, skills et références utiles dans le checkout du lot. Vérifier
+  les protections et permissions effectives de chaque outil. Si une protection
+  nécessaire manque, suspendre le geste concerné. Aucun transfert de secrets,
+  de droits de publication ou de fusion. PROD reste réservée à Marwane.
+  Les limites propres à Hermes et au contrôleur Codex restent applicables
   (`scripts/ops/codex-controleur/README.md`).
 - Hermes peut réaliser les opérations couvertes par ses outils, accès et mandat
   actuels. Aucun transfert systématique à Codex pour ces opérations ; une limite
@@ -98,12 +108,17 @@ devient une archive.
   `security-hooks.md` pour les avertissements du plugin advisory ;
   `context7.md` pour une API externe incertaine ; `agent-doc-search.md` pour la recherche.
   Les hooks de protection du dépôt restent distincts du plugin advisory.
-- Skills : lire le `SKILL.md` pertinent et ses références requises, pas un pack entier.
-  Les revues ne sont pas systématiques ; les validations imposées restent applicables.
-  `code-auto-review` sert une demande explicite de relecture/correction.
-- Reprise : `git log`, les PR et le rapport du mandat concerné. `log.md` est figé
-  depuis le 2026-10-26 (historique, ne plus y écrire). Une timeline ou une mémoire
-  ne remplace pas l'état du checkout.
+- R3 éditorial relève de `automecanik-digital-intelligence`, une correction
+  technique du domaine de code concerné. Clarifier si le périmètre reste ambigu.
+  Charger uniquement le skill pertinent et ses références requises. Appel explicite
+  seul pour `amk-no-prose`, `no-prose` et la relecture corrective `code-auto-review`.
+  Garder les validations obligatoires, sans revue systématique.
+- Écart récurrent. Une proposition par cause dans Improvement Check de la PR,
+  avec preuves, qualité, conformité, reprises et coût observé. Aucun changement
+  automatique des règles.
+- Reprise. Retenir décisions actives, chemins et essais utiles du rapport de lot,
+  des PR et de `git log`. Revalider Git avant écriture. Ne plus écrire dans
+  `log.md` (figé depuis le 2026-10-26).
 - Workspaces et chargement Claude/Codex/Hermes :
   `.claude/knowledge/workspaces.md`. Rôles Paperclip (historiques, décision 69) :
   `agents/*/AGENTS.md`, sans exécution ; ne pas les suivre comme instructions.

@@ -1,14 +1,23 @@
 import { TABLES } from '@repo/database-types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
+import { SupabaseRpcError } from '@security/rpc-gate/rpc-gate.errors';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
-import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
+import {
+  VehicleCacheService,
+  CacheType,
+  isCompleteVehiclePage,
+} from '../core/vehicle-cache.service';
 import { VehicleEnrichmentService } from '../core/vehicle-enrichment.service';
 import {
   VehicleType,
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import {
+  isProducedInYear,
+  type ProductionPeriod,
+} from '../../utils/production-period';
 
 /**
  * 🔧 VEHICLE TYPES SERVICE - Service dédié à la gestion des types/motorisations
@@ -208,9 +217,9 @@ export class VehicleTypesService extends SupabaseBaseService {
     modeleId: number,
     options: PaginationOptions & { includeEngine?: boolean } = {},
   ): Promise<VehicleResponse<VehicleType>> {
-    const cacheKey = `types_by_model:${modeleId}:${JSON.stringify(options)}`;
+    const cacheKey = `types_by_model:${modeleId}:name-id-period-v2:${JSON.stringify(options)}`;
 
-    return await this.cacheService.getOrSet(
+    return await this.cacheService.getOrSet<VehicleResponse<VehicleType>>(
       CacheType.TYPES,
       cacheKey,
       async () => {
@@ -226,42 +235,91 @@ export class VehicleTypesService extends SupabaseBaseService {
             includeEngine = true,
           } = options;
           const offset = page * limit;
-
-          // ✅ Même approche que findTypesByModel() - sans jointure auto_modele!inner
+          const { year } = options;
+          // Avec une année, paginer la lecture brute indépendamment de la
+          // page demandée. Ne découper les résultats qu'après le filtre.
+          let start = year === undefined ? offset : 0;
+          const size = year === undefined ? limit : 1000;
+          const rows: VehicleType[] = [];
+          let total = 0;
+          let incomplete = false;
           // type_modele_id est de type TEXT dans la DB
           // Fonction SECURITY DEFINER (migration 20261026) et non `.from()` : le
           // backend PREPROD tourne en `anon` (ADR-028 option D) et la base a
           // `row_security=off`, donc une lecture directe d'une table sous RLS lève
           // 42501. La fonction applique type_modele_id et type_display = '1'.
-          const { data, error, count } = await this.callRpc<VehicleType[]>(
-            'get_vehicle_api_model_types',
-            { p_modele_id: modeleId.toString() },
-            { source: 'api', role: 'service_role' },
-            {
-              get: true,
-              refine: (rpc) => {
-                let query = rpc
-                  .select('*')
-                  .limit(limit)
-                  .range(offset, offset + limit - 1);
+          const readTypes = (from: number, length: number) =>
+            this.callRpc<Array<VehicleType & ProductionPeriod>>(
+              'get_vehicle_api_model_types',
+              { p_modele_id: modeleId.toString() },
+              { source: 'api', role: 'service_role' },
+              {
+                get: true,
+                count: 'exact',
+                refine: (rpc) => {
+                  let query = rpc
+                    .select('*')
+                    .limit(length)
+                    .range(from, from + length - 1);
 
-                if (search?.trim()) {
-                  query = query.ilike('type_name', `%${search}%`);
-                }
+                  if (search?.trim()) {
+                    query = query.ilike('type_name', `%${search}%`);
+                  }
 
-                return query.order('type_name');
+                  // Départager les homonymes à la frontière entre deux pages.
+                  return query.order('type_name').order('type_id');
+                },
               },
-            },
-          );
+            );
 
-          if (error) {
-            const cause = this.rpcFailure(error);
-            this.logger.error('Erreur getTypesByModel:', cause);
-            throw cause;
+          for (;;) {
+            const { data, error, count } = await readTypes(start, size);
+            if (error) {
+              // Comme pour les modèles, une plage hors résultat devient une
+              // page vide. Vérifier le total séparément avec les mêmes filtres.
+              if (
+                year === undefined &&
+                offset > 0 &&
+                error instanceof SupabaseRpcError &&
+                error.code === 'PGRST103'
+              ) {
+                const first = await readTypes(0, 1);
+                if (first.error) throw this.rpcFailure(first.error);
+                if (first.count != null && first.count <= offset) {
+                  return {
+                    success: true,
+                    data: [],
+                    page,
+                    limit,
+                    total: first.count,
+                  };
+                }
+              }
+              throw this.rpcFailure(error);
+            }
+
+            if (!data || count == null)
+              throw new Error('Lecture des motorisations incomplète');
+            if (year === undefined) {
+              total = count;
+              rows.push(...data);
+              break;
+            }
+            for (const type of data) {
+              const matches = isProducedInYear(type, year);
+              if (matches === undefined) incomplete = true;
+              if (matches) {
+                if (total >= offset && total < offset + limit) rows.push(type);
+                total++;
+              }
+            }
+            start += data.length;
+            if (start >= count) break;
+            if (!data.length)
+              throw new Error('Pagination des motorisations interrompue');
           }
 
-          // Enrichissement si demandé
-          let enrichedData = data || [];
+          let enrichedData = rows;
           if (includeEngine) {
             enrichedData =
               await this.enrichmentService.enrichVehicles(enrichedData);
@@ -270,7 +328,8 @@ export class VehicleTypesService extends SupabaseBaseService {
           return {
             success: true,
             data: enrichedData,
-            total: count || 0,
+            total,
+            ...(incomplete ? { incomplete: true } : {}),
             page,
             limit,
           };
@@ -279,6 +338,7 @@ export class VehicleTypesService extends SupabaseBaseService {
           throw error;
         }
       },
+      (page) => isCompleteVehiclePage(page, options),
     );
   }
 

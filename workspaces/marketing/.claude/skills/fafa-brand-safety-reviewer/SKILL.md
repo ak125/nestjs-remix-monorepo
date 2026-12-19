@@ -168,7 +168,7 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
   au format `GateResult` sans `code_name` : le schéma n'admet ni UNKNOWN, ni `measured` nul, ni champ supplémentaire
   (`governance/approval-record.schema.json:111-149`, entrée `history` l.151-154).
 - Il ne touche à aucun drapeau (`content_approved`, `render_approved`, `publish_approved`) ni au manifeste de rendu. Le passage à
-  `scripts/review-ready/` (statut 5, `fafa-media-factory/scripts/README.md`) est un changement de fichiers revu, proposé quand
+  `fafa-media-factory/scripts/review-ready/` (statut 5, `fafa-media-factory/scripts/README.md`) est un changement de fichiers revu, proposé quand
   aucune gate n'est FAIL ; les gates UNKNOWN y restent listées pour la relecture de l'owner.
 
 Relecture de style du `script_voice` (facultative, distincte des 7 gates) : suivre `.claude/prompts/_shared/editorial-review.md` (racine monorepo ; depuis ce workspace : `../../.claude/prompts/_shared/editorial-review.md`). Elle rend une proposition sans modifier le script, ne change aucune mesure ni aucun seuil de gate, et la version retenue repasse les 7 gates.

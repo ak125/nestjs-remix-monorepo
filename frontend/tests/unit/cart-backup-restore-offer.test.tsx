@@ -17,7 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CartPage from "~/routes/cart";
 
 vi.mock("~/utils/analytics", () => ({ trackViewCart: vi.fn() }));
-vi.mock("~/services/cart.server", () => ({
+vi.mock(import("~/services/cart.server"), async (importOriginal) => ({
+  ...(await importOriginal()),
   clearCart: vi.fn(),
   getCart: vi.fn(),
   removeFromCart: vi.fn(),
@@ -156,7 +157,11 @@ describe("cart — sauvegarde locale et offre de restauration", () => {
 
   it("panier vidé sur la page : la sauvegarde est effacée, aucune offre", async () => {
     renderCart({ data: filledCart() });
-    fireEvent.click(await screen.findByText("Vider le panier"));
+    const clear = await screen.findByRole("button", {
+      name: "Vider le panier",
+    });
+    await waitFor(() => expect(clear).toHaveProperty("disabled", false));
+    fireEvent.click(clear);
     fireEvent.click(await screen.findByRole("button", { name: "Confirmer" }));
     await waitFor(() => expect(screen.queryByText("Mon panier")).toBeNull());
     await waitFor(() => expect(localStorage.getItem(BACKUP_KEY)).toBeNull());

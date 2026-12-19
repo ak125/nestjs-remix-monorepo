@@ -3,7 +3,7 @@
 > Date : 2026-03-14
 > Version : 1.0.0
 >
-> **Carte du circuit (2026-11-15, mandat AD)** : les pièces qui exécutent le circuit du contenu sont nommées dans `workspaces/seo-batch/.claude/skills/seo-content-loop/SKILL.md` §« Carte du circuit ». Les prompts marqués « retiré » n’avaient aucun lecteur (preuves : `audit/seo-content-circuit-2026-11-15.md`). R3_CONSEILS, R5_DIAGNOSTIC et leurs fichiers `_shared` restent listés jusqu’à la livraison du mandat AB.
+> **Carte du circuit (2026-11-15, mandat AD)** : les pièces qui exécutent le circuit du contenu sont nommées dans `.claude/skills/automecanik-digital-intelligence/references/circuit.md` (déplacée le 2026-12-13 depuis le skill `seo-content-loop`, retiré : mandat HE, complément 16). Les prompts marqués « retiré » n’avaient aucun lecteur (preuves : `audit/seo-content-circuit-2026-11-15.md`). R3_CONSEILS, R5_DIAGNOSTIC et leurs fichiers `_shared` restent listés jusqu’à la livraison du mandat AB.
 
 ## Par rôle
 
