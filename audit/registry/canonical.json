@@ -8799,7 +8799,7 @@
           }
         ],
         "definedInMigrations": [
-          "20260518_seo_control_002_rpcs.sql"
+          "20261213_seo_conversion_rpc_url_pages_only.sql"
         ],
         "domain": "UNKNOWN",
         "id": "public.rpc_seo_conversion_v1",
@@ -8811,7 +8811,9 @@
         "returnType": "JSONB",
         "schema": "public",
         "schemaVersion": "1.0.0",
-        "searchPath": [],
+        "searchPath": [
+          "public"
+        ],
         "securityDefiner": false,
         "sourceConfidence": "high",
         "status": "UNKNOWN",
@@ -57643,7 +57645,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "controller",
-      "loc": 236,
+      "loc": 249,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/controllers/crawl-budget-experiment.controller.ts",
       "risk": "medium",
@@ -57982,7 +57984,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "test",
-      "loc": 416,
+      "loc": 485,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.test.ts",
       "risk": "medium",
@@ -58011,7 +58013,7 @@
         "backend/src/modules/seo-logs/services/crawl-budget-supabase.service.ts"
       ],
       "kind": "service",
-      "loc": 453,
+      "loc": 481,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-logs/services/crawl-budget-integrations.service.ts",
       "risk": "medium",
@@ -58144,7 +58146,7 @@
         "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.ts"
       ],
       "kind": "test",
-      "loc": 130,
+      "loc": 159,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.test.ts",
       "risk": "medium",
@@ -58164,13 +58166,14 @@
       "id": "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.ts",
       "importedBy": [
         "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.test.ts",
-        "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.ts"
+        "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.ts",
+        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "imports": [
         "@repo/seo-types"
       ],
       "kind": "service",
-      "loc": 110,
+      "loc": 134,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.ts",
       "risk": "medium",
@@ -58197,7 +58200,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
-      "loc": 119,
+      "loc": 123,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.ts",
       "risk": "medium",
@@ -58388,7 +58391,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "controller",
-      "loc": 562,
+      "loc": 575,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/controllers/seo-monitoring.controller.ts",
       "risk": "medium",
@@ -58910,7 +58913,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
-      "loc": 701,
+      "loc": 719,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
       "risk": "medium",
@@ -58936,7 +58939,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 871,
+      "loc": 913,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.test.ts",
       "risk": "medium",
@@ -58962,7 +58965,7 @@
         "@repo/seo-types"
       ],
       "kind": "service",
-      "loc": 131,
+      "loc": 141,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/ga4-day-rows.ts",
       "risk": "medium",
@@ -59495,7 +59498,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 52,
+      "loc": 223,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.test.ts",
       "risk": "medium",
@@ -59529,11 +59532,13 @@
       ],
       "imports": [
         "@common/utils/build-identity.util",
+        "@repo/seo-types",
+        "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.args.ts",
         "crypto",
         "os"
       ],
       "kind": "service",
-      "loc": 231,
+      "loc": 359,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
       "risk": "medium",
@@ -75697,7 +75702,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 341,
+      "loc": 367,
       "owner": "@ak125",
       "path": "backend/tests/unit/seo-monitoring/seo-monitoring.controller.http-guards.test.ts",
       "risk": "medium",
@@ -92178,7 +92183,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 1009,
+      "loc": 1116,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.seo-hub.observability.tsx",
       "risk": "medium",
@@ -102581,7 +102586,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 413,
+      "loc": 496,
       "owner": "@ak125",
       "path": "frontend/tests/unit/seo-hub-observability-sources.test.tsx",
       "risk": "medium",
@@ -112414,15 +112419,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "9dc191271ca039805d22255e8dc42afdbb8e0519dfa68b4889f714d79edd1a2a",
+      ".spec/00-canon/repository-registry/ownership.yaml": "984fda18c9858f63ecf5bb369c897f5248e6c7119ee24c356801386eeb04ba14",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
-      "audit/registry/files.json": "457adf60c82949fe12e222c57bf7ff5331fcaaf6782a5c13e6077735d3b6ca51",
-      "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
+      "audit/registry/files.json": "b44ebbd9df20dcf4f0d7807340d51d1d28f9d0c05f0e074588248f3603f0e21d",
+      "audit/registry/rpc.json": "1a8ce9a4a99254d86d440f8fdb54d077b29741462e2a56d75b19416bd50dcc21",
       "audit/registry/runtime.json": "3a4f60e7cf1802be2c0ace6a5e7533f12581b579b99cf9df4ecb91b938f61e66"
     },
-    "sotFingerprint": "afd5ac9dff8b"
+    "sotFingerprint": "3b775e5998cb"
   },
   "runtime": [
     {

@@ -8236,7 +8236,7 @@
         }
       ],
       "definedInMigrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.rpc_seo_conversion_v1",
@@ -8248,7 +8248,9 @@
       "returnType": "JSONB",
       "schema": "public",
       "schemaVersion": "1.0.0",
-      "searchPath": [],
+      "searchPath": [
+        "public"
+      ],
       "securityDefiner": false,
       "sourceConfidence": "high",
       "status": "UNKNOWN",
