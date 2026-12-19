@@ -90,3 +90,15 @@ describe('CacheService — génération de cache par périmètre (A3)', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 });
+
+it('suit la déconnexion et le retour du client après initialisation', () => {
+  const service = new CacheService();
+  const client = { status: 'ready' };
+  expect(service.isOffline).toBe(true);
+  Object.assign(service, { redisClient: client, redisReady: true });
+  expect(service.isOffline).toBe(false);
+  client.status = 'reconnecting';
+  expect(service.isOffline).toBe(true);
+  client.status = 'ready';
+  expect(service.isOffline).toBe(false);
+});

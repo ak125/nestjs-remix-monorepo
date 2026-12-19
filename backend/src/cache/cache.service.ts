@@ -111,6 +111,12 @@ export class CacheService implements OnModuleInit {
     }
   }
 
+  // redisReady records initialization and stays true during reconnection.
+  // Optional catalogue reads can avoid queuing work behind a disconnected socket.
+  get isOffline(): boolean {
+    return !this.redisReady || this.redisClient?.status !== 'ready';
+  }
+
   async get<T>(key: string): Promise<T | null> {
     try {
       if (!this.redisClient || !this.redisReady) {

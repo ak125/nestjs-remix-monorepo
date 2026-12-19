@@ -2,6 +2,7 @@ import { getServerBuild, getCreateAppLoadContext } from '@fafa/frontend';
 import {
   All,
   Controller,
+  SetMetadata,
   HttpStatus,
   Logger,
   Next,
@@ -11,6 +12,7 @@ import {
 import { createRequestHandler } from '@react-router/express';
 import * as Sentry from '@sentry/nestjs';
 import { NextFunction, Request, Response } from 'express';
+import { SSR_DOCUMENT } from '../modules/bot-guard/search-policy';
 import { RemixService } from './remix.service';
 import { RemixApiService } from './remix-api.service';
 
@@ -161,6 +163,36 @@ export class RemixController {
     private readonly remixApiService: RemixApiService,
   ) {}
 
+  private router?: {
+    build: Awaited<ReturnType<typeof getServerBuild>>;
+    handle: ReturnType<typeof createRequestHandler>;
+  };
+
+  private createRouter(
+    build: Awaited<ReturnType<typeof getServerBuild>>,
+    createAppLoadContext: Awaited<ReturnType<typeof getCreateAppLoadContext>>,
+  ) {
+    return createRequestHandler({
+      build,
+      getLoadContext: (request, response) =>
+        createAppLoadContext({
+          user: request.user,
+          remixService: this.remixService,
+          remixIntegration: this.remixApiService,
+          cspNonce: response.locals.cspNonce ?? '',
+          serverObservability,
+          // Per-request, actor-bound, frozen application port. Closes over the
+          // authenticated `request.user`, so migrated SSR routes reach the
+          // NestJS domain services in-process (no HTTP loopback) with
+          // authorization travelling WITH the port instead of `X-User-*`.
+          remixApplicationPort: this.remixApiService.createRequestPort(
+            request.user,
+          ),
+        }),
+    });
+  }
+
+  @SetMetadata(SSR_DOCUMENT, true)
   @All('{*path}')
   async handler(
     @Req() request: Request,
@@ -196,24 +228,15 @@ export class RemixController {
         getServerBuild(),
         getCreateAppLoadContext(),
       ]);
-      return createRequestHandler({
-        build,
-        getLoadContext: () =>
-          createAppLoadContext({
-            user: request.user,
-            remixService: this.remixService,
-            remixIntegration: this.remixApiService,
-            cspNonce: response.locals.cspNonce ?? '',
-            serverObservability,
-            // Per-request, actor-bound, frozen application port. Closes over the
-            // authenticated `request.user`, so migrated SSR routes reach the
-            // NestJS domain services in-process (no HTTP loopback) with
-            // authorization travelling WITH the port instead of `X-User-*`.
-            remixApplicationPort: this.remixApiService.createRequestPort(
-              request.user,
-            ),
-          }),
-      })(request, response, next);
+      // Reuse only the derived routes. User, CSP nonce, port and context are
+      // always bound by the Express adapter to the current request.
+      if (!this.router || this.router.build !== build) {
+        this.router = {
+          build,
+          handle: this.createRouter(build, createAppLoadContext),
+        };
+      }
+      return this.router.handle(request, response, next);
     } catch (error) {
       // L'échec de chargement du build SSR survient AVANT que entry.server.tsx prenne
       // la main → invisible dans Sentry sans capture explicite ici (le catch avale en 500).

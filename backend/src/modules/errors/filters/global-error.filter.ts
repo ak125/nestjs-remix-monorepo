@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { Request, Response } from 'express';
+import { SearchQuotaExceeded } from '../../bot-guard/search-policy';
 import { ErrorService } from '../services/error.service';
 import { DomainException } from '@common/exceptions';
 import { RedirectException } from '../../../auth/redirected-error.exception';
@@ -412,7 +413,14 @@ export class GlobalErrorFilter implements ExceptionFilter {
           error: code,
         });
       } else {
-        this.sendErrorHtml(request, response, status);
+        this.sendErrorHtml(
+          request,
+          response,
+          status,
+          exception instanceof SearchQuotaExceeded
+            ? exception.seconds
+            : undefined,
+        );
       }
     } catch (err) {
       this.logger.error('Failed to send error response:', err);
@@ -429,13 +437,14 @@ export class GlobalErrorFilter implements ExceptionFilter {
     request: Request,
     response: Response,
     status: number,
+    dedicatedRetry?: number,
   ): void {
     if (response.headersSent) return;
 
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
     response.setHeader('X-Robots-Tag', 'noindex, follow');
 
-    const retryAfter = RETRY_AFTER_SECONDS[status];
+    const retryAfter = dedicatedRetry ?? RETRY_AFTER_SECONDS[status];
     if (retryAfter) response.setHeader('Retry-After', String(retryAfter));
 
     response.status(status).send(this.renderErrorPageHtml(status));

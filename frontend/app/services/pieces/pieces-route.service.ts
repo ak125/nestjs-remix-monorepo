@@ -398,6 +398,12 @@ export async function fetchRelatedArticlesForGamme(
   return result ?? [];
 }
 
+type BlogSelection = {
+  article: BlogArticle | null;
+  relatedArticles: BlogArticle[];
+};
+const pendingArticles = new Map<string, Promise<BlogSelection>>();
+
 /**
  * 📚 Fetch blog article + related articles en UN SEUL appel API
  *
@@ -407,7 +413,23 @@ export async function fetchRelatedArticlesForGamme(
 export async function fetchBlogArticleWithRelated(
   gamme: GammeData,
   _vehicle: VehicleData,
-): Promise<{ article: BlogArticle | null; relatedArticles: BlogArticle[] }> {
+): Promise<BlogSelection> {
+  // Only overlapping SSR reads of this public, cookie-free endpoint chain.
+  // Never retain a response or share the caller's vehicle or session.
+  if (typeof window !== "undefined") return loadBlogSelection(gamme);
+  const key = JSON.stringify([gamme.alias, gamme.name]);
+  const pending = pendingArticles.get(key);
+  if (pending) return structuredClone(await pending);
+  const request = loadBlogSelection(gamme);
+  pendingArticles.set(key, request);
+  try {
+    return await request;
+  } finally {
+    pendingArticles.delete(key);
+  }
+}
+
+async function loadBlogSelection(gamme: GammeData): Promise<BlogSelection> {
   logger.log(`📚 [Blog+Related] Fetching for gamme: ${gamme.alias}`);
 
   const endpoints = [

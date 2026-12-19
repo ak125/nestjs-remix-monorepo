@@ -8,10 +8,12 @@ import { BotGuardService } from './bot-guard.service';
 import { BotGuardMiddleware } from './bot-guard.middleware';
 import { BotGuardController } from './bot-guard.controller';
 
+import { SearchQuotaService } from './search-quota.service';
+
 @Module({
   controllers: [BotGuardController],
-  providers: [BotGuardService],
-  exports: [BotGuardService],
+  providers: [BotGuardService, SearchQuotaService],
+  exports: [BotGuardService, SearchQuotaService],
 })
 export class BotGuardModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

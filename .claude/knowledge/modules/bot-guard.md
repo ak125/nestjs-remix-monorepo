@@ -2,7 +2,7 @@
 module: bot-guard
 sources:
 - backend/src/modules/bot-guard
-last_scan: '2026-09-28'
+last_scan: '2026-12-19'
 primary_files:
 - backend/src/modules/bot-guard/bot-guard.controller.ts
 - backend/src/modules/bot-guard/bot-guard.metrics.test.ts
@@ -11,6 +11,7 @@ primary_files:
 - backend/src/modules/bot-guard/bot-guard.module.ts
 - backend/src/modules/bot-guard/bot-guard.service.test.ts
 - backend/src/modules/bot-guard/bot-guard.service.ts
+- backend/src/modules/bot-guard/search-policy.test.ts
 depends_on: []
 ---
 
@@ -24,9 +25,11 @@ _Section à rédiger._
 
 ### Exports publics du module
 - `BotGuardService`
+- `SearchQuotaService`
 
 ### Providers (top 15)
 - `BotGuardService`
+- `SearchQuotaService`
 
 ### Fichiers primaires
 - [backend/src/modules/bot-guard/bot-guard.controller.ts](../../../backend/src/modules/bot-guard/bot-guard.controller.ts)
@@ -36,6 +39,7 @@ _Section à rédiger._
 - [backend/src/modules/bot-guard/bot-guard.module.ts](../../../backend/src/modules/bot-guard/bot-guard.module.ts)
 - [backend/src/modules/bot-guard/bot-guard.service.test.ts](../../../backend/src/modules/bot-guard/bot-guard.service.test.ts)
 - [backend/src/modules/bot-guard/bot-guard.service.ts](../../../backend/src/modules/bot-guard/bot-guard.service.ts)
+- [backend/src/modules/bot-guard/search-policy.test.ts](../../../backend/src/modules/bot-guard/search-policy.test.ts)
 
 <!-- END AUTO-GENERATED -->
 

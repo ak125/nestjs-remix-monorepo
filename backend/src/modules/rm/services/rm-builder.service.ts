@@ -556,12 +556,42 @@ export class RmBuilderService extends SupabaseBaseService {
   async getPageCompleteV2(
     params: GetPageV2Params,
   ): Promise<RmPageCompleteV2Response> {
+    if (
+      !this.cacheService.isOffline ||
+      (params.limit ?? PAGE_V2_CANONICAL_LIMIT) !== PAGE_V2_CANONICAL_LIMIT
+    ) {
+      return this.loadPageCompleteV2(params);
+    }
+
+    // One public catalogue read per key per process during a Redis outage.
+    // No retained result, no shared customer context or price lookup.
+    const key = `${params.gamme_id}:${params.vehicle_id}`;
+    const reads = (this.offlinePages ??= new Map());
+    const pending = reads.get(key);
+    if (pending) return structuredClone(await pending);
+
+    const read = this.loadPageCompleteV2(params);
+    reads.set(key, read);
+    try {
+      return await read;
+    } finally {
+      reads.delete(key);
+    }
+  }
+
+  private offlinePages?: Map<string, Promise<RmPageCompleteV2Response>>;
+
+  private async loadPageCompleteV2(
+    params: GetPageV2Params,
+  ): Promise<RmPageCompleteV2Response> {
     const startTime = performance.now();
     const { gamme_id, vehicle_id, limit = PAGE_V2_CANONICAL_LIMIT } = params;
     // La clé ne porte pas le limit et l'entrée n'est pas tranchable
     // (count/filters/minPrice dépendent du limit) : seul le limit canonique
     // lit et écrit le cache. Voir PAGE_V2_CANONICAL_LIMIT.
-    const useCache = limit === PAGE_V2_CANONICAL_LIMIT;
+    // Never enqueue a generation read, or populate a fallback key, during reconnection.
+    const useCache =
+      limit === PAGE_V2_CANONICAL_LIMIT && !this.cacheService.isOffline;
     // Clé `rm:page-v2:v2:g{génération}:{gamme}:{véhicule}` (A3) — la
     // génération (Redis `cache:gen:catalog`) n'est lue que si le cache sert.
     const cacheKey = getCacheKey(
@@ -575,7 +605,7 @@ export class RmBuilderService extends SupabaseBaseService {
     );
 
     // 1. Try cache first
-    if (useCache) {
+    if (useCache && !this.cacheService.isOffline) {
       try {
         const cached =
           await this.cacheService.get<RmPageCompleteV2Response>(cacheKey);
@@ -748,7 +778,7 @@ export class RmBuilderService extends SupabaseBaseService {
 
       // 2. Store in cache — sur la classification, jamais sur `count > 0`
       //    (voir pageV2CacheTtl). Le limit non canonique n'écrit jamais.
-      if (useCache) {
+      if (useCache && !this.cacheService.isOffline) {
         const ttl = pageV2CacheTtl(result);
         if (ttl !== null) {
           try {
@@ -814,8 +844,10 @@ export class RmBuilderService extends SupabaseBaseService {
   ): Promise<Record<string, string[]>> {
     if (!pgId || Number.isNaN(pgId)) return {};
     const cacheKey = `seo:comp_switches:${pgId}`;
-    const cached =
-      await this.cacheService.get<Record<string, string[]>>(cacheKey);
+    const useCache = !this.cacheService.isOffline;
+    const cached = useCache
+      ? await this.cacheService.get<Record<string, string[]>>(cacheKey)
+      : null;
     if (cached) return cached;
 
     const grouped: Record<string, string[]> = {};
@@ -842,9 +874,11 @@ export class RmBuilderService extends SupabaseBaseService {
       this.logger.warn(`loadCompSwitches(${pgId}) failed: ${String(e)}`);
     }
     // Cache même si vide (évite re-query répétée). TTL 24h.
-    await this.cacheService
-      .set(cacheKey, grouped, 86400)
-      .catch(() => undefined);
+    if (useCache && !this.cacheService.isOffline) {
+      await this.cacheService
+        .set(cacheKey, grouped, 86400)
+        .catch(() => undefined);
+    }
     return grouped;
   }
 
@@ -878,7 +912,10 @@ export class RmBuilderService extends SupabaseBaseService {
   ): Promise<string | null> {
     if (!pgId || Number.isNaN(pgId) || !gammeName) return null;
     const cacheKey = `seo:gamme_kw_modifier:${pgId}`;
-    const cached = await this.cacheService.get<string>(cacheKey);
+    const useCache = !this.cacheService.isOffline;
+    const cached = useCache
+      ? await this.cacheService.get<string>(cacheKey)
+      : null;
     if (cached !== undefined && cached !== null)
       return cached === '' ? null : cached;
 
@@ -905,7 +942,7 @@ export class RmBuilderService extends SupabaseBaseService {
     }
     // Cache 24h UNIQUEMENT si succès (null légitime = pas de modifieur sûr).
     // Sur erreur : pas de cache → réessai (pas de null figé 24h).
-    if (querySucceeded) {
+    if (querySucceeded && useCache && !this.cacheService.isOffline) {
       await this.cacheService
         .set(cacheKey, modifier ?? '', 86400)
         .catch(() => undefined);

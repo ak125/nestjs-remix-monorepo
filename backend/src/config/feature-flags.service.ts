@@ -14,6 +14,12 @@ export class FeatureFlagsService {
 
   constructor(private readonly config: ConfigService) {}
 
+  // Boot ceiling, deliberately unavailable to volatile admin overrides.
+  get searchCrawlerMode(): 'OFF' | 'OBSERVE' | 'ENFORCE' {
+    const mode = this.config.get<string>('SEARCH_CRAWLER_MODE');
+    return mode === 'OBSERVE' || mode === 'ENFORCE' ? mode : 'OFF';
+  }
+
   // ── Content pipeline flags ──
 
   get evidencePackEnabled(): boolean {

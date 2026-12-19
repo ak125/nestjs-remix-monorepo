@@ -3,6 +3,8 @@ import { Request, Response, NextFunction } from 'express';
 import { BotGuardService } from './bot-guard.service';
 import { SyntheticProbeCredentialService } from '../seo-control-plane/synthetic-probe-credential.service';
 
+import { passedBotGuard } from './search-policy';
+
 @Injectable()
 export class BotGuardMiddleware implements NestMiddleware {
   private readonly logger = new Logger(BotGuardMiddleware.name);
@@ -135,6 +137,8 @@ export class BotGuardMiddleware implements NestMiddleware {
         return;
       }
 
+      // Not set on any exemption, denial, disabled guard or failed check.
+      passedBotGuard.set(req, ip);
       // 7. Track allowed (async, non-blocking)
       this.botGuardService.trackAllowed(country).catch(() => {});
     } catch (err) {
