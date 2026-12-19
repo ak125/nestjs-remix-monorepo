@@ -17,6 +17,7 @@ import { getInternalApiUrl } from "~/utils/internal-api.server";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { SAVED_DIAGNOSTIC_LINK_POLICY_HTML } from "~/utils/saved-diagnostic-link-policy";
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -351,7 +352,11 @@ export default function LegalPage() {
         {/* Content - HTML from database */}
         <div className="bg-white rounded-xl shadow-sm p-6 md:p-8 mb-8">
           <HtmlContent
-            html={page.content}
+            html={
+              page.key === "privacy"
+                ? `${page.content}${SAVED_DIAGNOSTIC_LINK_POLICY_HTML}`
+                : page.content
+            }
             className="prose prose-lg max-w-none
               prose-headings:text-gray-900 prose-headings:font-bold
               prose-h2:text-xl prose-h2:mt-8 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-gray-200

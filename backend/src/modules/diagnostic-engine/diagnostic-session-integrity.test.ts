@@ -8,8 +8,10 @@ import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { DiagnosticEngineController } from './diagnostic-engine.controller';
 import { DiagnosticEngineDataService } from './diagnostic-engine.data-service';
+import { DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS } from './constants/session-read.constants';
 
 const id = '12345678-1234-4123-8123-123456789abc';
+const DAY_MS = 24 * 60 * 60 * 1000;
 function session() {
   return {
     id,
@@ -70,6 +72,16 @@ function fixture(value: unknown = session()) {
   return { service, controller, reply, query };
 }
 describe('saved diagnostic lookup', () => {
+  // The stored fixture is dated: these lookups read it the day after it was
+  // saved, inside the reading window, whatever the day the suite runs.
+  let clock: jest.SpyInstance;
+  beforeEach(() => {
+    clock = jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse(session().created_at) + DAY_MS);
+  });
+  afterEach(() => clock.mockRestore());
+
   test('returns the stored result unchanged, including safety and extension metadata', async () => {
     const stored = session();
     const f = fixture(stored);
@@ -134,6 +146,116 @@ describe('saved diagnostic lookup', () => {
     expect(
       await fixture({ ...session(), ...extra }).controller.getSession(id),
     ).toMatchObject({ success: false });
+  });
+});
+
+/**
+ * Reading window of a saved result. `GET sessions/:id` answers for
+ * DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS after `created_at`; later it answers
+ * exactly like an unknown id. Nothing is deleted: the admin listing and the
+ * stats still count an old session.
+ */
+describe('saved diagnostic reading window', () => {
+  const savedAt = Date.parse(session().created_at);
+  const missing = { success: false, error: 'Session introuvable.' };
+  let clock: jest.SpyInstance | undefined;
+  const readAfterDays = (days: number, extraMs = 0) => {
+    clock = jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(savedAt + days * DAY_MS + extraMs);
+  };
+  afterEach(() => clock?.mockRestore());
+
+  test('the window is the 90 days decided by the owner', () => {
+    expect(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS).toBe(90);
+  });
+
+  test('a result is readable the day before the limit', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS - 1);
+    const stored = session();
+    expect(await fixture(stored).controller.getSession(id)).toMatchObject({
+      success: true,
+      session: stored,
+    });
+  });
+
+  test('a result is still readable at the limit itself', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS);
+    expect(await fixture().controller.getSession(id)).toMatchObject({
+      success: true,
+    });
+  });
+
+  test('a result is refused just past the limit', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS, 1);
+    expect(await fixture().controller.getSession(id)).toEqual(missing);
+  });
+
+  test('a result is refused the day after the limit, like an unknown id', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS + 1);
+    const unknown = fixture(null);
+    unknown.reply.error = { code: 'PGRST116', message: 'No rows' };
+    const refused = await fixture().controller.getSession(id);
+    expect(refused).toEqual(missing);
+    expect(refused).toEqual(await unknown.controller.getSession(id));
+  });
+
+  test('an old result says nothing about its state', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS + 1);
+    const f = fixture({ ...session(), result: null });
+    expect(await f.controller.getSession(id)).toEqual(missing);
+  });
+
+  test('an unreadable date is never read as a recent one', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS + 1);
+    for (const created_at of ['invalid', null, undefined]) {
+      const output = await fixture({
+        ...session(),
+        created_at,
+      }).controller.getSession(id);
+      expect(output).toMatchObject({ success: false });
+      expect(output).not.toHaveProperty('session');
+    }
+  });
+
+  test('a storage failure is not reported as an old result', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS + 1);
+    const f = fixture(null);
+    f.reply.error = { code: '08006', message: 'Storage unavailable' };
+    await expect(f.controller.getSession(id)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  test('the admin listing and stats still return an old session', async () => {
+    readAfterDays(DIAGNOSTIC_SESSION_READ_MAX_AGE_DAYS + 1);
+    const old = session();
+    const f = fixture();
+    const stats = {
+      total_sessions: 1,
+      sessions_by_system: [{ system_scope: old.system_scope, count: 1 }],
+      systems_count: 1,
+      symptoms_count: 1,
+      causes_count: 1,
+      safety_rules_count: 1,
+    };
+    Object.assign(f.service, {
+      listRecentSessions: jest.fn(async () => [old]),
+      getStats: jest.fn(async () => stats),
+    });
+    expect(await f.controller.listSessions()).toEqual({
+      success: true,
+      count: 1,
+      sessions: [
+        {
+          id: old.id,
+          system_scope: old.system_scope,
+          vehicle: old.vehicle_context,
+          created_at: old.created_at,
+        },
+      ],
+    });
+    expect(await f.controller.getStats()).toEqual({ success: true, ...stats });
   });
 });
 
