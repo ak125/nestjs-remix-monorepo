@@ -8,7 +8,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { classifyCircuit, parseCodeowners } from "./merge-circuit.mjs";
 import {
-  carriedApproval, createGit, createGitHub, execute, gather, ownDiffFingerprint, ownerApproval, planTrain, renderComment, readChecks, requiredState, trainMessage, writeAllowed,
+  carriedApproval, contenuPropre, controleSurMain, corpsIssue, createGit, createGitHub, departementDe, ECRITURES_ISSUES, execute, gather, ownDiffFingerprint, ownerApproval, planTrain,
+  renderComment, readChecks, requiredState, sortieEnCours, suivreIssues, trainMessage, writeAllowed,
 } from "./merge-train.mjs";
 
 const entries = [
@@ -734,6 +735,13 @@ function githubSimule(d) {
     circuit: (n) => pr(n).circuit,
     requiredChecks: () => [{ context: "🧪 Backend Tests", app_id: 1 }, { context: "🚦 Circuit de fusion", app_id: 1 }],
     checkRuns: (sha, n) => { assert.equal(pr(n).headSha, sha); return pr(n).runs; },
+    /** Sur main : verdict par commit, absent si rien n'a tourné. */
+    surMain: new Map(),
+    runsDuControle(sha, nom) {
+      const conclusion = sim.surMain.get(sha);
+      return conclusion ? [{ id: 1, name: nom, status: "completed", conclusion, app: { id: 1 }, html_url: `https://example.test/main/${sha}` }] : [];
+    },
+    departement: () => ({ numero: 21, preuve: "cité par la PR" }),
     mergedSince: () => [...prs.values()].filter((p) => p.mergedSha).map((p) => p.number),
     comment: (n) => commentaires.get(n) ?? null,
     createComment(n, body) { assert.ok(!commentaires.has(n), "un seul commentaire par PR"); commentaires.set(n, { id: ++id, n, body }); },
@@ -747,9 +755,9 @@ function githubSimule(d) {
       p.runs = [];
       journal.push(`mise à jour #${n}`);
     },
-    async passage() {
-      const r = gather({ api: sim, git: d.git, fetch: () => g("rev-parse", "main"), owner: OWNER, now: T0 });
-      const e = await execute(r, { api: sim, nowIso: () => new Date(T0).toISOString(), sleep: async () => {}, log: () => {} });
+    async passage(now = T0, suivi = false) {
+      const r = gather({ api: sim, git: d.git, fetch: () => g("rev-parse", "main"), owner: OWNER, now, suivi });
+      const e = await execute(r, { api: sim, nowIso: () => new Date(now).toISOString(), sleep: async () => {}, log: () => {} });
       assert.deepEqual(e.erreurs, []);
       return { plan: r, updated: e.updated };
     },
@@ -1228,3 +1236,278 @@ for (const state of ["skipped", "neutral"]) {
     });
   }
 }
+
+// ─── Mandat KC : défaut venu de main, reprise unique, PR bloquée signalée ───
+
+const TEST_REQUIS = "🧪 Backend Tests";
+const surMain = (etat, nouveau = true, at = ilYA(10)) => ({
+  nom: TEST_REQUIS, url: "https://example.test/journal", at: ilYA(60), main: { etat, sha: etat === "inconnu" ? null : "c".repeat(40), url: null, at, nouveau },
+});
+const rouge = (number, over = {}) => candidate(number, {
+  checks: { failed: [TEST_REQUIS], missing: [], circuit: "success" }, propre: "d".repeat(40), relancee: false, controles: [surMain("vert")], ...over,
+});
+
+test("défaut venu de main : la PR est mise à jour au lieu de sortir, à son rang", () => {
+  const r = plan(candidate(1, { approval: { valid: true, at: ilYA(300) } }), rouge(2));
+  assert.deepEqual([r.file.map((p) => [p.number, p.relance ?? null]), r.sorties], [[[1, null], [2, "d".repeat(40)]], []]);
+});
+
+test("défaut venu de main : dans tout autre cas, la PR sort comme avant", () => {
+  const cas = {
+    "déjà reprise": { relancee: true },
+    "contenu illisible": { relancee: true, propre: null },
+    "à jour avec main": { behind: false },
+    "main rouge": { controles: [surMain("rouge")] },
+    "main inconnu": { controles: [surMain("inconnu")] },
+    "vert de main déjà dans la PR": { controles: [surMain("vert", false)] },
+    "un contrôle sur deux seulement": { checks: { failed: [TEST_REQUIS, "⬣ ESLint"], missing: [], circuit: "success" }, controles: [surMain("vert"), surMain("rouge")] },
+    "diagnostic absent": { controles: undefined, relancee: undefined },
+  };
+  for (const [nom, over] of Object.entries(cas)) {
+    const r = plan(rouge(1, over));
+    assert.deepEqual([r.file, r.sorties.map((p) => p.motif)], [[], ["controles"]], nom);
+  }
+  assert.deepEqual(plan(rouge(1, { conflict: true })).sorties.map((p) => p.motif), ["conflit"]);
+  // Sans accord valable, rien : la reprise n'ouvre aucun droit.
+  const sans = plan(rouge(1, { approval: { valid: false, cancelled: false } }), rouge(2, { circuit: "moyen", approval: null }));
+  assert.deepEqual([sans.file, sans.sorties], [[], []]);
+});
+
+test("état sur main : dernier verdict net, de la bonne App ; un run en cours ou annulé ne dit rien", () => {
+  const controle = { context: "A", app_id: 1 };
+  const run = (conclusion, over = {}) => ({ name: "A", app: { id: 1 }, status: conclusion ? "completed" : "in_progress", conclusion, html_url: "u", completed_at: "d", ...over });
+  const lire = (parCommit, connus = []) => controleSurMain({ controle, commits: Object.keys(parCommit), runsDe: (sha) => parCommit[sha], contenu: (sha) => connus.includes(sha) });
+  assert.deepEqual(lire({ m3: [run(null)], m2: [run("cancelled")], m1: [run("success")] }), { etat: "vert", sha: "m1", url: "u", at: "d", nouveau: true });
+  assert.equal(lire({ m2: [run("success")], m1: [run("failure")] }, ["m2"]).nouveau, false);
+  assert.deepEqual([lire({ m2: [run("failure")], m1: [run("success")] }).etat, lire({ m1: [run("success"), run("failure")] }).etat], ["rouge", "rouge"]);
+  assert.equal(lire({ m2: [run("success"), run(null)], m1: [run("failure")] }).etat, "rouge");
+  for (const rien of [[], [run("skipped")], [run("success", { app: { id: 2 } })], [run("success", { name: "B" })]]) assert.equal(lire({ m1: rien }).etat, "inconnu");
+});
+
+test("message de sortie : dit d'où vient l'échec, qui agit, et où lire le journal", () => {
+  const dire = (over) => trainMessage("sortie", { ...rouge(1, over), motif: "controles", detail: TEST_REQUIS });
+  const main = dire({ controles: [surMain("rouge")] });
+  assert.match(main.texte, /\[🧪 Backend Tests\]\(https:\/\/example\.test\/journal\).*échoue aussi sur main.*vient de main.*mettra la PR à jour seul/);
+  assert.match(dire({ controles: [surMain("rouge")], relancee: true }).texte, /déjà repris ce contenu une fois/);
+  const pr = dire({ controles: [surMain("vert", false)] });
+  assert.match(pr.texte, /vert sur main.*à chercher dans la PR.*nouvelle approbation de l'owner/);
+  assert.match(dire({ controles: [surMain("inconnu")] }).texte, /non établi.*Geste attendu/);
+  // Cas réel #2346 : le vert de main datait d'avant l'avis de sécurité, il n'accuse pas la PR.
+  const ancien = dire({ controles: [surMain("vert", false, ilYA(2 * 24 * 60))] });
+  assert.match(ancien.texte, /Rien ne dit encore.*relancer ce contrôle sur main/);
+  assert.equal(dire({ controles: [surMain("vert", false, null)] }).cle, ancien.cle, "date absente : pas d'accusation");
+  // La cause change : l'étape est réécrite. Même cause : rien n'est ajouté.
+  assert.notEqual(main.cle, pr.cle);
+  assert.equal(renderComment(main, renderComment(main, null, ilYA(0)), ilYA(0)), null);
+});
+
+test("de bout en bout : main casse puis guérit ; une seule reprise par contenu, l'accord reste celui de l'owner", async (t) => {
+  const d = depot(t);
+  const gh = githubSimule(d);
+  d.g("switch", "-q", "main");
+  d.g("switch", "-q", "-c", "une");
+  const A = d.commit({ "un.txt": "1\n" });
+  gh.ouvrir(21, "une");
+  gh.approuver(21, 30);
+  const echouer = () => { gh.prs.get(21).runs = [["🧪 Backend Tests", "failure"], ["🚦 Circuit de fusion", "success"]]
+    .map(([name, conclusion], i) => ({ id: i + 1, name, conclusion, status: "completed", app: { id: 1 }, url: "https://example.test/pr" })); };
+  echouer();
+  gh.surMain.set(d.surMain({ "autre.txt": "casse\n" }), "failure");
+  // main échoue aussi : sortie, cause dite, rien n'est mis à jour.
+  const p1 = await gh.passage();
+  assert.deepEqual([p1.updated, p1.plan.sorties], [null, undefined]);
+  assert.match(gh.commentaires.get(21).body, /example\.test\/pr[\s\S]*vient de main/);
+  // main est corrigé : reprise, notée dans le commentaire.
+  const vert = d.surMain({ "autre.txt": "corrige\n" });
+  gh.surMain.set(vert, "success");
+  assert.equal((await gh.passage()).updated, 21);
+  assert.match(gh.commentaires.get(21).body, new RegExp(`merge-train:relances=${A} -->`));
+  assert.equal(gh.accord(gh.prs.get(21)).mode, "empreinte", "accord reporté par la règle existante");
+  assert.equal(contenuPropre(d.git, gh.prs.get(21).headSha, d.g("rev-parse", "main")), A);
+  // Toujours rouge, main avance encore : pas de seconde reprise du même contenu.
+  echouer();
+  gh.surMain.set(d.surMain({ "autre.txt": "suite\n" }), "success");
+  assert.equal((await gh.passage()).updated, null);
+  assert.match(gh.commentaires.get(21).body, /n'a pas suffi/);
+  assert.match(gh.commentaires.get(21).body, new RegExp(`relances=${A}`));
+  // Un commit de l'auteur perd l'accord ; approuvé de nouveau, il a droit à sa reprise.
+  d.g("switch", "-q", "une");
+  gh.prs.get(21).headSha = d.commit({ "un.txt": "2\n" });
+  echouer();
+  assert.equal((await gh.passage()).updated, null);
+  gh.approuver(21, 1);
+  assert.equal((await gh.passage()).updated, 21);
+  assert.deepEqual(gh.journal, ["mise à jour #21", "mise à jour #21"]);
+});
+
+test("reprise : sans trace écrite, aucune mise à jour", async () => {
+  const p = { ...rouge(1), relance: "d".repeat(40) };
+  let maj = 0; // compté : une assertion levée dans updateBranch serait prise pour un refus de GitHub
+  const api = { comment: () => null, createComment() { throw new Error("403"); }, pull: () => ({ ...p, open: true, headSha: maj ? "e".repeat(40) : p.headSha }), updateBranch() { maj += 1; } };
+  const r = await execute({ messages: [], file: [p] }, { api, nowIso: () => ilYA(0), sleep: async () => {}, log: () => {} });
+  assert.deepEqual([r.updated, maj], [null, 0]);
+  assert.match(r.erreurs[0], /commentaire non écrit : 403/);
+});
+
+test("sortie depuis plus de 24 h : relevée avec sa date d'origine, pas avant, ni après un retour dans le train", async (t) => {
+  const d = depot(t);
+  const gh = githubSimule(d);
+  const H = 3_600_000;
+  d.g("switch", "-q", "main");
+  d.g("switch", "-q", "-c", "une");
+  d.commit({ "autre.txt": "PR\n" });
+  gh.ouvrir(31, "une");
+  gh.approuver(31, 30);
+  d.surMain({ "autre.txt": "main\n" });
+  assert.deepEqual((await gh.passage(T0, true)).plan.bloquees, []); // sortie au premier passage (conflit)
+  assert.deepEqual((await gh.passage(T0 + 23 * H, true)).plan.bloquees, []);
+  const [b] = (await gh.passage(T0 + 24 * H, true)).plan.bloquees;
+  assert.deepEqual([b.number, b.depuis, b.departement.numero], [31, "2026-12-12T12:00:00Z", 21]);
+  assert.match(b.texte, /^Sortie du train sur .*conflit avec main/);
+  assert.deepEqual((await gh.passage(T0 + 24 * H)).plan.bloquees, [], "fin d'un circuit : pas de relevé");
+  // Accord annulé par un nouveau contenu : la PR attend l'owner, elle n'est plus sortie du train.
+  d.g("switch", "-q", "une");
+  gh.prs.get(31).headSha = d.commit({ "un.txt": "1\n" });
+  assert.deepEqual((await gh.passage(T0 + 25 * H, true)).plan.bloquees, []);
+});
+
+test("sortie depuis plus de 24 h : une nouvelle tête pas encore rejugée n'est pas relevée", async (t) => {
+  const d = depot(t);
+  const gh = githubSimule(d);
+  const H = 3_600_000;
+  d.g("switch", "-q", "main");
+  d.g("switch", "-q", "-c", "une");
+  d.commit({ "autre.txt": "PR\n" });
+  gh.ouvrir(32, "une", { circuit: "faible", armedAt: ilYA(30) });
+  d.surMain({ "autre.txt": "main\n" });
+  await gh.passage(T0, true);
+  // GitHub désarme : même tête, le motif écrit vaut toujours.
+  gh.prs.get(32).armedAt = null;
+  assert.deepEqual((await gh.passage(T0 + 24 * H, true)).plan.bloquees.map((b) => b.number), [32]);
+  d.g("switch", "-q", "une");
+  gh.prs.get(32).headSha = d.commit({ "un.txt": "1\n" });
+  assert.deepEqual((await gh.passage(T0 + 25 * H, true)).plan.bloquees, []);
+});
+
+test("sortie en cours : première des sorties consécutives ; une autre étape remet à zéro", () => {
+  const etape = (body, etat, over, quand) => renderComment(trainMessage(etat, { ...rouge(1), motif: "conflit", detail: "", newHead: HEAD, ...over }), body, quand);
+  const un = etape(null, "sortie", {}, "2026-12-01T08:00:00Z");
+  const deux = etape(un, "sortie", { motif: "controles", controles: [surMain("rouge")] }, "2026-12-02T09:30:00Z");
+  assert.equal(sortieEnCours(deux).depuis, "2026-12-01T08:00:00Z");
+  assert.match(sortieEnCours(deux).texte, /échoue aussi sur main/);
+  const repris = etape(deux, "maj", {}, "2026-12-02T10:00:00Z");
+  assert.deepEqual([sortieEnCours(repris), sortieEnCours(null)], [null, null]);
+  assert.equal(sortieEnCours(etape(repris, "sortie", {}, "2026-12-03T10:00:00Z")).depuis, "2026-12-03T10:00:00Z");
+});
+
+const bloquee = (number, over = {}) => ({ number, depuis: "2026-12-11T10:00:00Z", texte: "Sortie du train sur `aaaaaaaa` : motif.", departement: { numero: 21, preuve: "cité par la PR" }, ...over });
+function issuesSimulees(prs) {
+  const issues = [];
+  const ecrits = [];
+  const api = {
+    issues: () => issues.map((i) => ({ ...i })), labels: () => ["bug", "dept:21-runtime", "dept:02-governance"], pull: (n) => prs[n],
+    createIssue(i) { ecrits.push("créée"); issues.push({ number: 900 + issues.length, pr: Number(/pr=(\d+)/.exec(i.body)[1]), open: true, ...i }); },
+    editIssue(n, c) { ecrits.push(c.state ?? "réécrite"); const i = issues.find((x) => x.number === n); Object.assign(i, c, c.state ? { open: c.state === "open" } : {}); },
+  };
+  return { issues, ecrits, passer: (...bloquees) => suivreIssues({ bloquees }, { api, log: () => {} }) };
+}
+
+test("issue : une seule par PR, label du département, réécrite seulement s'il y a du nouveau", () => {
+  const s = issuesSimulees({ 41: { open: true } });
+  for (let i = 0; i < 3; i += 1) assert.deepEqual(s.passer(bloquee(41)).erreurs, []);
+  assert.deepEqual([s.ecrits, s.issues[0].labels], [["créée"], ["dept:21-runtime"]]);
+  assert.match(s.issues[0].body, /PR #41 est hors du train de fusion depuis le 2026-12-11 10:00 UTC[\s\S]*Motif, journal et geste attendu : Sortie/);
+  assert.ok(!/@/.test(s.issues[0].body), "aucune mention");
+  s.passer(bloquee(41, { texte: "Sortie du train sur `bbbbbbbb` : autre motif." }));
+  assert.deepEqual([s.ecrits, s.issues.length], [["créée", "réécrite"], 1]);
+  // Fermée à la main : elle ne rouvre que sur un motif nouveau.
+  Object.assign(s.issues[0], { open: false });
+  s.passer(bloquee(41, { texte: "Sortie du train sur `bbbbbbbb` : autre motif." }));
+  assert.equal(s.issues[0].open, false);
+  s.passer(bloquee(41));
+  assert.deepEqual([s.issues[0].open, s.issues.length], [true, 1]);
+  // Label introuvable : jamais créé, dit dans l'issue.
+  assert.match(corpsIssue(bloquee(1, { departement: { numero: 9, preuve: "x" } }), undefined), /Département : 9, label introuvable/);
+});
+
+test("issue : fermée quand la PR fusionne, laissée ouverte tant que la PR l'est", () => {
+  const prs = { 41: { open: true }, 42: { open: true } };
+  const s = issuesSimulees(prs);
+  s.passer(bloquee(41), bloquee(42));
+  s.passer();
+  assert.deepEqual(s.issues.map((i) => i.open), [true, true]);
+  prs[41] = { open: false, merged: true };
+  prs[42] = { open: false, merged: false };
+  s.passer(bloquee(41)); // plan calculé juste avant la fusion
+  assert.deepEqual(s.issues.map((i) => [i.open, i.state_reason]), [[false, "completed"], [false, "not_planned"]]);
+  const avant = s.ecrits.length;
+  s.passer();
+  assert.equal(s.ecrits.length, avant);
+});
+
+test("issue : la panne d'une PR n'empêche pas les autres", () => {
+  const s = issuesSimulees({ 42: { open: true } });
+  const r = s.passer(bloquee(41), bloquee(42));
+  assert.equal(r.erreurs.length, 1);
+  assert.deepEqual(s.issues.map((i) => i.pr), [42]);
+});
+
+test("département : cité par la PR, sinon module ou fichier de la carte, sinon domaine ; à égalité, le train trie", () => {
+  const carte = [
+    { business_number: 2, repo_domains: ["D15"] }, { business_number: 12, repo_domains: ["D11", "D13"], functions: [{ covers: [{ module: "suppliers" }], evidence: [{ path: "scripts/x.mjs" }] }] },
+    { business_number: 13, repo_domains: ["D11"] }, { business_number: 16, repo_domains: ["D11"] }, { business_number: 21, repo_domains: ["D13"] }, { business_number: 7, repo_domains: ["D3"] },
+  ];
+  const domaines = { "seo.ts": "D3", "achat.ts": "D11", "infra.yml": "D13" };
+  const de = (fichiers, texte = "") => departementDe({ texte, fichiers, ownership: [], carte, trouver: (f) => (domaines[f] ? { domain: domaines[f] } : null) }).numero;
+  assert.equal(de(["seo.ts"], "Département porteur : 02 Gouvernance"), 2);
+  assert.equal(de(["seo.ts"], "label dept:12-supplier"), 12);
+  assert.equal(de(["seo.ts"], "dept:02 puis dept:12"), 7, "deux départements cités : les fichiers décident");
+  assert.equal(de(["seo.ts"], "département : 99"), 7, "numéro inconnu");
+  assert.deepEqual([de(["backend/src/modules/suppliers/a.ts"]), de(["scripts/x.mjs"]), de(["seo.ts"])], [12, 12, 7]);
+  assert.equal(de(["infra.yml"]), 21, "à voix égales, le plus spécialisé");
+  assert.deepEqual([de(["achat.ts"]), de(["inconnu"]), de([])], [21, 21, 21]);
+  const { preuve } = departementDe({ texte: "", fichiers: ["achat.ts"], ownership: [], carte, trouver: () => ({ domain: "D11" }) });
+  assert.match(preuve, /à trier/);
+});
+
+test("département : les deux registres réels donnent un département connu et un label de la bonne forme", () => {
+  const lire = (f) => yaml.load(readFileSync(join(ROOT, ".spec/00-canon", f), "utf8"));
+  const { findOwnershipMatch } = createRequire(import.meta.url)("../registry/check-new-files.js");
+  const de = (...fichiers) => departementDe({
+    texte: "", fichiers, ownership: lire("repository-registry/ownership.yaml").entries,
+    carte: lire("ai-registry/agent-operating-map.yaml").departments, trouver: findOwnershipMatch,
+  });
+  assert.equal(de("backend/src/modules/suppliers/suppliers.service.ts").numero, 12);
+  assert.equal(de("backend/src/modules/seo/seo.module.ts").numero, 7);
+});
+
+test("écritures séparées : le train ne touche pas aux issues, le suivi ne touche ni aux branches ni aux commentaires", (t) => {
+  const R = "repos/o/r";
+  const interditsAuSuivi = [["PUT", `${R}/pulls/7/update-branch`], ["POST", `${R}/issues/7/comments`], ["PATCH", `${R}/issues/comments/7`], ["PATCH", `${R}/pulls/7`], ["POST", `${R}/issues/7/labels`], ["DELETE", `${R}/issues/7`], ["POST", "graphql"]];
+  for (const [m, p] of interditsAuSuivi) assert.equal(writeAllowed(m, p, ECRITURES_ISSUES), false, p);
+  for (const [m, p] of [["POST", `${R}/issues`], ["PATCH", `${R}/issues/7`]]) {
+    assert.deepEqual([writeAllowed(m, p), writeAllowed(m, p, ECRITURES_ISSUES)], [false, true], p);
+  }
+  // Une PR est aussi une issue pour GitHub : seules les issues du train, lues par l'API, sont modifiables.
+  const dir = mkdtempSync(join(tmpdir(), "train-issues-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const issue = (number, login, over = {}) => ({ number, state: "open", user: { login }, body: `<!-- merge-train-issue:pr=${number - 800} -->\nx`, ...over });
+  const page = [issue(841, "github-actions[bot]"), issue(842, "quelqu-un"), issue(843, "github-actions[bot]", { pull_request: {} }), issue(844, "github-actions[bot]", { body: "autre issue" })];
+  writeFileSync(join(dir, "gh"), `#!/bin/sh\necho "$*" >> "$0.appels"\ncat <<'FIN'\n${JSON.stringify([page])}\nFIN\n`);
+  chmodSync(join(dir, "gh"), 0o755);
+  const previous = process.env.PATH;
+  try {
+    process.env.PATH = `${dir}:${previous}`;
+    const api = createGitHub({ repo: "o/r", bot: "b", readOnly: false, ecritures: ECRITURES_ISSUES });
+    assert.throws(() => api.editIssue(841, {}), /n'est pas une issue du train/);
+    assert.deepEqual(api.issues().map((i) => [i.number, i.pr]), [[841, 41]]);
+    for (const n of [842, 843, 844, 7]) assert.throws(() => api.editIssue(n, {}), /n'est pas une issue du train/);
+    assert.throws(() => api.updateBranch(7, HEAD), /refusée/);
+    assert.throws(() => createGitHub({ repo: "o/r", bot: "b", readOnly: false }).createIssue({}), /refusée/);
+    api.editIssue(841, { state: "closed" });
+  } finally {
+    process.env.PATH = previous;
+  }
+  const appels = readFileSync(join(dir, "gh.appels"), "utf8").trim().split("\n");
+  assert.equal(appels.filter((a) => /PATCH|POST|PUT/.test(a)).length, 1);
+});
