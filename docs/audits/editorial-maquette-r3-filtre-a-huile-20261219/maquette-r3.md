@@ -192,13 +192,13 @@ l'identique avant et après.
 
 | Champ | Valeur |
 |---|---|
-| Commit observé | « avant » : `7c31fb060` ; « après » : `36a396033` (build fait à 21:51 UTC sur l'arbre de travail, commité ensuite sans autre modification des sources) |
+| Commit observé | « avant » : `7c31fb060` ; « après » : `a894a74d0` (build fait à 22:59 UTC sur l'arbre de travail, commité ensuite sans autre modification des sources) ; première série, avant les corrections du §7 bis : `36a396033` |
 | Environnement | machine DEV ; build servi par `react-router-serve`, loaders lisant le backend DEV ; Chromium de Playwright 1.61.1 |
 | Configuration utile | `NODE_ENV=production`, `INTERNAL_API_BASE_URL` pointant sur le backend DEV ; proxy `outils/proxy-lecture.mjs` (GET seulement, toute écriture refusée) |
 | Scénario | `outils/capture.cjs` sur 3 pages × 3 largeurs pour chaque build, puis `outils/comparer.cjs` sur les deux séries de relevés |
 | Attendu | critères A, B, C et D du §1 |
 | Observé | ci-dessous |
-| Date UTC | 19 déc. 2026 : captures « avant » 21:56, « après » 22:01, comparaison 22:04 |
+| Date UTC | 19 déc. 2026 : captures « avant » 21:56 ; « après » refaites de 23:00 à 23:03, après les corrections P45 et P46 (E), comparaison 23:03 ; première série « après » : 22:01 |
 
 **A. Invariants.** `comparer.cjs` sort en code 0 : sur les trois pages, 9 invariants sur 9
 à 390 px, 8 sur 8 à 1280 et à 1440 px (A.10 ne s'applique qu'à 390 px). A.8 : liens du §4.
@@ -214,31 +214,31 @@ Détail : [captures/comparaison-avant-apres.json](captures/comparaison-avant-apr
 | H1 | 562 | 562 | 361 | 361 |
 | Sommaire | 1 357 (déplié) | replié dans l'article | 1 118 | 583 |
 | Fonction du filtre à huile | 2 818 | 1 032 | 1 178 | 916 |
-| L'essentiel en 7 points | 3 533 | 1 600 | 1 557 | 1 294 |
-| Quand changer | 5 311 | 2 872 | 2 453 | 2 069 |
-| Diagnostic rapide | 12 168 | 3 308 | 6 129 | 2 455 |
-| Comment choisir | 5 942 | 4 008 | 2 832 | 2 990 |
-| Procédure de remplacement | 6 683 | 4 610 | 3 349 | 3 496 |
-| Remontage | 7 736 | 5 411 | 3 806 | 3 951 |
-| Vérifications | 9 148 | 6 507 | 4 678 | 4 798 |
-| Erreurs à éviter | 10 378 | 7 482 | 5 228 | 5 359 |
-| Quand confier à un professionnel | 11 580 | 8 418 | 5 775 | 5 905 |
-| Pièces à contrôler | 13 218 | 8 865 | 6 678 | 6 234 |
-| Questions fréquentes | 13 888 | 9 488 | 7 094 | 6 667 |
-| Véhicules | 15 653 | 11 062 | 8 135 | 7 835 |
-| On vous propose | 2 125 | 12 120 | 1 946 | 1 411 |
-| Continuer la lecture | 22 400 | 12 794 | 10 188 | 9 888 |
+| L'essentiel en 7 points | 3 533 | 1 616 | 1 557 | 1 294 |
+| Quand changer | 5 311 | 2 888 | 2 453 | 2 069 |
+| Diagnostic rapide | 12 168 | 3 324 | 6 129 | 2 455 |
+| Comment choisir | 5 942 | 4 025 | 2 832 | 2 990 |
+| Procédure de remplacement | 6 683 | 4 628 | 3 349 | 3 496 |
+| Remontage | 7 736 | 5 428 | 3 806 | 3 951 |
+| Vérifications | 9 148 | 6 524 | 4 678 | 4 798 |
+| Erreurs à éviter | 10 378 | 7 515 | 5 228 | 5 359 |
+| Quand confier à un professionnel | 11 580 | 8 467 | 5 775 | 5 905 |
+| Pièces à contrôler | 13 218 | 8 914 | 6 678 | 6 234 |
+| Questions fréquentes | 13 888 | 9 537 | 7 094 | 6 667 |
+| Véhicules | 15 653 | 11 111 | 8 135 | 7 835 |
+| On vous propose | 2 125 | 12 170 | 1 946 | 1 411 |
+| Continuer la lecture | 22 400 | 12 844 | 10 188 | 9 888 |
 
 L'ordre « après » est celui du §3 aux trois largeurs. À 390 px, le premier bloc de contenu
-arrive à 1 032 px, avant la fiche de référence et les articles proposés (12 120 px).
+arrive à 1 032 px, avant la fiche de référence et les articles proposés (12 170 px).
 
 **Hauteur de page, en px.**
 
 | Page | 390 avant | 390 après | 1280 avant | 1280 après | 1440 avant | 1440 après |
 |---|---|---|---|---|---|---|
-| filtre-a-huile | 23 756 | 14 126 | 11 024 | 10 716 | 11 015 | 10 707 |
-| plaquette-de-frein | 27 538 | 16 176 | 11 486 | 11 112 | 11 476 | 11 102 |
-| bougie-d-allumage | 18 851 | 15 035 | 9 223 | 8 885 | 9 213 | 8 875 |
+| filtre-a-huile | 23 756 | 14 176 | 11 024 | 10 716 | 11 015 | 10 707 |
+| plaquette-de-frein | 27 538 | 16 337 | 11 486 | 11 112 | 11 476 | 11 102 |
+| bougie-d-allumage | 18 851 | 15 051 | 9 223 | 8 885 | 9 213 | 8 875 |
 
 Aucun défilement horizontal à 390 px (largeur du contenu égale à la largeur de l'écran).
 Nœuds du DOM : 1 880 → 1 901 (filtre), 1 852 → 1 873 (plaquette), 1 199 → 1 216 (bougie).
@@ -257,6 +257,27 @@ Nœuds du DOM : 1 880 → 1 901 (filtre), 1 852 → 1 873 (plaquette), 1 199 →
 **D. Confidentialité.** Recherche sur le diff complet : aucun identifiant de session, aucun
 chemin de la machine, aucun lien vers un outil interne. Seule adresse présente : la boucle
 locale, dans `outils/proxy-lecture.mjs`.
+
+**E. P45 et P46 du journal des principes.** Contrôle ajouté après la première réception, sur
+le relevé du département 05 ; les critères A à D ne changent pas.
+- P46 (aucune valeur écrite en dur) : les deux couleurs écrites en dur dans `global.css`
+  (fond vert des puces, bordure des éléments de liste) lisent les jetons existants
+  `--am-color-semantic-success` et `--am-color-neutral-100`, de mêmes valeurs. Aucun jeton créé.
+- P45 (texte de 12 px au minimum) : cinq classes de 10 ou 11 px passent à `text-xs`
+  (12 px) : libellés de « L'essentiel », bandeau à trois colonnes des alertes, en-têtes du
+  tableau de diagnostic sous 640 px, ligne « Sources » des cartes (`GuideCard` et
+  `ConseilSections`). Aucun appelant hors de la page conseil ne passe de sources à
+  `GuideCard` : les guides d'achat ne changent pas.
+- Recherche sur le diff du frontend, lignes ajoutées et lignes de contexte : aucune couleur
+  hexadécimale, aucun `text-[10px]`, aucun `text-[11px]`. Hors du frontend, le diff garde une
+  valeur hexadécimale : le fond blanc de la toile d'assemblage des captures, dans
+  `outils/capture.cjs`, qui n'est pas une valeur d'interface.
+- Effet sur le rendu, mesuré entre les deux séries « après » : à 390 px la page s'allonge
+  (filtre à huile 14 126 → 14 176 px, plaquette de frein 16 176 → 16 337, bougie d'allumage
+  15 035 → 15 051) ; à 1280 et 1440 px, hauteur de page et position des titres identiques.
+  Titres, textes, liens, JSON-LD et nombre de nœuds identiques. À 390 px, dans « Erreurs à
+  éviter », le libellé « Erreur courante » du bandeau passe sur deux lignes, sans débordement.
+- Les invariants A et l'ordre B ci-dessus sont ceux de la seconde série.
 
 **Niveau.** L3 atteint sur DEV pour les critères du §1. L4 bloqué par construction :
 validation, sortie du brouillon, fusion et tag sont réservés à Marwane.
@@ -293,6 +314,13 @@ colonne (`TableOfContents`), la barre partager et enregistrer, « On vous propos
 « Continuer la lecture ». Les cartes du bloc véhicules gardent leurs couleurs bleues ; à
 1440 px leurs libellés « Puissance » et « Carburant » se chevauchent et la pastille de
 dates est blanche sur blanc. Ces deux défauts existent sur la page servie.
+
+**Tailles de texte sous 12 px laissées en l'état** (hors du diff, à traiter par le 05) :
+- la coche des puces vertes (`font-size: 0.65rem` dans `global.css`, règle déjà sur `main`) ;
+- l'infobulle du glossaire (`components/guide/GlossaryTooltip.tsx`), que la page conseil
+  utilise et que cette PR ne touche pas ;
+- trois composants des guides d'achat (`R6CriteriaTable`, `R6SourcesBlock`,
+  `R6InternalLinks`), hors de la page conseil.
 
 **Contenu servi, hors périmètre de la maquette** (pour le 06 et le 07 ; il se corrige par la
 fiche WIKI et la boucle, décision 57) :
