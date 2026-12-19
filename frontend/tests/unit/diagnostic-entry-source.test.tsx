@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   readDiagnosticEntryMode,
@@ -88,6 +88,25 @@ describe("entry source named by the navigation state", () => {
       expect(readDiagnosticEntrySource(state)).toBe("other");
   });
 
+  it("is the home page too when its link was opened in a new tab", () => {
+    const origin = "https://www.automecanik.com";
+    const from = (referrer: string) =>
+      readDiagnosticEntrySource(null, { referrer, origin });
+    expect(from(origin + "/")).toBe("r0");
+    expect(from(origin + "/?utm_source=x#outil")).toBe("r0");
+    for (const referrer of [
+      "",
+      origin + "/diagnostic-auto",
+      origin + "/pieces/disque-de-frein-82.html",
+      "https://www.google.com/",
+      "https://automecanik.com.example/",
+      "not an address",
+    ])
+      expect(from(referrer)).toBe("other");
+    // Without the page the browser came from, only the link can say so.
+    expect(readDiagnosticEntrySource(null)).toBe("other");
+  });
+
   it("does not change the path a link asks for", () => {
     expect(
       readDiagnosticEntryMode({
@@ -132,6 +151,40 @@ describe("diagnostic funnel: entry source and path of the hub view", () => {
         },
       },
     ]);
+  });
+
+  it("reports the home page for its link opened in a new tab", async () => {
+    vi.spyOn(document, "referrer", "get").mockReturnValue(
+      window.location.origin + "/",
+    );
+    await openPage(null);
+    expect(sent("diag_hub_view")[0].payload).toMatchObject({
+      entry_source: "r0",
+    });
+  });
+
+  it("does not read where the browser came from after a navigation in the site", async () => {
+    vi.spyOn(document, "referrer", "get").mockReturnValue(
+      window.location.origin + "/",
+    );
+    const router = createMemoryRouter(
+      [
+        { path: "/page", Component: () => <Link to="/">Outil</Link> },
+        {
+          path: "/",
+          Component: DiagnosticAutoIndex,
+          loader,
+          HydrateFallback: () => null,
+        },
+      ],
+      { initialEntries: ["/page"] },
+    );
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole("link", { name: "Outil" }));
+    await screen.findByRole("group", { name: "Choisir le parcours" });
+    expect(sent("diag_hub_view")[0].payload).toMatchObject({
+      entry_source: "other",
+    });
   });
 
   it("keeps the source of the visit when a link of the page is followed", async () => {

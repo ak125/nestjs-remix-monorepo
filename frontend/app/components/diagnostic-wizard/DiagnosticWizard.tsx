@@ -27,6 +27,7 @@ import {
   getFunnelDevice,
   getFunnelSessionId,
 } from "~/utils/funnel-beacon";
+import { readSymptomLink } from "./diagnostic-entry";
 import { useDiagnosticVehicleSelector } from "./hooks/use-diagnostic-vehicle-selector";
 import { DiagnosticResults } from "./results/DiagnosticResults";
 import { hasSuggestedGammes } from "./results/ResultCatalog";
@@ -289,15 +290,22 @@ function reportAnalysis(
 }
 
 export function DiagnosticWizard({
+  initialMode = "diagnostic",
   entry,
   entrySource = "other",
 }: {
+  /** Path the page is served on: read from the address, never from the browser. */
+  initialMode?: NonNullable<WizardState["analysisMode"]>;
   /** Path named by the link that led here, and the navigation it belongs to. */
   entry?: { mode: NonNullable<WizardState["analysisMode"]>; key: string };
   /** How the visit of the tool started; sent with the funnel events only. */
   entrySource?: DiagEntrySource;
 }) {
-  const [state, dispatch] = useReducer(wizardReducer, initialState);
+  const [state, dispatch] = useReducer(
+    wizardReducer,
+    initialMode,
+    (analysisMode): WizardState => ({ ...initialState, analysisMode }),
+  );
   const [linkCopy, setLinkCopy] = useState<
     { status: "copied" } | { status: "failed"; url: string } | null
   >(null);
@@ -353,9 +361,15 @@ export function DiagnosticWizard({
       return;
     }
     const draft = loadDraft();
+    // The page starts on the path of its address; what the visitor left on
+    // this device says more than the address.
+    let mode = initialMode;
     if (draft) {
-      if (draft.analysisMode === "maintenance")
-        dispatch({ type: "SET_MODE", payload: "maintenance" });
+      const left = draft.analysisMode ?? "diagnostic";
+      if (left !== mode) {
+        mode = left;
+        dispatch({ type: "SET_MODE", payload: mode });
+      }
       if (
         Array.isArray(draft.maintenanceRecords) &&
         draft.maintenanceRecords.every(
@@ -401,7 +415,6 @@ export function DiagnosticWizard({
       dispatch({ type: "SET_SYSTEM", payload: cluster });
     // A link that names a path is an explicit choice: it wins over the draft,
     // once. A refresh or a return keeps what the visitor chose since.
-    let mode = draft?.analysisMode ?? "diagnostic";
     if (entry && entry.key !== readApplied(ENTRY_KEY)) {
       rememberApplied(ENTRY_KEY, entry.key);
       if (entry.mode !== mode) {
@@ -419,10 +432,7 @@ export function DiagnosticWizard({
     } else {
       // A symptom link is searched at the symptom step like words typed there.
       // It is an explicit choice: it wins over a draft left on maintenance.
-      const text = (params.get("symptome") ?? "")
-        .replace(/[-_\s]+/g, " ")
-        .trim()
-        .slice(0, 120);
+      const text = readSymptomLink(params);
       if (text && text !== readApplied(SYMPTOM_LINK_KEY)) {
         if (mode === "maintenance")
           dispatch({ type: "SET_MODE", payload: "diagnostic" });

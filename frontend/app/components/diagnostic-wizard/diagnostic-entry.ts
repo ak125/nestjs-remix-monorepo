@@ -1,4 +1,4 @@
-import { type DiagEntrySource } from "@repo/seo-types";
+import { type DiagEntrySource, type DiagMode } from "@repo/seo-types";
 import { z } from "zod";
 
 // A link names the path to open, and the page that holds it, in its
@@ -19,7 +19,45 @@ export function readDiagnosticEntryMode(
   return address?.get("mode") === "entretien" ? "maintenance" : undefined;
 }
 
-/** The home page when the link that led here says so; any other arrival is "other". */
-export function readDiagnosticEntrySource(state: unknown): DiagEntrySource {
-  return entrySource.safeParse(state).success ? "r0" : "other";
+/** Words of a `?symptome=` link, as they are searched at the symptom step. */
+export function readSymptomLink(address: URLSearchParams) {
+  return (address.get("symptome") ?? "")
+    .replace(/[-_\s]+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+
+/**
+ * Path the page is served on. The address is all the server knows, and the
+ * first render in the browser must match it: the navigation state, the draft
+ * and what was already applied are read after it. A symptom link wins, and a
+ * reopened result is not a path.
+ */
+export function readDiagnosticInitialMode(address: URLSearchParams): DiagMode {
+  return address.get("mode") === "entretien" &&
+    !address.has("session") &&
+    !readSymptomLink(address)
+    ? "maintenance"
+    : "diagnostic";
+}
+
+/**
+ * The home page when the link that led here says so. The state is lost in a
+ * new tab: `landing` is then the page the browser came from, given only for
+ * the first page it loaded. Any other arrival is "other".
+ */
+export function readDiagnosticEntrySource(
+  state: unknown,
+  landing?: { referrer: string; origin: string },
+): DiagEntrySource {
+  if (entrySource.safeParse(state).success) return "r0";
+  if (!landing?.referrer) return "other";
+  try {
+    const from = new URL(landing.referrer);
+    return from.origin === landing.origin && from.pathname === "/"
+      ? "r0"
+      : "other";
+  } catch {
+    return "other";
+  }
 }
