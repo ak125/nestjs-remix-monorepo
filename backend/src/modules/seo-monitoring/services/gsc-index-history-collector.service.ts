@@ -182,8 +182,8 @@ export class GscIndexHistoryCollectorService {
           result.inspected += 1;
           const idx = resp.data.inspectionResult?.indexStatusResult ?? {};
           const { status, isIndexed } = mapCoverageToIndexStatus({
-            verdict: idx.verdict,
-            coverageState: idx.coverageState,
+            verdict: idx.verdict ?? null,
+            coverageState: idx.coverageState ?? null,
           });
           result.byStatus[status] = (result.byStatus[status] ?? 0) + 1;
           rows.push({
@@ -266,7 +266,11 @@ async function fetchSitemapLocs(url: string): Promise<string[]> {
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const xml = await r.text();
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const locs: string[] = [];
+  for (const [, loc] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    if (loc !== undefined) locs.push(loc);
+  }
+  return locs;
 }
 
 /** Échantillonne `arr` en `n` URLs régulièrement espacées (spread déterministe). */
@@ -274,6 +278,9 @@ function spread(arr: string[], n: number): string[] {
   if (arr.length <= n) return arr;
   const step = arr.length / n;
   const out: string[] = [];
-  for (let i = 0; i < n; i++) out.push(arr[Math.floor(i * step)]);
+  for (let i = 0; i < n; i++) {
+    const url = arr[Math.floor(i * step)];
+    if (url !== undefined) out.push(url);
+  }
   return out;
 }

@@ -122,8 +122,8 @@ describe('CwvBeaconService — persistence', () => {
     await expect(service.record(input)).resolves.toEqual({ ok: true });
 
     expect(inserts).toHaveLength(1);
-    expect(inserts[0].table).toBe('__seo_cwv_raw');
-    expect(inserts[0].rows).toMatchObject({ attribution: input.attribution });
+    expect(inserts[0]?.table).toBe('__seo_cwv_raw');
+    expect(inserts[0]?.rows).toMatchObject({ attribution: input.attribution });
   });
 
   it('keeps routing bots to the seo.runtime.bot_cwv_beacon event', async () => {
@@ -132,8 +132,8 @@ describe('CwvBeaconService — persistence', () => {
     await service.record({ ...humanInsert(), ua_class: 'bot_search' });
 
     expect(inserts).toHaveLength(1);
-    expect(inserts[0].table).toBe('__seo_event_log');
-    expect(inserts[0].rows).toMatchObject({
+    expect(inserts[0]?.table).toBe('__seo_event_log');
+    expect(inserts[0]?.rows).toMatchObject({
       event_type: 'seo.runtime.bot_cwv_beacon',
       payload: { ua_class: 'bot_search' },
     });
@@ -158,10 +158,10 @@ describe('CwvBeaconService — rejection accounting', () => {
     const rows = rejectedRows(inserts);
     expect(rows).toHaveLength(3);
     const byReason = Object.fromEntries(rows.map((r) => [r.payload.reason, r]));
-    expect(byReason.foreign_host.payload.count).toBe(250);
-    expect(byReason.empty_body.payload.count).toBe(1);
-    expect(byReason.schema_invalid.payload.count).toBe(2);
-    expect(byReason.schema_invalid.payload.issues).toMatchObject({
+    expect(byReason.foreign_host?.payload.count).toBe(250);
+    expect(byReason.empty_body?.payload.count).toBe(1);
+    expect(byReason.schema_invalid?.payload.count).toBe(2);
+    expect(byReason.schema_invalid?.payload.issues).toMatchObject({
       'invalid_type@session_id': 2,
     });
     for (const row of rows) {
@@ -196,7 +196,7 @@ describe('CwvBeaconService — rejection accounting', () => {
     const serialized = JSON.stringify(rejectedRows(inserts));
     expect(serialized).not.toContain('secret_token_value');
     expect(serialized).not.toContain('token=abc');
-    expect(rejectedRows(inserts)[0].payload.issues).toHaveProperty(
+    expect(rejectedRows(inserts)[0]?.payload.issues).toHaveProperty(
       'unrecognized_keys@(root)',
     );
   });

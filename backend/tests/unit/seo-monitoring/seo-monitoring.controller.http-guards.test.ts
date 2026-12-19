@@ -40,6 +40,7 @@ import { SeoMonitoringRunsService } from '../../../src/modules/seo-monitoring/se
 const BASE = '/api/admin/seo-monitoring';
 
 type Persona = { id: string; email: string; isAdmin?: boolean; level?: number };
+type Route = [method: 'get' | 'post', path: string, body?: object];
 const PERSONAS: Record<string, Persona> = {
   customer: {
     id: 'u-1',
@@ -53,7 +54,7 @@ const PERSONAS: Record<string, Persona> = {
 };
 
 /** Les 12 routes du contrôleur (méthode, chemin, corps). */
-const ROUTES: Array<[method: 'get' | 'post', path: string, body?: object]> = [
+const ROUTES = [
   ['get', '/credentials/health'],
   ['get', '/cron/health'],
   ['get', '/timeseries/gsc?from=2026-09-01&to=2026-09-08'],
@@ -66,7 +67,7 @@ const ROUTES: Array<[method: 'get' | 'post', path: string, body?: object]> = [
   ['get', '/audit/findings'],
   ['get', '/audit/findings/summary'],
   ['post', '/audit/r-content/run', { sources: ['conseil'] }],
-];
+] satisfies [Route, ...Route[]];
 
 function makeMocks() {
   const supabaseFrom = jest.fn(() => {

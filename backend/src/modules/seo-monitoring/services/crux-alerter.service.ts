@@ -123,12 +123,14 @@ export class CruxAlerterService {
    */
   private median(values: number[]): number | null {
     const cleaned = values.filter((v) => Number.isFinite(v));
-    if (cleaned.length === 0) return null;
     const sorted = [...cleaned].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 0
-      ? (sorted[mid - 1] + sorted[mid]) / 2
-      : sorted[mid];
+    const lower = sorted[mid - 1];
+    const upper = sorted[mid];
+    if (upper === undefined) return null;
+    return sorted.length % 2 === 0 && lower !== undefined
+      ? (lower + upper) / 2
+      : upper;
   }
 
   /**

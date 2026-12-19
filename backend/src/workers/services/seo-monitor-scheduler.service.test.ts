@@ -24,9 +24,10 @@ import {
 interface Repeatable {
   name: string;
   key: string;
-  id?: string;
-  cron?: string;
-  tz?: string;
+  // Le faux Bull écrit ces clés même sans valeur (cf. id et tz de JobInformation).
+  id?: string | undefined;
+  cron?: string | undefined;
+  tz?: string | undefined;
   next: number;
 }
 

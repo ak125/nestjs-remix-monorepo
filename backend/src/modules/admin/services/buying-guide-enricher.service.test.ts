@@ -108,7 +108,7 @@ describe('R6 buying-guide enrichment refuses legacy RAG at the real write gate',
         sectionsUpdated: 0,
         reason: 'rag_provenance_refused',
       });
-      expect(result.skippedSections).toContain('RAG_SOURCE_REFUSED');
+      expect(result?.skippedSections).toContain('RAG_SOURCE_REFUSED');
       expect(writeToTarget).toHaveBeenCalledTimes(1);
       expect(writeToTarget).toHaveBeenCalledWith(
         expect.objectContaining({

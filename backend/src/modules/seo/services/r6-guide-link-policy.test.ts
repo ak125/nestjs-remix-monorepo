@@ -109,7 +109,12 @@ describe('resolveGuideLink', () => {
     });
 
     it('gamme sans article conseils → pas de lien, même si le guide est publié', () => {
-      expect(resolveGuideLink('cardan', s, onConseils)).toBeNull();
+      // Page d'une autre gamme, aucun lien déjà servi : seule l'absence d'article conseils retire le lien.
+      expect(
+        resolveGuideLink('cardan', s, {
+          currentPath: '/pieces/filtre-a-air-8.html',
+        }),
+      ).toBeNull();
     });
 
     it('article conseils = page courante → pas de lien', () => {
@@ -268,6 +273,15 @@ describe('applyGuideLinkRuleToBlocks', () => {
   });
   const onGamme = { currentPath: '/pieces/filtre-a-air-8.html' };
 
+  // Échec explicite : un bloc ou un lien absent ne doit jamais être comparé comme une valeur.
+  const firstItem = (payload: ReturnType<typeof blocks>) => {
+    const item = payload.blocks[0]?.items[0];
+    if (item === undefined) {
+      throw new Error('Missing first block or item');
+    }
+    return item;
+  };
+
   it('drapeau éteint, guide publié → payload identique', () => {
     expect(
       applyGuideLinkRuleToBlocks(blocks(), snapshot(false), onGamme),
@@ -302,8 +316,8 @@ describe('applyGuideLinkRuleToBlocks', () => {
 
   it('drapeau allumé, conseils non liés → href remplacé, le reste gardé', () => {
     const out = applyGuideLinkRuleToBlocks(blocks(), snapshot(true), onGamme);
-    expect(out.blocks[0].items[0]).toEqual({
-      ...blocks().blocks[0].items[0],
+    expect(firstItem(out)).toEqual({
+      ...firstItem(blocks()),
       href: CONSEILS('filtre-a-air'),
     });
     expect(out.blocks[1]).toEqual(blocks().blocks[1]);

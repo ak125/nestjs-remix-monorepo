@@ -331,6 +331,8 @@ function commitAllCandidatesExcept(except: string) {
 
 const grainCalls = (date: string) =>
   mockGoogle.calls.filter((b) => b.dataState !== 'all' && b.startDate === date);
+/** Corps des requêtes tels qu'ils partent sur le fil (JSON : clé `undefined` omise). */
+const wire = (calls: unknown[]) => calls.map((b) => JSON.stringify(b));
 const rowsOf = (table: string) => [
   ...(mockDb.tables.get(table)?.values() ?? []),
 ];
@@ -582,7 +584,7 @@ describe('GscDailyFetcherService.fetchAndPersistMultiGrain', () => {
       '__seo_gsc_daily_totals',
       '__seo_gsc_daily_pages',
     ]);
-    expect(mockDb.updates[0].values).toEqual({ commit_version: null });
+    expect(mockDb.updates[0]?.values).toEqual({ commit_version: null });
     // L'ancienne ligne property_total reste (valeurs d'un run complet), NON certifiée.
     expect(
       rowsOf('__seo_gsc_daily_property_total').find(
@@ -819,7 +821,7 @@ describe('GscDailyFetcherService.fetchAndPersistMultiGrain', () => {
         '__seo_gsc_daily',
       ].map((t) => rowsOf(t).length);
     const before = counts();
-    const fetchedBefore = rowsOf('__seo_gsc_daily_page_totals')[0].fetched_at;
+    const fetchedBefore = rowsOf('__seo_gsc_daily_page_totals')[0]?.fetched_at;
 
     jest.setSystemTime(new Date('2026-09-11T03:00:00.000Z'));
     const again = await build();
@@ -887,5 +889,159 @@ describe('GscDailyFetcherService.fetchAndPersistMultiGrain', () => {
         dryRun: true,
       }),
     ).rejects.toThrow('plancher');
+  });
+
+  it('format sur le fil : 5 requêtes de grain dans l’ordre, `dimensions` absente du seul property_total', async () => {
+    commitAllCandidatesExcept('none');
+    const { svc } = await build();
+    await svc.fetchAndPersistMultiGrain({ date: ANCHOR });
+    const day = '"startDate":"2026-09-08","endDate":"2026-09-08","type":"web"';
+    const page = '"rowLimit":5000,"startRow":0';
+    expect(wire(grainCalls('2026-09-08'))).toEqual([
+      `{${day},${page}}`,
+      `{${day},"dimensions":["country","device"],${page}}`,
+      `{${day},"dimensions":["page","country","device"],${page}}`,
+      `{${day},"dimensions":["page"],"aggregationType":"byPage",${page}}`,
+      `{${day},"dimensions":["page","query","device"],${page}}`,
+    ]);
+  });
+
+  it('plusieurs jours en échec : le PREMIER est journalisé, tous sont rapportés, jamais un succès', async () => {
+    commitAllCandidatesExcept('none');
+    mockGoogle.failQuery = (body) =>
+      body.dataState !== 'all' && body.startDate === '2026-09-07'
+        ? Object.assign(new Error('Backend Error'), { status: 503 })
+        : null;
+    mockDb.failUpsert = (table, rows) =>
+      table === '__seo_gsc_daily_page_totals' &&
+      rows.some((x) => x.date === '2026-09-08')
+        ? { code: '23505', message: 'duplicate key' }
+        : null;
+    const { svc, runs } = await build();
+    const r = await svc.fetchAndPersistMultiGrain({ date: ANCHOR });
+
+    expect(r.dates?.failed.map((f) => [f.date, f.errorClass])).toEqual([
+      ['2026-09-07', 'network'],
+      ['2026-09-08', 'db_constraint'],
+    ]);
+    expect(r.dates?.ingested).toEqual([]);
+    expect(runs.logCompleted).not.toHaveBeenCalled();
+    expect(runs.logFailed).toHaveBeenCalledTimes(1);
+    expect(runs.logFailed.mock.calls[0][1]).toMatchObject({
+      runId: 'run-1',
+      errorClass: 'network',
+      errorMessage: '2 jour(s) en échec — 2026-09-07: Backend Error',
+      partialRowsInserted: 0,
+      retryScheduled: false,
+    });
+  });
+
+  it('aucun échec : journal completed seul, jamais failed', async () => {
+    commitAllCandidatesExcept('none');
+    const { svc, runs } = await build();
+    const r = await svc.fetchAndPersistMultiGrain({ date: ANCHOR });
+    expect(r.dates?.failed).toEqual([]);
+    expect(runs.logFailed).not.toHaveBeenCalled();
+    expect(runs.logCompleted).toHaveBeenCalledTimes(1);
+    expect(runs.logCompleted.mock.calls[0][1]).toMatchObject({
+      runId: 'run-1',
+      rowsInserted: r.rowsInserted,
+      apiCalls: r.apiCalls,
+    });
+  });
+
+  it('dry-run avec un jour en échec : échec rapporté à l’appelant, aucun journal, aucune écriture', async () => {
+    mockGoogle.failQuery = (body) =>
+      body.dataState !== 'all' && body.startDate === '2026-09-07'
+        ? Object.assign(new Error('Backend Error'), { status: 503 })
+        : null;
+    const { svc, runs } = await build();
+    const r = await svc.fetchAndPersistMultiGrain({
+      date: ANCHOR,
+      dryRun: true,
+    });
+    expect(r.dates?.failed).toEqual([
+      { date: '2026-09-07', errorClass: 'network', message: 'Backend Error' },
+    ]);
+    expect(r.warnings).toContain('failed:2026-09-07:network');
+    expect(runs.logFailed).not.toHaveBeenCalled();
+    expect(runs.logCompleted).not.toHaveBeenCalled();
+    expect(mockDb.writes).toHaveLength(0);
+  });
+});
+
+describe('GscDailyFetcherService.fetchAndPersist (grain queries)', () => {
+  const day = '"startDate":"2026-09-08","endDate":"2026-09-08","type":"web"';
+  const dims = '"dimensions":["page","query","device"]';
+
+  it('options absentes : une requête, `dimensionFilterGroups` absent du fil, lignes écrites', async () => {
+    const { svc } = await build();
+    const r = await svc.fetchAndPersist({ date: ANCHOR });
+    expect(wire(mockGoogle.calls)).toEqual([
+      `{${day},${dims},"rowLimit":5000,"startRow":0}`,
+    ]);
+    expect(r).toMatchObject({ apiCalls: 1, rowsFetched: 1, rowsInserted: 1 });
+    expect(rowsOf('__seo_gsc_daily')).toEqual([
+      {
+        date: ANCHOR,
+        page: 'https://www.automecanik.com/pieces/p-0.html',
+        query: 'capteur abs',
+        device: 'mobile',
+        clicks: 0,
+        impressions: 5,
+        ctr: 0,
+        position: 30,
+        fetched_at: NOW.toISOString(),
+      },
+    ]);
+  });
+
+  it('préfixes présents : filtre `contains` par préfixe, sans filtre pour le préfixe vide, pagination et ordre conservés', async () => {
+    const { svc } = await build();
+    const r = await svc.fetchAndPersist({
+      date: ANCHOR,
+      rowLimit: 1,
+      pagePrefixes: ['', '/pieces/'],
+      dryRun: true,
+    });
+    const filter =
+      '"dimensionFilterGroups":[{"filters":[{"dimension":"page","operator":"contains","expression":"/pieces/"}]}]';
+    expect(wire(mockGoogle.calls)).toEqual([
+      `{${day},${dims},"rowLimit":1,"startRow":0}`,
+      `{${day},${dims},"rowLimit":1,"startRow":1}`,
+      `{${day},${dims},"rowLimit":1,"startRow":0,${filter}}`,
+      `{${day},${dims},"rowLimit":1,"startRow":1,${filter}}`,
+    ]);
+    expect(r).toMatchObject({ apiCalls: 4, rowsFetched: 2, rowsInserted: 0 });
+    expect(mockDb.writes).toHaveLength(0);
+  });
+
+  it('dimensions fournies : transmises telles quelles, liste vide comprise', async () => {
+    const { svc } = await build();
+    await svc.fetchAndPersist({
+      date: ANCHOR,
+      dimensions: ['page'],
+      dryRun: true,
+    });
+    await svc.fetchAndPersist({ date: ANCHOR, dimensions: [], dryRun: true });
+    expect(wire(mockGoogle.calls)).toEqual([
+      `{${day},"dimensions":["page"],"rowLimit":5000,"startRow":0}`,
+      `{${day},"dimensions":[],"rowLimit":5000,"startRow":0}`,
+    ]);
+  });
+
+  it('erreur API ou base : rejet propagé, jamais un résultat de succès', async () => {
+    const { svc } = await build();
+    mockGoogle.failQuery = () =>
+      Object.assign(new Error('Backend Error'), { status: 503 });
+    await expect(svc.fetchAndPersist({ date: ANCHOR })).rejects.toThrow(
+      'Backend Error',
+    );
+    expect(mockDb.writes).toHaveLength(0);
+    mockGoogle.failQuery = null;
+    mockDb.failUpsert = () => ({ code: '23505', message: 'duplicate key' });
+    await expect(svc.fetchAndPersist({ date: ANCHOR })).rejects.toThrow(
+      'duplicate key',
+    );
   });
 });

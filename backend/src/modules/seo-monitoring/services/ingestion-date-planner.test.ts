@@ -135,7 +135,7 @@ describe('planIngestionDates', () => {
       committed = new Set([...committed, ...plan.backfill]);
     }
     expect(runs.map((r) => r.length)).toEqual([7, 7, 4]);
-    expect(runs[0][0]).toBe('2026-08-14');
+    expect(runs[0]?.[0]).toBe('2026-08-14');
     expect(
       planIngestionDates({ ...base, committedDates: committed }).backfill,
     ).toEqual([]);

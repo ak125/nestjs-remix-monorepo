@@ -60,6 +60,41 @@ describe('GoogleCredentialsService', () => {
       expect(r.ga4.ready).toBe(false);
       expect(r.ga4.reason).toBe('GA4_PROPERTY_ID missing');
     });
+
+    it('names the missing private key, empty string included', () => {
+      const svc = new GoogleCredentialsService(
+        makeConfig({
+          GSC_CLIENT_EMAIL: 'sa@p.iam',
+          GSC_PRIVATE_KEY: '',
+          GA4_CLIENT_EMAIL: 'sa@p.iam',
+          GA4_PROPERTY_ID: '123456789',
+        }),
+      );
+      expect(svc.checkReadiness()).toStrictEqual({
+        gsc: { ready: false, reason: 'GSC_PRIVATE_KEY missing' },
+        ga4: { ready: false, reason: 'GA4_PRIVATE_KEY missing' },
+      });
+    });
+
+    it('keeps the reason key as undefined when ready, absent from JSON', () => {
+      const svc = new GoogleCredentialsService(
+        makeConfig({
+          GSC_CLIENT_EMAIL: 'sa@p.iam',
+          GSC_PRIVATE_KEY: 'k',
+          GA4_CLIENT_EMAIL: 'sa@p.iam',
+          GA4_PRIVATE_KEY: 'k',
+          GA4_PROPERTY_ID: '123456789',
+        }),
+      );
+      const r = svc.checkReadiness();
+      expect(r).toStrictEqual({
+        gsc: { ready: true, reason: undefined },
+        ga4: { ready: true, reason: undefined },
+      });
+      expect(JSON.stringify(r)).toBe(
+        '{"gsc":{"ready":true},"ga4":{"ready":true}}',
+      );
+    });
   });
 
   describe('isMonitoringEnabled (kill-switch)', () => {

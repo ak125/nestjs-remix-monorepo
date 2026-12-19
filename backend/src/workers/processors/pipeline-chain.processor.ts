@@ -87,7 +87,8 @@ export class PipelineChainProcessor extends SupabaseBaseService {
         roleId,
         targetIds,
         dryRun: dryRun ?? false,
-        vehicleKey,
+        // Clé omise si absente ; toute valeur fournie est transmise inchangée.
+        ...(vehicleKey !== undefined ? { vehicleKey } : {}),
       });
 
       // Update queue status — même calcul que la ligne écrite par

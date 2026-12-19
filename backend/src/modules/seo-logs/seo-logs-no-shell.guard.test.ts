@@ -79,12 +79,17 @@ describe('seo-logs — aucun lanceur de commandes dans le module', () => {
     const source = allowed!.source;
 
     const references = source.match(LAUNCHER_MODULE) ?? [];
-    const namedImports = [...source.matchAll(NAMED_IMPORT)].map((match) =>
-      match[1]
+    const namedImports = [...source.matchAll(NAMED_IMPORT)].map((match) => {
+      const names = match[1];
+      // Échec explicite : une liste non capturée ne doit jamais passer.
+      if (names === undefined) {
+        throw new Error('Liste des noms importés du lanceur non capturée');
+      }
+      return names
         .split(',')
         .map((name) => name.trim())
-        .filter(Boolean),
-    );
+        .filter(Boolean);
+    });
 
     // Une seule référence, et c'est un import nommé de la seule fonction
     // autorisée : ni import global, ni require, ni alias.

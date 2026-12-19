@@ -37,8 +37,9 @@ jest.mock('../../../config/app.config', () => ({
 
 describe('SeoAuditSchedulerService.runAuditScript', () => {
   const launchers = childProcess as unknown as Record<string, jest.Mock>;
+  // Seule clé ajoutée par le faux execFile ci-dessus : le lanceur promisifié.
   const directLaunch = (
-    childProcess.execFile as unknown as Record<symbol, jest.Mock>
+    childProcess.execFile as unknown as { [promisify.custom]: jest.Mock }
   )[promisify.custom];
 
   beforeEach(() => {

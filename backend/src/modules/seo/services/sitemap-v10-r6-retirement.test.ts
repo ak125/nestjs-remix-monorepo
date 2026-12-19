@@ -93,24 +93,34 @@ describe('HubsPriorityService.generateEditorialHub — consolidation R6', () => 
     const fake = {
       from(table: string) {
         tablesQueried.push(table);
+        const rows = ROWS[table];
+        const firstRow = rows?.[0];
+        // Échec explicite : une table absente ou vide ne doit jamais passer pour une lecture vide.
+        if (rows === undefined || firstRow === undefined) {
+          throw new Error(`Unknown or empty table ${table}`);
+        }
         const builder = {
           select: (columns: string) => {
             for (const column of columns
               .split(',')
               .map((value) => value.trim())) {
-              if (!Object.hasOwn(ROWS[table][0], column)) {
+              if (!Object.hasOwn(firstRow, column)) {
                 throw new Error(`Unknown column ${table}.${column}`);
               }
             }
             return builder;
           },
           in: async (column: string, values: string[]) => ({
-            data: (ROWS[table] ?? []).filter((row) =>
-              values.includes(row[column]),
-            ),
+            data: rows.filter((row) => {
+              const value = row[column];
+              if (value === undefined) {
+                throw new Error(`Missing value ${table}.${column}`);
+              }
+              return values.includes(value);
+            }),
             error: null,
           }),
-          limit: async () => ({ data: ROWS[table] ?? [], error: null }),
+          limit: async () => ({ data: rows, error: null }),
         };
         return builder;
       },
