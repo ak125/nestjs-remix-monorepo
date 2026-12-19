@@ -5,6 +5,8 @@
 //   -> 204 local, non transmis ;
 // - toute autre écriture /api -> 405 : rien n'est écrit sur le DEV partagé ;
 // - le reste -> react-router-serve (:APP), qui sert le build de la branche.
+// L'en-tête Host reçu est transmis tel quel à l'app : ses loaders résolvent l'API interne
+// sur l'origine de la requête, donc leurs lectures repassent par ce proxy.
 import http from "node:http";
 
 const LISTEN = Number(process.env.LISTEN || 3027);
@@ -33,7 +35,7 @@ http
         port,
         path: req.url,
         method: req.method,
-        headers: { ...req.headers, host: `127.0.0.1:${port}` },
+        headers: toDev ? { ...req.headers, host: `127.0.0.1:${port}` } : req.headers,
       },
       (r) => {
         res.writeHead(r.statusCode, r.headers);

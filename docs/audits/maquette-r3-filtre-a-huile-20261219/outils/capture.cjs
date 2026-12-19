@@ -111,16 +111,30 @@ async function fullPagePng(page, vp, dsf, file) {
       await sharp(await page.screenshot({ type: "png" }))
         .webp({ quality: 76 })
         .toFile(stem + "-ecran1.webp");
-      // défilement progressif : déclenche les blocs et images différés
+      // défilement progressif : déclenche les blocs et images différés. Pas courts et pauses
+      // longues (un bloc différé par IntersectionObserver ne se monte pas sur un passage bref),
+      // repris tant que la hauteur de la page change.
       await page.evaluate(async () => {
-        for (let y = 0; y < document.body.scrollHeight; y += 600) {
-          window.scrollTo(0, y);
-          await new Promise((r) => setTimeout(r, 120));
+        let last = 0;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let y = 0; y < document.body.scrollHeight; y += 400) {
+            window.scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          const h = document.body.scrollHeight;
+          if (h === last) break;
+          last = h;
         }
         window.scrollTo(0, 0);
       });
       // capture seulement : rendre les sections .cv-auto (content-visibility) hors écran
-      await page.addStyleTag({ content: ".cv-auto{content-visibility:visible!important}" });
+      // et remettre dans le flux les barres collantes : la capture par segments les peindrait
+      // au milieu de la page (l'écran 1, pris plus haut, garde le rendu réel)
+      await page.addStyleTag({
+        content:
+          ".cv-auto{content-visibility:visible!important}" +
+          '[class~="sticky"],[class~="lg:sticky"]{position:static!important}',
+      });
       await page.waitForLoadState("networkidle").catch(() => {});
       await page.waitForTimeout(800);
 
