@@ -253,16 +253,20 @@ async function expectCartPage(page: Page, timeout = 15_000) {
   await expect(page.locator('main')).not.toContainText(/panier est vide/i);
 }
 
-/** Chemin réel du client : bouton panier de l'en-tête, tiroir, lien « Voir mon panier ». */
-async function openCartByLink(page: Page) {
-  const close = page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).filter({ visible: true });
-  if ((await close.count()) > 0) await close.first().click();
-  const opener = page.getByRole('button', { name: CART_OPENER }).filter({ visible: true }).first();
+/**
+ * Chemin réel du client vers le lien « Voir mon panier ». Depuis #2388, l'ajout ferme la fiche
+ * et ouvre le tiroir du panier. Après un rechargement, le tiroir est fermé : le client passe par
+ * le bouton panier de l'en-tête, qui bascule le tiroir (ne pas le cliquer si l'ajout l'ouvre).
+ */
+async function openCartByLink(page: Page, drawer: 'ouvert-par-ajout' | 'bouton-en-tete') {
   const link = page.getByRole('link', { name: /Voir mon panier/ });
-  await expect(async () => {
-    if (!(await link.isVisible())) await opener.click({ timeout: 3_000 });
-    await expect(link).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  if (drawer === 'bouton-en-tete') {
+    const opener = page.getByRole('button', { name: CART_OPENER }).filter({ visible: true }).first();
+    await expect(async () => {
+      if (!(await link.isVisible())) await opener.click({ timeout: 3_000 });
+      await expect(link).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+  }
   await link.click();
   await expect(page).toHaveURL(/\/cart$/);
 }
@@ -343,7 +347,7 @@ test.describe('Incident panier du 13 déc. 2026 — manifeste périmé et revali
         await page.setViewportSize(size);
         const session = await openSession(context, page, baseURL, { stale: 'jamais' });
         const added = await addPiece(page);
-        await openCartByLink(page);
+        await openCartByLink(page, 'ouvert-par-ajout');
         await expectCartPage(page);
         expect(await cartLines(context)).toEqual([line(added)]);
         expect(count(session.journal, 'annonce_rechargement')).toBe(0);
@@ -465,19 +469,21 @@ test.describe('Incident panier du 13 déc. 2026 — manifeste périmé et revali
         await page.setViewportSize(size);
         const session = await openSession(context, page, baseURL, { stale: 'toujours' });
         const added = await addPiece(page);
-        await waitForReload(page, session.journal);
+        const { shown } = await waitForReload(page, session.journal);
         expect(await manifestVersion(page)).toBe(STALE_VERSION);
         expect(await storedVersion(page)).toBe(STALE_VERSION);
         expect(await cartLines(context)).toEqual([line(added)]);
-        await openCartByLink(page);
-        await waitFor(session.journal, 'decouverte_impossible');
+        await openCartByLink(page, 'bouton-en-tete');
+        // Défaut du 13 déc. 2026 (mandat JB) : sur cette page, la découverte de /cart est
+        // impossible. Le lien doit donc demander le document /cart au serveur (lot B, JB-2).
+        const asked = await waitFor(session.journal, 'document_demande', shown.t, '/cart');
+        const received = await waitFor(session.journal, 'document_recu', asked.t, '/cart');
+        expect(received.status, 'GET /cart').toBe(200);
+        await expectCartPage(page);
+        expect(await cartLines(context)).toEqual([line(added)]);
         expect(count(session.journal, 'annonce_rechargement'), 'un seul rechargement').toBe(1);
-        expect(first(session.journal, 'document_demande', 0, '/cart'), 'aucun document /cart demandé').toBeUndefined();
+        expect(count(session.journal, 'document_echoue')).toBe(0);
         report(session);
-        // Défaut reproduit le 13 déc. 2026 (mandat JB) : l'adresse devient /cart, le panier
-        // n'est pas affiché. À retirer avec le correctif du lot B, qui doit rendre ce test vert.
-        test.fail(true, 'Défaut client connu : panier non affiché par le lien après un rechargement de version');
-        await expectCartPage(page, 5_000);
       });
     }
 
@@ -492,7 +498,7 @@ test.describe('Incident panier du 13 déc. 2026 — manifeste périmé et revali
       expect(await manifestVersion(page)).not.toBe(STALE_VERSION);
       // La première découverte réussie efface la marque de rechargement.
       await expect.poll(() => storedVersion(page)).toBeNull();
-      await openCartByLink(page);
+      await openCartByLink(page, 'bouton-en-tete');
       await expectCartPage(page);
       expect(await cartLines(context)).toEqual([line(added)]);
       expect(count(session.journal, 'annonce_rechargement')).toBe(1);
@@ -513,6 +519,57 @@ test.describe('Incident panier du 13 déc. 2026 — manifeste périmé et revali
       // Deux ajouts voulus de la même pièce : une ligne, quantité deux.
       expect(await cartLines(context)).toEqual([line(added, 2)]);
       report(session);
+    });
+
+    test('B8 clic sur « Voir mon panier » pendant le rechargement : course résiduelle caractérisée', async ({
+      context,
+      page,
+      baseURL,
+    }) => {
+      const session = await openSession(context, page, baseURL, { stale: 'toujours' });
+      // Ordre imposé, pas attendu : la découverte de routes ne répond qu'après le clic, et le
+      // document /cart qu'après l'annonce du rechargement (la fenêtre réelle dure 300 ms + un aller-retour).
+      let release!: () => void;
+      const clicked = new Promise<void>((done) => {
+        release = done;
+      });
+      await page.route('**/__manifest*', async (route) => {
+        await clicked;
+        await route.fallback().catch(() => undefined);
+      });
+      await page.route('**/cart', async (route) => {
+        await waitFor(session.journal, 'annonce_rechargement').catch(() => undefined);
+        await route.fallback().catch(() => undefined);
+      });
+      const added = await addPiece(page);
+      const link = page.getByRole('link', { name: /Voir mon panier/ });
+      await expect(link).toBeVisible();
+      const clickAt = Date.now();
+      await link.click({ noWaitAfter: true });
+      release();
+
+      // Premier document affiché après le clic : le panier, ou la page produit rechargée.
+      const landing = () =>
+        session.journal.find((e) => e.kind === 'document_affiche' && e.t >= clickAt && e.path !== undefined);
+      await expect.poll(() => landing() !== undefined, { message: 'document affiché après le clic' }).toBe(true);
+      await page.waitForLoadState('load');
+      // Lot B (JB-2) : le clic demande le document /cart, puis le rechargement de React Router le
+      // remplace par la page produit. Si cette fenêtre est fermée un jour, l'attendu devient '/cart'.
+      expect(landing()!.path, 'premier clic, pendant la fenêtre').toBe(PRODUCT_PATH);
+      const aborted = first(session.journal, 'document_echoue', clickAt, '/cart');
+      expect(aborted?.error, 'document /cart remplacé').toContain('net::ERR_ABORTED');
+      expect(count(session.journal, 'annonce_rechargement')).toBe(1);
+      expect(await cartLines(context)).toEqual([line(added)]);
+
+      // Le geste suivant du client aboutit : tiroir rouvert, lien, panier affiché avec sa ligne.
+      await page.unroute('**/__manifest*');
+      await page.unroute('**/cart');
+      await openCartByLink(page, 'bouton-en-tete');
+      await expectCartPage(page);
+      expect(await cartLines(context)).toEqual([line(added)]);
+      expect(count(session.journal, 'ajout_entetes'), 'un seul ajout').toBe(1);
+      expect(count(session.journal, 'annonce_rechargement'), 'un seul rechargement').toBe(1);
+      report(session, { premier_clic: landing()!.path === PRODUCT_PATH ? 'page produit rechargée' : landing()!.path });
     });
   });
 

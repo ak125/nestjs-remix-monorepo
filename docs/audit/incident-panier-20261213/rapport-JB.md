@@ -456,3 +456,17 @@ Réservé à Marwane : approbation et sortie de brouillon de #2346 ; toute corre
 - **validation_executed** : tests unitaires rouges puis verts, test shell, ESLint, `tsc`, vraie sonde sur DEV (12 scénarios), recette (450 résultats), rejeu des cinq artefacts.
 - **remaining_unknowns** : section 14.
 - **final_status** : `PARTIAL_COVERAGE`.
+
+## 20. Suite du 19 déc. 2026 (complément JB-2)
+
+Les sections 1 à 19 restent le relevé du 13 déc. et ne sont pas réécrites. Ce qui change depuis :
+
+- **Lot B écrit** (décision de Marwane du 19 déc. 2026, 14:27 UTC) : PR brouillon #2412, tête `706623ba70050b6fb2b053128c32ad4185f5a65c`, base `584f61a5411062d161208ad7eb6e6fcb3bcdbea6`. Les six liens React Router vers `/cart` passent en navigation document (`reloadDocument`). `SmartHeader.tsx` utilisait déjà un lien `<a>` et `BottomNav.tsx` ouvre le tiroir par un bouton : la liste de la section 12, point 2, est corrigée sur ce point.
+- **B5 n'est plus marqué `test.fail`** dans `frontend/tests/e2e/incident-panier-manifeste.spec.ts` : il attend désormais le panier affiché avec sa ligne. Il est rouge sur `main` sans le lot B (build de `584f61a`, 19 déc. 14:50 UTC) et vert avec lui (100 essais sur 100, 15:16 à 15:27 UTC). Le spec reste inactif sans `E2E_INCIDENT_PANIER=true` ; activé sur un build sans #2412, B5 et B8 échouent.
+- **Test B8 ajouté** : clic sur « Voir mon panier » avant le rechargement automatique, sur une page périmée. Avec le lot B, la requête `/cart` est annulée par ce rechargement, le client reste sur la page produit, le panier garde sa ligne une seule fois et le geste suivant ouvre le panier (50 essais sur 50). Sans le lot B, ce premier clic aboutissait. C'est la fenêtre résiduelle du correctif ; elle ne se ferme que par la purge du cache (#2343).
+- **Aide `openCartByLink`** : depuis #2388 le tiroir s'ouvre seul après un ajout confirmé ; l'aide distingue ce cas de l'ouverture par le bouton d'en-tête.
+- **Revalidation après ajout (section 12, point 3) : non modifiée.** Aucune limitation prouvée sûre avec React Router 8.0.1 ; détail dans #2412.
+
+Séries du 19 déc. sur le build du lot B (Chromium, DEV) : famille A 40/40, B1 à B4 40/40, B5 à B8 50/50, famille C 30/30 en 10 répétitions ; B5 50/50 par taille d'écran et B8 50/50 en 50 répétitions. Sorties brutes hors dépôt : `JB/preuves/JB-2/`, liste et sha256 dans `SHA256SUMS-JB-2.txt`.
+
+Niveau de la capacité « ouvrir le panier depuis une page `/pieces/` périmée, après le rechargement » : L3 sur DEV avec le lot B (non fusionné) ; BLOCKED pour L4 : approbation, fusion et tag réservés à Marwane.
