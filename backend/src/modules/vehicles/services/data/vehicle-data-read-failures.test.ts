@@ -112,6 +112,7 @@ describe('VehicleModelsService.getModelsByBrand — page au-delà du total', () 
       'limit(200)',
       'range(400,599)',
       'order("modele_name")',
+      'order("modele_id")',
     ]);
     expect(recordRefine(callRpc.mock.calls[3][3].refine)).toEqual([
       'select("*")',
@@ -119,6 +120,7 @@ describe('VehicleModelsService.getModelsByBrand — page au-delà du total', () 
       'limit(1)',
       'range(0,0)',
       'order("modele_name")',
+      'order("modele_id")',
     ]);
     expect(callRpc.mock.calls[3][3]).toMatchObject({
       get: true,

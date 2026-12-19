@@ -144,28 +144,62 @@ function serialize(obj) {
   return JSON.stringify(JSON.parse(stableStringify(obj)), null, 2) + "\n";
 }
 
+// P40: the lock validator checks upstream integrity. Only local entries
+// participate in the schema ratio. Keep the exported registry format stable.
+function registrySummary(skills) {
+  const local = skills.filter((s) => s.origin !== "third_party");
+  const compliant = local.filter((s) => s.spec_compliant).length;
+  return `${skills.length} skills, local schema ${compliant}/${local.length}, third-party pins ${skills.length - local.length}`;
+}
+
+// Ignore only the generator's own ISO timestamp, never a skill's metadata.
+function sameRegistry(current, next) {
+  const stamp = /^  "generatedAt": "\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z",$/m;
+  return stamp.test(current) && current.replace(stamp, "") === next.replace(stamp, "");
+}
+
+// Publish a complete file in one rename, without following the destination
+// if another process replaces it with a symlink after the comparison.
+function writeRegistry(output, serialized) {
+  const temp = output + "." + crypto.randomUUID() + ".tmp";
+  const fd = fs.openSync(temp, "wx");
+  try {
+    try {
+      fs.writeFileSync(fd, serialized);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(temp, output);
+  } catch (error) {
+    fs.rmSync(temp, { force: true });
+    throw error;
+  }
+}
+
 function main() {
   const args = parseArgs();
   const registry = buildRegistry();
   const serialized = serialize(registry);
 
+  let current;
+  try {
+    current = fs.readFileSync(OUTPUT_PATH, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (current !== undefined && sameRegistry(current, serialized)) {
+    process.stdout.write(
+      `[build-skills-registry] ✓ registry is up-to-date (${registrySummary(registry.skills)})\n`
+    );
+    return;
+  }
   if (args.check) {
-    if (!fs.existsSync(OUTPUT_PATH)) {
+    if (current === undefined) {
       process.stderr.write(
         `[FATAL] registry file missing : ${OUTPUT_PATH}\n` +
           "Run without --check to generate it.\n"
       );
       process.exit(1);
-    }
-    const current = fs.readFileSync(OUTPUT_PATH, "utf8");
-    // Allow generatedAt drift (timestamp). Strip it before diff.
-    const normalize = (s) =>
-      s.replace(/"generatedAt":\s*"[^"]*"/, '"generatedAt":"<ts>"');
-    if (normalize(current) === normalize(serialized)) {
-      process.stdout.write(
-        `[build-skills-registry] ✓ registry is up-to-date (${registry.totalSkills} skills, ${registry.compliantCount} compliant)\n`
-      );
-      process.exit(0);
     }
     process.stderr.write(
       `[build-skills-registry] ✗ registry DRIFT detected — run without --check to update\n`
@@ -174,10 +208,10 @@ function main() {
   }
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-  fs.writeFileSync(OUTPUT_PATH, serialized);
+  writeRegistry(OUTPUT_PATH, serialized);
   process.stdout.write(
     `[build-skills-registry] wrote ${OUTPUT_PATH}\n` +
-      `  ${registry.totalSkills} skills, ${registry.compliantCount} compliant, ${registry.issues.length} issue(s)\n`
+      `  ${registrySummary(registry.skills)}, ${registry.issues.length} issue(s)\n`
   );
 }
 
@@ -191,4 +225,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildRegistry, markThirdParty };
+module.exports = { buildRegistry, markThirdParty, registrySummary, sameRegistry, writeRegistry };

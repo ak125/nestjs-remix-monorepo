@@ -5409,6 +5409,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/database/services/piece-price-data.service.ts",
         "runtime:backend/src/modules/rm/services/rm-alternatives.service.ts",
         "runtime:backend/src/modules/rm/services/rm-builder.service.ts",
         "runtime:backend/src/modules/rm/services/rm-soft404-tracker.service.ts"

@@ -45,6 +45,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useHydrated } from "~/hooks/useHydrated";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
@@ -69,12 +70,19 @@ import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import {
+  formatVehicleName,
   getVehicleFromCookie,
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import { getOptionalUser } from "../auth/unified.server";
-import { getCart } from "../services/cart.server";
+import {
+  cartPageHeaders,
+  getCart,
+  resolveCartVehicle,
+} from "../services/cart.server";
 import { getAvailablePaymentMethods } from "../services/payment.server";
+
+export const headers = cartPageHeaders;
 
 export const handle = {
   hideGlobalFooter: true,
@@ -137,7 +145,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       user,
       userProfile,
       paymentMethods,
-      vehicle,
+      vehicle: resolveCartVehicle(cart, vehicle).vehicle,
       googleClientId,
     };
   } catch (error) {
@@ -419,6 +427,7 @@ function clearCheckoutState() {
 }
 
 export default function CheckoutPage() {
+  const ready = useHydrated();
   const data = useLoaderData<typeof loader>();
   const { cart, user, userProfile, paymentMethods, vehicle, googleClientId } =
     data as {
@@ -748,6 +757,7 @@ export default function CheckoutPage() {
   const fieldErrors: CheckoutFieldErrors | undefined =
     clientErrors ?? actionError?.fieldErrors ?? undefined;
 
+  const vehicleLabel = vehicle ? formatVehicleName(vehicle) : null;
   const total = cart
     ? (cart.summary.total_price ??
       cart.summary.subtotal +
@@ -859,13 +869,9 @@ export default function CheckoutPage() {
             Finalisez votre commande
           </h1>
           {vehicle && (
-            <p className="text-sm font-medium text-slate-700 mt-2 flex items-center gap-2">
+            <p className="text-sm font-medium text-slate-700 mt-2 flex flex-wrap items-center gap-2">
               Commande pour votre{" "}
-              <span className="font-semibold">
-                {[vehicle.marque_name, vehicle.modele_name, vehicle.type_name]
-                  .filter(Boolean)
-                  .join(" ")}
-              </span>
+              <span className="font-semibold">{vehicleLabel}</span>
               <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium">
                 <svg
                   className="h-3.5 w-3.5"
@@ -880,12 +886,14 @@ export default function CheckoutPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                Compatibilite verifiee
+                Compatibilité vérifiée
               </span>
             </p>
           )}
-          <p className="text-slate-600 mt-1">
-            Completez vos coordonnees pour acceder au paiement securise.
+          <p role="status" className="text-slate-600 mt-1">
+            {ready
+              ? "Complétez vos coordonnées pour accéder au paiement sécurisé."
+              : "Chargement de la commande…"}
           </p>
 
           {/* Reassurance badges */}
@@ -979,7 +987,11 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <fieldset
+          disabled={!ready}
+          aria-busy={!ready}
+          className="m-0 min-w-0 border-0 p-0 grid grid-cols-1 lg:grid-cols-3 gap-8"
+        >
           {/* Left column: Accordion */}
           <div className="lg:col-span-2">
             {/* Vehicle context banner */}
@@ -1156,19 +1168,9 @@ export default function CheckoutPage() {
                       isProcessing={isLocked}
                       canSubmit={canSubmitOrder}
                       totalTTC={total}
-                      itemCount={cart.items.length}
+                      itemCount={cart.summary.total_items}
                       fieldErrors={fieldErrors}
-                      vehicleLabel={
-                        vehicle
-                          ? [
-                              vehicle.marque_name,
-                              vehicle.modele_name,
-                              vehicle.type_name,
-                            ]
-                              .filter(Boolean)
-                              .join(" ")
-                          : null
-                      }
+                      vehicleLabel={vehicleLabel}
                     />
                   </AccordionContent>
                 </AccordionItem>
@@ -1180,7 +1182,7 @@ export default function CheckoutPage() {
           <div className="lg:col-span-1">
             <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
           </div>
-        </div>
+        </fieldset>
       </Form>
 
       {/* Redirecting overlay with progressive states */}
@@ -1264,11 +1266,13 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={isLocked}
+            disabled={!ready || isLocked}
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
-            {isLocked ? (
+            {!ready ? (
+              <span>Chargement de la commande…</span>
+            ) : isLocked ? (
               <>
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>

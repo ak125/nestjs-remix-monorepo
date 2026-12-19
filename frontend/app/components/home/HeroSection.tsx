@@ -1,3 +1,4 @@
+import { type VehicleBrand } from "@repo/database-types";
 import {
   Award,
   BookOpen,
@@ -26,7 +27,11 @@ const TAB_ITEMS = [
   { label: "Référence", labelDesktop: "Référence", icon: Search },
 ];
 
-export default function HeroSection() {
+export default function HeroSection({
+  vehicleBrands,
+}: {
+  vehicleBrands?: VehicleBrand[];
+}) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
   const [mineCode, setMineCode] = useState("");
@@ -125,6 +130,7 @@ export default function HeroSection() {
                   >
                     {activeTab === 0 && (
                       <VehicleSelector
+                        initialBrands={vehicleBrands}
                         mode="mobile-premium"
                         context="homepage"
                       />
@@ -259,7 +265,11 @@ export default function HeroSection() {
                   aria-labelledby={`tab-desktop-${activeTab}`}
                 >
                   {activeTab === 0 && (
-                    <VehicleSelector mode="compact" context="homepage" />
+                    <VehicleSelector
+                      initialBrands={vehicleBrands}
+                      mode="compact"
+                      context="homepage"
+                    />
                   )}
 
                   {activeTab === 1 && (
