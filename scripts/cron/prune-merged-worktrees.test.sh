@@ -22,6 +22,10 @@
 # verrou, attribution, processus (répertoire courant ou fichier ouvert), lien (node_modules ou
 # parent), autre gestionnaire, checkout principal : rien ne part. IDLE_NM_DAYS invalide = arrêt.
 # Fenêtre de PR : plafond PR_LIMIT atteint = avertissement.
+# Rapport des non publiés (--report, --report-public, et --apply avant tout retrait) : un worktree
+# propre en est absent ; fichier suivi modifié, commit non poussé, branche sans amont et lot sous
+# mandats/<L>/ sont signalés au-delà de 24 h ; le rapport ne modifie rien et aucun worktree qu'il
+# liste n'est retiré.
 #
 # Usage : bash prune-merged-worktrees.test.sh
 #         PRUNE_SCRIPT=/chemin/autre-version.sh bash prune-merged-worktrees.test.sh
@@ -281,6 +285,40 @@ git -C "$R" push -q origin main:refs/heads/feat/remote-gone
 git -C "$R" fetch -q origin
 git -C "$FIX/origin.git" update-ref -d refs/heads/feat/remote-gone
 
+# Rapport des non publiés (décision 85). Travail daté de 3 jours, au-delà du seuil de 24 h, sauf
+# W64. Les branches « publiées » sont poussées avec leur amont et portent une PR fusionnée sur
+# leur pointe : sans travail local, la passe 1 les retire (témoin W60).
+OLD_TS="@$(( $(date +%s) - 259200 )) +0000"
+mkpub() { # mkpub <dir> <branche> <n° PR> : branche poussée, PR fusionnée sur sa pointe
+  local s; s="$(mkwt "$1" "$2")"; git -C "$1" push -q -u origin "$2"; pr "$3" MERGED "$2" "$s"
+}
+oldmod() { printf 'NON-PUBLIÉ\n' >> "$1/a.txt"; touch -d '3 days ago' "$1/a.txt"; }   # fichier suivi modifié
+mkpub "$WT/w60-clean" feat/w60-clean 701                                    # propre : absent du rapport
+mkpub "$WT/w61-modified" feat/w61-modified 702; oldmod "$WT/w61-modified"
+mkpub "$WT/w62-unpushed" feat/w62-unpushed 703                              # commit ajouté après le push
+printf 'suite\n' >> "$WT/w62-unpushed/work.txt"
+GIT_COMMITTER_DATE="$OLD_TS" git -C "$WT/w62-unpushed" commit -qam "suite non poussée"
+GIT_COMMITTER_DATE="$OLD_TS" mkwt "$WT/w63-noupstream" feat/w63-noupstream >/dev/null   # jamais poussée, sans PR
+mkpub "$WT/w64-recent" feat/w64-recent 704; printf 'NON-PUBLIÉ\n' >> "$WT/w64-recent/a.txt"   # sous le seuil
+mkpub "$WT/w65-claimed" feat/w65-claimed 705; oldmod "$WT/w65-claimed"      # lettre lue dans l'attribution
+printf '{"mission":"QX","session":"FIXTURE-SESSION-ID"}\n' > "$(git -C "$WT/w65-claimed" rev-parse --absolute-git-dir)/agent-claim.json"
+mkdir -p "$HOME/mandats/ZZ" "$HOME/mandats/QY" "$HOME/mandats/IS"
+printf 'reserve 2026-12-01 objet: fixture ZZ\nsession=FIXTURE-SESSION-ID\n' > "$HOME/mandats/ZZ/origine"
+mkpub "$WT/w66-app-QY-lot" feat/w66-lot 706; oldmod "$WT/w66-app-QY-lot"    # lettre portée par le nom
+mkpub "$WT/w67-is-ok" feat/w67-is-ok 707; oldmod "$WT/w67-is-ok"            # mot « is » : pas le mandat IS
+mkpub "$WT/w68-untracked" feat/w68-untracked 708                            # fichier non suivi hors caches
+printf 'notes\n' > "$WT/w68-untracked/notes.md"; touch -d '3 days ago' "$WT/w68-untracked/notes.md"
+mkdir -p "$WT/w68-untracked/.playwright-mcp"; : > "$WT/w68-untracked/.playwright-mcp/shot.png"
+GIT_COMMITTER_DATE="$OLD_TS" mkwt "$HOME/mandats/ZZ/wt" codex/zz-lot >/dev/null   # sous mandats/<L>/
+oldmod "$HOME/mandats/ZZ/wt"
+# Autres dépôts : remote GitHub (PR lues par son slug), remote local (aucune lecture de PR).
+for d in repo2 repo3; do
+  git init -q -b main "$FIX/$d"; printf 'x\n' > "$FIX/$d/x.txt"
+  git -C "$FIX/$d" add x.txt && GIT_COMMITTER_DATE="$OLD_TS" git -C "$FIX/$d" commit -qm x
+done
+git -C "$FIX/repo2" remote add origin git@github.com:fixture/other.git
+git -C "$FIX/repo3" remote add origin "$FIX/origin.git"
+
 # Vieillir toutes les dates (sauf l'index/reflog de W8, laissés « maintenant »)
 for d in "$WT"/w* "$FIX/worktrees/codex-w10" "$HOME/worktrees/claude-w24" "$SP/w28-scratch" \
          "$TMPDIR/claude-$(id -u)0/sess/w29-neighbour"; do
@@ -332,6 +370,8 @@ chmod +x "$FIX/bin/gh" "$FIX/shim/git"
 export REAL_GIT="$(command -v git)"
 export PATH="$FIX/bin:$PATH" FAKE_GH_JSON="$FIX/prs.json" FAKE_GH_CALLS="$FIX/gh-calls.txt"
 export RECENT_MIN=180 REPO=fixture/fixture
+# Rapport des non publiés : le seul dépôt fixture, jamais les dépôts réels du réglage par défaut.
+export REPORT_REPOS="$R"
 
 snapshot() { # état complet des métadonnées du dépôt fixture
   git -C "$R" for-each-ref --format='%(refname) %(objectname)'
@@ -372,6 +412,73 @@ check "modes incompatibles" 2 "$?"
 (cd "$R" && FAKE_TMUX_FAIL=1 bash "$SCRIPT" --inventory) >/dev/null 2>&1
 check "tmux illisible signalé" 1 "$?"
 check "erreur de lecture avant toute action" same "$([[ "$before" == "$(snapshot)" ]] && echo same || echo changed)"
+
+# ---------------- 0. rapport des non publiés ----------------
+echo "[rapport des non publiés]"
+U_WT=("$WT/w61-modified" "$WT/w62-unpushed" "$WT/w63-noupstream" "$WT/w64-recent" "$WT/w65-claimed"
+      "$WT/w66-app-QY-lot" "$WT/w67-is-ok" "$WT/w68-untracked" "$HOME/mandats/ZZ/wt")
+wt_status() { # git status, HEAD et contenu des worktrees au travail non publié
+  local d
+  for d in "${U_WT[@]}"; do
+    git --no-optional-locks -C "$d" status --porcelain=v1 --branch; git -C "$d" rev-parse HEAD; ls -A "$d"
+  done
+}
+sect()  { awk -v h="$1" '/^## /{ on = (index($0, h) == 4) } on' <<<"$2"; }   # sect <titre> <rapport>
+row()   { grep -F -- "/$1"'` |' <<<"$2" | head -n1; }                        # row <fin du chemin> <texte>
+cell()  { awk -F' *[|] *' -v n="$1" '{ print $(n + 1) }'; }                   # cell <n° de colonne>
+cells() { awk -F' *[|] *' '{ print $4 "/" $6 "/" $7 "/" $8 "/" $11 }'; }      # mandat/suivis/non suivis/commits/PR
+before="$(snapshot)"; st_before="$(wt_status)"
+REP_OUT="$(cd "$R" && REPORT_DIR="$FIX/rapports" bash "$SCRIPT" --report 2>&1)"; rc=$?
+REP="$(cat "$FIX"/rapports/non-publies-*.md 2>/dev/null)"
+SIG="$(sect "Signalés" "$REP")"; REC="$(sect "Moins de" "$REP")"
+check "rapport : code de sortie" 0 "$rc"
+check "rapport : un fichier daté, rien d'autre" "1 1" "$(ls "$FIX/rapports" 2>/dev/null | grep -cE '^non-publies-[0-9]{8}\.md$') $(ls -A "$FIX/rapports" 2>/dev/null | wc -l)"
+check "rapport : refs, registrations et index inchangés" same "$([[ "$before" == "$(snapshot)" ]] && echo same || echo changed)"
+check "rapport : git status, HEAD et contenu des worktrees signalés inchangés" same "$([[ "$st_before" == "$(wt_status)" ]] && echo same || echo changed)"
+check "rapport seul : aucun état cron enregistré" absent "$(present "$STATE")"
+check "rapport : worktrees examinés = registrations" "$(git -C "$R" worktree list --porcelain | grep -c '^worktree ')" "$(sed -n 's/^- Worktrees examinés : \([0-9]*\),.*/\1/p' <<<"$REP")"
+gone_expected="$(git -C "$R" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r d; do [[ -d "$d" ]] || echo x; done | wc -l)"
+check "rapport : dossiers disparus comptés, pas lus comme propres" "$gone_expected" "$(sed -n 's/^- Worktrees examinés : .* dont \([0-9]*\) au dossier disparu$/\1/p' <<<"$REP")"
+check "propre (W60) : absent du rapport" 0 "$(grep -c 'w60-clean' <<<"$REP" || true)"
+check "seulement des caches non suivis (W4) : absent du rapport" 0 "$(grep -c 'w4-pw' <<<"$REP" || true)"
+check "modifié (W61) : signalé, 1 fichier suivi, PR fusionnée" "—/1/0/0/#702 fusionnée" "$(row w61-modified "$SIG" | cells)"
+check "commit non poussé (W62) : signalé, 1 commit" "—/0/0/1/#703 fusionnée" "$(row w62-unpushed "$SIG" | cells)"
+check "sans amont (W63) : signalé, sans PR" "—/0/0/sans amont (1)/—" "$(row w63-noupstream "$SIG" | cells)"
+check "sous mandats/<L>/ : lettre du dossier, sans amont" "ZZ/1/0/sans amont (1)/—" "$(row ZZ/wt "$SIG" | cells)"
+check "sous mandats/<L>/ : première ligne du fichier origine" 1 "$(grep -cxF -- '- **ZZ** : reserve 2026-12-01 objet: fixture ZZ' <<<"$REP" || true)"
+check "lettre lue dans l'attribution (W65)" "QX (attribution)" "$(row w65-claimed "$SIG" | cell 3)"
+check "lettre portée par le nom (W66)" "QY (nom)" "$(row w66-app-QY-lot "$SIG" | cell 3)"
+check "mandat sans fichier origine : dit" 1 "$(grep -cF -- '- **QY** : fichier ' <<<"$REP" || true)"
+check "mot « is » dans un nom (W67) : aucune lettre" "—" "$(row w67-is-ok "$SIG" | cell 3)"
+check "non suivi hors caches (W68) : signalé, caches non comptés" "—/0/1/0/#708 fusionnée" "$(row w68-untracked "$SIG" | cells)"
+check "moins de 24 h (W64) : listé à part, non signalé" "0 1" "$(grep -c 'w64-recent' <<<"$SIG" || true) $(grep -c 'w64-recent' <<<"$REC" || true)"
+check "statut illisible (W9) : signalé, jamais lu comme propre" illisible "$(row w9-statuserr "$SIG" | cell 5)"
+check "identifiant de session (attribution, origine) absent du rapport" 0 "$(grep -c 'FIXTURE-SESSION-ID' <<<"$REP$REP_OUT" || true)"
+check "nom des fichiers modifiés absent du rapport" 0 "$(grep -cE 'notes\.md|a\.txt' <<<"$REP$REP_OUT" || true)"
+SEUIL="$(cd "$R" && REPORT_MIN_HOURS=1000 REPORT_DIR="$FIX/rapports-seuil" bash "$SCRIPT" --report >/dev/null 2>&1; cat "$FIX"/rapports-seuil/non-publies-*.md 2>/dev/null)"
+check "REPORT_MIN_HOURS=1000 : W61 repasse sous le seuil" "0 1" "$(sect "Signalés" "$SEUIL" | grep -c 'w61-modified' || true) $(sect "Moins de" "$SEUIL" | grep -c 'w61-modified' || true)"
+(cd "$R" && REPORT_MIN_HOURS=abc REPORT_DIR="$FIX/rapports-bad" bash "$SCRIPT" --report) >/dev/null 2>&1
+check "REPORT_MIN_HOURS invalide : arrêt (code 1), aucun fichier" "1 absent" "$? $(present "$FIX/rapports-bad")"
+(cd "$WT/w61-modified" && REPORT_DIR="$FIX/rapports-sec" bash "$SCRIPT" --report) >/dev/null 2>&1
+check "rapport depuis un worktree secondaire : même liste" "0 same" "$? $([[ "$SIG" == "$(sect "Signalés" "$(cat "$FIX"/rapports-sec/non-publies-*.md 2>/dev/null)")" ]] && echo same || echo changed)"
+PUB="$(cd "$R" && bash "$SCRIPT" --report-public 2>/dev/null)"; rc=$?
+check "rapport public : code de sortie" 0 "$rc"
+check "rapport public : lettre, branche et comptes du lot sous mandats/" "ZZ/1/0/sans amont (1)" "$(grep -F -- '| `codex/zz-lot` |' <<<"$PUB" | awk -F' *[|] *' '{ print $3 "/" $5 "/" $6 "/" $7 }')"
+check "rapport public : ni chemin, ni ligne d'origine, ni session" 0 "$(grep -cE "$FIX|mandats/|reserve 2026|FIXTURE-SESSION-ID" <<<"$PUB" || true)"
+check "rapport public : aucun fichier écrit" absent "$(present "$HOME/mandats/_rapports")"
+GHREP_ERR="$(cd "$R" && FAKE_GH_FAIL=1 REPORT_DIR="$FIX/rapports-gh" bash "$SCRIPT" --report 2>&1 >/dev/null)"; rc=$?
+GHREP="$(cat "$FIX"/rapports-gh/non-publies-*.md 2>/dev/null)"
+check "PR illisibles : rapport produit quand même" 0 "$rc"
+check "PR illisibles : dit sur stderr et dans le rapport" "1 1" "$(grep -c '^WARN    rapport : état des PR illisible' <<<"$GHREP_ERR" || true) $(grep -c '^- Lecture incomplète : état des PR illisible' <<<"$GHREP" || true)"
+check "PR illisibles : travail toujours signalé" "—/1/0/0/illisible" "$(row w61-modified "$(sect "Signalés" "$GHREP")" | cells)"
+calls="$(wc -l < "$FAKE_GH_CALLS")"
+(cd "$R" && REPORT_REPOS="$R:$FIX/repo2:$FIX/repo3:$FIX/absent" REPORT_DIR="$FIX/rapports-multi" bash "$SCRIPT" --report) >/dev/null 2>&1
+check "plusieurs dépôts : code de sortie" 0 "$?"
+MSIG="$(sect "Signalés" "$(cat "$FIX"/rapports-multi/non-publies-*.md 2>/dev/null)")"
+check "dépôt à remote GitHub : PR lues par son slug" 1 "$(tail -n +"$((calls + 1))" "$FAKE_GH_CALLS" | grep -c -- '--repo fixture/other ' || true)"
+check "dépôt à remote local : aucune lecture de PR" 2 "$(( $(wc -l < "$FAKE_GH_CALLS") - calls ))"
+check "autres dépôts : checkout principal signalé" "—/0/0/sans amont (1)/— —/0/0/sans amont (1)/—" "$(row repo2 "$MSIG" | cells) $(row repo3 "$MSIG" | cells)"
+check "dépôt absent : dit, sans arrêt" 1 "$(grep -c '^- Lecture incomplète : dépôt absent ou illisible : absent' "$FIX"/rapports-multi/non-publies-*.md || true)"
 
 # ---------------- 1. dry-run ----------------
 before="$(snapshot)"
@@ -556,6 +663,24 @@ check "PR ouverte prioritaire sur PR fusionnée plus récente" present "$(presen
 check "PR d'un fork homonyme insuffisante" present "$(present "$WT/w54")"
 
 check "session à la racine, dépendances inactives conservées" present "$(present "$WT/w52/backend/node_modules/pkg/i.js")"
+# Rapport quotidien écrit par --apply avant tout retrait : aucun worktree qu'il liste ne part.
+echo "[apply : rapport des non publiés]"
+DAILY="$(cat "$HOME"/mandats/_rapports/non-publies-*.md 2>/dev/null)"
+listed="$(grep -E '^[|] repo [|] ' <<<"$DAILY" | cell 2 | tr -d '`')"
+check "apply : rapport quotidien écrit et journalisé" "1 1" "$(ls "$HOME/mandats/_rapports" 2>/dev/null | grep -cE '^non-publies-[0-9]{8}\.md$') $(grep -c '^RAPPORT non publiés : ' <<<"$APPLY_OUT" || true)"
+check "apply : worktrees listés par le rapport (témoin)" yes "$([[ "$(grep -c . <<<"$listed")" -ge 9 ]] && echo yes || echo no)"
+check "apply : aucun worktree listé par le rapport n'est retiré" 0 "$(while IFS= read -r d; do [[ -z "$d" || -d "$d" ]] || echo "$d"; done <<<"$listed" | wc -l)"
+check "apply : signalés comptés dans l'état cron" "$(sect "Signalés" "$DAILY" | grep -c '^[|] repo [|] ')" "$(st .metrics.unpublished_flagged)"
+check "apply : rapport complet, aucun avertissement" 0 "$(st .metrics.report_warnings)"
+check "apply : bilan cron porte les signalés" yes "$(st .summary | grep -q 'non publiés signalés=[1-9]' && echo yes || echo no)"
+check "W60 propre et publié : worktree supprimé (témoin)" absent "$(present "$WT/w60-clean")"
+for d in "${U_WT[@]}"; do
+  check "apply : travail non publié conservé (${d#"$FIX"/})" present "$(present "$d/work.txt")"
+done
+check "W61 : modification non publiée intacte" yes "$(grep -q 'NON-PUBLIÉ' "$WT/w61-modified/a.txt" 2>/dev/null && echo yes || echo no)"
+check "W62 : commit non poussé toujours référencé" present "$(branch feat/w62-unpushed)"
+check "W68 : fichier non suivi intact" present "$(present "$WT/w68-untracked/notes.md")"
+
 # ---------------- 4. idempotence ----------------
 AGAIN="$(cd "$R" && LOG_DIR="$FIX/logs/again" bash "$SCRIPT" --apply 2>&1)"; rc=$?
 echo "[idempotence]"
@@ -568,6 +693,11 @@ check "2e apply : aucun cache retiré"                0 "$(grep -c '^CACHE-REMOV
 check "2e apply : gain nul" 0 "$(st .metrics.node_modules_net_bytes)"
 check "2e apply : aucun node_modules retiré"         0 "$(grep -c '^NM-REMOVED ' <<<"$AGAIN" || true)"
 check "2e apply : état cron revenu à ok, rien retiré" "ok 0 0 0" "$(st '"\(.status) \(.metrics.worktrees_removed) \(.metrics.branches_deleted) \(.metrics.fails)"')"
+check "2e apply : travail signalé toujours compté, état resté ok" yes "$([[ "$(st .metrics.unpublished_flagged)" -gt 0 ]] 2>/dev/null && echo yes || echo no)"
+# Rapport impossible à écrire : le nettoyage va au bout, l'état cron passe en warn.
+mkdir -p "$FIX/logs/norep"
+(cd "$R" && REPORT_DIR=/dev/null/rapports LOG_DIR="$FIX/logs/norep" bash "$SCRIPT" --apply) >/dev/null 2>&1
+check "rapport impossible à écrire : apply terminé, état cron warn" "0 warn yes" "$? $(st .status) $([[ "$(st .metrics.report_warnings)" -gt 0 ]] 2>/dev/null && echo yes || echo no)"
 
 if [[ "${VERBOSE:-0}" == "1" ]]; then echo "--- sortie dry-run ---"; echo "$DRY"; echo "--- sortie apply ---"; echo "$APPLY_OUT"; echo "--- sortie gh en échec ---"; echo "$GHFAIL"; fi
 if [[ "$FAIL" == "0" ]]; then echo "TOUS LES TESTS PASSENT"; else echo "TESTS EN ÉCHEC"; fi

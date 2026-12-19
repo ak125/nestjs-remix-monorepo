@@ -19,8 +19,10 @@
 #
 # Usage:
 #   prune-merged-worktrees.sh --inventory   # JSON local, sans journal, retrait ni GitHub
+#   prune-merged-worktrees.sh --report      # rapport daté des worktrees au travail non publié (lecture seule)
+#   prune-merged-worktrees.sh --report-public  # même rapport sur la sortie standard, sans chemin
 #   prune-merged-worktrees.sh            # dry-run (par défaut) : n'écrit RIEN dans le dépôt
-#   prune-merged-worktrees.sh --apply    # exécute les suppressions
+#   prune-merged-worktrees.sh --apply    # écrit le rapport des non publiés, puis exécute les suppressions
 #
 # Env (optionnel):
 #   REPO            slug GitHub (défaut: ak125/nestjs-remix-monorepo)
@@ -32,6 +34,12 @@
 #   IDLE_NM_DAYS    jours sans usage (index git, node_modules/.package-lock.json) exigés avant de
 #                   retirer les node_modules d'un worktree (défaut: 7 ; entier ≥ 1)
 #   PR_LIMIT        nombre maximal de PR lues (défaut: 5000) ; plafond atteint = avertissement
+#   REPORT_REPOS    dépôts couverts par le rapport, séparés par « : » (défaut: ce dépôt,
+#                   /opt/automecanik/automecanik-wiki, /opt/automecanik/automecanik-raw,
+#                   $HOME/pilotage-claude-code)
+#   REPORT_DIR      dossier du rapport daté (défaut: $HOME/mandats/_rapports)
+#   MANDATES_DIR    dossier des mandats : lettre et première ligne du fichier origine (défaut: $HOME/mandats)
+#   REPORT_MIN_HOURS  heures au-delà desquelles un travail non publié est signalé (défaut: 24)
 #   CRON_REPORT_MAX_AGE_S  silence au-delà duquel le hook SessionStart signale le cron arrêté
 #                   (défaut: 93600 = passage quotidien + 2 h de marge)
 #
@@ -39,20 +47,26 @@
 # (scripts/cron/lib-supabase-report.sh), lue par le hook SessionStart : error si le script
 # s'arrête (état des PR illisible, outil absent, réglage invalide, arrêt imprévu) ; warn si une
 # suppression a été refusée (FAIL, CACHE-FAIL, NM-FAIL), si le fetch a échoué ou si le plafond
-# PR_LIMIT est atteint ; ok sinon. Un essai à blanc n'enregistre
+# PR_LIMIT est atteint, ou si le rapport des non publiés est incomplet ou absent ; ok sinon. Le
+# bilan porte le nombre de worktrees signalés, sans changer l'état. Un essai à blanc n'enregistre
 # rien : lancé à la main, il masquerait l'état du cron. Avant, l'issue n'allait que dans
 # /tmp/prune-merged-worktrees.log, sans lecteur (MAILTO sans MTA).
 #
-# Dépendances: git, jq, tmux et gh authentifié (sauf --inventory pour gh).
+# Dépendances: git, jq, tmux et gh authentifié (sauf --inventory pour gh ; les rapports se passent
+# de tmux et, sans gh, notent l'état des PR « illisible »).
 set -euo pipefail
 # Un GIT_DIR / GIT_WORK_TREE hérité ferait agir chaque commande sur un autre dépôt.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 
 APPLY=0
 if (( $# > 1 )); then echo "Un seul mode autorisé" >&2; exit 2; fi
-case "${1:-}" in
+MODE="${1:-}"
+# Modes d'observation : aucun retrait, autorisés depuis un worktree secondaire.
+OBSERVE=0
+case "$MODE" in
   --apply) APPLY=1 ;;
-  ""|--inventory) ;;
+  "") ;;
+  --inventory|--report|--report-public) OBSERVE=1 ;;
   *) echo "Mode inconnu" >&2; exit 2 ;;
 esac
 
@@ -63,14 +77,17 @@ CRON_REPORT_MAX_AGE_S="${CRON_REPORT_MAX_AGE_S:-93600}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib-supabase-report.sh" 2>/dev/null || true
 LOG=""
 PRSTATE=""
+REPORT_TMP=""
+REPORT_FLAGGED=0
 nm_bytes=0
 FAILURE=""
 count_log() { # count_log <regex> -> nombre de lignes du manifeste qui correspondent
   if [[ -n "$LOG" && -f "$LOG" ]]; then grep -cE "$1" "$LOG" || true; else echo 0; fi
 }
 report_outcome() {
-  local rc=$? status=ok summary removed branches caches cache_mb nms nm_mb fails fetch_warn pr_cap metrics
+  local rc=$? status=ok summary removed branches caches cache_mb nms nm_mb fails fetch_warn pr_cap report_warns metrics
   if [[ -n "$PRSTATE" ]]; then rm -f "$PRSTATE"; fi
+  if [[ -n "$REPORT_TMP" ]]; then rm -rf "$REPORT_TMP"; fi
   [[ $APPLY -eq 1 ]] || return 0
   removed="$(count_log '^REMOVED ')"
   branches="$(count_log '^BRANCH-DEL ')"
@@ -83,16 +100,17 @@ report_outcome() {
   fails="$(count_log '^(FAIL|CACHE-FAIL|NM-FAIL) ')"
   fetch_warn="$(count_log '^WARN +fetch ')"
   pr_cap="$(count_log '^WARN +gh pr list ')"
-  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)  node_modules retirés=$nms (gain net estimé $nm_bytes octets)"
+  report_warns="$(count_log '^WARN +rapport ')"
+  summary="worktrees retirés=$removed  branches supprimées=$branches  caches retirés=$caches (${cache_mb} Mo)  node_modules retirés=$nms (gain net estimé $nm_bytes octets)  non publiés signalés=$REPORT_FLAGGED"
   if [[ "$rc" -ne 0 ]]; then
     status=error
     summary="arrêt en erreur (code $rc)${FAILURE:+ : $FAILURE} — $summary"
-  elif [[ "$fails" -gt 0 || "$fetch_warn" -gt 0 || "$pr_cap" -gt 0 ]]; then
+  elif [[ "$fails" -gt 0 || "$fetch_warn" -gt 0 || "$pr_cap" -gt 0 || "$report_warns" -gt 0 ]]; then
     status=warn
-    summary="$fails suppression(s) refusée(s), fetch en échec=$fetch_warn, plafond PR atteint=$pr_cap — $summary — voir ${LOG:-le journal}"
+    summary="$fails suppression(s) refusée(s), fetch en échec=$fetch_warn, plafond PR atteint=$pr_cap, rapport des non publiés incomplet=$report_warns — $summary — voir ${LOG:-le journal}"
   fi
-  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"node_modules_removed":%d,"node_modules_mb":%d,"node_modules_net_bytes":%d,"fails":%d,"fetch_failed":%d,"pr_limit_reached":%d}' \
-    "$removed" "$branches" "$caches" "$cache_mb" "$nms" "$nm_mb" "$nm_bytes" "$fails" "$fetch_warn" "$pr_cap")"
+  metrics="$(printf '{"worktrees_removed":%d,"branches_deleted":%d,"caches_removed":%d,"cache_mb":%d,"node_modules_removed":%d,"node_modules_mb":%d,"node_modules_net_bytes":%d,"fails":%d,"fetch_failed":%d,"pr_limit_reached":%d,"unpublished_flagged":%d,"report_warnings":%d}' \
+    "$removed" "$branches" "$caches" "$cache_mb" "$nms" "$nm_mb" "$nm_bytes" "$fails" "$fetch_warn" "$pr_cap" "$REPORT_FLAGGED" "$report_warns")"
   if command -v cron_report >/dev/null 2>&1; then
     cron_report "$LOG_TAG" "$status" "$(( $(date +%s) - START ))" "$metrics" "$summary"
   else
@@ -110,7 +128,7 @@ if [[ "$common" != "$REPO_ROOT/.git" || ! -d "$common" ]]; then
   echo "FATAL: $FAILURE" >&2
   exit 2
 fi
-if [[ "${1:-}" != --inventory && "$(git rev-parse --show-toplevel)" != "$REPO_ROOT" ]]; then
+if [[ $OBSERVE -eq 0 && "$(git rev-parse --show-toplevel)" != "$REPO_ROOT" ]]; then
   FAILURE="nettoyage réservé au checkout principal"
   echo "FATAL: $FAILURE" >&2
   exit 2
@@ -136,8 +154,17 @@ ALLOW='^(\.playwright-mcp|node_modules|\.turbo|dist|build|coverage)(/|$)'
 ALLOW_IGNORED='(^|/)(node_modules|\.turbo|\.nyc_output|__pycache__|\.pytest_cache|\.ruff_cache|\.hypothesis|\.react-router)(/|$)|(^|/)(dist|build|coverage)/?$|(^|/)\.eslintcache$|\.tsbuildinfo$|^\.husky/_/|^audit/cache/|^\.claude/\.session-log-state/'
 MAIN_REF=refs/remotes/origin/main
 
-bins=(git jq tmux)
-[[ "${1:-}" == --inventory ]] || bins+=(gh)
+# Plafond au-dessus du nombre total de PR du dépôt (1969 le 2026-11-17) : avec 1000, les PR
+# les plus anciennes sortaient de la fenêtre et leurs branches passaient « sans PR ».
+PR_LIMIT="${PR_LIMIT:-5000}"
+REPORT_MIN_HOURS="${REPORT_MIN_HOURS:-24}"
+REPORT_DIR="${REPORT_DIR:-$HOME/mandats/_rapports}"
+MANDATES_DIR="${MANDATES_DIR:-$HOME/mandats}"
+REPORT_REPOS="${REPORT_REPOS:-$REPO_ROOT:/opt/automecanik/automecanik-wiki:/opt/automecanik/automecanik-raw:$HOME/pilotage-claude-code}"
+
+bins=(git jq)
+[[ "$MODE" == --report* ]] || bins+=(tmux)
+[[ $OBSERVE -eq 1 ]] || bins+=(gh)
 for bin in "${bins[@]}"; do
   command -v "$bin" >/dev/null 2>&1 || { FAILURE="'$bin' requis mais absent"; echo "FATAL: $FAILURE" >&2; exit 2; }
 done
@@ -200,10 +227,253 @@ active_mandate() {
   return 1
 }
 
+# État des PR d'un dépôt GitHub, en un appel ; faux si la liste est illisible.
+read_pr_state() { # $1=slug $2=fichier de sortie
+  gh pr list --repo "$1" --state all --json number,state,headRefName,headRefOid,isCrossRepository --limit "$PR_LIMIT" > "$2" \
+    && jq -e 'type == "array" and all(.[]; (.isCrossRepository | type) == "boolean")' "$2" >/dev/null 2>&1
+}
+
+pr_info() { # $1=branch [$2=n] -> "STATE<TAB>headRefOid" (priorité aux PR ouvertes, puis à la plus récente)
+  # Avec un 2e argument : "STATE<TAB>numéro<TAB>headRefOid" (rapport des non publiés).
+  jq -r --arg b "$1" --arg n "${2:-}" '[.[]|select(.headRefName==$b)] | sort_by(.state=="OPEN",.number) | last
+    | if .isCrossRepository then .state="FORK" else . end
+    | if . == null then "NO-PR\t"
+      else "\(.state)\t\(if $n == "" then "" else "\(.number)\t" end)\(.headRefOid // "")" end' "$PRSTATE"
+}
+
+# ============================================================
+# RAPPORT — worktrees au travail non publié
+# ============================================================
+# Décision 85 : un worktree part dès que sa PR est fusionnée ou fermée, « sauf modifications non
+# publiées signalées ». Ce rapport est le signalement. Lecture seule : ni fetch, ni commit, ni
+# push, ni retrait ; seul le fichier du rapport est écrit, hors de tout worktree.
+# Est non publié : un fichier suivi modifié, un fichier non suivi hors $ALLOW, un commit absent de
+# toute référence distante et de la tête d'une PR ouverte ou fusionnée. Ce sont des motifs
+# PRESERVE de la passe 1, lus avec les mêmes commandes : un worktree signalé n'est jamais retiré.
+report_warn() { # compté par report_outcome en --apply (manifeste), sur stderr sinon
+  if [[ -n "$LOG" ]]; then echo "WARN    rapport : $*" | tee -a "$LOG" >&2; else echo "WARN    rapport : $*" >&2; fi
+}
+
+report_date() { if [[ "$1" =~ ^[0-9]+$ ]]; then date -u -d "@$1" '+%Y-%m-%d %H:%M'; else printf '?'; fi; }
+
+# Lettre de mandat -> « lettre<TAB>source ». Sources, par ordre de certitude : dossier (chemin
+# sous $MANDATES_DIR/<L>/), attribution (scripts/agents/worktree-claim.sh), nom (lettre d'un
+# dossier de $MANDATES_DIR portée par le nom du worktree ou de la branche, règle d'active_mandate).
+report_mandate() { # $1=chemin $2=branche $3=gitdir
+  local rel tok up base="${1##*/}"
+  local -a MANDATES=()
+  if [[ "$1" == "$MANDATES_DIR"/* ]]; then
+    rel="${1#"$MANDATES_DIR"/}"; printf '%s\tdossier' "${rel%%/*}"; return 0
+  fi
+  if [[ -n "$3" && -f "$3/agent-claim.json" ]] \
+     && up="$(jq -er '.mission | strings | select(test("^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"))' "$3/agent-claim.json" 2>/dev/null)"; then
+    printf '%s\tattribution' "$up"; return 0
+  fi
+  for tok in $(tr -c '[:alnum:]' ' ' <<<"$base $2"); do
+    [[ "$tok" =~ ^[A-Za-z]{1,4}[0-9]*$ ]] || continue
+    up="${tok^^}"
+    if [[ -d "$MANDATES_DIR/$up" ]]; then MANDATES+=("$up"); fi
+  done
+  if (( ${#MANDATES[@]} )) && up="$(active_mandate "$base $2")"; then printf '%s\tnom' "$up"; fi
+  return 0
+}
+
+# Une ligne TSV par worktree au travail non publié, rien si tout est publié. Lit de l'appelant :
+# prs (fichier d'état des PR, vide si illisible), pr_note, now, min_s.
+# Champs : S|R, dernière modification, dépôt, chemin, branche, mandat, source, suivis modifiés,
+# non suivis, commits, plus ancien élément non publié, PR, puis les deux dates lisibles.
+report_row() { # $1=nom du dépôt $2=chemin $3=branche (vide : HEAD détachée)
+  local name="$1" path="$2" br="$3" gd rec xy f st="" num="" oid="" pr="—" up n=0 tracked=0 untrk=0
+  local old="" new="" cold="" cnew="" label flag=S letter="" lsrc="" shown brs
+  local fmt='%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n'
+  local -a excl=(--remotes)
+  shown="${path//[$'\t\n']/ }"; shown="${shown//|/\\|}"
+  brs="${br//[$'\t\n']/ }"; brs="${brs//|/\\|}"
+  gd="$(git -C "$path" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  if [[ -n "$br" && -n "$prs" ]]; then
+    IFS=$'\t' read -r st num oid < <(PRSTATE="$prs" pr_info "$br" n) || true
+    case "$st" in
+      OPEN) pr="#$num ouverte";; MERGED) pr="#$num fusionnée";; CLOSED) pr="#$num fermée";; FORK) pr="#$num (fork)";;
+    esac
+    # La tête d'une PR ouverte ou fusionnée est publiée, même si la branche distante a disparu.
+    if [[ "$st" == MERGED || "$st" == OPEN ]] && [[ -n "$oid" ]] && git -C "$path" cat-file -e "$oid^{commit}" 2>/dev/null; then
+      excl+=("$oid")
+    fi
+  elif [[ -n "$br" ]]; then
+    pr="$pr_note"
+  fi
+  # Un statut illisible n'est jamais lu comme « propre » : le worktree est signalé tel quel.
+  if [[ -z "$gd" ]] \
+     || ! git --no-optional-locks -C "$path" status --porcelain=v1 -z --untracked-files=normal --ignore-submodules=none > "$REPORT_TMP/status" 2>/dev/null \
+     || ! n="$(git -C "$path" rev-list --count HEAD --not "${excl[@]}" 2>/dev/null)"; then
+    IFS=$'\t' read -r letter lsrc < <(report_mandate "$path" "$br" "$gd") || true
+    # shellcheck disable=SC2059
+    printf "$fmt" S "" "$name" "$shown" "$brs" "${letter//[$'\t\n|']/ }" "$lsrc" illisible '?' '?' "" "$pr" '?' '?'
+    return 0
+  fi
+  : > "$REPORT_TMP/paths"
+  while IFS= read -r -d '' rec; do
+    xy="${rec:0:2}"; f="${rec:3}"
+    if [[ "$xy" == '??' ]]; then
+      if [[ "$f" =~ $ALLOW ]]; then continue; fi
+      untrk=$((untrk+1))
+    else
+      tracked=$((tracked+1))
+      # Renommage ou copie : le champ suivant est le chemin d'origine, pas une entrée.
+      if [[ "$xy" == *[RC]* ]]; then IFS= read -r -d '' rec || true; fi
+    fi
+    printf '%s\0' "$path/${f%/}" >> "$REPORT_TMP/paths"
+  done < "$REPORT_TMP/status"
+  (( tracked + untrk + n > 0 )) || return 0
+
+  label="$n"
+  if [[ -n "$br" ]]; then
+    up="$(git -C "$path" for-each-ref --format='%(upstream)' "refs/heads/$br" 2>/dev/null || true)"
+    if ! { [[ "$up" == refs/remotes/*/"$br" ]] && git -C "$path" show-ref --verify --quiet "$up"; } \
+       && ! git -C "$path" show-ref --verify --quiet "refs/remotes/origin/$br"; then
+      label="sans amont"; if (( n > 0 )); then label="sans amont ($n)"; fi
+    fi
+  fi
+  # Âge : dates de modification des fichiers (aucun nom de fichier ne sort du script), à défaut
+  # celle de l'index (suppressions seules) ; dates des commits non publiés.
+  if [[ -s "$REPORT_TMP/paths" ]]; then
+    read -r old new < <(xargs -0 -r stat -c %Y -- < "$REPORT_TMP/paths" 2>/dev/null | sort -n | sed -n '1p;$p' | paste -sd' ' -) || true
+    if [[ -z "$old" ]]; then old="$(stat -c %Y "$gd/index" 2>/dev/null || true)"; new="$old"; fi
+  fi
+  if (( n > 0 )); then
+    read -r cold cnew < <(git -C "$path" log --format=%ct HEAD --not "${excl[@]}" 2>/dev/null | sort -n | sed -n '1p;$p' | paste -sd' ' -) || true
+    if [[ -n "$cold" ]] && { [[ -z "$old" ]] || (( cold < old )); }; then old="$cold"; fi
+    if [[ -n "$cnew" ]] && { [[ -z "$new" ]] || (( cnew > new )); }; then new="$cnew"; fi
+  fi
+  if [[ -n "$old" ]] && (( now - old <= min_s )); then flag=R; fi
+  IFS=$'\t' read -r letter lsrc < <(report_mandate "$path" "$br" "$gd") || true
+  # shellcheck disable=SC2059
+  printf "$fmt" "$flag" "$new" "$name" "$shown" "$brs" "${letter//[$'\t\n|']/ }" "$lsrc" "$tracked" "$untrk" "$label" "$old" "$pr" \
+    "$(report_date "$new")" "$(report_date "$old")"
+}
+
+report_table() { # $1=S|R $2=public (0|1) $3=fichier des lignes ; le plus récemment modifié d'abord
+  if ! grep -q "^$1"$'\t' "$3"; then echo "Aucun."; return 0; fi
+  if [[ "$2" -eq 1 ]]; then
+    echo "| Dépôt | Mandat | Branche | Suivis modifiés | Non suivis | Commits non poussés | Dernière modification | Non publié depuis | PR |"
+    echo "|---|---|---|---|---|---|---|---|---|"
+  else
+    echo "| Dépôt | Worktree | Mandat | Branche | Suivis modifiés | Non suivis | Commits non poussés | Dernière modification | Non publié depuis | PR |"
+    echo "|---|---|---|---|---|---|---|---|---|---|"
+  fi
+  sort -t$'\t' -k2,2nr -k4,4 "$3" | awk -F'\t' -v flag="$1" -v pub="$2" 'BEGIN { q = sprintf("%c", 96) } $1 == flag {
+    m = ($6 == "" ? "—" : $6 ($7 == "dossier" ? "" : " (" $7 ")"))
+    b = ($5 == "" ? "(HEAD détachée)" : q $5 q)
+    printf "| %s |", $3
+    if (pub != 1) printf " %s%s%s |", q, $4, q
+    printf " %s | %s | %s | %s | %s | %s | %s | %s |\n", m, b, $8, $9, $10, $13, $14, $12 }'
+}
+
+# $1 = --report : fichier daté $REPORT_DIR/non-publies-AAAAMMJJ.md (date UTC).
+# $1 = --report-public : sortie standard, sans chemin ni ligne d'origine (dépôt public).
+unpublished_report() {
+  local mode="$1" main_prs="$PRSTATE" now min_s rows repo name slug prs pr_note path ref det locked out stamp
+  local examined=0 gone=0 flagged=0 recent=0 unread=0 i=0 pub=0 letter line
+  local -a repos notes=()
+  if [[ "$mode" == --report-public ]]; then pub=1; fi
+  if ! [[ "$REPORT_MIN_HOURS" =~ ^[0-9]+$ ]]; then report_warn "REPORT_MIN_HOURS invalide (entier attendu)"; return 1; fi
+  REPORT_TMP="$(mktemp -d)" || { report_warn "dossier temporaire impossible"; return 1; }
+  rows="$REPORT_TMP/rows"; : > "$rows"
+  now="$(date +%s)"; min_s=$((REPORT_MIN_HOURS * 3600))
+  IFS=: read -r -a repos <<<"$REPORT_REPOS"
+  for repo in "${repos[@]}"; do
+    [[ -n "$repo" ]] || continue
+    name="${repo##*/}"; i=$((i+1))
+    if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+      notes+=("dépôt absent ou illisible : $name"); report_warn "dépôt absent ou illisible : $name"; continue
+    fi
+    # PR : le dépôt principal garde $REPO (et l'état déjà lu en --apply) ; les autres dépôts
+    # sont lus d'après leur remote GitHub, « — » s'ils n'en ont pas.
+    prs=""; pr_note="—"
+    if [[ "$repo" == "$REPO_ROOT" ]]; then slug="$REPO"
+    else
+      slug="$(git -C "$repo" remote get-url origin 2>/dev/null | sed -nE 's#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p')"; slug="${slug%.git}"
+    fi
+    if [[ -z "$slug" ]]; then :
+    elif [[ "$repo" == "$REPO_ROOT" && -n "$main_prs" ]]; then prs="$main_prs"
+    elif read_pr_state "$slug" "$REPORT_TMP/prs.$i" 2>/dev/null; then prs="$REPORT_TMP/prs.$i"
+    else
+      pr_note="illisible"; notes+=("état des PR illisible : $name"); report_warn "état des PR illisible : $name"
+    fi
+    while IFS= read -r -d '' path && IFS= read -r -d '' ref && IFS= read -r -d '' det && IFS= read -r -d '' locked; do
+      examined=$((examined+1))
+      if [[ ! -d "$path" ]]; then gone=$((gone+1)); continue; fi
+      if [[ "$det" == 1 ]]; then ref=""; fi
+      report_row "$name" "$path" "${ref#refs/heads/}" >> "$rows"
+    done < <(cd "$repo" && list_worktrees)
+  done
+  flagged="$(grep -c $'^S\t' "$rows" || true)"
+  recent="$(grep -c $'^R\t' "$rows" || true)"
+  unread="$(awk -F'\t' '$8 == "illisible"' "$rows" | wc -l)"
+  stamp="$(report_date "$now")"
+  {
+    echo "# Worktrees au travail non publié — ${stamp% *}"
+    echo
+    echo "Relevé du $stamp UTC par \`prune-merged-worktrees.sh $mode\`, en lecture seule. Est signalé un worktree dont le travail non publié (fichiers suivis modifiés, fichiers non suivis hors caches, commits absents du dépôt distant) a plus de $REPORT_MIN_HOURS h. Heures en UTC."
+    echo
+    echo "- Worktrees examinés : $examined, dont $gone au dossier disparu"
+    echo "- Signalés : $flagged, dont $unread au statut illisible"
+    echo "- Non publiés depuis moins de $REPORT_MIN_HOURS h : $recent"
+    for line in "${notes[@]}"; do echo "- Lecture incomplète : $line"; done
+    echo
+    echo "## Signalés (plus de $REPORT_MIN_HOURS h)"
+    echo
+    report_table S "$pub" "$rows"
+    echo
+    echo "## Moins de $REPORT_MIN_HOURS h"
+    echo
+    report_table R "$pub" "$rows"
+    if (( ! pub )); then
+      echo; echo "## Mandats cités"; echo
+      echo "Première ligne du fichier \`origine\` de chaque mandat."
+      echo
+      cut -f6 "$rows" | sort -u | while IFS= read -r letter; do
+        [[ -n "$letter" ]] || continue
+        line=""
+        if [[ -f "$MANDATES_DIR/$letter/origine" ]] && { IFS= read -r line < "$MANDATES_DIR/$letter/origine" || [[ -n "$line" ]]; }; then
+          echo "- **$letter** : $line"
+        else
+          echo "- **$letter** : fichier \`origine\` absent"
+        fi
+      done
+    fi
+    echo
+    echo "## Limites"
+    echo
+    echo "- Le rapport ne lance aucun \`git fetch\` : l'état distant est celui du dernier fetch de chaque dépôt."
+    echo "- L'âge se lit sur la date de modification des fichiers et des dossiers non suivis, et sur la date des commits : un fichier réécrit depuis moins de $REPORT_MIN_HOURS h masque une modification plus ancienne."
+    echo "- Commits non poussés : commits absents des références distantes connues et de la tête de la PR ; quand cette tête n'est pas dans le dépôt local (branche distante supprimée après fusion, PR mise à jour ailleurs), les commits locaux restent comptés."
+    echo "- Mandat suivi de « (nom) » : lettre déduite du nom du worktree ou de la branche, à confirmer. « (attribution) » : lue dans l'attribution du worktree."
+  } > "$REPORT_TMP/report.md"
+  if (( pub )); then
+    cat "$REPORT_TMP/report.md"
+  else
+    out="$REPORT_DIR/non-publies-$(date -u -d "@$now" +%Y%m%d).md"
+    if ! { mkdir -p "$REPORT_DIR" && cp "$REPORT_TMP/report.md" "$out.tmp.$$" && mv -f "$out.tmp.$$" "$out"; }; then
+      report_warn "écriture impossible : $out"; rm -rf "$REPORT_TMP"; REPORT_TMP=""; return 1
+    fi
+    line="RAPPORT non publiés : $flagged signalé(s), $recent de moins de $REPORT_MIN_HOURS h, $examined worktrees examinés → $out"
+    if [[ -n "$LOG" ]]; then echo "$line" | tee -a "$LOG"; else echo "$line"; fi
+  fi
+  REPORT_FLAGGED="$flagged"
+  rm -rf "$REPORT_TMP"; REPORT_TMP=""
+  return 0
+}
+
+if [[ "$MODE" == --report* ]]; then
+  if unpublished_report "$MODE"; then exit 0; fi
+  exit 1
+fi
+
 # Inventaire indépendant du périmètre de retrait. La sortie est un tableau JSON.
 # Le séparateur NUL préserve espaces, tabulations et retours à la ligne des chemins.
 read_sessions
-if [[ "${1:-}" == --inventory ]]; then
+if [[ "$MODE" == --inventory ]]; then
   list_worktrees | while IFS= read -r -d '' path && IFS= read -r -d '' ref &&
       IFS= read -r -d '' det && IFS= read -r -d '' locked; do
     scope=other
@@ -246,11 +516,7 @@ else
 fi
 
 # --- État PR batché : 1 seul appel ; sans état PR lisible, rien n'est supprimé ---
-# Plafond au-dessus du nombre total de PR du dépôt (1969 le 2026-11-17) : avec 1000, les PR
-# les plus anciennes sortaient de la fenêtre et leurs branches passaient « sans PR ».
-PR_LIMIT="${PR_LIMIT:-5000}"
-if ! gh pr list --repo "$REPO" --state all --json number,state,headRefName,headRefOid,isCrossRepository --limit "$PR_LIMIT" > "$PRSTATE" \
-   || ! jq -e 'type == "array" and all(.[]; (.isCrossRepository | type) == "boolean")' "$PRSTATE" >/dev/null 2>&1; then
+if ! read_pr_state "$REPO" "$PRSTATE"; then
   FAILURE="état des PR illisible (gh pr list) — aucune suppression"
   echo "FATAL   $FAILURE" | tee -a "$LOG" >&2
   exit 1
@@ -259,12 +525,6 @@ pr_count="$(jq 'length' "$PRSTATE")"
 if [[ "$pr_count" -ge "$PR_LIMIT" ]]; then
   echo "WARN    gh pr list : plafond de $PR_LIMIT PR atteint — les PR plus anciennes sont lues comme « sans PR » (conservées)" | tee -a "$LOG"
 fi
-
-pr_info() { # $1=branch -> "STATE<TAB>headRefOid" (priorité aux PR ouvertes, puis à la plus récente)
-  jq -r --arg b "$1" '[.[]|select(.headRefName==$b)] | sort_by(.state=="OPEN",.number) | last
-    | if .isCrossRepository then .state="FORK" else . end
-    | if . == null then "NO-PR\t" else "\(.state)\t\(.headRefOid // "")" end' "$PRSTATE"
-}
 
 # Le travail au bout de la branche est-il conservé ailleurs ?
 #   MERGED : la pointe est la tête de la PR (squash compris), un ancêtre de cette tête, ou déjà
@@ -346,6 +606,12 @@ CUR="$(git symbolic-ref --short HEAD 2>/dev/null || echo '')"
 NOW="$(date +%s)"
 # Worktrees que la passe 1 retirerait (essai à blanc) : la passe 4 ne les compte pas une 2e fois.
 declare -A P1_WOULD=()
+
+# Rapport quotidien des non publiés, sur la planification du nettoyage et avant tout retrait.
+# Un rapport en échec n'arrête pas le nettoyage : il passe le bilan en warn.
+if [[ $APPLY -eq 1 ]]; then
+  unpublished_report --report || report_warn "non produit"
+fi
 
 # ============================================================
 # PASSE 1 — worktrees

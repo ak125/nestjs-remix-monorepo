@@ -550,6 +550,23 @@ hors admin sauf mention.
   et « Enforcement automatique » de la DoD citent `weekly-vault-lint.yml` et `vault-governance.yml`,
   absents de ce dépôt (question D19). Aucune garde ne vérifie qu'un test de la DoD nomme une
   mesure existante : intention seulement.
+- **P57.** Une session qui modifie un worktree termine chaque tour de travail livré par un commit
+  poussé sur la branche de sa PR en brouillon (ouverte dès le premier commit). Un travail non
+  poussé depuis plus de 24 h est signalé chaque jour par le rapport des worktrees non publiés au
+  pilote général, qui le fait publier par l'exécutant attribué du lot. Aucune autre session ne
+  reprend ni ne commite le travail d'un lot qui n'est pas le sien.
+  Source : demande de l'owner du 19 déc. 2026 (« justement corriger et ameliorer pour ne plus
+  avoir ce genre de pb ») ; décision 85 (« sauf modifications non publiées signalées ») ; texte
+  proposé par le mandat JS, ratifié par la fusion de sa PR.
+  Application : L2 pour le rapport (`scripts/cron/prune-merged-worktrees.sh --report`, test
+  `scripts/cron/prune-merged-worktrees.test.sh`) ; L3 sur DEV pour un passage lancé à la main le
+  2026-12-19 à 14:10 UTC : 322 worktrees examinés dans quatre dépôts, 170 signalés. Le passage
+  quotidien `--apply` écrit le rapport avant tout retrait et ne retire aucun worktree signalé ; il
+  n'est pas encore observé en service (après fusion et resynchronisation du checkout de DEV). Le
+  rapport est un fichier daté sous `mandats/_rapports/` de DEV, hors dépôt. Aucune routine ne le
+  remet au pilote général, le hook de début de session n'affiche pas son décompte tant que le
+  passage est vert, et aucune garde ne vérifie le commit de fin de tour : intention seulement pour
+  ces trois points.
 
 ## Méthode
 
