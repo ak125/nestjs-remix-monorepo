@@ -1,5 +1,4 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { ThrottlerException } from '@nestjs/throttler';
 
 export interface DomainExceptionOptions {
   code: string;
@@ -50,12 +49,5 @@ export abstract class DomainException extends HttpException {
       field: this.field,
       timestamp: this.timestamp,
     };
-  }
-}
-
-/** 429 d'un quota de robot de recherche ; `seconds` alimente Retry-After. */
-export class SearchQuotaExceeded extends ThrottlerException {
-  constructor(readonly seconds: number) {
-    super();
   }
 }

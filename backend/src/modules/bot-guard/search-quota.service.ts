@@ -14,7 +14,7 @@ import {
   POLICY_MAX_BYTES,
 } from './search-policy';
 import { RESERVE, RELEASE } from './search-quota.lua';
-import { SearchQuotaExceeded } from '@common/exceptions';
+import { SearchQuotaExceeded } from '@common/guards/search-quota-exceeded';
 
 @Injectable()
 export class SearchQuotaService implements OnModuleDestroy {
