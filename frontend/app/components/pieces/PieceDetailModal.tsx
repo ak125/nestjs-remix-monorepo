@@ -13,13 +13,15 @@
  */
 
 import { ShoppingCart, ClipboardList, Shield, X } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
+import { openCartSidebar } from "~/hooks/useCartSidebar";
 import { useNativeDialog } from "~/hooks/useNativeDialog";
-
+import { ADD_ERROR, usePieceCart } from "~/hooks/usePieceCart";
+import { type PieceData } from "~/types/pieces-route.types";
 import { logger } from "~/utils/logger";
-import { useCart } from "../../hooks/useCart";
-import { trackViewItem, trackAddToCart } from "../../utils/analytics";
+import { isSellable } from "~/utils/stock.utils";
+import { trackViewItem } from "../../utils/analytics";
 import { getOptimizedRackImageUrl } from "../../utils/image-optimizer";
 import { StarRating } from "../common/StarRating";
 import {
@@ -44,6 +46,7 @@ const getRackImageUrl = (path: string, width: number = 400) => {
 
 interface PieceDetailModalProps {
   pieceId: number | null;
+  listingPiece?: PieceData;
   onClose: () => void;
   vehicleMarque?: string;
   typeId?: number;
@@ -81,20 +84,37 @@ interface PieceDetail {
 
 export const PieceDetailModal = memo(function PieceDetailModal({
   pieceId,
+  listingPiece,
   onClose,
   vehicleMarque,
   typeId,
 }: PieceDetailModalProps) {
-  const [piece, setPiece] = useState<PieceDetail | null>(null);
+  const [detail, setPiece] = useState<PieceDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
-  const { addToCart } = useCart();
-  const [addingToCart, setAddingToCart] = useState(false);
+  const { addPiece, loadingItems } = usePieceCart(typeId);
+  const [addError, setAddError] = useState(false);
+  const showCartAfterClose = useRef(false);
+  const current = useRef<AbortController | null>(null);
+  // Le détail en cache fournit la description. La grille a déjà relu le TTC
+  // vendable du panier pour cette référence, y compris son indisponibilité.
+  const listing = listingPiece?.id === pieceId ? listingPiece : undefined;
+  const price = listing?.price;
+  const piece = detail?.id === pieceId ? detail : null;
+  const addingToCart = !!piece && loadingItems.has(piece.id);
+  const available = !!piece && isSellable(piece.prix_ttc, listing?.stockStatus);
+  const formatted =
+    piece && available
+      ? piece.prix_ttc.toFixed(2).replace(".", ",")
+      : "Indisponible";
 
   // Charger les details de la piece
   useEffect(() => {
     if (!pieceId) return;
+    const request = new AbortController();
+    current.current = request;
+    setAddError(false);
 
     const fetchPieceDetail = async () => {
       setLoading(true);
@@ -106,6 +126,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
       try {
         const response = await fetch(`/api/catalog/pieces/${pieceId}`, {
           credentials: "include",
+          signal: request.signal,
         });
 
         if (!response.ok) {
@@ -115,9 +136,11 @@ export const PieceDetailModal = memo(function PieceDetailModal({
         const data = await response.json();
 
         // La reponse backend a la structure { success: true, data: {...} }
-        const pieceData = data.data || data.piece || data;
+        if (request.signal.aborted) return;
+        const raw = data.data || data.piece || data;
+        const pieceData = { ...raw, prix_ttc: price ?? raw?.prix_ttc };
 
-        if (!pieceData || !pieceData.id) {
+        if (data.success === false || pieceData.id !== pieceId) {
           throw new Error("Donnees de piece manquantes ou invalides");
         }
 
@@ -132,49 +155,52 @@ export const PieceDetailModal = memo(function PieceDetailModal({
         });
         setSelectedImage(pieceData.image || "");
       } catch (err) {
+        if (request.signal.aborted) return;
         logger.error("Erreur chargement piece:", err);
         setError("Impossible de charger les details de la piece");
       } finally {
-        setLoading(false);
+        if (!request.signal.aborted) setLoading(false);
       }
     };
 
-    fetchPieceDetail();
-  }, [pieceId]);
+    void fetchPieceDetail();
+    return () => request.abort();
+  }, [pieceId, price]);
 
   const isOpen = !!pieceId;
 
   // Dialog natif pilote par la prop controlee `pieceId` (cf. CartSidebarSimple).
-  const { open, close, dialogProps } = useNativeDialog({ onClose });
+  const { ref, open, close, dialogProps } = useNativeDialog({
+    onClose: () => {
+      current.current?.abort();
+      onClose();
+      if (showCartAfterClose.current) {
+        showCartAfterClose.current = false;
+        openCartSidebar();
+      }
+    },
+  });
   useEffect(() => {
     if (isOpen) open();
     else close();
   }, [isOpen, open, close]);
 
   const handleAddToCart = async () => {
-    if (!piece) return;
-
-    trackAddToCart(
-      {
-        id: String(piece.id),
-        name: piece.nom,
-        price: piece.prix_ttc,
-        brand: piece.marque,
-      },
-      1,
-    );
-
-    setAddingToCart(true);
-    try {
-      const unitPriceCents =
-        typeof piece.prix_ttc === "number" && Number.isFinite(piece.prix_ttc)
-          ? Math.round(piece.prix_ttc * 100)
-          : null;
-      await addToCart(piece.id, 1, typeId, unitPriceCents);
-    } catch (error) {
-      logger.error("Erreur ajout panier:", error);
-    } finally {
-      setAddingToCart(false);
+    const request = current.current;
+    if (!piece || !available || !request || addingToCart) return;
+    setAddError(false);
+    const added = await addPiece({
+      id: piece.id,
+      name: piece.nom,
+      brand: piece.marque,
+      price: piece.prix_ttc,
+    });
+    if (request.signal.aborted || !ref.current?.open) return;
+    if (added) {
+      showCartAfterClose.current = true;
+      close();
+    } else if (added === false) {
+      setAddError(true);
     }
   };
 
@@ -191,7 +217,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
       {/* Contenu pré-rendu (display:none fermé) → showModal() instantané.
           Clic sur le gutter p-4 ou le backdrop = cible <dialog> → fermeture
           via dialogProps (remplace l'ancien overlay onClick). */}
-      <div className="relative z-10 w-full max-w-6xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative z-10 flex flex-col w-full max-w-6xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden">
         {/* Header avec bouton fermer */}
         <div className="absolute top-4 right-4 z-20">
           <button
@@ -205,7 +231,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
         </div>
 
         {/* Contenu scrollable */}
-        <div className="overflow-y-auto max-h-[90vh] custom-scrollbar">
+        <div className="min-h-0 overflow-y-auto custom-scrollbar">
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
@@ -421,14 +447,20 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                   <div className="text-sm text-gray-600 mb-2">Prix TTC</div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-black text-blue-600">
-                      {piece.prix_ttc.toFixed(2)}
+                      {formatted}
                     </span>
-                    <span className="text-2xl font-bold text-gray-500">€</span>
+                    {available && (
+                      <span className="text-2xl font-bold text-gray-500">
+                        €
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-6 flex items-center justify-center">
-                  {piece.dispo ? (
+                  {!available ? (
+                    <span>Vente indisponible</span>
+                  ) : piece.dispo ? (
                     <div className="flex items-center gap-2 text-green-600 font-medium text-base">
                       <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
                       <span>En stock - Livraison rapide</span>
@@ -443,8 +475,8 @@ export const PieceDetailModal = memo(function PieceDetailModal({
 
                 <button
                   onClick={handleAddToCart}
-                  disabled={addingToCart}
-                  className="bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2"
+                  disabled={addingToCart || !available}
+                  className="hidden md:flex bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 items-center justify-center gap-2"
                 >
                   {addingToCart ? (
                     <>
@@ -585,12 +617,20 @@ export const PieceDetailModal = memo(function PieceDetailModal({
           ) : null}
         </div>
 
+        {piece && addError && (
+          <p
+            role="alert"
+            className="shrink-0 bg-red-50 px-5 py-3 text-sm font-medium text-red-800"
+          >
+            {ADD_ERROR}
+          </p>
+        )}
         {/* Mobile Sticky CTA with Price */}
-        {piece && (
-          <div className="md:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+        {piece && available && (
+          <div className="md:hidden shrink-0 sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
             <button
               onClick={handleAddToCart}
-              disabled={addingToCart}
+              disabled={addingToCart || !available}
               className="w-full bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-4 px-6 rounded-xl shadow-lg flex items-center justify-center gap-3 touch-target-lg"
             >
               {addingToCart ? (
@@ -620,9 +660,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
                 <>
                   <ShoppingCart className="w-5 h-5" />
                   <span>Ajouter au panier</span>
-                  <span className="font-bold">
-                    · {piece.prix_ttc.toFixed(2)}€
-                  </span>
+                  <span className="font-bold">· {formatted}€</span>
                 </>
               )}
             </button>

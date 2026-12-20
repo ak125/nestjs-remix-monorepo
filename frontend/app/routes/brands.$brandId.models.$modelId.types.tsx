@@ -123,7 +123,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   try {
     // Récupérer les types du modèle
     const typesResponse = await fetch(
-      `${baseUrl}/api/vehicles/models/${modelId}/types`,
+      `${baseUrl}/api/vehicles/models/${modelId}/types?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },

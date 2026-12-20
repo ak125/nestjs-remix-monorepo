@@ -8,7 +8,7 @@
  *
  * Invariants couverts :
  *   - nom de fonction, arguments et contexte du gate (`source: 'api'`) ;
- *   - GET, `count: 'exact'` seulement là où l'ancienne lecture le demandait ;
+ *   - GET, `count: 'exact'` pour les résultats paginés des modèles et types ;
  *   - mêmes filtres, tri et pagination qu'avant, hors filtre déjà appliqué par
  *     la fonction (marque, modèle, type_display de getTypesByModel) ;
  *   - erreur PostgREST relevée telle quelle (même valeur qu'un `.from()`), refus
@@ -141,15 +141,16 @@ describe('VehicleBrandsService — lectures DEFINER', () => {
       {
         name: 'get_vehicle_api_brand_models',
         args: [{ p_marque_id: 5 }, { get: true }],
-        chain: [['select', 'modele_id']],
+        chain: [['select', 'modele_id, modele_year_from, modele_year_to']],
       },
       {
         name: 'get_vehicle_api_types_by_models',
         args: [{ p_modele_ids: ['501', '502'] }, { get: true }],
         chain: [
-          ['select', 'type_year_from, type_year_to'],
+          ['select', 'type_modele_id, type_year_from, type_year_to'],
           ['eq', 'type_display', '1'],
           ['not', 'type_year_from', 'is', null],
+          ['order', 'type_id'],
           ['range', 0, 999],
         ],
       },
@@ -175,6 +176,7 @@ describe('VehicleModelsService — lectures DEFINER', () => {
           {
             type_id: 1,
             type_modele_id: '101',
+            type_display: '1',
             type_year_from: '2008',
             type_year_to: '2012',
             type_fuel: 'Diesel',
@@ -206,8 +208,9 @@ describe('VehicleModelsService — lectures DEFINER', () => {
     expect(calls[1].chain).toEqual([
       [
         'select',
-        'type_id, type_modele_id, type_year_from, type_year_to, type_fuel',
+        'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display',
       ],
+      ['order', 'type_id'],
       ['range', 0, 999],
     ]);
     expect(calls[2].chain).toEqual([
@@ -218,6 +221,7 @@ describe('VehicleModelsService — lectures DEFINER', () => {
       ['limit', 50],
       ['range', 0, 49],
       ['order', 'modele_name'],
+      ['order', 'modele_id'],
     ]);
     expect(res).toMatchObject({
       total: 1,
@@ -241,9 +245,38 @@ describe('VehicleModelsService — lectures DEFINER', () => {
 });
 
 describe('VehicleTypesService — lecture DEFINER', () => {
+  it('consultation complète hors limites : renvoie le total et une page vide', async () => {
+    const { svc, calls } = make(VehicleTypesService.prototype, [
+      {
+        data: null,
+        error: { code: 'PGRST103', message: 'Range not satisfiable' },
+      },
+      { data: [{ type_id: 7 }], error: null, count: 1 },
+    ]);
+    await expect(
+      svc.getTypesByModel(601, { page: 1, includeHistorical: true }),
+    ).resolves.toMatchObject({
+      data: [],
+      total: 1,
+      page: 1,
+    });
+    expect(calls[1].chain).toContainEqual(['range', 0, 0]);
+  });
+  it('ne transforme pas une lecture incomplète en absence de version', async () => {
+    const { svc } = make(VehicleTypesService.prototype, [
+      { data: [], error: null, count: 1 },
+    ]);
+    await expect(svc.getTypesByModel(601, { year: 2010 })).rejects.toThrow(
+      /interrompue/,
+    );
+  });
   it('getTypesByModel : modèle et type_display portés par la fonction', async () => {
     const { svc, calls } = make(VehicleTypesService.prototype, [
-      { data: [{ type_id: 7 }], error: null },
+      {
+        data: [{ type_id: 7, type_year_from: '2008' }],
+        error: null,
+        count: 1,
+      },
     ]);
     const res = await svc.getTypesByModel(601, {
       search: '320',
@@ -252,17 +285,18 @@ describe('VehicleTypesService — lecture DEFINER', () => {
     expect(calls).toEqual([
       {
         name: 'get_vehicle_api_model_types',
-        args: [{ p_modele_id: '601' }, { get: true }],
+        args: [{ p_modele_id: '601' }, { get: true, count: 'exact' }],
         chain: [
           ['select', '*'],
-          ['limit', 50],
-          ['range', 0, 49],
+          ['limit', 1000],
+          ['range', 0, 999],
           ['ilike', 'type_name', '%320%'],
           ['order', 'type_name'],
+          ['order', 'type_id'],
         ],
       },
     ]);
-    expect(res).toMatchObject({ data: [{ type_id: 7 }], total: 0 });
+    expect(res).toMatchObject({ data: [{ type_id: 7 }], total: 1 });
   });
 });
 

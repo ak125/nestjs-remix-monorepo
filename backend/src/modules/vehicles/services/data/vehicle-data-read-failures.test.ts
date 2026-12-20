@@ -63,8 +63,18 @@ describe('VehicleModelsService.getModelsByBrand — page au-delà du total', () 
       })
       .mockResolvedValueOnce({
         data: [
-          { type_id: 1, type_modele_id: '140001', type_fuel: 'Diesel' },
-          { type_id: 2, type_modele_id: '140002', type_fuel: 'Essence' },
+          {
+            type_id: 1,
+            type_modele_id: '140001',
+            type_fuel: 'Diesel',
+            type_year_from: '2005',
+          },
+          {
+            type_id: 2,
+            type_modele_id: '140002',
+            type_fuel: 'Essence',
+            type_year_from: '2005',
+          },
         ],
         error: null,
       });
@@ -112,6 +122,7 @@ describe('VehicleModelsService.getModelsByBrand — page au-delà du total', () 
       'limit(200)',
       'range(400,599)',
       'order("modele_name")',
+      'order("modele_id")',
     ]);
     expect(recordRefine(callRpc.mock.calls[3][3].refine)).toEqual([
       'select("*")',
@@ -119,6 +130,7 @@ describe('VehicleModelsService.getModelsByBrand — page au-delà du total', () 
       'limit(1)',
       'range(0,0)',
       'order("modele_name")',
+      'order("modele_id")',
     ]);
     expect(callRpc.mock.calls[3][3]).toMatchObject({
       get: true,
@@ -185,7 +197,14 @@ describe('VehicleModelsService — texte de recherche cité dans les filtres .or
       .fn()
       .mockResolvedValueOnce({ data: [{ modele_id: 140001 }], error: null })
       .mockResolvedValueOnce({
-        data: [{ type_id: 1, type_modele_id: '140001', type_fuel: 'Diesel' }],
+        data: [
+          {
+            type_id: 1,
+            type_modele_id: '140001',
+            type_fuel: 'Diesel',
+            type_year_from: '2005',
+          },
+        ],
         error: null,
       })
       .mockResolvedValueOnce({ data: [], error: null, count: 0 });
@@ -203,13 +222,17 @@ describe('VehicleModelsService — texte de recherche cité dans les filtres .or
   it('searchModels passe le texte saisi entre guillemets', async () => {
     const or = jest.fn();
     const query: Record<string, jest.Mock> = {};
-    for (const method of ['from', 'select', 'eq', 'limit', 'range']) {
+    for (const method of ['from', 'select', 'eq', 'range', 'order']) {
       query[method] = jest.fn(() => query);
     }
     query.or = or.mockImplementation(() => query);
-    query.order = jest.fn(() =>
-      Promise.resolve({ data: [], error: null, count: 0 }),
+    // Deux tris successifs, puis la réponse : la requête est elle-même attendue.
+    const thenable = Object.assign(
+      Promise.resolve({ data: [], error: null }),
+      query,
     );
+    query.order.mockImplementation(() => thenable);
+    thenable.order = query.order;
     Object.defineProperty(service, 'client', { value: query });
 
     await service.searchModels(hostile);

@@ -7,12 +7,10 @@
  */
 
 import { Truck } from "lucide-react";
-import React, { useState } from "react";
+import React from "react";
 
-import { logger } from "~/utils/logger";
-import { useCart } from "../../hooks/useCart";
+import { useListingCart } from "~/hooks/usePieceCart";
 import { type PieceData } from "../../types/pieces-route.types";
-import { trackAddToCart } from "../../utils/analytics";
 import { isSellable } from "../../utils/stock.utils";
 import { BrandLogo } from "../ui/BrandLogo";
 
@@ -64,57 +62,7 @@ export const PiecesListView = React.memo(
     selectedPieces = [],
     typeId,
   }: PiecesListViewProps) {
-    const { addToCart } = useCart();
-
-    // État pour gérer le loading par produit (anti-double-clic)
-    const [loadingItems, setLoadingItems] = useState<Set<number>>(new Set());
-
-    // Handler anti-double-clic pour ajout panier
-    const handleAddToCart = async (pieceId: number) => {
-      // Vérifier si déjà en cours d'ajout
-      if (loadingItems.has(pieceId)) {
-        logger.log("⚠️ Ajout déjà en cours pour:", pieceId);
-        return;
-      }
-
-      logger.log("🛒 Click Ajouter panier (ListView), piece:", pieceId);
-
-      // GA4: Tracker l'ajout au panier
-      const piece = pieces.find((p) => p.id === pieceId);
-      if (piece) {
-        trackAddToCart(
-          {
-            id: String(piece.id),
-            name: piece.name,
-            price: piece.price,
-            brand: piece.brand,
-          },
-          1,
-        );
-      }
-
-      // Marquer comme en cours
-      setLoadingItems((prev) => new Set(prev).add(pieceId));
-
-      const unitPriceCents =
-        piece && typeof piece.price === "number" && Number.isFinite(piece.price)
-          ? Math.round(piece.price * 100)
-          : null;
-      try {
-        await addToCart(pieceId, 1, typeId, unitPriceCents);
-        // Petit délai avant de réactiver (debounce)
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      } catch (error) {
-        logger.error("❌ Erreur ajout panier:", error);
-      } finally {
-        // Retirer du loading
-        setLoadingItems((prev) => {
-          const next = new Set(prev);
-          next.delete(pieceId);
-          return next;
-        });
-      }
-    };
+    const { handleAddToCart, isLoading } = useListingCart(pieces, typeId);
 
     if (pieces.length === 0) {
       return (
@@ -285,7 +233,7 @@ export const PiecesListView = React.memo(
                         <>
                           <span className="text-lg sm:text-xl font-bold text-gray-900">
                             {typeof piece.price === "number"
-                              ? piece.price.toFixed(2)
+                              ? piece.price.toFixed(2).replace(".", ",")
                               : piece.priceFormatted}
                           </span>
                           <span className="text-sm font-bold text-gray-400 ml-0.5">
@@ -309,8 +257,8 @@ export const PiecesListView = React.memo(
 
                   {/* Bouton panier - plus grand sur mobile */}
                   <button
-                    className={`w-12 h-12 sm:w-10 sm:h-10 rounded-xl sm:rounded-lg shrink-0 flex items-center justify-center transition-all duration-200 ${ hasStock && !loadingItems.has(piece.id) ? "bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: text-white shadow-md hover:shadow-lg hover:scale-110" : "bg-slate-100 text-slate-400 cursor-not-allowed" }`}
-                    disabled={!hasStock || loadingItems.has(piece.id)}
+                    className={`w-12 h-12 sm:w-10 sm:h-10 rounded-xl sm:rounded-lg shrink-0 flex items-center justify-center transition-all duration-200 ${hasStock && !isLoading(piece) ? "bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: text-white shadow-md hover:shadow-lg hover:scale-110" : "bg-slate-100 text-slate-400 cursor-not-allowed"}`}
+                    disabled={!hasStock || isLoading(piece)}
                     onClick={() => hasStock && handleAddToCart(piece.id)}
                     title={hasStock ? "Ajouter au panier" : "Indisponible"}
                     aria-label={
@@ -319,7 +267,7 @@ export const PiecesListView = React.memo(
                         : `${piece.name} indisponible`
                     }
                   >
-                    {loadingItems.has(piece.id) ? (
+                    {isLoading(piece) ? (
                       <svg
                         className="w-6 h-6 sm:w-5 sm:h-5 animate-spin"
                         fill="none"

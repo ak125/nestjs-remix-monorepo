@@ -5407,6 +5407,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/database/services/piece-price-data.service.ts",
         "runtime:backend/src/modules/rm/services/rm-alternatives.service.ts",
         "runtime:backend/src/modules/rm/services/rm-builder.service.ts",
         "runtime:backend/src/modules/rm/services/rm-soft404-tracker.service.ts"
@@ -8732,6 +8733,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "runtime:backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "runtime:backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
         "runtime:backend/src/modules/vehicles/vehicles.service.ts"

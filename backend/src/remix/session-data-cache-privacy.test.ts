@@ -42,6 +42,9 @@ function makeFakeRes() {
   const headers = new Map<string, string>();
   const body: string[] = [];
   const res = {
+    vary(field: string) {
+      return res.append('Vary', field);
+    },
     setHeader(name: string, value: string) {
       headers.set(name.toLowerCase(), value);
       return res;
@@ -150,6 +153,29 @@ describe('enforceSessionedDataCachePrivacy — response invariant', () => {
     // #4 body carried root PII but the response is private/no-store, never public.
     expect(body.join('')).toContain('"user"');
     expect(body.join('')).toContain('"cart"');
+  });
+
+  it.each([undefined, 'selected_vehicle=19052', SESSION_COOKIE])(
+    'sépare les réponses avant et après création du panier invité (%s)',
+    (cookie) => {
+      const { res, headers } = makeFakeRes();
+      res.append('Vary', 'Accept-Encoding');
+      enforceSessionedDataCachePrivacy(
+        cookieReq('/pieces/filtre.html.data', cookie),
+        res as unknown as Response,
+      );
+      res.writeHead(200);
+      expect(headers.get('vary')).toBe('Accept-Encoding, Cookie');
+    },
+  );
+
+  it('ne modifie pas les documents HTML', () => {
+    const { res, headers } = makeFakeRes();
+    enforceSessionedDataCachePrivacy(
+      cookieReq('/pieces/filtre.html'),
+      res as unknown as Response,
+    );
+    expect(headers.has('vary')).toBe(false);
   });
 
   it('#1 anonymous `.data`: guard not armed → the public TTL is preserved', () => {
