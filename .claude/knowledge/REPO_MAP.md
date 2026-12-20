@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 9fee68e0286512eefa4fcbb28a3a57cc752374957e433bf5b7e0f06e34cd16b7
+source_sha256: 585f1d473c851a041fe026910fd9387774c642d3991996aa8eb116a30237a615
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3365 |
+| Files (Layer 1) | 3366 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `9b9c480537f4`.
+Source sotFingerprint: `928ad9ab3dbc`.
 
 ## Comment l'utiliser
 
@@ -124,11 +124,11 @@ Source sotFingerprint: `9b9c480537f4`.
 
 ### D12 — Marketing & Video
 
-- **Files**: 83 (service=62, controller=12, config=5, test=4)
+- **Files**: 84 (service=62, controller=12, test=5, config=5)
 - **Runtime entrypoints**: 39
-- **Top owners**: @ak125/marketing-team (83)
+- **Top owners**: @ak125/marketing-team (84)
 - **Knowledge prose**: [`commercial`](modules/commercial.md), [`marketing`](modules/marketing.md), [`promo`](modules/promo.md)
-- **Status**: LIVE=53, UNKNOWN=30
+- **Status**: LIVE=53, UNKNOWN=31
 
 ### D13 — Config & System
 
