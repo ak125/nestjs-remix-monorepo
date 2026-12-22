@@ -26,6 +26,12 @@
 // DoD2 is a GitHub state, not a self-assessment: the rule requires an assignee
 // and >= 1 human approval. A ticked DoD2 box is never evidence on its own.
 //
+// DoD5 test 1 reads projections that are regenerated from the tree, and any merge
+// on main makes them stale: regenerating them in the PR cancels the owner's
+// approval. When the PR touches nothing that tests 2 to 4 or the L2 overlay
+// cover, an unticked DoD5 can only be about those projections: it is reported,
+// not blocking. A missing DoD5 line, or lines that disagree, still block.
+//
 // Dependabot cannot write a self-evaluation, and the escape hatch needs two
 // approvals: a blocking gate would hold every dependency bump. Its PRs pass on
 // the author login from the event payload; GitHub logins cannot contain
@@ -42,6 +48,9 @@
 //                        `pull_request.user.login` the Dependabot exemption
 //   DOD_ADVISORY_ITEMS — optional, comma-separated DoD ids reported but not
 //                        blocking (phased rollout). Unset = all 9 block.
+//   PR_FILES_PATH      — optional, file listing the paths the PR touches, one
+//                        per line. Absent, empty or truncated = unknown, and
+//                        DoD5 blocks as before.
 // =============================================================================
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -63,6 +72,20 @@ const SKIP_MIN_APPROVALS = 2;
 const OWNERSHIP_ID = "DoD2";
 const OWNERSHIP_MIN_APPROVALS = 1;
 const DEPENDABOT_LOGIN = "dependabot[bot]";
+const DRIFT_ID = "DoD5";
+// What DoD5 holds beyond the generated projections: migrations and any other
+// SQL (test 2), the ledger baseline (test 4), the files of the types
+// package that mirror the schema (the rest of it is ordinary code), and the
+// hand-written L2 overlay.
+const DRIFT_SOURCES = [
+  /^backend\/supabase\/migrations\//,
+  /\.sql$/i,
+  /^audit\/baselines\/ledger-catalog-baseline\.json$/,
+  /^packages\/database-types\/src\/(types|supabase-generated\.types|schemas)\.ts$/,
+  /^\.spec\/00-canon\/repository-registry\//,
+];
+// GitHub lists at most 3000 files per PR: from there the list may be truncated.
+const FILES_API_LIMIT = 3000;
 
 // List item whose first token is the id, optionally boxed and bold:
 // `- [x] DoD1 — …` (rule template), `- [x] **DoD1** …`, `- DoD4 — N/A : …`.
@@ -89,18 +112,25 @@ export function parseAdvisoryItems(raw) {
   return ids;
 }
 
+/** True only when the touched files are known and leave DoD5 nothing but generated projections. */
+export function driftIsProjectionsOnly(files) {
+  return Array.isArray(files) && files.length > 0 && files.length < FILES_API_LIMIT &&
+    !files.some((f) => DRIFT_SOURCES.some((re) => re.test(f)));
+}
+
 /**
  * Pure evaluation. Returns { pass, mode, reasons[], advisory[] }.
  *   mode: "dependabot" | "checklist" | "skip-justified" | "skip-needs-approvals"
  *   reasons: blocking failures; advisory: failures on DOD_ADVISORY_ITEMS ids.
  *   assignees: logins from the event payload; undefined = unknown (DoD2 fails).
  *   author: PR author login from the event payload.
+ *   files: paths the PR touches; undefined = unknown (an unticked DoD5 blocks).
  */
 export function evaluateDoD(
   body,
   labels,
   approvals,
-  { assignees, author, advisoryItems = [] } = {},
+  { assignees, author, advisoryItems = [], files } = {},
 ) {
   if (author === DEPENDABOT_LOGIN) {
     return {
@@ -163,7 +193,9 @@ export function evaluateDoD(
       continue;
     }
     const satisfied = decisive.filter((m) => isChecked(m) || isNotApplicable(m)).length;
-    if (satisfied === 0) {
+    if (satisfied === 0 && id === DRIFT_ID && driftIsProjectionsOnly(files)) {
+      advisory.push(`${id}: unticked, but this PR touches no migration, SQL, database type or registry overlay; only projections regenerated on main can be stale.`);
+    } else if (satisfied === 0) {
       fail(id, "present but unchecked (no [x] and not marked N/A).");
     } else if (satisfied < decisive.length) {
       fail(id, `${decisive.length} checklist lines disagree (${satisfied} checked or N/A).`);
@@ -206,11 +238,22 @@ export function readAuthor(eventPath) {
   return typeof login === "string" ? login : undefined;
 }
 
+/** Paths the PR touches, one per line; undefined when the list is absent or empty. */
+export function readFiles(path) {
+  if (!path) return undefined;
+  try {
+    const files = readFileSync(path, "utf8").split("\n").map((l) => l.trim()).filter(Boolean);
+    return files.length > 0 ? files : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function renderReport(result) {
   const icon = result.pass ? "✅ PASS" : "❌ FAIL";
   const head = `### 🧾 Definition of Done gate — ${icon}\n\n_mode: \`${result.mode}\`_\n`;
   const advisory = result.advisory?.length
-    ? `\n\n**Advisory (not blocking, \`DOD_ADVISORY_ITEMS\`):**\n${result.advisory.map((r) => `- ${r}`).join("\n")}`
+    ? `\n\n**Advisory (not blocking):**\n${result.advisory.map((r) => `- ${r}`).join("\n")}`
     : "";
   const body = result.reasons.map((r) => `- ${r}`).join("\n") + advisory;
   const footer = result.pass
@@ -228,6 +271,7 @@ function main() {
   const approvals = Number.parseInt(process.env.PR_APPROVALS ?? "0", 10) || 0;
   const assignees = readAssignees(process.env.GITHUB_EVENT_PATH);
   const author = readAuthor(process.env.GITHUB_EVENT_PATH);
+  const files = readFiles(process.env.PR_FILES_PATH);
   let advisoryItems;
   try {
     advisoryItems = parseAdvisoryItems(process.env.DOD_ADVISORY_ITEMS);
@@ -238,7 +282,7 @@ function main() {
     process.exit(1);
   }
 
-  const result = evaluateDoD(body, labels, approvals, { assignees, author, advisoryItems });
+  const result = evaluateDoD(body, labels, approvals, { assignees, author, advisoryItems, files });
   writeFileSync("dod-gate-report.md", renderReport(result), "utf8");
   process.stderr.write(
     `[pr-dod-gate] mode=${result.mode} pass=${result.pass} reasons=${result.reasons.length} advisory=${result.advisory.length}\n`,
