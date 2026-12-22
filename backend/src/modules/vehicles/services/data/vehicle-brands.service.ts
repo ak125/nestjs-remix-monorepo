@@ -8,6 +8,14 @@ import {
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import {
+  BELOW_CATALOG_FLOOR,
+  catalogYears,
+  emptyBelowCatalogFloor,
+  isBelowCatalogFloor,
+  type ModelPeriod,
+  type ProductionPeriod,
+} from '../../utils/production-period';
 
 /**
  * 🏷️ VEHICLE BRANDS SERVICE - Service dédié à la gestion des marques
@@ -237,6 +245,8 @@ export class VehicleBrandsService extends SupabaseBaseService {
     marqueId: number,
     options: PaginationOptions = {},
   ): Promise<VehicleResponse<{ year: number; count: number }>> {
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `years_by_brand:${marqueId}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -256,12 +266,16 @@ export class VehicleBrandsService extends SupabaseBaseService {
           //  comme getModelsByBrand dans vehicle-models.service.ts)
           // Fonctions SECURITY DEFINER, comme getBrands (PREPROD en `anon`).
           const { data: models, error: modelsError } = await this.callRpc<
-            Array<{ modele_id: number }>
+            Array<{ modele_id: number } & ModelPeriod>
           >(
             'get_vehicle_api_brand_models',
             { p_marque_id: marqueId },
             { source: 'api', role: 'service_role' },
-            { get: true, refine: (rpc) => rpc.select('modele_id') },
+            {
+              get: true,
+              refine: (rpc) =>
+                rpc.select('modele_id, modele_year_from, modele_year_to'),
+            },
           );
 
           if (modelsError) {
@@ -285,7 +299,8 @@ export class VehicleBrandsService extends SupabaseBaseService {
 
           // Étape 2: Récupérer type_year_from/to pour ces modèles
           // Paginer par batch de 1000 (PostgREST max-rows)
-          const allTypes: any[] = [];
+          const allTypes: Array<ProductionPeriod & { type_modele_id: string }> =
+            [];
           let typesOffset = 0;
           const batchSize = 1000;
 
@@ -301,9 +316,10 @@ export class VehicleBrandsService extends SupabaseBaseService {
                 get: true,
                 refine: (rpc) =>
                   rpc
-                    .select('type_year_from, type_year_to')
+                    .select('type_modele_id, type_year_from, type_year_to')
                     .eq('type_display', '1')
                     .not('type_year_from', 'is', null)
+                    .order('type_id')
                     .range(from, from + batchSize - 1),
               },
             );
@@ -319,32 +335,36 @@ export class VehicleBrandsService extends SupabaseBaseService {
             typesOffset += batchSize;
           }
 
-          // Étape 3: Agréger les années à partir des ranges
-          const currentYear = new Date().getFullYear();
+          // Étape 3: une année n'est proposée que si une motorisation et son
+          // modèle la couvrent tous deux. Chaque période n'est dépliée qu'une fois.
+          const modelById = new Map(
+            models.map((model) => [String(model.modele_id), model]),
+          );
+          const periods = new Set<string>();
           const yearSet = new Set<number>();
-          allTypes.forEach((item: any) => {
-            const from = parseInt(item.type_year_from, 10);
-            const to = item.type_year_to
-              ? parseInt(item.type_year_to, 10)
-              : currentYear;
-            if (!isNaN(from)) {
-              for (let y = from; y <= Math.min(to, currentYear); y++) {
-                yearSet.add(y);
-              }
-            }
-          });
-
-          const years = Array.from(yearSet)
-            .sort((a, b) => b - a)
-            .slice(offset, offset + limit)
-            .map((y) => ({ year: y, count: 1 }));
+          for (const type of allTypes) {
+            const model = modelById.get(String(type.type_modele_id));
+            const period = [
+              type.type_year_from,
+              type.type_year_to,
+              model?.modele_year_from,
+              model?.modele_year_to,
+            ].join('|');
+            if (periods.has(period)) continue;
+            periods.add(period);
+            catalogYears(type, model).forEach((year) => yearSet.add(year));
+          }
 
           return {
             success: true,
-            data: years,
-            total: years.length,
-            page: 0,
-            limit: years.length,
+            data: Array.from(yearSet)
+              .sort((a, b) => b - a)
+              .slice(offset, offset + limit)
+              .map((year) => ({ year, count: 1 })),
+            total: yearSet.size,
+            page,
+            limit,
+            ...(allTypes.length && !yearSet.size ? BELOW_CATALOG_FLOOR : {}),
           };
         } catch (error) {
           this.logger.error(`Erreur getYearsByBrand ${marqueId}:`, error);

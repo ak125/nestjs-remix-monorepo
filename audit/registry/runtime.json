@@ -8733,6 +8733,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "runtime:backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "runtime:backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
         "runtime:backend/src/modules/vehicles/vehicles.service.ts"
