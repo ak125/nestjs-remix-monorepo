@@ -316,7 +316,11 @@ export class VehicleBrandsService extends SupabaseBaseService {
                 get: true,
                 refine: (rpc) =>
                   rpc
-                    .select('type_modele_id, type_year_from, type_year_to')
+                    // `type_id` départage les pages ; PostgREST ne trie que
+                    // sur une colonne demandée (sinon 42703).
+                    .select(
+                      'type_id, type_modele_id, type_year_from, type_year_to',
+                    )
                     .eq('type_display', '1')
                     .not('type_year_from', 'is', null)
                     .order('type_id')

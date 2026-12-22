@@ -40845,7 +40845,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 736,
+      "loc": 740,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
       "risk": "low",
@@ -45694,7 +45694,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 318,
+      "loc": 513,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "low",
