@@ -51,7 +51,10 @@ import {
    =========================================================================== */
 
 export const meta: MetaFunction = () => [
-  { title: "Quand faire la vidange et changer les filtres de sa voiture ?" },
+  {
+    title:
+      "Quand faire la vidange et changer les filtres de sa voiture ? | AutoMecanik",
+  },
   {
     name: "description",
     content:

@@ -118,7 +118,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
     { property: "og:type", content: "website" },
     {
       property: "og:image",
-      content: "https://www.automecanik.com/logo-og.webp",
+      content: "https://www.automecanik.com/images/og/blog-conseil.webp",
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
@@ -127,7 +127,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
     { name: "twitter:description", content: description },
     {
       name: "twitter:image",
-      content: "https://www.automecanik.com/logo-og.webp",
+      content: "https://www.automecanik.com/images/og/blog-conseil.webp",
     },
     { name: "robots", content: robots },
     { name: "author", content: "Automecanik - Experts Automobile" },

@@ -399,7 +399,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content: getOgImageUrl(page.featuredImage),
+      content: getOgImageUrl(page.featuredImage, "blog-conseil"),
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
@@ -417,7 +417,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { name: "twitter:description", content: cleanDescription },
     {
       name: "twitter:image",
-      content: getOgImageUrl(page.featuredImage),
+      content: getOgImageUrl(page.featuredImage, "blog-conseil"),
     },
     { "script:ld+json": articleSchema },
     ...(howToSchema ? [{ "script:ld+json": howToSchema }] : []),

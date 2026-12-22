@@ -237,14 +237,14 @@ export const meta: MetaFunction<typeof loader> = ({ location }) => {
     },
     {
       property: "og:image",
-      content: "https://www.automecanik.com/logo-og.webp",
+      content: "https://www.automecanik.com/images/og/blog-conseil.webp",
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:image",
-      content: "https://www.automecanik.com/logo-og.webp",
+      content: "https://www.automecanik.com/images/og/blog-conseil.webp",
     },
   ];
 
@@ -447,7 +447,7 @@ export default function BlogConseilsIndex() {
           SECTION 1 — Hero HUB d'intention
           ══════════════════════════════════════════════════ */}
       <section className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white py-16 lg:py-20">
-        <div className="absolute inset-0 bg-[url('/logo-og.webp')] bg-cover bg-center opacity-10" />
+        <div className="absolute inset-0 bg-[url('/images/og/blog-conseil.webp')] bg-cover bg-center opacity-10" />
         <div className="relative container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 leading-tight">

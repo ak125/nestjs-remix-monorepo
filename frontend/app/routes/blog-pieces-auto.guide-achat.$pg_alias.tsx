@@ -394,7 +394,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content: getOgImageUrl(page.featuredImage),
+      content: getOgImageUrl(page.featuredImage, "guide-achat"),
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
