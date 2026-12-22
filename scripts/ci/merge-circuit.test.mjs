@@ -1029,6 +1029,8 @@ esac
 `;
 const P8 = "audit/cleanup/pr-8-controlled-cleanup-candidates.json";
 const P8_STEP = "PR-8 inventory freshness (committed inventory vs committed inputs)";
+// Échappement complet d'une chaîne littérale pour un motif RegExp (CodeQL js/incomplete-sanitization).
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function recette(t, { conclusion = "success" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "revue-kb2-"));
@@ -1085,7 +1087,7 @@ test("recette : une PR qui régénère une projection fraîche est relue sur son
   assert.ok(r.full.length > 700_000 && r.full.includes(P8));
   assert.ok(r.patch.includes("CODE-RELU") && !r.patch.includes(P8));
   assert.ok(r.patch.length < 1_000, `${r.patch.length} octets`);
-  assert.match(r.diff.outputs.exclus, new RegExp(`^Fichiers générés exclus de la relecture : \`${P8}\` \\(contrôle « ${P8_STEP.replace(/[()]/g, "\\$&")} » réussi sur cette tête, https://github.com/ak125/nestjs-remix-monorepo/actions/runs/99`));
+  assert.match(r.diff.outputs.exclus, new RegExp(`^Fichiers générés exclus de la relecture : \`${reEsc(P8)}\` \\(contrôle « ${reEsc(P8_STEP)} » réussi sur cette tête, https://github.com/ak125/nestjs-remix-monorepo/actions/runs/99`));
   assert.equal(readFileSync(join(r.dir, "tmp/revue/exclusions.md"), "utf8"), r.diff.outputs.exclus + "\n");
   assert.match(r.avant.outputs.empreinte, /^[0-9a-f]{64}$/);
   // Révision inchangée après la revue : l'étape passe ; configuration retouchée : elle échoue.
