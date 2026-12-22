@@ -45,6 +45,8 @@ const BlogArticleSchema = z
     ba_category: z.string().nullable().optional(),
     pg_name: z.string().nullable().optional(),
     pg_alias: z.string().nullable().optional(),
+    /** Added by the home loader (mapBelowFoldData), not by the RPC */
+    pg_img: z.string().nullable().optional(),
   })
   .passthrough();
 

@@ -150,8 +150,8 @@ export default function HeroSection({
               id="hero-titre"
               className="font-heading text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-5xl"
             >
-              Vos pièces auto{" "}
-              <span className="text-cta lg:block">par véhicule</span>
+              Trouvez la pièce compatible{" "}
+              <span className="text-cta lg:block">avec votre véhicule</span>
             </h1>
             <p className="mt-2 hidden font-body text-base text-white/80 sm:block lg:mt-3 lg:text-lg">
               Entrez une pièce ou sa référence.

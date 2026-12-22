@@ -158,7 +158,10 @@ describe("Accueil R0 : premier écran (role-matrix § R0, P55)", () => {
     renderHero();
     const titles = screen.getAllByRole("heading", { level: 1 });
     expect(titles).toHaveLength(1);
-    expect(titles[0].textContent).toBe("Vos pièces auto par véhicule");
+    // H1 indexé de l'accueil : inchangé tant que Marwane n'a pas tranché.
+    expect(titles[0].textContent).toBe(
+      "Trouvez la pièce compatible avec votre véhicule",
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: "Choisir mon véhicule" }),
     ).toBeTruthy();

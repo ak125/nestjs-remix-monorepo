@@ -126,9 +126,16 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     equipementiers: [] as Array<{ name: string; logo?: string }>,
     blogArticles: [] as any[],
   };
+  // Les familles sont lues une fois : elles servent au catalogue et donnent leur
+  // image aux articles de conseils (toutes les gammes, pas seulement l'aperçu).
+  const familiesRawPromise = Promise.resolve().then(() =>
+    port.getHomepageFamilies(),
+  );
   const belowFoldPromise = Promise.race([
-    Promise.resolve(port.getHomepageBelowFold()).then((data) =>
-      data ? mapBelowFoldData(data) : belowFoldEmpty,
+    Promise.resolve(port.getHomepageBelowFold()).then(async (data) =>
+      data
+        ? mapBelowFoldData(data, await familiesRawPromise.catch(() => null))
+        : belowFoldEmpty,
     ),
     // Deadline : si le service DI dépasse le budget, on RÉSOUT le fallback vide
     // (jamais un reject) → la frontière <Await> bot se résout avant l'abort.
@@ -157,7 +164,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   // Les marques du sélecteur et les familles se chargent en parallèle.
   const vehicleBrands = getSelectorBrands();
   try {
-    const familiesRaw = await port.getHomepageFamilies();
+    const familiesRaw = await familiesRawPromise;
     const families = mapFamiliesFromSplit(familiesRaw);
 
     return {
@@ -239,10 +246,7 @@ export default function Homepage() {
             blogArticles: any[];
           }) => {
             const brandsList = mapBrandsWithFallback(belowFold.brands);
-            const blogList = mapBlogArticles(
-              belowFold.blogArticles,
-              loaderData.families,
-            );
+            const blogList = mapBlogArticles(belowFold.blogArticles);
             return (
               <>
                 <BrandsGrid

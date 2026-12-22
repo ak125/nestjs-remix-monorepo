@@ -313,6 +313,10 @@ export const FAQ_DATA = [
 ];
 
 // ─── Shared types ────────────────────────────────────────
+/** Gammes shown on a family card before it is opened. The loader mapper and the
+ *  card read this one value: the « +N » of the card is derived from it. */
+export const HOME_GAMMES_PREVIEW = 3;
+
 export interface CatalogFamily {
   mf_id: number;
   img?: string;
@@ -321,9 +325,8 @@ export interface CatalogFamily {
   desc: string;
   color: string;
   gammes: Array<{ name: string; link: string }>;
-  /** Total gammes count (may exceed gammes.length when SSR-trimmed) */
-  gammes_count?: number;
-  /** Every gamme of the family, for the catalogue search (gammes is SSR-trimmed) */
+  /** Every gamme of the family (gammes is SSR-trimmed): the card counts, opens
+   *  and searches this one list, so the count always matches what it can show */
   searchGammes?: Array<{ name: string; link: string }>;
 }
 
