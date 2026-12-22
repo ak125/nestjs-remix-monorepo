@@ -262,6 +262,17 @@ test("corps de PR : un nom de dossier libre de RAW (dépôt privé) n'est jamais
   assert.ok(body.includes("1 dossier(s) au nom non numérique, écarté(s)"));
 });
 
+test("libellé du manifeste : barre verticale et barre oblique inversée échappées, au tableau comme au corps de PR", () => {
+  const libelle = "Kit " + String.fromCharCode(92) + " frein | arrière";
+  const attendu = "Kit " + String.fromCharCode(92, 92) + " frein " + String.fromCharCode(92) + "| arrière";
+  const { gh, writes } = fakeGh({ raw: { ...known(), 3859: { libelle, csv: [CSV] } }, suivi: suivi(TABLE) });
+  run(gh, { repo: REPO, apply: true });
+  const md = writes.find((w) => w.path.endsWith("/git/blobs")).body.content;
+  assert.ok(md.includes("| « " + attendu + " » (slug à relever) | 3859 |"));
+  assert.equal(parseSuivi(md).rows, 3);
+  assert.ok(writes.find((w) => w.path.endsWith("/pulls")).body.body.includes("| 3859 | " + attendu + " | 1 |"));
+});
+
 test("--suivi-ref sert à lire, jamais à proposer", () => {
   const { gh, writes } = fakeGh({ raw: { ...known(), 3859: { libelle: "Kit", csv: [CSV] } }, suivi: suivi(TABLE) });
   assert.equal(run(gh, { repo: REPO, suiviRef: "autre" }).action, "open");

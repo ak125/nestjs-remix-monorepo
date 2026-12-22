@@ -23,7 +23,7 @@ export const RAW_REPO = "ak125/automecanik-raw";
 export const RAW_DIR = "sources/seo-keywords/gammes";
 export const SUIVI_PATH = "docs/gammes/SUIVI.md";
 export const BRANCH = "chore/gammes-ads-suivi";
-export const UNKNOWN = "inconnu";
+const UNKNOWN = "inconnu";
 
 const code = (s) => "\x60" + s + "\x60";
 export const mark = (ids) => "<!-- gammes-ads-suivi: pg_id=" + ids.join(",") + " -->";
@@ -47,7 +47,7 @@ export function parseManifest(text) {
 }
 
 /** Cellules d'une ligne de tableau Markdown, ou null si la ligne n'en est pas une. */
-export function splitRow(line) {
+function splitRow(line) {
   const t = line.trim();
   if (t.length < 2 || !t.startsWith("|") || !t.endsWith("|")) return null;
   return t.slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim());
@@ -90,9 +90,11 @@ export function parseSuivi(md) {
   return { lines, header, columns, col, end, rows: end - (header + 2), pgIds, unreadable, counter };
 }
 
+/** Texte libre dans une cellule de tableau Markdown : barre oblique inversée et barre verticale échappées, une seule ligne. */
+const cell = (s) => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
 /** La ligne proposée pour une gamme : ce que RAW prouve, « inconnu » partout ailleurs. */
 export function proposeRow(table, gamme) {
-  const cell = (s) => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
   const ads = "Ads : " + gamme.csv.length + " CSV (" + gamme.csv.map((c) => code(c.sha.slice(0, 7)) + ", " + c.date.slice(0, 10)).join(" ; ") + ")";
   const cells = table.columns.map((_, i) => {
     if (i === table.col.gamme) return (gamme.libelle ? "« " + cell(gamme.libelle) + " »" : UNKNOWN) + " (slug à relever)";
@@ -128,7 +130,7 @@ export function applyRows(table, rows) {
  * RAW est un dépôt privé et ce dépôt est public : d'un dossier écarté, le corps ne publie qu'un
  * pg_id ou un nombre, jamais un nom de dossier libre. Le détail reste dans la sortie locale.
  */
-export function prBody(gammes, rawHead, counter, skipped) {
+function prBody(gammes, rawHead, counter, skipped) {
   const out = [
     "Proposition de " + code("scripts/ops/gammes-ads-suivi.mjs") + " : " + gammes.length + " gamme(s) ont un export Google Ads dans RAW (" +
       code(RAW_DIR + "/") + ", RAW " + code(rawHead.slice(0, 7)) + ") et aucune ligne dans " + code(SUIVI_PATH) + ".",
@@ -137,7 +139,7 @@ export function prBody(gammes, rawHead, counter, skipped) {
     "|---|---|---|---|",
   ];
   for (const g of gammes) {
-    out.push("| " + g.pgId + " | " + (g.libelle ? g.libelle.replace(/\|/g, "\\|") : UNKNOWN) + " | " + g.csv.length + " | " +
+    out.push("| " + g.pgId + " | " + (g.libelle ? cell(g.libelle) : UNKNOWN) + " | " + g.csv.length + " | " +
       g.csv.map((c) => code(c.sha.slice(0, 7)) + ", " + c.date.slice(0, 10)).join(" ; ") + " |");
   }
   out.push("", "Chaque ligne ajoutée ne porte que ce que RAW prouve. « " + UNKNOWN + " » veut dire non relevé ; le slug est à relever, il n'est pas déduit du libellé. Compteur du tableau : " + counter + ".");
@@ -151,7 +153,7 @@ export function prBody(gammes, rawHead, counter, skipped) {
 // Lecture et écriture par l'API GitHub (gh)
 // ---------------------------------------------------------------------------------------------
 
-export function createGh(exec = execFileSync) {
+function createGh(exec = execFileSync) {
   return (path, { method = "GET", body } = {}) => {
     const args = ["api", "-X", method, path];
     const opts = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] };
