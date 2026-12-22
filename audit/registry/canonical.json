@@ -108759,7 +108759,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 963,
+      "loc": 1115,
       "owner": "@ak125",
       "path": "scripts/ci/merge-circuit.test.mjs",
       "risk": "medium",
@@ -112740,11 +112740,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "912894dc5b744437133fc193185a036adce93809a36edff2abb0da29f4080733",
+      "audit/registry/files.json": "389f0e44f41a31a677b814f0c1a213febb45b4f6966d4b9a21728f0b76dfa58c",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "70cea81c152a794fa194df02e84ab43c026cdeda765c4693c870826e58d522de"
     },
-    "sotFingerprint": "a174a1a46d8f"
+    "sotFingerprint": "6e13b751791c"
   },
   "runtime": [
     {
