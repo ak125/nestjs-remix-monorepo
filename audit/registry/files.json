@@ -52140,32 +52140,9 @@
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 389,
+      "loc": 336,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/home/DiagnosticBanner.tsx",
-      "importedBy": [
-        "frontend/app/components/home/index.ts"
-      ],
-      "imports": [
-        "~/components/ui/button"
-      ],
-      "kind": "config",
-      "loc": 58,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/home/DiagnosticBanner.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -52210,29 +52187,6 @@
       "loc": 273,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/Footer.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/home/GuidesStrip.tsx",
-      "importedBy": [
-        "frontend/app/components/home/index.ts"
-      ],
-      "imports": [
-        "~/lib/utils"
-      ],
-      "kind": "config",
-      "loc": 159,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/home/GuidesStrip.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -52318,71 +52272,6 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "frontend/app/components/home/PopularSearches.tsx",
-      "importedBy": [
-        "frontend/app/components/home/index.ts"
-      ],
-      "imports": [],
-      "kind": "config",
-      "loc": 49,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/home/PopularSearches.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/home/QuickAccessGrid.tsx",
-      "importedBy": [
-        "frontend/app/components/home/index.ts"
-      ],
-      "imports": [],
-      "kind": "config",
-      "loc": 174,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/home/QuickAccessGrid.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/home/WhyAutomecanikSection.tsx",
-      "importedBy": [
-        "frontend/app/components/home/index.ts"
-      ],
-      "imports": [
-        "~/components/layout"
-      ],
-      "kind": "config",
-      "loc": 77,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/home/WhyAutomecanikSection.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "frontend/app/components/home/constants.ts",
       "importedBy": [
         "frontend/app/components/home/HomepageJsonLd.tsx"
@@ -52391,7 +52280,7 @@
         "@repo/database-types/family-registry"
       ],
       "kind": "config",
-      "loc": 345,
+      "loc": 348,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -52412,17 +52301,12 @@
         "frontend/app/components/home/BlogCarousel.tsx",
         "frontend/app/components/home/BrandsGrid.tsx",
         "frontend/app/components/home/CatalogueSection.tsx",
-        "frontend/app/components/home/DiagnosticBanner.tsx",
         "frontend/app/components/home/FaqSection.tsx",
-        "frontend/app/components/home/GuidesStrip.tsx",
         "frontend/app/components/home/HeroSection.tsx",
-        "frontend/app/components/home/HomepageJsonLd.tsx",
-        "frontend/app/components/home/PopularSearches.tsx",
-        "frontend/app/components/home/QuickAccessGrid.tsx",
-        "frontend/app/components/home/WhyAutomecanikSection.tsx"
+        "frontend/app/components/home/HomepageJsonLd.tsx"
       ],
       "kind": "config",
-      "loc": 17,
+      "loc": 12,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/index.ts",
       "risk": "low",
@@ -58148,7 +58032,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 265,
+      "loc": 269,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/_index.tsx",
       "risk": "low",
@@ -66428,7 +66312,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 249,
+      "loc": 258,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "low",
@@ -66449,7 +66333,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 71,
+      "loc": 73,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.schema.ts",
       "risk": "low",
@@ -69942,6 +69826,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/home-catalogue-family-counts.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 175,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/home-catalogue-family-counts.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -69965,7 +69868,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 372,
+      "loc": 375,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-r0-first-screen.test.tsx",
       "risk": "low",
