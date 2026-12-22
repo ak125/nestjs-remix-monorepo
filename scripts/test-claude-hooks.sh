@@ -1376,12 +1376,15 @@ rp_garde() { # rp_garde <racine> <code de sortie> : 4 gardes factices
   for g in $PRETOOL_GUARDS; do printf 'exit %s\n' "$2" > "$1/scripts/claude-hooks/$g"; done
 }
 rp_garde "$RP/session" 41; rp_garde "$RP/dev" 42; mkdir -p "$RP/vide"
+# Sans racine connue, la commande part d'un dossier où ./ et ./../.. portent des gardes qui
+# acceptent : un repli sur un chemin relatif passerait, seul l'arrêt de la commande refuse.
+rp_garde "$RP/libre" 0; rp_garde "$RP/libre/a/b" 0
 rp_codes() { # rp_codes <réglages> <chemin mis à la place de DEV> <CLAUDE_PROJECT_DIR ou vide>
   local c n=0
   while IFS= read -r c; do
     n=$((n+1)); c=${c//\/opt\/automecanik\/app/$2}
     if [ -n "$3" ]; then CLAUDE_PROJECT_DIR=$3 sh -c "$c" </dev/null >/dev/null 2>&1
-    else env -u CLAUDE_PROJECT_DIR sh -c "$c" </dev/null >/dev/null 2>&1; fi
+    else (cd "$RP/libre/a/b" && env -u CLAUDE_PROJECT_DIR sh -c "$c" </dev/null >/dev/null 2>&1); fi
     printf '%s ' "$?"
   done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
 }
