@@ -13,9 +13,10 @@
  * Cf. audit/sentry-prod-links-undefined-and-removechild-triage-2026-07-14.md.
  */
 
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { GoogleSignInButton } from "~/components/auth/GoogleSignInButton";
 import { PiecesFilterSidebar } from "~/components/pieces/PiecesFilterSidebar";
 import { PiecesGroupedDisplay } from "~/components/pieces/PiecesGroupedDisplay";
 import { PiecesToolbar } from "~/components/pieces/PiecesToolbar";
@@ -97,5 +98,43 @@ describe('translate="no" — sous-arbres interactifs R2 (anti removeChild)', () 
     const root = container.firstElementChild as HTMLElement;
     expect(root).not.toBeNull();
     expect(root.getAttribute("translate")).toBe("no");
+  });
+});
+
+/**
+ * Simule la traduction automatique de Chrome : chaque texte non vide qui n'est
+ * pas sous un ancêtre translate="no" est déplacé dans deux <font> imbriqués.
+ * Le nœud texte n'est alors plus enfant direct de son parent React.
+ */
+function simulateBrowserTranslation(root: HTMLElement) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  for (const text of texts) {
+    if (!text.nodeValue?.trim()) continue;
+    if (text.parentElement?.closest('[translate="no"]')) continue;
+    const outer = document.createElement("font");
+    const inner = document.createElement("font");
+    outer.appendChild(inner);
+    text.parentNode?.replaceChild(outer, text);
+    inner.appendChild(text);
+  }
+}
+
+describe('translate="no" — bouton « Se connecter avec Google » (anti insertBefore)', () => {
+  // Sentry PROD 2026-12-22 sur /login : NotFoundError `insertBefore`. Au clic,
+  // l'icône Google est remplacée par le spinner, que React insère avant le
+  // texte du bouton ; si ce texte a été déplacé dans un <font> par la
+  // traduction, l'insertion échoue et l'ErrorBoundary remplace la page.
+  it("après traduction de la page, le clic affiche « Redirection... » sans planter", () => {
+    const { container } = render(
+      <GoogleSignInButton clientId="test-client-id" />,
+    );
+    simulateBrowserTranslation(container);
+
+    fireEvent.click(screen.getByRole("button"));
+
+    const button = screen.getByRole("button");
+    expect(button.textContent).toContain("Redirection...");
   });
 });
