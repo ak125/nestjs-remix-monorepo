@@ -1,7 +1,7 @@
 # Mandat KR — preuves de réception (cycle du 2026-12-22)
 
-Suite de `audit/kr-r1-lit-projection-wiki-criteres-2026-12-22.md` (critères fixés avant
-exécution, commit `c91ee2f78`). Aucun critère n'a été modifié. Un écart de vérificateur est
+Suite de `criteres.md` du même dossier (critères fixés avant exécution, commit `c91ee2f78`,
+sous son premier chemin `audit/kr-r1-lit-projection-wiki-criteres-2026-12-22.md`). Aucun critère n'a été modifié. Un écart de vérificateur est
 signalé au §L3. Méthode : skill `capability-acceptance`.
 
 ## Tableau de réception
