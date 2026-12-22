@@ -241,7 +241,7 @@ export const meta: MetaFunction<typeof loader> = ({
                 name: `Quel délai de livraison pour les pièces ${brand.marque_name} ?`,
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "La livraison standard est de 24 à 48h en France métropolitaine. Les pièces sont expédiées depuis nos entrepôts en Europe.",
+                  text: "Les commandes sont expédiées sous 24-48h depuis nos entrepôts en Europe, pour une livraison en France métropolitaine.",
                 },
               },
             ],
@@ -566,7 +566,7 @@ export default function BrandCatalogPage() {
             <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
               <Settings className="w-4 h-4 text-blue-300 shrink-0 group-hover:scale-110 transition-transform" />
               <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
-                Livraison 24-48h
+                Expédié sous 24-48h
               </span>
             </div>
             <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
