@@ -402,7 +402,7 @@ const TrustRowV2 = memo(
         if (warrantyYears) {
           computedBadges.push({
             type: "warranty",
-            label: `Garantie ${warrantyYears} an${warrantyYears > 1 ? "s" : ""}`,
+            label: `Garantie fabricant ${warrantyYears} an${warrantyYears > 1 ? "s" : ""}`,
             sublabel: "Sur toutes nos pièces",
           });
         }
@@ -556,7 +556,7 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
     },
     {
       type: "warranty",
-      label: "Garantie 1 an",
+      label: "Garantie fabricant 1 an",
       sublabel: "Sur toutes nos pièces",
     },
   ];

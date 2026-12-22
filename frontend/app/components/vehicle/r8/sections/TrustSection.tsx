@@ -11,7 +11,7 @@ export function TrustSection() {
           <div className="inline-flex p-3 rounded-full bg-green-100 mb-3">
             <Shield size={28} className="text-green-600" />
           </div>
-          <h3 className="font-bold text-gray-900">Garantie 1 an</h3>
+          <h3 className="font-bold text-gray-900">Garantie fabricant 1 an</h3>
           <p className="text-sm text-gray-500 mt-1">Sur toutes nos pièces</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-5 text-center hover:shadow-lg transition-shadow">

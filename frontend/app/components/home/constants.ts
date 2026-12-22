@@ -300,7 +300,7 @@ export const FAQ_DATA = [
   },
   {
     q: "Les pièces sont-elles garanties ?",
-    a: "Garantie 1 an sur toutes nos pièces. Pièces neuves de qualité OE des plus grandes marques (BOSCH, VALEO, TRW, BREMBO…). Remplacement ou remboursement en cas de défaut.",
+    a: "Garantie fabricant 1 an sur toutes nos pièces. Pièces neuves de qualité OE des plus grandes marques (BOSCH, VALEO, TRW, BREMBO…). Remplacement ou remboursement en cas de défaut.",
   },
   {
     q: "Comment retourner une pièce ?",
