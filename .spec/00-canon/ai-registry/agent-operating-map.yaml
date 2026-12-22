@@ -184,7 +184,7 @@ departments:
       surveillance: "Lignes sans fournisseur confirmé ; ruptures après commande ; équivalences."
       kpi:
         definition: "Lignes sans fournisseur confirmé, ruptures après commande, équivalences."
-        producer_pending: "aucun producteur ; kpi_primary supplier_unavailability_cancellations sans producteur ; fiche de fiabilité absente (décision 8)."
+        producer_pending: "producteur partiel : paid_lines_without_supplier (backend/src/modules/admin/services/command-center-kpi.service.ts, toPaidLinesWithoutSupplierKpi) compte les lignes de commandes payées sans fournisseur enregistré, fiche dans department-kpi.rules.ts ; ruptures après commande et équivalences sans producteur ; kpi_primary supplier_unavailability_cancellations sans producteur."
       source: "Tarif price-import, suppliers.service, ___xtr_supplier, pri_dispo ; supplier-truth inerte tant que SUPPLIER_TRUTH_SYNC_ENABLED ne vaut pas true."
       seuil_action:
         pending_owner_decision: "Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé."
@@ -658,7 +658,7 @@ departments:
       surveillance: "Pièces en attente de mise à jour, par fournisseur ; entrées et sorties de vente par lot ; arrêts du garde-fou ; pièces au-dessus ou en dessous du marché."
       kpi:
         definition: "Pièces en attente de mise à jour par fournisseur, entrées et sorties de vente par lot, arrêts du garde-fou (décision 51) ; pièces au-dessus ou en dessous du marché (décision 86)."
-        producer_pending: "aucun producteur ; kpi_primary margin_protected sans producteur ; fiche de fiabilité absente (décision 8)."
+        producer_pending: "aucun producteur du KPI ; kpi_primary margin_protected sans producteur ; seul l'âge du dernier lot de tarif validé est mesuré (last_price_batch_age_days, backend/src/modules/admin/services/command-center-kpi.service.ts, toLastPriceBatchAgeKpi), fiche dans department-kpi.rules.ts."
       source: "Module pricing et PricingInvariantsService ; imports de tarif par lot. Source du prix de marché non désignée."
       seuil_action: "Garde-fou : un lot qui ferait sortir de la vente plus de 5 % des pièces vendables d'un fournisseur est arrêté (décision 51)."
       ligne_rapport: "Mises à jour en attente, entrées et sorties par lot, arrêts du garde-fou, écarts au marché."
@@ -1837,7 +1837,8 @@ departments:
       surveillance: "Délai entre le paiement et l'expédition."
       kpi:
         definition: "Délai entre le paiement et l'expédition."
-        producer_pending: "aucun producteur ; kpi_primary delays_and_returns sans producteur ; fiche de fiabilité absente (décision 8)."
+        producer: "backend/src/modules/admin/services/command-center-kpi.service.ts"
+        rule: "command-center-action-rules/department-kpi.rules.ts, toDelaysAndReturnsKpi"
       source: "Modules shipping et orders ; logistique physique externe."
       seuil_action:
         pending_owner_decision: "Alerte après N jours entre paiement et expédition : N reste à fixer (décision 27)."
@@ -1886,7 +1887,8 @@ departments:
       surveillance: "Rapprochement entre paiement, commande et facture."
       kpi:
         definition: "Rapprochement paiement, commande, facture."
-        producer_pending: "aucun producteur ; kpi_primary billing_integrity sans producteur ; fiche de fiabilité absente (décision 8)."
+        producer: "backend/src/modules/admin/services/command-center-kpi.service.ts"
+        rule: "command-center-action-rules/department-kpi.rules.ts, toBillingIntegrityKpi"
       source: "Module invoices et comptabilité externe."
       seuil_action:
         pending_owner_decision: "Aucun seuil d'action fixé par les décisions transmises le 2026-11-16 ; aucun seuil inventé."
@@ -2099,7 +2101,7 @@ departments:
       surveillance: "Score des gammes, qualifié avant usage ; ordre de travail des départements 09, 11 et 07, recalculé chaque semaine ; critère de déclenchement du chantier pros."
       kpi:
         definition: "Score des gammes ; règle provisoire : ventes sur 12 mois, puis clics Google perdus de juillet à octobre."
-        producer_pending: "aucun producteur du score ; kpi_primary reuse_improve_create_verdicts ne mesure pas ce score ; fiche de fiabilité absente (décision 8)."
+        producer_pending: "aucun producteur du score ; kpi_primary reuse_improve_create_verdicts ne mesure pas ce score ; seul l'âge du dernier calcul est mesuré (gamme_score_age_days, backend/src/modules/admin/services/command-center-kpi.service.ts, toGammeScoreAgeKpi), fiche dans department-kpi.rules.ts ; le score reste non qualifié (décision 39)."
       source: "Ventes sur 12 mois (commandes) ; clics perdus de juillet à octobre lus dans Search Console."
       seuil_action:
         pending_owner_decision: "La décision 80 prévoit un critère de déclenchement du chantier pros ; sa valeur n'a pas été transmise au dépôt. Aucun seuil sur le score."

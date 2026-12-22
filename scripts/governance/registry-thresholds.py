@@ -5,7 +5,7 @@ Lit .spec/00-canon/ai-registry/agent-operating-map.yaml (bloc `functions` de cha
 département, mandat BX) et, si fourni, le fichier des lectures produit par
 registry-threshold-read.ts. Écrit sur stdout un JSON :
 
-  {"departments": [{"n", "label", "intitule", "counts": {...}, "line"}],
+  {"departments": [{"n", "label", "intitule", "counts": {...}, "line", "contract_kpi"?}],
    "thresholds":  [{"id", "department", "issue_label", "state", "color", "detail",
                     "title", "state_label", "body"}]}
 
@@ -19,6 +19,11 @@ registry-thresholds.sh, selon THRESHOLD_ISSUES_MODE.
   non_evalue     — branché, mode off : aucune lecture faite ;
   non_branche    — règle évaluable (threshold.eval), wired: false ;
   non_evaluable  — seuil en texte seul (pas de threshold.eval) : n'ouvre rien.
+
+KPI du contrat (mandat LA) : quand le registre déclare un producteur au KPI du contrat
+d'un département (`contract.kpi.producer` + `kpi_primary`) et que ce producteur l'a lu
+dans le passage (`kpis` des lectures), la ligne du département dit « mesuré » ou
+« non mesuré » avec la cause. Sans producteur déclaré ou sans lecture : rien n'est dit.
 
 Dépôt public : la valeur de l'indicateur n'est jamais publiée (règle du rapport du
 matin) ; le statut du producteur, la règle, la fenêtre, la source et l'heure le sont.
@@ -117,6 +122,22 @@ def body(f, dep, state, detail, r, read_at, link):
     return "\n".join(lines) + "\n"
 
 
+def contract_kpi(d, kpis):
+    """État du KPI du contrat du département d, ou None : producteur non déclaré au registre, ou non lu par lui."""
+    kpi = (d.get("contract") or {}).get("kpi")
+    kid = d.get("kpi_primary")
+    if not isinstance(kpi, dict) or not kpi.get("producer") or not isinstance(kid, str):
+        return None
+    r = kpis.get(kid)
+    if not isinstance(r, dict) or r.get("producer") != kpi["producer"]:
+        return None
+    if r.get("measured") is True:
+        text = f"KPI du contrat {kid} : mesuré" + ("" if r.get("certified") is True else ", non certifié par le producteur")
+        return {"id": kid, "state": "mesure", "text": text}
+    cause = str(r.get("unmeasured") or "cause non donnée")[:200]
+    return {"id": kid, "state": "non_mesure", "text": f"KPI du contrat {kid} non mesuré : {cause}"}
+
+
 def line_of(map_text, fid):
     for i, s in enumerate(map_text.splitlines(), 1):
         if s.strip() in (f"- id: {fid}", f"id: {fid}"):
@@ -130,6 +151,7 @@ def main(argv):
     carte = yaml.safe_load(text)
     read = json.load(open(readings_path, encoding="utf-8")) if readings_path not in ("", "-") else {}
     readings, read_at = read.get("indicators") or {}, read.get("read_at") or ""
+    kpis = read.get("kpis") if isinstance(read.get("kpis"), dict) else {}
     deps = [d for d in carte.get("departments") or [] if isinstance(d, dict) and isinstance(d.get("business_number"), int)]
     deps.sort(key=lambda d: d["business_number"])
     out = {"departments": [], "thresholds": []}
@@ -158,8 +180,19 @@ def main(argv):
                             ("non_branche", "évaluable non branché"), ("non_evaluable", "non évaluable")):
             if others.get(state):
                 rest.append(f"{len(others[state])} {word} ({', '.join(others[state])})" if state != "non_evaluable" else f"{len(others[state])} {word}")
-        line += " — seuils : " + " ; ".join(measured + rest) if measured else " — pas de mesure" + (f" (seuils : {' ; '.join(rest)})" if rest else "")
+        ck = contract_kpi(d, kpis)
+        if ck and ck["state"] == "mesure":
+            line += " — " + ck["text"]
+        if measured:
+            line += " — seuils : " + " ; ".join(measured + rest)
+        elif ck and ck["state"] == "mesure":
+            line += f" (seuils : {' ; '.join(rest)})" if rest else ""
+        else:
+            notes = ([ck["text"]] if ck else []) + ([f"seuils : {' ; '.join(rest)}"] if rest else [])
+            line += " — pas de mesure" + (f" ({' ; '.join(notes)})" if notes else "")
         dep.update(counts=counts, line=line)
+        if ck:
+            dep["contract_kpi"] = {"id": ck["id"], "state": ck["state"]}
         out["departments"].append(dep)
     if len(out["departments"]) != 24:
         print(f"registry-thresholds : {len(out['departments'])} départements lus, 24 attendus", file=sys.stderr)
