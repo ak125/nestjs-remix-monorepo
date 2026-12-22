@@ -10,16 +10,12 @@ import {
 import {
   HomepageJsonLd,
   HeroSection,
-  QuickAccessGrid,
-  HomeResourcesAndVideoSection,
   CatalogueSection,
   BrandsGrid,
   BlogCarousel,
   FaqSection,
-  WhyAutomecanikSection,
-  DiagnosticBanner,
-  PopularSearches,
 } from "~/components/home";
+import BeforeOrderSection from "~/components/home/BeforeOrderSection";
 import { type BrandItem } from "~/components/home/constants";
 import { LazyFooter } from "~/components/home/LazyFooter";
 import { getRemixApplicationPort } from "~/server/remix-api.server";
@@ -225,11 +221,11 @@ export default function Homepage() {
   return (
     <div className="min-h-screen bg-neutral-50 font-body pb-20 lg:pb-0">
       <HomepageJsonLd />
-      <HeroSection vehicleBrands={loaderData.vehicleBrands} />
-      <QuickAccessGrid />
+      <HeroSection
+        vehicleBrands={loaderData.vehicleBrands}
+        families={catalogFamilies}
+      />
       <CatalogueSection families={catalogFamilies} />
-      <DiagnosticBanner />
-      <HomeResourcesAndVideoSection />
 
       {/* Below-fold: streamed via defer() */}
       <Suspense fallback={<BrandsGridSkeleton />}>
@@ -253,7 +249,6 @@ export default function Homepage() {
                   brands={brandsList}
                   equipementiers={belowFold.equipementiers}
                 />
-                <WhyAutomecanikSection />
                 <BlogCarousel articles={blogList} />
               </>
             );
@@ -261,7 +256,7 @@ export default function Homepage() {
         </Await>
       </Suspense>
 
-      <PopularSearches />
+      <BeforeOrderSection />
       <FaqSection faqsPromise={loaderData.faqs} />
       <LazyFooter />
     </div>
