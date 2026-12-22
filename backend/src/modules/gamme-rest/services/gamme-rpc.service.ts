@@ -12,6 +12,7 @@ import { GammeRpcAggregatedDataSchema } from './gamme-rpc.schema';
 import { HomepageRpcService } from '../../catalog/services/homepage-rpc.service';
 import { R6_GUIDE_LINK_CACHE_SEGMENTS } from '../../seo/services/r6-guide-link-policy.service';
 import { R4_CONSOLIDATION_CACHE_SUFFIXES } from '../../seo';
+import { R1_PROJECTION_CACHE_SUFFIXES } from './r1-projection-decision.service';
 
 /** Champs de get_homepage_families lus pour les vignettes gamme. */
 interface HomepageFamiliesShape {
@@ -97,14 +98,16 @@ export class GammeRpcService extends SupabaseBaseService {
     return `gamme:resp:v2:${segment}:${pgId}`;
   }
 
-  /** Clés Redis d'une gamme : données RPC, copie de secours, réponse par segment R6 (et drapeau R4). */
+  /** Clés Redis d'une gamme : données RPC, copie de secours, réponse par segment R6 (drapeau R4, lecture R1 de la projection). */
   private cacheKeysOf(pgId: string): string[] {
     return [
       this.getCacheKey(pgId),
       this.getStaleCacheKey(pgId),
       ...R6_GUIDE_LINK_CACHE_SEGMENTS.flatMap((segment) =>
-        R4_CONSOLIDATION_CACHE_SUFFIXES.map((suffix) =>
-          this.getResponseCacheKey(pgId, `${segment}${suffix}`),
+        R4_CONSOLIDATION_CACHE_SUFFIXES.flatMap((suffix) =>
+          R1_PROJECTION_CACHE_SUFFIXES.map((r1Suffix) =>
+            this.getResponseCacheKey(pgId, `${segment}${suffix}${r1Suffix}`),
+          ),
         ),
       ),
     ];

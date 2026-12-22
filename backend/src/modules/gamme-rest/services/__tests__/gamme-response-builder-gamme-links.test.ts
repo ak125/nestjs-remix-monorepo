@@ -85,6 +85,7 @@ function resolveR1GammeLinks(fail = false): ResolveR1GammeLinks {
     dummy, // R6GuideLinkPolicyService
     linking,
     dummy, // R4ConsolidationPolicyService
+    dummy, // R1ProjectionDecisionService
   );
   const helper = (
     service as never as { resolveR1GammeLinks: ResolveR1GammeLinks }

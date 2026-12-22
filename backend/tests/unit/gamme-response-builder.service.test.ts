@@ -2,6 +2,12 @@ import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/servic
 import { BuyingGuideDataService } from '../../src/modules/gamme-rest/services/buying-guide-data.service';
 import { R4_CONSOLIDATION_OFF } from '../../src/modules/seo/services/r4-consolidation-policy.service';
 
+/** Lecture R1 de la projection éteinte (mandat KR) : aucune gamme visée. */
+const r1ProjectionOff = {
+  isTargeted: jest.fn(() => false),
+  decide: jest.fn(),
+} as any;
+
 /** Drapeau R4 éteint (mandat ER) : aucun lien ne change. */
 const r4ConsolidationOff = {
   getSnapshot: jest.fn(async () => R4_CONSOLIDATION_OFF),
@@ -199,6 +205,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       guideLinkPolicy,
       internalLinking,
       r4ConsolidationOff,
+      r1ProjectionOff,
     );
 
     const result = await service.buildRpcV2Response('479');
@@ -270,6 +277,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       guideLinkPolicy,
       internalLinking,
       r4ConsolidationOff,
+      r1ProjectionOff,
     );
 
     const result = await service.buildRpcV2Response('479');
@@ -341,6 +349,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       guideLinkPolicy,
       internalLinking,
       r4ConsolidationOff,
+      r1ProjectionOff,
     );
 
     const result = await service.buildRpcV2Response('479');
@@ -400,6 +409,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         guideLinkPolicy,
         internalLinking,
         r4ConsolidationOff,
+        r1ProjectionOff,
       );
     };
 
@@ -478,6 +488,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           resolveGammeAliasLinks: jest.fn(async (html: string) => html),
         } as any,
         r4 as any,
+        r1ProjectionOff,
       );
 
     const CONTENT = '<p>Voir <a href="/reference-auto/disque-de-frein">la définition</a>.</p>';
@@ -556,6 +567,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       } as any,
       internalLinking,
       r4ConsolidationOff,
+      r1ProjectionOff,
     );
 
     await service.buildRpcV2Response('7');
@@ -613,6 +625,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         } as any,
         internalLinking,
         r4ConsolidationOff,
+        r1ProjectionOff,
       ).buildRpcV2Response('479');
 
     const withContract = (faqSource: 'db' | 'mixed' | 'fallback') =>
@@ -765,6 +778,129 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         const result = await build(realService({ ...row, sgpg_faq: dbFaq }));
 
         expect(result.purchaseGuideData?.faq).toEqual(dbFaq);
+      });
+    });
+  });
+
+  // Lecture R1 de la fiche WIKI projetée (mandat KR) : le corps n'est remplacé
+  // que sur un verdict prêt ; tout repli garde le corps servi, jamais vide.
+  describe('corps R1 depuis la projection WIKI', () => {
+    const SERVED =
+      `<h2>Disque de frein : rôle</h2><p>${'s'.repeat(600)}</p>` +
+      '<h2>Questions fréquentes</h2><details><summary>Q1</summary><p>R1</p></details>';
+    const WIKI_HTML = `<h2>Rôle</h2>\n<p>${'w'.repeat(700)}</p>`;
+    const linking = {
+      resolveGammeAliasLinks: jest.fn(async (html: string) => html),
+      resolveConseilsLinks: jest.fn(async (html: string) => html),
+    } as any;
+
+    const build = (r1Projection: unknown) =>
+      new GammeResponseBuilderService(
+        makeTransformerMock(),
+        makeRpcServiceMock(),
+        {
+          getBuyingGuideContractV1: jest.fn(async () => null),
+          toBuyingGuideV1: jest.fn(),
+          passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+          buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
+        } as any,
+        { getByPgId: jest.fn().mockResolvedValue(null) } as any,
+        {
+          resolve: jest.fn(() => ({
+            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1',
+            content: SERVED,
+          })),
+        } as any,
+        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        { run: jest.fn() } as any,
+        { mode: jest.fn(() => 'off') } as any,
+        {
+          getSnapshot: jest.fn(async () => ({
+            consolidationEnabled: false,
+            publishedGuideAliases: new Set<string>(),
+            conseilsAliases: new Set<string>(),
+          })),
+        } as any,
+        linking,
+        r4ConsolidationOff,
+        r1Projection as any,
+      );
+
+    const measures = {
+      entityKey: 'gamme:disque-de-frein',
+      projectionRole: 'R1_ROUTER',
+      mappedCount: 2,
+      invalidCount: 0,
+      servedTextChars: 640,
+      wikiTextChars: 700,
+      servedFaqQuestions: 1,
+      wikiFaqQuestions: 1,
+    };
+
+    it('gamme hors canary : corps servi inchangé, aucune décision demandée, réponse sans champ de projection', async () => {
+      const r1 = { isTargeted: jest.fn(() => false), decide: jest.fn() };
+
+      const result = await build(r1).buildRpcV2Response('479');
+
+      expect(r1.isTargeted).toHaveBeenCalledWith('disque-de-frein');
+      expect(r1.decide).not.toHaveBeenCalled();
+      expect(result.hero.content).toBe(SERVED);
+      expect(result).not.toHaveProperty('r1Projection');
+    });
+
+    it('gamme en canary, fiche retenue : le corps vient de la fiche, source exposée', async () => {
+      const r1 = {
+        isTargeted: jest.fn(() => true),
+        decide: jest.fn(async () => ({
+          ...measures,
+          projectionStatus: 'READY_FOR_RENDER',
+          servedBodySource: 'projection',
+          fallbackReason: null,
+          html: WIKI_HTML,
+        })),
+      };
+
+      const result = await build(r1).buildRpcV2Response('479');
+
+      // La décision reçoit le corps servi aujourd'hui, pour la règle de repli.
+      expect(r1.decide).toHaveBeenCalledWith('disque-de-frein', SERVED);
+      expect(result.hero.content).toBe(WIKI_HTML);
+      // Le corps de la fiche passe par les mêmes gardes de liens que le corps servi.
+      expect(linking.resolveGammeAliasLinks).toHaveBeenLastCalledWith(WIKI_HTML, 'indexable');
+      expect(result.r1Projection).toEqual({
+        role: 'R1_ROUTER',
+        status: 'READY_FOR_RENDER',
+        servedBodySource: 'projection',
+        fallbackReason: null,
+        servedTextChars: 640,
+        wikiTextChars: 700,
+        servedFaqQuestions: 1,
+        wikiFaqQuestions: 1,
+      });
+    });
+
+    it('gamme en canary, fiche plus pauvre : repli, corps servi gardé en entier, cause exposée', async () => {
+      const r1 = {
+        isTargeted: jest.fn(() => true),
+        decide: jest.fn(async () => ({
+          ...measures,
+          wikiTextChars: 120,
+          projectionStatus: 'FALLBACK',
+          servedBodySource: 'legacy',
+          fallbackReason: 'POORER_THAN_SERVED',
+        })),
+      };
+
+      const result = await build(r1).buildRpcV2Response('479');
+
+      expect(result.hero.content).toBe(SERVED);
+      expect(result.hero.content.length).toBeGreaterThan(600);
+      expect(result.r1Projection).toMatchObject({
+        status: 'FALLBACK',
+        servedBodySource: 'legacy',
+        fallbackReason: 'POORER_THAN_SERVED',
+        wikiTextChars: 120,
+        servedTextChars: 640,
       });
     });
   });

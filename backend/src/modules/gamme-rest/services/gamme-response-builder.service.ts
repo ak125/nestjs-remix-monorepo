@@ -8,6 +8,7 @@ import {
 } from './gamme-data-transformer.service';
 import { GammeRpcService } from './gamme-rpc.service';
 import { BuyingGuideDataService } from './buying-guide-data.service';
+import { R1ProjectionDecisionService } from './r1-projection-decision.service';
 import { ReferenceService } from '../../seo/services/reference.service';
 import { SeoTitleEngineService } from '../../seo/services/seo-title-engine.service';
 import { ResolvedPageSeo } from '../../seo/types/resolved-seo-field';
@@ -99,6 +100,7 @@ export class GammeResponseBuilderService {
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
     private readonly internalLinking: InternalLinkingService,
     private readonly r4Consolidation: R4ConsolidationPolicyService,
+    private readonly r1Projection: R1ProjectionDecisionService,
   ) {}
 
   /**
@@ -284,6 +286,40 @@ export class GammeResponseBuilderService {
           `[R1-IMG] seo_gamme load failed pg_id=${pgIdNum}: ${e}`,
         );
       }
+    }
+
+    // Corps R1 depuis la fiche WIKI projetée (mandat KR), seulement pour une
+    // gamme du canary : hors canary, aucune lecture, aucune décision. Le corps
+    // n'est remplacé que sur un verdict prêt ; tout repli garde le corps servi.
+    // Placé avant les gardes de liens, qui s'appliquent ainsi aux deux corps.
+    let r1ProjectionMeta: {
+      role: string;
+      status: string;
+      servedBodySource: string;
+      fallbackReason: string | null;
+      servedTextChars: number;
+      wikiTextChars: number;
+      servedFaqQuestions: number;
+      wikiFaqQuestions: number;
+    } | null = null;
+    if (this.r1Projection.isTargeted(pgAlias)) {
+      const decision = await this.r1Projection.decide(
+        pgAlias,
+        pageContent || '',
+      );
+      if (decision.projectionStatus === 'READY_FOR_RENDER') {
+        pageContent = decision.html;
+      }
+      r1ProjectionMeta = {
+        role: decision.projectionRole,
+        status: decision.projectionStatus,
+        servedBodySource: decision.servedBodySource,
+        fallbackReason: decision.fallbackReason,
+        servedTextChars: decision.servedTextChars,
+        wikiTextChars: decision.wikiTextChars,
+        servedFaqQuestions: decision.servedFaqQuestions,
+        wikiFaqQuestions: decision.wikiFaqQuestions,
+      };
     }
 
     // ── R1 Images: sélection déterministe via normalizer ──
@@ -1061,6 +1097,9 @@ export class GammeResponseBuilderService {
       reference: referenceData,
       // 🔧 Codes CNIT / Type Mine pour fiche technique collapsible
       technicalCodes,
+      // Source du corps R1 (mandat KR) : champ présent seulement pour une gamme
+      // du canary de lecture ; la réponse des autres gammes est inchangée.
+      ...(r1ProjectionMeta ? { r1Projection: r1ProjectionMeta } : {}),
       motorisationsBlog:
         motorisationsBlog.length > 0
           ? {

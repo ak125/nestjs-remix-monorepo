@@ -2,7 +2,7 @@
 module: gamme-rest
 sources:
 - backend/src/modules/gamme-rest
-last_scan: '2026-11-25'
+last_scan: '2026-12-22'
 primary_files:
 - backend/src/modules/gamme-rest/controllers/admin-gamme-cache.controller.ts
 - backend/src/modules/gamme-rest/controllers/admin-r1-related-blocks-cache.controller.ts
@@ -16,6 +16,7 @@ depends_on:
 - CatalogModule
 - DatabaseModule
 - SeoModule
+- SeoProjectionReadModule
 ---
 
 # Module Gamme Rest
@@ -36,6 +37,7 @@ _Section à rédiger._
 - `GammePageDataService`
 - `BuyingGuideDataService`
 - `R1RelatedResourcesService`
+- `R1ProjectionDecisionService`
 - `GammeCacheWarmingService`
 
 ### Fichiers primaires

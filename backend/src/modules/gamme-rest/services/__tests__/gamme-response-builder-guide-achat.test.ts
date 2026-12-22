@@ -31,6 +31,7 @@ describe('GammeResponseBuilderService — guideAchat', () => {
       dummy, // R6GuideLinkPolicyService
       dummy, // InternalLinkingService
       dummy, // R4ConsolidationPolicyService
+      dummy, // R1ProjectionDecisionService
     );
     const helper = (service as never as { buildGuideAchat: BuildGuideAchat })
       .buildGuideAchat;

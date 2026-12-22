@@ -30,6 +30,26 @@ Page gamme/catégorie. Intention : **aider l'utilisateur à trouver la bonne pi�
 
 R1 compose les rôles existants. Pour R3, monter en lecture seule une même révision WIKI approuvée avec `exports/seo` (variable `SEO_PROJECTION_EXPORTS_ROOT`), `wiki/gamme` et `_meta/source-catalog.yaml`. L’écriture vérifie la fiche, son empreinte, les sections et leurs sources actives. L’absence de preuve bloque l’écriture avec un conflit `gate_blocked`. Une relecture nécessite la révision correspondante. Le lecteur ne consulte ni RAW ni WIKI. Les lignes anciennes doivent être contrôlées avant activation. Les options de lecture restent inchangées.
 
+### Corps R1 depuis la fiche WIKI projetée (mandat KR)
+
+Éteint par défaut. La lecture ne s'ouvre que pour une paire `R1_ROUTER@gamme:<alias>` inscrite dans `SEO_PROJECTION_READ_CANARY`, réglage `SEO_PROJECTION_READ_V1` allumé. Hors de ce cas : aucune lecture, aucune décision, réponse et clé de cache inchangées.
+
+La page ne lit ni le fichier d'export, ni RAW, ni le RAG : elle lit la projection en base de la fiche par le lecteur commun (`SeoProjectionReaderService`, RPC `get_active_seo_projection`). Aucune fiche ne déclare de bloc `R1_ROUTER` : le corps est composé des blocs des rôles existants, par une table unique (`backend/src/modules/seo-projection/projection-r1.wiki.ts`).
+
+| Ordre | Rôle / section de la fiche | Titre H2 | Obligatoire |
+|---|---|---|---|
+| 1 | `R3_CONSEILS` / `function` | Rôle | oui |
+| 2 | `R4_REFERENCE` / `variants` | Variantes | non |
+| 3 | `R6_GUIDE_ACHAT` / `selection_criteria` | Critères de choix | oui |
+| 4 | `R6_GUIDE_ACHAT` / `quality_tiers` | Niveaux de qualité | non |
+| 5 | `R3_CONSEILS` / `faq` | Questions fréquentes | non |
+
+Les autres sections de la fiche (symptômes, entretien, remplacement, pièces liées) restent sur leurs pages et ne sont pas reprises en R1. Un bloc sans source, deux blocs pour une même section ou une section obligatoire absente : la fiche n'est pas servie.
+
+Règle de repli (`R1_MIN_WIKI_TO_SERVED_RATIO = 1`) : la fiche n'est servie que si son texte composé compte au moins autant de caractères visibles que le corps servi (`sg_content`), titres ajoutés non comptés, et au moins autant de questions de FAQ (titres `## ` de la section `faq` contre questions du corps servi). Sinon la page garde son corps en entier ; les deux sources ne sont jamais mélangées. La décision est journalisée (`R1ProjectionDecisionService`) et la réponse d'une gamme du canary porte `r1Projection` (statut, source du corps, cause du repli, mesures).
+
+Cache : la réponse construite prend le suffixe `.r1p1` dès qu'une paire R1 est au canary, réglage allumé ; éteindre le réglage revient aux clés d'avant. Une modification du canary, réglage allumé, est vue au plus tard à l'expiration du cache (1 h) ou après purge admin de la gamme. `meta_title`, `meta_description`, H1, URL et micro-sections `r1s_*` ne sont pas touchés.
+
 ### Inventaire historique des builders isolés
 
 | Slot | Builder | Intention visuelle | RAG champs | Rendu |
