@@ -77598,7 +77598,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 866,
+      "loc": 890,
       "owner": "__unassigned__",
       "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
       "risk": "low",
