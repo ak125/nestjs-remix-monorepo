@@ -127,7 +127,22 @@ test("ajout : en fin de tableau ; le compteur n'est corrigé que s'il était jus
   assert.ok(ok.md.endsWith("- une note\n"));
   const off = applyRows(parseSuivi(suivi(TABLE, 31)), ["| n | 9 |"]);
   assert.ok(off.md.includes("\n31 gammes : "));
-  assert.match(off.counter, /laissé tel quel \(il annonce 31, le tableau a 2 lignes\)/);
+  assert.match(off.counter, /laissé tel quel, à corriger à la main \(il annonce 31, le tableau avait 2 lignes avant l'ajout\)/);
+  const prose = suivi(TABLE).replace("2 gammes : celles", "2 gammes. 1 a un CSV ; celles");
+  const kept = applyRows(parseSuivi(prose), ["| n | 9 |"]);
+  assert.ok(kept.md.includes("\n2 gammes. 1 a un CSV"));
+  assert.match(kept.counter, /laissé tel quel/);
+});
+
+test("tableau rangé par famille : les colonnes sont lues par leur nom, pas par leur rang", () => {
+  const md = suivi(TABLE.map((l) => "| Freinage " + l)).replace(HEADER, "| famille " + HEADER).replace(SEP, "|---" + SEP);
+  const t = parseSuivi(md);
+  assert.deepEqual(t.col, { gamme: 1, pgId: 2, kw: 3, statut: 14 });
+  assert.deepEqual([...t.pgIds], ["243", "402"]);
+  const cells = proposeRow(t, { pgId: "3859", libelle: "Kit de freins arrière", csv: [CSV] }).slice(2, -2).split(" | ");
+  assert.equal(cells.length, 15);
+  assert.deepEqual(cells.slice(0, 3), ["inconnu", "« Kit de freins arrière » (slug à relever)", "3859"]);
+  assert.equal(cells[14], "en attente");
 });
 
 test("toutes les gammes de RAW ont leur ligne : rien à proposer, rien d'écrit", () => {
@@ -233,6 +248,18 @@ test("dossier sans manifeste : libellé « inconnu » ; dossier sans CSV ou au n
   assert.match(r.rows[0], /^\| inconnu \(slug à relever\) \| 3859 \|/);
   assert.deepEqual(r.ecartes, ["\x60brouillon\x60 (nom non numérique)", "\x605000\x60 (aucun CSV)"]);
   assert.equal(r.dossiers, 4);
+});
+
+test("corps de PR : un nom de dossier libre de RAW (dépôt privé) n'est jamais publié", () => {
+  const raw = { ...known(), 3859: { libelle: "Kit", csv: [CSV] }, 5000: { libelle: "Vide", csv: [] } };
+  const { gh, writes } = fakeGh({ raw, suivi: suivi(TABLE), extra: [{ name: "client-confidentiel", type: "dir" }] });
+  const r = run(gh, { repo: REPO, apply: true });
+  const sent = JSON.stringify(writes);
+  assert.ok(!sent.includes("client-confidentiel"));
+  assert.ok(r.ecartes.some((e) => e.includes("client-confidentiel")));
+  const body = writes.find((w) => w.path.endsWith("/pulls")).body.body;
+  assert.ok(body.includes("Dossiers sans CSV, écartés : pg_id 5000."));
+  assert.ok(body.includes("1 dossier(s) au nom non numérique, écarté(s)"));
 });
 
 test("--suivi-ref sert à lire, jamais à proposer", () => {

@@ -58,11 +58,11 @@ export function parseSuivi(md) {
   const lines = md.split("\n");
   const header = lines.findIndex((l) => {
     const c = splitRow(l);
-    return c !== null && c[0] === "gamme" && c.includes("pg_id");
+    return c !== null && c.includes("gamme") && c.includes("pg_id");
   });
-  if (header < 0) throw new Error("tableau des gammes introuvable dans " + SUIVI_PATH + " (en-tête « | gamme | pg_id | … » attendu)");
+  if (header < 0) throw new Error("tableau des gammes introuvable dans " + SUIVI_PATH + " (en-tête à colonnes « gamme » et « pg_id » attendu)");
   const columns = splitRow(lines[header]);
-  const col = { gamme: 0, pgId: columns.indexOf("pg_id"), kw: columns.findIndex((c) => c.startsWith("mots-clés")), statut: columns.indexOf("statut") };
+  const col = { gamme: columns.indexOf("gamme"), pgId: columns.indexOf("pg_id"), kw: columns.findIndex((c) => c.startsWith("mots-clés")), statut: columns.indexOf("statut") };
   if (col.statut < 0) throw new Error("colonne « statut » absente du tableau de " + SUIVI_PATH);
   const separator = splitRow(lines[header + 1] ?? "");
   if (!separator || separator.length !== columns.length || !separator.every((c) => /^:?-+:?$/.test(c))) {
@@ -81,9 +81,9 @@ export function parseSuivi(md) {
   }
   let counter = null;
   for (let i = header - 1; i >= 0 && !lines[i].startsWith("#"); i--) {
-    const m = /^(\d+) gammes? :/.exec(lines[i]);
+    const m = /^(\d+) gammes?(?![\p{L}\d-])/u.exec(lines[i]);
     if (m) {
-      counter = { index: i, n: Number(m[1]) };
+      counter = { index: i, n: Number(m[1]), simple: /^\d+ gammes? :/.test(lines[i]) };
       break;
     }
   }
@@ -104,23 +104,30 @@ export function proposeRow(table, gamme) {
   return "| " + cells.join(" | ") + " |";
 }
 
-/** Ajoute les lignes en fin de tableau ; le compteur n'est corrigé que s'il était juste. */
+/**
+ * Ajoute les lignes en fin de tableau. Le compteur n'est corrigé que s'il était juste et que sa
+ * phrase est de la forme « N gammes : … » ; une phrase à plusieurs nombres reste à la main.
+ */
 export function applyRows(table, rows) {
   const lines = [...table.lines];
   lines.splice(table.end, 0, ...rows);
   let counter = "absent";
   if (table.counter) {
-    if (table.counter.n === table.rows) {
+    if (table.counter.simple && table.counter.n === table.rows) {
       lines[table.counter.index] = lines[table.counter.index].replace(/^\d+/, String(table.rows + rows.length));
       counter = "passé de " + table.rows + " à " + (table.rows + rows.length);
     } else {
-      counter = "laissé tel quel (il annonce " + table.counter.n + ", le tableau a " + table.rows + " lignes)";
+      counter = "laissé tel quel, à corriger à la main (il annonce " + table.counter.n + ", le tableau avait " + table.rows + " lignes avant l'ajout)";
     }
   }
   return { md: lines.join("\n"), counter };
 }
 
-/** Corps de la PR : ce qui est proposé, d'où cela vient, ce qui reste à relever. */
+/**
+ * Corps de la PR : ce qui est proposé, d'où cela vient, ce qui reste à relever.
+ * RAW est un dépôt privé et ce dépôt est public : d'un dossier écarté, le corps ne publie qu'un
+ * pg_id ou un nombre, jamais un nom de dossier libre. Le détail reste dans la sortie locale.
+ */
 export function prBody(gammes, rawHead, counter, skipped) {
   const out = [
     "Proposition de " + code("scripts/ops/gammes-ads-suivi.mjs") + " : " + gammes.length + " gamme(s) ont un export Google Ads dans RAW (" +
@@ -134,7 +141,8 @@ export function prBody(gammes, rawHead, counter, skipped) {
       g.csv.map((c) => code(c.sha.slice(0, 7)) + ", " + c.date.slice(0, 10)).join(" ; ") + " |");
   }
   out.push("", "Chaque ligne ajoutée ne porte que ce que RAW prouve. « " + UNKNOWN + " » veut dire non relevé ; le slug est à relever, il n'est pas déduit du libellé. Compteur du tableau : " + counter + ".");
-  if (skipped.length) out.push("", "Dossiers écartés : " + skipped.join(" ; ") + ".");
+  if (skipped.empty.length) out.push("", "Dossiers sans CSV, écartés : pg_id " + skipped.empty.join(", ") + ".");
+  if (skipped.odd) out.push("", skipped.odd + " dossier(s) au nom non numérique, écarté(s) : détail dans la sortie locale du script.");
   out.push("", "Seul " + code(SUIVI_PATH) + " change. La fusion suit le circuit que calcule " + code("scripts/ci/merge-circuit.mjs") + ".", "", mark(gammes.map((g) => g.pgId)));
   return out.join("\n") + "\n";
 }
@@ -200,13 +208,18 @@ export function run(gh, { repo, suiviRef = "main", apply = false }) {
   const rawHead = gh("repos/" + RAW_REPO + "/commits/main").sha;
   const dirs = gh("repos/" + RAW_REPO + "/contents/" + RAW_DIR + "?ref=main").filter((e) => e.type === "dir");
   const ids = dirs.map((e) => e.name).filter((n) => /^\d+$/.test(n)).sort((a, b) => Number(a) - Number(b));
-  const skipped = dirs.map((e) => e.name).filter((n) => !/^\d+$/.test(n)).map((n) => code(n) + " (nom non numérique)");
+  const odd = dirs.map((e) => e.name).filter((n) => !/^\d+$/.test(n));
+  const skipped = odd.map((n) => code(n) + " (nom non numérique)");
+  const empty = [];
   const table = parseSuivi(readSuivi(gh, repo, suiviRef));
   const gammes = [];
   for (const id of ids.filter((i) => !table.pgIds.has(i))) {
     const g = readRawGamme(gh, id);
     if (g.csv.length) gammes.push(g);
-    else skipped.push(code(id) + " (aucun CSV)");
+    else {
+      skipped.push(code(id) + " (aucun CSV)");
+      empty.push(id);
+    }
   }
   const rows = gammes.map((g) => proposeRow(table, g));
   const result = {
@@ -224,7 +237,7 @@ export function run(gh, { repo, suiviRef = "main", apply = false }) {
   const owner = repo.split("/")[0];
   const pulls = (state) => gh(base + "/pulls?state=" + state + "&head=" + encodeURIComponent(owner + ":" + BRANCH) + "&per_page=100");
   const open = pulls("open")[0] ?? null;
-  const body = prBody(gammes, rawHead, next.counter, skipped);
+  const body = prBody(gammes, rawHead, next.counter, { empty, odd: odd.length });
   const target = mark(gammes.map((g) => g.pgId));
   result.pr = open ? open.number : null;
   if (!open) {
