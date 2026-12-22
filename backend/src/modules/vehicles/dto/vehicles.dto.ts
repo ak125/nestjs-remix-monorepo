@@ -41,6 +41,7 @@ export interface VehiclePaginationDto {
   limit?: number;
   page?: number;
   includeAll?: boolean;
+  includeHistorical?: boolean;
 }
 
 /**

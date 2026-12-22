@@ -141,15 +141,16 @@ describe('VehicleBrandsService — lectures DEFINER', () => {
       {
         name: 'get_vehicle_api_brand_models',
         args: [{ p_marque_id: 5 }, { get: true }],
-        chain: [['select', 'modele_id']],
+        chain: [['select', 'modele_id, modele_year_from, modele_year_to']],
       },
       {
         name: 'get_vehicle_api_types_by_models',
         args: [{ p_modele_ids: ['501', '502'] }, { get: true }],
         chain: [
-          ['select', 'type_year_from, type_year_to'],
+          ['select', 'type_modele_id, type_year_from, type_year_to'],
           ['eq', 'type_display', '1'],
           ['not', 'type_year_from', 'is', null],
+          ['order', 'type_id'],
           ['range', 0, 999],
         ],
       },
@@ -244,7 +245,7 @@ describe('VehicleModelsService — lectures DEFINER', () => {
 });
 
 describe('VehicleTypesService — lecture DEFINER', () => {
-  it('page sans année hors limites : renvoie le total et une page vide', async () => {
+  it('consultation complète hors limites : renvoie le total et une page vide', async () => {
     const { svc, calls } = make(VehicleTypesService.prototype, [
       {
         data: null,
@@ -252,7 +253,9 @@ describe('VehicleTypesService — lecture DEFINER', () => {
       },
       { data: [{ type_id: 7 }], error: null, count: 1 },
     ]);
-    await expect(svc.getTypesByModel(601, { page: 1 })).resolves.toMatchObject({
+    await expect(
+      svc.getTypesByModel(601, { page: 1, includeHistorical: true }),
+    ).resolves.toMatchObject({
       data: [],
       total: 1,
       page: 1,
@@ -269,7 +272,11 @@ describe('VehicleTypesService — lecture DEFINER', () => {
   });
   it('getTypesByModel : modèle et type_display portés par la fonction', async () => {
     const { svc, calls } = make(VehicleTypesService.prototype, [
-      { data: [{ type_id: 7 }], error: null, count: 1 },
+      {
+        data: [{ type_id: 7, type_year_from: '2008' }],
+        error: null,
+        count: 1,
+      },
     ]);
     const res = await svc.getTypesByModel(601, {
       search: '320',
@@ -281,8 +288,8 @@ describe('VehicleTypesService — lecture DEFINER', () => {
         args: [{ p_modele_id: '601' }, { get: true, count: 'exact' }],
         chain: [
           ['select', '*'],
-          ['limit', 50],
-          ['range', 0, 49],
+          ['limit', 1000],
+          ['range', 0, 999],
           ['ilike', 'type_name', '%320%'],
           ['order', 'type_name'],
           ['order', 'type_id'],

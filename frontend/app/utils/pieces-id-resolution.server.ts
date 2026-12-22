@@ -98,7 +98,7 @@ async function fetchVehicleList(
   const rows: Record<string, unknown>[] = [];
   for (let page = 0; page < RESOLUTION_MAX_PAGES; page++) {
     const body = await fetchResolutionJson(
-      `${path}?limit=${RESOLUTION_PAGE_SIZE}&page=${page}`,
+      `${path}?limit=${RESOLUTION_PAGE_SIZE}&page=${page}&includeHistorical=true`,
       "vehicle",
     );
     if (body === null) return rows; // demande refusée (4xx) : rien à lire

@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116126,
+      "loc_total": 116129,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113074,
+      "loc_total": 113075,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -539,7 +539,7 @@
         "packages/database-types/src/helpers"
       ],
       "files_count": 17,
-      "loc_total": 53131,
+      "loc_total": 53137,
       "has_barrel": true
     },
     "pkg-design-tokens": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64717,
+      "loc_total": 64765,
       "has_barrel": true
     },
     "search": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 461,
-      "loc_total": 93323,
+      "loc_total": 94263,
       "has_barrel": true
     },
     "upload": {
@@ -1020,7 +1020,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9520,
+      "loc_total": 9848,
       "has_barrel": false
     },
     "wiki": {
@@ -2218,7 +2218,7 @@
     {
       "from": "vehicles",
       "to": "common",
-      "count": 7
+      "count": 8
     },
     {
       "from": "vehicles",
