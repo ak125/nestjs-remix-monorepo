@@ -78297,6 +78297,44 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/ops/gammes-ads-suivi.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 313,
+      "owner": "__unassigned__",
+      "path": "scripts/ops/gammes-ads-suivi.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ops/gammes-ads-suivi.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 282,
+      "owner": "__unassigned__",
+      "path": "scripts/ops/gammes-ads-suivi.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/ops/garde-prix-read.ts",
       "importedBy": [],
       "imports": [],
