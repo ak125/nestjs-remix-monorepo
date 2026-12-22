@@ -76781,7 +76781,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 963,
+      "loc": 1115,
       "owner": "__unassigned__",
       "path": "scripts/ci/merge-circuit.test.mjs",
       "risk": "low",
