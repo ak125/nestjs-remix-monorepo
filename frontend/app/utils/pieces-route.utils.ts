@@ -175,7 +175,7 @@ export function generateSEOContent(
     technicalSpecs: [
       `Compatibilité vérifiée avec ${brandModel}`,
       "Pièces certifiées aux normes européennes CE",
-      "Garantie constructeur 1 an",
+      "Garantie 1 an",
       "Expédition sous 24-48h, livraison partout en France",
       "Support technique spécialisé 6j/7",
     ],
