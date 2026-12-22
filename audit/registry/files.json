@@ -71347,7 +71347,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 404,
+      "loc": 407,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "risk": "low",
