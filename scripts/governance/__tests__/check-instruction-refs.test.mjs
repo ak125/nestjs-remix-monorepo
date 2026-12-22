@@ -533,6 +533,30 @@ test("règle de workspace et script de hook absents, sans nouvelle exemption", (
   ]);
 });
 
+test("commande à racine portable : script absent signalé, script suivi accepté", (t) => {
+  const commande = (script) =>
+    `r=/opt/automecanik/app; [ -d "$r" ] || r="\${CLAUDE_PROJECT_DIR:?}"; bash "$r"/scripts/claude-hooks/${script}`;
+  const reglages = (script) =>
+    JSON.stringify({
+      hooks: {
+        PreToolUse: [
+          { hooks: [{ type: "command", command: commande(script) }] },
+        ],
+      },
+    });
+  const r = garde(t, {
+    "scripts/claude-hooks/present.sh": "exit 0\n",
+    ".claude/settings.json": reglages("present.sh"),
+    "workspaces/x/.claude/settings.json": reglages("absent.sh"),
+  });
+  vert(r);
+  const hooks = r.json.avis.filter((a) => a.controle === "HOOK");
+  assert.deepEqual(
+    hooks.map((a) => a.cible),
+    ["scripts/claude-hooks/absent.sh"],
+  );
+});
+
 test("même commande trois fois, une proposition stable, périmètres séparés", (t) => {
   const h = { type: "command", command: "echo fixture" };
   const groupe = { matcher: "Write", hooks: [h] };
