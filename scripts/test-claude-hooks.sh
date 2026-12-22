@@ -1365,6 +1365,36 @@ while IFS= read -r settings_file; do
 done < <(git ls-files -- '.claude/settings.json' 'workspaces/*/.claude/settings.json')
 assert_exit "settings.json suivis contrôlés : racine et 3 workspaces" "4" "$SETTINGS_SEEN"
 
+# Racine des gardes : checkout de confiance de DEV s'il existe, sinon checkout de la session
+# (runner CI, clone du PC, session cloud). Les commandes sont exécutées telles qu'écrites dans
+# les réglages ; seul le chemin de DEV est remplacé par un dossier jetable.
+echo ""
+echo "=== settings.json : racine portable des gardes PreToolUse ==="
+RP=$(mktemp -d)
+rp_garde() { # rp_garde <racine> <code de sortie> : 4 gardes factices
+  mkdir -p "$1/scripts/claude-hooks"
+  for g in $PRETOOL_GUARDS; do printf 'exit %s\n' "$2" > "$1/scripts/claude-hooks/$g"; done
+}
+rp_garde "$RP/session" 41; rp_garde "$RP/dev" 42; mkdir -p "$RP/vide"
+rp_codes() { # rp_codes <réglages> <chemin mis à la place de DEV> <CLAUDE_PROJECT_DIR ou vide>
+  local c n=0
+  while IFS= read -r c; do
+    n=$((n+1)); c=${c//\/opt\/automecanik\/app/$2}
+    if [ -n "$3" ]; then CLAUDE_PROJECT_DIR=$3 sh -c "$c" </dev/null >/dev/null 2>&1
+    else env -u CLAUDE_PROJECT_DIR sh -c "$c" </dev/null >/dev/null 2>&1; fi
+    printf '%s ' "$?"
+  done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
+}
+rp_refus() { case " $1" in *" 0 "*) echo passe ;; "    "|" ") echo vide ;; *) echo refus ;; esac; }
+while IFS= read -r settings_file; do
+  rp_projet="$RP/session/${settings_file%.claude/settings.json}"; mkdir -p "$rp_projet"
+  assert_exit "$settings_file : DEV présent → gardes de DEV, jamais celles de la session" "42 42 42 42 " "$(rp_codes "$settings_file" "$RP/dev" "$rp_projet")"
+  assert_exit "$settings_file : DEV absent → gardes du checkout de la session" "41 41 41 41 " "$(rp_codes "$settings_file" "$RP/absent" "$rp_projet")"
+  assert_exit "$settings_file : DEV présent sans script → échec, pas de repli" "127 127 127 127 " "$(rp_codes "$settings_file" "$RP/vide" "$rp_projet")"
+  assert_exit "$settings_file : aucune racine connue → échec" "refus" "$(rp_refus "$(rp_codes "$settings_file" "$RP/absent" "")")"
+done < <(git ls-files -- '.claude/settings.json' 'workspaces/*/.claude/settings.json')
+rm -rf "$RP"
+
 # ============================================================
 # Résumé
 # ============================================================
