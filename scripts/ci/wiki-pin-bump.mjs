@@ -26,8 +26,8 @@ export const DEPENDABOT = "dependabot[bot]";
 export const DEPENDABOT_PREFIX = "dependabot/submodules/backend/content/automecanik-wiki-";
 // Délai laissé à Dependabot avant que le filet ouvre la PR : un passage de jour ouvré, plus les
 // 3 jours pendant lesquels Dependabot écarte par défaut une version neuve (« cooldown »).
-export const FILET_DELAY_DAYS = 3;
-export const ALERT_DAYS = 7;
+const FILET_DELAY_DAYS = 3;
+const ALERT_DAYS = 7;
 export const ALERT_TITLE = "Copie du WIKI en retard de plus de 7 jours";
 // L'API de comparaison ne rend la liste des fichiers que sur la première page, 300 au plus.
 const FILES_CAP = 300;
@@ -122,7 +122,7 @@ export function plan(s) {
   return { ...p, action: "open", reason: "aucune PR ne porte la montée et le retard atteint " + s.lag.days + " j" };
 }
 
-export function createGh(exec = execFileSync) {
+function createGh(exec = execFileSync) {
   return (path, { method = "GET", body } = {}) => {
     const args = ["api", "-X", method, path];
     const opts = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] };
@@ -161,7 +161,7 @@ function pinAt(gh, repo, ref) {
 }
 
 /** Compare deux commits du WIKI. Avec pagination, l'API rend les commits du plus ancien au plus récent. */
-export function describeRange(gh, base, head, now) {
+function describeRange(gh, base, head, now) {
   const c = gh("repos/" + WIKI_REPO + "/compare/" + base + "..." + head + "?per_page=100&page=1");
   const oldest = c.commits?.[0]?.commit?.committer?.date ?? null;
   const files = c.files ?? [];
