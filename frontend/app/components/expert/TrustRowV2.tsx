@@ -547,7 +547,7 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
     {
       type: "delivery",
       label: "Livraison rapide",
-      sublabel: "48h en France",
+      sublabel: "Expédié sous 24-48h",
     },
     {
       type: "returns",

@@ -605,7 +605,7 @@ export class R7BrandEnricherService extends SupabaseBaseService {
       },
       {
         q: `Quel délai de livraison pour les pièces ${brandName} ?`,
-        a: `La livraison standard est de 24 à 48h en France métropolitaine.`,
+        a: `Les commandes sont expédiées sous 24-48h, pour une livraison en France métropolitaine.`,
       },
     ];
     while (faqItems.length < 5 && defaultFaqs.length > 0) {

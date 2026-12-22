@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113075,
+      "loc_total": 113080,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64765,
+      "loc_total": 64917,
       "has_barrel": true
     },
     "search": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 461,
-      "loc_total": 94458,
+      "loc_total": 94497,
       "has_barrel": true
     },
     "upload": {
