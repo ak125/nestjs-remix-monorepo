@@ -52059,16 +52059,37 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/components/home/BeforeOrderSection.tsx",
+      "importedBy": [],
+      "imports": [
+        "~/components/layout"
+      ],
+      "kind": "config",
+      "loc": 55,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/home/BeforeOrderSection.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/components/home/BlogCarousel.tsx",
       "importedBy": [
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
         "~/components/home/constants",
-        "~/components/ui/card"
+        "~/components/layout"
       ],
       "kind": "config",
-      "loc": 197,
+      "loc": 70,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/BlogCarousel.tsx",
       "risk": "low",
@@ -52230,12 +52251,14 @@
       ],
       "imports": [
         "@repo/database-types",
+        "~/components/home/constants",
         "~/components/ui/button",
         "~/components/ui/input",
-        "~/components/vehicle/VehicleSelector"
+        "~/components/vehicle/VehicleSelector",
+        "~/hooks/useNativeDialog"
       ],
       "kind": "config",
-      "loc": 372,
+      "loc": 439,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/HeroSection.tsx",
       "risk": "low",
@@ -58114,6 +58137,7 @@
       "imports": [
         "frontend/app/utils/vehicle-brands.server.ts",
         "~/components/home",
+        "~/components/home/BeforeOrderSection",
         "~/components/home/LazyFooter",
         "~/components/home/constants",
         "~/server/remix-api.server",
@@ -58124,7 +58148,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 270,
+      "loc": 265,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/_index.tsx",
       "risk": "low",
@@ -69925,6 +69949,25 @@
       "loc": 145,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/home-r0-first-screen.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 372,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/home-r0-first-screen.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
