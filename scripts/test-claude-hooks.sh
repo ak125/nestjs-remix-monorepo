@@ -1371,30 +1371,44 @@ assert_exit "settings.json suivis contrôlés : racine et 3 workspaces" "4" "$SE
 echo ""
 echo "=== settings.json : racine portable des gardes PreToolUse ==="
 RP=$(mktemp -d)
-rp_garde() { # rp_garde <racine> <code de sortie> : 4 gardes factices
+rp_garde() { # rp_garde <racine> <code de sortie> : 4 gardes factices, qui notent leur appel
   mkdir -p "$1/scripts/claude-hooks"
-  for g in $PRETOOL_GUARDS; do printf 'exit %s\n' "$2" > "$1/scripts/claude-hooks/$g"; done
+  for g in $PRETOOL_GUARDS; do printf 'echo "$0" >> "%s/appels"\nexit %s\n' "$RP" "$2" > "$1/scripts/claude-hooks/$g"; done
 }
 rp_garde "$RP/session" 41; rp_garde "$RP/dev" 42; mkdir -p "$RP/vide"
-# Sans racine connue, la commande part d'un dossier où ./ et ./../.. portent des gardes qui
-# acceptent : un repli sur un chemin relatif passerait, seul l'arrêt de la commande refuse.
-rp_garde "$RP/libre" 0; rp_garde "$RP/libre/a/b" 0
-rp_codes() { # rp_codes <réglages> <chemin mis à la place de DEV> <CLAUDE_PROJECT_DIR ou vide>
-  local c n=0
+rp_codes() { # rp_codes <réglages> <chemin mis à la place de DEV> <CLAUDE_PROJECT_DIR>
+  local c
   while IFS= read -r c; do
-    n=$((n+1)); c=${c//\/opt\/automecanik\/app/$2}
-    if [ -n "$3" ]; then CLAUDE_PROJECT_DIR=$3 sh -c "$c" </dev/null >/dev/null 2>&1
-    else (cd "$RP/libre/a/b" && env -u CLAUDE_PROJECT_DIR sh -c "$c" </dev/null >/dev/null 2>&1); fi
+    c=${c//\/opt\/automecanik\/app/$2}
+    CLAUDE_PROJECT_DIR=$3 sh -c "$c" </dev/null >/dev/null 2>&1
     printf '%s ' "$?"
   done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
 }
-rp_refus() { case " $1" in *" 0 "*) echo passe ;; "    "|" ") echo vide ;; *) echo refus ;; esac; }
+# Sans racine connue, la commande part d'un dossier où ./ et ./../.. portent des gardes qui
+# acceptent. Elle doit s'arrêter sur CLAUDE_PROJECT_DIR manquante, sous sh comme sous bash :
+# le message du shell est la seule ligne d'erreur et aucune garde n'a été appelée. Le code de
+# sortie ne suffit pas, bash rend 127 pour la variable manquante comme pour un script introuvable.
+rp_garde "$RP/libre" 0; rp_garde "$RP/libre/a/b" 0
+rp_sans_racine() { # rp_sans_racine <réglages> : un mot par shell et par commande
+  local c s code
+  for s in sh bash; do
+    printf '%s: ' "$s"
+    while IFS= read -r c; do
+      c=${c//\/opt\/automecanik\/app/$RP/absent}; : > "$RP/appels"
+      (cd "$RP/libre/a/b" && env -u CLAUDE_PROJECT_DIR LC_ALL=C "$s" -c "$c" </dev/null >/dev/null 2>"$RP/err"); code=$?
+      if [ -s "$RP/appels" ]; then printf 'appel '
+      elif [ "$code" -eq 0 ]; then printf 'passe '
+      elif [ "$(wc -l < "$RP/err")" -eq 1 ] && grep -q 'CLAUDE_PROJECT_DIR: parameter' "$RP/err"; then printf 'variable '
+      else printf 'autre:%s ' "$code"; fi
+    done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
+  done
+}
 while IFS= read -r settings_file; do
   rp_projet="$RP/session/${settings_file%.claude/settings.json}"; mkdir -p "$rp_projet"
   assert_exit "$settings_file : DEV présent → gardes de DEV, jamais celles de la session" "42 42 42 42 " "$(rp_codes "$settings_file" "$RP/dev" "$rp_projet")"
   assert_exit "$settings_file : DEV absent → gardes du checkout de la session" "41 41 41 41 " "$(rp_codes "$settings_file" "$RP/absent" "$rp_projet")"
   assert_exit "$settings_file : DEV présent sans script → échec, pas de repli" "127 127 127 127 " "$(rp_codes "$settings_file" "$RP/vide" "$rp_projet")"
-  assert_exit "$settings_file : aucune racine connue → échec" "refus" "$(rp_refus "$(rp_codes "$settings_file" "$RP/absent" "")")"
+  assert_exit "$settings_file : aucune racine connue → arrêt sur la variable manquante, aucune garde appelée" "sh: variable variable variable variable bash: variable variable variable variable " "$(rp_sans_racine "$settings_file")"
 done < <(git ls-files -- '.claude/settings.json' 'workspaces/*/.claude/settings.json')
 rm -rf "$RP"
 
