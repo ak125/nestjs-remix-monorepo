@@ -1,5 +1,6 @@
 """Independent medium-circuit review. Run on main's tree only, with python3 -I."""
 import base64
+import fnmatch
 import hashlib
 from datetime import datetime, timezone
 import sys
@@ -15,6 +16,9 @@ import subprocess
 GENERATED = "audit/cleanup/pr-8-controlled-cleanup-candidates.json"
 CANONICAL = "audit/registry/canonical.json"
 LIMIT = 160_000
+# L'outil Read de la revue Claude coupe une ligne au-delà de 2000 caractères (unités UTF-16, comme
+# en JavaScript). La mesure porte sur la ligne entière du diff, préfixe compris, avec une marge.
+LINE = 1900
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["sha", "verdict", "reason"],
@@ -149,14 +153,257 @@ def diff(head, base="HEAD"):
     return (summary or "") + "\n" + patch
 
 
-def context(head):
+def fetch_head(head):
     pr = os.environ["PR"]
     require(re.fullmatch("[1-9][0-9]*", pr))
     require(git("rev-parse", "HEAD").decode().strip() == os.environ["BASE_SHA"])
     git("fetch", "--no-tags", "--no-recurse-submodules", "origin", f"refs/pull/{pr}/head")
     require(git("rev-parse", "FETCH_HEAD").decode().strip() == head)
+    return pr
+
+
+def context(head):
+    fetch_head(head)
     rules = "\n".join(Path(name).read_text(encoding="utf-8") for name in RULE_FILES)
     return f"{RULES}\nSHA de tête = {head}\nRègles de la base\n{rules}", diff(head)
+
+
+# Revue Claude (mandat KB-2). Le diff relu est préparé ici, sur la base : la tête est lue
+# comme objets Git, jamais extraite ni exécutée. Un fichier généré n'en sort que s'il figure
+# dans la liste explicite de la base, qu'il est seulement modifié, et que l'étape de
+# Registry freshness qui compare sa version commitée à une régénération a réussi sur cette
+# même tête. Registry freshness ne bloque pas une PR (continue-on-error au niveau du job) :
+# c'est l'étape, pas le job, qui fait la preuve. Sans elle, le fichier reste dans le diff.
+EXCLUSIONS = ".github/scripts/revue-exclusions.json"
+FRESHNESS = "registry-fresh.yml"
+FRESHNESS_JOB = "Registry freshness (warn-only, Phase 1)"
+LITERAL = re.compile(r"[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*", re.ASCII)
+
+
+def exclusion_list(path=EXCLUSIONS):
+    data = parse(Path(path).read_text(encoding="utf-8"))
+    require(isinstance(data, dict) and data.keys() == {"description", "fichiers", "sources_de_la_preuve"})
+    require(isinstance(data["fichiers"], list) and data["fichiers"])
+    listed = {}
+    for item in data["fichiers"]:
+        require(isinstance(item, dict) and item.keys() == {"chemin", "generateur", "controle", "prealables"})
+        steps = item["prealables"]
+        require(isinstance(steps, list) and steps and len(set(steps)) == len(steps))
+        require(all(isinstance(v, str) and v.strip() and v.isprintable()
+                    for v in [item["chemin"], item["generateur"], item["controle"], *steps]))
+        name = item["chemin"]
+        # Un chemin exact : ni motif, ni chemin absolu, ni remontée.
+        require(LITERAL.fullmatch(name) and ".." not in name.split("/") and name not in listed)
+        listed[name] = item
+    return listed
+
+
+def proof_sources(path=EXCLUSIONS):
+    """Répertoires et noms de fichiers qui produisent la preuve de fraîcheur (voir la liste)."""
+    data = parse(Path(path).read_text(encoding="utf-8"))["sources_de_la_preuve"]
+    require(isinstance(data, dict) and data.keys() == {"description", "repertoires", "noms", "formes", "fichiers"})
+    dirs, names, shapes, paths = data["repertoires"], data["noms"], data["formes"], data["fichiers"]
+    require(isinstance(paths, list) and all(isinstance(p, str) and LITERAL.fullmatch(p) and "/" in p
+                                            and not {"", ".", ".."} & set(p.split("/")) for p in paths))
+    require(isinstance(shapes, list) and shapes and all(isinstance(s, str) and re.fullmatch(r"[A-Za-z0-9_.*-]+", s)
+                                                        for s in shapes))
+    require(isinstance(dirs, list) and dirs and isinstance(names, list) and names)
+    require(all(isinstance(d, str) and d.endswith("/") and LITERAL.fullmatch(d[:-1]) and ".." not in d.split("/")
+                for d in dirs))
+    require(all(isinstance(n, str) and LITERAL.fullmatch(n) and "/" not in n and n != ".." for n in names))
+    return tuple(dirs), frozenset(names), tuple(shapes), frozenset(paths)
+
+
+# Le contrôle PR-8 compare après JSON.parse, sans meta.toolchain, et recopie meta.generatedAt
+# de l'artefact commité : ces deux champs et les clés en double (JSON.parse garde la dernière)
+# échappent à la preuve. Ils sont donc vérifiés ici, sur la base, avant toute exclusion.
+TOOLCHAIN = {"node": re.compile(r"v\d{1,3}\.\d{1,3}\.\d{1,3}", re.ASCII),
+             "platform": re.compile(r"linux|darwin|win32"), "arch": re.compile(r"x64|arm64|ia32|arm")}
+STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z", re.ASCII)
+
+
+def unique_keys(pairs):
+    keys = [k for k, _ in pairs]
+    require(len(keys) == len(set(keys)))
+    return dict(pairs)
+
+
+def proof_covers(head, name):
+    """Vrai si la preuve de fraîcheur couvre tout le contenu de la version relue."""
+    try:
+        data = json.loads(git("cat-file", "blob", f"{head}:{name}"), object_pairs_hook=unique_keys)
+    except ValueError:  # JSONDecodeError et clé en double
+        return False
+    meta = data.get("meta") if isinstance(data, dict) else None
+    if not isinstance(meta, dict):
+        return True
+    if "generatedAt" in meta and not (isinstance(meta["generatedAt"], str) and STAMP.fullmatch(meta["generatedAt"])):
+        return False
+    if "toolchain" not in meta:
+        return True
+    tool = meta["toolchain"]
+    return isinstance(tool, dict) and set(tool) == set(TOOLCHAIN) and \
+        all(isinstance(v, str) and TOOLCHAIN[k].fullmatch(v) for k, v in tool.items())
+
+
+CONCLUSIONS = {"success", "failure", "cancelled", "skipped", "neutral", "timed_out", "action_required", "stale"}
+
+
+def shown(names, limit=10):
+    """Noms venus de la PR, affichés seulement s'ils sont littéraux (jamais de saut de ligne ni de `)."""
+    items = [f"`{n}`" if LITERAL.fullmatch(n) and len(n) <= 200 else "(nom de fichier non affichable)"
+             for n in names[:limit]]
+    return " ; ".join(items) + (" …" if len(names) > limit else "")
+
+
+def touches_proof(name, sources):
+    dirs, names, shapes, paths = sources
+    base = name.rsplit("/", 1)[-1]
+    return "/" not in name or name.startswith(dirs) or base in names or name in paths or \
+        any(fnmatch.fnmatchcase(base, s) for s in shapes)
+
+
+def gh_api(path):
+    return parse(subprocess.check_output(["gh", "api", path], stderr=subprocess.DEVNULL, timeout=60))
+
+
+def freshness(pr, head, wait, pause=20, appear=240):
+    """Conclusions des étapes du dernier passage de Registry freshness sur cette tête exacte.
+
+    Attend la fin du passage jusqu'à `wait` secondes. Aucun passage créé après `appear`
+    secondes : Registry freshness n'a pas été déclenché (filtre paths), pas d'attente inutile."""
+    begin = time.monotonic()
+    deadline, seen = begin + wait, False
+    while True:
+        try:
+            runs = gh_api(f"repos/{REPO}/actions/workflows/{FRESHNESS}/runs"
+                          f"?event=pull_request&head_sha={head}&per_page=50")["workflow_runs"]
+            mine = [r for r in runs if r["head_sha"] == head and r["event"] == "pull_request"
+                    and any(p.get("number") == int(pr) for p in r.get("pull_requests") or [])]
+            run = max(mine, key=lambda r: (r["run_number"], r["run_attempt"]), default=None)
+            seen = seen or run is not None
+            if run and run["status"] == "completed" and run["conclusion"] != "cancelled":
+                jobs = gh_api(f"repos/{REPO}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs")["jobs"]
+                job = [j for j in jobs if j["name"] == FRESHNESS_JOB]
+                steps = job[0]["steps"] if len(job) == 1 else []
+                names = [s["name"] for s in steps]
+                return {"run": run["id"], "steps": {s["name"]: s["conclusion"] for s in steps
+                                                    if names.count(s["name"]) == 1}}
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+            pass  # Lecture impossible : aucune preuve, le fichier reste dans le diff.
+        now = time.monotonic()
+        if now >= deadline or (not seen and now - begin >= appear):
+            return {"run": None, "steps": {}}
+        time.sleep(pause)
+
+
+def prepare(outdir, wait):
+    head = os.environ["HEAD_SHA"]
+    require(re.fullmatch("[0-9a-f]{40}", head))
+    pr = fetch_head(head)
+    listed = exclusion_list()
+    sources = proof_sources()
+    start = git("merge-base", "HEAD", head).decode().strip()
+    rows = git("diff", "--no-renames", "--name-status", "-z", start, head).split(b"\0")
+    require(rows[-1] == b"" and len(rows) % 2 == 1)
+    changes = list(zip(rows[0:-1:2], rows[1:-1:2]))
+    candidates = [name for name in listed if (b"M", name.encode()) in changes]
+    tampered = [n.decode("utf-8", "replace") for _, n in changes if touches_proof(n.decode("utf-8", "replace"), sources)]
+    proof = freshness(pr, head, wait) if candidates and not tampered else {"run": None, "steps": {}}
+    state = {n: proof["steps"].get(listed[n]["controle"]) for n in candidates}
+    state = {n: (s if s in CONCLUSIONS else "introuvable") for n, s in state.items()}
+    for n in candidates:
+        failed = [s for s in listed[n]["prealables"] if proof["steps"].get(s) != "success"]
+        if state[n] == "success" and failed:
+            state[n] = f"réussi, mais étape préalable « {failed[0]} » non réussie"
+        elif state[n] == "success" and not proof_covers(head, n):
+            state[n] = "réussi, mais champ hors comparaison non conforme ou clé en double"
+    excluded = [n for n in candidates if state[n] == "success"]
+    kept = [n for n in candidates if n not in excluded]
+    pathspec = ["--", ".", *(":(exclude,literal)" + n for n in excluded)]
+    options = ("--no-ext-diff", "--no-textconv", "--no-renames", start, head)
+    patch = git("diff", *options, *pathspec)
+    names = git("diff", "--name-only", "-z", *options, *pathspec).split(b"\0")
+    require(not {n.encode() for n in excluded} & set(names))
+    require(patch or excluded)  # aucun changement : rien à relire, jamais GO par défaut
+    stats = git("diff", "--numstat", "-z", *options, *pathspec).split(b"\0")
+    binaries = [s.split(b"\t", 2)[2].decode("utf-8", "replace") for s in stats if s.startswith(b"-\t-\t")]
+    run = f"https://github.com/{REPO}/actions/runs/{proof['run']}" if proof["run"] else "aucun passage terminé"
+    parts = [f"`{n}` (contrôle « {listed[n]['controle']} » réussi sur cette tête, {run} ; "
+             f"généré par `{listed[n]['generateur']}`)" for n in excluded]
+    record = ("Fichiers générés exclus de la relecture : " + " ; ".join(parts) +
+              ". Leur contenu n'est pas relu : Registry freshness prouve qu'il égale une "
+              "régénération depuis les sources." if excluded else
+              "Aucun fichier généré exclu de la relecture.")
+    if tampered:
+        record += (" La PR modifie ce qui produit la preuve de fraîcheur (" + shown(tampered) + ") : "
+                   "aucune exclusion, tout le diff est relu.")
+    elif kept:
+        record += (" Gardés dans le diff faute de preuve de fraîcheur sur cette tête : " +
+                   " ; ".join(f"`{n}` (contrôle « {listed[n]['controle']} » : "
+                              f"{state[n]})" for n in kept) + ".")
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "diff.patch").write_bytes(patch)
+    (out / "exclusions.md").write_text(record + "\n", encoding="utf-8")
+    try:
+        text = patch.decode("utf-8")
+        utf8 = True
+    except UnicodeDecodeError:
+        text, utf8 = "", False
+    long = []  # le Read de Claude Code coupe une ligne au-delà de LINE caractères
+    files = [n.decode("utf-8", "replace") for n in names if n]
+    current = -1
+    for line in text.split("\n"):
+        if line.startswith("diff --git "):
+            current += 1
+        elif len(line.encode("utf-16-le")) // 2 > LINE and files[current] not in long:
+            long.append(files[current])
+    refusal = None
+    if binaries:  # comme material() : un contenu binaire n'est pas relisible, HOLD
+        refusal = "Fichier binaire dans le diff, contenu non relisible : " + shown(binaries)
+    elif not utf8:
+        refusal = "Diff non décodable en UTF-8, contenu non relisible"
+    elif long:
+        refusal = f"Ligne de plus de {LINE} caractères dans le diff, contenu non relisible en entier : " + shown(long)
+    if refusal:
+        record = refusal + ". Revue refusée (HOLD)."
+    require(all(c.isprintable() or c in " \xa0" for c in record))  # une seule ligne pour GITHUB_OUTPUT
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+        print(f"exclus={record}\noctets={len(patch)}", file=fh)
+    if refusal:
+        raise SystemExit(record)
+    return record, patch
+
+
+# Révision de la configuration et des gardes avec lesquelles la revue Claude tourne
+# (réserve 3 de la relecture FT-2). Relevée avant la revue, recalculée après : elle doit
+# être celle de la base et ne pas changer pendant la revue.
+REVISION_FILES = (".claude/settings.json", "CLAUDE.md", ".claude/rules/backend.md", ".claude/rules/frontend.md",
+                  EXCLUSIONS, ".github/scripts/medium_review.py", ".github/workflows/merge-circuits.yml")
+LOCAL_SETTINGS = (".claude/settings.local.json", "CLAUDE.local.md")
+HOOK = re.compile(rb"scripts/claude-hooks/[A-Za-z0-9_.-]+")
+
+
+def revision():
+    base = os.environ["BASE_SHA"]
+    require(git("rev-parse", "HEAD").decode().strip() == base)
+    require(git("status", "--porcelain", "--untracked-files=no") == b"")
+    require(not any(Path(name).exists() for name in LOCAL_SETTINGS))
+    lines = [f"base {base}"]
+    for name in REVISION_FILES:
+        blob = git("rev-parse", f"HEAD:{name}").decode().strip()
+        require(git("hash-object", "--", name).decode().strip() == blob)
+        lines.append(f"{name} {blob}")
+    for script in sorted(set(HOOK.findall(Path(".claude/settings.json").read_bytes()))):
+        name = script.decode()
+        listed = git("ls-tree", "HEAD", "--", name).split()
+        blob = listed[2].decode() if len(listed) >= 3 else "absent de la base"
+        here = "présent" if Path(name).is_file() else "absent"
+        dev = "présent" if Path("/opt/automecanik/app", name).is_file() else "absent"
+        lines.append(f"garde {name} {blob} (copie extraite : {here} ; chemin du DEV : {dev})")
+    text = "\n".join(lines)
+    return hashlib.sha256(text.encode()).hexdigest(), text
 
 
 def post(host, path, key, payload):
@@ -569,6 +816,17 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         main()
+    elif sys.argv[1:2] == ["--revue-claude"] and len(sys.argv) == 4 and sys.argv[3].isdigit():
+        prepare(sys.argv[2], int(sys.argv[3]))
+    elif sys.argv[1:] == ["--revision"]:
+        fingerprint, text = revision()
+        expected = os.getenv("AVANT", "")
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+            print(f"### Révision de la revue\n\n```\n{text}\nempreinte {fingerprint}\n```", file=fh)
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            print(f"empreinte={fingerprint}", file=fh)
+        if expected and expected != fingerprint:
+            raise SystemExit("Configuration ou gardes modifiées pendant la revue.")
     elif len(sys.argv) >= 4 and sys.argv[1] == "--codex-dev" and not os.getenv("GITHUB_ACTIONS"):
         deliver(*sys.argv[2:])
     else:

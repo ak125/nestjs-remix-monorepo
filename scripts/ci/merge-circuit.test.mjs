@@ -960,3 +960,153 @@ test("CODEOWNERS : le module qui porte la règle d'accord est une zone de l'owne
     assert.equal(classifyCircuit([`scripts/ci/${f}`], moyen, zones).circuit, "eleve", f);
   }
 });
+
+
+// ─── Revue indépendante du circuit moyen : diff préparé, exclusions prouvées, action figée (mandat KB-2) ───
+const reviewJob = workflow.jobs["claude-review"];
+const reviewStep = stepOf(reviewJob, "review");
+const commentStep = circuitJob.steps.find((s) => s.name === "Verdict de la revue indépendante posté sur la PR");
+const afterStep = reviewJob.steps.find((s) => s.name?.startsWith("Révision de la configuration et des gardes (après"));
+
+test("revue : action figée par SHA de commit, jamais par un tag mobile", () => {
+  assert.match(reviewStep.uses, /^anthropics\/claude-code-action@[0-9a-f]{40}$/);
+  const all = Object.values(workflow.jobs).flatMap((j) => j.steps ?? []).map((s) => s.uses).filter(Boolean);
+  for (const u of all.filter((u) => u.startsWith("anthropics/"))) assert.match(u, /@[0-9a-f]{40}$/, u);
+});
+
+test("revue : le diff relu est préparé par la base, gh pr diff n'est plus permis", () => {
+  const args = reviewStep.with.claude_args;
+  const allowed = args.match(/--allowedTools "([^"]*)"/)[1].split(",");
+  assert.deepEqual(allowed, ["Read", "Grep", "Glob", "Bash(gh pr view:*)"]);
+  assert.match(args, /--disallowedTools "[^"]*Bash\(gh pr diff:\*\)[^"]*"/);
+  assert.match(args, /--add-dir \$\{\{ runner\.temp \}\}\/revue(\s|$)/);
+  const prompt = reviewStep.with.prompt;
+  assert.match(prompt, /\/revue\/diff\.patch/);
+  assert.match(prompt, /\/revue\/exclusions\.md/);
+  assert.match(prompt, /leur absence n'est\s+pas un motif de HOLD/);
+  assert.match(prompt, /ne s'appuie pas sur la CI/);
+  assert.doesNotMatch(prompt, /`gh pr diff \$\{\{/);
+});
+
+test("revue : révision relevée avant, diff préparé, revue, révision recontrôlée, puis validation", () => {
+  const order = reviewJob.steps.map((s) => s.id ?? s.name);
+  const at = (x) => order.indexOf(x);
+  assert.deepEqual([at("trusted"), at("revision"), at("diff"), at("review"), at(afterStep.name), at("verdict")],
+    [0, 1, 2, 3, 4, 5]);
+  assert.equal(stepOf(reviewJob, "trusted").with["fetch-depth"], 0); // merge-base de la tête
+  for (const s of [stepOf(reviewJob, "revision"), stepOf(reviewJob, "diff"), afterStep]) {
+    assert.match(s.run, /^python3 -I \.github\/scripts\/medium_review\.py /);
+    assert.equal(s["continue-on-error"], undefined, s.name); // une panne fait échouer le job : HOLD
+  }
+  assert.equal(afterStep.env.AVANT, "${{ steps.revision.outputs.empreinte }}");
+  assert.equal(reviewJob.permissions.actions, "read");
+  assert.equal(reviewJob.outputs.exclus, "${{ steps.diff.outputs.exclus }}");
+  assert.equal(circuitJob.env.CLAUDE_EXCLUS, "${{ needs.claude-review.outputs.exclus }}");
+  assert.equal(circuitJob.env.CLAUDE_REVISION, "${{ needs.claude-review.outputs.revision }}");
+});
+
+test("concurrence : une approbation n'annule plus le passage en cours ; nouvelle tête ou accord retiré, si", () => {
+  assert.equal(workflow.concurrency.group, "merge-circuit-${{ github.event.pull_request.number }}");
+  assert.equal(workflow.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request_target' || github.event.action == 'dismissed' || github.event.review.state == 'changes_requested' }}");
+});
+
+test("CODEOWNERS : la liste des fichiers exclus de la revue est une zone de l'owner", () => {
+  const zones = parseCodeowners(readFileSync(join(ROOT, ".github/CODEOWNERS"), "utf8"));
+  const moyen = [{ glob: ".github/**", domain: "D12", owner: "x", sourceConfidence: "high", risk: "medium" }];
+  assert.equal(classifyCircuit([".github/scripts/revue-exclusions.json"], moyen, zones).circuit, "eleve");
+});
+
+// Recette : étapes réelles du workflow, module réel, dépôt Git réel, gh factice pour l'API Actions.
+const GH_ACTIONS = `#!/usr/bin/env bash
+echo "$*" >> "$GH_LOG"
+case "$1 $2" in
+  "api repos/ak125/nestjs-remix-monorepo/actions/workflows/registry-fresh.yml/runs"*) cat "$GH_RUNS" ;;
+  "api repos/ak125/nestjs-remix-monorepo/actions/runs/"*"/jobs") cat "$GH_JOBS" ;;
+  "api --paginate") echo "" ;;
+  "pr comment") [ "$3 $4" = "7 --body-file" ] && cp "$5" "$GH_BODY" ;;
+  *) echo "gh factice : appel inattendu : $*" >&2; exit 64 ;;
+esac
+`;
+const P8 = "audit/cleanup/pr-8-controlled-cleanup-candidates.json";
+const P8_STEP = "PR-8 inventory freshness (committed inventory vs committed inputs)";
+
+function recette(t, { conclusion = "success" } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "revue-kb2-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const repo = join(dir, "repo");
+  const git = (...a) => {
+    const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+      "-c", "core.hooksPath=/dev/null", ...a], { cwd: repo, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const put = (name, text) => { mkdirSync(dirname(join(repo, name)), { recursive: true }); writeFileSync(join(repo, name), text); };
+  const big = (c) => JSON.stringify({ candidates: Array(5600).fill(c.repeat(64)) }) + "\n";
+  mkdirSync(repo);
+  spawnSync("git", ["init", "-q", "--bare", join(dir, "origin.git")]);
+  git("init", "-q", "-b", "main");
+  for (const f of [".github/scripts/medium_review.py", ".github/scripts/revue-exclusions.json", ".github/workflows/merge-circuits.yml",
+    ".claude/settings.json", "CLAUDE.md", ".claude/rules/backend.md", ".claude/rules/frontend.md"]) {
+    mkdirSync(dirname(join(repo, f)), { recursive: true });
+    copyFileSync(join(ROOT, f), join(repo, f));
+  }
+  put(P8, big("x"));
+  put("backend/src/a.ts", "export const a = 1;\n");
+  git("add", "-A"); git("commit", "-qm", "base");
+  const base = git("rev-parse", "HEAD");
+  git("checkout", "-q", "-b", "pr");
+  put("backend/src/a.ts", "export const a = 2; // CODE-RELU\n");
+  put(P8, big("y"));
+  git("add", "-A"); git("commit", "-qm", "tête");
+  const head = git("rev-parse", "HEAD");
+  git("remote", "add", "origin", join(dir, "origin.git"));
+  git("push", "-q", "origin", `${head}:refs/pull/7/head`);
+  git("checkout", "-q", "--detach", base);
+
+  const f = (n) => join(dir, n);
+  writeFileSync(f("gh"), GH_ACTIONS); chmodSync(f("gh"), 0o755);
+  writeFileSync(f("runs.json"), JSON.stringify({ workflow_runs: [{ id: 99, run_number: 5, run_attempt: 1, head_sha: head,
+    event: "pull_request", status: "completed", conclusion: "success", pull_requests: [{ number: 7 }] }] }));
+  writeFileSync(f("jobs.json"), JSON.stringify({ jobs: [{ name: "Registry freshness (warn-only, Phase 1)",
+    steps: [{ name: P8_STEP, conclusion }, { name: "Install", conclusion: "success" }] }] }));
+  writeFileSync(f("gh.log"), ""); writeFileSync(f("summary"), "");
+  const env = { PATH: `${dir}:${process.env.PATH}`, HOME: dir, GH_TOKEN: "x", GH_REPO: "o/r", PR: "7", HEAD_SHA: head,
+    BASE_SHA: base, RUNNER_TEMP: f("tmp"), GITHUB_STEP_SUMMARY: f("summary"), GH_LOG: f("gh.log"),
+    GH_RUNS: f("runs.json"), GH_JOBS: f("jobs.json"), GH_BODY: f("body.md") };
+  const avant = runStep(stepOf(reviewJob, "revision"), env, dir, repo);
+  assert.equal(avant.rc, 0, avant.log);
+  const diff = runStep(stepOf(reviewJob, "diff"), env, dir, repo);
+  assert.equal(diff.rc === 0, conclusion === "success", diff.log);
+  return { dir, repo, env, put, avant, diff, full: git("diff", base, head), patch: readFileSync(join(f("tmp"), "revue/diff.patch"), "utf8") };
+}
+
+test("recette : une PR qui régénère une projection fraîche est relue sur son code seul", (t) => {
+  const r = recette(t);
+  assert.ok(r.full.length > 700_000 && r.full.includes(P8));
+  assert.ok(r.patch.includes("CODE-RELU") && !r.patch.includes(P8));
+  assert.ok(r.patch.length < 1_000, `${r.patch.length} octets`);
+  assert.match(r.diff.outputs.exclus, new RegExp(`^Fichiers générés exclus de la relecture : \`${P8}\` \\(contrôle « ${P8_STEP.replace(/[()]/g, "\\$&")} » réussi sur cette tête, https://github.com/ak125/nestjs-remix-monorepo/actions/runs/99`));
+  assert.equal(readFileSync(join(r.dir, "tmp/revue/exclusions.md"), "utf8"), r.diff.outputs.exclus + "\n");
+  assert.match(r.avant.outputs.empreinte, /^[0-9a-f]{64}$/);
+  // Révision inchangée après la revue : l'étape passe ; configuration retouchée : elle échoue.
+  assert.equal(runStep(afterStep, { ...r.env, AVANT: r.avant.outputs.empreinte }, r.dir, r.repo).rc, 0);
+  assert.notEqual(runStep(afterStep, { ...r.env, AVANT: "0".repeat(64) }, r.dir, r.repo).rc, 0);
+  r.put("CLAUDE.md", "consigne glissée pendant la revue\n");
+  assert.notEqual(runStep(afterStep, { ...r.env, AVANT: r.avant.outputs.empreinte }, r.dir, r.repo).rc, 0);
+  // Le commentaire du circuit nomme le fichier exclu, sa preuve, et dit que le verdict ne s'appuie pas sur la CI.
+  const c = runStep(commentStep, { ...r.env, CLAUDE_VERDICT: "GO", CLAUDE_REASON: "Code relu sans défaut.",
+    CLAUDE_EXCLUS: r.diff.outputs.exclus, CLAUDE_REVISION: r.avant.outputs.empreinte }, r.dir);
+  assert.equal(c.rc, 0, c.log);
+  const body = readFileSync(join(r.dir, "body.md"), "utf8");
+  assert.ok(body.includes(r.diff.outputs.exclus));
+  assert.ok(body.includes("Ce verdict ne s'appuie pas sur la CI."));
+  assert.ok(body.includes(r.avant.outputs.empreinte));
+});
+
+test("recette : sans preuve de fraîcheur sur la tête, la projection reste dans le diff relu", (t) => {
+  const r = recette(t, { conclusion: "failure" });
+  assert.ok(r.patch.includes(P8) && r.patch.includes("CODE-RELU"));
+  assert.match(readFileSync(join(r.dir, "tmp/revue/exclusions.md"), "utf8"), /^Aucun fichier généré exclu de la relecture\. Gardés dans le diff faute de preuve de fraîcheur sur cette tête/);
+  // Gardée, la projection d'une seule ligne n'est pas relisible en entier : l'étape refuse, verdict HOLD.
+  assert.equal(r.diff.outputs.exclus, `Ligne de plus de 1900 caractères dans le diff, contenu non relisible en entier : \`${P8}\`. Revue refusée (HOLD).`);
+});
