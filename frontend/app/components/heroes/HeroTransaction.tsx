@@ -17,7 +17,7 @@ interface HeroTransactionProps {
   family?: { id?: number; name?: string };
   /** Override direct du gradient CSS (ex: depuis hierarchyApi.getFamilyColor) */
   gradient?: string;
-  /** Badges de confiance (ex: "Livraison 24h", "Garantie 2 ans") */
+  /** Badges de confiance (ex: "Expédié sous 24-48h", "Garantie 2 ans") */
   badges?: string[];
   /** Slogan genere par resolveSlogan() */
   slogan?: string;

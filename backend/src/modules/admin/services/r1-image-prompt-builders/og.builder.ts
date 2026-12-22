@@ -57,7 +57,7 @@ export function buildOgPrompt(
   let accroche = 'Pièces auto en stock';
   const minPrice = rag?.selection?.cost_range?.min;
   if (minPrice != null) {
-    accroche = `Dès ${minPrice}€ — Livraison 24h`;
+    accroche = `Dès ${minPrice}€ — Expédié sous 24-48h`;
     fieldsUsed.push('selection.cost_range');
     score++;
   }
