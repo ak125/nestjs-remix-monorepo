@@ -26,7 +26,7 @@ const RETOURS_BJ: ReturnPolicyResult = {
 
 const PORT_BJ: ShippingPolicyResult = {
   flatFeeTTC: 9.9,
-  freeShippingThresholdTTC: 100,
+  freeShippingThresholdTTC: 150,
 };
 
 const ATTENDU = {

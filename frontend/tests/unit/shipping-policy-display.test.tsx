@@ -29,12 +29,12 @@ afterEach(() => {
 
 const SERVED: ShippingPolicyResult = {
   flatFeeTTC: 9.9,
-  freeShippingThresholdTTC: 100,
+  freeShippingThresholdTTC: 150,
 };
 
 describe("formatShippingAmount", () => {
   it("écrit un montant entier sans décimales et un forfait à deux décimales", () => {
-    expect(formatShippingAmount(100)).toBe("100€");
+    expect(formatShippingAmount(150)).toBe("150€");
     expect(formatShippingAmount(9.9)).toBe("9,90€");
   });
 });
@@ -44,7 +44,7 @@ describe("buildFaqFallback", () => {
     const delivery = buildFaqFallback(SERVED, null).find((f) =>
       f.q.includes("délais de livraison"),
     );
-    expect(delivery?.a).toContain("Livraison gratuite dès 100€ d'achat.");
+    expect(delivery?.a).toContain("Livraison gratuite dès 150€ d'achat.");
   });
 
   it("n'écrit aucune promesse de seuil quand la règle est inconnue", () => {
@@ -59,12 +59,12 @@ describe("FreeShippingProgress", () => {
   it("annonce le reste à ajouter jusqu'au seuil servi", () => {
     policy.current = SERVED;
     const { container } = render(<FreeShippingProgress subtotal={54.38} />);
-    expect(container.textContent).toMatch(/45,62/);
+    expect(container.textContent).toMatch(/95,62/);
   });
 
   it("annonce la livraison offerte au seuil exact", () => {
     policy.current = SERVED;
-    const { container } = render(<FreeShippingProgress subtotal={100} />);
+    const { container } = render(<FreeShippingProgress subtotal={150} />);
     expect(container.textContent).toContain("Livraison offerte débloquée");
   });
 

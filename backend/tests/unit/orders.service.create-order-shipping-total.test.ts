@@ -1,6 +1,6 @@
 /**
  * OrdersService.createOrder — le total écrit sur la commande est le sous-total
- * plus le port (mandat BJ : forfait 9,90 € TTC sous 100 € TTC, offert dès 100 €).
+ * plus le port (forfait 9,90 € TTC sous 150 € TTC, offert dès 150 €).
  *
  * `ord_total_ttc` est le montant que le paiement relit en base avant de l'envoyer
  * à Paybox (`paybox-redirect.controller.ts` : « Re-read amount from DB ») : c'est
@@ -188,26 +188,26 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
     expect(commande.ord_total_ttc).toBe('64.28');
   });
 
-  it('99,99 € → port 9,90 €, total 109,89 €', async () => {
-    const commande = await commandeEcrite(2018, 99.99);
+  it('149,99 € → port 9,90 €, total 159,89 €', async () => {
+    const commande = await commandeEcrite(2018, 149.99);
 
     expect(commande.ord_shipping_fee_ttc).toBe('9.90');
-    expect(commande.ord_total_ttc).toBe('109.89');
+    expect(commande.ord_total_ttc).toBe('159.89');
   });
 
-  it('100,00 € → port offert, total 100,00 €', async () => {
-    const commande = await commandeEcrite(2018, 100);
+  it('150,00 € → port offert, total 150,00 €', async () => {
+    const commande = await commandeEcrite(2018, 150);
 
     expect(commande.ord_shipping_fee_ttc).toBe('0.00');
-    expect(commande.ord_total_ttc).toBe('100.00');
+    expect(commande.ord_total_ttc).toBe('150.00');
   });
 
-  it('deux pièces à 50,00 € → seuil atteint par le sous-total, port offert', async () => {
-    const commande = await commandeEcrite(2018, 50, 2);
+  it('deux pièces à 75,00 € → seuil atteint par le sous-total, port offert', async () => {
+    const commande = await commandeEcrite(2018, 75, 2);
 
-    expect(commande.ord_amount_ttc).toBe('100.00');
+    expect(commande.ord_amount_ttc).toBe('150.00');
     expect(commande.ord_shipping_fee_ttc).toBe('0.00');
-    expect(commande.ord_total_ttc).toBe('100.00');
+    expect(commande.ord_total_ttc).toBe('150.00');
   });
 
   it('pièce sans poids en base → port 9,90 €', async () => {
