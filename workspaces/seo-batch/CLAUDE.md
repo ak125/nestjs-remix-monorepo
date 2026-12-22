@@ -1,6 +1,6 @@
 # CLAUDE.md — Workspace SEO Batch (AutoMecanik)
 
-> Workspace dédié aux campagnes SEO : keyword planning R0-R8, content generation, RAG enrichment, audits gammes et véhicules.
+> Workspace dédié aux campagnes SEO : keyword planning R0-R8, contenu sourcé WIKI (RAG réservé au chatbot), audits gammes et véhicules.
 
 ## Quand utiliser ce workspace
 

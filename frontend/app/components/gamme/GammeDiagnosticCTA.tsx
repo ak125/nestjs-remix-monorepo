@@ -1,64 +1,41 @@
-import { CheckCircle, Clock, SearchCheck } from "lucide-react";
+import { SearchCheck } from "lucide-react";
 import { Link } from "react-router";
-import { Section } from "~/components/layout";
-import { Badge } from "~/components/ui/badge";
 
+/**
+ * Diagnostic proposé au-dessus du sélecteur, sur le fond navy du haut de page R1.
+ * Sur mobile, une seule ligne de 44 px : à 390×844 le sélecteur finit au ras de
+ * la barre du bas, une ligne de plus en cacherait les boutons.
+ */
 export default function GammeDiagnosticCTA() {
   return (
-    <Section variant="slate" spacing="sm">
-      <div className="bg-white rounded-[24px] shadow-[0_14px_34px_rgba(15,23,42,0.08)] border border-orange-100 overflow-hidden">
-        <div className="px-5 pt-4 pb-2 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-md shadow-orange-200 shrink-0">
-              <SearchCheck
-                size={17}
-                className="text-white animate-subtle-float motion-reduce:animate-none"
-              />
-            </div>
-            <h2 className="text-[17px] lg:text-[20px] font-extrabold text-slate-900 tracking-tight font-heading">
-              Diagnostic gratuit
-            </h2>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Badge
-              variant="outline"
-              className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border-emerald-200 px-2 py-1"
-            >
-              <CheckCircle size={9} className="mr-1" /> GRATUIT
-            </Badge>
-            <Badge
-              variant="outline"
-              className="text-[10px] font-bold bg-cta-50 border-cta-200 px-2 py-1 whitespace-nowrap"
-            >
-              {/* Couleur portée par un span interne : Badge (partagé) ne fusionne pas les classes et sa
-                  variante outline impose text-foreground (complément 4). */}
-              <span className="inline-flex items-center text-cta-700">
-                <Clock size={9} className="mr-1" /> 2 min
-              </span>
-            </Badge>
-          </div>
-        </div>
-
-        <div className="px-5 pb-3">
-          <p className="text-[13px] text-slate-500 font-normal leading-relaxed font-body">
-            Notre diagnostic identifie les causes probables et les pièces à
-            remplacer.
-          </p>
-        </div>
-
-        <div className="px-4 pb-4">
-          {/* Un seul élément interactif : le lien stylé en bouton (un <button> dans un <a> est invalide).
-              Fond cta, texte navy, survol cta-hover : jetons du design system (principe P44,
-              compléments 6 et 18). */}
-          <Link
-            to="/diagnostic-auto"
-            className="no-visited w-full py-4 bg-cta hover:bg-cta-hover rounded-xl text-navy text-[15px] lg:text-[14px] font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-cta/25 hover:shadow-xl hover:-translate-y-0.5 transition-all relative overflow-hidden"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/[0.12] to-white/0 animate-shimmer motion-reduce:animate-none!" />
-            <SearchCheck size={18} /> Lancer le diagnostic
-          </Link>
-        </div>
+    <div className="mb-1.5 flex items-center justify-between gap-2 px-2 text-white sm:mb-4 sm:gap-6 sm:rounded-2xl sm:border sm:border-white/20 sm:bg-white/5 sm:p-4">
+      <div className="min-w-0">
+        <h2 className="font-heading text-sm font-bold leading-tight sm:text-lg">
+          Comprendre un symptôme
+        </h2>
+        <p className="mt-1 hidden text-sm leading-relaxed text-slate-200 sm:block">
+          Un bruit, un voyant, un changement de comportement ? Le diagnostic
+          vous oriente avant l’achat, sans confirmer une panne ni choisir une
+          pièce à votre place. Gratuit, 2 min.
+        </p>
       </div>
-    </Section>
+      {/* Un seul élément interactif : le lien stylé en bouton (un <button> dans un <a> est invalide).
+          Fond cta, texte navy, survol cta-hover : jetons du design system (principe P44,
+          compléments 6 et 18). */}
+      <Link
+        to="/diagnostic-auto"
+        className="no-visited relative flex min-h-11 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-cta px-3 py-2 text-sm font-bold text-navy shadow-lg shadow-cta/25 transition-all hover:bg-cta-hover hover:shadow-xl focus-visible:outline-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy motion-reduce:transition-none sm:min-h-12 sm:px-6 sm:text-base"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 animate-shimmer bg-gradient-to-r from-white/0 via-white/[0.12] to-white/0 motion-reduce:animate-none!"
+        />
+        <SearchCheck
+          aria-hidden="true"
+          className="hidden h-5 w-5 min-[360px]:block"
+        />
+        Lancer le diagnostic
+      </Link>
+    </div>
   );
 }

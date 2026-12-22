@@ -50,6 +50,16 @@ export function hasR1SelectionClaim(text: string): boolean {
   );
 }
 
+/**
+ * Motorisation précise citée en exemple (« 1.5 dCi », « 90 ch vs 110 ch »). R1 reste
+ * générique : la précision relève d'une page où le véhicule est choisi.
+ */
+export function hasEngineExample(text: string): boolean {
+  return /\b\d[.,]\d\s?(?:e-?|Blue)?(?:dCi|HDi|TDI|TDCi|CDTi|CRDi|JTDm?|TCe|TSI|TFSI|THP|VTi|PureTech|EcoBoost|MultiJet)\b|\b\d{2,3}\s?ch\s+(?:vs|ou|et)\s+\d{2,3}\s?ch\b/i.test(
+    text,
+  );
+}
+
 /** Nettoie un texte pour R1 : retourne null si diagnostic détecté */
 export function sanitizeForR1Router(
   text: string | null | undefined,

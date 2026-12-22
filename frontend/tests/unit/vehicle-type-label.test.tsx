@@ -354,7 +354,11 @@ describe("VehicleSelector : liste des motorisations", () => {
         );
       }
       expect(onVehicleSelect).toHaveBeenCalledTimes(3);
-      expect(getVehicleClient()).toMatchObject({ ...saved, year: 2010 });
+      expect(getVehicleClient()).toMatchObject({
+        ...saved,
+        year: 2010,
+        type_power_ps: 86,
+      });
       expect(navigate).toHaveBeenCalledWith(
         "/constructeurs/renault-140/clio-iii-140004/1-5-dci-19052.html",
       );

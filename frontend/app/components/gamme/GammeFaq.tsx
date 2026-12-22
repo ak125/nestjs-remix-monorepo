@@ -20,7 +20,7 @@ export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
   if (items.length === 0) return null;
 
   return (
-    <Section variant="slate" id="faq" className="scroll-mt-16">
+    <Section variant="white" id="faq" className="scroll-mt-16">
       <SectionHeader
         title={h2Override || "Questions fréquentes"}
         trailing={<HelpCircle size={18} className="text-slate-400" />}

@@ -150,6 +150,20 @@ entries:
     owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: low
+  # Mandat DW et complément 1 (19/11/2026) : titre R2 sans prix, toutes gammes
+  # (gabarit __seo_gamme_car.sgc_title, 118 lignes). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261119_seo_r2_title_all_gammes*.sql
+    domain: D14
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: low
+  # Mandat DW, complément 2 (19/11/2026) : noms d'affichage dans seo_context
+  # du RPC rm_get_page_complete_v2 (titre R2). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261119_seo_r2_title_display_names_rpc*.sql
+    domain: D14
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: medium
   # Fix get_page_quality_features 22023 (jsonb_array_length sur jsonb non-array) — débloque
   # le recompute du quality-scoring (de-RAG v2.2 #935). Owner GO session 2026-06-11. Glob exact.
   - glob: backend/supabase/migrations/20260611_fix_get_page_quality_features_jsonb_array_length_guard.sql
@@ -1270,7 +1284,7 @@ entries:
     owner: '@ak125/marketing-team'
     sourceConfidence: high
     risk: medium
-  - glob: workspaces/wiki/**
+  - glob: workspaces/wiki/{**,.agents/**}
     domain: D15
     owner: '@ak125'
     sourceConfidence: high
@@ -1280,7 +1294,7 @@ entries:
     owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: medium
-  - glob: workspaces/seo-batch/.claude/**
+  - glob: workspaces/seo-batch/.{claude,agents}/**
     domain: D3
     owner: '@ak125/seo-team'
     sourceConfidence: high
@@ -1939,5 +1953,41 @@ entries:
   - glob: backend/supabase/migrations/20261118_r2_images_bmp_extension*.sql
     domain: D1
     owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+  # Mandat EE (20/11/2026), restreint par les mandats EH et EK : 163 type_name_meta
+  # d'auto_type remis au nom brut (title R8), migration gardée. Couvre .sql +
+  # .down.sql. Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261120_auto_type_name_meta_corrections_mandat_ee*.sql
+    domain: D4
+    owner: '@ak125/vehicle-team'
+    sourceConfidence: high
+    risk: medium
+  # Mandat EH (20/11/2026), complété par EK : 5 type_name d'auto_type (nom d'origine faux selon
+  # sources extérieures) corrigés, migration gardée. Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh*.sql
+    domain: D4
+    owner: '@ak125/vehicle-team'
+    sourceConfidence: high
+    risk: medium
+  # Mandat DQ (19/11/2026) : sources d'achat ordonnées par marque. Colonnes
+  # additives de ___xtr_supplier_link_pm (rang, point de livraison, nature, surcoût,
+  # auteur) et repli spl_fallback_mode de ___xtr_supplier, fonction d'écriture
+  # supplier_brand_sources_put (service_role). Tables lues et écrites par
+  # backend/src/modules/supplier-truth (D11, @ak125). Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261119_xtr_supplier_link_pm_sources*.sql
+    domain: D11
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: medium
+  # Fonction pure de classement des sources d'une marque et son test ; non
+  # branchée au calcul des prix. Même domaine et owner que supplier-card.service.
+  # L'écran frontend et son test restent couverts par frontend/app/routes/admin.**
+  # et frontend/tests/**, comme les écrans du mandat CH.
+  - glob: backend/src/modules/suppliers/supplier-brand-source{,.test}.ts
+    domain: D11
+    owner: '@ak125'
     sourceConfidence: high
     risk: medium

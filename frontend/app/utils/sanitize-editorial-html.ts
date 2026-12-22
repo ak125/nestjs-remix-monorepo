@@ -79,6 +79,60 @@ const ALLOWED_ATTR = [
   "scope",
 ];
 
+/** Coupe un nœud après `length` caractères de texte, balisage conservé. */
+function truncateText(node: Node, length: number): void {
+  let left = length;
+  for (const child of Array.from(node.childNodes)) {
+    const size = child.textContent?.length ?? 0;
+    if (left <= 0) node.removeChild(child);
+    else if (size > left) {
+      if (child.nodeType === 3)
+        child.textContent = (child.textContent ?? "").slice(0, left);
+      else truncateText(child, left);
+    }
+    left -= size;
+  }
+}
+
+/**
+ * Élément de liste « **libellé** — définition. Geste écarté… » : garde le libellé
+ * et les phrases entières qui précèdent la première phrase écartée. La suite part
+ * avec elle, car elle peut prolonger le geste. Aucun texte n'est réécrit.
+ *
+ * @returns false si rien ne définit le libellé avant la phrase écartée.
+ */
+function keepLabelledDefinition(
+  item: Element,
+  omit: (text: string) => boolean,
+): boolean {
+  const label = Array.from(item.childNodes).find((n) => n.textContent?.trim());
+  if (
+    item.tagName !== "LI" ||
+    !label ||
+    !/^(?:STRONG|B)$/.test(label.nodeName) ||
+    item.querySelector("ul, ol")
+  )
+    return false;
+  const text = item.textContent ?? "";
+  let start = 0;
+  // Ponctuation capturée, sans regard arrière : il fait planter iOS < 16.4.
+  const parts = text.split(/([.!?]\s+)(?=\p{Lu})/u);
+  for (let i = 0; i < parts.length; i += 2) {
+    const sentence = parts[i] + (parts[i + 1] ?? "");
+    if (omit(sentence)) break;
+    start += sentence.length;
+  }
+  const kept = text.slice(0, start).trimEnd();
+  if (
+    start >= text.length ||
+    kept.trim().length <= (label.textContent ?? "").trim().length ||
+    omit(kept)
+  )
+    return false;
+  truncateText(item, kept.length);
+  return true;
+}
+
 /**
  * Nettoie et sécurise un fragment HTML éditorial.
  *
@@ -102,7 +156,11 @@ export function sanitizeEditorialHtml(
     if (body.nodeType !== 1) return "";
     const root = body as Element;
     for (const node of root.querySelectorAll("p, li, dd")) {
-      if (omitParagraph(node.textContent ?? "")) node.remove();
+      if (
+        omitParagraph(node.textContent ?? "") &&
+        !keepLabelledDefinition(node, omitParagraph)
+      )
+        node.remove();
     }
     for (const list of root.querySelectorAll("ul, ol")) {
       if (!list.children.length) list.remove();

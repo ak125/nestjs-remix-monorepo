@@ -333,7 +333,12 @@ describe('RmAlternativesService (RPC canon)', () => {
 
     it('le contrôleur propage une indisponibilité sans divulguer la cause interne', async () => {
       callRpcMock.mockRejectedValue(new Error('internal-rpc-secret-detail'));
-      const controller = new RmController({} as never, service, {} as never);
+      const controller = new RmController(
+        {} as never,
+        service,
+        {} as never,
+        {} as never,
+      );
       await expect(
         controller.getAlternatives(3859, 11836, 12),
       ).rejects.toMatchObject({
@@ -349,7 +354,12 @@ describe('RmAlternativesService (RPC canon)', () => {
         relatedModels: [],
       };
       callRpcMock.mockResolvedValue({ data: empty, error: null });
-      const controller = new RmController({} as never, service, {} as never);
+      const controller = new RmController(
+        {} as never,
+        service,
+        {} as never,
+        {} as never,
+      );
       expect(await controller.getAlternatives(3859, 11836, 12)).toMatchObject({
         success: true,
         ...empty,

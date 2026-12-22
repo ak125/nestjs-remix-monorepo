@@ -1,14 +1,28 @@
 import { TABLES } from '@repo/database-types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
+import { SupabaseRpcError } from '@security/rpc-gate/rpc-gate.errors';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
-import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
+import {
+  VehicleCacheService,
+  CacheType,
+  isCompleteVehiclePage,
+} from '../core/vehicle-cache.service';
 import { VehicleEnrichmentService } from '../core/vehicle-enrichment.service';
 import {
   VehicleType,
   PaginationOptions,
   VehicleResponse,
 } from '../../types/vehicle.types';
+import {
+  BELOW_CATALOG_FLOOR,
+  emptyBelowCatalogFloor,
+  isBelowCatalogFloor,
+  isOfferedInCatalog,
+  isVehicleOffered,
+  readCatalogPage,
+  type ProductionPeriod,
+} from '../../utils/production-period';
 
 /**
  * 🔧 VEHICLE TYPES SERVICE - Service dédié à la gestion des types/motorisations
@@ -60,6 +74,8 @@ export class VehicleTypesService extends SupabaseBaseService {
   async getTypes(
     options: TypeSearchOptions = {},
   ): Promise<VehicleResponse<VehicleType>> {
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `all_types:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -69,78 +85,66 @@ export class VehicleTypesService extends SupabaseBaseService {
         try {
           this.logger.debug('🔧 Récupération des types');
 
-          const {
-            page = 0,
-            limit = 50,
-            search,
-            includeEngine = true,
-          } = options;
-          const offset = page * limit;
+          const { search, year, includeEngine = true } = options;
 
-          let query = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage<VehicleType & ProductionPeriod>(
+            (from, to) => {
+              let query = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .range(from, to);
 
-          // Filtres
-          if (options.modeleId) {
-            query = query.eq('auto_modele.modele_id', options.modeleId);
-          }
+              // Filtres
+              if (options.modeleId) {
+                query = query.eq('auto_modele.modele_id', options.modeleId);
+              }
 
-          if (options.marqueId) {
-            query = query.eq(
-              'auto_modele.auto_marque.marque_id',
-              options.marqueId,
-            );
-          }
+              if (options.marqueId) {
+                query = query.eq(
+                  'auto_modele.auto_marque.marque_id',
+                  options.marqueId,
+                );
+              }
 
-          if (options.year) {
-            query = query.eq('type_year', options.year);
-          }
+              if (options.engineCode) {
+                query = query.ilike(
+                  'type_engine_code',
+                  `%${options.engineCode}%`,
+                );
+              }
 
-          if (options.engineCode) {
-            query = query.ilike('type_engine_code', `%${options.engineCode}%`);
-          }
+              if (search?.trim()) {
+                query = query.ilike('type_name', `%${search}%`);
+              }
 
-          if (search?.trim()) {
-            query = query.ilike('type_name', `%${search}%`);
-          }
-
-          const { data, error, count } = await query.order('type_name');
-
-          if (error) {
-            this.logger.error('Erreur getTypes:', error);
-            throw error;
-          }
+              return query.order('type_name').order('type_id');
+            },
+            (type) => isVehicleOffered(type, year),
+            options,
+          );
 
           // Enrichissement si demandé
-          let enrichedData = data || [];
-          if (includeEngine) {
-            enrichedData =
-              await this.enrichmentService.enrichVehicles(enrichedData);
-          }
-
-          return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
-          };
+          return includeEngine
+            ? {
+                ...result,
+                data: await this.enrichmentService.enrichVehicles(result.data),
+              }
+            : result;
         } catch (error) {
           this.logger.error('Erreur getTypes:', error);
           throw error;
@@ -208,9 +212,11 @@ export class VehicleTypesService extends SupabaseBaseService {
     modeleId: number,
     options: PaginationOptions & { includeEngine?: boolean } = {},
   ): Promise<VehicleResponse<VehicleType>> {
-    const cacheKey = `types_by_model:${modeleId}:${JSON.stringify(options)}`;
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
+    const cacheKey = `types_by_model:${modeleId}:name-id-period-v2:${JSON.stringify(options)}`;
 
-    return await this.cacheService.getOrSet(
+    return await this.cacheService.getOrSet<VehicleResponse<VehicleType>>(
       CacheType.TYPES,
       cacheKey,
       async () => {
@@ -226,42 +232,93 @@ export class VehicleTypesService extends SupabaseBaseService {
             includeEngine = true,
           } = options;
           const offset = page * limit;
-
-          // ✅ Même approche que findTypesByModel() - sans jointure auto_modele!inner
+          const { year } = options;
+          // Paginer la lecture brute indépendamment de la page demandée : ne
+          // découper les résultats qu'après le filtre. Seule la consultation de
+          // la liste complète, sans année, laisse la découpe à la base.
+          const historical = year === undefined && options.includeHistorical;
+          let start = historical ? offset : 0;
+          const size = historical ? limit : 1000;
+          const rows: VehicleType[] = [];
+          let total = 0;
+          let incomplete = false;
           // type_modele_id est de type TEXT dans la DB
           // Fonction SECURITY DEFINER (migration 20261026) et non `.from()` : le
           // backend PREPROD tourne en `anon` (ADR-028 option D) et la base a
           // `row_security=off`, donc une lecture directe d'une table sous RLS lève
           // 42501. La fonction applique type_modele_id et type_display = '1'.
-          const { data, error, count } = await this.callRpc<VehicleType[]>(
-            'get_vehicle_api_model_types',
-            { p_modele_id: modeleId.toString() },
-            { source: 'api', role: 'service_role' },
-            {
-              get: true,
-              refine: (rpc) => {
-                let query = rpc
-                  .select('*')
-                  .limit(limit)
-                  .range(offset, offset + limit - 1);
+          const readTypes = (from: number, length: number) =>
+            this.callRpc<Array<VehicleType & ProductionPeriod>>(
+              'get_vehicle_api_model_types',
+              { p_modele_id: modeleId.toString() },
+              { source: 'api', role: 'service_role' },
+              {
+                get: true,
+                count: 'exact',
+                refine: (rpc) => {
+                  let query = rpc
+                    .select('*')
+                    .limit(length)
+                    .range(from, from + length - 1);
 
-                if (search?.trim()) {
-                  query = query.ilike('type_name', `%${search}%`);
-                }
+                  if (search?.trim()) {
+                    query = query.ilike('type_name', `%${search}%`);
+                  }
 
-                return query.order('type_name');
+                  // Départager les homonymes à la frontière entre deux pages.
+                  return query.order('type_name').order('type_id');
+                },
               },
-            },
-          );
+            );
 
-          if (error) {
-            const cause = this.rpcFailure(error);
-            this.logger.error('Erreur getTypesByModel:', cause);
-            throw cause;
+          for (;;) {
+            const { data, error, count } = await readTypes(start, size);
+            if (error) {
+              // Comme pour les modèles, une plage hors résultat devient une
+              // page vide. Vérifier le total séparément avec les mêmes filtres.
+              if (
+                historical &&
+                offset > 0 &&
+                error instanceof SupabaseRpcError &&
+                error.code === 'PGRST103'
+              ) {
+                const first = await readTypes(0, 1);
+                if (first.error) throw this.rpcFailure(first.error);
+                if (first.count != null && first.count <= offset) {
+                  return {
+                    success: true,
+                    data: [],
+                    page,
+                    limit,
+                    total: first.count,
+                  };
+                }
+              }
+              throw this.rpcFailure(error);
+            }
+
+            if (!data || count == null)
+              throw new Error('Lecture des motorisations incomplète');
+            if (historical) {
+              total = count;
+              rows.push(...data);
+              break;
+            }
+            for (const type of data) {
+              const matches = isOfferedInCatalog(type, year);
+              if (matches === undefined) incomplete = true;
+              if (matches) {
+                if (total >= offset && total < offset + limit) rows.push(type);
+                total++;
+              }
+            }
+            start += data.length;
+            if (start >= count) break;
+            if (!data.length)
+              throw new Error('Pagination des motorisations interrompue');
           }
 
-          // Enrichissement si demandé
-          let enrichedData = data || [];
+          let enrichedData = rows;
           if (includeEngine) {
             enrichedData =
               await this.enrichmentService.enrichVehicles(enrichedData);
@@ -270,15 +327,20 @@ export class VehicleTypesService extends SupabaseBaseService {
           return {
             success: true,
             data: enrichedData,
-            total: count || 0,
+            total,
+            ...(incomplete ? { incomplete: true } : {}),
             page,
             limit,
+            ...(!total && start && year === undefined && !historical
+              ? BELOW_CATALOG_FLOOR
+              : {}),
           };
         } catch (error) {
           this.logger.error(`Erreur getTypesByModel ${modeleId}:`, error);
           throw error;
         }
       },
+      (page) => isCompleteVehiclePage(page, options),
     );
   }
 
@@ -293,6 +355,8 @@ export class VehicleTypesService extends SupabaseBaseService {
       return await this.getTypes(options);
     }
 
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `search_types:${query}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -302,67 +366,61 @@ export class VehicleTypesService extends SupabaseBaseService {
         try {
           this.logger.debug(`🔍 Recherche types: ${query}`);
 
-          const { page = 0, limit = 50, includeEngine = true } = options;
-          const offset = page * limit;
+          const { year, includeEngine = true } = options;
 
-          let dbQuery = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage<VehicleType & ProductionPeriod>(
+            (from, to) => {
+              let dbQuery = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .or(
-              `type_name.ilike.%${query}%,` +
-                `type_mine_code.ilike.%${query}%,` +
-                `type_cnit_code.ilike.%${query}%,` +
-                `type_engine_code.ilike.%${query}%`,
-            )
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .or(
+                  `type_name.ilike.%${query}%,` +
+                    `type_mine_code.ilike.%${query}%,` +
+                    `type_cnit_code.ilike.%${query}%,` +
+                    `type_engine_code.ilike.%${query}%`,
+                )
+                .range(from, to);
 
-          // Filtres additionnels
-          if (options.modeleId) {
-            dbQuery = dbQuery.eq('auto_modele.modele_id', options.modeleId);
-          }
+              // Filtres additionnels
+              if (options.modeleId) {
+                dbQuery = dbQuery.eq('auto_modele.modele_id', options.modeleId);
+              }
 
-          if (options.marqueId) {
-            dbQuery = dbQuery.eq(
-              'auto_modele.auto_marque.marque_id',
-              options.marqueId,
-            );
-          }
+              if (options.marqueId) {
+                dbQuery = dbQuery.eq(
+                  'auto_modele.auto_marque.marque_id',
+                  options.marqueId,
+                );
+              }
 
-          const { data, error, count } = await dbQuery.order('type_name');
-
-          if (error) {
-            this.logger.error('Erreur searchTypes:', error);
-            throw error;
-          }
+              return dbQuery.order('type_name').order('type_id');
+            },
+            (type) => isVehicleOffered(type, year),
+            options,
+          );
 
           // Enrichissement si demandé
-          let enrichedData = data || [];
-          if (includeEngine) {
-            enrichedData =
-              await this.enrichmentService.enrichVehicles(enrichedData);
-          }
-
-          return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
-          };
+          return includeEngine
+            ? {
+                ...result,
+                data: await this.enrichmentService.enrichVehicles(result.data),
+              }
+            : result;
         } catch (error) {
           this.logger.error(`Erreur searchTypes ${query}:`, error);
           throw error;

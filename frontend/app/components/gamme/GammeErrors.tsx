@@ -5,10 +5,12 @@ interface GammeErrorsProps {
   errors?: string[];
   gammeName?: string;
   h2Override?: string | null;
+  /** 3 quand le bloc est placé sous le h2 d'une section. */
+  headingLevel?: 2 | 3;
 }
 
 const DEFAULT_ERRORS = [
-  "Confondre 90ch vs 110ch",
+  "Confondre deux motorisations proches",
   "Ignorer case D.2 carte grise",
   "Modèle sans vérifier type",
   "Sans comparer réf. OE",
@@ -18,19 +20,31 @@ export default function GammeErrors({
   errors,
   gammeName: _gammeName,
   h2Override,
+  headingLevel = 2,
 }: GammeErrorsProps) {
   const items = errors || DEFAULT_ERRORS;
+  const Heading = headingLevel === 3 ? "h3" : "h2";
 
   return (
     <Section variant="slate">
       <div className="flex items-center gap-2.5 mb-5 sm:mb-6">
         <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-lg bg-red-50 flex items-center justify-center">
-          <AlertTriangle size={17} className="text-red-500" />
+          <AlertTriangle
+            size={17}
+            className="text-red-500"
+            aria-hidden="true"
+          />
         </div>
         {(!h2Override || h2Override.trim()) && (
-          <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight font-heading">
+          <Heading
+            className={
+              headingLevel === 3
+                ? "text-lg sm:text-xl font-semibold text-slate-900 leading-tight font-heading"
+                : "text-lg sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight font-heading"
+            }
+          >
             {h2Override || "Erreurs à éviter"}
-          </h2>
+          </Heading>
         )}
       </div>
 
@@ -42,6 +56,7 @@ export default function GammeErrors({
                 <X
                   size={14}
                   className="text-red-500 group-hover:text-white transition-colors"
+                  aria-hidden="true"
                 />
               </div>
               <span className="text-[13px] text-slate-700 font-normal leading-snug font-body">

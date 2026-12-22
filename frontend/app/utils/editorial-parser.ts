@@ -13,7 +13,11 @@
  * DOMPurify conserve `<h2>` : le split + downgrade H2→H3 restent intacts.
  */
 
-import { hasR1SelectionClaim, hasWorkshopSteps } from "./r1-copy-gate";
+import {
+  hasEngineExample,
+  hasR1SelectionClaim,
+  hasWorkshopSteps,
+} from "./r1-copy-gate";
 import {
   readEditorialFaqDom,
   sanitizeEditorialHtml,
@@ -102,7 +106,10 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
   // conserve `<h2>`, donc le split + le downgrade H2→H3 fonctionnent à l'identique.
   const safe = sanitizeEditorialHtml(
     html,
-    (text) => hasR1SelectionClaim(text) || hasWorkshopSteps(text),
+    (text) =>
+      hasR1SelectionClaim(text) ||
+      hasWorkshopSteps(text) ||
+      hasEngineExample(text),
   );
   if (!safe.trim()) return result;
 

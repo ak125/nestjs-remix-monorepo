@@ -1,3 +1,4 @@
+import { type VehicleBrand } from "@repo/database-types";
 import {
   BookOpen,
   Car,
@@ -7,7 +8,13 @@ import {
   Gauge,
   Search,
 } from "lucide-react";
-import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -15,6 +22,7 @@ import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { ImageOptimizer } from "~/utils/image-optimizer";
 
 interface GammeHeroProps {
+  vehicleBrands?: VehicleBrand[];
   gammeName: string;
   familleTag?: string;
   subtitle?: string;
@@ -27,6 +35,8 @@ interface GammeHeroProps {
   onVehicleSelect?: (vehicle: any) => void;
   selectedVehicle?: any;
   vehicleEntry?: Ref<() => void>;
+  /** Affiché au-dessus du sélecteur, hors de son groupe. */
+  children?: ReactNode;
 }
 
 const TAB_ITEMS = [
@@ -35,6 +45,7 @@ const TAB_ITEMS = [
 ];
 
 export default function GammeHero({
+  vehicleBrands,
   gammeName,
   pgPic,
   r1HeroPath,
@@ -43,6 +54,7 @@ export default function GammeHero({
   kpis: _kpis,
   onVehicleSelect,
   vehicleEntry,
+  children,
 }: GammeHeroProps) {
   const navigate = useNavigate();
   const [failedImage, setFailedImage] = useState<string>();
@@ -64,9 +76,9 @@ export default function GammeHero({
 
   return (
     <section className="bg-gradient-to-b from-navy to-navy-light">
-      <div className="px-5 pt-5 pb-2 lg:pt-8 lg:pb-4 max-w-7xl mx-auto lg:px-8">
+      <div className="px-5 pt-1 lg:pt-8 lg:pb-4 max-w-7xl mx-auto lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/25 mb-4">
+        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/25 lg:mb-4">
           {breadcrumbs.map((b, i) => (
             <span key={b.label} className="flex items-center gap-1">
               {i > 0 && <ChevronRight size={8} />}
@@ -84,7 +96,7 @@ export default function GammeHero({
           ))}
         </nav>
 
-        <h1 className="text-[28px] lg:text-[42px] font-extrabold leading-[1.1] tracking-tight font-heading text-white mb-5">
+        <h1 className="text-[28px] lg:text-[42px] font-extrabold leading-[1.1] tracking-tight font-heading text-white mb-2 lg:mb-5">
           {gammeName}
         </h1>
       </div>
@@ -148,124 +160,34 @@ export default function GammeHero({
             </div>
           )}
           {/* Vehicle selector — same design as homepage */}
-          <div
-            ref={selector}
-            tabIndex={-1}
-            role="group"
-            aria-label="Sélection du véhicule"
-            className="flex-1 flex flex-col scroll-mt-32 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-          >
-            {/* ── MOBILE SELECTOR ── */}
-            <div className="relative lg:hidden">
-              <div className="absolute inset-x-3 top-0 h-24 rounded-[28px] bg-white/8 blur-2xl" />
-              <div className="relative rounded-[28px] border border-white/60 bg-white/95 p-2.5 shadow-[0_20px_60px_rgba(5,16,36,0.22)]">
-                <div className="mb-2.5 flex justify-center">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-700 shadow-sm">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            {children}
+            <div
+              ref={selector}
+              tabIndex={-1}
+              role="group"
+              aria-label="Sélection du véhicule"
+              className="flex-1 flex flex-col scroll-mt-32 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            >
+              {/* ── MOBILE SELECTOR ── */}
+              <div className="relative lg:hidden">
+                <div className="absolute inset-x-3 top-0 h-24 rounded-[28px] bg-white/8 blur-2xl" />
+                <div className="relative rounded-[28px] border border-white/60 bg-white/95 p-2.5 shadow-[0_20px_60px_rgba(5,16,36,0.22)]">
+                  <div className="mb-2.5 flex justify-center">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-700 shadow-sm">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                      </span>
+                      Sélectionnez votre véhicule
                     </span>
-                    Sélectionnez votre véhicule
-                  </span>
-                </div>
-                {/* Tabs dark pill */}
-                <div
-                  className="mb-3 grid grid-cols-2 gap-1.5 rounded-[20px] bg-slate-900 p-1.5 text-[13px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  role="tablist"
-                >
-                  {TAB_ITEMS.map((t, i) => {
-                    const isActive = activeTab === i;
-                    return (
-                      <button
-                        key={t.label}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setActiveTab(i)}
-                        className={`min-h-[44px] rounded-2xl px-3 py-2.5 text-center transition-all ${
-                          isActive
-                            ? "bg-white text-slate-950 shadow-sm ring-1 ring-orange-500/30"
-                            : "bg-transparent text-slate-300"
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Inner card */}
-                <div className="rounded-[24px] border border-slate-200 bg-white px-4 pb-4 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
-                  {activeTab === 0 && (
-                    <VehicleSelector
-                      mode="mobile-premium"
-                      context="pieces"
-                      redirectOnSelect={false}
-                      onVehicleSelect={onVehicleSelect}
-                    />
-                  )}
-                  {activeTab === 1 && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (mineCode.length >= 5) {
-                          navigate(
-                            `/search/mine?code=${mineCode.toUpperCase()}`,
-                          );
-                        }
-                      }}
-                      className="space-y-2.5"
-                    >
-                      <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        <Car size={12} /> Numéro de Type Mine ou CNIT
-                      </label>
-                      <Input
-                        value={mineCode}
-                        onChange={(e) =>
-                          setMineCode(e.target.value.toUpperCase())
-                        }
-                        placeholder="Ex : M10RENVP0A5G35"
-                        maxLength={20}
-                        className="rounded-xl border-slate-200 bg-slate-50 font-mono text-[13px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
-                      />
-                      <Button
-                        type="submit"
-                        disabled={mineCode.length < 5}
-                        className="h-12 w-full rounded-2xl bg-cta text-[16px] font-semibold text-navy shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover disabled:opacity-50"
-                      >
-                        <Search size={15} className="mr-2" /> Rechercher
-                      </Button>
-                      <p className="flex items-center gap-1 text-[11px] text-slate-400">
-                        Repère D.2.1 sur votre carte grise
-                      </p>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* ── DESKTOP SELECTOR ── */}
-            <div className="relative hidden lg:flex lg:flex-col lg:flex-1">
-              <div className="absolute inset-x-6 top-0 h-28 rounded-[28px] bg-white/[0.06] blur-2xl" />
-              <div className="relative flex-1 flex flex-col rounded-[28px] border border-white/40 bg-white shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
-                {/* Desktop live pill */}
-                <div className="flex justify-center pt-4 pb-1">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 shadow-sm">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                    </span>
-                    Sélectionnez votre véhicule
-                  </span>
-                </div>
-                {/* Desktop tabs pill */}
-                <div className="px-5 pt-2">
+                  </div>
+                  {/* Tabs dark pill */}
                   <div
-                    className="grid grid-cols-2 rounded-[20px] bg-slate-100 p-1.5"
+                    className="mb-3 grid grid-cols-2 gap-1.5 rounded-[20px] bg-slate-900 p-1.5 text-[13px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                     role="tablist"
                   >
                     {TAB_ITEMS.map((t, i) => {
-                      const Icon = t.icon;
                       const isActive = activeTab === i;
                       return (
                         <button
@@ -274,47 +196,42 @@ export default function GammeHero({
                           role="tab"
                           aria-selected={isActive}
                           onClick={() => setActiveTab(i)}
-                          className={`flex h-12 items-center justify-center gap-2 rounded-[16px] text-[14px] font-semibold transition-all ${
+                          className={`min-h-[44px] rounded-2xl px-3 py-2.5 text-center transition-all ${
                             isActive
-                              ? "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200"
-                              : "text-neutral-500 hover:text-neutral-800"
+                              ? "bg-white text-slate-950 shadow-sm ring-1 ring-orange-500/30"
+                              : "bg-transparent text-slate-300"
                           }`}
                         >
-                          <Icon
-                            size={14}
-                            className={isActive ? "text-cta" : "text-slate-400"}
-                          />
-                          {t.labelDesktop}
+                          {t.label}
                         </button>
                       );
                     })}
                   </div>
-                </div>
 
-                {/* Desktop tab content */}
-                <div className="p-5 pt-4">
-                  {activeTab === 0 && (
-                    <VehicleSelector
-                      mode="compact"
-                      context="pieces"
-                      redirectOnSelect={false}
-                      onVehicleSelect={onVehicleSelect}
-                    />
-                  )}
-                  {activeTab === 1 && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (mineCode.length >= 5) {
-                          navigate(
-                            `/search/mine?code=${mineCode.toUpperCase()}`,
-                          );
-                        }
-                      }}
-                      className="flex items-end gap-3"
-                    >
-                      <div className="flex-1">
-                        <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  {/* Inner card */}
+                  <div className="rounded-[24px] border border-slate-200 bg-white px-4 pb-4 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                    {activeTab === 0 && (
+                      <VehicleSelector
+                        initialBrands={vehicleBrands}
+                        mode="mobile-premium"
+                        context="pieces"
+                        redirectOnSelect={false}
+                        onVehicleSelect={onVehicleSelect}
+                      />
+                    )}
+                    {activeTab === 1 && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (mineCode.length >= 5) {
+                            navigate(
+                              `/search/mine?code=${mineCode.toUpperCase()}`,
+                            );
+                          }
+                        }}
+                        className="space-y-2.5"
+                      >
+                        <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                           <Car size={12} /> Numéro de Type Mine ou CNIT
                         </label>
                         <Input
@@ -324,53 +241,160 @@ export default function GammeHero({
                           }
                           placeholder="Ex : M10RENVP0A5G35"
                           maxLength={20}
-                          className="h-12 rounded-xl border-slate-200 bg-slate-50 font-mono text-[14px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
+                          className="rounded-xl border-slate-200 bg-slate-50 font-mono text-[13px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
                         />
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={mineCode.length < 5}
-                        className="h-12 shrink-0 rounded-2xl bg-cta px-8 text-[15px] font-semibold text-navy shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover disabled:opacity-50"
-                      >
-                        <Search size={15} className="mr-2" /> Rechercher
-                      </Button>
-                    </form>
-                  )}
+                        <Button
+                          type="submit"
+                          disabled={mineCode.length < 5}
+                          className="h-12 w-full rounded-2xl bg-cta text-[16px] font-semibold text-navy shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover disabled:opacity-50"
+                        >
+                          <Search size={15} className="mr-2" /> Rechercher
+                        </Button>
+                        <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                          Repère D.2.1 sur votre carte grise
+                        </p>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-            <details
-              className="group mt-2 rounded-2xl text-white open:bg-white open:text-slate-900"
-              data-vehicle-help=""
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:[display:none]">
-                <HelpCircle aria-hidden="true" size={17} className="shrink-0" />
-                <span className="flex-1">Je ne trouve pas mon véhicule</span>
-                <ChevronRight
-                  aria-hidden="true"
-                  size={18}
-                  className="rotate-90 group-open:-rotate-90"
-                />
-              </summary>
-              <div className="space-y-2 px-4 pb-3 text-sm leading-relaxed text-slate-700">
-                <p>
-                  Vérifiez la marque, le modèle et l’année. Si plusieurs
-                  versions apparaissent, comparez le carburant et la puissance.
-                  En cas de doute, évitez de choisir une version au hasard.
-                </p>
-                <p>
-                  Vous pouvez demander de l’aide même sans carte grise. Indiquez
-                  les informations que vous connaissez dans la rubrique «
-                  Produit / Pièce détachée ».
-                </p>
-                <Link
-                  to="/contact"
-                  className="inline-flex min-h-11 items-center rounded-md font-semibold text-blue-800 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-blue-600"
-                >
-                  Contacter l’équipe
-                </Link>
+
+              {/* ── DESKTOP SELECTOR ── */}
+              <div className="relative hidden lg:flex lg:flex-col lg:flex-1">
+                <div className="absolute inset-x-6 top-0 h-28 rounded-[28px] bg-white/[0.06] blur-2xl" />
+                <div className="relative flex-1 flex flex-col rounded-[28px] border border-white/40 bg-white shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
+                  {/* Desktop live pill */}
+                  <div className="flex justify-center pt-4 pb-1">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 shadow-sm">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                      </span>
+                      Sélectionnez votre véhicule
+                    </span>
+                  </div>
+                  {/* Desktop tabs pill */}
+                  <div className="px-5 pt-2">
+                    <div
+                      className="grid grid-cols-2 rounded-[20px] bg-slate-100 p-1.5"
+                      role="tablist"
+                    >
+                      {TAB_ITEMS.map((t, i) => {
+                        const Icon = t.icon;
+                        const isActive = activeTab === i;
+                        return (
+                          <button
+                            key={t.label}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            onClick={() => setActiveTab(i)}
+                            className={`flex h-12 items-center justify-center gap-2 rounded-[16px] text-[14px] font-semibold transition-all ${
+                              isActive
+                                ? "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200"
+                                : "text-neutral-500 hover:text-neutral-800"
+                            }`}
+                          >
+                            <Icon
+                              size={14}
+                              className={
+                                isActive ? "text-cta" : "text-slate-400"
+                              }
+                            />
+                            {t.labelDesktop}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Desktop tab content */}
+                  <div className="p-5 pt-4">
+                    {activeTab === 0 && (
+                      <VehicleSelector
+                        initialBrands={vehicleBrands}
+                        mode="compact"
+                        context="pieces"
+                        redirectOnSelect={false}
+                        onVehicleSelect={onVehicleSelect}
+                      />
+                    )}
+                    {activeTab === 1 && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (mineCode.length >= 5) {
+                            navigate(
+                              `/search/mine?code=${mineCode.toUpperCase()}`,
+                            );
+                          }
+                        }}
+                        className="flex items-end gap-3"
+                      >
+                        <div className="flex-1">
+                          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            <Car size={12} /> Numéro de Type Mine ou CNIT
+                          </label>
+                          <Input
+                            value={mineCode}
+                            onChange={(e) =>
+                              setMineCode(e.target.value.toUpperCase())
+                            }
+                            placeholder="Ex : M10RENVP0A5G35"
+                            maxLength={20}
+                            className="h-12 rounded-xl border-slate-200 bg-slate-50 font-mono text-[14px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
+                          />
+                        </div>
+                        <Button
+                          type="submit"
+                          disabled={mineCode.length < 5}
+                          className="h-12 shrink-0 rounded-2xl bg-cta px-8 text-[15px] font-semibold text-navy shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover disabled:opacity-50"
+                        >
+                          <Search size={15} className="mr-2" /> Rechercher
+                        </Button>
+                      </form>
+                    )}
+                  </div>
+                </div>
               </div>
-            </details>
+              <details
+                className="group mt-2 rounded-2xl text-white open:bg-white open:text-slate-900"
+                data-vehicle-help=""
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:[display:none]">
+                  <HelpCircle
+                    aria-hidden="true"
+                    size={17}
+                    className="shrink-0"
+                  />
+                  <span className="flex-1">Je ne trouve pas mon véhicule</span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    size={18}
+                    className="rotate-90 group-open:-rotate-90"
+                  />
+                </summary>
+                <div className="space-y-2 px-4 pb-3 text-sm leading-relaxed text-slate-700">
+                  <p>
+                    Vérifiez la marque, le modèle et l’année. Si plusieurs
+                    versions apparaissent, comparez le carburant et la
+                    puissance. En cas de doute, évitez de choisir une version au
+                    hasard.
+                  </p>
+                  <p>
+                    Vous pouvez demander de l’aide même sans carte grise.
+                    Indiquez les informations que vous connaissez dans la
+                    rubrique « Produit / Pièce détachée ».
+                  </p>
+                  <Link
+                    to="/contact"
+                    className="inline-flex min-h-11 items-center rounded-md font-semibold text-blue-800 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-blue-600"
+                  >
+                    Contacter l’équipe
+                  </Link>
+                </div>
+              </details>
+            </div>
           </div>
         </div>
       </div>

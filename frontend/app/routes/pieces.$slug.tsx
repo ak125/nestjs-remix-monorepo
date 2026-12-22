@@ -93,6 +93,7 @@ import {
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 import { normalizeAlias } from "../utils/url-builder.utils";
+import { getSelectorBrands } from "../utils/vehicle-brands.server";
 import { getVehicleClient, type VehicleCookie } from "../utils/vehicle-cookie";
 
 /**
@@ -191,6 +192,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     // en PROD). `slug` est nettoyé par RR avant le matching de route.
     const substitutionPath = `/pieces/${slug}`;
 
+    const vehicleBrands = getSelectorBrands();
     const [apiData, substitutionResponse] = await Promise.all([
       fetchGammePageData(gammeId, { signal: controller.signal }),
       // 🔄 Substitution API pour données enrichies (412/410 handling)
@@ -406,6 +408,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     return data(
       {
         // === SYNC (above-fold + meta/JSON-LD) — ~5-10KB ===
+        vehicleBrands: await vehicleBrands,
         _v: pageData._v,
         pageRole: pageData.pageRole,
         status: pageData.status,
@@ -625,6 +628,7 @@ type PiecesPageSyncData = Omit<
 
 // Loader payload complet: sync + deferred Promises
 type PiecesPageLoaderData = PiecesPageSyncData & {
+  vehicleBrands: Awaited<ReturnType<typeof getSelectorBrands>>;
   motorisations: Promise<GammePageDataV1["motorisations"] | null>;
   equipementiers: Promise<GammePageDataV1["equipementiers"] | null>;
   catalogueMameFamille: Promise<GammePageDataV1["catalogueMameFamille"] | null>;
@@ -669,6 +673,8 @@ export default function PiecesDetailPage() {
     editorialBlocks,
     data.reference?.slug,
   );
+  // La FAQ décide aussi de l’alternance des fonds des sections suivantes.
+  const hasFaq = data.visibleFaq.length > 0;
   const hasChoice = Boolean(
     checks.length ||
     editorialBlocks.chooseSection.length ||
@@ -762,6 +768,7 @@ export default function PiecesDetailPage() {
           (AppShell, navigation.state !== "idle") — évite un doublon de barre
           identique empilée sur cette route. */}
       <GammeHero
+        vehicleBrands={data.vehicleBrands}
         vehicleEntry={vehicleEntry}
         gammeName={
           stripTags(data.sectionPack?.sections.hero.data.h1Override ?? "") ||
@@ -801,7 +808,10 @@ export default function PiecesDetailPage() {
           });
         }}
         selectedVehicle={selectedVehicle}
-      />
+      >
+        {/* Variante C : diagnostic près du sélecteur, avant l’achat */}
+        <GammeDiagnosticCTA />
+      </GammeHero>
       {/* Hero secondaire — Réassurance compacte + liens utiles (1 seul bloc, pas de redondance) */}
       <div className="relative py-4 px-4 sm:px-6 bg-slate-50 border-b border-slate-100">
         <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -852,64 +862,9 @@ export default function PiecesDetailPage() {
           </div>
         </div>
       </div>
-      <GammeQuickNav
-        hasChoice={hasChoice}
-        hasFaq={data.visibleFaq.length > 0}
-      />
+      <GammeQuickNav hasChoice={hasChoice} hasFaq={hasFaq} />
       {/* ═══════════════════════════════════════════════════════
-           H2 #1 — Trouver la bonne référence (maquette R1, mandat DS)
-           Achat d'abord : compatibilités et motorisations → pages R2
-           ═══════════════════════════════════════════════════════ */}
-      <section
-        id="reference"
-        className="py-10 px-4 sm:px-6 bg-slate-50 cv-auto"
-      >
-        <div className="max-w-[1280px] mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900 mb-6">
-            Choisissez votre véhicule
-          </h2>
-          <p className="mb-6 text-slate-700">
-            Sélectionnez votre motorisation pour voir les pièces proposées sur
-            la page suivante. Vérifiez les conditions de montage avant de
-            commander.
-          </p>
-
-          {/* Motorisations — composant premium avec search, logos, advice */}
-          <Suspense
-            fallback={
-              <div className="h-96 bg-white/50 animate-pulse rounded-2xl" />
-            }
-          >
-            <Await resolve={data.motorisations}>
-              {(motorisations) => (
-                <MotorisationsSection
-                  motorisations={motorisations ?? undefined}
-                  totalCount={data.performance?.motorisations_count}
-                  hideTitle
-                  compatibilitiesIntro="Retrouvez votre modèle et vérifiez la puissance et les années de fabrication."
-                  familleName={data.famille?.mf_name}
-                  variant="R1"
-                />
-              )}
-            </Await>
-          </Suspense>
-
-          {!hasChoice && purchaseHelp}
-
-          {/* Contenu éditorial "référence/commande". Liens soulignés au repos : sans soulignement, le
-              lien « Conseils : … » ne se distinguait du texte que par sa couleur (1,44:1, WCAG 1.4.1,
-              complément 8). Même décalage que .seo-internal-link ; .gamme-editorial (partagée) intacte. */}
-          {editorialBlocks.referenceSection.length > 0 && (
-            <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 mt-8 [&_a]:underline [&_a]:underline-offset-2">
-              {editorialBlocks.referenceSection.map((block, i) => (
-                <div key={i} dangerouslySetInnerHTML={{ __html: block }} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-      {/* ═══════════════════════════════════════════════════════
-           H2 #2 — Bien choisir votre {gamme}
+           H2 #1 — Bien choisir votre {gamme}
            Types, critères, vérifications, erreurs à éviter
            ═══════════════════════════════════════════════════════ */}
       {hasChoice && (
@@ -972,13 +927,13 @@ export default function PiecesDetailPage() {
             <GammeErrors
               errors={data.sectionPack?.sections.compatErrors.data}
               gammeName={data.content?.pg_name}
-              h2Override=" "
+              headingLevel={3}
             />
           </div>
         </section>
       )}
       {/* ═══════════════════════════════════════════════════════
-           H2 #3 — Qualité, prix et marques
+           H2 #2 — Qualité, prix et marques
            Image PRICE, marques, fiche technique
            ═══════════════════════════════════════════════════════ */}
       <section
@@ -1061,10 +1016,10 @@ export default function PiecesDetailPage() {
         </div>
       </section>
       {/* ═══════════════════════════════════════════════════════
-           H2 #4 — Questions fréquentes (UNE SEULE)
+           H2 #3 — Questions fréquentes (UNE SEULE)
            ═══════════════════════════════════════════════════════ */}
-      {data.visibleFaq.length > 0 && (
-        <div className="py-10 px-4 sm:px-6 bg-slate-50 cv-auto [&_#faq]:scroll-mt-32">
+      {hasFaq && (
+        <div className="py-10 px-4 sm:px-6 bg-white cv-auto [&_#faq]:scroll-mt-32">
           <div className="max-w-[1280px] mx-auto">
             <GammeFaq
               items={data.visibleFaq}
@@ -1073,15 +1028,65 @@ export default function PiecesDetailPage() {
           </div>
         </div>
       )}
-      {/* Liens de sortie (décision 82) : diagnostic, puis R3 / famille / R2 */}
-      <GammeDiagnosticCTA />
+      {/* ═══════════════════════════════════════════════════════
+           H2 #4 — Choisissez votre véhicule (variante C : après la FAQ)
+           Compatibilités et motorisations → pages R2
+           ═══════════════════════════════════════════════════════ */}
+      <section
+        id="reference"
+        className={`py-10 px-4 sm:px-6 ${hasFaq ? "bg-slate-50" : "bg-white"} cv-auto`}
+      >
+        <div className="max-w-[1280px] mx-auto">
+          <h2 className="text-2xl font-bold text-slate-900 mb-6">
+            Choisissez votre véhicule
+          </h2>
+          <p className="mb-6 text-slate-700">
+            Sélectionnez votre motorisation pour voir les pièces proposées sur
+            la page suivante. Vérifiez les conditions de montage avant de
+            commander.
+          </p>
+
+          {/* Motorisations — composant premium avec search, logos, advice */}
+          <Suspense
+            fallback={
+              <div className="h-96 bg-slate-100 animate-pulse rounded-2xl" />
+            }
+          >
+            <Await resolve={data.motorisations}>
+              {(motorisations) => (
+                <MotorisationsSection
+                  motorisations={motorisations ?? undefined}
+                  totalCount={data.performance?.motorisations_count}
+                  hideTitle
+                  compatibilitiesIntro="Retrouvez votre modèle et vérifiez la puissance et les années de fabrication."
+                  familleName={data.famille?.mf_name}
+                  variant="R1"
+                />
+              )}
+            </Await>
+          </Suspense>
+
+          {!hasChoice && purchaseHelp}
+
+          {/* Contenu éditorial "référence/commande". Liens soulignés au repos : sans soulignement, le
+              lien « Conseils : … » ne se distinguait du texte que par sa couleur (1,44:1, WCAG 1.4.1,
+              complément 8). Même décalage que .seo-internal-link ; .gamme-editorial (partagée) intacte. */}
+          {editorialBlocks.referenceSection.length > 0 && (
+            <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 mt-8 [&_a]:underline [&_a]:underline-offset-2">
+              {editorialBlocks.referenceSection.map((block, i) => (
+                <div key={i} dangerouslySetInnerHTML={{ __html: block }} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
       {/* ═══════════════════════════════════════════════════════
            H2 #5 — Aller plus loin
            Maillage, famille, guide CTA
            ═══════════════════════════════════════════════════════ */}
       <section
         id="aller-plus-loin"
-        className="py-10 px-4 sm:px-6 bg-white cv-auto"
+        className={`py-10 px-4 sm:px-6 ${hasFaq ? "bg-white" : "bg-slate-50"} cv-auto`}
       >
         <div className="max-w-[1280px] mx-auto">
           <h2 className="text-2xl font-bold text-slate-900 mb-6">

@@ -13,7 +13,13 @@ export const TABLES = {
   ic_postback: 'ic_postback',
   pieces: 'pieces',
   pieces_marque: 'pieces_marque',
+  auto_marque: 'auto_marque',
+  auto_modele: 'auto_modele',
+  auto_type: 'auto_type',
 } as Record<string, string>;
+
+// Plancher du catalogue véhicules : la vraie valeur, jamais une copie.
+export { VEHICLE_CATALOG_MIN_YEAR } from '../../../../packages/database-types/src/constants';
 
 // Re-export empty placeholders for other named exports
 export const COLUMNS = {} as Record<string, Record<string, string>>;
