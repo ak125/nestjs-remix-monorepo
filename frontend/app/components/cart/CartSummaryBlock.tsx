@@ -18,7 +18,7 @@ import {
 import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
 import { returnWindowLabel } from "~/utils/return-policy-wording";
-import { formatPrice } from "./cart-utils";
+import { applicableFreeShippingThreshold, formatPrice } from "./cart-utils";
 
 export function CartSummaryBlock({
   summary,
@@ -38,13 +38,15 @@ export function CartSummaryBlock({
       (summary.discount_amount || 0);
   const shippingPolicy = useShippingPolicy();
   const returnPolicy = useReturnPolicy();
-  // Seuil de la zone livrée si elle est connue, sinon celui de la métropole.
-  const freeShippingThreshold =
-    summary.delivery?.free_from_subtotal ??
-    shippingPolicy?.freeShippingThresholdTTC;
+  // Seuil de la zone livrée si elle est connue (`null` en Corse et en DOM-TOM :
+  // port jamais offert), sinon celui de la métropole.
+  const freeShippingThreshold = applicableFreeShippingThreshold(
+    summary.delivery?.free_from_subtotal,
+    shippingPolicy,
+  );
+  const freeShippingScope = shippingPolicy?.freeShippingScope;
   const isEligibleFreeShipping =
-    freeShippingThreshold !== undefined &&
-    summary.subtotal >= freeShippingThreshold;
+    freeShippingThreshold !== null && summary.subtotal >= freeShippingThreshold;
   const isLite =
     summary.total_items <= 3 &&
     !(summary.consigne_total > 0) &&
@@ -119,14 +121,22 @@ export function CartSummaryBlock({
             Livraison
           </span>
           {isEligibleFreeShipping ? (
-            <span className="font-bold text-green-600">OFFERTE</span>
+            <span className="text-right">
+              <span className="font-bold text-green-600">OFFERTE</span>
+              {freeShippingScope && (
+                <span className="block text-xs text-slate-500">
+                  {freeShippingScope}
+                </span>
+              )}
+            </span>
           ) : summary.shipping_cost > 0 ? (
             <span className="font-medium">
               {formatPrice(summary.shipping_cost)}
             </span>
-          ) : freeShippingThreshold !== undefined ? (
-            <span className="text-sm text-slate-400 italic">
-              Offerte d{"\u00e8"}s {formatPrice(freeShippingThreshold)}
+          ) : freeShippingThreshold !== null ? (
+            <span className="text-right text-sm text-slate-400 italic">
+              Offerte d{"\u00e8"}s {formatPrice(freeShippingThreshold)}{" "}
+              {freeShippingScope}
             </span>
           ) : (
             <span className="text-sm text-slate-400 italic">

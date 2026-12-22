@@ -515,10 +515,17 @@ export const Navbar = memo(function Navbar() {
         <div className="flex items-center justify-center gap-3 lg:gap-6 py-2.5 lg:py-2 px-4 lg:px-8 text-xs font-semibold overflow-x-auto scrollbar-hide">
           {shippingPolicy && (
             <>
-              <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap">
-                <Truck className="w-3 h-3" />
-                Livraison gratuite dès{" "}
-                {formatShippingAmount(shippingPolicy.freeShippingThresholdTTC)}
+              <span className="flex items-center gap-1.5 text-emerald-300 lg:whitespace-nowrap">
+                <Truck className="w-3 h-3 shrink-0" />
+                <span>
+                  Livraison gratuite dès{" "}
+                  {formatShippingAmount(
+                    shippingPolicy.freeShippingThresholdTTC,
+                  )}{" "}
+                  <span className="font-normal">
+                    {shippingPolicy.freeShippingScope}
+                  </span>
+                </span>
               </span>
               <span className="text-white/15" aria-hidden="true">
                 ·

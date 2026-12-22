@@ -413,7 +413,8 @@ export function MobileCartSummary({
               <span className="font-bold text-amber-500">
                 {remainingForFreeShipping.toFixed(2)} €
               </span>{" "}
-              pour la livraison gratuite! 🚚
+              pour la livraison gratuite {shippingPolicy?.freeShippingScope} !
+              🚚
             </p>
           </div>
         )}

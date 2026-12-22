@@ -130,6 +130,8 @@ describe('RemixApiService.createRequestPort — actor-bound frozen port', () => 
     ).resolves.toEqual({
       flatFeeTTC: SHIPPING_POLICY.france.flatFeeTTC,
       freeShippingThresholdTTC: SHIPPING_POLICY.france.freeFromSubtotalTTC,
+      freeShippingScope: 'en France métropolitaine, hors Corse',
+      freeShippingRegions: expect.not.arrayContaining(['20R']),
     });
   });
 

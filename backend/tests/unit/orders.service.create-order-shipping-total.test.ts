@@ -241,10 +241,22 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
     },
   );
 
-  it('La Réunion à 120,00 € → port dû : le seuil de 100 € est celui de la métropole', async () => {
-    const commande = await commandeEcrite(2018, 120, 1, { zipCode: '97400' });
+  // Mandat KP : la gratuité dès 150 € ne vaut qu'en métropole hors Corse.
+  it.each([
+    ['Corse', '20200', 150, '12.30', '162.30'],
+    ['Corse', '20200', 480, '12.30', '492.30'],
+    ['La Réunion', '97400', 120, '28.60', '148.60'],
+    ['La Réunion', '97400', 150, '28.60', '178.60'],
+    ['La Réunion', '97400', 200, '28.60', '228.60'],
+    ['Nouvelle-Calédonie', '98800', 150, '44.90', '194.90'],
+    ['Nouvelle-Calédonie', '98800', 1500, '44.90', '1544.90'],
+  ])(
+    '%s (%s) à %s € → port dû (%s €), jamais offert',
+    async (_nom, zipCode, prix, port, total) => {
+      const commande = await commandeEcrite(2018, prix, 1, { zipCode });
 
-    expect(commande.ord_shipping_fee_ttc).toBe('28.60');
-    expect(commande.ord_total_ttc).toBe('148.60');
-  });
+      expect(commande.ord_shipping_fee_ttc).toBe(port);
+      expect(commande.ord_total_ttc).toBe(total);
+    },
+  );
 });

@@ -5,6 +5,7 @@
 import {
   SHIPPING_POLICY,
   ShippingPolicySchema,
+  freeShippingThresholdTTC,
   freeShippingWording,
   metropolitanShippingFeeTTC,
   publicShippingPolicy,
@@ -12,21 +13,9 @@ import {
 
 const valide = () => ({
   france: { mode: 'flat', flatFeeTTC: 9.9, freeFromSubtotalTTC: 150 },
-  corse: {
-    mode: 'weight_grid',
-    freeFromSubtotalTTC: 150,
-    gridUnavailableFeeTTC: 15.9,
-  },
-  domtom1: {
-    mode: 'weight_grid',
-    freeFromSubtotalTTC: 150,
-    gridUnavailableFeeTTC: 15.9,
-  },
-  domtom2: {
-    mode: 'weight_grid',
-    freeFromSubtotalTTC: 150,
-    gridUnavailableFeeTTC: 15.9,
-  },
+  corse: { mode: 'weight_grid', gridUnavailableFeeTTC: 15.9 },
+  domtom1: { mode: 'weight_grid', gridUnavailableFeeTTC: 15.9 },
+  domtom2: { mode: 'weight_grid', gridUnavailableFeeTTC: 15.9 },
 });
 
 describe('Politique de port — valeurs décidées', () => {
@@ -38,21 +27,21 @@ describe('Politique de port — valeurs décidées', () => {
     });
   });
 
-  it('Corse et DOM-TOM : grille au poids, port offert dès 150 € TTC, repli à 15,90 €', () => {
+  it('Corse et DOM-TOM : grille au poids, aucun seuil de gratuité, repli à 15,90 €', () => {
     for (const zone of ['corse', 'domtom1', 'domtom2'] as const) {
       expect(SHIPPING_POLICY[zone]).toEqual({
         mode: 'weight_grid',
-        freeFromSubtotalTTC: 150,
         gridUnavailableFeeTTC: 15.9,
       });
+      expect(SHIPPING_POLICY[zone]).not.toHaveProperty('freeFromSubtotalTTC');
     }
   });
 
-  it('un seul seuil de gratuité, le même dans toutes les zones', () => {
-    const seuils = Object.values(SHIPPING_POLICY).map(
-      (regle) => regle.freeFromSubtotalTTC,
-    );
-    expect(seuils).toEqual([150, 150, 150, 150]);
+  it('un seul seuil de gratuité : celui de la métropole hors Corse', () => {
+    expect(freeShippingThresholdTTC('france')).toBe(150);
+    expect(freeShippingThresholdTTC('corse')).toBeNull();
+    expect(freeShippingThresholdTTC('domtom1')).toBeNull();
+    expect(freeShippingThresholdTTC('domtom2')).toBeNull();
   });
 
   it('la politique chargée est celle que le schéma accepte, et elle est figée', () => {
@@ -77,15 +66,55 @@ describe('Politique de port — port de la France métropolitaine', () => {
 });
 
 describe('Politique de port — ce qui sort vers le frontend et les textes', () => {
-  it('le frontend reçoit le forfait et le seuil de la métropole, rien d’autre', () => {
+  it('le frontend reçoit le forfait, le seuil de la métropole et le périmètre de la gratuité, rien d’autre', () => {
     expect(publicShippingPolicy()).toEqual({
       flatFeeTTC: 9.9,
       freeShippingThresholdTTC: 150,
+      freeShippingScope: 'en France métropolitaine, hors Corse',
+      freeShippingRegions: [
+        'ARA',
+        'BFC',
+        'BRE',
+        'CVL',
+        'GES',
+        'HDF',
+        'IDF',
+        'NAQ',
+        'NOR',
+        'OCC',
+        'PAC',
+        'PDL',
+      ],
     });
   });
 
-  it('formulation exacte de la promesse', () => {
-    expect(freeShippingWording()).toBe('Livraison gratuite dès 150€');
+  it('le périmètre exclut la Corse en toutes lettres et dans les régions du balisage', () => {
+    const { freeShippingScope, freeShippingRegions } = publicShippingPolicy();
+    expect(freeShippingScope).toMatch(/hors Corse/);
+    // Codes ISO 3166-2:FR de la Corse (20R, anciennement COR) et de ses deux
+    // départements ; aucun territoire d'outre-mer non plus.
+    for (const code of [
+      '20R',
+      'COR',
+      '2A',
+      '2B',
+      'GP',
+      'MQ',
+      'GF',
+      'RE',
+      'YT',
+      'NC',
+      'PF',
+    ]) {
+      expect(freeShippingRegions).not.toContain(code);
+    }
+    expect(freeShippingRegions).toHaveLength(12);
+  });
+
+  it('formulation exacte de la promesse, périmètre compris', () => {
+    expect(freeShippingWording()).toBe(
+      'Livraison gratuite dès 150€ en France métropolitaine, hors Corse',
+    );
   });
 });
 
@@ -116,6 +145,15 @@ describe('Politique de port — le schéma refuse un réglage mal formé', () =>
     refuse(({ corse: _corse, ...reste }) => reste);
     refuse((p) => ({ ...p, belgique: p.france }));
     refuse((p) => ({ ...p, france: { ...p.france, relais: 4.9 } }));
+  });
+
+  it('seuil de gratuité sur une zone à la grille au poids (Corse, DOM-TOM)', () => {
+    for (const zone of ['corse', 'domtom1', 'domtom2'] as const) {
+      refuse((p) => ({
+        ...p,
+        [zone]: { ...p[zone], freeFromSubtotalTTC: 150 },
+      }));
+    }
   });
 
   it('mode qui n’est pas celui de la zone', () => {

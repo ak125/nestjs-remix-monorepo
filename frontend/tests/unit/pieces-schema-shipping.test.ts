@@ -14,9 +14,26 @@ import { buildPiecesProductSchema } from "~/utils/seo/pieces-schema.utils";
  * gratuité, 0 à partir du seuil (borne incluse), France (`FR`).
  * Le frontend ne porte aucune valeur : les tests passent la règle en entrée.
  */
+const REGIONS_METROPOLE_HORS_CORSE = [
+  "ARA",
+  "BFC",
+  "BRE",
+  "CVL",
+  "GES",
+  "HDF",
+  "IDF",
+  "NAQ",
+  "NOR",
+  "OCC",
+  "PAC",
+  "PDL",
+];
+
 const POLICY_BJ: ShippingPolicyResult = {
   flatFeeTTC: 9.9,
   freeShippingThresholdTTC: 150,
+  freeShippingScope: "en France métropolitaine, hors Corse",
+  freeShippingRegions: REGIONS_METROPOLE_HORS_CORSE,
 };
 
 const CANONICAL =
@@ -118,12 +135,88 @@ describe("JSON-LD R2 — port de chaque Offer (fiches de marchand)", () => {
 
   it("le montant vient de la règle reçue, pas d'une valeur du frontend", () => {
     const autre: ShippingPolicyResult = {
+      ...POLICY_BJ,
       flatFeeTTC: 4.5,
       freeShippingThresholdTTC: 60,
     };
     expect(
       listOffers([piece(1, 59.99), piece(2, 60)], autre).map(rate),
     ).toEqual([4.5, 0]);
+  });
+});
+
+/**
+ * Mandat KP (amendement du 22 décembre 2026) — le port n'est offert qu'en France
+ * métropolitaine hors Corse : une offre qui déclare un port à 0 restreint sa
+ * destination aux régions de la règle servie, où la Corse (20R) ne figure pas.
+ */
+describe("JSON-LD R2 — port offert : destination sans la Corse", () => {
+  const destination = (offer: Node | undefined) =>
+    offer?.shippingDetails?.shippingDestination;
+
+  it.each([150, 187, 480])(
+    "offre à %s € TTC (port 0) → régions de métropole hors Corse",
+    (price) => {
+      const [offer] = listOffers([piece(1, price)], POLICY_BJ);
+      expect(rate(offer)).toBe(0);
+      expect(destination(offer)).toEqual({
+        "@type": "DefinedRegion",
+        addressCountry: "FR",
+        addressRegion: REGIONS_METROPOLE_HORS_CORSE,
+      });
+      expect(destination(offer).addressRegion).not.toContain("20R");
+    },
+  );
+
+  it.each([12, 54.38, 149.99])(
+    "offre à %s € TTC (forfait) → destination inchangée, sans région",
+    (price) => {
+      const [offer] = listOffers([piece(1, price)], POLICY_BJ);
+      expect(rate(offer)).toBe(9.9);
+      expect(destination(offer)).toEqual({
+        "@type": "DefinedRegion",
+        addressCountry: "FR",
+      });
+    },
+  );
+
+  it("agrégat : même règle que les offres", () => {
+    expect(
+      destination(aggregate([piece(1, 150), piece(2, 250)], POLICY_BJ)),
+    ).toHaveProperty("addressRegion", REGIONS_METROPOLE_HORS_CORSE);
+    expect(
+      destination(aggregate([piece(1, 54.38), piece(2, 250)], POLICY_BJ)),
+    ).not.toHaveProperty("addressRegion");
+  });
+
+  it("les régions viennent de la règle reçue, pas d'une liste du frontend", () => {
+    const autre: ShippingPolicyResult = {
+      ...POLICY_BJ,
+      freeShippingRegions: ["IDF"],
+    };
+    const [offer] = listOffers([piece(1, 200)], autre);
+    expect(destination(offer).addressRegion).toEqual(["IDF"]);
+  });
+
+  it("aucun port à 0 n'est déclaré sans restriction de région", () => {
+    const pieces = [
+      piece(1, 12),
+      piece(2, 149.99),
+      piece(3, 150),
+      piece(4, 480),
+    ];
+    const offres = [
+      ...listOffers(pieces, POLICY_BJ),
+      aggregate(pieces, POLICY_BJ),
+      aggregate([piece(5, 300)], POLICY_BJ),
+    ];
+    for (const offer of offres) {
+      if (rate(offer) === 0) {
+        expect(destination(offer).addressRegion).toEqual(
+          REGIONS_METROPOLE_HORS_CORSE,
+        );
+      }
+    }
   });
 });
 

@@ -63,3 +63,46 @@ describe('Port — aucune valeur de seuil hors de la source unique', () => {
     expect(ecarts).toEqual([]);
   });
 });
+
+/**
+ * Mandat KP (amendement du 22 décembre 2026) — le port n'est offert qu'en France
+ * métropolitaine hors Corse. Un fichier du frontend qui écrit « livraison
+ * gratuite » ou « livraison offerte » doit écrire avec elle le périmètre servi
+ * par la source unique (`freeShippingScope`), jamais une promesse sans périmètre
+ * ni un périmètre réécrit sur place.
+ */
+describe('Port — toute promesse de gratuité du frontend écrit le périmètre servi', () => {
+  const PROMESSE = /livraison\s+(gratuite|offerte)/i;
+  const PERIMETRE_EN_DUR = /hors\s+Corse/i;
+  // Écran d'administration SEO : libellé d'un aperçu, pas une promesse au client.
+  const HORS_SUJET = ['frontend/app/routes/admin.seo.tsx'];
+
+  const sources = fichiers(join(REPO, 'frontend/app')).map((chemin) => ({
+    nom: relative(REPO, chemin),
+    // Les commentaires ne sont pas servis au client.
+    code: readFileSync(chemin, 'utf8')
+      .split('\n')
+      .filter((ligne) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(ligne))
+      .join('\n'),
+  }));
+
+  it('chaque fichier qui promet la gratuité lit freeShippingScope', () => {
+    const promesses = sources.filter(
+      ({ nom, code }) => PROMESSE.test(code) && !HORS_SUJET.includes(nom),
+    );
+    expect(promesses.length).toBeGreaterThan(0);
+    expect(
+      promesses
+        .filter(({ code }) => !/freeShippingScope/.test(code))
+        .map(({ nom }) => nom),
+    ).toEqual([]);
+  });
+
+  it('le périmètre n’est réécrit dans aucun composant', () => {
+    expect(
+      sources
+        .filter(({ code }) => PERIMETRE_EN_DUR.test(code))
+        .map(({ nom }) => nom),
+    ).toEqual([]);
+  });
+});

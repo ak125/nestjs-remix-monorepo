@@ -16,7 +16,7 @@ import {
 import { CartDataService } from '../../../database/services/cart-data.service';
 import { OptionalAuthGuard } from '../../../auth/guards/optional-auth.guard';
 import { ShippingCalculatorService } from '../services/shipping-calculator.service';
-import { SHIPPING_POLICY } from '../config/shipping-policy.config';
+import { freeShippingThresholdTTC } from '../config/shipping-policy.config';
 import {
   RequestWithUser,
   getCartUserId,
@@ -114,12 +114,13 @@ export class CartCoreController {
           weight_g: totalWeightG,
           weight_kg: +(totalWeightG / 1000).toFixed(2),
         },
-        // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité.
+        // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité :
+        // `null` en Corse et en DOM-TOM, où le port n'est jamais offert.
         // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
         delivery: appliedShipping?.postal_code
           ? {
               zone,
-              free_from_subtotal: SHIPPING_POLICY[zone].freeFromSubtotalTTC,
+              free_from_subtotal: freeShippingThresholdTTC(zone),
             }
           : null,
         metadata: {

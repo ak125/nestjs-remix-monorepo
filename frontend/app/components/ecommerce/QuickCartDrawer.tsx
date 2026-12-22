@@ -417,7 +417,8 @@ export function QuickCartDrawer({
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-heading font-bold text-secondary-700">
                     🚚 Livraison gratuite dès{" "}
-                    {formatShippingAmount(freeShippingThreshold)}
+                    {formatShippingAmount(freeShippingThreshold)}{" "}
+                    {shippingPolicy?.freeShippingScope}
                   </span>
                   <span className="font-mono font-bold text-secondary-900">
                     Plus que {amountUntilFreeShipping.toFixed(2)} €
@@ -435,7 +436,8 @@ export function QuickCartDrawer({
             {isFreeShipping && selectedDeliveryId === "standard" && (
               <div className="bg-success-50 border-2 border-success-500 rounded-lg p-2">
                 <p className="font-heading text-sm font-bold text-success-700 text-center">
-                  ✅ Livraison gratuite débloquée !
+                  ✅ Livraison gratuite débloquée{" "}
+                  {shippingPolicy?.freeShippingScope} !
                 </p>
               </div>
             )}

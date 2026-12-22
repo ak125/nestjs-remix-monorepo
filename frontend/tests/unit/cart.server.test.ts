@@ -44,7 +44,8 @@ describe("cartServerService.getCart — no silent fallback", () => {
   });
 
   it("transmet la zone pour laquelle le port a été calculé", async () => {
-    const delivery = { zone: "domtom1", free_from_subtotal: 150 };
+    // DOM-TOM : aucun seuil de gratuité (`null`), transmis tel quel.
+    const delivery = { zone: "domtom1", free_from_subtotal: null };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(

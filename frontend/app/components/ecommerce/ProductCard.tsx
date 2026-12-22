@@ -385,7 +385,7 @@ export const ProductCard = memo(function ProductCard({
           <p className="font-sans text-xs text-neutral-500 mt-1">
             TTC
             {shippingPolicy &&
-              ` • Livraison gratuite dès ${formatShippingAmount(shippingPolicy.freeShippingThresholdTTC)}`}
+              ` • Livraison gratuite dès ${formatShippingAmount(shippingPolicy.freeShippingThresholdTTC)} ${shippingPolicy.freeShippingScope}`}
           </p>
         </div>
 

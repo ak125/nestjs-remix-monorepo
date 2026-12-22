@@ -87,15 +87,23 @@ export interface HomepageBelowFoldResult {
 }
 
 /* ── Frais de port (PUBLIC) ────────────────────────────────────────────────
- * Règle de la France métropolitaine, servie par le backend depuis sa source
- * unique (`backend/src/modules/cart/config/shipping-policy.config.ts`). Le
- * frontend n'en porte aucune valeur : il affiche ce qu'il reçoit.
+ * Règle de la France métropolitaine hors Corse, servie par le backend depuis sa
+ * source unique (`backend/src/modules/cart/config/shipping-policy.config.ts`).
+ * Le frontend n'en porte aucune valeur : il affiche ce qu'il reçoit. La Corse et
+ * les DOM-TOM paient une grille au poids, sans port offert.
  */
 export interface ShippingPolicyResult {
   /** Port facturé sous le seuil, en euros TTC. */
   flatFeeTTC: number;
   /** Sous-total TTC à partir duquel le port est offert (borne incluse). */
   freeShippingThresholdTTC: number;
+  /**
+   * Périmètre de la gratuité, à écrire à la suite de toute promesse de port
+   * offert : « en France métropolitaine, hors Corse ».
+   */
+  freeShippingScope: string;
+  /** Régions ISO 3166-2:FR (sans préfixe) où la gratuité vaut, pour le JSON-LD. */
+  freeShippingRegions: readonly string[];
 }
 
 /* ── Politique de retour (PUBLIC) ──────────────────────────────────────────

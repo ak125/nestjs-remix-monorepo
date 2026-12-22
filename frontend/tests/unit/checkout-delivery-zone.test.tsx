@@ -37,7 +37,7 @@ beforeEach(() => {
       postalCode: "97400",
       country: "France",
     });
-    delivery = { zone: "domtom1", free_from_subtotal: 150 };
+    delivery = { zone: "domtom1", free_from_subtotal: null };
     return new Response(JSON.stringify({ shipping: { zone: "domtom1" } }));
   });
   vi.stubGlobal(

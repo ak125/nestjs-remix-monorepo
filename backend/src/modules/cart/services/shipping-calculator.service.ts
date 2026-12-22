@@ -5,7 +5,9 @@
  * politique de port (`../config/shipping-policy.config.ts`, source unique), quel
  * que soit le poids — décision de Marwane du 17 novembre 2026 (mandat BJ).
  *
- * Corse et DOM-TOM : grilles tarifaires Colissimo 2026 au poids, stockées en DB.
+ * Corse et DOM-TOM : grilles tarifaires Colissimo 2026 au poids, stockées en DB,
+ * sans aucun seuil de gratuité (amendement de Marwane du 22 décembre 2026,
+ * mandat KP) : le port y est payant quel que soit le montant du panier.
  *   - ___xtr_delivery_ape_france (France métro + Monaco + Andorre) — ne fixe plus
  *     le port de la métropole ; reste chargée parce qu'elle sert de repli aux
  *     autres zones tant que leur propre grille n'est pas en mémoire
@@ -15,7 +17,7 @@
  *
  * Poids réel des produits via PiecePriceDataService (autorité unique de la ligne
  * tarifaire et de la conversion GRM/KGM) — ce service ne requête plus pieces_price
- * Seuils de gratuité et replis : politique de port, aucune valeur ici.
+ * Seuil de gratuité (métropole) et replis : politique de port, aucune valeur ici.
  */
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
@@ -245,7 +247,8 @@ export class ShippingCalculatorService
    *
    * Zone `france` : forfait sous le seuil, 0 à partir du seuil ; le poids ne
    * change pas le montant (ni palier, ni multi-colis, ni repli de grille).
-   * Autres zones : gratuité au seuil de la zone, sinon grille au poids.
+   * Autres zones (Corse, DOM-TOM) : grille au poids, jamais de gratuité ; le
+   * sous-total ne sert qu'à reconnaître le panier vide.
    */
   calculateByWeight(
     totalWeightG: number,
@@ -263,13 +266,10 @@ export class ShippingCalculatorService
       return metropolitanShippingFeeTTC(subtotal);
     }
 
-    // Livraison gratuite à partir du seuil de la zone
-    if (subtotal >= rule.freeFromSubtotalTTC) {
-      return 0;
-    }
-
-    // Panier vide
-    if (totalWeightG <= 0) {
+    // Panier vide : ni article (poids nul) ni montant. Aucun seuil de gratuité
+    // dans ces zones : un panier qui a un montant paie toujours la grille, le
+    // premier palier si son poids n'est pas transmis.
+    if (totalWeightG <= 0 && subtotal <= 0) {
       return 0;
     }
 

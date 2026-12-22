@@ -20,7 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { CartDataService } from '../../../database/services/cart-data.service';
 import { ShippingCalculatorService } from '../services/shipping-calculator.service';
-import { SHIPPING_POLICY } from '../config/shipping-policy.config';
+import { freeShippingThresholdTTC } from '../config/shipping-policy.config';
 import { OptionalAuthGuard } from '../../../auth/guards/optional-auth.guard';
 import { RequestWithUser, getCartUserId } from './cart-controller.utils';
 
@@ -77,6 +77,8 @@ export class CartShippingController {
         zone,
       );
       const isFree = fee === 0 && cart.stats.subtotal > 0;
+      // `null` : la zone n'a pas de seuil de gratuité (Corse, DOM-TOM).
+      const freeFrom = freeShippingThresholdTTC(zone);
 
       return {
         success: true,
@@ -88,12 +90,12 @@ export class CartShippingController {
           weight_g: totalWeightG,
           weight_kg: +(totalWeightG / 1000).toFixed(2),
         },
-        remainingForFreeShipping: isFree
-          ? 0
-          : Math.max(
-              0,
-              SHIPPING_POLICY[zone].freeFromSubtotalTTC - cart.stats.subtotal,
-            ),
+        remainingForFreeShipping:
+          freeFrom === null
+            ? null
+            : isFree
+              ? 0
+              : Math.max(0, freeFrom - cart.stats.subtotal),
       };
     } catch (error) {
       this.logger.error('Erreur calcul shipping:', error);

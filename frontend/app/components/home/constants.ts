@@ -327,11 +327,12 @@ const FAQ_FALLBACK: Array<{
 ];
 
 /**
- * FAQ de repli. Le seuil de gratuité n'est pas écrit ici : il vient de la règle
- * de port servie par le backend (`useShippingPolicy()`), et la phrase est omise
- * tant que cette règle n'est pas connue. De même, la réponse sur les retours
- * vient de la politique de retour servie (`useReturnPolicy()`) ; la question
- * est omise tant que cette politique n'est pas connue.
+ * FAQ de repli. Le seuil de gratuité et son périmètre (hors Corse) ne sont pas
+ * écrits ici : ils viennent de la règle de port servie par le backend
+ * (`useShippingPolicy()`), et la phrase est omise tant que cette règle n'est
+ * pas connue. De même, la réponse sur les retours vient de la politique de
+ * retour servie (`useReturnPolicy()`) ; la question est omise tant que cette
+ * politique n'est pas connue.
  */
 export function buildFaqFallback(
   shippingPolicy: ShippingPolicyResult | null,
@@ -345,7 +346,7 @@ export function buildFaqFallback(
       returnRule && returnPolicy
         ? returnFaqAnswer(returnPolicy)
         : shippingRule && shippingPolicy
-          ? `${a} Livraison gratuite dès ${formatShippingAmount(shippingPolicy.freeShippingThresholdTTC)} d'achat.`
+          ? `${a} Livraison gratuite dès ${formatShippingAmount(shippingPolicy.freeShippingThresholdTTC)} d'achat ${shippingPolicy.freeShippingScope}.`
           : a,
   }));
 }

@@ -10,7 +10,6 @@ process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'cle-de-service-factice';
 
 import type { CartDataService } from '../../../database/services/cart-data.service';
 import type { PiecePriceDataService } from '@database/services/piece-price-data.service';
-import { SHIPPING_POLICY } from '../config/shipping-policy.config';
 import {
   ShippingCalculatorService,
   type ShippingZone,
@@ -73,14 +72,16 @@ describe('Panier — port de la zone livrée', () => {
     expect(cart.delivery).toBeNull();
   });
 
-  it.each<[string, string, ShippingZone, number]>([
-    ['75002', 'France', 'france', 64.28],
-    ['20200', 'France', 'corse', 66.68],
-    ['97400', 'FR', 'domtom1', 82.98],
-    ['98800', 'France', 'domtom2', 99.28],
+  // Dernière colonne : seuil de gratuité annoncé au frontend. `null` en Corse
+  // et en DOM-TOM (amendement du 22 décembre 2026, mandat KP) : aucune promesse.
+  it.each<[string, string, ShippingZone, number, number | null]>([
+    ['75002', 'France', 'france', 64.28, 150],
+    ['20200', 'France', 'corse', 66.68, null],
+    ['97400', 'FR', 'domtom1', 82.98, null],
+    ['98800', 'France', 'domtom2', 99.28, null],
   ])(
-    '%s (%s) → zone %s, total %s',
-    async (postalCode, country, zone, total) => {
+    '%s (%s) → zone %s, total %s, seuil de gratuité %s',
+    async (postalCode, country, zone, total, seuil) => {
       const { core, shipping } = sujet();
       const applied = await shipping.applyShipping(req, {
         postalCode,
@@ -91,10 +92,27 @@ describe('Panier — port de la zone livrée', () => {
       expect(applied.shipping.zone).toBe(zone);
       expect(cart.totals.shipping).toBe(PORT_FACTICE[zone]);
       expect(cart.totals.total).toBe(total);
-      expect(cart.delivery).toEqual({
-        zone,
-        free_from_subtotal: SHIPPING_POLICY[zone].freeFromSubtotalTTC,
+      expect(cart.delivery).toEqual({ zone, free_from_subtotal: seuil });
+    },
+  );
+
+  it.each<[string, ShippingZone, number | null]>([
+    ['75002', 'france', 95.62],
+    ['20200', 'corse', null],
+    ['97400', 'domtom1', null],
+    ['98800', 'domtom2', null],
+  ])(
+    'estimation %s (%s) → reste avant port offert : %s',
+    async (postalCode, zone, reste) => {
+      const estimation = await sujet().shipping.calculateShipping(req, {
+        postalCode,
+        country: 'France',
       });
+
+      expect(estimation.shipping.zone).toBe(zone);
+      expect(estimation.shipping.isFree).toBe(false);
+      expect(estimation.shipping.method).toBe('Colissimo');
+      expect(estimation.remainingForFreeShipping).toBe(reste);
     },
   );
 

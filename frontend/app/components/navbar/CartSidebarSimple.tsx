@@ -19,7 +19,10 @@ import { Badge } from "~/components/ui/badge";
 import { useNativeDialog } from "~/hooks/useNativeDialog";
 import { useRootCart, useShippingPolicy } from "~/hooks/useRootData";
 import { cn } from "../../lib/utils";
-import { formatShippingAmount } from "../cart/cart-utils";
+import {
+  applicableFreeShippingThreshold,
+  formatShippingAmount,
+} from "../cart/cart-utils";
 
 interface CartSidebarSimpleProps {
   isOpen: boolean;
@@ -43,11 +46,15 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
   const rootCart = useRootCart();
   // Règle de port servie par le backend ; `null` = aucune promesse affichée.
   const shippingPolicy = useShippingPolicy();
-  // Seuil de la zone livrée si elle est connue, sinon celui de la métropole.
-  const zoneThreshold: number | undefined =
-    rootCart?.summary?.delivery?.free_from_subtotal;
-  const freeShippingThreshold =
-    zoneThreshold ?? shippingPolicy?.freeShippingThresholdTTC;
+  // Seuil de la zone livrée si elle est connue (`null` en Corse et en DOM-TOM :
+  // port jamais offert), sinon celui de la métropole.
+  const freeShippingThreshold = applicableFreeShippingThreshold(
+    rootCart?.summary?.delivery?.free_from_subtotal as
+      | number
+      | null
+      | undefined,
+    shippingPolicy,
+  );
   // Drawer <dialog> natif, piloté par la prop contrôlée `isOpen`.
   const { open, close, dialogProps } = useNativeDialog({ onClose });
   useEffect(() => {
@@ -61,7 +68,7 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
   const consigneTotal = rootCart?.summary?.consigne_total || 0;
   const total = subtotal + consigneTotal;
   const freeShippingUnlocked =
-    freeShippingThreshold !== undefined && subtotal >= freeShippingThreshold;
+    freeShippingThreshold !== null && subtotal >= freeShippingThreshold;
 
   return (
     <dialog
@@ -91,7 +98,7 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
       </div>
 
       {/* Livraison gratuite - visible dès que la règle de port est connue */}
-      {shippingPolicy && freeShippingThreshold !== undefined && (
+      {shippingPolicy && freeShippingThreshold !== null && (
         <div
           className={cn(
             "px-4 py-4 border-b",
@@ -105,6 +112,9 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               <span className="text-2xl animate-pulse">🎉</span>
               <div>
                 <p className="font-bold text-lg">Livraison OFFERTE !</p>
+                <p className="text-xs opacity-90">
+                  {shippingPolicy.freeShippingScope}
+                </p>
                 {/* Le forfait économisé est celui de la métropole. */}
                 {freeShippingThreshold ===
                   shippingPolicy.freeShippingThresholdTTC && (
@@ -120,7 +130,10 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-semibold text-gray-800">
                   🚚 Livraison gratuite dès{" "}
-                  {formatShippingAmount(freeShippingThreshold)}
+                  {formatShippingAmount(freeShippingThreshold)}{" "}
+                  <span className="font-normal">
+                    {shippingPolicy.freeShippingScope}
+                  </span>
                 </span>
                 <span className="text-xs font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full">
                   {Math.round((subtotal / freeShippingThreshold) * 100)}%
@@ -184,7 +197,14 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               {/* Livraison - Affichée uniquement si gratuite */}
               {freeShippingUnlocked && (
                 <div className="flex justify-between items-center bg-green-50 -mx-4 px-4 py-2 rounded border border-green-200">
-                  <span className="text-green-700">🚚 Livraison</span>
+                  <span className="text-green-700">
+                    🚚 Livraison
+                    {shippingPolicy && (
+                      <span className="block text-xs">
+                        {shippingPolicy.freeShippingScope}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-green-600 font-bold">✓ OFFERTE</span>
                 </div>
               )}

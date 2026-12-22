@@ -27,6 +27,21 @@ const RETOURS_BJ: ReturnPolicyResult = {
 const PORT_BJ: ShippingPolicyResult = {
   flatFeeTTC: 9.9,
   freeShippingThresholdTTC: 150,
+  freeShippingScope: "en France métropolitaine, hors Corse",
+  freeShippingRegions: [
+    "ARA",
+    "BFC",
+    "BRE",
+    "CVL",
+    "GES",
+    "HDF",
+    "IDF",
+    "NAQ",
+    "NOR",
+    "OCC",
+    "PAC",
+    "PDL",
+  ],
 };
 
 const ATTENDU = {

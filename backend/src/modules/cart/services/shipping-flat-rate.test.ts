@@ -1,7 +1,8 @@
 /**
  * Mandats BJ et IR — port de la France métropolitaine : forfait 9,90 € TTC sous
- * 150 € TTC, offert à partir de 150 €, quel que soit le poids. Corse et DOM-TOM :
- * grille au poids, gratuité dès 150 € et repli à 15,90 € inchangés.
+ * 150 € TTC, offert à partir de 150 €, quel que soit le poids. Corse et DOM-TOM
+ * (mandat KP, amendement du 22 décembre 2026) : grille au poids quel que soit le
+ * montant du panier, aucune gratuité, repli à 15,90 € si la grille est illisible.
  */
 
 // getAppConfig() lit process.env à la construction du service.
@@ -180,7 +181,7 @@ describe('Zone de livraison — code postal et pays de l’adresse', () => {
   });
 });
 
-describe('Port — Corse et DOM-TOM : inchangés', () => {
+describe('Port — Corse et DOM-TOM : grille au poids, jamais offert', () => {
   const HORS_METROPOLE: Array<[ShippingZone, string, number, number]> = [
     // zone, code postal, palier 1–5 kg, palier 5–30 kg de la grille factice
     ['corse', '20000', 12.3, 33.4],
@@ -198,17 +199,29 @@ describe('Port — Corse et DOM-TOM : inchangés', () => {
   );
 
   it.each(HORS_METROPOLE)(
-    '%s : grille au poids sous 150 €, gratuité à 150 €, comme avant',
+    '%s : port payant à 149,99 €, à 150,00 € et au-delà',
     async (zone, _codePostal, palier1a5kg) => {
       const service = await avecGrilles(sujet(), GRILLES);
-      expect(service.calculateByWeight(2018, 100, zone)).toBe(palier1a5kg);
-      expect(service.calculateByWeight(2018, 149.99, zone)).toBe(palier1a5kg);
-      expect(service.calculateByWeight(2018, 150, zone)).toBe(0);
+      for (const sousTotal of [100, 149.99, 150, 150.01, 200, 1500, 10000]) {
+        expect(service.calculateByWeight(2018, sousTotal, zone)).toBe(
+          palier1a5kg,
+        );
+      }
     },
   );
 
   it.each(HORS_METROPOLE)(
-    '%s : multi-colis au-delà de 30 kg, comme avant',
+    '%s : multi-colis au-delà de 30 kg, payant aussi au-delà de 150 €',
+    async (zone, _codePostal, _palier1a5kg, palier5a30kg) => {
+      const service = await avecGrilles(sujet(), GRILLES);
+      expect(service.calculateByWeight(45000, 900, zone)).toBe(
+        Math.round(palier5a30kg * 2 * 100) / 100,
+      );
+    },
+  );
+
+  it.each(HORS_METROPOLE)(
+    '%s : multi-colis au-delà de 30 kg',
     async (zone, _codePostal, _palier1a5kg, palier5a30kg) => {
       const service = await avecGrilles(sujet(), GRILLES);
       // 45 kg → 2 colis de 22,5 kg, chacun au palier 5–30 kg.
@@ -219,20 +232,140 @@ describe('Port — Corse et DOM-TOM : inchangés', () => {
   );
 
   it.each(HORS_METROPOLE)(
-    '%s : grille illisible → repli à 15,90 €, comme avant',
+    '%s : grille illisible → repli à 15,90 €, à tout montant',
     async (zone) => {
       const service = await avecGrilles(sujet(), {});
       expect(service.calculateByWeight(2018, 54.38, zone)).toBe(15.9);
+      expect(service.calculateByWeight(2018, 150, zone)).toBe(15.9);
+      expect(service.calculateByWeight(2018, 480, zone)).toBe(15.9);
     },
   );
 
   it.each(HORS_METROPOLE)(
-    '%s : panier sans poids → 0 €, comme avant',
-    async (zone) => {
-      const service = await avecGrilles(sujet(), GRILLES);
-      expect(service.calculateByWeight(0, 54.38, zone)).toBe(0);
+    '%s : grilles pas encore chargées → repli à 15,90 €, à tout montant',
+    (zone) => {
+      const avantChargement = sujet();
+      expect(avantChargement.calculateByWeight(2018, 54.38, zone)).toBe(15.9);
+      expect(avantChargement.calculateByWeight(2018, 200, zone)).toBe(15.9);
     },
   );
+
+  it.each(HORS_METROPOLE)(
+    '%s : au-delà de 30 kg sans grille → un repli de 15,90 € par colis',
+    async (zone) => {
+      const service = await avecGrilles(sujet(), {});
+      expect(service.calculateByWeight(45000, 200, zone)).toBe(31.8);
+    },
+  );
+
+  it.each<[ShippingZone, number]>([
+    ['corse', 9.1],
+    ['domtom1', 14.2],
+    ['domtom2', 21.7],
+  ])(
+    '%s : poids non transmis sur un panier qui a un montant → premier palier, jamais 0 €',
+    async (zone, premierPalier) => {
+      const service = await avecGrilles(sujet(), GRILLES);
+      expect(service.calculateByWeight(0, 54.38, zone)).toBe(premierPalier);
+      expect(service.calculateByWeight(0, 200, zone)).toBe(premierPalier);
+    },
+  );
+
+  it.each(HORS_METROPOLE)('%s : panier vide → 0 €', async (zone) => {
+    const service = await avecGrilles(sujet(), GRILLES);
+    expect(service.calculateByWeight(0, 0, zone)).toBe(0);
+  });
+});
+
+/**
+ * Grilles relevées en base le 22 décembre 2026 à 12:35 UTC (mandat KP,
+ * `grille-port-corse-domtom-20261222.md`), montants TTC. Borne basse comprise :
+ * un colis d'1 kg pile paie la ligne « 1 à 2 kg ». Ces valeurs sont des données
+ * de test : le code servi ne les porte pas, il lit la base.
+ */
+const BORNES_G = [0, 250, 500, 750, 1000, 2000, 5000, 10000, 15000, 30000];
+const grilleRelevee = (montants: number[], dernierMax = 30000): Ligne[] =>
+  montants.map((ttc, i) =>
+    palier(
+      BORNES_G[i],
+      i === montants.length - 1 ? dernierMax : BORNES_G[i + 1],
+      ttc,
+    ),
+  );
+const RELEVE: Record<Exclude<ShippingZone, 'france'>, number[]> = {
+  corse: [5.49, 7.59, 9.29, 9.59, 11.19, 17.39, 25.29, 31.99, 39.59],
+  domtom1: [12.02, 12.02, 19.0, 19.0, 25.89, 38.9, 62.32, 130.2, 143.02],
+  domtom2: [12.21, 12.21, 18.95, 18.95, 33.49, 55.96, 109.58, 249.99, 287.23],
+};
+const grillesRelevees = (dernierMax?: number): Record<string, Ligne[]> => ({
+  ___xtr_delivery_ape_france: GRILLES.___xtr_delivery_ape_france,
+  ___xtr_delivery_ape_corse: grilleRelevee(RELEVE.corse, dernierMax),
+  ___xtr_delivery_ape_domtom1: grilleRelevee(RELEVE.domtom1, dernierMax),
+  ___xtr_delivery_ape_domtom2: grilleRelevee(RELEVE.domtom2, dernierMax),
+});
+
+describe('Port — Corse et DOM-TOM : grille relevée le 22 décembre 2026', () => {
+  // poids (g), Corse, DOM-TOM zone 1, DOM-TOM zone 2
+  const PAR_POIDS: Array<[number, number, number, number]> = [
+    [249, 5.49, 12.02, 12.21],
+    [250, 7.59, 12.02, 12.21],
+    [500, 9.29, 19.0, 18.95],
+    [999, 9.59, 19.0, 18.95],
+    [1000, 11.19, 25.89, 33.49], // 1 kg pile : ligne « 1 à 2 kg »
+    [1999, 11.19, 25.89, 33.49],
+    [2000, 17.39, 38.9, 55.96], // 2 kg pile : ligne « 2 à 5 kg »
+    [3000, 17.39, 38.9, 55.96],
+    [12000, 31.99, 130.2, 249.99],
+    [29999, 39.59, 143.02, 287.23],
+    [30000, 39.59, 143.02, 287.23], // 30 kg : un seul colis, dernière ligne
+  ];
+
+  describe.each([
+    ['dernière ligne fermée à 30 000 g', 30000],
+    ['dernière ligne fermée à 30 001 g', 30001],
+  ])('%s', (_nom, dernierMax) => {
+    it.each(PAR_POIDS)(
+      '%s g → Corse %s €, zone 1 %s €, zone 2 %s €, à 100 € comme à 200 €',
+      async (poids, corse, domtom1, domtom2) => {
+        const service = await avecGrilles(sujet(), grillesRelevees(dernierMax));
+        for (const sousTotal of [100, 150, 200]) {
+          expect(service.calculateByWeight(poids, sousTotal, 'corse')).toBe(
+            corse,
+          );
+          expect(service.calculateByWeight(poids, sousTotal, 'domtom1')).toBe(
+            domtom1,
+          );
+          expect(service.calculateByWeight(poids, sousTotal, 'domtom2')).toBe(
+            domtom2,
+          );
+        }
+      },
+    );
+
+    // Au-delà de 30 kg : colis de poids égal, chacun facturé à sa ligne.
+    it.each<[number, string, number, number, number]>([
+      [30001, '2 colis de 15,0 kg', 79.18, 286.04, 574.46],
+      [45000, '2 colis de 22,5 kg', 79.18, 286.04, 574.46],
+      [61000, '3 colis de 20,3 kg', 118.77, 429.06, 861.69],
+      [100000, '4 colis de 25,0 kg', 158.36, 572.08, 1148.92],
+    ])(
+      '%s g (%s) → Corse %s €, zone 1 %s €, zone 2 %s €, même à 200 €',
+      async (poids, _colis, corse, domtom1, domtom2) => {
+        const service = await avecGrilles(sujet(), grillesRelevees(dernierMax));
+        expect(service.calculateByWeight(poids, 200, 'corse')).toBe(corse);
+        expect(service.calculateByWeight(poids, 200, 'domtom1')).toBe(domtom1);
+        expect(service.calculateByWeight(poids, 200, 'domtom2')).toBe(domtom2);
+      },
+    );
+  });
+
+  it('métropole inchangée à côté : 9,90 € à 100 €, 0 € à 200 €, quel que soit le poids', async () => {
+    const service = await avecGrilles(sujet(), grillesRelevees());
+    for (const poids of [500, 1000, 3000, 12000]) {
+      expect(service.calculateByWeight(poids, 100, 'france')).toBe(9.9);
+      expect(service.calculateByWeight(poids, 200, 'france')).toBe(0);
+    }
+  });
 });
 
 describe('Total du panier = sous-total + port', () => {

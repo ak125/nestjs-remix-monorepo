@@ -39,6 +39,7 @@ export function computePriceValidUntil(now: Date = new Date()): string {
 
 /**
  * Livraison déclarée sur une offre (OfferShippingDetails), France métropolitaine.
+ * Rien n'est déclaré pour la Corse ni pour les DOM-TOM (grille au poids).
  *
  * Le montant n'est pas tenu ici : il vient de la règle de port reçue du backend
  * (`ShippingPolicyResult`, source unique
@@ -50,9 +51,14 @@ export function computePriceValidUntil(now: Date = new Date()): string {
  * est alors celui de l'offre la moins chère commandée seule, donc jamais une
  * gratuité que le panier n'accorderait pas.
  *
- * Destination : `addressCountry: "FR"`. Google ne prend pas en charge de région
- * ni de code postal pour la France, la Corse (grille au poids) ne peut donc pas
- * être exclue du balisage.
+ * Destination : `addressCountry: "FR"`. Quand le port déclaré est offert, la
+ * destination est restreinte aux régions de la règle (`freeShippingRegions`,
+ * ISO 3166-2 sans préfixe) : la Corse n'y figure pas, le balisage ne lui promet
+ * donc aucune gratuité (amendement du 22 décembre 2026, mandat KP). Google ne
+ * documente la prise en charge de `addressRegion` que pour les États-Unis,
+ * l'Australie et le Japon : son traitement pour la France reste à relever dans
+ * la Search Console après déploiement. Sous le seuil, le forfait reste déclaré
+ * pour `FR` entier, comme avant.
  *
  * Délais : transit 2 à 4 jours (standard de delivery-eta.ts), préparation 0 à
  * 1 jour (en stock et stock faible confondus).
@@ -61,19 +67,18 @@ export function buildMetropolitanShippingDetails(
   policy: ShippingPolicyResult,
   orderValueTTC: number,
 ) {
+  const free = orderValueTTC >= policy.freeShippingThresholdTTC;
   return {
     "@type": "OfferShippingDetails",
     shippingRate: {
       "@type": "MonetaryAmount",
-      value:
-        orderValueTTC >= policy.freeShippingThresholdTTC
-          ? 0
-          : policy.flatFeeTTC,
+      value: free ? 0 : policy.flatFeeTTC,
       currency: "EUR",
     },
     shippingDestination: {
       "@type": "DefinedRegion",
       addressCountry: "FR",
+      ...(free && { addressRegion: [...policy.freeShippingRegions] }),
     },
     deliveryTime: {
       "@type": "ShippingDeliveryTime",

@@ -21,7 +21,7 @@ Système complet de gestion des expéditions avec calcul automatique des frais d
 
 - ✅ **Calcul frais de port** : Grille tarifaire complète par zone et poids
 - ✅ **Zones géographiques** : France métropolitaine, Corse, DOM, Europe, International
-- ✅ **Livraison gratuite** : Automatique dès 150 € TTC (source unique : `backend/src/modules/cart/config/shipping-policy.config.ts`)
+- ✅ **Livraison gratuite** : Automatique dès 150 € TTC en France métropolitaine, hors Corse ; jamais en Corse ni en DOM-TOM, qui paient la grille au poids (source unique : `backend/src/modules/cart/config/shipping-policy.config.ts`)
 - ✅ **Estimation délais** : Calcul selon zone de destination
 - ✅ **Tracking** : Suivi des colis multi-transporteurs
 - ✅ **Carriers** : Chronopost, DHL Express, UPS, Colissimo
@@ -189,7 +189,7 @@ private determineShippingZone(country: string, postalCode: string): string {
 
 #### Livraison Gratuite
 
-**Règle métier :** Frais de port = 0€ si le sous-total TTC atteint 150 € ; le seuil et le forfait se lisent dans `shipping-policy.config.ts`
+**Règle métier :** en France métropolitaine hors Corse, frais de port = 0€ si le sous-total TTC atteint 150 € ; la Corse et les DOM-TOM paient la grille au poids quel que soit le montant. Le seuil, son périmètre et le forfait se lisent dans `shipping-policy.config.ts`
 
 ```typescript
 // Forfait sous le seuil, 0 à partir du seuil
@@ -790,7 +790,7 @@ CREATE TABLE ___xtr_shipment (
 - [x] Grille tarifaire complète (5 zones)
 - [x] Calcul frais de port selon poids
 - [x] Détermination zone géographique
-- [x] Livraison gratuite dès 150 € TTC
+- [x] Livraison gratuite dès 150 € TTC en France métropolitaine, hors Corse
 - [x] Estimation délais de livraison
 - [x] ShippingController (6 endpoints)
 - [x] Tracking simulé (4 carriers)

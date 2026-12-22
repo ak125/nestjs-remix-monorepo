@@ -18,6 +18,20 @@ export function formatShippingAmount(amount: number): string {
   return `${text}\u20ac`;
 }
 
+/**
+ * Seuil de gratuité à afficher pour un panier, ou `null` s'il n'y a aucune
+ * promesse à faire. Adresse connue : le seuil de sa zone, `null` en Corse et en
+ * DOM-TOM (port au poids, jamais offert). Aucune adresse connue (`undefined`) :
+ * le seuil de la métropole servi par le backend.
+ */
+export function applicableFreeShippingThreshold(
+  zoneThreshold: number | null | undefined,
+  shippingPolicy: { freeShippingThresholdTTC: number } | null,
+): number | null {
+  if (zoneThreshold !== undefined) return zoneThreshold;
+  return shippingPolicy?.freeShippingThresholdTTC ?? null;
+}
+
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
