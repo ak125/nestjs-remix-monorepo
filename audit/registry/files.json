@@ -77404,6 +77404,44 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/ci/wiki-pin-bump.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 309,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/wiki-pin-bump.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/ci/wiki-pin-bump.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 219,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/wiki-pin-bump.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/clean-seo-database.js",
       "importedBy": [],
       "imports": [],
