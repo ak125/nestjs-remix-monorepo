@@ -13,6 +13,7 @@ import {
   catalogYears,
   emptyBelowCatalogFloor,
   isBelowCatalogFloor,
+  isFromOtherBrand,
   type ModelPeriod,
   type ProductionPeriod,
 } from '../../utils/production-period';
@@ -299,8 +300,13 @@ export class VehicleBrandsService extends SupabaseBaseService {
 
           // Étape 2: Récupérer type_year_from/to pour ces modèles
           // Paginer par batch de 1000 (PostgREST max-rows)
-          const allTypes: Array<ProductionPeriod & { type_modele_id: string }> =
-            [];
+          const allTypes: Array<
+            ProductionPeriod & {
+              type_modele_id: string;
+              type_marque_id?: string | null;
+            }
+          > = [];
+          let otherBrand = 0;
           let typesOffset = 0;
           const batchSize = 1000;
 
@@ -319,7 +325,7 @@ export class VehicleBrandsService extends SupabaseBaseService {
                     // `type_id` départage les pages ; PostgREST ne trie que
                     // sur une colonne demandée (sinon 42703).
                     .select(
-                      'type_id, type_modele_id, type_year_from, type_year_to',
+                      'type_id, type_modele_id, type_year_from, type_year_to, type_marque_id',
                     )
                     .eq('type_display', '1')
                     .not('type_year_from', 'is', null)
@@ -334,10 +340,18 @@ export class VehicleBrandsService extends SupabaseBaseService {
               throw cause;
             }
             if (!batch?.length) break;
-            allTypes.push(...batch);
+            for (const type of batch) {
+              if (isFromOtherBrand(type.type_marque_id, marqueId)) otherBrand++;
+              else allTypes.push(type);
+            }
             if (batch.length < batchSize) break;
             typesOffset += batchSize;
           }
+
+          if (otherBrand)
+            this.logger.log(
+              `Années de la marque ${marqueId} : ${otherBrand} motorisation(s) d'une autre marque écartée(s)`,
+            );
 
           // Étape 3: une année n'est proposée que si une motorisation et son
           // modèle la couvrent tous deux. Chaque période n'est dépliée qu'une fois.

@@ -149,7 +149,10 @@ describe('VehicleBrandsService — lectures DEFINER', () => {
         name: 'get_vehicle_api_types_by_models',
         args: [{ p_modele_ids: ['501', '502'] }, { get: true }],
         chain: [
-          ['select', 'type_id, type_modele_id, type_year_from, type_year_to'],
+          [
+            'select',
+            'type_id, type_modele_id, type_year_from, type_year_to, type_marque_id',
+          ],
           ['eq', 'type_display', '1'],
           ['not', 'type_year_from', 'is', null],
           ['order', 'type_id'],
@@ -210,7 +213,7 @@ describe('VehicleModelsService — lectures DEFINER', () => {
     expect(calls[1].chain).toEqual([
       [
         'select',
-        'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display',
+        'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display, type_marque_id',
       ],
       ['order', 'type_id'],
       ['range', 0, 999],

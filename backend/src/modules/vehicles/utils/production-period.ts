@@ -119,6 +119,27 @@ export function isModelInCatalog(
   );
 }
 
+/** Identifiant de marque, texte dans auto_type et nombre dans auto_modele. */
+export function vehicleBrandId(value: unknown): number | undefined {
+  const text = typeof value === 'number' ? String(value) : value;
+  if (typeof text !== 'string' || !/^0*[1-9][0-9]*$/.test(text.trim()))
+    return undefined;
+  return Number(text);
+}
+
+/**
+ * Motorisation rattachée à un modèle d'une autre marque : jamais proposée. Une
+ * marque absente ou illisible ne prouve pas l'erreur, la motorisation reste.
+ */
+export function isFromOtherBrand(
+  typeBrand: unknown,
+  modelBrand: unknown,
+): boolean {
+  const type = vehicleBrandId(typeBrand);
+  const model = vehicleBrandId(modelBrand);
+  return type !== undefined && model !== undefined && type !== model;
+}
+
 /** Motorisation lue avec son modèle : les deux périodes doivent convenir. */
 export function isVehicleOffered(
   row: ProductionPeriod & { auto_modele?: unknown },

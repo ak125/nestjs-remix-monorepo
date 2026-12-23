@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: bfc35fd8e2094ef37453347c05516523d1ebf79a103004cbecd26e4bf38a99c6
+source_sha256: 372335aa632df4de9e71042fa144c20086484dc701b731087e6af3ec2e4ed4c4
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3372 |
+| Files (Layer 1) | 3373 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `ac61d4a58754`.
+Source sotFingerprint: `4798ddae5c9b`.
 
 ## Comment l'utiliser
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `ac61d4a58754`.
 
 ### D15 — Security & Governance
 
-- **Files**: 384 (test=232, service=86, script=63, config=2, controller=1)
+- **Files**: 385 (test=233, service=86, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (384)
+- **Top owners**: @ak125 (385)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=325
+- **Status**: LIVE=59, UNKNOWN=326
 
 ### D16 — Maintenance
 

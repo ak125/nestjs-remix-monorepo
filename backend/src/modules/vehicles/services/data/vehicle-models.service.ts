@@ -18,6 +18,7 @@ import {
   BELOW_CATALOG_FLOOR,
   emptyBelowCatalogFloor,
   isBelowCatalogFloor,
+  isFromOtherBrand,
   isModelInCatalog,
   isOfferedInCatalog,
   readCatalogPage,
@@ -32,7 +33,7 @@ type TypePartial = Pick<
   | 'type_year_to'
   | 'type_fuel'
   | 'type_display'
->;
+> & { type_marque_id?: string | null };
 
 /** Code PostgREST d'une plage demandée au-delà du nombre de lignes (HTTP 416). */
 const POSTGREST_RANGE_NOT_SATISFIABLE = 'PGRST103';
@@ -285,8 +286,9 @@ export class VehicleModelsService extends SupabaseBaseService {
         // ⚠️ type_modele_id est TEXT dans auto_type
         // ⚠️ Supabase PostgREST max-rows = 1000. Paginer pour les grosses marques (Toyota 3510+).
         const typesSelect =
-          'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display';
+          'type_id, type_modele_id, type_year_from, type_year_to, type_fuel, type_display, type_marque_id';
         const allTypes: TypePartial[] = [];
+        let otherBrand = 0;
         let typesOffset = 0;
         const typesBatchSize = 1000;
 
@@ -329,6 +331,10 @@ export class VehicleModelsService extends SupabaseBaseService {
               const matches = isOfferedInCatalog(type, year);
               if (matches === undefined) complete = false;
               if (!matches) continue;
+              if (isFromOtherBrand(type.type_marque_id, marqueId)) {
+                otherBrand++;
+                continue;
+              }
             }
             allTypes.push(type);
           }
@@ -341,6 +347,11 @@ export class VehicleModelsService extends SupabaseBaseService {
         this.logger.debug(
           `✅ ${allTypes.length} types récupérés pour marque ${marqueId}`,
         );
+
+        if (otherBrand)
+          this.logger.log(
+            `Modèles de la marque ${marqueId} : ${otherBrand} motorisation(s) d'une autre marque écartée(s)`,
+          );
 
         // 🔧 Étape 3: Grouper les types par modèle (type_modele_id est STRING)
         const modelIdsByType = new Map<string, TypePartial[]>();

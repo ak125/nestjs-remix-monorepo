@@ -21,6 +21,7 @@ import {
   isOfferedInCatalog,
   isVehicleOffered,
   readCatalogPage,
+  vehicleBrandId,
   type ProductionPeriod,
 } from '../../utils/production-period';
 
@@ -206,6 +207,42 @@ export class VehicleTypesService extends SupabaseBaseService {
   }
 
   /**
+   * Parmi les marques des motorisations lues, celles à qui le modèle
+   * n'appartient pas. `auto_modele` porte la marque du modèle : une marque qui
+   * ne le compte pas parmi ses modèles est une autre marque.
+   */
+  private async readOtherBrands(
+    modeleId: number,
+    types: Array<{ type_marque_id?: unknown }>,
+  ): Promise<Set<number>> {
+    const brandIds = new Set<number>();
+    for (const type of types) {
+      const brandId = vehicleBrandId(type.type_marque_id);
+      if (brandId !== undefined) brandIds.add(brandId);
+    }
+    const others = new Set<number>();
+    await Promise.all(
+      [...brandIds].map(async (brandId) => {
+        const { data, error } = await this.callRpc<
+          Array<{ modele_id: number }>
+        >(
+          'get_vehicle_api_brand_models',
+          { p_marque_id: brandId },
+          { source: 'api', role: 'service_role' },
+          {
+            get: true,
+            refine: (rpc) => rpc.select('modele_id').eq('modele_id', modeleId),
+          },
+        );
+        if (error) throw this.rpcFailure(error);
+        if (!data) throw new Error('Lecture de la marque du modèle incomplète');
+        if (!data.length) others.add(brandId);
+      }),
+    );
+    return others;
+  }
+
+  /**
    * 🔧 Obtenir les types par modèle
    */
   async getTypesByModel(
@@ -242,13 +279,19 @@ export class VehicleTypesService extends SupabaseBaseService {
           const rows: VehicleType[] = [];
           let total = 0;
           let incomplete = false;
+          let otherBrand = 0;
           // type_modele_id est de type TEXT dans la DB
           // Fonction SECURITY DEFINER (migration 20261026) et non `.from()` : le
           // backend PREPROD tourne en `anon` (ADR-028 option D) et la base a
           // `row_security=off`, donc une lecture directe d'une table sous RLS lève
           // 42501. La fonction applique type_modele_id et type_display = '1'.
           const readTypes = (from: number, length: number) =>
-            this.callRpc<Array<VehicleType & ProductionPeriod>>(
+            this.callRpc<
+              Array<
+                VehicleType &
+                  ProductionPeriod & { type_marque_id?: string | null }
+              >
+            >(
               'get_vehicle_api_model_types',
               { p_modele_id: modeleId.toString() },
               { source: 'api', role: 'service_role' },
@@ -304,10 +347,16 @@ export class VehicleTypesService extends SupabaseBaseService {
               rows.push(...data);
               break;
             }
+            const otherBrands = await this.readOtherBrands(modeleId, data);
             for (const type of data) {
               const matches = isOfferedInCatalog(type, year);
               if (matches === undefined) incomplete = true;
               if (matches) {
+                const brandId = vehicleBrandId(type.type_marque_id);
+                if (brandId !== undefined && otherBrands.has(brandId)) {
+                  otherBrand++;
+                  continue;
+                }
                 if (total >= offset && total < offset + limit) rows.push(type);
                 total++;
               }
@@ -317,6 +366,11 @@ export class VehicleTypesService extends SupabaseBaseService {
             if (!data.length)
               throw new Error('Pagination des motorisations interrompue');
           }
+
+          if (otherBrand)
+            this.logger.log(
+              `Motorisations du modèle ${modeleId} : ${otherBrand} d'une autre marque écartée(s)`,
+            );
 
           let enrichedData = rows;
           if (includeEngine) {
@@ -331,7 +385,11 @@ export class VehicleTypesService extends SupabaseBaseService {
             ...(incomplete ? { incomplete: true } : {}),
             page,
             limit,
-            ...(!total && start && year === undefined && !historical
+            ...(!total &&
+            start &&
+            !otherBrand &&
+            year === undefined &&
+            !historical
               ? BELOW_CATALOG_FLOOR
               : {}),
           };
