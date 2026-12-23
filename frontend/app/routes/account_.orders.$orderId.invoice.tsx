@@ -441,7 +441,7 @@ export default function OrderInvoice() {
                   variant="green"
                   type="submit"
                 >
-                  \n Payer maintenant\n
+                  Payer maintenant
                 </Button>
               </form>
             </div>
