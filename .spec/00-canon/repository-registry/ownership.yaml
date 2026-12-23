@@ -1799,6 +1799,17 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Logo et icônes de la marque (SVG sources et WebP servis), mandats LT-4 et LT-7.
+  - glob: frontend/public/logo-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  - glob: frontend/public/icon-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
