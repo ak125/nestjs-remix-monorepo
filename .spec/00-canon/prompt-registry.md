@@ -140,7 +140,7 @@ Ce registre est la table de vérité reliant chaque rôle canonique à son tripl
 | Support validator | `.claude/agents/r6-support-validator.md` (hors matrice cœur) |
 | Content batch | `.claude/agents/r6-content-batch.md` |
 | Keyword planner | `.claude/agents/r6-keyword-planner.md` |
-| Image prompt | `.claude/agents/r6-image-prompt.md` |
+| Image prompt | — retiré 2026-12-23 (mandat LR, décision 92) |
 | Skill reference | `.claude/skills/.../references/guide-achat-role.md` |
 | Page contract | `backend/src/config/page-contract-r6.schema.ts` |
 | Keyword plan | `backend/src/config/r6-keyword-plan.constants.ts` |

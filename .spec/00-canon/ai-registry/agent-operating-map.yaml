@@ -1195,7 +1195,7 @@ departments:
           - { routes: "admin.prototype" }
           - { routes: "admin.r1-images" }
           - { routes: "admin.r1-qa" }
-        agents: ["keyword-planner", "r1-keyword-planner", "r2-keyword-planner", "r3-keyword-planner", "r3-keyword-plan-batch", "r4-keyword-planner", "r5-keyword-planner", "r6-keyword-planner", "r7-keyword-planner", "r8-keyword-planner", "brief-enricher", "research-agent", "r3-image-prompt", "r6-image-prompt", "agentic-planner", "agentic-solver", "agentic-critic"]
+        agents: ["keyword-planner", "r1-keyword-planner", "r2-keyword-planner", "r3-keyword-planner", "r3-keyword-plan-batch", "r4-keyword-planner", "r5-keyword-planner", "r6-keyword-planner", "r7-keyword-planner", "r8-keyword-planner", "brief-enricher", "research-agent", "r3-image-prompt", "agentic-planner", "agentic-solver", "agentic-critic"]
         evidence:
           - { path: "backend/src/modules/admin/controllers/admin-keyword-planner.controller.ts" }
           - { path: "backend/src/modules/admin/controllers/admin-page-brief.controller.ts" }

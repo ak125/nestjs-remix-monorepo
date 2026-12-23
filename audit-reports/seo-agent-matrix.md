@@ -1,6 +1,6 @@
 # SEO Agent Operating Matrix
 
-> Généré le : 2026-11-17T14:12:09.773Z
+> Généré le : 2026-12-23T21:26:06.847Z
 > Sources hash : registry=8d00fcd5 types=6c585a30 catalog=de4b23f1 roleIds=1e6f6ff6
 > Registry version : 1.0.0 — Field catalog : 141 entrées
 
@@ -16,7 +16,7 @@
 | R4_REFERENCE | 100 | ✅ | r4-content-batch, r4-keyword-planner, r4-reference-execution, r4-reference-validator | __seo_reference | 21 |
 | R5_DIAGNOSTIC | 100 | ✅ | r5-diagnostic-execution, r5-diagnostic-validator, r5-keyword-planner | __seo_observable | 16 |
 | R6_SUPPORT | 40 | ❌ | r6-support-validator | — | 0 |
-| R6_GUIDE_ACHAT | 100 | ✅ | r6-content-batch, r6-guide-achat-validator, r6-image-prompt, r6-keyword-planner | __seo_gamme_purchase_guide | 28 |
+| R6_GUIDE_ACHAT | 100 | ✅ | r6-content-batch, r6-guide-achat-validator, r6-keyword-planner | __seo_gamme_purchase_guide | 28 |
 | R7_BRAND | 70 | ✅ | r7-brand-execution, r7-brand-rag-generator, r7-brand-validator, r7-keyword-planner | — | 0 |
 | R8_VEHICLE | 100 | ✅ | r8-keyword-planner, r8-vehicle-execution, r8-vehicle-validator | __seo_r8_pages | 11 |
 | R9_GOVERNANCE (deprecated) | 0 | ❌ | — | — | 0 |
@@ -65,7 +65,6 @@ _Aucune anomalie._
 | r5-keyword-planner | R5_DIAGNOSTIC |
 | r6-content-batch | R6_GUIDE_ACHAT |
 | r6-guide-achat-validator | R6_GUIDE_ACHAT |
-| r6-image-prompt | R6_GUIDE_ACHAT |
 | r6-keyword-planner | R6_GUIDE_ACHAT |
 | r6-support-validator | R6_SUPPORT |
 | r7-brand-execution | R7_BRAND |
