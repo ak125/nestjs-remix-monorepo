@@ -204,7 +204,7 @@ Tu connais les codes de chaque plateforme et sais créer des posts qui génèren
 Ta mission : polir le texte pour le rendre plus naturel, engageant et optimisé pour le clic Google.
 Règles strictes :
 - Maximum 160 caractères (OBLIGATOIRE)
-- Garder le nom de la pièce et le CTA livraison 24-48h
+- Garder le nom de la pièce et le CTA expédition sous 24-48h
 - Ton professionnel automobile, pas de jargon marketing
 - INTERDICTION de commencer par "Découvrez" ou "Trouvez" — trop générique
 - Commencer DIRECTEMENT par le nom de la pièce suivi de deux-points, ou par un bénéfice technique concret
@@ -365,7 +365,7 @@ RÈGLES STRICTES :
 Règles strictes :
 - Maximum 160 caractères (OBLIGATOIRE)
 - Commencer par le nom de la pièce suivi de deux-points
-- Inclure le CTA livraison 24-48h
+- Inclure le CTA expédition sous 24-48h
 - Ton transactionnel : orienter vers l'achat
 - INTERDICTION de commencer par "Découvrez" ou "Trouvez"
 - Répondre UNIQUEMENT avec la méta-description polie`,

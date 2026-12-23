@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 157,
-      "loc_total": 44748,
+      "loc_total": 45337,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -43,7 +43,7 @@
         "backend/src/modules/ai-content/templates"
       ],
       "files_count": 12,
-      "loc_total": 3274,
+      "loc_total": 3273,
       "has_barrel": false
     },
     "analytics": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6307,
+      "loc_total": 6325,
       "has_barrel": true
     },
     "blog": {
@@ -126,15 +126,14 @@
     "cart": {
       "dirs": [
         "backend/src/modules/cart",
-        "backend/src/modules/cart/config",
         "backend/src/modules/cart/controllers",
         "backend/src/modules/cart/dto",
         "backend/src/modules/cart/dto/__tests__",
         "backend/src/modules/cart/services"
       ],
-      "files_count": 30,
-      "loc_total": 5155,
-      "has_barrel": true
+      "files_count": 22,
+      "loc_total": 4282,
+      "has_barrel": false
     },
     "catalog": {
       "dirs": [
@@ -214,7 +213,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21610,
+      "loc_total": 21607,
       "has_barrel": true
     },
     "dev-only": {
@@ -226,8 +225,8 @@
         "backend/src/modules/rm/services/__tests__",
         "backend/src/modules/rm/utils"
       ],
-      "files_count": 15,
-      "loc_total": 3642,
+      "files_count": 16,
+      "loc_total": 3802,
       "has_barrel": false
     },
     "diagnostic-engine": {
@@ -262,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116184,
+      "loc_total": 116459,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 592,
-      "loc_total": 112841,
+      "files_count": 593,
+      "loc_total": 113404,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -413,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7358,
+      "loc_total": 7355,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -505,7 +504,7 @@
         "backend/src/modules/orders/types"
       ],
       "files_count": 30,
-      "loc_total": 8848,
+      "loc_total": 8843,
       "has_barrel": true
     },
     "payments": {
@@ -540,7 +539,7 @@
         "packages/database-types/src/helpers"
       ],
       "files_count": 17,
-      "loc_total": 53131,
+      "loc_total": 53137,
       "has_barrel": true
     },
     "pkg-design-tokens": {
@@ -706,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 234,
-      "loc_total": 58864,
+      "files_count": 239,
+      "loc_total": 64964,
       "has_barrel": true
     },
     "search": {
@@ -717,7 +716,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6266,
+      "loc_total": 6306,
       "has_barrel": false
     },
     "seo": {
@@ -852,7 +851,7 @@
         "backend/src/modules/shipping"
       ],
       "files_count": 3,
-      "loc_total": 519,
+      "loc_total": 517,
       "has_barrel": false
     },
     "staff": {
@@ -904,8 +903,8 @@
         "backend/src/modules/support/services/__tests__",
         "backend/src/modules/support/types"
       ],
-      "files_count": 35,
-      "loc_total": 10857,
+      "files_count": 38,
+      "loc_total": 11542,
       "has_barrel": true
     },
     "system": {
@@ -971,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 457,
-      "loc_total": 90861,
+      "files_count": 468,
+      "loc_total": 97202,
       "has_barrel": true
     },
     "upload": {
@@ -1017,10 +1016,11 @@
         "backend/src/modules/vehicles/services/data",
         "backend/src/modules/vehicles/services/search",
         "backend/src/modules/vehicles/services/seo",
-        "backend/src/modules/vehicles/types"
+        "backend/src/modules/vehicles/types",
+        "backend/src/modules/vehicles/utils"
       ],
-      "files_count": 31,
-      "loc_total": 9351,
+      "files_count": 32,
+      "loc_total": 9879,
       "has_barrel": false
     },
     "wiki": {
@@ -1147,11 +1147,6 @@
     },
     {
       "from": "ai-content",
-      "to": "cart",
-      "count": 1
-    },
-    {
-      "from": "ai-content",
       "to": "common",
       "count": 1
     },
@@ -1273,7 +1268,7 @@
     {
       "from": "backend-core",
       "to": "cart",
-      "count": 7
+      "count": 2
     },
     {
       "from": "backend-core",
@@ -1588,7 +1583,7 @@
     {
       "from": "cart",
       "to": "database",
-      "count": 15
+      "count": 14
     },
     {
       "from": "cart",
@@ -1707,11 +1702,6 @@
     },
     {
       "from": "database",
-      "to": "cart",
-      "count": 1
-    },
-    {
-      "from": "database",
       "to": "catalog",
       "count": 1
     },
@@ -1733,7 +1723,7 @@
     {
       "from": "dev-only",
       "to": "database",
-      "count": 1
+      "count": 3
     },
     {
       "from": "dev-only",
@@ -1768,7 +1758,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 348
+      "count": 350
     },
     {
       "from": "frontend-shared",
@@ -1824,11 +1814,6 @@
       "from": "marketing",
       "to": "ai-content",
       "count": 2
-    },
-    {
-      "from": "marketing",
-      "to": "cart",
-      "count": 3
     },
     {
       "from": "marketing",
@@ -2138,7 +2123,7 @@
     {
       "from": "shipping",
       "to": "cart",
-      "count": 3
+      "count": 2
     },
     {
       "from": "supplier-truth",
@@ -2169,11 +2154,6 @@
       "from": "support",
       "to": "backend-core",
       "count": 2
-    },
-    {
-      "from": "support",
-      "to": "cart",
-      "count": 1
     },
     {
       "from": "support",
@@ -2238,7 +2218,7 @@
     {
       "from": "vehicles",
       "to": "common",
-      "count": 7
+      "count": 8
     },
     {
       "from": "vehicles",

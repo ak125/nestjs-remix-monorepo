@@ -231,14 +231,18 @@ describe("FreeShippingBar (commande)", () => {
 describe("CartSummaryBlock (panier)", () => {
   it("aucune adresse connue, 200 € : offerte, périmètre écrit", () => {
     policy.current = SERVED;
-    const html = texte(<CartSummaryBlock summary={summary(200, 0)} />);
+    const html = texte(
+      <CartSummaryBlock summary={summary(200, 0)} isUpdating={false} />,
+    );
     expect(html).toContain("OFFERTE");
     expect(html).toContain(SCOPE);
   });
 
   it("aucune adresse connue, sous le seuil, port pas encore calculé : promesse avec périmètre", () => {
     policy.current = SERVED;
-    const html = texte(<CartSummaryBlock summary={summary(54.38, 0)} />);
+    const html = texte(
+      <CartSummaryBlock summary={summary(54.38, 0)} isUpdating={false} />,
+    );
     expect(html).toMatch(
       /Offerte dès 150,00\s€ en France métropolitaine, hors Corse/,
     );
@@ -251,6 +255,7 @@ describe("CartSummaryBlock (panier)", () => {
       const html = texte(
         <CartSummaryBlock
           summary={summary(200, port, { zone, free_from_subtotal: null })}
+          isUpdating={false}
         />,
       );
       expect(html).toContain(port.toFixed(2).replace(".", ","));
@@ -266,6 +271,7 @@ describe("CartSummaryBlock (panier)", () => {
       const html = texte(
         <CartSummaryBlock
           summary={summary(200, 0, { zone, free_from_subtotal: null })}
+          isUpdating={false}
         />,
       );
       expect(html).toContain("Calculée avant le paiement");

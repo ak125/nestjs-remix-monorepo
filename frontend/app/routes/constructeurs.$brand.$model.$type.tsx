@@ -570,7 +570,7 @@ export default function VehicleDetailPage() {
                 <FileText className="w-4 h-4" /> Vérif VIN / CNIT
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted border border-indigo-200 rounded-lg text-sm font-medium text-foreground">
-                <Truck className="w-4 h-4" /> Livraison 24-48h
+                <Truck className="w-4 h-4" /> Expédié sous 24-48h
               </span>
               {returnPolicy && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-lg text-sm font-medium text-orange-700">
@@ -971,7 +971,7 @@ export default function VehicleDetailPage() {
                     {/* Badges de confiance mini */}
                     <div className="flex items-center gap-2 mb-4 text-xs text-gray-500">
                       <span className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-1 rounded-full">
-                        <Truck size={12} /> 24-48h
+                        <Truck size={12} /> Expédié sous 24-48h
                       </span>
                       <span className="flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
                         <Shield size={12} /> Garanti

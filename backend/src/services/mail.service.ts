@@ -54,6 +54,16 @@ export interface CustomerEmailData {
   cst_name: string;
 }
 
+/** Échappe une valeur avant de l'insérer dans le HTML d'un mail. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -444,9 +454,17 @@ export class MailService {
     template: string,
     context: Record<string, unknown>,
   ): string {
-    const firstName = context.firstName || 'Client';
+    const firstName = escapeHtml(context.firstName || 'Client');
 
     switch (template) {
+      // Mail court : un titre et un paragraphe de texte, échappés.
+      case 'generic':
+        return this.wrapLayout(
+          escapeHtml(context.title),
+          '#6366f1',
+          `<p>${escapeHtml(context.body)}</p>`,
+        );
+
       case 'password-changed':
         return this.wrapLayout(
           'Mot de passe modifie',
@@ -490,7 +508,7 @@ export class MailService {
 
       default:
         this.logger.warn(`Unknown email template: ${template}`);
-        return `<p>${JSON.stringify(context)}</p>`;
+        return `<p>${escapeHtml(JSON.stringify(context))}</p>`;
     }
   }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouteLoaderData } from "react-router";
 import { logger } from "~/utils/logger";
 import { type loader } from "../root";
+import { type CartData } from "../schemas/cart.schemas";
 
 export const useOptionalUser = () => {
   const data = useRouteLoaderData<typeof loader>("root");
@@ -33,33 +34,40 @@ export const useReturnPolicy = () => {
   return data?.returnPolicy ?? null;
 };
 
-/**
- * Hook pour accéder aux données du panier depuis le root loader.
- *
- * Le cart est chargé via defer() (P0 perf) : côté client c'est une Promise
- * qui se résout après le premier rendu. Le hook la résout automatiquement
- * et retourne null pendant le chargement.
- */
+// Seulement les abonnés montés dans cet onglet. Ne conserver aucun panier
+// au niveau du module, ni dans le stockage du navigateur.
+const subscribers = new Set<(cart: CartData) => void>();
+
+export function publishConfirmedCart(cart: CartData) {
+  subscribers.forEach((receive) => receive(cart));
+}
+
+/** Le volet et les compteurs partagent la confirmation du POST avant
+ * la revalidation du chargeur racine. Une ancienne promesse ne peut plus
+ * écraser une confirmation ou le résultat de la navigation suivante. */
 export const useRootCart = () => {
   const data = useRouteLoaderData<typeof loader>("root");
-  const [resolvedCart, setResolvedCart] = useState<any>(null);
+  const [resolvedCart, setResolvedCart] = useState<CartData | null>(null);
 
   useEffect(() => {
-    const raw = data?.cart;
-    if (!raw) {
-      setResolvedCart(null);
-      return;
-    }
-
-    // defer() renvoie une Promise côté client
-    if (raw instanceof Promise || typeof (raw as any)?.then === "function") {
-      (raw as Promise<any>)
-        .then((v) => setResolvedCart(v ?? null))
-        .catch(() => setResolvedCart(null));
-    } else {
-      // Valeur déjà résolue (navigation SPA après revalidation)
-      setResolvedCart(raw);
-    }
+    let pending = true;
+    const receive = (cart: CartData) => {
+      pending = false;
+      setResolvedCart(cart);
+    };
+    subscribers.add(receive);
+    void Promise.resolve(data?.cart).then(
+      (cart) => {
+        if (pending) setResolvedCart(cart ?? null);
+      },
+      () => {
+        if (pending) setResolvedCart(null);
+      },
+    );
+    return () => {
+      pending = false;
+      subscribers.delete(receive);
+    };
   }, [data?.cart]);
 
   return resolvedCart;

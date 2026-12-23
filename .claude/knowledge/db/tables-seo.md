@@ -24,7 +24,7 @@ last_scan: 2026-04-24
 | `__seo_r6_keyword_plan` / `__seo_gamme_purchase_guide` | R6 Guide d'achat V2 | 7 prompts, compliance score. |
 | `__seo_r7_keyword_plan` / `__seo_brand_*` | R7 Brand V3 | Section bundle JSON V3. |
 | `__seo_r8_*` (7 tables) | R8 Vehicle V5 | Blocks, diversity scoring, fingerprinting, governance. |
-| `__blog_advice`, `__blog_advice_h2`, `__blog_advice_h3` | Legacy blog (CMS hérité) | Source pour `legacy-recycler`. |
+| `__blog_advice`, `__blog_advice_h2`, `__blog_advice_h3` | Legacy blog (CMS hérité) | Source de l'ancien skill `legacy-recycler`, retiré le 2026-12-13 (`__seo_gamme_conseil` n'est plus alimentée). |
 | `gamme_aggregates` | 241 gammes agrégées | RLS active. 243 – 2 (merge 3942→817, deprecate 3333). |
 
 ## Vues

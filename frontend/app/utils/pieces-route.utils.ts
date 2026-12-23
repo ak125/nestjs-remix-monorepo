@@ -176,7 +176,7 @@ export function generateSEOContent(
       `Compatibilité vérifiée avec ${brandModel}`,
       "Pièces certifiées aux normes européennes CE",
       "Garantie constructeur 1 an",
-      "Livraison express 24-48h partout en France",
+      "Expédition sous 24-48h, livraison partout en France",
       "Support technique spécialisé 6j/7",
     ],
     compatibilityNotes: `

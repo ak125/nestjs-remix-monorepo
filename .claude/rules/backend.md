@@ -11,7 +11,7 @@ paths:
 
 - **backend/** - NestJS API (TypeScript, PostgreSQL via Supabase)
 - **frontend/** - React Router 8 SSR frontend
-- **packages/** - `@repo/database-types`, `@monorepo/shared-types`, `@fafa/ui` (Radix+Tailwind), `@fafa/design-tokens`, `@fafa/typescript-config`, `@fafa/eslint-config`
+- **packages/** - `@repo/database-types`, `@repo/seo-types`, `@fafa/design-tokens`, `@fafa/typescript-config`, `@fafa/eslint-config`
 
 ## Three-Tier Pattern
 
@@ -71,7 +71,7 @@ npx ast-grep scan --config sgconfig.yml --rule .ast-grep/rules/backend-no-remote
 ## Making Changes
 
 - Edit `backend/src/`, TypeScript watcher rebuilds, Nodemon restarts
-- Shared types : `packages/shared-types/src/`, rebuild avec `npm run build`
+- Types partagés. Identifier le paquet importé par le consommateur. Les types de base de données sont dans `packages/database-types/src/` et les types SEO dans `packages/seo-types/src/`. Lancer `npm run build` dans le paquet concerné.
 - Module `rm/` : DEV uniquement (import non resolu en Docker)
 
 ## Environment Variables

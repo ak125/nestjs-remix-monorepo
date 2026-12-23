@@ -1,10 +1,32 @@
 {
-  "compliantCount": 18,
-  "generatedAt": "2026-12-10T22:19:40.658Z",
+  "compliantCount": 19,
+  "generatedAt": "2026-12-15T19:49:57.226Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
   "skills": [
+    {
+      "checksum": "sha256:244f4b5e82645498b79344b173dc6917ca823364cbafcb5efa828cc38c0cf620",
+      "domain": "D15",
+      "last_verified": "2026-12-12",
+      "llm_safe": true,
+      "name": "amk-no-prose",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/amk-no-prose/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "ablation",
+        "agent-instructions",
+        "on-demand",
+        "p40",
+        "third-party-wrapper"
+      ],
+      "type": "technique"
+    },
     {
       "checksum": "sha256:336ba50decc644fe54af99a6c74fcaeb10d9b663068b82f12c3f60fda2fcbb1f",
       "domain": "D15",
@@ -26,6 +48,37 @@
         "third-party-wrapper"
       ],
       "type": "discipline"
+    },
+    {
+      "checksum": "sha256:fa9aaaec0d6e2790daa4a1877897a01359fadab84bdffb6f729306510e2dbebc",
+      "domain": "D5",
+      "last_verified": "2026-12-13",
+      "llm_safe": false,
+      "metadata": {
+        "spec": "agentskills.io/specification v1",
+        "version": "2.4"
+      },
+      "name": "automecanik-digital-intelligence",
+      "owners": [
+        "@ak125"
+      ],
+      "path": ".claude/skills/automecanik-digital-intelligence/SKILL.md",
+      "runtime_class": "mutating",
+      "spec_compliant": true,
+      "status": "experimental",
+      "tags": [
+        "collection",
+        "content",
+        "editorial",
+        "evidence",
+        "gamme",
+        "media",
+        "raw",
+        "research",
+        "seo",
+        "two-domains"
+      ],
+      "type": "technique"
     },
     {
       "checksum": "sha256:728c2f3a0d94380c3ef6bb628c3a20b702a0010dd53e04e12567ddb11cbdd8a9",
@@ -114,7 +167,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:d03766f038588a221178da906581ec0852a919791f292f221c8cf958e11a0a5a",
+      "checksum": "sha256:71adb418393cf3ee5bd256da5ecfdc6b134438b9d7ea4ba7de003e0011f2cbf7",
       "domain": "D15",
       "last_verified": "2026-09-30",
       "llm_safe": false,
@@ -159,9 +212,9 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:750b518adb6ab24a45c782cee6b8553065e1e2e733f27cbd8c62a9042a3666d3",
+      "checksum": "sha256:772c65eb99f5c509bca0a5b10900ed67975c4a76b2226bef1dd586e7c874dfe9",
       "domain": "D15",
-      "last_verified": "2026-05-18",
+      "last_verified": "2026-12-15",
       "llm_safe": true,
       "metadata": {
         "spec": "agentskills.io/specification v1",
@@ -188,7 +241,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:04bf7067e43889c3c0ce7f8198386c7af4f9ab158d59d7efaebaa34fdb7441a0",
+      "checksum": "sha256:8865017a5236f3a590da35aac9a7df890d911f1f4ed9dc52fc3cbe0297c168ab",
       "domain": "D15",
       "last_verified": "2026-11-17",
       "llm_safe": false,
@@ -214,6 +267,17 @@
         "vault"
       ],
       "type": "discipline"
+    },
+    {
+      "checksum": "sha256:95434ab1187858c5f8025a2186d8dbef1b0791d3ea184e246fc1e6b8bbb8d070",
+      "lock": {
+        "ref": "8b41f6814e682e6c9614ab8537724a0dc72bdc3a",
+        "source": "cursor/plugins"
+      },
+      "name": "no-prose",
+      "origin": "third_party",
+      "path": ".claude/skills/no-prose/SKILL.md",
+      "spec_compliant": false
     },
     {
       "checksum": "sha256:309fc1fee8930da0c7a4f1d85670df7ba43d4b498435245659017718fb3ce462",
@@ -317,31 +381,6 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:bda38942e565608665c8caa5b455657253779ef23c7e813c425f334810dc92c7",
-      "domain": "D15",
-      "last_verified": "2026-12-09",
-      "llm_safe": true,
-      "metadata": {
-        "spec": "agentskills.io/specification v1",
-        "version": "1.2"
-      },
-      "name": "session-log",
-      "owners": [
-        "@ak125"
-      ],
-      "path": ".claude/skills/session-log/SKILL.md",
-      "runtime_class": "read-only",
-      "spec_compliant": true,
-      "status": "deprecated",
-      "tags": [
-        "audit-trail",
-        "logging",
-        "session",
-        "stop-hook"
-      ],
-      "type": "technique"
-    },
-    {
       "checksum": "sha256:ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855",
       "lock": {
         "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
@@ -360,7 +399,7 @@
       "spec_compliant": false
     },
     {
-      "checksum": "sha256:50ede647a720871c38e83483d4241789694523022e11f7880d9d91c8eac09fbf",
+      "checksum": "sha256:bf176ee018006338968fc76646433be54c1de1bd579b9f6ec71000987697551a",
       "domain": "D15",
       "last_verified": "2026-06-10",
       "llm_safe": false,
@@ -417,7 +456,7 @@
       "type": "reference"
     },
     {
-      "checksum": "sha256:4324fba8c86660eccf572b7564f2566047b75cd3c2b73336cc53732eafb958dc",
+      "checksum": "sha256:a1ed1ab18e28b75e5797d994bdcbcee550d01fd36d6c051fe00f8432411a0c7c",
       "domain": "D15",
       "last_verified": "2026-05-18",
       "llm_safe": false,
@@ -473,5 +512,5 @@
       "type": "technique"
     }
   ],
-  "totalSkills": 19
+  "totalSkills": 21
 }

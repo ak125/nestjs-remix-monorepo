@@ -127,7 +127,7 @@ describe('ContactService.submitContactForm — identifiant du ticket', () => {
 
     const row = table.insert.mock.calls[0][0];
     expect(row).toMatchObject({
-      msg_cst_id: '80001',
+      msg_cst_id: null,
       msg_ord_id: 'CMD-TEST',
       msg_subject: 'Question sur une commande',
       msg_open: '1',

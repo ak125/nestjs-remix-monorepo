@@ -1,0 +1,115 @@
+diff --git a/.github/workflows/merge-train.yml b/.github/workflows/merge-train.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..c878a7750933539574d2c03b8d3a06c8ac8141c7
+--- /dev/null
++++ b/.github/workflows/merge-train.yml
+@@ -0,0 +1,109 @@
++name: 🚆 Train de fusion
++
++# Mandat HY : main avance, les PR déjà autorisées prennent du retard, et la protection de main
++# (« branche à jour ») les bloque. Ce workflow met à jour une PR à la fois, la plus ancienne
++# autorisation d'abord, et attend qu'elle soit fusionnée ou sortie avant de passer à la suivante.
++#
++# Il n'approuve, n'arme et ne fusionne rien. La mise à jour crée une nouvelle tête : les contrôles
++# repartent, merge-circuits.yml rejuge la PR et arme s'il l'admet, GitHub fusionne.
++# Règles, sélection et messages : scripts/ci/merge-train.mjs. Chaque passage relit tout ; aucun
++# état n'est gardé d'un passage à l'autre.
++#
++# Pas de condition sur l'événement : GitHub ne garde qu'un run en attente par groupe de
++# concurrence, et un run vide prendrait la place d'un passage utile.
++# Deux jobs : le plan n'a qu'un jeton en lecture ; la clé de l'App `automecanik-actions` ne vit que
++# dans le job d'action, lancé seulement s'il y a quelque chose à écrire. L'App est nécessaire : une
++# mise à jour faite par GITHUB_TOKEN ne relancerait pas les contrôles de la PR.
++# Arrêt : désactiver ce workflow. Les circuits continuent sans lui.
++
++on:
++  push:
++    branches: [main]
++  workflow_run:
++    workflows: ["🚦 Circuit de fusion"]
++    types: [completed]
++  schedule:
++    - cron: "*/15 * * * *"
++
++permissions:
++  contents: read
++
++concurrency:
++  group: merge-train
++  cancel-in-progress: false
++
++jobs:
++  plan:
++    name: Plan du train (lecture seule)
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    permissions:
++      contents: read
++      pull-requests: read
++      checks: read
++    env:
++      GH_TOKEN: ${{ github.token }}
++      GH_REPO: ${{ github.repository }}
++      OWNER_LOGIN: ak125
++    outputs:
++      agir: ${{ steps.plan.outputs.agir }}
++      plan: ${{ steps.plan.outputs.plan }}
++    steps:
++      - name: Checkout de main et historique (jamais une tête de PR)
++        uses: actions/checkout@v7
++        with:
++          ref: main
++          fetch-depth: 0
++          filter: blob:none
++          persist-credentials: false
++
++      - name: Setup Node
++        uses: actions/setup-node@v7
++        with:
++          node-version: "24"
++          cache: "npm"
++
++      - name: Install (sans scripts, ADR-030)
++        run: npm ci --ignore-scripts
++
++      - name: Plan du passage
++        id: plan
++        run: node scripts/ci/merge-train.mjs --plan
++
++  act:
++    name: 🔐 Mise à jour de la PR en tête (App)
++    needs: plan
++    if: ${{ needs.plan.outputs.agir == 'true' && vars.ACTIONS_APP_ID != '' }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    environment: app-actions
++    permissions:
++      contents: read
++    steps:
++      - name: Checkout de main (jamais une tête de PR)
++        uses: actions/checkout@v7
++        with:
++          ref: main
++          persist-credentials: false
++
++      # Sans owner ni repositories, le jeton est limité au dépôt courant.
++      - name: Jeton d'installation (App automecanik-actions, ce dépôt seul)
++        id: app
++        uses: actions/create-github-app-token@v3
++        with:
++          app-id: ${{ vars.ACTIONS_APP_ID }}
++          private-key: ${{ secrets.ACTIONS_APP_PRIVATE_KEY }}
++          permission-contents: write
++          permission-pull-requests: write
++
++      - name: Commentaires, puis une seule mise à jour
++        id: execute
++        env:
++          GH_TOKEN: ${{ steps.app.outputs.token }}
++          GH_REPO: ${{ github.repository }}
++          OWNER_LOGIN: ak125
++          PLAN: ${{ needs.plan.outputs.plan }}
++        run: |
++          set -euo pipefail
++          printf '%s' "$PLAN" > "$RUNNER_TEMP/plan.json"
++          node scripts/ci/merge-train.mjs --execute --plan-file "$RUNNER_TEMP/plan.json"

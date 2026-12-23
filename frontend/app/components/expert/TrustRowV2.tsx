@@ -553,7 +553,7 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
     {
       type: "delivery",
       label: "Livraison rapide",
-      sublabel: "48h en France",
+      sublabel: "Expédié sous 24-48h",
     },
     // Délai et frais lus dans la politique servie ; badge absent si elle
     // n'a pas pu être lue.
