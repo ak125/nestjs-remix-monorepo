@@ -116,13 +116,16 @@ export const meta: MetaFunction = () => [
       "Catalogue de pièces détachées auto pour toutes marques et modèles. Livraison rapide. Qualité garantie.",
   },
   { name: "theme-color", content: "#0F1E38" },
-  { property: "og:image", content: "https://www.automecanik.com/logo-og.webp" },
+  {
+    property: "og:image",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
+  },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
   { name: "twitter:card", content: "summary_large_image" },
   {
     name: "twitter:image",
-    content: "https://www.automecanik.com/logo-og.webp",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
   },
 ];
 
