@@ -15,4 +15,4 @@ Relevé du 2026-12-23. Aucune mesure recopiée. Origine : E = suggestions Google
 | Quand faire la révision d'une 206 essence ? | P | absente | nulle part pour l'instant | notice de 2002 : un cycle chiffré, une seule source, voir [04-contenu.md](04-contenu.md) |
 
 Non relevé : « Autres questions » de Google et recherches associées pour la 206, suggestions par
-motorisation. L'archive de pilotage ne contient aucun dossier 206.
+motorisation. Aucun dossier antérieur.

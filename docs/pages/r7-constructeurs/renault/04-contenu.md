@@ -7,6 +7,8 @@ projet. « Ajout » signale ce qui n'y figure pas. Les renvois S1 à S3 sont en 
 
 Changer un titre, une description ou un H1 servi demande l'accord de Marwane.
 
+Le 2026-12-23, Marwane a gardé le rendu de la page constructeur avec le titre, la description et le H1 servis aujourd'hui : la colonne « Proposée » reste une proposition.
+
 | Balise | Servie | Proposée (ajout) |
 |---|---|---|
 | Titre | « Pièces Auto Renault \| pas cher \| Automecanik » | « Pièces détachées Renault par modèle ou référence \| AutoMecanik » |

@@ -8,6 +8,8 @@ Brouillon du 2026-12-23, non publié. Les renvois S1 à S4 sont en fin de fichie
 
 Changer un titre, une description ou un H1 servi demande l'accord de Marwane.
 
+Les balises et la ligne H1 ci-dessous restent des propositions : les valeurs servies ne changent pas. Le 2026-12-23, Marwane a gardé pour la page constructeur le titre, la description et le H1 servis.
+
 | Balise | Servie | Proposée |
 |---|---|---|
 | Titre | « Pièces PEUGEOT 207 1.6 HDi pas cher » | « Pièces Peugeot 207 1.6 HDi 112 ch (2009-2012) \| AutoMecanik » |

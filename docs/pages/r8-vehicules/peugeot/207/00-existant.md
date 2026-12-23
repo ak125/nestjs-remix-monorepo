@@ -71,7 +71,7 @@ La 207 SW, la 207 CC et la 207 Passion sont d'autres modèles du catalogue
 
 - Contrat du rôle : `packages/seo-role-contracts/src/contracts/r8.ts`. Il n'autorise pas le balisage
   FAQ. Termes écartés : `backend/src/config/r8-keyword-plan.constants.ts`.
-- Fiche WIKI : aucune. Dossier d'octobre 2026 dans l'archive de pilotage : ouvert, sans contenu.
+- Fiche WIKI : aucune. Aucun dossier antérieur.
 - Notices Peugeot : lues, absentes de RAW ([04-contenu.md](04-contenu.md), sources).
 
 ## Reprise

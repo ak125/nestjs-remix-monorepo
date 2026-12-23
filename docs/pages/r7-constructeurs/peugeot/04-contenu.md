@@ -8,6 +8,8 @@ prévoit pas. Les renvois S1 à S4 sont en fin de fichier.
 
 Changer un titre, une description ou un H1 servi demande l'accord de Marwane.
 
+Le 2026-12-23, Marwane a gardé le rendu de la page constructeur avec le titre, la description et le H1 servis aujourd'hui : la colonne « Proposée » reste une proposition.
+
 | Balise | Servie | Proposée |
 |---|---|---|
 | Titre | « Pièce PEUGEOT pas cher pour tous les modèles de véhicule » | « Pièces détachées Peugeot par modèle ou référence \| AutoMecanik » |
