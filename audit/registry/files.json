@@ -50013,7 +50013,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 311,
+      "loc": 324,
       "owner": "__unassigned__",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -58017,7 +58017,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 96,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/useDeliveryShipping.ts",
       "risk": "low",
@@ -63048,7 +63048,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1425,
+      "loc": 1443,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -69587,7 +69587,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 245,
+      "loc": 290,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
       "risk": "low",

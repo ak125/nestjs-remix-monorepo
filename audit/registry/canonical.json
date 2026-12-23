@@ -80881,7 +80881,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 311,
+      "loc": 324,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -89201,7 +89201,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 96,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/useDeliveryShipping.ts",
       "risk": "low",
@@ -94417,7 +94417,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1425,
+      "loc": 1443,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -101183,7 +101183,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 245,
+      "loc": 290,
       "owner": "@ak125",
       "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
       "risk": "medium",
@@ -113600,11 +113600,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "5a3d49e5bff5daca491d618b247bc1f6947646a2bc9442f66a476e427b0e2456",
+      "audit/registry/files.json": "91d725ac637625aeb9ada002e68a5fac6ca2a9123564a2a6ac78c29d1c87c453",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "beea2d177d2a"
+    "sotFingerprint": "067cb3d325de"
   },
   "runtime": [
     {
