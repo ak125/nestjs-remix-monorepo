@@ -36,14 +36,16 @@ R1 compose les rôles existants. Pour R3, monter en lecture seule une même rév
 |------|---------|-------------------|-----------|-------|
 | HERO | `hero.builder.ts` | Photo produit, confiance | domain.role, selection.criteria | Hero section (image principale) |
 | TYPES | `types.builder.ts` | Clarification variantes | selection.criteria, confusion_with | Section S4 (après contenu éditorial) |
-| PRICE | `price.builder.ts` | Réassurance valeur | cost_range, criteria | Section S4 (après buy arguments) |
-| LOCATION | `location.builder.ts` | Pédagogie emplacement | installation.* | Après motorisations (section S5) |
+| PRICE | `price.builder.ts` | Texte seul par défaut (voir la règle sous le tableau) | cost_range, criteria | Section S4 (après buy arguments) |
+| LOCATION | `location.builder.ts` | Texte seul par défaut (voir la règle sous le tableau) | installation.* | Après motorisations (section S5) |
 | OG | `og.builder.ts` | Diffusion sociale | domain.role, category | Meta tags uniquement (jamais body) |
+
+Règle des images de bloc : §7 de [medias.md](../../.claude/skills/automecanik-digital-intelligence/references/medias.md), qui fait foi.
 
 ### Negative prompts
 
-- **HERO, OG** : `NEG_PHOTO` (bloque schéma, illustration)
-- **TYPES, PRICE, LOCATION** : `NEG_SCHEMA` (bloque photo, studio)
+- **HERO, TYPES, PRICE, LOCATION** : `NEG_PHOTO` (bloque schéma, illustration)
+- **OG** : `NEG_SOCIAL` (bloque croquis, fond chargé, produits multiples)
 
 ## Qui écrit quoi
 

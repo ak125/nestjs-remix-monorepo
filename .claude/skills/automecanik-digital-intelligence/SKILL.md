@@ -23,7 +23,7 @@ allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.7"
+  version: "2.8"
   spec: agentskills.io/specification v1
 ---
 

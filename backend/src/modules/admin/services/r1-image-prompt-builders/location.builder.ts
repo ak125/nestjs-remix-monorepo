@@ -14,12 +14,13 @@ export function buildLocationPrompt(
   const clues = [loc?.area, loc?.access, ...landmarks].filter(Boolean);
   return {
     prompt: [
-      `Brief de prise de vue de ${pgName}. Exiger une application identifiée et des droits vérifiés.`,
-      'Vue large avec repère fixe puis détail concordant du même montage, contours entiers sur mobile.',
+      `Emplacement de ${pgName} : conserver le texte seul par défaut.`,
+      'Pour une prise de vue, exiger une application identifiée et des droits vérifiés.',
+      'Demander un cadrage serré sur la zone de montage, sans véhicule entier ni habitacle, contours de la pièce entiers sur mobile.',
       clues.length
         ? `Indices à confirmer sur cette application : ${clues.join(', ')}.`
         : '',
-      'À défaut conserver le texte seul. Aucune simulation de montage.',
+      'Aucune simulation de montage.',
     ]
       .filter(Boolean)
       .join(' '),

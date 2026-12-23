@@ -161,6 +161,18 @@ describe('R1 Image Prompt Builders', () => {
       expect(result.richnessScore).toBeGreaterThanOrEqual(3);
     });
 
+    it('keeps text by default and a tight frame without vehicle or cabin', () => {
+      const result = buildLocationPrompt('Filtre à huile', RICH_RAG);
+      expect(result.prompt).not.toMatch(/vue large/i);
+      expect(result.prompt).toContain('texte seul par défaut');
+      expect(result.prompt).toContain('cadrage serré sur la zone de montage');
+      expect(result.prompt).toContain('sans véhicule entier ni habitacle');
+      // Gardes existantes
+      expect(result.prompt).toContain('application identifiée');
+      expect(result.prompt).toContain('droits vérifiés');
+      expect(result.prompt).toContain('Aucune simulation de montage');
+    });
+
     it.each(['Rétroviseur extérieur', 'Balais d’essuie-glace'])(
       'requires the actual application for %s',
       (name) => {

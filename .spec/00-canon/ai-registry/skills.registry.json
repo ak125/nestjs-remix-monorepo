@@ -1,6 +1,6 @@
 {
   "compliantCount": 19,
-  "generatedAt": "2026-12-15T21:51:42.345Z",
+  "generatedAt": "2026-12-23T21:50:16.651Z",
   "issues": [],
   "schemaPath": ".spec/00-canon/ai-registry/skill.schema.json",
   "schemaVersion": "1.0.0",
@@ -50,13 +50,13 @@
       "type": "discipline"
     },
     {
-      "checksum": "sha256:97baf4b15aee94011cf2eaf0ac56c540096f1f46d210ec387868bcf434d4a13d",
+      "checksum": "sha256:026643b052b7e683dfa116edb36ad3ab2fad1ca398c125bcea5287a10e031d2d",
       "domain": "D5",
       "last_verified": "2026-12-15",
       "llm_safe": false,
       "metadata": {
         "spec": "agentskills.io/specification v1",
-        "version": "2.7"
+        "version": "2.8"
       },
       "name": "automecanik-digital-intelligence",
       "owners": [
