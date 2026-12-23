@@ -197,6 +197,11 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const hideGlobalFooter = matches.some(
     (m) => (m.handle as any)?.hideGlobalFooter,
   );
+  const compactVehicleHeader = matches.some(
+    (m) =>
+      (m.handle as { compactVehicleHeader?: boolean } | undefined)
+        ?.compactVehicleHeader === true,
+  );
   const hideGlobalNavbar = matches.some(
     (m) => (m.handle as any)?.hideGlobalNavbar,
   );
@@ -350,7 +355,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           className="fixed top-0 left-0 right-0 z-[60] h-1 bg-blue-500 animate-pulse"
         />
       )}
-      {!hideGlobalNavbar && <Navbar />}
+      {!hideGlobalNavbar && <Navbar compact={compactVehicleHeader} />}
       <main className="grow flex flex-col">
         <div className="grow">{children}</div>
       </main>
@@ -360,7 +365,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <button
         onClick={scrollToTop}
         type="button"
-        className={`fixed bottom-40 right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
+        className={`${compactVehicleHeader ? "max-md:hidden " : ""}fixed bottom-40 right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
         aria-label="Retour en haut"
       >
         <ChevronUp className="w-6 h-6" />

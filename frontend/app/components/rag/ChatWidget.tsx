@@ -11,6 +11,9 @@
 import { MessageCircle, X, Minimize2 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, memo } from "react";
 
+import { createPortal } from "react-dom";
+import { useMatches } from "react-router";
+
 import { useVehiclePersistence } from "~/hooks/useVehiclePersistence";
 import { classifyChatIntent } from "~/utils/chat-intent.utils";
 import ChatInput from "./ChatInput";
@@ -193,7 +196,41 @@ const ChatWidget = memo(function ChatWidget({
     [streamUrl, sessionId, vehicle],
   );
 
+  const compact = useMatches().some(
+    (m) =>
+      (m.handle as { compactVehicleHeader?: boolean } | undefined)
+        ?.compactVehicleHeader === true,
+  );
+  const [entry, setEntry] = useState<HTMLElement | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  useEffect(() => {
+    if (!compact) {
+      setEntry(null);
+      return;
+    }
+    const small = window.matchMedia("(max-width: 767.98px)");
+    const update = () =>
+      setEntry(
+        small.matches ? document.getElementById("vehicle-chat-entry") : null,
+      );
+    update();
+    small.addEventListener("change", update);
+    return () => small.removeEventListener("change", update);
+  }, [compact]);
+  const docked = compact && entry;
+  useEffect(() => {
+    if (!docked) return;
+    if (isOpen) closer.current?.focus({ preventScroll: true });
+    else if (returnFocus.current) {
+      opener.current?.focus({ preventScroll: true });
+      returnFocus.current = false;
+    }
+  }, [docked, isOpen]);
+
   const handleClose = () => {
+    returnFocus.current = Boolean(docked);
     setIsOpen(false);
     setIsMinimized(false);
   };
@@ -203,11 +240,25 @@ const ChatWidget = memo(function ChatWidget({
   };
 
   // Floating button when closed
+  if (!isOpen && docked) {
+    return createPortal(
+      <button
+        type="button"
+        ref={opener}
+        aria-label="Ouvrir le chat"
+        className="flex h-11 w-11 items-center justify-center text-white focus-visible:outline focus-visible:outline-orange-400"
+        onClick={() => setIsOpen(true)}
+      >
+        <MessageCircle className="h-5 w-5" />
+      </button>,
+      docked,
+    );
+  }
   if (!isOpen) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-24 md:bottom-6 right-4 md:right-6 w-14 h-14 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center z-50 group"
+        className={`fixed bottom-24 md:bottom-6 right-4 md:right-6 w-14 h-14 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 ${compact ? "hidden md:flex" : "flex"} items-center justify-center z-50 group`}
         aria-label="Ouvrir le chat"
       >
         <MessageCircle className="w-6 h-6 group-hover:scale-110 transition-transform" />
@@ -219,6 +270,14 @@ const ChatWidget = memo(function ChatWidget({
 
   return (
     <div
+      onKeyDown={
+        docked
+          ? (e) => {
+              if (e.key === "Escape") handleClose();
+            }
+          : undefined
+      }
+      style={docked ? { maxHeight: "calc(100dvh - 11rem)" } : undefined}
       className={`fixed bottom-24 md:bottom-6 right-4 md:right-6 bg-white rounded-2xl shadow-2xl z-50 flex flex-col transition-all duration-300 ${
         isMinimized
           ? "w-[calc(100vw-2rem)] sm:w-80 h-14"
@@ -242,13 +301,16 @@ const ChatWidget = memo(function ChatWidget({
         </div>
         <div className="flex items-center gap-1">
           <button
-            onClick={handleToggleMinimize}
+            onClick={docked ? handleClose : handleToggleMinimize}
             className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
-            aria-label={isMinimized ? "Agrandir" : "Réduire"}
+            aria-label={
+              docked ? "Replier le chat" : isMinimized ? "Agrandir" : "Réduire"
+            }
           >
             <Minimize2 className="w-4 h-4 text-white" />
           </button>
           <button
+            ref={closer}
             onClick={handleClose}
             className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
             aria-label="Fermer"

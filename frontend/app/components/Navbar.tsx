@@ -33,7 +33,11 @@ function scrollToSection(e: React.MouseEvent, sectionId: string) {
   }
 }
 
-export const Navbar = memo(function Navbar() {
+export const Navbar = memo(function Navbar({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
   const user = useOptionalUser();
   const navigate = useNavigate();
 
@@ -185,6 +189,9 @@ export const Navbar = memo(function Navbar() {
               </span>
             </Link>
 
+            {compact && (
+              <span id="vehicle-chat-entry" className="md:hidden w-11 h-11" />
+            )}
             <button
               onClick={toggleCart}
               className="relative min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors bg-transparent border-none cursor-pointer"
@@ -206,7 +213,11 @@ export const Navbar = memo(function Navbar() {
             action="/search"
             method="get"
             onSubmit={handleSearch}
-            className="lg:hidden w-full pb-2 relative"
+            className={
+              compact
+                ? "hidden md:block lg:hidden w-full pb-2 relative"
+                : "lg:hidden w-full pb-2 relative"
+            }
           >
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
             <input
@@ -503,7 +514,9 @@ export const Navbar = memo(function Navbar() {
       <CartSidebarSimple isOpen={isCartOpen} onClose={closeCart} />
 
       {/* ===== TRUST STRIP (all viewports) ===== */}
-      <div className="bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]">
+      <div
+        className={`${compact ? "hidden md:block " : ""}bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]`}
+      >
         <div className="flex items-center justify-center gap-3 lg:gap-6 py-2.5 lg:py-2 px-4 lg:px-8 text-xs font-semibold overflow-x-auto scrollbar-hide">
           <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap">
             <Truck className="w-3 h-3" />
