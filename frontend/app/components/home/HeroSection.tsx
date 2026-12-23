@@ -91,6 +91,15 @@ function resolveParts(families: CatalogFamily[]): HeroPart[] {
   return parts;
 }
 
+// Signes les plus courants : chaque lien ouvre l'outil de diagnostic existant.
+const SYMPTOMS = [
+  { label: "Bruit au freinage", param: "bruit-freinage" },
+  { label: "Perte de puissance", param: "perte-puissance" },
+  { label: "Voyant moteur", param: "voyant-moteur" },
+  { label: "Surchauffe", param: "surchauffe" },
+  { label: "Vibrations", param: "vibrations" },
+];
+
 const FOCUS_ON_NAVY =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy";
 
@@ -212,6 +221,21 @@ export default function HeroSection({
               <span className="sm:hidden">Entretien</span>
               <span className="hidden sm:inline">Vérifier mon entretien</span>
             </Link>
+            <ul
+              aria-label="Symptômes courants"
+              className="col-span-2 flex flex-wrap gap-x-5"
+            >
+              {SYMPTOMS.map(({ label, param }) => (
+                <li key={param}>
+                  <Link
+                    to={`/diagnostic-auto?symptome=${param}`}
+                    className={`inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-white/80 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white ${FOCUS_ON_NAVY}`}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
           {/* Véhicule en pièces, au-dessus du sélecteur. Dans le code, il vient
               après le titre, la recherche et les actions : c'est l'ordre de

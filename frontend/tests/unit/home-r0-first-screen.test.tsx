@@ -301,7 +301,11 @@ describe("Accueil R0 : sections de la page (P45, P46, P55)", () => {
     );
   };
 
-  it("ne mène à aucune page R4, R5 ou R6 depuis le contenu de la page", async () => {
+  // Écart nommé à P55 : l'owner a demandé de garder ces deux liens (question 23,
+  // 22 déc. 2026). Toute autre page R4, R5 ou R6 reste refusée.
+  const KEPT_BY_OWNER = ["/blog-pieces-auto/guide-achat", "/reference-auto"];
+
+  it("ne mène à aucune autre page R4, R5 ou R6 depuis le contenu de la page", async () => {
     await renderHome();
     // Le pied de page, commun au site, n'est pas modifié par ce mandat.
     const links = screen
@@ -309,7 +313,33 @@ describe("Accueil R0 : sections de la page (P45, P46, P55)", () => {
       .filter((link) => !link.closest("footer"))
       .map((link) => link.getAttribute("href") ?? "");
     expect(links.length).toBeGreaterThan(10);
-    expect(links.filter(isForbidden)).toEqual([]);
+    expect(links.filter(isForbidden).sort()).toEqual(KEPT_BY_OWNER);
+  });
+
+  it("reprend les cinq symptômes et les deux ressources dans les sections existantes", async () => {
+    await renderHome();
+    const hrefsIn = (list: HTMLElement) =>
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+    const hero = document.getElementById("hero-v9") as HTMLElement;
+    expect(
+      hrefsIn(within(hero).getByRole("list", { name: "Symptômes courants" })),
+    ).toEqual(
+      [
+        "bruit-freinage",
+        "perte-puissance",
+        "voyant-moteur",
+        "surchauffe",
+        "vibrations",
+      ].map((symptome) => `/diagnostic-auto?symptome=${symptome}`),
+    );
+    const conseils = document.getElementById("conseils") as HTMLElement;
+    expect(
+      hrefsIn(
+        within(conseils).getByRole("list", { name: "Autres ressources" }),
+      ),
+    ).toEqual(KEPT_BY_OWNER);
   });
 
   it("présente les conseils réels et les pages d'information avant commande", async () => {
