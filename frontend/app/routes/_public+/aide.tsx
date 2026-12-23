@@ -1,7 +1,6 @@
 import {
   Phone,
   Mail,
-  MapPin,
   Clock,
   MessageCircle,
   FileText,
@@ -77,11 +76,6 @@ export default function Aide() {
         <div className="bg-success/5 rounded-lg p-6 text-center">
           <Mail className="w-12 h-12 text-green-600 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Email</h3>
-          <p className="text-gray-600 mb-3">
-            Réponse sous 24h
-            <br />
-            7j/7
-          </p>
           <a
             href={`mailto:${SITE_CONFIG.contact.email}`}
             className="text-green-600 font-semibold hover:underline"
@@ -95,11 +89,6 @@ export default function Aide() {
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
             Chat en ligne
           </h3>
-          <p className="text-gray-600 mb-3">
-            Support instantané
-            <br />
-            Lun-Ven : 9h-17h
-          </p>
           <button className="text-foreground font-semibold hover:underline">
             Démarrer le chat
           </button>
@@ -217,37 +206,15 @@ export default function Aide() {
       <div className="bg-gray-50 rounded-lg p-8">
         <div className="max-w-4xl mx-auto">
           <h3 className="text-2xl font-bold text-gray-900 mb-6 text-center">
-            <MapPin className="w-8 h-8 inline-block mr-2" />
-            Nous Trouver
+            <Clock className="w-8 h-8 inline-block mr-2" />
+            Horaires
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <h4 className="text-lg font-semibold text-gray-900 mb-3">
-                Adresse
-              </h4>
-              <p className="text-gray-600 mb-4">
-                Automecanik SARL
-                <br />
-                123 Avenue des Mécaniciens
-                <br />
-                75000 Paris, France
-              </p>
-
-              <h4 className="text-lg font-semibold text-gray-900 mb-3">
-                Horaires
-              </h4>
-              <div className="text-gray-600 space-y-1">
-                <p>{SITE_CONFIG.contact.phone.hours}</p>
-                <p>
-                  <strong>Dimanche:</strong> Fermé
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-gray-200 rounded-lg h-64 flex items-center justify-center">
-              <p className="text-gray-500">Carte à intégrer ici</p>
-            </div>
+          <div className="text-gray-600 space-y-1 text-center">
+            <p>{SITE_CONFIG.contact.phone.hours}</p>
+            <p>
+              <strong>Dimanche:</strong> Fermé
+            </p>
           </div>
         </div>
       </div>
@@ -261,8 +228,8 @@ export default function Aide() {
           Notre équipe d'experts est à votre disposition pour vous aider
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button className="px-8 py-3 rounded-lg" variant="blue">
-            \n Contactez-nous\n
+          <Button className="px-8 py-3 rounded-lg" variant="blue" asChild>
+            <Link to="/contact">Contactez-nous</Link>
           </Button>
           <Link
             to="/profile"

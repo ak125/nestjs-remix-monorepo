@@ -1,6 +1,7 @@
 import { Lock, ArrowRight } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
+import { SITE_CONFIG } from "~/config/site";
 import { type CheckoutFieldErrors } from "~/schemas/checkout.schemas";
 import { type PaymentMethod } from "~/types/payment";
 
@@ -197,10 +198,10 @@ export function CheckoutPaiementSection({
       <p className="text-xs text-center text-slate-400">
         Un doute sur votre commande ?{" "}
         <a
-          href="tel:+33148479627"
+          href={`tel:${SITE_CONFIG.contact.phone.raw}`}
           className="text-slate-500 hover:text-slate-700 font-medium"
         >
-          01 48 47 96 27
+          {SITE_CONFIG.contact.phone.display}
         </a>{" "}
         &middot;{" "}
         <a

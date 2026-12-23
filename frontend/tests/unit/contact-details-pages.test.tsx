@@ -46,6 +46,24 @@ describe.each(pages)("coordonnées de $path", ({ path, Page }) => {
   });
 });
 
+it("/aide n'affiche plus d'adresse fictive ni de promesse sans preuve", () => {
+  const { container } = renderPage("/aide", Aide);
+
+  expect(container.textContent).not.toMatch(
+    /Mécaniciens|Carte à intégrer|sous 24h\s*7j|Support instantané|\\n/,
+  );
+  expect(
+    screen.getByRole("link", { name: "Contactez-nous" }).getAttribute("href"),
+  ).toBe("/contact");
+});
+
+it("/unauthorized invite à nous contacter, pas un administrateur", () => {
+  const { container } = renderPage("/unauthorized", Unauthorized);
+
+  expect(container.textContent).toContain("Contactez-nous si vous pensez");
+  expect(container.textContent).not.toContain("administrateur");
+});
+
 it("/aide donne partout les horaires de SITE_CONFIG", () => {
   const { container } = renderPage("/aide", Aide);
 

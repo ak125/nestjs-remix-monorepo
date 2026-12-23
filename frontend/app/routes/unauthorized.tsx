@@ -41,8 +41,8 @@ export default function Unauthorized() {
             </h1>
             <p className="text-gray-600 mb-8">
               Vous n'avez pas les privilèges nécessaires pour accéder à cette
-              ressource. Contactez votre administrateur si vous pensez qu'il
-              s'agit d'une erreur.
+              ressource. Contactez-nous si vous pensez qu'il s'agit d'une
+              erreur.
             </p>
 
             {/* Actions principales */}
