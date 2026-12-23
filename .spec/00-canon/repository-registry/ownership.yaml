@@ -1991,3 +1991,11 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Textes des pages légales, téléphone de ___config et règle de marque
+  # delivery_claims (mandat LR). Couvre .sql + .down.sql. Lot transverse
+  # support / config / marketing : D15 / @ak125, comme #1619.
+  - glob: backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
