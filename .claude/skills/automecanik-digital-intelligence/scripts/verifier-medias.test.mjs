@@ -81,6 +81,85 @@ for (const [motif, changes] of Object.entries({
     assert.equal(r.motif, motif);
   });
 }
+// Champs de images-par-bloc.md §8, exigés des seules propositions nouvelles.
+const bloc = {
+  ...a,
+  type: "Pièce",
+  vehiculeVisible: false,
+  provenance: "catalogue",
+  referencesReelles: ["fabricant 1", "fabricant 2", "tutoriel 1"],
+};
+for (const role of ["R1", "R3"]) {
+  for (const [nom, motif, changes] of [
+    ["véhicule visible", "véhicule", { vehiculeVisible: true }],
+    ["véhicule non déclaré", "véhicule", { vehiculeVisible: undefined }],
+    ["type manquant", "type", { type: undefined }],
+    ["type hors liste", "type", { type: "ambiance" }],
+    ["provenance manquante", "provenance", { provenance: "" }],
+    ["provenance hors liste", "provenance", { provenance: "internet" }],
+    ["références absentes", "références", { referencesReelles: undefined }],
+    [
+      "une référence notée trois fois",
+      "références",
+      { referencesReelles: ["fabricant 1", "Fabricant 1", "fabricant 1 "] },
+    ],
+    ...["pièce", "contenu livré", "démontage", "remontage", "panne"].map(
+      (type) => [
+        "image générée pour " + type,
+        "image générée",
+        { type, provenance: "générée" },
+      ],
+    ),
+    ["libre sans auteur", "licence", { provenance: "libre", licence: "CC0" }],
+    ["libre sans licence", "licence", { provenance: "libre", auteur: "X" }],
+  ]) {
+    test(role + " refusé : " + nom, () => {
+      const [r] = review(7, [], [{ ...bloc, role, ...changes }]);
+      assert.equal(r.decision, "texte");
+      assert.equal(r.motif, motif);
+      assert.deepEqual(r.bloc, [motif]);
+    });
+  }
+  test(role + " accepté pour examen : champs du bloc complets", () => {
+    for (const changes of [
+      {},
+      { provenance: "libre", auteur: "X", licence: "CC BY 4.0" },
+      { type: "diagnostic", provenance: "generee" },
+    ]) {
+      const [r] = review(7, [], [{ ...bloc, role, ...changes }]);
+      assert.equal(r.decision, "revoir");
+      assert.equal(r.motif, "nouvel usage");
+      assert.equal(r.bloc, undefined);
+    }
+  });
+}
+test("un contrôle actuel garde son motif, les manques du bloc s’ajoutent", () => {
+  const [r] = review(
+    7,
+    [],
+    [{ ...bloc, statut: "attente", vehiculeVisible: true, type: "" }],
+  );
+  assert.equal(r.motif, "attente");
+  assert.deepEqual(r.bloc, ["véhicule", "type"]);
+});
+test("une décision antérieure sans ces champs reste lisible et réutilisable", () => {
+  const [same, other] = review(7, [a, b], [a, { ...b, legende: "Autre" }]);
+  assert.equal(same.decision, "réutiliser");
+  assert.equal(same.bloc, undefined);
+  // Modifiée, elle devient une proposition nouvelle ; l’approbation reste notée.
+  assert.equal(other.decision, "revoir");
+  assert.equal(other.conserver, "approuve");
+  assert.deepEqual(other.bloc, [
+    "véhicule",
+    "type",
+    "provenance",
+    "références",
+  ]);
+});
+test("ni un texte ni un refus n’exigent les champs du bloc", () => {
+  for (const changes of [{ choix: "texte" }, { statut: "refuse" }])
+    assert.equal(review(7, [], [{ ...a, ...changes }])[0].bloc, undefined);
+});
 test("un doublon ou une filiation ambiguë ne passe pas", () => {
   assert.throws(() => review(7, [a], [a, a]), /dupliqué/);
   assert.throws(
@@ -94,7 +173,7 @@ test("un doublon ou une filiation ambiguë ne passe pas", () => {
 });
 test("pas de statut hérité pour un nouvel usage", () => {
   for (const pg_id of [50, 298, 82, 15, 99999991]) {
-    const d = { ...a, pg_id };
+    const d = { ...bloc, pg_id };
     assert.equal(review(pg_id, [], [d])[0].decision, "revoir");
   }
 });

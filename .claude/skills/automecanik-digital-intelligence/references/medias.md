@@ -97,6 +97,7 @@ déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque 
    Aucun compartiment moteur par défaut, coupe fictive ou classement qualitatif supposé.
    Flèches, libellés, dimensions, prix et alertes dans l’interface accessible, jamais
    à la fois exigés et interdits dans le visuel. OG reste hors du corps de l’article.
+   Lire [images-par-bloc.md](images-par-bloc.md) : une page R1 ou R3 ne montre aucun véhicule ; « Conserver le véhicule » (étape 3) parle du véhicule sélectionné, jamais d’une photo.
 6. **Vidéo**. Justifier ce que révèle la durée, une évolution ou une suite de gestes.
    Montrer le problème, le choix ou geste, le détail décisif, le doute et la suite.
    Écarter les diaporamas décoratifs. Pour chaque scène documenter durée, vue, texte,

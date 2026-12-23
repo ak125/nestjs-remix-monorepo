@@ -15,6 +15,43 @@ const usage = (d) => JSON.stringify([...need(d), d.role, norm(d.section)]);
 const sha = (value) =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 
+// Champs de references/images-par-bloc.md §8. Une valeur hors liste vaut un
+// champ manquant : « générée » mal écrit ne doit pas passer pour une photo.
+const sansAccent = (value) =>
+  text(value) ? norm(value.normalize("NFD").replace(/\p{M}/gu, "")) : "";
+const SANS_GENERATION = [
+  "piece",
+  "contenu livre",
+  "demontage",
+  "remontage",
+  "panne",
+];
+const TYPES = [
+  ...SANS_GENERATION,
+  "voyant",
+  "intervalle",
+  "diagnostic",
+  "erreur a eviter",
+];
+const PROVENANCES = ["catalogue", "prise", "libre", "schema", "generee"];
+
+function manquesBloc(d) {
+  if (!["image", "video"].includes(d.choix) || d.statut === "refuse") return [];
+  const type = sansAccent(d.type),
+    provenance = sansAccent(d.provenance),
+    references = Array.isArray(d.referencesReelles) ? d.referencesReelles : [];
+  return [
+    d.vehiculeVisible !== false && "véhicule",
+    !TYPES.includes(type) && "type",
+    !PROVENANCES.includes(provenance) && "provenance",
+    new Set(references.filter(text).map(norm)).size < 3 && "références",
+    provenance === "generee" &&
+      SANS_GENERATION.includes(type) &&
+      "image générée",
+    provenance === "libre" && !(text(d.auteur) && text(d.licence)) && "licence",
+  ].filter(Boolean);
+}
+
 function reason(d) {
   if (d.choix === "texte") return "texte";
   if (!["image", "video"].includes(d.choix)) return "format";
@@ -137,6 +174,9 @@ export function review(pgId, previous, proposals) {
     const group = needs.get(JSON.stringify(need(d)));
     const asset = originals.get(d.original);
     const result = { usage: key, besoin: group, original: asset ?? null };
+    // Une décision antérieure inchangée n’est pas soumise à ces champs.
+    const bloc = old && isDeepStrictEqual(old, d) ? [] : manquesBloc(d);
+    if (bloc.length) result.bloc = bloc;
     if (seen.has(key)) throw Error("Usage dupliqué");
     seen.add(key);
     if (refused.has(d.original) && d.statut !== "refuse")
@@ -148,7 +188,7 @@ export function review(pgId, previous, proposals) {
       };
     if (old && !isDeepStrictEqual(old, d))
       return { ...result, decision: "revoir", conserver: old.statut };
-    const block = reason(d);
+    const block = reason(d) ?? bloc[0];
     if (block) return { ...result, decision: "texte", motif: block };
     if (!old) return { ...result, decision: "revoir", motif: "nouvel usage" };
     return { ...result, decision: "réutiliser" };

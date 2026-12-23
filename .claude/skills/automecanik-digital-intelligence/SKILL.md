@@ -170,6 +170,7 @@ ses protections, ni ses critères de réussite (§3, scénarios) : c'est une dé
 | [references/preuves.md](references/preuves.md) | qualifier une source, compter les domaines, distinguer fait, témoignage et observation |
 | [references/seo-pages.md](references/seo-pages.md) | priorité des gammes, mots-clés (P53), V-Level, concurrence, rôles R0–R8, intention → route, cannibalisation, SERP, maillage |
 | [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux |
+| [references/images-par-bloc.md](references/images-par-bloc.md) | image d'un bloc R1 ou R3 : aucun véhicule, quelle image, où la chercher, quand la refuser, champs contrôlés |
 | [references/comportement.md](references/comportement.md) | distinctions, erreurs, mesure des résultats, arrêts, scénarios de test |
 
 Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/editorial-review.md`
