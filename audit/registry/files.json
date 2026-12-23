@@ -3332,11 +3332,12 @@
       "id": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "importedBy": [
         "backend/src/modules/admin/services/brand-editorial.service.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
         "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 152,
+      "loc": 154,
       "owner": "__unassigned__",
       "path": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "risk": "low",
@@ -9955,11 +9956,34 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/brand-rag-frontmatter.schema.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
+      ],
+      "kind": "test",
+      "loc": 113,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
         "backend/src/modules/admin/controllers/admin-r7-brand.controller.ts",
-        "backend/src/modules/admin/services/execution-router.service.ts"
+        "backend/src/modules/admin/services/execution-router.service.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
@@ -9971,7 +9995,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 969,
+      "loc": 973,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "risk": "low",
@@ -10151,7 +10175,7 @@
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts"
       ],
       "kind": "test",
-      "loc": 292,
+      "loc": 301,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.tech-specs.test.ts",
       "risk": "low",
