@@ -2026,3 +2026,12 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
+  # Textes de __seo_gamme_conseil (filtre à carburant, filtre à huile), de
+  # __seo_gamme (page R1 du filtre à huile) et de __blog_advice (carter d'huile,
+  # pulseur d'air) : serrages sans source et phrases fautives (mandat LT).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
