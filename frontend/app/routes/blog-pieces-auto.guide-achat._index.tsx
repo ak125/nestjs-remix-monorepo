@@ -728,16 +728,6 @@ export default function BlogGuidesIndex() {
 
       {/* ========== HERO INTENTION ========== */}
       <section className="relative py-12 md:py-16 bg-gradient-to-br from-green-600 via-emerald-600 to-green-700 text-white overflow-hidden">
-        {/* Hero background image */}
-        <div className="absolute inset-0 opacity-[0.15]">
-          <img
-            src="/images/og/guide-achat.webp"
-            alt=""
-            className="w-full h-full object-cover"
-            loading="eager"
-          />
-        </div>
-        {/* Gradient overlay for readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-green-700/40 to-emerald-800/60" />
 
         <div className="container mx-auto px-4 relative">
