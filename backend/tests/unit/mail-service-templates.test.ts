@@ -10,7 +10,7 @@
  */
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MailService } from './mail.service';
+import { MailService } from '../../src/services/mail.service';
 
 const APP_URL = 'https://www.example.test';
 
