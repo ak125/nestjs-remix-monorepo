@@ -41,6 +41,7 @@ import { buildCacheHeaders } from "../utils/cache-control";
 import { isValidImagePath } from "../utils/image-optimizer";
 import { detectMalformedSegment } from "../utils/pieces-route.utils";
 import { normalizeTypeAlias } from "../utils/url-builder.utils";
+import { withOfferedPopularParts } from "../utils/vehicle-offered-parts.server";
 import { resolveVehiclePageError } from "../utils/vehicle-page-status";
 // 🔒 Propagate the loader / error-thrown X-Robots-Tag + Cache-Control to the
 // document response. Without a route-level `headers` export, Remix v2 falls back
@@ -362,6 +363,12 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw seoError(503, "Service temporairement indisponible");
   }
 
+  loaderData.catalogFamilies = await withOfferedPopularParts(
+    loaderData.catalogFamilies,
+    loaderData.popularParts,
+    Number(type_id),
+  );
+
   // Mettre en cache mémoire
   loaderCache.set(cacheKey, {
     data: loaderData,
@@ -666,6 +673,12 @@ function VehicleContent({ data }: { data: LoaderData }) {
           >
             Voir toutes les pièces {breadcrumb.brand}
             <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a
+            href="/aide"
+            className="ml-4 inline-flex items-center min-h-11 px-2 font-medium text-blue-900 underline"
+          >
+            Aide
           </a>
         </div>
       </div>
