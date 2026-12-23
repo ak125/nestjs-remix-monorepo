@@ -19,6 +19,8 @@ import {
   useNavigation,
   Link,
   Form,
+  Outlet,
+  useMatch,
   useNavigate,
   useRouteError,
   isRouteErrorResponse,
@@ -164,12 +166,16 @@ export default function OrderDetailPage() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const navigate = useNavigate();
+  const onInvoice = useMatch("/account/orders/:orderId/invoice");
   const isCancelling =
     navigation.state !== "idle" &&
     navigation.formData?.get("intent") === "cancel";
   const cancelError =
     actionData && "error" in actionData ? actionData.error : null;
   const cancelled = actionData && "success" in actionData;
+
+  // La facture est un écran à part entière : elle remplace le détail.
+  if (onInvoice) return <Outlet />;
 
   return (
     <AccountLayout user={user}>

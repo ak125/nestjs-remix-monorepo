@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import * as commande from "~/routes/account_.orders.$orderId";
 import * as facture from "~/routes/account_.orders.$orderId.invoice";
 
 // Valeurs fictives : ni nom, ni adresse, ni commande réels.
@@ -127,5 +128,30 @@ describe("facture du client", () => {
     expect(await screen.findByText("1 rue du Test")).toBeTruthy();
     expect(screen.getByText("Adresse non enregistrée")).toBeTruthy();
     expect(screen.getByText("Facture n°")).toBeTruthy();
+  });
+
+  it("s'affiche à la place du détail de la commande", async () => {
+    api(200, { success: true, data: COMMANDE });
+    const donnees = await charger();
+    const Stub = createRoutesStub([
+      {
+        path: "/account/orders/:orderId",
+        Component: commande.default,
+        loader: () => ({
+          user: CLIENT,
+          order: { id: "1001", orderNumber: "1001", status: 1, lines: [] },
+        }),
+        children: [
+          {
+            path: "invoice",
+            Component: facture.default,
+            loader: () => donnees,
+          },
+        ],
+      },
+    ]);
+    render(<Stub initialEntries={["/account/orders/1001/invoice"]} />);
+    expect(await screen.findByText("Facture n°")).toBeTruthy();
+    expect(screen.queryByText(/Passée le/)).toBeNull();
   });
 });
