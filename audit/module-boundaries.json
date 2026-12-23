@@ -91,8 +91,8 @@
         "backend/src/types",
         "backend/src/utils"
       ],
-      "files_count": 36,
-      "loc_total": 6467,
+      "files_count": 35,
+      "loc_total": 6325,
       "has_barrel": true
     },
     "blog": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 464,
-      "loc_total": 95038,
+      "files_count": 465,
+      "loc_total": 95180,
       "has_barrel": true
     },
     "upload": {
