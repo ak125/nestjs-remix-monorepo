@@ -90159,7 +90159,7 @@
       "loc": 529,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/account_.orders.$orderId.invoice.tsx",
-      "risk": "medium",
+      "risk": "high",
       "runtime": true,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
@@ -90803,7 +90803,7 @@
       "loc": 475,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.invoices._index.tsx",
-      "risk": "medium",
+      "risk": "high",
       "runtime": true,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
@@ -91221,7 +91221,7 @@
       "loc": 1170,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.orders._index.tsx",
-      "risk": "medium",
+      "risk": "high",
       "runtime": true,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
@@ -91301,7 +91301,7 @@
       "loc": 542,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.payments.$paymentId.tsx",
-      "risk": "medium",
+      "risk": "high",
       "runtime": true,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
@@ -92623,7 +92623,7 @@
       "loc": 716,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.stock.tsx",
-      "risk": "medium",
+      "risk": "high",
       "runtime": true,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
@@ -113163,7 +113163,7 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "65d67200c04f6c9087e6fd33220142a768c4dd53bb2ce37f885c054b7b7f3548",
+      ".spec/00-canon/repository-registry/ownership.yaml": "59d154c14bd96dcf374b7d35077d41c5675e17fb403f14c52ada87469b18a862",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
@@ -113171,7 +113171,7 @@
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "87f35c7673c8"
+    "sotFingerprint": "f61a64046487"
   },
   "runtime": [
     {
