@@ -89,7 +89,9 @@ export class ShippingService extends SupabaseBaseService {
         totalWeightG = await this.shippingCalculator.getCartItemsWeight(items);
       }
 
-      const subtotal = parseFloat(order.ord_total_ttc || '0');
+      // Articles seuls : `ord_total_ttc` contient déjà le port et la consigne, et
+      // ferait passer une commande de 145 € au-dessus du seuil de gratuité.
+      const subtotal = parseFloat(order.ord_amount_ttc || '0');
 
       // Calculer via ShippingCalculatorService (grille Colissimo 2026 depuis DB)
       let fee: number;
