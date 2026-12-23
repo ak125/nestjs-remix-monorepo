@@ -16,14 +16,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-15'
+last_verified: '2026-12-23'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.8"
+  version: "2.9"
   spec: agentskills.io/specification v1
 ---
 
@@ -53,7 +53,7 @@ les commandes, un déploiement, la maintenance des données véhicules (`vehicle
 d'une gamme seul (`seo-gamme-audit`, lecture seule). Une mission sans rapport n'utilise rien d'ici.
 
 Pour une gamme, un constructeur, un véhicule ou un couple gamme × véhicule,
-lire [la résolution du périmètre](references/seo-pages.md#résolution-du-périmètre)
+lire [la carte des pages et des dossiers](references/pages-r.md), puis [la résolution du périmètre](references/seo-pages.md#résolution-du-périmètre)
 avant de choisir le mode. Reprendre le dossier et les arbitrages existants. Enquêter avant toute
 question. Si un choix métier reste ouvert, proposer une décision à la fois avec recommandation,
 conséquences et réponse libre. Attendre sur ce seul point et consigner la réponse avec sa portée.
@@ -164,6 +164,7 @@ ses protections, ni ses critères de réussite (§3, scénarios) : c'est une dé
 
 | Fichier | Quand |
 |---|---|
+| [references/pages-r.md](references/pages-r.md) | en premier pour toute page R, gamme, constructeur, modèle ou motorisation : dossier à lire et à tenir, méthode, département porteur ; méthode R7 et R8 |
 | [references/gamme.md](references/gamme.md) | dossier de gamme : arbre de décision, existant à optimiser d'abord, recherche, preuves, table, rédaction, relecture, présentation |
 | [references/gabarit-dossier.md](references/gabarit-dossier.md) | structure des fichiers du dossier |
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
@@ -179,6 +180,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.9 (2026-12-23) — Carte des pages R, tenue des dossiers de gamme, de constructeur et de véhicule,
+méthode R7 et R8 (references/pages-r.md).
 
 2.8 (2026-12-23) — Image d'un bloc R1 ou R3 au §7 de medias.md, étude des vidéos de la gamme,
 contrôle de la bonne pièce et refus de l'image du catalogue.
