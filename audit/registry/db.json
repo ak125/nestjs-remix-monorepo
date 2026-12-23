@@ -35,6 +35,7 @@
       "sourceConfidence": "low",
       "status": "LIVE",
       "usedBy": [
+        "backend/src/modules/admin/services/command-center-kpi.service.ts",
         "backend/src/modules/support/services/legal-page.service.ts"
       ]
     },
@@ -3078,6 +3079,7 @@
       "sourceConfidence": "low",
       "status": "LIVE",
       "usedBy": [
+        "backend/src/modules/admin/services/command-center-kpi.service.ts",
         "backend/src/modules/admin/services/gamme-aggregator.service.ts"
       ]
     },
@@ -13734,6 +13736,7 @@
       "sourceConfidence": "high",
       "status": "LIVE",
       "usedBy": [
+        "backend/src/modules/admin/services/command-center-kpi.service.ts",
         "backend/src/modules/pricing/services/pricing.repository.ts"
       ]
     },

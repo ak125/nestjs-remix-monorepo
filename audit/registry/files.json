@@ -8428,7 +8428,7 @@
         "backend/src/modules/seo/types/page-role.types.ts"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/command-center-action-rules/department-kpi.rules.ts",
       "risk": "low",
@@ -8674,7 +8674,7 @@
         "backend/src/modules/analytics/index.ts"
       ],
       "kind": "service",
-      "loc": 602,
+      "loc": 885,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/command-center-kpi.service.ts",
       "risk": "low",
@@ -38166,7 +38166,7 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "controller",
-      "loc": 143,
+      "loc": 177,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/controllers/contact.controller.ts",
       "risk": "low",
@@ -38436,6 +38436,53 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts",
+        "backend/src/modules/support/services/leads.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 161,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/leads.service.ts"
+      ],
+      "kind": "test",
+      "loc": 213,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/support/services/__tests__/leads.service.test.ts",
       "importedBy": [],
       "imports": [
@@ -38591,9 +38638,31 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
-      "loc": 84,
+      "loc": 83,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.email-validation.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/support/services/contact.form-robustness.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
+      ],
+      "kind": "test",
+      "loc": 233,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/support/services/contact.form-robustness.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -38611,10 +38680,13 @@
         "backend/src/modules/support/controllers/ai-support.controller.ts",
         "backend/src/modules/support/controllers/contact.controller.ts",
         "backend/src/modules/support/index.ts",
+        "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
         "backend/src/modules/support/services/ai-analysis.service.ts",
         "backend/src/modules/support/services/ai-smart-response.service.ts",
         "backend/src/modules/support/services/contact.email-validation.test.ts",
+        "backend/src/modules/support/services/contact.form-robustness.test.ts",
         "backend/src/modules/support/services/contact.ticket-id.test.ts",
+        "backend/src/modules/support/services/leads.service.ts",
         "backend/src/modules/support/services/support-analytics.service.ts",
         "backend/src/modules/support/support.module.ts"
       ],
@@ -38628,7 +38700,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 894,
+      "loc": 877,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.service.ts",
       "risk": "low",
@@ -38693,15 +38765,18 @@
       "id": "backend/src/modules/support/services/leads.service.ts",
       "importedBy": [
         "backend/src/modules/support/controllers/leads-admin.controller.ts",
+        "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+        "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
         "backend/src/modules/support/services/__tests__/leads.service.test.ts",
         "backend/src/modules/support/support.module.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "@repo/database-types"
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "service",
-      "loc": 272,
+      "loc": 335,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/leads.service.ts",
       "risk": "low",
@@ -40845,7 +40920,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 736,
+      "loc": 740,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
       "risk": "low",
@@ -41850,7 +41925,7 @@
         "backend/src/config/app.config.ts"
       ],
       "kind": "service",
-      "loc": 1193,
+      "loc": 1211,
       "owner": "__unassigned__",
       "path": "backend/src/services/mail.service.ts",
       "risk": "low",
@@ -43087,6 +43162,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/command-center-department-measures.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 698,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/command-center-department-measures.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/command-center-department-report.test.ts",
       "importedBy": [],
       "imports": [],
@@ -43148,7 +43242,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1209,
+      "loc": 1225,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/command-center-kpi.service.test.ts",
       "risk": "low",
@@ -43664,6 +43758,25 @@
       "loc": 212,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/legacy-users-routes-authz.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/mail-service-templates.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 142,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/mail-service-templates.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -45538,6 +45651,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/support-contact-form-robustness.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 158,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/support-contact-form-robustness.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/support-routes-authz.test.ts",
       "importedBy": [],
       "imports": [],
@@ -45694,7 +45826,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 318,
+      "loc": 513,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "low",
@@ -48180,7 +48312,7 @@
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 91,
       "owner": "__unassigned__",
       "path": "frontend/app/components/auth/GoogleSignInButton.tsx",
       "risk": "low",
@@ -59437,7 +59569,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 439,
+      "loc": 453,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.leads.$id.tsx",
       "risk": "low",
@@ -59463,7 +59595,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 449,
+      "loc": 464,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.leads._index.tsx",
       "risk": "low",
@@ -63260,10 +63392,11 @@
         "~/components/ui/alert",
         "~/components/ui/button",
         "~/utils/logger",
-        "~/utils/page-role.types"
+        "~/utils/page-role.types",
+        "~/utils/proxy-headers.server"
       ],
       "kind": "route",
-      "loc": 1120,
+      "loc": 1179,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "low",
@@ -68402,6 +68535,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/admin-leads-requester.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 142,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/admin-leads-requester.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/admin-order-supplement.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -69264,6 +69416,25 @@
       "loc": 80,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-model-410.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/contact-form-robustness.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 241,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/contact-form-robustness.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -70667,7 +70838,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 102,
+      "loc": 141,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/pieces-translate-no.test.tsx",
       "risk": "low",
@@ -76823,7 +76994,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 963,
+      "loc": 1115,
       "owner": "__unassigned__",
       "path": "scripts/ci/merge-circuit.test.mjs",
       "risk": "low",
@@ -77830,7 +78001,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 119,
+      "loc": 166,
       "owner": "__unassigned__",
       "path": "scripts/governance/registry-threshold-read.ts",
       "risk": "low",

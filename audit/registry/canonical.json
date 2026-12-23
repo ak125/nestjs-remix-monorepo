@@ -9909,6 +9909,7 @@
         "sourceConfidence": "low",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/support/services/legal-page.service.ts"
         ]
       },
@@ -12952,6 +12953,7 @@
         "sourceConfidence": "low",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/admin/services/gamme-aggregator.service.ts"
         ]
       },
@@ -23608,6 +23610,7 @@
         "sourceConfidence": "high",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/pricing/services/pricing.repository.ts"
         ]
       },
@@ -37752,7 +37755,7 @@
         "backend/src/modules/seo/types/page-role.types.ts"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 518,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/command-center-action-rules/department-kpi.rules.ts",
       "risk": "medium",
@@ -38007,7 +38010,7 @@
         "backend/src/modules/analytics/index.ts"
       ],
       "kind": "service",
-      "loc": 602,
+      "loc": 885,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/command-center-kpi.service.ts",
       "risk": "medium",
@@ -68546,7 +68549,7 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "controller",
-      "loc": 143,
+      "loc": 177,
       "owner": "@ak125",
       "path": "backend/src/modules/support/controllers/contact.controller.ts",
       "risk": "medium",
@@ -68826,6 +68829,55 @@
         "manual"
       ],
       "domain": "D11",
+      "id": "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts",
+        "backend/src/modules/support/services/leads.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 161,
+      "owner": "@ak125",
+      "path": "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D11",
+      "id": "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/leads.service.ts"
+      ],
+      "kind": "test",
+      "loc": 213,
+      "owner": "@ak125",
+      "path": "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D11",
       "id": "backend/src/modules/support/services/__tests__/leads.service.test.ts",
       "importedBy": [],
       "imports": [
@@ -68987,9 +69039,32 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
-      "loc": 84,
+      "loc": 83,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/contact.email-validation.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D11",
+      "id": "backend/src/modules/support/services/contact.form-robustness.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
+      ],
+      "kind": "test",
+      "loc": 233,
+      "owner": "@ak125",
+      "path": "backend/src/modules/support/services/contact.form-robustness.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -69008,10 +69083,13 @@
         "backend/src/modules/support/controllers/ai-support.controller.ts",
         "backend/src/modules/support/controllers/contact.controller.ts",
         "backend/src/modules/support/index.ts",
+        "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
         "backend/src/modules/support/services/ai-analysis.service.ts",
         "backend/src/modules/support/services/ai-smart-response.service.ts",
         "backend/src/modules/support/services/contact.email-validation.test.ts",
+        "backend/src/modules/support/services/contact.form-robustness.test.ts",
         "backend/src/modules/support/services/contact.ticket-id.test.ts",
+        "backend/src/modules/support/services/leads.service.ts",
         "backend/src/modules/support/services/support-analytics.service.ts",
         "backend/src/modules/support/support.module.ts"
       ],
@@ -69025,7 +69103,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 894,
+      "loc": 877,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/contact.service.ts",
       "risk": "medium",
@@ -69093,15 +69171,18 @@
       "id": "backend/src/modules/support/services/leads.service.ts",
       "importedBy": [
         "backend/src/modules/support/controllers/leads-admin.controller.ts",
+        "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
+        "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
         "backend/src/modules/support/services/__tests__/leads.service.test.ts",
         "backend/src/modules/support/support.module.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "@repo/database-types"
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "service",
-      "loc": 272,
+      "loc": 335,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/leads.service.ts",
       "risk": "medium",
@@ -71316,7 +71397,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 736,
+      "loc": 740,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
       "risk": "high",
@@ -72346,7 +72427,7 @@
         "backend/src/config/app.config.ts"
       ],
       "kind": "service",
-      "loc": 1193,
+      "loc": 1211,
       "owner": "__unassigned__",
       "path": "backend/src/services/mail.service.ts",
       "risk": "low",
@@ -73629,6 +73710,26 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/command-center-department-measures.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 698,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/command-center-department-measures.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/command-center-department-report.test.ts",
       "importedBy": [],
       "imports": [],
@@ -73693,7 +73794,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1209,
+      "loc": 1225,
       "owner": "@ak125",
       "path": "backend/tests/unit/command-center-kpi.service.test.ts",
       "risk": "medium",
@@ -74236,6 +74337,26 @@
       "loc": 212,
       "owner": "@ak125",
       "path": "backend/tests/unit/legacy-users-routes-authz.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/mail-service-templates.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 142,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/mail-service-templates.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -76209,6 +76330,26 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/support-contact-form-robustness.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 158,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/support-contact-form-robustness.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/support-routes-authz.test.ts",
       "importedBy": [],
       "imports": [],
@@ -76373,7 +76514,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 318,
+      "loc": 513,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "medium",
@@ -78967,7 +79108,7 @@
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 91,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/auth/GoogleSignInButton.tsx",
       "risk": "low",
@@ -90669,7 +90810,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 439,
+      "loc": 453,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.leads.$id.tsx",
       "risk": "medium",
@@ -90696,7 +90837,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 449,
+      "loc": 464,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.leads._index.tsx",
       "risk": "medium",
@@ -94636,10 +94777,11 @@
         "~/components/ui/alert",
         "~/components/ui/button",
         "~/utils/logger",
-        "~/utils/page-role.types"
+        "~/utils/page-role.types",
+        "~/utils/proxy-headers.server"
       ],
       "kind": "route",
-      "loc": 1120,
+      "loc": 1179,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "medium",
@@ -99943,6 +100085,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/admin-leads-requester.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 142,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/admin-leads-requester.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/admin-order-supplement.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -100850,6 +101012,26 @@
       "loc": 80,
       "owner": "@ak125",
       "path": "frontend/tests/unit/constructeurs-model-410.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/contact-form-robustness.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 241,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/contact-form-robustness.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102327,7 +102509,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 102,
+      "loc": 141,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-translate-no.test.tsx",
       "risk": "medium",
@@ -108803,7 +108985,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 963,
+      "loc": 1115,
       "owner": "@ak125",
       "path": "scripts/ci/merge-circuit.test.mjs",
       "risk": "medium",
@@ -109863,7 +110045,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 119,
+      "loc": 166,
       "owner": "@ak125",
       "path": "scripts/governance/registry-threshold-read.ts",
       "risk": "low",
@@ -112782,13 +112964,13 @@
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
       ".spec/00-canon/repository-registry/ownership.yaml": "65d67200c04f6c9087e6fd33220142a768c4dd53bb2ce37f885c054b7b7f3548",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
-      "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
+      "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "83fdc7915d2302394210c478d6faacf9511a67b8ffdd546b7e29353b75f2bc15",
+      "audit/registry/files.json": "885da74966cd0845b13fde38c6f9bf3f09b82c13a2f20991ce79cd734bbd1ab7",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
-      "audit/registry/runtime.json": "70cea81c152a794fa194df02e84ab43c026cdeda765c4693c870826e58d522de"
+      "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "cb7f4c561a6f"
+    "sotFingerprint": "18545128a71f"
   },
   "runtime": [
     {
@@ -120902,7 +121084,9 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "runtime:backend/src/modules/support/services/contact.service.ts"
+      ],
       "id": "runtime:backend/src/modules/support/services/leads.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/support/services/leads.service.ts",
