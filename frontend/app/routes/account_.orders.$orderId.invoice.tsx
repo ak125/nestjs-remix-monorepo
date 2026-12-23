@@ -12,21 +12,23 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { SITE_CONFIG } from "~/config/site";
+import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
+import { getProxyHeaders } from "~/utils/proxy-headers.server";
 import { requireAuth } from "../auth/unified.server";
 
 export const meta: MetaFunction = () => createNoIndexMeta("Facture");
 
 // Types
 interface InvoiceAddress {
-  civility?: string;
-  name: string;
-  firstName?: string;
-  address: string;
-  zipCode: string;
-  city: string;
-  country: string;
+  civility: string | null;
+  lastName: string | null;
+  firstName: string | null;
+  address: string | null;
+  zipCode: string | null;
+  city: string | null;
+  country: string | null;
 }
 
 interface InvoiceOrderLine {
@@ -42,26 +44,14 @@ interface InvoiceOrder {
   orderId: string; // ORD_PARENT/A
   date: string;
   datePay?: string;
-  info?: string;
-  amountTTC: number;
-  depositTTC: number;
-  shippingFeeTTC: number;
   totalTTC: number;
   isPaid: boolean;
   isSupplementOrder: boolean; // true si ORD_PARENT != 0
   parentOrderId?: string;
 
-  // Customer
-  customer: {
-    id: number;
-    email: string;
-    phone?: string;
-    mobile?: string;
-  };
-
   // Addresses
-  billingAddress: InvoiceAddress;
-  deliveryAddress: InvoiceAddress;
+  billingAddress: InvoiceAddress | null;
+  deliveryAddress: InvoiceAddress | null;
 
   // Lines
   lines: InvoiceOrderLine[];
@@ -75,48 +65,31 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw new Response("Order ID manquant", { status: 400 });
   }
 
-  // Récupérer les données de la commande avec JOIN sur les adresses
+  // Le backend vérifie que la commande appartient au client connecté.
   const response = await fetch(
-    `${process.env.SUPABASE_URL}/rest/v1/___xtr_order?select=*,___xtr_customer!inner(*),___xtr_customer_billing_address!inner(*),___xtr_customer_delivery_address!inner(*),___xtr_order_line(*)&ord_id=eq.${orderId}`,
+    getInternalApiUrlFromRequest(
+      `/api/orders/${encodeURIComponent(orderId)}?view=invoice`,
+      request,
+    ),
     {
       headers: {
-        apikey: process.env.SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${process.env.SUPABASE_ANON_KEY!}`,
+        Accept: "application/json",
+        Cookie: request.headers.get("Cookie") || "",
+        ...getProxyHeaders(request),
       },
     },
   );
 
+  if (response.status === 404) {
+    throw new Response("Commande non trouvée", { status: 404 });
+  }
   if (!response.ok) {
     throw new Response("Erreur lors de la récupération de la commande", {
       status: 500,
     });
   }
 
-  const orders = await response.json();
-
-  if (!orders || orders.length === 0) {
-    throw new Response("Commande non trouvée", { status: 404 });
-  }
-
-  const orderData = orders[0];
-
-  // Vérifier que la commande appartient au client connecté
-  if (orderData.ord_cst_id !== user.id) {
-    throw new Response("Accès non autorisé", { status: 403 });
-  }
-
-  // Récupérer les lignes de commande
-  const linesResponse = await fetch(
-    `${process.env.SUPABASE_URL}/rest/v1/___xtr_order_line?orl_ord_id=eq.${orderId}`,
-    {
-      headers: {
-        apikey: process.env.SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${process.env.SUPABASE_ANON_KEY!}`,
-      },
-    },
-  );
-
-  const lines = linesResponse.ok ? await linesResponse.json() : [];
+  const { data: orderData } = await response.json();
 
   // Mapper les données
   const invoice: InvoiceOrder = {
@@ -127,10 +100,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         : `${orderData.ord_id}/A`,
     date: orderData.ord_date,
     datePay: orderData.ord_date_pay,
-    info: orderData.ord_info,
-    amountTTC: parseFloat(orderData.ord_amount_ttc || 0),
-    depositTTC: parseFloat(orderData.ord_deposit_ttc || 0),
-    shippingFeeTTC: parseFloat(orderData.ord_shipping_fee_ttc || 0),
     totalTTC: parseFloat(orderData.ord_total_ttc || 0),
     // `ord_is_pay` est une colonne texte ('1' / '0').
     isPaid:
@@ -143,34 +112,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         ? orderData.ord_parent
         : undefined,
 
-    customer: {
-      id: orderData.___xtr_customer?.cst_id,
-      email: orderData.___xtr_customer?.cst_mail,
-      phone: orderData.___xtr_customer?.cst_tel,
-      mobile: orderData.___xtr_customer?.cst_gsm,
-    },
+    billingAddress: orderData.billing_address,
+    deliveryAddress: orderData.delivery_address,
 
-    billingAddress: {
-      civility: orderData.___xtr_customer_billing_address?.cba_civility,
-      name: orderData.___xtr_customer_billing_address?.cba_name,
-      firstName: orderData.___xtr_customer_billing_address?.cba_fname,
-      address: orderData.___xtr_customer_billing_address?.cba_address,
-      zipCode: orderData.___xtr_customer_billing_address?.cba_zip_code,
-      city: orderData.___xtr_customer_billing_address?.cba_city,
-      country: orderData.___xtr_customer_billing_address?.cba_country,
-    },
-
-    deliveryAddress: {
-      civility: orderData.___xtr_customer_delivery_address?.cda_civility,
-      name: orderData.___xtr_customer_delivery_address?.cda_name,
-      firstName: orderData.___xtr_customer_delivery_address?.cda_fname,
-      address: orderData.___xtr_customer_delivery_address?.cda_address,
-      zipCode: orderData.___xtr_customer_delivery_address?.cda_zip_code,
-      city: orderData.___xtr_customer_delivery_address?.cda_city,
-      country: orderData.___xtr_customer_delivery_address?.cda_country,
-    },
-
-    lines: lines.map((line: any) => ({
+    lines: (orderData.lines ?? []).map((line: any) => ({
       id: line.orl_id,
       productName: line.orl_pg_name,
       unitPriceTTC: parseFloat(line.orl_art_price_sell_unit_ttc || 0),
@@ -180,6 +125,22 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   };
 
   return { invoice, user };
+}
+
+function AddressLines({ address }: { address: InvoiceAddress | null }) {
+  if (!address) return <p>Adresse non enregistrée</p>;
+
+  return (
+    <>
+      <p>
+        {address.civility} {address.lastName} {address.firstName}
+      </p>
+      <p>{address.address}</p>
+      <p>
+        {address.zipCode} {address.city}, {address.country}
+      </p>
+    </>
+  );
 }
 
 export default function OrderInvoice() {
@@ -266,28 +227,12 @@ export default function OrderInvoice() {
         <div className="grid grid-cols-2 gap-6 mb-6">
           <div className="border border-gray-200 rounded p-4">
             <h3 className="font-semibold mb-2 underline">Facturée à :</h3>
-            <p>
-              {invoice.billingAddress.civility} {invoice.billingAddress.name}{" "}
-              {invoice.billingAddress.firstName}
-            </p>
-            <p>{invoice.billingAddress.address}</p>
-            <p>
-              {invoice.billingAddress.zipCode} {invoice.billingAddress.city},{" "}
-              {invoice.billingAddress.country}
-            </p>
+            <AddressLines address={invoice.billingAddress} />
           </div>
 
           <div className="border border-gray-200 rounded p-4">
             <h3 className="font-semibold mb-2 underline">Livrée à :</h3>
-            <p>
-              {invoice.deliveryAddress.civility} {invoice.deliveryAddress.name}{" "}
-              {invoice.deliveryAddress.firstName}
-            </p>
-            <p>{invoice.deliveryAddress.address}</p>
-            <p>
-              {invoice.deliveryAddress.zipCode} {invoice.deliveryAddress.city},{" "}
-              {invoice.deliveryAddress.country}
-            </p>
+            <AddressLines address={invoice.deliveryAddress} />
           </div>
         </div>
 
