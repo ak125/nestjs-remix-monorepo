@@ -145,8 +145,11 @@ describe.each(["mobile-premium", "compact", "full"] as const)(
       fireEvent.click(lien()!);
       // Pendant le chargement, le lien reste en place et garde le focus
       expect(document.activeElement).toBe(lien());
-      await waitFor(() => expect(motorisations()).toHaveLength(3));
-      expect(document.activeElement).toBe(liste(3));
+      // Le focus est donné par un effet après l'affichage : attendre les deux
+      await waitFor(() => {
+        expect(motorisations()).toHaveLength(3);
+        expect(document.activeElement).toBe(liste(3));
+      });
     });
 
     it("focus déplacé par le client pendant le chargement : il n'est pas repris", async () => {

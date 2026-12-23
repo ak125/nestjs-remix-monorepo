@@ -32489,12 +32489,11 @@
       "id": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "importedBy": [
         "backend/src/modules/admin/services/brand-editorial.service.ts",
-        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
         "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 154,
+      "loc": 152,
       "owner": "@ak125",
       "path": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "risk": "medium",
@@ -39341,35 +39340,11 @@
         "manual"
       ],
       "domain": "D8",
-      "id": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
-      "importedBy": [],
-      "imports": [
-        "backend/src/config/brand-rag-frontmatter.schema.ts",
-        "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
-      ],
-      "kind": "test",
-      "loc": 113,
-      "owner": "@ak125/admin-team",
-      "path": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D8",
       "id": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
         "backend/src/modules/admin/controllers/admin-r7-brand.controller.ts",
-        "backend/src/modules/admin/services/execution-router.service.ts",
-        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts"
+        "backend/src/modules/admin/services/execution-router.service.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
@@ -39381,7 +39356,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 973,
+      "loc": 969,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "risk": "medium",
@@ -39568,7 +39543,7 @@
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts"
       ],
       "kind": "test",
-      "loc": 301,
+      "loc": 292,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.tech-specs.test.ts",
       "risk": "medium",
@@ -103495,7 +103470,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 404,
+      "loc": 407,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "risk": "medium",
@@ -111871,7 +111846,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 343,
+      "loc": 338,
       "owner": "@ak125/seo-team",
       "path": "scripts/seo/inject-agent-role.ts",
       "risk": "medium",
@@ -113188,15 +113163,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "5ad4b9e392a66e3be17e7e9913f666097b81721226c3a52551c73b323e7578c3",
+      ".spec/00-canon/repository-registry/ownership.yaml": "14cc3708ec044b8439b4175034c06a854efbf986614777ef90a6b918a4d636b3",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "d57d78feaa090d0ab2bedeb1b1555f6afc46393fb3796317962cab8d65748255",
+      "audit/registry/files.json": "c7a31bce72d4ed6e42b97a2c08ff0baf8c8e3970d2560bbc7895a55afc3aff14",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "135ff85901a6"
+    "sotFingerprint": "aff8aaf3c5e4"
   },
   "runtime": [
     {
