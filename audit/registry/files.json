@@ -12738,7 +12738,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 742,
+      "loc": 743,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "low",
@@ -13004,6 +13004,27 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/blog/utils/source-provenance.util.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/blog/utils/source-provenance.util.ts"
+      ],
+      "kind": "test",
+      "loc": 56,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/blog/utils/source-provenance.util.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
@@ -13011,13 +13032,14 @@
       "id": "backend/src/modules/blog/utils/source-provenance.util.ts",
       "importedBy": [
         "backend/src/modules/blog/services/blog-seo.service.ts",
-        "backend/src/modules/blog/services/r6-guide.service.ts"
+        "backend/src/modules/blog/services/r6-guide.service.ts",
+        "backend/src/modules/blog/utils/source-provenance.util.test.ts"
       ],
       "imports": [
         "backend/src/config/source-provenance.constants.ts"
       ],
       "kind": "service",
-      "loc": 46,
+      "loc": 54,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/utils/source-provenance.util.ts",
       "risk": "low",
@@ -48943,7 +48965,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 23,
+      "loc": 22,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/SourcesDisclaimer.tsx",
       "risk": "low",
@@ -51878,7 +51900,7 @@
         "~/components/ui/badge"
       ],
       "kind": "config",
-      "loc": 65,
+      "loc": 68,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/R6SourcesBlock.tsx",
       "risk": "low",
@@ -70081,6 +70103,25 @@
       "loc": 34,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-schemas-howto.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/guide-sources-display.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 64,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/guide-sources-display.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
