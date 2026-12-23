@@ -80608,11 +80608,12 @@
       "imports": [
         "~/components/ui/button",
         "~/components/ui/spinner",
+        "~/config/site",
         "~/schemas/checkout.schemas",
         "~/types/payment"
       ],
       "kind": "config",
-      "loc": 244,
+      "loc": 245,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutPaiementSection.tsx",
       "risk": "low",
@@ -89503,9 +89504,11 @@
       "domain": "D8",
       "id": "frontend/app/routes/_public+/_layout.tsx",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "~/config/site"
+      ],
       "kind": "route",
-      "loc": 103,
+      "loc": 104,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/_layout.tsx",
       "risk": "medium",
@@ -89528,7 +89531,7 @@
         "~/config/site"
       ],
       "kind": "route",
-      "loc": 278,
+      "loc": 245,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/aide.tsx",
       "risk": "medium",
@@ -89647,10 +89650,11 @@
         "~/components/ui/checkbox",
         "~/components/ui/input",
         "~/components/ui/label",
+        "~/config/site",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1158,
+      "loc": 1159,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/register.tsx",
       "risk": "medium",
@@ -90114,11 +90118,12 @@
         "~/components/errors/ErrorGeneric",
         "~/components/ui/alert",
         "~/components/ui/button",
+        "~/config/site",
         "~/utils/logger",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 525,
+      "loc": 529,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/account_.orders.$orderId.invoice.tsx",
       "risk": "medium",
@@ -95089,12 +95094,13 @@
         "~/components/errors/ErrorGeneric",
         "~/components/layout/Container",
         "~/components/seo/HtmlContent",
+        "~/config/site",
         "~/utils/internal-api.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 500,
+      "loc": 503,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/legal.$pageKey.tsx",
       "risk": "medium",
@@ -98607,6 +98613,7 @@
       "id": "frontend/app/utils/r1-builders.ts",
       "importedBy": [],
       "imports": [
+        "~/config/site",
         "~/types/gamme-page-contract.types",
         "~/utils/dedupe-strings",
         "~/utils/faq-validator",
@@ -98614,7 +98621,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "service",
-      "loc": 286,
+      "loc": 287,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "medium",
@@ -101066,7 +101073,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 55,
+      "loc": 73,
       "owner": "@ak125",
       "path": "frontend/tests/unit/contact-details-pages.test.tsx",
       "risk": "medium",
@@ -103089,6 +103096,26 @@
       "loc": 413,
       "owner": "@ak125",
       "path": "frontend/tests/unit/seo-hub-observability-sources.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/site-contact-source.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 118,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/site-contact-source.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -113003,11 +113030,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "08be3e423650825178d3e661293812a7986573de208e67c545be76ed4e4d3eb0",
+      "audit/registry/files.json": "92b1696fc17bb9ae1414656ec840f02fc97e0c9f880a9e9ad91bc460cee56d82",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "3f2ea7dd68a0"
+    "sotFingerprint": "90d67291144c"
   },
   "runtime": [
     {
