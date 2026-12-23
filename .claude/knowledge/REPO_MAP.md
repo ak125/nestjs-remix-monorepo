@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 0f0a7c80e79966abcd8932068d6e73e8b987ac049eadc27ea1d86dd49623c2a6
+source_sha256: 8ba462e013cec8e4aacd565774a62214bcb1236063d588302dcc8d136396495f
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3376 |
+| Files (Layer 1) | 3380 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `a741a192f441`.
+Source sotFingerprint: `a816b4e915c2`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `a741a192f441`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 210 (test=192, service=13, config=4, controller=1)
+- **Files**: 213 (test=195, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (194), __unassigned__ (16)
+- **Top owners**: @ak125 (197), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=194
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=197
 
 ### D3 — SEO & Sitemap
 
@@ -61,11 +61,11 @@ Source sotFingerprint: `a741a192f441`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 119 (service=68, test=33, config=12, controller=6)
+- **Files**: 120 (service=68, test=34, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (41)
+- **Top owners**: @ak125/vehicle-team (79), @ak125 (41)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=72, UNKNOWN=47
+- **Status**: LIVE=72, UNKNOWN=48
 
 ### D5 — Blog / Content
 
