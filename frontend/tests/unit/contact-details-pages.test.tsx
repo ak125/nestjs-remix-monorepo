@@ -50,7 +50,7 @@ it("/aide n'affiche plus d'adresse fictive ni de promesse sans preuve", () => {
   const { container } = renderPage("/aide", Aide);
 
   expect(container.textContent).not.toMatch(
-    /Mécaniciens|Carte à intégrer|sous 24h\s*7j|Support instantané|\\n/,
+    /Mécaniciens|Carte à intégrer|sous 24h\s*7j|Support instantané|Démarrer le chat|\\n/,
   );
   expect(
     screen.getByRole("link", { name: "Contactez-nous" }).getAttribute("href"),

@@ -1,11 +1,4 @@
-import {
-  Phone,
-  Mail,
-  Clock,
-  MessageCircle,
-  FileText,
-  HelpCircle,
-} from "lucide-react";
+import { Phone, Mail, Clock, FileText, HelpCircle } from "lucide-react";
 import { type MetaFunction, Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { SITE_CONFIG } from "~/config/site";
@@ -56,7 +49,7 @@ export default function Aide() {
       </div>
 
       {/* Contact rapide */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
         <div className="bg-primary/5 rounded-lg p-6 text-center">
           <Phone className="w-12 h-12 text-blue-600 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -82,16 +75,6 @@ export default function Aide() {
           >
             {SITE_CONFIG.contact.email}
           </a>
-        </div>
-
-        <div className="bg-muted rounded-lg p-6 text-center">
-          <MessageCircle className="w-12 h-12 text-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Chat en ligne
-          </h3>
-          <button className="text-foreground font-semibold hover:underline">
-            Démarrer le chat
-          </button>
         </div>
       </div>
 
