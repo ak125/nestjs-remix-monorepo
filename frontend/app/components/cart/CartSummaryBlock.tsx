@@ -17,7 +17,11 @@ import {
 } from "~/components/ui/tooltip";
 import { useHydrated } from "~/hooks/useHydrated";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from "./cart-utils";
+import {
+  formatPrice,
+  FREE_SHIPPING_SCOPE,
+  FREE_SHIPPING_THRESHOLD,
+} from "./cart-utils";
 
 export function CheckoutLink({
   disabled,
@@ -146,15 +150,20 @@ export function CartSummaryBlock({
             Livraison
           </span>
           {isEligibleFreeShipping ? (
-            <span className="font-bold text-green-600">OFFERTE</span>
+            <span className="text-right">
+              <span className="font-bold text-green-600">OFFERTE</span>
+              <span className="block text-xs text-slate-500">
+                {FREE_SHIPPING_SCOPE}
+              </span>
+            </span>
           ) : summary.shipping_cost > 0 ? (
             <span className="font-medium">
               {formatPrice(summary.shipping_cost)}
             </span>
           ) : (
             <span className="text-sm text-slate-400 italic">
-              Offerte d{"\u00e8"}s 150{"\u00a0"}
-              {"\u20ac"}
+              Offerte d{"\u00e8"}s {formatPrice(FREE_SHIPPING_THRESHOLD)}{" "}
+              {FREE_SHIPPING_SCOPE}
             </span>
           )}
         </div>

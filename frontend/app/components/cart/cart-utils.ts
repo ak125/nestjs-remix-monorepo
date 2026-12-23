@@ -4,7 +4,11 @@
 
 import { safeLocalStorage } from "~/utils/safe-storage";
 
+/** Seuil du port offert : le même que `shipping-calculator.service.ts` (test de garde). */
 export const FREE_SHIPPING_THRESHOLD = 150;
+/** « En France métropolitaine » seul ne suffit pas : la Corse en fait partie. */
+export const FREE_SHIPPING_SCOPE = "en France métropolitaine, hors Corse";
+export const FREE_SHIPPING_LABEL = `Livraison gratuite dès ${FREE_SHIPPING_THRESHOLD}€ ${FREE_SHIPPING_SCOPE}`;
 export const MAX_CART_QUANTITY = 99;
 
 export function formatPrice(price: number): string {

@@ -1,5 +1,9 @@
 import { Sparkles, Truck } from "lucide-react";
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from "./cart-utils";
+import {
+  formatPrice,
+  FREE_SHIPPING_SCOPE,
+  FREE_SHIPPING_THRESHOLD,
+} from "./cart-utils";
 
 export function FreeShippingProgress({
   subtotal,
@@ -25,7 +29,8 @@ export function FreeShippingProgress({
             </div>
 
             <p className="min-w-0 flex-1 text-sm font-bold text-emerald-800">
-              Livraison offerte d{"\u00e9"}bloqu{"\u00e9"}e
+              Livraison offerte d{"\u00e9"}bloqu{"\u00e9"}e{" "}
+              <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
             </p>
 
             <div className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
@@ -49,7 +54,8 @@ export function FreeShippingProgress({
       <div className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-300 px-4 py-1.5 text-center">
         <Sparkles className="h-4 w-4 text-orange-700" />
         <h2 className="text-sm font-bold tracking-tight text-slate-900">
-          Livraison offerte d{"\u00e8"}s {formatPrice(FREE_SHIPPING_THRESHOLD)}
+          Livraison offerte d{"\u00e8"}s {formatPrice(FREE_SHIPPING_THRESHOLD)}{" "}
+          {FREE_SHIPPING_SCOPE}
         </h2>
       </div>
 

@@ -188,7 +188,7 @@ export class WeeklyPlanGeneratorService {
       case 'confiance':
         return 'Chiffres cles + reviews clients verifiees';
       case 'promo':
-        return 'Offre en cours + livraison gratuite des 150EUR';
+        return 'Offre en cours + livraison gratuite dès 150€ en France métropolitaine, hors Corse';
     }
   }
 

@@ -12,6 +12,7 @@ import {
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
+import { SITE_CONFIG } from "~/config/site";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
@@ -200,7 +201,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       logo: "https://www.automecanik.com/logo.png",
       contactPoint: {
         "@type": "ContactPoint",
-        telephone: "+33177695892",
+        telephone: SITE_CONFIG.contact.phone.raw,
         contactType: "customer service",
         availableLanguage: "French",
       },
@@ -376,10 +377,10 @@ export default function LegalPage() {
               <div>
                 <p className="text-sm text-gray-500">Téléphone</p>
                 <a
-                  href="tel:+33177695892"
+                  href={`tel:${SITE_CONFIG.contact.phone.raw}`}
                   className="font-semibold text-blue-600 hover:underline"
                 >
-                  01 77 69 58 92
+                  {SITE_CONFIG.contact.phone.display}
                 </a>
               </div>
             </div>
@@ -399,7 +400,9 @@ export default function LegalPage() {
               <span className="text-2xl">🕐</span>
               <div>
                 <p className="text-sm text-gray-500">Horaires</p>
-                <p className="font-semibold text-gray-900">Lun-Ven : 8h-18h</p>
+                <p className="font-semibold text-gray-900">
+                  {SITE_CONFIG.contact.phone.hours}
+                </p>
               </div>
             </div>
           </div>
