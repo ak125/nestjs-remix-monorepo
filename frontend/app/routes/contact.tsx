@@ -30,6 +30,7 @@ import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { getProxyHeaders } from "~/utils/proxy-headers.server";
 import { getSession } from "../server/session.server";
 
 /**
@@ -77,6 +78,25 @@ interface ContactRequest {
    * null si l'utilisateur arrive en direct sur /contact.
    */
   source_page?: string | null;
+  /**
+   * Champ du formulaire non présenté au visiteur (même champ que le formulaire
+   * d'inscription). Transmis tel quel : c'est le backend qui décide.
+   */
+  website?: string;
+}
+
+/**
+ * Message montré quand le backend répond 429 : trop de demandes en peu de
+ * temps depuis le même visiteur. La page y ajoute le téléphone et l'adresse
+ * de contact qu'elle affiche déjà.
+ */
+const TOO_MANY_REQUESTS_MESSAGE =
+  "Trop de demandes envoyées en peu de temps. Merci de réessayer dans quelques minutes.";
+
+class TooManyRequestsError extends Error {
+  constructor() {
+    super(TOO_MANY_REQUESTS_MESSAGE);
+  }
 }
 
 /**
@@ -102,6 +122,7 @@ function readTicketNumber(result: unknown): string | null {
 // Service temporaire pour le contact
 async function createContact(
   contactData: ContactRequest,
+  request: Request,
 ): Promise<{ ticketNumber: string }> {
   // TODO: Intégrer avec le vrai API backend
   const baseUrl = process.env.API_BASE_URL || "http://127.0.0.1:3000";
@@ -111,9 +132,17 @@ async function createContact(
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
+      // Session du visiteur et en-têtes posés par le proxy : le backend
+      // applique sa limite par visiteur, pas à l'appel local.
+      Cookie: request.headers.get("Cookie") || "",
+      ...getProxyHeaders(request),
     },
     body: JSON.stringify(contactData),
   });
+
+  if (response.status === 429) {
+    throw new TooManyRequestsError();
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -203,6 +232,8 @@ interface ActionData {
   fieldErrors?: Record<string, string>;
   error?: string;
   ticketNumber?: string;
+  /** Le backend a répondu 429 : trop de demandes en peu de temps. */
+  rateLimited?: boolean;
 }
 
 export async function action({
@@ -260,6 +291,7 @@ export async function action({
     customerId: session.get("userId"),
     orderNumber: (formData.get("orderNumber") as string)?.trim() || undefined,
     source_page: (formData.get("source_page") as string)?.trim() || null,
+    website: (formData.get("website") as string) || undefined,
     vehicleInfo: {
       brand: (formData.get("vehicleBrand") as string)?.trim() || undefined,
       model: (formData.get("vehicleModel") as string)?.trim() || undefined,
@@ -277,13 +309,21 @@ export async function action({
   };
 
   try {
-    const result = await createContact(contactData);
+    const result = await createContact(contactData, request);
     const successData: ActionData = {
       success: true,
       ticketNumber: result.ticketNumber,
     };
     return successData;
   } catch (error) {
+    if (error instanceof TooManyRequestsError) {
+      const limitedData: ActionData = {
+        success: false,
+        rateLimited: true,
+        error: error.message,
+      };
+      return data(limitedData, { status: 429 });
+    }
     logger.error("Erreur lors de la création du ticket:", error);
     const errorData: ActionData = {
       success: false,
@@ -587,10 +627,29 @@ export default function ContactPage() {
                           d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                         />
                       </svg>
-                      <span>{actionData.error}</span>
+                      <span>
+                        {actionData.error}
+                        {actionData.rateLimited && (
+                          <>
+                            {" "}
+                            Vous pouvez aussi nous joindre au{" "}
+                            {supportConfig.phone} ou à {supportConfig.email}.
+                          </>
+                        )}
+                      </span>
                     </div>
                   </Alert>
                 )}
+
+                {/* Champ non présenté au visiteur (même champ que l'inscription) */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="absolute opacity-0 h-0 w-0 overflow-hidden pointer-events-none"
+                  aria-hidden="true"
+                />
 
                 {/* Informations personnelles */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
