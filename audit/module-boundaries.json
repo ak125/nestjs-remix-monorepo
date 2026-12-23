@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116225,
+      "loc_total": 116219,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 468,
-      "loc_total": 96148,
+      "loc_total": 96162,
       "has_barrel": true
     },
     "upload": {
