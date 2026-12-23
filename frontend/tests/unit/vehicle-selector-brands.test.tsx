@@ -9,7 +9,7 @@ import {
 import { StrictMode } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { Link, MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { enhancedVehicleApi } from "~/services/api/enhanced-vehicle.api";
@@ -809,4 +809,154 @@ it("partage uniquement les marques publiques validées et borne l’attente serv
     timeout.mockRestore();
     vi.unstubAllGlobals();
   }
+});
+
+// Alias finissant par un tiret (« Z.E. », « (263HXE1B,... ») : l'adresse contient
+// « -- » et c'est la canonique servie en 200. Adresses relevées le 2026-12-23.
+const TRAILING_DASH_TYPES: [typeId: number, path: string][] = [
+  [
+    10543,
+    "fiat-58/doblo-ii-platforme-chassis-263-58218/1-6-d-multijet-263hxe1b-263hxs1b-263hxy1b-263yxe1b--10543",
+  ],
+  [
+    9300,
+    "fiat-58/doblo-ii-platforme-chassis-263-58218/1-6-d-multijet-263yxd1b-263xyr1b-263yxx1b-263hxd1b--9300",
+  ],
+  [
+    14589,
+    "mercedes-benz-108/sprinter-3-5-t-platforme-chassis-b906-108316/319-cdi-bluetec-4x4-906-131-906-133-906-135--14589",
+  ],
+  [9245, "renault-140/fluence-140016/z-e--9245"],
+  [8476, "renault-140/kangoo-ii-express-140024/z-e--8476"],
+  [
+    33707,
+    "renault-140/master-ii-platforme-chassis-140189/2-3-dci-100-fwd-ev0a-ev0b-hv0a-hv0b-uv0a-uv0b--33707",
+  ],
+  [
+    33708,
+    "renault-140/master-ii-platforme-chassis-140189/2-3-dci-125-fwd-ev0c-ev0d-ev0j-hv0c-hv0d-hv0h--33708",
+  ],
+  [
+    33709,
+    "renault-140/master-ii-platforme-chassis-140189/2-3-dci-125-rwd-hv0c-hv0d-uv0c-uv0d-uv0h-uv0j--33709",
+  ],
+  [
+    33711,
+    "renault-140/master-ii-platforme-chassis-140189/2-3-dci-145-fwd-ev0e-ev0f-hv0e-hv0f-uv0e-uv0f--33711",
+  ],
+  [
+    33710,
+    "renault-140/master-ii-platforme-chassis-140189/2-3-dci-145-rwd-uv0f-uv0e-hv0e-hv0f-hv0t-hv10--33710",
+  ],
+  [
+    13894,
+    "toyota-164/dyna-platforme-chassis-kd-ly-y2-u3-u4-164591/4-0-d4d-xzu304-xzu308-xzu314-xzu324-xzu334-xzu344--13894",
+  ],
+  [
+    58307,
+    "toyota-164/dyna-platforme-chassis-kd-ly-y2-u3-u4-164591/4-0-hybrid-xku304-xku308-xku338-xku344-xku348--58307",
+  ],
+];
+
+describe("Motorisations dont l'alias finit par un tiret", () => {
+  const Path = () => (
+    <output data-testid="path">{useLocation().pathname}</output>
+  );
+  const path = () => screen.getByTestId("path").textContent;
+  const splitSlug = (slug: string) => {
+    const at = slug.lastIndexOf("-");
+    return { alias: slug.slice(0, at), id: Number(slug.slice(at + 1)) };
+  };
+
+  /** Parcourt marque → année → modèle → motorisation avec les alias du chemin. */
+  async function choose(
+    slugs: string,
+    props: Partial<React.ComponentProps<typeof VehicleSelector>> = {},
+  ) {
+    const [marque, modele, type] = slugs.split("/").map(splitSlug);
+    getBrands.mockResolvedValue([
+      {
+        ...brand,
+        marque_id: marque.id,
+        marque_name: "MARQUE",
+        marque_alias: marque.alias,
+      },
+    ]);
+    vi.mocked(enhancedVehicleApi.getModels).mockResolvedValue([
+      {
+        modele_id: modele.id,
+        modele_marque_id: marque.id,
+        modele_name: "MODELE",
+        modele_alias: modele.alias,
+        modele_display: 1,
+      },
+    ]);
+    vi.mocked(enhancedVehicleApi.getTypes).mockResolvedValue([
+      {
+        type_id: type.id,
+        modele_id: modele.id,
+        type_name: "MOTEUR",
+        type_alias: type.alias,
+        type_display: 1,
+      },
+    ]);
+    render(
+      <MemoryRouter>
+        <VehicleSelector mode="compact" {...props} />
+        <Path />
+        <Link to="/">Retour</Link>
+      </MemoryRouter>,
+    );
+    const pick = async (label: RegExp, text: string, value: number) => {
+      await screen.findByText(text);
+      fireEvent.change(screen.getByRole("combobox", { name: label }), {
+        target: { value: String(value) },
+      });
+    };
+    await pick(/marque/i, "MARQUE", marque.id);
+    await pick(/année/i, "2011", 2011);
+    await pick(/modèle/i, "MODELE", modele.id);
+    await pick(/motorisation/i, "MOTEUR", type.id);
+  }
+
+  it.each(TRAILING_DASH_TYPES)(
+    "ouvre la fiche canonique du type %i",
+    async (_typeId, slugs) => {
+      await choose(slugs);
+      expect(path()).toBe(`/constructeurs/${slugs}.html`);
+    },
+  );
+
+  it.each(["compact", "full", "mobile-premium"] as const)(
+    "ouvre la même fiche par « Voir les pièces » en mode %s",
+    async (mode) => {
+      const slugs = "renault-140/fluence-140016/z-e--9245";
+      await choose(slugs, { mode });
+      fireEvent.click(screen.getByRole("link", { name: "Retour" }));
+      expect(path()).toBe("/");
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: /voir les pièces|rechercher des pièces/i,
+        }),
+      );
+      expect(path()).toBe(`/constructeurs/${slugs}.html`);
+    },
+  );
+
+  it.each([
+    ["alias réduit à un tiret", "renault-140/fluence-140016/--9245"],
+    ["alias undefined", "renault-140/fluence-140016/undefined-9245"],
+    ["alias de modèle réduit à un tiret", "renault-140/--140016/z-e--9245"],
+  ])("refuse toujours une adresse cassée : %s", async (_cas, slugs) => {
+    await choose(slugs);
+    expect(path()).toBe("/");
+  });
+
+  it("garde le refus de « -- » pour une adresse personnalisée", async () => {
+    await choose("renault-140/fluence-140016/z-e--9245", {
+      redirectTo: "custom",
+      customRedirectUrl: () => "/pieces/filtre--7.html",
+    });
+    expect(path()).toBe("/");
+  });
 });

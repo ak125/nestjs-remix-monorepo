@@ -550,7 +550,14 @@ const VehicleSelector = memo(function VehicleSelector({
             break;
         }
 
-        if (url && !url.includes("undefined") && !url.includes("--")) {
+        // Fiche véhicule : un alias peut finir par un tiret (« z-e- »), l'adresse
+        // canonique servie contient alors « -- ». Seul un alias vide ou réduit à
+        // un tiret (segment qui commence par « - ») rend l'adresse invalide.
+        const malformed =
+          redirectTo === "vehicle-page"
+            ? url.includes("/-")
+            : url.includes("--");
+        if (url && !url.includes("undefined") && !malformed) {
           // 🚀 Navigation client-side rapide via Remix (pas de rechargement complet)
           navigate(url);
         }
