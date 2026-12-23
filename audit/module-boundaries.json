@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 465,
-      "loc_total": 95180,
+      "files_count": 466,
+      "loc_total": 95497,
       "has_barrel": true
     },
     "upload": {
@@ -1020,7 +1020,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9852,
+      "loc_total": 9956,
       "has_barrel": false
     },
     "wiki": {
