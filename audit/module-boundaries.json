@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116217,
+      "loc_total": 116231,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -539,7 +539,7 @@
         "packages/database-types/src/helpers"
       ],
       "files_count": 17,
-      "loc_total": 53137,
+      "loc_total": 53160,
       "has_barrel": true
     },
     "pkg-design-tokens": {
@@ -904,7 +904,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 38,
-      "loc_total": 11542,
+      "loc_total": 11610,
       "has_barrel": true
     },
     "system": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 465,
-      "loc_total": 95180,
+      "loc_total": 95320,
       "has_barrel": true
     },
     "upload": {
