@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Convertit les logos SVG en WebP avec sharp (dépendance du dépôt).
+ * Convertit les logos et les images de partage SVG en WebP avec sharp (dépendance du
+ * dépôt).
  *
  *   node scripts/convert-logos.js                    toutes les variantes
  *   node scripts/convert-logos.js logo-og-v2.webp    seulement celles nommées
@@ -9,6 +10,9 @@
  * Ces fichiers sont servis « immutable » pendant un an : un dessin modifié prend un
  * nouveau nom (-v3…). Les anciens noms, cités par des partages déjà faits, restent
  * servis : ce sont des copies du fichier courant (LEGACY_NAMES), jamais des dessins.
+ *
+ * Les images de partage (images/og) gardent leur nom, que R-SEO-09 fige dans le `meta`
+ * des routes : après un changement de dessin, vider leur cache Cloudflare.
  */
 
 const fs = require("fs");
@@ -55,6 +59,23 @@ const VARIANTS = [
   },
 ];
 
+/** Images de partage : une par famille de pages (IntentClass, og-constants.ts). */
+const SHARE_IMAGES = [
+  "blog-conseil",
+  "diagnostic",
+  "glossaire-reference",
+  "guide-achat",
+  "outil",
+  "panne-symptome",
+  "selection",
+  "transaction",
+].map((name) => ({
+  input: `images/og/${name}.svg`,
+  output: `images/og/${name}.webp`,
+  width: 1200,
+  height: 630,
+}));
+
 /** Fichier courant → ancien nom, qui en reçoit une copie. */
 const LEGACY_NAMES = {
   "logo-navbar-v2.svg": "logo-navbar.svg",
@@ -92,7 +113,7 @@ async function assertNotCropped(file) {
 async function main() {
   const wanted = process.argv.slice(2);
   const unknown = wanted.filter(
-    (name) => !VARIANTS.some((v) => v.output === name),
+    (name) => ![...VARIANTS, ...SHARE_IMAGES].some((v) => v.output === name),
   );
   if (unknown.length > 0) {
     throw new Error(`Variante inconnue : ${unknown.join(", ")}`);
@@ -112,6 +133,16 @@ async function main() {
     console.log(`${input} → ${output} (${width}×${height})`);
     copyToLegacyName(input);
     copyToLegacyName(output);
+  }
+
+  for (const { input, output, width, height } of SHARE_IMAGES) {
+    if (wanted.length > 0 && !wanted.includes(output)) continue;
+    await sharp(path.join(PUBLIC_DIR, input))
+      .resize(width, height)
+      .flatten({ background: "#ffffff" })
+      .webp({ quality: 90 })
+      .toFile(path.join(PUBLIC_DIR, output));
+    console.log(`${input} → ${output} (${width}×${height})`);
   }
 }
 
