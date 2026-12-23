@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migration : pages légales, port offert, téléphone et horaires (mandat LR)
 -- Date      : 2026-12-23
--- Scope     : public.___legal_pages (content, et description pour le seul numéro)
+-- Scope     : public.___legal_pages (content ; description de contact et de liv)
 --             public.___config (cnf_phone, cnf_phone_call)
 --             et public.__marketing_brand_rules (delivery_claims, exact_wording).
 --             Aucun DDL, aucun DELETE.
@@ -24,21 +24,23 @@ DECLARE
   v_rows     integer;
   r          record;
 BEGIN
-  CREATE TEMP TABLE lr_phrases (alias text, avant text, apres text) ON COMMIT DROP;
-  INSERT INTO lr_phrases (alias, avant, apres) VALUES
-    ('liv', '<strong>Frais de port offerts</strong> en France métropolitaine pour les commandes supérieures à 100€ (hors',
+  CREATE TEMP TABLE lr_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
+  INSERT INTO lr_phrases (alias, champ, avant, apres) VALUES
+    ('liv', 'description', 'Frais de port offerts dès 100€ d''achat.',
+      'Frais de port offerts dès 150€ d''achat en France métropolitaine, hors Corse.'),
+    ('liv', 'content', '<strong>Frais de port offerts</strong> en France métropolitaine pour les commandes supérieures à 100€ (hors',
       '<strong>Frais de port offerts</strong> dès 150€ d''achat en France métropolitaine, hors Corse (hors'),
-    ('contact', 'Du lundi au vendredi, de 8h à 18h',
+    ('contact', 'content', 'Du lundi au vendredi, de 8h à 18h',
       'Du lundi au vendredi, de 9h à 18h, et le samedi, de 9h à 13h'),
-    ('contact', '<strong>Lundi - Vendredi :</strong> 8h00 - 18h00',
+    ('contact', 'content', '<strong>Lundi - Vendredi :</strong> 8h00 - 18h00',
       '<strong>Lundi - Vendredi :</strong> 9h00 - 18h00'),
-    ('contact', '<strong>Samedi - Dimanche :</strong> Fermé',
+    ('contact', 'content', '<strong>Samedi - Dimanche :</strong> Fermé',
       E'<strong>Samedi :</strong> 9h00 - 13h00</li>\r\n  <li><strong>Dimanche :</strong> Fermé'),
-    ('cpuc', '(lundi au vendredi, 8h-18h)',
+    ('cpuc', 'content', '(lundi au vendredi, 8h-18h)',
       '(lundi au vendredi, 9h-18h ; samedi, 9h-13h)'),
-    ('ml', 'Lundi au vendredi de 08h00 à 18h00',
+    ('ml', 'content', 'Lundi au vendredi de 08h00 à 18h00',
       'Lundi au vendredi de 09h00 à 18h00, samedi de 09h00 à 13h00'),
-    ('us', 'du lundi au vendredi de 08h00 à 18h00',
+    ('us', 'content', 'du lundi au vendredi de 08h00 à 18h00',
       'du lundi au vendredi de 09h00 à 18h00 et le samedi de 09h00 à 13h00');
 
   -- Occurrences du numéro, écrit et composé, dans description et content.
@@ -53,19 +55,23 @@ BEGIN
 
   SELECT count(*) INTO v_phrases
     FROM lr_phrases f JOIN public.___legal_pages p USING (alias)
-   WHERE (length(p.content) - length(replace(p.content, f.avant, ''))) = length(f.avant);
+   CROSS JOIN LATERAL (SELECT CASE f.champ WHEN 'content' THEN p.content ELSE p.description END AS t) x
+   WHERE length(x.t) - length(replace(x.t, f.avant, '')) = length(f.avant);
 
   IF v_tel = 0 AND v_tel_new = 31 AND v_phrases = 0 THEN
     RAISE NOTICE 'mandat LR : déjà fait, rien à changer';
     RETURN;
   END IF;
-  IF v_tel <> 31 OR v_tel_new <> 0 OR v_phrases <> 7 THEN
-    RAISE EXCEPTION 'mandat LR : pages modifiées depuis le relevé (numéro % sur 31, nouveau % sur 0, phrases % sur 7)',
+  IF v_tel <> 31 OR v_tel_new <> 0 OR v_phrases <> 8 THEN
+    RAISE EXCEPTION 'mandat LR : pages modifiées depuis le relevé (numéro % sur 31, nouveau % sur 0, phrases % sur 8)',
       v_tel, v_tel_new, v_phrases;
   END IF;
 
   FOR r IN SELECT * FROM lr_phrases LOOP
-    UPDATE public.___legal_pages SET content = replace(content, r.avant, r.apres) WHERE alias = r.alias;
+    UPDATE public.___legal_pages
+       SET content     = CASE r.champ WHEN 'content'     THEN replace(content, r.avant, r.apres)     ELSE content END,
+           description = CASE r.champ WHEN 'description' THEN replace(description, r.avant, r.apres) ELSE description END
+     WHERE alias = r.alias;
   END LOOP;
 
   UPDATE public.___legal_pages
