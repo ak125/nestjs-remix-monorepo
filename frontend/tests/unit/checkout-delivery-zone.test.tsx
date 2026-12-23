@@ -281,6 +281,67 @@ describe("Zéro initial perdu sur une fiche (mandat LS-5)", () => {
     );
   });
 
+  describe("recherche de la ville (mandat LS-7)", () => {
+    const villes: string[] = [];
+    beforeEach(() => {
+      villes.length = 0;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (url === "/api/cart/shipping")
+            return new Response(
+              JSON.stringify({ shipping: { zone: "france" } }),
+            );
+          villes.push(new URL(url).searchParams.get("postcode") ?? "");
+          return new Response(
+            JSON.stringify({
+              features: [{ properties: { city: "Commune trouvée" } }],
+            }),
+          );
+        }),
+      );
+    });
+    const ville = () => screen.getByLabelText<HTMLInputElement>(/^Ville/);
+
+    it("code proposé non confirmé, fiche sans ville → aucun appel, ville vide", async () => {
+      renderCheckout({ zipCode: "1000", city: "", country: "France" });
+      expect((await codePostal()).value).toBe("01000");
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(villes).toEqual([]);
+      expect(ville().value).toBe("");
+    });
+
+    it("code proposé puis confirmé → recherche de la ville avec ce code", async () => {
+      renderCheckout({ zipCode: "1000", city: "Péronnas", country: "France" });
+      await codePostal();
+      expect(villes).toEqual([]);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Continuer vers le paiement" }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: /Modifier/ }));
+      await waitFor(() => expect(villes).toContain("01000"));
+      expect(ville().value).toBe("Péronnas");
+    });
+
+    it("code saisi par le client, même identique au code proposé → ville trouvée", async () => {
+      renderCheckout({ zipCode: "1000", city: "", country: "France" });
+      const champ = await codePostal();
+      fireEvent.change(champ, { target: { value: "0100" } });
+      expect(villes).toEqual([]);
+      fireEvent.change(champ, { target: { value: "01000" } });
+      await waitFor(() => expect(ville().value).toBe("Commune trouvée"));
+      expect(villes).toEqual(["01000"]);
+      expect(document.body.textContent).not.toContain("À calculer");
+    });
+
+    it("fiche à cinq chiffres sans ville → recherche dès l'ouverture", async () => {
+      renderCheckout({ zipCode: "69001", city: "", country: "France" });
+      await codePostal();
+      await waitFor(() => expect(ville().value).toBe("Commune trouvée"));
+      expect(villes).toEqual(["69001"]);
+    });
+  });
+
   it("fiche belge « 1000 » → aucun zéro ajouté", async () => {
     renderCheckout({ zipCode: "1000", country: "BELGIQUE" });
     await screen.findByRole("alert");

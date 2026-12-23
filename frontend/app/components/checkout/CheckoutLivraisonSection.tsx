@@ -7,7 +7,6 @@ import {
   OTHER_COUNTRY,
   hasFiveDigitZipCode,
   isUsableZipCode,
-  restoreLeadingZero,
   toCountryChoice,
   validateShippingAddress,
   type CheckoutFieldErrors,
@@ -43,6 +42,8 @@ interface Props {
   } | null;
   shippingAddress: ShippingAddress;
   onShippingAddressChange: (addr: ShippingAddress) => void;
+  /** Code postal proposé par le site (zéro remis), pas encore accepté par le client. */
+  isZipCodeUnconfirmed?: boolean;
   guestEmail: string;
   onGuestEmailChange: (email: string) => void;
   onValidated: () => void;
@@ -57,6 +58,7 @@ export function CheckoutLivraisonSection({
   userProfile,
   shippingAddress,
   onShippingAddressChange,
+  isZipCodeUnconfirmed = false,
   guestEmail,
   onGuestEmailChange,
   onValidated,
@@ -65,12 +67,6 @@ export function CheckoutLivraisonSection({
   deliveryRefusal,
 }: Props) {
   const fiveDigitZipCode = hasFiveDigitZipCode(shippingAddress.country);
-  const savedZipCode = userProfile?.zipCode ?? "";
-  // Zéro remis devant le code de la fiche, tant que le client ne l'a pas modifié.
-  const isZeroRestored =
-    shippingAddress.zipCode !== savedZipCode &&
-    shippingAddress.zipCode ===
-      restoreLeadingZero(savedZipCode, userProfile?.country ?? "");
   const [emailChecked, setEmailChecked] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
@@ -153,7 +149,13 @@ export function CheckoutLivraisonSection({
   const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
   useEffect(() => {
     const zip = shippingAddress.zipCode?.trim();
-    if (!fiveDigitZipCode || !zip || !/^\d{5}$/.test(zip)) {
+    // Code proposé par le site : sa commune n'est peut-être pas celle du client.
+    if (
+      isZipCodeUnconfirmed ||
+      !fiveDigitZipCode ||
+      !zip ||
+      !/^\d{5}$/.test(zip)
+    ) {
       setCitySuggestions([]);
       return;
     }
@@ -178,7 +180,7 @@ export function CheckoutLivraisonSection({
       })
       .catch(() => setCitySuggestions([]));
     return () => controller.abort();
-  }, [shippingAddress.zipCode, fiveDigitZipCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shippingAddress.zipCode, fiveDigitZipCode, isZipCodeUnconfirmed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showAddressForm = user || (emailChecked && !emailExists);
 
@@ -631,16 +633,16 @@ export function CheckoutLivraisonSection({
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.zipCode ? "border-red-400" : "border-slate-300"}`}
                     placeholder={fiveDigitZipCode ? "75000" : ""}
                     aria-describedby={
-                      isZeroRestored ? "zipCode-hint" : undefined
+                      isZipCodeUnconfirmed ? "zipCode-hint" : undefined
                     }
                   />
-                  {isZeroRestored && !mergedErrors?.zipCode && (
+                  {isZipCodeUnconfirmed && !mergedErrors?.zipCode && (
                     <p
                       id="zipCode-hint"
                       className="text-xs text-slate-600 mt-1"
                     >
-                      Zéro ajouté au code enregistré ({savedZipCode}). Vérifiez
-                      votre code postal.
+                      Zéro ajouté au code enregistré ({userProfile?.zipCode}).
+                      Vérifiez votre code postal.
                     </p>
                   )}
                   {mergedErrors?.zipCode && (

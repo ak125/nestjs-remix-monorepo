@@ -540,6 +540,12 @@ export default function CheckoutPage() {
   );
   const isAddressUnconfirmed = deliveryShipping.status === "unconfirmed";
 
+  const handleShippingAddressChange = (updated: ShippingAddress) => {
+    // Un code tapé par le client est le sien, même identique au code proposé.
+    if (updated.zipCode !== shippingAddress.zipCode) setProposedZipCode(null);
+    setShippingAddress(updated);
+  };
+
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [clientErrors, setClientErrors] = useState<CheckoutFieldErrors | null>(
@@ -1194,7 +1200,8 @@ export default function CheckoutPage() {
                     user={user || null}
                     userProfile={userProfile || null}
                     shippingAddress={shippingAddress}
-                    onShippingAddressChange={setShippingAddress}
+                    onShippingAddressChange={handleShippingAddressChange}
+                    isZipCodeUnconfirmed={isAddressUnconfirmed}
                     guestEmail={guestEmail}
                     onGuestEmailChange={setGuestEmail}
                     onValidated={handleLivraisonValidated}
