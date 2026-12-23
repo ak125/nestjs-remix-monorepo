@@ -310,7 +310,8 @@ export const BRAND_RULES_SEED: BrandRuleSeed[] = [
     channel: null,
     rule_key: 'delivery_claims',
     rule_value: {
-      exact_wording: 'Livraison gratuite des 150\u20ac',
+      exact_wording:
+        'Livraison gratuite dès 150€ en France métropolitaine, hors Corse',
       forbidden_variations: [
         'Livraison offerte',
         'Livraison gratuite sans minimum',

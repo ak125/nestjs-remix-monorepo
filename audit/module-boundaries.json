@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113404,
+      "loc_total": 113475,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -412,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7355,
+      "loc_total": 7356,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 468,
-      "loc_total": 97202,
+      "files_count": 469,
+      "loc_total": 97328,
       "has_barrel": true
     },
     "upload": {
