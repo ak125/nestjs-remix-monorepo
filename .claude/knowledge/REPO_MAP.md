@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 19e631928bcfe1d93919e1fe31640307b9efdbe5a050a4f2228f43720463e8b0
+source_sha256: 2803b01b8456a870d5eb0683e17b3570c4be426fe09bfb43a91760d4d499cbc9
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3375 |
+| Files (Layer 1) | 3383 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `35b17549726e`.
+Source sotFingerprint: `f61a64046487`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `35b17549726e`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 209 (test=191, service=13, config=4, controller=1)
+- **Files**: 215 (test=197, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (193), __unassigned__ (16)
+- **Top owners**: @ak125 (199), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=193
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=199
 
 ### D3 — SEO & Sitemap
 
@@ -61,19 +61,19 @@ Source sotFingerprint: `35b17549726e`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 119 (service=68, test=33, config=12, controller=6)
+- **Files**: 120 (service=68, test=34, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (41)
+- **Top owners**: @ak125/vehicle-team (79), @ak125 (41)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=72, UNKNOWN=47
+- **Status**: LIVE=72, UNKNOWN=48
 
 ### D5 — Blog / Content
 
-- **Files**: 47 (service=31, test=10, controller=6)
+- **Files**: 48 (service=31, test=11, controller=6)
 - **Runtime entrypoints**: 26
-- **Top owners**: @ak125/content-team (47)
+- **Top owners**: @ak125/content-team (48)
 - **Knowledge prose**: [`blog`](modules/blog.md)
-- **Status**: LIVE=33, UNKNOWN=14
+- **Status**: LIVE=33, UNKNOWN=15
 
 ### D6 — RAG & AI Engine
 
@@ -97,7 +97,7 @@ Source sotFingerprint: `35b17549726e`.
 - **Runtime entrypoints**: 347
 - **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=516, UNKNOWN=436
+- **Status**: LIVE=517, UNKNOWN=435
 
 ### D9 — Import / ETL / Normalisation
 

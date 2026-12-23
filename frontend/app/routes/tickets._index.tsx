@@ -201,7 +201,7 @@ export default function TicketsPage() {
               variant="blue"
               type="submit"
             >
-              \n Rechercher\n
+              Rechercher
             </Button>
           </form>
 
