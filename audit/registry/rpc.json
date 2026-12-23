@@ -3824,7 +3824,8 @@
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
-        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts"
+        "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
+        "backend/src/modules/vehicles/services/data/vehicle-types.service.ts"
       ]
     },
     {

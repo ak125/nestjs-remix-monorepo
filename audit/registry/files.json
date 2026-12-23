@@ -40920,7 +40920,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 740,
+      "loc": 754,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-brands.service.ts",
       "risk": "low",
@@ -40979,7 +40979,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 887,
+      "loc": 898,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-models.service.ts",
       "risk": "low",
@@ -41013,7 +41013,7 @@
         "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
-      "loc": 773,
+      "loc": 831,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
       "risk": "low",
@@ -41323,7 +41323,7 @@
         "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
-      "loc": 191,
+      "loc": 212,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/utils/production-period.ts",
       "risk": "low",
@@ -45807,7 +45807,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 513,
+      "loc": 516,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-api-definer-reads.test.ts",
       "risk": "low",
@@ -45829,6 +45829,25 @@
       "loc": 459,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/vehicle-rpc.service.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/vehicle-selector-brand-coherence.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 314,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/vehicle-selector-brand-coherence.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
