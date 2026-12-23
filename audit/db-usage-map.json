@@ -22,7 +22,7 @@
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
     "migrations_scanned": 468,
-    "backend_files_scanned": 1603
+    "backend_files_scanned": 1604
   },
   "tables": {
     "___config": {
@@ -11540,7 +11540,7 @@
     },
     {
       "file": "backend/src/modules/cart/services/shipping-calculator.service.ts",
-      "line": 175,
+      "line": 229,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"
@@ -14018,21 +14018,21 @@
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 267,
+      "line": 269,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 313,
+      "line": 315,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/shipping/shipping.service.ts",
-      "line": 325,
+      "line": 327,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"

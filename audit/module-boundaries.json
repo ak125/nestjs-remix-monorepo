@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 30,
-      "loc_total": 5486,
+      "loc_total": 5566,
       "has_barrel": true
     },
     "catalog": {
@@ -262,7 +262,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116544,
+      "loc_total": 116549,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 595,
-      "loc_total": 114083,
+      "loc_total": 114130,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -851,8 +851,8 @@
       "dirs": [
         "backend/src/modules/shipping"
       ],
-      "files_count": 3,
-      "loc_total": 519,
+      "files_count": 4,
+      "loc_total": 562,
       "has_barrel": false
     },
     "staff": {
@@ -972,7 +972,7 @@
         "tests/registry"
       ],
       "files_count": 477,
-      "loc_total": 98998,
+      "loc_total": 99105,
       "has_barrel": true
     },
     "upload": {
@@ -2139,7 +2139,7 @@
     {
       "from": "shipping",
       "to": "cart",
-      "count": 3
+      "count": 4
     },
     {
       "from": "supplier-truth",
@@ -2836,6 +2836,11 @@
     {
       "from": "backend/src/modules/seo/services/sitemap-vehicle-pieces-validator.service.ts",
       "to": "backend/src/modules/catalog/services/catalog-data-integrity.service.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/shipping/shipping.service.test.ts",
+      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "rule": "no-deep-module-access"
     },
     {
