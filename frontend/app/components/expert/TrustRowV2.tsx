@@ -402,8 +402,8 @@ const TrustRowV2 = memo(
         if (warrantyYears) {
           computedBadges.push({
             type: "warranty",
-            label: `Garantie ${warrantyYears} an${warrantyYears > 1 ? "s" : ""}`,
-            sublabel: "Constructeur",
+            label: `Garantie fabricant ${warrantyYears} an${warrantyYears > 1 ? "s" : ""}`,
+            sublabel: "Sur toutes nos pièces",
           });
         }
 
@@ -493,7 +493,7 @@ TrustRowV2.displayName = "TrustRowV2";
 export const ProductTrustRowV2 = memo(function ProductTrustRowV2({
   rating,
   reviewCount,
-  warrantyYears = 2,
+  warrantyYears = 1,
   returnDays = 30,
   isOemQuality = false,
   className,
@@ -515,7 +515,7 @@ export const ProductTrustRowV2 = memo(function ProductTrustRowV2({
  * Compact trust badges for mobile
  */
 export const CompactTrustBadgesV2 = memo(function CompactTrustBadgesV2({
-  warrantyYears = 2,
+  warrantyYears = 1,
   isOemQuality = false,
   className,
 }: Pick<TrustRowV2Props, "warrantyYears" | "isOemQuality" | "className">) {
@@ -556,8 +556,8 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
     },
     {
       type: "warranty",
-      label: "Garantie",
-      sublabel: "2 ans minimum",
+      label: "Garantie fabricant 1 an",
+      sublabel: "Sur toutes nos pièces",
     },
   ];
 
