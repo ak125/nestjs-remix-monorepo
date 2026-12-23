@@ -8,7 +8,8 @@
  *   2. paire `R1_ROUTER@gamme:<alias>` dans `SEO_PROJECTION_READ_CANARY` ;
  *   3. lecture de la projection active pour les trois rôles de la fiche que R1 reprend ;
  *   4. composition (`composeR1WikiBody`, table unique) ;
- *   5. règle chiffrée de repli contre le corps servi (`compareR1WikiToServed`).
+ *   5. contrôle des sujets du socle R1 (`checkR1Topics`, mandat ME). Une fiche plus courte ou portant
+ *      moins de questions n'est plus refusée : elle laisse un avertissement au journal.
  *
  * Réglage éteint ou paire absente : aucun appel RPC. Les deux réglages sont éteints par défaut.
  *
@@ -19,13 +20,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { FeatureFlagsService } from '@config/feature-flags.service';
 import {
-  compareR1WikiToServed,
+  checkR1Topics,
   composeR1WikiBody,
   measureR1ServedBody,
   R1_RENDER_CONTRACT_VERSION,
   R1_WIKI_SOURCE_ROLES,
   type R1InvalidEntry,
-  type R1PoorerReason,
+  type R1TopicCheck,
+  type R1TopicRefusal,
+  type R1TopicVerdict,
 } from '@modules/seo-projection/projection-r1.wiki';
 import { SeoProjectionReaderService } from '@modules/seo-projection/seo-projection-reader.service';
 
@@ -50,7 +53,7 @@ export type R1FallbackReason =
   | 'PROJECTION_ABSENT'
   | 'MAPPER_INVALID'
   | 'MAPPER_INCOMPLETE'
-  | R1PoorerReason;
+  | R1TopicRefusal;
 
 interface R1ProjectionDecisionBase {
   entityKey: string;
@@ -62,6 +65,12 @@ interface R1ProjectionDecisionBase {
   wikiTextChars: number;
   servedFaqQuestions: number;
   wikiFaqQuestions: number;
+  /** Sujets du socle et qui y répond ; vide si le contrôle n'a pas été atteint. */
+  topics: R1TopicVerdict[];
+  /** Ids des sujets sans réponse. */
+  unansweredTopics: string[];
+  /** Précautions du corps servi que la fiche ne reprend pas. */
+  lostPrecautions: string[];
 }
 
 /** Fiche retenue : `html` remplace le corps servi, en entier. */
@@ -89,6 +98,9 @@ type Measures = Pick<
   | 'wikiTextChars'
   | 'servedFaqQuestions'
   | 'wikiFaqQuestions'
+  | 'topics'
+  | 'unansweredTopics'
+  | 'lostPrecautions'
 >;
 
 const NO_MEASURE: Measures = {
@@ -98,7 +110,27 @@ const NO_MEASURE: Measures = {
   wikiTextChars: 0,
   servedFaqQuestions: 0,
   wikiFaqQuestions: 0,
+  topics: [],
+  unansweredTopics: [],
+  lostPrecautions: [],
 };
+
+/** Ce qui manque à la fiche, en clair, pour le journal. */
+function describeRefusal(check: R1TopicCheck): string {
+  const missing: string[] = [];
+  if (check.unanswered.length > 0) {
+    missing.push(
+      `sujet sans réponse : ${check.unanswered.map((t) => t.label).join(', ')}`,
+    );
+  }
+  if (!check.precautionsCleared) {
+    missing.push(
+      `${check.lostPrecautions.length} précaution(s) servie(s) absente(s) de la fiche, avis du département 11 à écrire`,
+    );
+  }
+  if (!check.reviewProven) missing.push('relecture indépendante non prouvée');
+  return missing.join(' ; ');
+}
 
 function toEntityKey(pgAlias: string): string {
   return `gamme:${pgAlias}`;
@@ -153,10 +185,12 @@ export class R1ProjectionDecisionService {
 
   /**
    * @param servedHtml corps que la page sert aujourd'hui (`hero.content` avant maillage).
+   * @param pageAnswers texte des blocs que la page affiche elle-même, par sujet du socle.
    */
   async decide(
     pgAlias: string,
     servedHtml: string,
+    pageAnswers: Readonly<Record<string, readonly string[]>>,
   ): Promise<R1ProjectionDecision> {
     const entityKey = toEntityKey(pgAlias);
 
@@ -217,9 +251,37 @@ export class R1ProjectionDecisionService {
       );
     }
 
-    const poorer = compareR1WikiToServed(body, served);
-    if (poorer !== null) {
-      return this.fallback(entityKey, poorer, measures);
+    if (
+      body.textChars < served.textChars ||
+      body.faqQuestions < served.faqQuestions
+    ) {
+      this.logger.warn({
+        msg: `${pgAlias}, R1 : fiche plus courte ou avec moins de questions que le corps servi ; avertissement sans effet sur la décision`,
+        entity_key: entityKey,
+        served_text_chars: served.textChars,
+        wiki_text_chars: body.textChars,
+        served_faq_questions: served.faqQuestions,
+        wiki_faq_questions: body.faqQuestions,
+      });
+    }
+
+    const check = checkR1Topics({
+      body,
+      servedHtml,
+      pageAnswers,
+      // Les `facts` sont ceux de la gamme : identiques dans chaque enveloppe.
+      facts: envelopes[0].facts ?? [],
+    });
+    measures.topics = check.topics;
+    measures.unansweredTopics = check.unanswered.map((topic) => topic.id);
+    measures.lostPrecautions = check.lostPrecautions;
+    if (check.refusal !== null) {
+      return this.fallback(
+        entityKey,
+        check.refusal,
+        measures,
+        `${pgAlias}, R1 : ancien texte gardé. ${describeRefusal(check)}`,
+      );
     }
 
     return this.emit({
@@ -249,20 +311,26 @@ export class R1ProjectionDecisionService {
     entityKey: string,
     fallbackReason: R1FallbackReason,
     measures: Measures,
+    msg?: string,
   ): R1ProjectionDecision {
-    return this.emit({
+    const decision: R1ProjectionFallback = {
       entityKey,
       projectionRole: R1_PROJECTION_ROLE,
       projectionStatus: 'FALLBACK',
       servedBodySource: 'legacy',
       fallbackReason,
       ...measures,
-    });
+    };
+    return this.emit(decision, msg);
   }
 
   /** Point d'émission unique du journal de décision. */
-  private emit(decision: R1ProjectionDecision): R1ProjectionDecision {
+  private emit(
+    decision: R1ProjectionDecision,
+    msg?: string,
+  ): R1ProjectionDecision {
     this.logger.log({
+      ...(msg ? { msg } : {}),
       entity_key: decision.entityKey,
       projection_role: decision.projectionRole,
       projection_status: decision.projectionStatus,
@@ -274,6 +342,9 @@ export class R1ProjectionDecisionService {
       wiki_text_chars: decision.wikiTextChars,
       served_faq_questions: decision.servedFaqQuestions,
       wiki_faq_questions: decision.wikiFaqQuestions,
+      topics: Object.fromEntries(decision.topics.map((t) => [t.id, t.state])),
+      unanswered_topics: decision.unansweredTopics,
+      lost_precautions: decision.lostPrecautions,
       render_contract_version: R1_RENDER_CONTRACT_VERSION,
     });
     return decision;

@@ -1,0 +1,68 @@
+{
+  "_comment": "Texte de la fiche WIKI réellement affiché par la page R1. Lu par deux tests : backend (projection-r1.wiki.test.ts : composition et texte compté) et frontend (r1-wiki-displayed-text.test.ts : vrais filtres de la page). Si les filtres de la page changent, le second devient rouge : aligner displayedR1Sections().",
+  "blocks": [
+    {
+      "role": "R3_CONSEILS",
+      "content": {
+        "content_md": "Le filtre retient les **impuretés** de l'huile.",
+        "source_ids": [
+          "web:exemple"
+        ],
+        "truth_level": "sourced",
+        "section": "function"
+      }
+    },
+    {
+      "role": "R4_REFERENCE",
+      "content": {
+        "content_md": "- **Vissé** : corps et média en une pièce.\n- **Cartouche** : seul le média est remplacé.",
+        "source_ids": [
+          "web:exemple"
+        ],
+        "truth_level": "sourced",
+        "section": "variants"
+      }
+    },
+    {
+      "role": "R6_GUIDE_ACHAT",
+      "content": {
+        "content_md": "Comparer le diamètre & le filetage.",
+        "source_ids": [
+          "web:exemple"
+        ],
+        "truth_level": "sourced",
+        "section": "selection_criteria"
+      }
+    },
+    {
+      "role": "R6_GUIDE_ACHAT",
+      "content": {
+        "content_md": "Trois niveaux de finition.",
+        "source_ids": [
+          "web:exemple"
+        ],
+        "truth_level": "sourced",
+        "section": "quality_tiers"
+      }
+    },
+    {
+      "role": "R3_CONSEILS",
+      "content": {
+        "content_md": "## Quel filtre choisir ?\n\nCelui prévu pour le moteur.\n\n## Question sans réponse ?\n\n## Faut-il comparer ?\n\nOui, avant l'achat.",
+        "source_ids": [
+          "web:exemple"
+        ],
+        "truth_level": "sourced",
+        "section": "faq"
+      }
+    }
+  ],
+  "html": "<h2>Rôle</h2>\n<p>Le filtre retient les <strong>impuretés</strong> de l'huile.</p>\n<h2>Variantes</h2>\n<ul><li><strong>Vissé</strong> : corps et média en une pièce.</li><li><strong>Cartouche</strong> : seul le média est remplacé.</li></ul>\n<h2>Critères de choix</h2>\n<p>Comparer le diamètre &amp; le filetage.</p>\n<h2>Niveaux de qualité</h2>\n<p>Trois niveaux de finition.</p>\n<h2>Questions fréquentes</h2>\n<h3>Quel filtre choisir ?</h3><p>Celui prévu pour le moteur.</p><h3>Question sans réponse ?</h3><h3>Faut-il comparer ?</h3><p>Oui, avant l'achat.</p>",
+  "displayed": {
+    "R3_CONSEILS/function": "Le filtre retient les impuretés de l'huile.",
+    "R4_REFERENCE/variants": "Vissé : corps et média en une pièce. Cartouche : seul le média est remplacé.",
+    "R6_GUIDE_ACHAT/selection_criteria": "Comparer le diamètre & le filetage.",
+    "R6_GUIDE_ACHAT/quality_tiers": "Trois niveaux de finition.",
+    "R3_CONSEILS/faq": "Quel filtre choisir ? Celui prévu pour le moteur. Faut-il comparer ? Oui, avant l'achat."
+  }
+}

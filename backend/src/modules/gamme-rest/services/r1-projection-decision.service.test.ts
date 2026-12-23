@@ -1,5 +1,6 @@
 /**
- * Décision de lecture R1 (mandat KR) : réglage, canary, lecteur, composition, règle de repli.
+ * Décision de lecture R1 (mandats KR et ME) : réglage, canary, lecteur, composition, contrôle des
+ * sujets du socle.
  * Réglage éteint ou gamme hors canary : aucun appel au lecteur.
  */
 import { Logger } from '@nestjs/common';
@@ -31,31 +32,59 @@ function block(
   };
 }
 
-function envelope(blocks: unknown[]): ProjectionEnvelope {
+/** Ce que la fiche déclare dans `facts` : relecture prouvée, page sans précaution propre. */
+const REVIEWED = {
+  key: 'r1_independent_review',
+  value: `sha256:${'a'.repeat(64)}`,
+};
+const NO_PRECAUTION = {
+  key: 'r1_topic_absent:precautions',
+  value: 'Aucune précaution propre à cette page.',
+};
+const DECLARED = [REVIEWED, NO_PRECAUTION];
+
+function envelope(
+  blocks: unknown[],
+  facts: unknown[] = DECLARED,
+): ProjectionEnvelope {
   return {
     entity_id: KEY,
     entity_type: 'gamme',
     slug: ALIAS,
-    facts: [],
+    facts,
     blocks: blocks as ProjectionEnvelope['blocks'],
   };
 }
 
+/** Blocs que la page affiche elle-même, sans dépendre de l'ancien texte. */
+const PAGE = {
+  compatibilite: ['Sélecteur de véhicule'],
+  marques: ['BOSCH', 'MANN FILTER'],
+  prix: ['Prix au catalogue : de 5,90 € à 24,50 €.'],
+};
+
 const FAQ_MD = '## Q1 ?\n\nRéponse une.\n\n## Q2 ?\n\nRéponse deux.';
 
 /** Enveloppes par rôle d'une fiche riche : plus longue que SERVED, deux questions. */
-function richEnvelopes(): Record<string, ProjectionEnvelope | null> {
+function richEnvelopes(
+  facts: unknown[] = DECLARED,
+): Record<string, ProjectionEnvelope | null> {
   return {
-    R3_CONSEILS: envelope([
-      block('R3_CONSEILS', 'function', 'f'.repeat(200)),
-      block('R3_CONSEILS', 'faq', FAQ_MD),
-    ]),
-    R4_REFERENCE: envelope([
-      block('R4_REFERENCE', 'variants', 'v'.repeat(100)),
-    ]),
-    R6_GUIDE_ACHAT: envelope([
-      block('R6_GUIDE_ACHAT', 'selection_criteria', 'c'.repeat(100)),
-    ]),
+    R3_CONSEILS: envelope(
+      [
+        block('R3_CONSEILS', 'function', 'f'.repeat(200)),
+        block('R3_CONSEILS', 'faq', FAQ_MD),
+      ],
+      facts,
+    ),
+    R4_REFERENCE: envelope(
+      [block('R4_REFERENCE', 'variants', 'v'.repeat(100))],
+      facts,
+    ),
+    R6_GUIDE_ACHAT: envelope(
+      [block('R6_GUIDE_ACHAT', 'selection_criteria', 'c'.repeat(100))],
+      facts,
+    ),
   };
 }
 
@@ -88,11 +117,14 @@ function build(opts: {
 
 describe('R1ProjectionDecisionService', () => {
   let logSpy: jest.SpyInstance;
+  let warnSpy: jest.SpyInstance;
   beforeEach(() => {
     logSpy = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -100,7 +132,7 @@ describe('R1ProjectionDecisionService', () => {
     const { service, reader } = build({ master: false, canary: [TOKEN] });
 
     expect(service.isTargeted(ALIAS)).toBe(false);
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision).toMatchObject({
       projectionStatus: 'FALLBACK',
@@ -118,7 +150,7 @@ describe('R1ProjectionDecisionService', () => {
     });
 
     expect(service.isTargeted(ALIAS)).toBe(false);
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision.fallbackReason).toBe('NOT_ALLOWLISTED');
     expect(reader.readActiveProjection).not.toHaveBeenCalled();
@@ -132,7 +164,7 @@ describe('R1ProjectionDecisionService', () => {
     });
 
     expect(service.isTargeted(ALIAS)).toBe(true);
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(reader.readActiveProjection.mock.calls).toEqual([
       [KEY, 'R3_CONSEILS'],
@@ -159,15 +191,15 @@ describe('R1ProjectionDecisionService', () => {
     );
   });
 
-  it('une section facultative absente ne bloque pas une fiche assez riche', async () => {
-    const envelopes = richEnvelopes();
-    envelopes.R4_REFERENCE = null;
-    envelopes.R6_GUIDE_ACHAT = envelope([
-      block('R6_GUIDE_ACHAT', 'selection_criteria', 'c'.repeat(200)),
+  it('types absents avec un motif écrit : la fiche reste acceptée', async () => {
+    const envelopes = richEnvelopes([
+      ...DECLARED,
+      { key: 'r1_topic_absent:types', value: 'Un seul type pour cette gamme.' },
     ]);
+    envelopes.R4_REFERENCE = null;
     const { service } = build({ master: true, canary: [TOKEN], envelopes });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision.projectionStatus).toBe('READY_FOR_RENDER');
     expect(decision.mappedCount).toBe(3);
@@ -186,7 +218,7 @@ describe('R1ProjectionDecisionService', () => {
         degrade: { R4_REFERENCE: degradeReason },
       });
 
-      const decision = await service.decide(ALIAS, SERVED);
+      const decision = await service.decide(ALIAS, SERVED, PAGE);
 
       expect(decision.projectionStatus).toBe('FALLBACK');
       expect(decision.fallbackReason).toBe(expected);
@@ -197,7 +229,7 @@ describe('R1ProjectionDecisionService', () => {
   it('aucune projection pour la gamme : repli PROJECTION_ABSENT', async () => {
     const { service } = build({ master: true, canary: [TOKEN], envelopes: {} });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision.fallbackReason).toBe('PROJECTION_ABSENT');
     expect(decision.servedBodySource).toBe('legacy');
@@ -214,7 +246,7 @@ describe('R1ProjectionDecisionService', () => {
       },
     });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision.fallbackReason).toBe('MAPPER_INCOMPLETE');
     expect(decision.invalidCount).toBe(1);
@@ -227,19 +259,21 @@ describe('R1ProjectionDecisionService', () => {
     ]);
     const { service } = build({ master: true, canary: [TOKEN], envelopes });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
     expect(decision.fallbackReason).toBe('MAPPER_INVALID');
   });
 
-  it('fiche plus courte que le corps servi : repli POORER_THAN_SERVED, tailles relevées', async () => {
+  it('fiche plus courte et sans question, mais complète : acceptée, avec un avertissement', async () => {
     const { service } = build({
       master: true,
       canary: [TOKEN],
       envelopes: {
         R3_CONSEILS: envelope([
           block('R3_CONSEILS', 'function', 'f'.repeat(50)),
-          block('R3_CONSEILS', 'faq', FAQ_MD),
+        ]),
+        R4_REFERENCE: envelope([
+          block('R4_REFERENCE', 'variants', 'Vissé ou cartouche.'),
         ]),
         R6_GUIDE_ACHAT: envelope([
           block('R6_GUIDE_ACHAT', 'selection_criteria', 'c'.repeat(50)),
@@ -247,33 +281,87 @@ describe('R1ProjectionDecisionService', () => {
       },
     });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
 
-    expect(decision.fallbackReason).toBe('POORER_THAN_SERVED');
+    expect(decision.projectionStatus).toBe('READY_FOR_RENDER');
     expect(decision.wikiTextChars).toBeLessThan(decision.servedTextChars);
-    expect(decision.servedTextChars).toBeGreaterThan(280);
-    expect(decision).not.toHaveProperty('html');
+    expect(decision.wikiFaqQuestions).toBeLessThan(decision.servedFaqQuestions);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        msg: expect.stringContaining('sans effet sur la décision'),
+        entity_key: KEY,
+      }),
+    );
   });
 
-  it('fiche assez longue mais FAQ en prose : repli FAQ_NOT_PRESERVED', async () => {
-    const envelopes = richEnvelopes();
-    envelopes.R3_CONSEILS = envelope([
-      block('R3_CONSEILS', 'function', 'f'.repeat(300)),
-      block('R3_CONSEILS', 'faq', 'Une prose sans question balisée.'),
-    ]);
-    const { service } = build({ master: true, canary: [TOKEN], envelopes });
+  it('prix sans réponse : repli entier, le journal nomme le sujet en clair', async () => {
+    const { service } = build({
+      master: true,
+      canary: [TOKEN],
+      envelopes: richEnvelopes(),
+    });
 
-    const decision = await service.decide(ALIAS, SERVED);
+    const decision = await service.decide(ALIAS, SERVED, {
+      ...PAGE,
+      prix: [],
+    });
 
-    expect(decision.fallbackReason).toBe('FAQ_NOT_PRESERVED');
-    expect(decision.wikiFaqQuestions).toBe(0);
-    expect(decision.servedFaqQuestions).toBe(2);
+    expect(decision).toMatchObject({
+      projectionStatus: 'FALLBACK',
+      servedBodySource: 'legacy',
+      fallbackReason: 'TOPIC_UNANSWERED',
+      unansweredTopics: ['prix'],
+    });
+    expect(decision).not.toHaveProperty('html');
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        msg: expect.stringMatching(/ancien texte gardé.*sans réponse : Prix/),
+        unanswered_topics: ['prix'],
+      }),
+    );
+  });
+
+  it('précaution servie qui disparaîtrait : refus tant que l’avis du 11 manque', async () => {
+    const served = SERVED + '<p>Ne jamais réutiliser le joint.</p>';
+    const refused = await build({
+      master: true,
+      canary: [TOKEN],
+      envelopes: richEnvelopes(),
+    }).service.decide(ALIAS, served, PAGE);
+
+    expect(refused).toMatchObject({
+      fallbackReason: 'PRECAUTION_LOST',
+      lostPrecautions: ['Ne jamais réutiliser le joint.'],
+    });
+
+    const accepted = await build({
+      master: true,
+      canary: [TOKEN],
+      envelopes: richEnvelopes([
+        ...DECLARED,
+        { key: 'r1_precautions_avis_11', value: 'Déjà servie sur la page R3.' },
+      ]),
+    }).service.decide(ALIAS, served, PAGE);
+
+    expect(accepted.projectionStatus).toBe('READY_FOR_RENDER');
+  });
+
+  it('relecture indépendante non prouvée : refus', async () => {
+    const { service } = build({
+      master: true,
+      canary: [TOKEN],
+      envelopes: richEnvelopes([NO_PRECAUTION]),
+    });
+
+    const decision = await service.decide(ALIAS, SERVED, PAGE);
+
+    expect(decision.fallbackReason).toBe('REVIEW_NOT_PROVEN');
   });
 
   it('journalise une ligne structurée par décision', async () => {
     const { service } = build({ master: true, canary: [TOKEN], envelopes: {} });
 
-    await service.decide(ALIAS, SERVED);
+    await service.decide(ALIAS, SERVED, PAGE);
 
     expect(logSpy).toHaveBeenCalledTimes(1);
     expect(logSpy).toHaveBeenCalledWith(

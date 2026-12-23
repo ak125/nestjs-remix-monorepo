@@ -29,6 +29,15 @@ export const R1_ROUTER_CONTRACT: RoleContract = {
         "Synth micro-SEO router (Option B canon — bump 700→1500/3000 PR #346)",
     },
   ],
+  // Seule liste du socle R1 (décision de Marwane du 23 déc. 2026, question 95).
+  // Lue par `checkR1Topics` (backend, `projection-r1.wiki.ts`).
+  core_topics: [
+    { id: "compatibilite", label: "Compatibilité", absence: "with_reason" },
+    { id: "prix", label: "Prix", absence: "never" },
+    { id: "types", label: "Types", absence: "with_reason" },
+    { id: "marques", label: "Marques", absence: "with_reason" },
+    { id: "precautions", label: "Précautions", absence: "with_reason" },
+  ],
   forbidden_overlap: [],
   allowed_schemas: ["Article", "BreadcrumbList"],
   content_contracts: {

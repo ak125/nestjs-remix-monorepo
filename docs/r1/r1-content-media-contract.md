@@ -46,7 +46,22 @@ La page ne lit ni le fichier d'export, ni RAW, ni le RAG : elle lit la projectio
 
 Les autres sections de la fiche (symptômes, entretien, remplacement, pièces liées) restent sur leurs pages et ne sont pas reprises en R1. Un bloc sans source, deux blocs pour une même section ou une section obligatoire absente : la fiche n'est pas servie.
 
-Règle de repli (`R1_MIN_WIKI_TO_SERVED_RATIO = 1`) : la fiche n'est servie que si son texte composé compte au moins autant de caractères visibles que le corps servi (`sg_content`), titres ajoutés non comptés, et au moins autant de questions de FAQ (titres `## ` de la section `faq` contre questions du corps servi). Sinon la page garde son corps en entier ; les deux sources ne sont jamais mélangées. La décision est journalisée (`R1ProjectionDecisionService`) et la réponse d'une gamme du canary porte `r1Projection` (statut, source du corps, cause du repli, mesures).
+Règle de bascule (question 95, 23/12/2026) : la page compare les sujets traités, pas la longueur. Un texte plus court ou une FAQ plus courte ne refuse plus la fiche ; le journal garde un avertissement. La liste des sujets vit à un seul endroit, `R1_ROUTER_CONTRACT.core_topics` (`packages/seo-role-contracts/src/contracts/r1.ts`) ; le contrôle est `checkR1Topics` (`projection-r1.wiki.ts`).
+
+| Sujet | Réponse acceptée | Peut manquer avec un motif relu |
+|---|---|---|
+| Compatibilité | sélecteur de véhicule de la page | oui |
+| Prix | un montant en euros, dans la fiche (sur la même ligne que le mot prix, tarif, coût ou budget) ou dans un bloc de la page | jamais |
+| Types | section `variants` affichée et non vide | oui |
+| Marques | bloc des marques de la page, non vide | oui |
+| Précautions | une consigne adressée au lecteur dans le texte affiché ; la description d'un dégât ne suffit pas | oui |
+
+- Le contrôle lit le texte affiché après les filtres de R1 : une FAQ sans paires question et réponse ne compte pas. `packages/seo-role-contracts/src/__fixtures__/r1-displayed-text.json` sert aux tests du backend et du frontend ; si les filtres de la page changent, le test du frontend échoue et `displayedR1Sections` doit suivre.
+- Un bloc de page compte seulement s'il est affiché pour la gamme et ne dépend pas de l'ancien texte. Aujourd'hui la page n'écrit aucun prix de cette façon : le sujet « Prix » reste sans réponse et la fiche est refusée.
+- Causes de refus, dans l'ordre : `TOPIC_UNANSWERED` (sujet sans réponse), `PRECAUTION_LOST` (une précaution déjà servie disparaît sans avis écrit du département 11), `REVIEW_NOT_PROVEN` (relecture indépendante non prouvée). Le journal nomme les sujets et les précautions en clair, et donne toutes les causes relevées.
+- Déclarations portées par la fiche, lues dans les `facts` de la projection : `r1_topic_absent:<sujet>` (motif), `r1_precautions_avis_11` (avis), `r1_independent_review` (empreinte `sha256:` du rapport de relecture). Le WIKI n'émet encore aucune des trois : sans elles, la bascule est refusée. Une fiche promue ne prouve pas à elle seule la relecture indépendante.
+
+En cas de refus, la page garde son corps en entier ; les deux sources ne sont jamais mélangées. La décision est journalisée (`R1ProjectionDecisionService`) et la réponse d'une gamme du canary porte `r1Projection` (statut, source du corps, cause du repli, sujets sans réponse, mesures).
 
 Cache : la réponse construite prend le suffixe `.r1p1` dès qu'une paire R1 est au canary, réglage allumé ; éteindre le réglage revient aux clés d'avant. Une modification du canary, réglage allumé, est vue au plus tard à l'expiration du cache (1 h) ou après purge admin de la gamme. `meta_title`, `meta_description`, H1, URL et micro-sections `r1s_*` ne sont pas touchés.
 

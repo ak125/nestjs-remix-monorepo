@@ -1,13 +1,16 @@
 /**
  * Corps éditorial R1 composé depuis la projection WIKI (mandat KR).
- * Fonctions pures : table de composition, contrat de bloc, mesure et règle de repli.
+ * Fonctions pures : table de composition, contrat de bloc, mesure, texte affiché et contrôle des
+ * sujets du socle (mandat ME).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
-  R1_MIN_WIKI_TO_SERVED_RATIO,
   R1_RENDER_CONTRACT,
   R1_WIKI_SOURCE_ROLES,
-  compareR1WikiToServed,
+  checkR1Topics,
   composeR1WikiBody,
+  displayedR1Sections,
   measureR1ServedBody,
 } from './projection-r1.wiki';
 import type { ProjectionBlock } from './seo-projection-reader.service';
@@ -245,53 +248,253 @@ describe('measureR1ServedBody', () => {
   });
 });
 
-describe('compareR1WikiToServed — règle chiffrée de repli', () => {
-  it('fixe le seuil à une fiche au moins aussi longue que le corps servi', () => {
-    expect(R1_MIN_WIKI_TO_SERVED_RATIO).toBe(1);
+/** Fiche composée du jeu d'exemples partagé avec le test du frontend. */
+const DISPLAYED = JSON.parse(
+  readFileSync(
+    join(
+      __dirname,
+      '../../../../packages/seo-role-contracts/src/__fixtures__/r1-displayed-text.json',
+    ),
+    'utf8',
+  ),
+) as {
+  blocks: ProjectionBlock[];
+  html: string;
+  displayed: Record<string, string>;
+};
+
+describe('displayedR1Sections — texte affiché après les filtres de R1', () => {
+  it('rend le texte que la page affiche (jeu partagé avec le frontend)', () => {
+    const body = composeR1WikiBody(DISPLAYED.blocks);
+
+    expect(body.html).toBe(DISPLAYED.html);
+    expect(Object.fromEntries(displayedR1Sections(body))).toEqual(
+      DISPLAYED.displayed,
+    );
   });
 
-  it("replie sur le cas d'octobre : 1 381 caractères contre 9 128", () => {
-    expect(
-      compareR1WikiToServed(
-        { textChars: 1381, faqQuestions: 6 },
-        { textChars: 9128, faqQuestions: 6 },
-      ),
-    ).toBe('POORER_THAN_SERVED');
+  it('ne compte pas une FAQ en prose : la page ne l’affiche pas', () => {
+    const body = composeR1WikiBody([
+      FUNCTION,
+      CRITERIA,
+      block('R3_CONSEILS', 'faq', 'Ne jamais rouler sans filtre.'),
+    ]);
+
+    expect(displayedR1Sections(body).get('R3_CONSEILS/faq')).toBe('');
+  });
+});
+
+describe('checkR1Topics — sujets du socle', () => {
+  const REVIEW = {
+    key: 'r1_independent_review',
+    value: `sha256:${'0'.repeat(64)}`,
+  };
+  const absent = (topic: string, value: unknown = 'Motif écrit et relu.') => ({
+    key: `r1_topic_absent:${topic}`,
+    value,
+  });
+  const PAGE = {
+    compatibilite: ['Sélecteur de véhicule'],
+    marques: ['BOSCH'],
+    prix: ['De 5,90 € à 24,50 €'],
+  };
+  const check = (
+    over: {
+      blocks?: ProjectionBlock[];
+      servedHtml?: string;
+      pageAnswers?: Record<string, readonly string[]>;
+      facts?: unknown[];
+    } = {},
+  ) =>
+    checkR1Topics({
+      body: composeR1WikiBody(over.blocks ?? COMPLETE),
+      servedHtml: over.servedHtml ?? '<p>Ancien texte.</p>',
+      pageAnswers: over.pageAnswers ?? PAGE,
+      facts: over.facts ?? [REVIEW, absent('precautions')],
+    });
+  const states = (result: ReturnType<typeof checkR1Topics>) =>
+    Object.fromEntries(result.topics.map((t) => [t.id, t.state]));
+
+  it('accepte une fiche complète et dit qui répond à chaque sujet', () => {
+    const result = check();
+
+    expect(result.refusal).toBeNull();
+    expect(states(result)).toEqual({
+      compatibilite: 'page',
+      prix: 'page',
+      types: 'fiche',
+      marques: 'page',
+      precautions: 'absent_with_reason',
+    });
   });
 
-  it('accepte une fiche aussi longue qui garde toutes les questions', () => {
+  it('refuse le prix absent, même avec un motif', () => {
+    const result = check({
+      pageAnswers: { ...PAGE, prix: [] },
+      facts: [REVIEW, absent('precautions'), absent('prix')],
+    });
+
+    expect(result.refusal).toBe('TOPIC_UNANSWERED');
+    expect(result.unanswered.map((t) => t.label)).toEqual(['Prix']);
+  });
+
+  it.each([
+    ['le prix varie, dans la fiche', 'Le prix varie selon la marque.', []],
+    ['le prix varie, sur la page', 'Comparer.', ['Le prix varie.']],
+    ['un montant sans le mot prix', 'Une réparation à 500 €.', []],
+  ])('refuse un prix sans réponse : %s', (_cas, criteria, prix) => {
+    const result = check({
+      blocks: [
+        FUNCTION,
+        VARIANTS,
+        block('R6_GUIDE_ACHAT', 'selection_criteria', criteria),
+      ],
+      pageAnswers: { ...PAGE, prix },
+    });
+
+    expect(states(result).prix).toBe('unanswered');
+  });
+
+  it('accepte un prix chiffré dans le texte affiché de la fiche', () => {
+    const result = check({
+      blocks: [
+        FUNCTION,
+        VARIANTS,
+        CRITERIA,
+        block('R6_GUIDE_ACHAT', 'quality_tiers', 'Le prix va de 5 à 30 €.'),
+      ],
+      pageAnswers: { ...PAGE, prix: [] },
+    });
+
+    expect(states(result).prix).toBe('fiche');
+  });
+
+  it('refuse un autre sujet absent sans motif, l’accepte avec un motif', () => {
+    const blocks = [FUNCTION, CRITERIA];
+
+    expect(check({ blocks })).toMatchObject({
+      refusal: 'TOPIC_UNANSWERED',
+      unanswered: [{ id: 'types' }],
+    });
     expect(
-      compareR1WikiToServed(
-        { textChars: 9128, faqQuestions: 6 },
-        { textChars: 9128, faqQuestions: 6 },
-      ),
+      check({
+        blocks,
+        facts: [REVIEW, absent('precautions'), absent('types')],
+      }).refusal,
     ).toBeNull();
   });
 
-  it('replie quand la FAQ perd des questions, même avec un texte plus long', () => {
-    expect(
-      compareR1WikiToServed(
-        { textChars: 12000, faqQuestions: 5 },
-        { textChars: 9128, faqQuestions: 6 },
-      ),
-    ).toBe('FAQ_NOT_PRESERVED');
+  it.each(['', '   ', null, 12, true])('refuse le motif vide : %p', (value) => {
+    const result = check({
+      blocks: [FUNCTION, CRITERIA],
+      facts: [REVIEW, absent('precautions'), absent('types', value)],
+    });
+
+    expect(states(result).types).toBe('unanswered');
   });
 
-  it('replie sur les tailles relevées le 22 déc. 2026 pour filtre-a-huile', () => {
-    // Export WIKI 70df34d : function 195, variants 397, selection_criteria 368,
-    // quality_tiers 256, faq 513 (prose) ; corps servi en DEV : 7 571 caractères, 6 questions.
-    const body = composeR1WikiBody([
-      block('R3_CONSEILS', 'function', 'a'.repeat(195)),
-      block('R4_REFERENCE', 'variants', 'b'.repeat(397)),
-      block('R6_GUIDE_ACHAT', 'selection_criteria', 'c'.repeat(368)),
-      block('R6_GUIDE_ACHAT', 'quality_tiers', 'd'.repeat(256)),
-      block('R3_CONSEILS', 'faq', 'e'.repeat(513)),
-    ]);
+  it.each([[[]], [['', '  ']]])(
+    'refuse un sujet confié à un bloc de page vide : %p',
+    (marques) => {
+      const result = check({ pageAnswers: { ...PAGE, marques } });
 
-    expect(body.ready).toBe(true);
-    expect(body.textChars).toBe(1729);
-    expect(
-      compareR1WikiToServed(body, { textChars: 7571, faqQuestions: 6 }),
-    ).toBe('POORER_THAN_SERVED');
+      expect(result.refusal).toBe('TOPIC_UNANSWERED');
+      expect(result.unanswered.map((t) => t.id)).toEqual(['marques']);
+    },
+  );
+
+  it('compte une précaution affichée par la fiche', () => {
+    const result = check({
+      blocks: [
+        ...COMPLETE.slice(0, 2),
+        block(
+          'R6_GUIDE_ACHAT',
+          'selection_criteria',
+          'Ne jamais monter un filtre prévu pour un autre moteur.',
+        ),
+      ],
+      facts: [REVIEW],
+    });
+
+    expect(states(result).precautions).toBe('fiche');
   });
+
+  it.each([
+    'L’eau pourrait endommager les injecteurs.',
+    'Le filtre usagé va avec les déchets dangereux.',
+    'Le risque d’usure augmente.',
+  ])('ne prend pas une description pour une précaution : %s', (text) => {
+    const result = check({
+      blocks: [
+        FUNCTION,
+        VARIANTS,
+        block('R6_GUIDE_ACHAT', 'selection_criteria', text),
+      ],
+      facts: [REVIEW],
+    });
+
+    expect(result.unanswered.map((t) => t.id)).toEqual(['precautions']);
+  });
+
+  it.each([
+    'Le témoin reste allumé ; il faut alors couper le moteur immédiatement.',
+    'Il faut rouler très prudemment jusqu’à l’atelier.',
+    'Ne jamais réutiliser un filtre déposé.',
+  ])('prend une consigne pour une précaution : %s', (text) => {
+    const result = check({
+      blocks: [
+        FUNCTION,
+        VARIANTS,
+        block('R6_GUIDE_ACHAT', 'selection_criteria', text),
+      ],
+      facts: [REVIEW],
+    });
+
+    expect(result.unanswered).toEqual([]);
+  });
+
+  it('signale une précaution servie qui disparaît, même avec un motif', () => {
+    const servedHtml =
+      '<ul><li>Dans tous les cas, <strong>ne jamais</strong> monter un filtre diesel sur un moteur essence.</li></ul><p>Texte neutre.</p>';
+    const lost =
+      'Dans tous les cas, ne jamais monter un filtre diesel sur un moteur essence.';
+
+    expect(check({ servedHtml })).toMatchObject({
+      refusal: 'PRECAUTION_LOST',
+      lostPrecautions: [lost],
+    });
+    // Reprise mot pour mot : rien n'est perdu.
+    expect(
+      check({
+        servedHtml,
+        blocks: [
+          FUNCTION,
+          VARIANTS,
+          block('R6_GUIDE_ACHAT', 'selection_criteria', lost),
+        ],
+      }).lostPrecautions,
+    ).toEqual([]);
+    // L'avis écrit du 11 lève le refus ; le signalement reste.
+    const cleared = check({
+      servedHtml,
+      facts: [
+        REVIEW,
+        absent('precautions'),
+        { key: 'r1_precautions_avis_11', value: 'Avis du 11 : reprise en R3.' },
+      ],
+    });
+    expect(cleared.refusal).toBeNull();
+    expect(cleared.lostPrecautions).toEqual([lost]);
+  });
+
+  it.each([undefined, '', 'oui', true, 'sha256:abc'])(
+    'refuse une relecture non prouvée : %p',
+    (value) => {
+      const result = check({
+        facts: [absent('precautions'), { key: 'r1_independent_review', value }],
+      });
+
+      expect(result.refusal).toBe('REVIEW_NOT_PROVEN');
+    },
+  );
 });

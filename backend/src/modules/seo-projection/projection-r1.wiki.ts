@@ -22,11 +22,12 @@
  *   - une section obligatoire absente : le corps n'est pas prêt ;
  *   - un corps non prêt n'a pas de HTML (`html === ''`) : rien de partiel ne peut être servi.
  *
- * Règle chiffrée de repli (`compareR1WikiToServed`) : la fiche n'est servie que si son texte est au
- * moins aussi long que le corps servi aujourd'hui (rapport `R1_MIN_WIKI_TO_SERVED_RATIO`) et si sa
- * FAQ porte au moins autant de questions. Les deux corps sont mesurés de la même façon ; les
- * intertitres ajoutés par ce module ne comptent pas.
+ * Contrôle des sujets (`checkR1Topics`, mandat ME) : la fiche n'est servie que si chaque sujet du
+ * socle R1 (`R1_ROUTER_CONTRACT.core_topics`, seule liste) a une réponse. La longueur et le nombre
+ * de questions sont mesurés de la même façon pour les deux corps, mais ne refusent plus rien.
  */
+import { R1_ROUTER_CONTRACT } from '@repo/seo-role-contracts';
+import { decodeHtmlEntities } from '../../utils/html-entities';
 import { renderProjectionMarkdown } from './projection-markdown.renderer';
 import { blockContractViolations } from './projection-r3.mapper';
 import type { ProjectionBlock } from './seo-projection-reader.service';
@@ -86,9 +87,6 @@ export const R1_RENDER_CONTRACT: readonly R1ContractEntry[] = [
 
 /** Section de la table qui porte la FAQ. */
 const FAQ_SECTION = 'faq';
-
-/** Rapport minimal texte de la fiche / texte servi pour que la fiche remplace le corps. */
-export const R1_MIN_WIKI_TO_SERVED_RATIO = 1;
 
 export type R1InvalidKind =
   | 'block_contract_invalid'
@@ -312,20 +310,201 @@ export function composeR1WikiBody(
   };
 }
 
-/** Causes de repli propres à la comparaison avec le corps servi. */
-export type R1PoorerReason = 'POORER_THAN_SERVED' | 'FAQ_NOT_PRESERVED';
+const BLOCK_TAG =
+  /<\/?(?:p|div|section|h[1-6]|ul|ol|li|dl|dt|dd|br|table|tr|td|th|details|summary|blockquote)\b[^>]*>/gi;
+
+/** Lignes de texte visible : une par bloc HTML, balises en ligne retirées, entités décodées. */
+function visibleLines(html: string): string[] {
+  return decodeHtmlEntities(html.replace(BLOCK_TAG, '\n').replace(HTML_TAG, ''))
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 0);
+}
 
 /**
- * Règle chiffrée de repli. `null` : la fiche peut remplacer le corps servi.
- * Cas d'octobre 2026 : 1 381 caractères contre 9 128 servis ⇒ `POORER_THAN_SERVED`.
+ * Lignes qu'affiche la page pour une section de la fiche. Mêmes règles que
+ * `frontend/app/utils/editorial-parser.ts` : la FAQ n'est affichée que par paires question (`<h3>`)
+ * et réponse ; les autres sections le sont en entier. Le test du frontend
+ * `r1-wiki-displayed-text.test.ts` passe le même corps dans les vrais filtres et rougit à tout écart.
  */
-export function compareR1WikiToServed(
-  wiki: R1BodyMeasure,
-  served: R1BodyMeasure,
-): R1PoorerReason | null {
-  if (wiki.textChars < served.textChars * R1_MIN_WIKI_TO_SERVED_RATIO) {
-    return 'POORER_THAN_SERVED';
+function displayedLines(section: R1WikiSection): string[] {
+  if (section.section !== FAQ_SECTION) return visibleLines(section.html);
+  const pairs = section.html.matchAll(
+    /<h3[^>]*>(.*?)<\/h3>\s*([\s\S]*?)(?=<h3|$)/gi,
+  );
+  return [...pairs].flatMap(([, question, answer]) => {
+    const q = visibleLines(question).join(' ');
+    const a = visibleLines(answer).join(' ');
+    return q && a ? [`${q} ${a}`] : [];
+  });
+}
+
+/** Texte affiché par section (`<rôle>/<section>`), après les filtres de la page R1. */
+export function displayedR1Sections(body: R1WikiBody): Map<string, string> {
+  return new Map(
+    body.sections.map((s) => [
+      `${s.role}/${s.section}`,
+      displayedLines(s).join(' '),
+    ]),
+  );
+}
+
+/**
+ * Ce que la fiche déclare dans les `facts` de sa projection (`key` / `value`, déjà transportés de
+ * l'export jusqu'à la lecture). Le WIKI ne les écrit pas encore : tant qu'ils manquent, le contrôle
+ * refuse. Voir `docs/r1/r1-content-media-contract.md`.
+ */
+export const R1_FACT_KEYS = {
+  /** Suivi de l'id du sujet ; valeur : motif écrit de l'absence. */
+  absentPrefix: 'r1_topic_absent:',
+  /** Avis écrit du département 11 sur les précautions servies qui disparaissent. */
+  precautionsReview: 'r1_precautions_avis_11',
+  /** Empreinte `sha256:<64 hex>` de la relecture indépendante favorable de la fiche. */
+  independentReview: 'r1_independent_review',
+} as const;
+
+function declaredText(facts: readonly unknown[], key: string): string | null {
+  for (const fact of facts) {
+    const { key: k, value } = (fact ?? {}) as Record<string, unknown>;
+    if (k === key && typeof value === 'string' && value.trim().length > 0) {
+      return value.trim();
+    }
   }
-  if (wiki.faqQuestions < served.faqQuestions) return 'FAQ_NOT_PRESERVED';
   return null;
+}
+
+const PRICE_WORD = /\b(?:prix|tarifs?|co[uû]t(?:s|e|ent)?|budget)(?![a-zà-ÿ])/i;
+const AMOUNT = /\d\s*(?:€|euros?\b)/i;
+/** Pour signaler une perte. Large : un faux signalement demande un avis, un oubli perdrait la précaution. */
+const PRECAUTION =
+  /(?:^|[^a-zà-ÿ])(?:jamais|ne pas|attention|dangers?|dangereu(?:x|se)s?|risques?|précautions?|impérati(?:f|ve|vement)|interdite?s?|couple de serrage|serr(?:er|age) au couple|br[uû]lures?|endommager?)(?![a-zà-ÿ])/i;
+
+/** Pour déclarer le sujet traité. Étroit : une consigne au lecteur, pas la description d'un dégât. */
+const INSTRUCTION =
+  /(?:^|[^a-zà-ÿ])(?:ne (?:jamais|pas) (?:(?:le|la|les|se|y|en) |l['’]|s['’])?[a-zà-ÿ]+(?:er|ir|re|oir)|attention à|précautions?|impérati(?:f|ve|vement)|immédiatement|prudemment|mises? en garde|interdite?s?|couple de serrage|serr(?:er|age) au couple)(?![a-zà-ÿ])/i;
+
+function precautionSentences(lines: readonly string[]): string[] {
+  return lines
+    .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+    .filter((sentence) => PRECAUTION.test(sentence));
+}
+
+/**
+ * Preuve, lue dans le texte affiché de la fiche, qu'un sujet a une réponse. Un sujet absent de cette
+ * table ne peut être tenu que par un bloc de la page ou un motif. La machine prouve une présence ;
+ * la justesse relève de la relecture indépendante, exigée à part.
+ */
+const FICHE_ANSWERS: Record<
+  string,
+  (displayed: ReadonlyMap<string, readonly string[]>) => boolean
+> = {
+  prix: (displayed) =>
+    [...displayed.values()]
+      .flat()
+      .some((line) => PRICE_WORD.test(line) && AMOUNT.test(line)),
+  types: (displayed) =>
+    (displayed.get('R4_REFERENCE/variants') ?? []).length > 0,
+  precautions: (displayed) =>
+    [...displayed.values()].flat().some((line) => INSTRUCTION.test(line)),
+};
+
+/** Un bloc de la page répond s'il affiche un texte ; pour le prix, il lui faut un montant. */
+function pageAnswers(topicId: string, texts: readonly string[]): boolean {
+  return texts.some(
+    (text) =>
+      text.trim().length > 0 && (topicId !== 'prix' || AMOUNT.test(text)),
+  );
+}
+
+export type R1TopicState =
+  | 'page'
+  | 'fiche'
+  | 'absent_with_reason'
+  | 'unanswered';
+
+export interface R1TopicVerdict {
+  id: string;
+  label: string;
+  state: R1TopicState;
+}
+
+/** Causes de repli propres au contrôle des sujets, dans l'ordre où elles sont retenues. */
+export type R1TopicRefusal =
+  | 'TOPIC_UNANSWERED'
+  | 'PRECAUTION_LOST'
+  | 'REVIEW_NOT_PROVEN';
+
+export interface R1TopicCheck {
+  /** `null` : la fiche peut remplacer le corps servi. */
+  refusal: R1TopicRefusal | null;
+  topics: R1TopicVerdict[];
+  unanswered: R1TopicVerdict[];
+  /** Phrases de précaution du corps servi que le texte affiché de la fiche ne reprend pas. */
+  lostPrecautions: string[];
+  /** Faux tant que l'avis écrit du 11 manque pour ces phrases. */
+  precautionsCleared: boolean;
+  reviewProven: boolean;
+}
+
+/**
+ * Contrôle des sujets : la fiche remplace-t-elle le corps servi ?
+ * @param pageAnswers texte des blocs que la page affiche elle-même pour cette gamme, par sujet, sans
+ * dépendre du corps servi. Un bloc vide ne compte pas.
+ */
+export function checkR1Topics(input: {
+  body: R1WikiBody;
+  servedHtml: string;
+  pageAnswers: Readonly<Record<string, readonly string[]>>;
+  facts: readonly unknown[];
+}): R1TopicCheck {
+  const { body, facts } = input;
+  const displayed = new Map(
+    body.sections.map((s) => [`${s.role}/${s.section}`, displayedLines(s)]),
+  );
+
+  const stateOf = (id: string, absence: 'never' | 'with_reason') => {
+    if (pageAnswers(id, input.pageAnswers[id] ?? [])) return 'page';
+    if (FICHE_ANSWERS[id]?.(displayed)) return 'fiche';
+    return absence === 'with_reason' &&
+      declaredText(facts, `${R1_FACT_KEYS.absentPrefix}${id}`) !== null
+      ? 'absent_with_reason'
+      : 'unanswered';
+  };
+  const topics = (R1_ROUTER_CONTRACT.core_topics ?? []).map(
+    ({ id, label, absence }): R1TopicVerdict => ({
+      id,
+      label,
+      state: stateOf(id, absence),
+    }),
+  );
+  const unanswered = topics.filter((topic) => topic.state === 'unanswered');
+
+  const displayedText = [...displayed.values()].flat().join(' ');
+  const lostPrecautions = precautionSentences(
+    visibleLines(input.servedHtml ?? ''),
+  ).filter((sentence) => !displayedText.includes(sentence));
+  const precautionsCleared =
+    lostPrecautions.length === 0 ||
+    declaredText(facts, R1_FACT_KEYS.precautionsReview) !== null;
+  const reviewProven = /^sha256:[0-9a-f]{64}$/.test(
+    declaredText(facts, R1_FACT_KEYS.independentReview) ?? '',
+  );
+
+  // Socle vide : rien n'est prouvé, donc refus.
+  const topicsAnswered = topics.length > 0 && unanswered.length === 0;
+  const refusal = !topicsAnswered
+    ? 'TOPIC_UNANSWERED'
+    : !precautionsCleared
+      ? 'PRECAUTION_LOST'
+      : !reviewProven
+        ? 'REVIEW_NOT_PROVEN'
+        : null;
+  return {
+    refusal,
+    topics,
+    unanswered,
+    lostPrecautions,
+    precautionsCleared,
+    reviewProven,
+  };
 }

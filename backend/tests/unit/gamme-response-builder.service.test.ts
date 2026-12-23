@@ -794,9 +794,9 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       resolveConseilsLinks: jest.fn(async (html: string) => html),
     } as any;
 
-    const build = (r1Projection: unknown) =>
+    const build = (r1Projection: unknown, transformer = makeTransformerMock()) =>
       new GammeResponseBuilderService(
-        makeTransformerMock(),
+        transformer,
         makeRpcServiceMock(),
         {
           getBuyingGuideContractV1: jest.fn(async () => null),
@@ -835,6 +835,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       wikiTextChars: 700,
       servedFaqQuestions: 1,
       wikiFaqQuestions: 1,
+      unansweredTopics: [] as string[],
     };
 
     it('gamme hors canary : corps servi inchangé, aucune décision demandée, réponse sans champ de projection', async () => {
@@ -859,11 +860,17 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           html: WIKI_HTML,
         })),
       };
+      const transformer = makeTransformerMock();
+      transformer.processEquipementiers = jest.fn(() => [{ title: 'BREMBO' }]) as any;
 
-      const result = await build(r1).buildRpcV2Response('479');
+      const result = await build(r1, transformer).buildRpcV2Response('479');
 
       // La décision reçoit le corps servi aujourd'hui, pour la règle de repli.
-      expect(r1.decide).toHaveBeenCalledWith('disque-de-frein', SERVED);
+      // et les réponses des blocs que la page affiche sans l'ancien texte. Aucun prix : aucun bloc n'en écrit.
+      expect(r1.decide).toHaveBeenCalledWith('disque-de-frein', SERVED, {
+        compatibilite: [expect.any(String)],
+        marques: ['BREMBO'],
+      });
       expect(result.hero.content).toBe(WIKI_HTML);
       // Le corps de la fiche passe par les mêmes gardes de liens que le corps servi.
       expect(linking.resolveGammeAliasLinks).toHaveBeenLastCalledWith(WIKI_HTML, 'indexable');
@@ -876,10 +883,11 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         wikiTextChars: 700,
         servedFaqQuestions: 1,
         wikiFaqQuestions: 1,
+        unansweredTopics: [],
       });
     });
 
-    it('gamme en canary, fiche plus pauvre : repli, corps servi gardé en entier, cause exposée', async () => {
+    it('gamme en canary, sujet sans réponse : repli, corps servi gardé en entier, cause exposée', async () => {
       const r1 = {
         isTargeted: jest.fn(() => true),
         decide: jest.fn(async () => ({
@@ -887,7 +895,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           wikiTextChars: 120,
           projectionStatus: 'FALLBACK',
           servedBodySource: 'legacy',
-          fallbackReason: 'POORER_THAN_SERVED',
+          fallbackReason: 'TOPIC_UNANSWERED',
+          unansweredTopics: ['prix'],
         })),
       };
 
@@ -898,7 +907,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       expect(result.r1Projection).toMatchObject({
         status: 'FALLBACK',
         servedBodySource: 'legacy',
-        fallbackReason: 'POORER_THAN_SERVED',
+        fallbackReason: 'TOPIC_UNANSWERED',
+        unansweredTopics: ['prix'],
         wikiTextChars: 120,
         servedTextChars: 640,
       });
