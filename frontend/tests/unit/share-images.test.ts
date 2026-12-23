@@ -95,6 +95,16 @@ describe("logo des données structurées", () => {
     );
   });
 
+  it.each([
+    "home/HomepageJsonLd.tsx",
+    "guide/guide-schemas.ts",
+    "guide/r6-guide-schemas.ts",
+  ])("%s emploie ce logo, pas celui de 70 px de haut", (name) => {
+    const source = read(`frontend/app/components/${name}`);
+    expect(source).toContain("SITE_CONFIG.logo.url");
+    expect(source).not.toContain("logo-navbar-v2.webp");
+  });
+
   it("aucun logo.png ni logo.svg, qui répondent 404", () => {
     // r1-builders.ts est réécrit par la PR #2210 : sa ligne y sera corrigée.
     const pending = ["frontend/app/utils/r1-builders.ts"];

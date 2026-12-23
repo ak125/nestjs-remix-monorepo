@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '@cache/cache.service';
 import { SITE_ORIGIN } from '../../../config/app.config';
+import { buildOgImageUrl } from '../../catalog/utils/image-urls.utils';
 
 export interface MetaTagsData {
   title: string;
@@ -124,7 +125,7 @@ export class MetaTagsService {
         type: 'website',
         title: data.title || defaultTitle,
         description: data.description || defaultDescription,
-        image: data.image?.url || '/images/og-home.jpg',
+        image: data.image?.url || buildOgImageUrl(),
         url: '/',
         siteName: 'Automecanik',
         locale: 'fr_FR',
@@ -134,7 +135,7 @@ export class MetaTagsService {
         site: '@Automecanik',
         title: data.title || defaultTitle,
         description: data.description || defaultDescription,
-        image: data.image?.url || '/images/twitter-home.jpg',
+        image: data.image?.url || buildOgImageUrl(),
       },
       structured: {
         '@context': 'https://schema.org',
