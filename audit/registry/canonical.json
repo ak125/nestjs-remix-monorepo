@@ -35259,7 +35259,7 @@
         "packages/database-types/dist/index.d.ts"
       ],
       "kind": "service",
-      "loc": 1049,
+      "loc": 1053,
       "owner": "__unassigned__",
       "path": "backend/src/database/services/cart-data.service.ts",
       "risk": "low",
@@ -42833,7 +42833,7 @@
         "backend/src/modules/cart/config/shipping-policy.config.ts"
       ],
       "kind": "test",
-      "loc": 164,
+      "loc": 172,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/config/shipping-policy.config.test.ts",
       "risk": "high",
@@ -42863,7 +42863,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 181,
+      "loc": 185,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/config/shipping-policy.config.ts",
       "risk": "high",
@@ -43442,7 +43442,7 @@
         "backend/src/modules/cart/config/shipping-policy.config.ts"
       ],
       "kind": "service",
-      "loc": 367,
+      "loc": 372,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "risk": "high",
@@ -43466,7 +43466,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "test",
-      "loc": 392,
+      "loc": 402,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/services/shipping-flat-rate.test.ts",
       "risk": "high",
@@ -113483,11 +113483,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "43b0d0c7cc1285c69bcc5a690737baa7a91ae9ee0fea9ddbf1a5db1943a679f6",
+      "audit/registry/files.json": "1d522e1830d17734396bdf8033a6c49a0b4413d7bce14f9f30dc698f4c97b16c",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "60ee3bc21ac9"
+    "sotFingerprint": "f1791b4087cf"
   },
   "runtime": [
     {

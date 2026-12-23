@@ -6006,7 +6006,7 @@
         "packages/database-types/dist/index.d.ts"
       ],
       "kind": "service",
-      "loc": 1049,
+      "loc": 1053,
       "owner": "__unassigned__",
       "path": "backend/src/database/services/cart-data.service.ts",
       "risk": "low",
@@ -13326,7 +13326,7 @@
         "backend/src/modules/cart/config/shipping-policy.config.ts"
       ],
       "kind": "test",
-      "loc": 164,
+      "loc": 172,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/config/shipping-policy.config.test.ts",
       "risk": "low",
@@ -13355,7 +13355,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 181,
+      "loc": 185,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/config/shipping-policy.config.ts",
       "risk": "low",
@@ -13913,7 +13913,7 @@
         "backend/src/modules/cart/config/shipping-policy.config.ts"
       ],
       "kind": "service",
-      "loc": 367,
+      "loc": 372,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "risk": "low",
@@ -13936,7 +13936,7 @@
         "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "test",
-      "loc": 392,
+      "loc": 402,
       "owner": "__unassigned__",
       "path": "backend/src/modules/cart/services/shipping-flat-rate.test.ts",
       "risk": "low",
