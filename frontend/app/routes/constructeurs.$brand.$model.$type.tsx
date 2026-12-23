@@ -4,14 +4,7 @@
 // No-cart par canon. Handoff vers R1 (gamme) / R2 (achat). Voir
 // .spec/00-canon/role-matrix.md §R8 et @repo/seo-roles forbidden-overlap.ts.
 
-import {
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  HeadphonesIcon,
-  Info,
-} from "lucide-react";
-import { useState } from "react";
+import { Copy, Info } from "lucide-react";
 import {
   redirect,
   type LinksFunction,
@@ -39,6 +32,7 @@ import {
   SeoIntroSection,
   transformRpcToLoaderData,
   TrustSection,
+  VehicleFaq,
   type LoaderData,
 } from "../components/vehicle/r8";
 import { VehicleCatalogue } from "../components/vehicle/r8/sections/VehicleCatalogue";
@@ -448,7 +442,6 @@ export default function VehicleDetailPage() {
   return <VehicleContent key={data.vehicle.type_id} data={data} />;
 }
 function VehicleContent({ data }: { data: LoaderData }) {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const {
     vehicle,
     catalogFamilies,
@@ -651,80 +644,8 @@ function VehicleContent({ data }: { data: LoaderData }) {
             }}
           />
         )}
-        {/* FAQ éditoriale : même contenu visible et structuré, sans fallback. */}
-        {faqItems.length > 0 && (
-          <div className="mb-12" data-section="S_FAQ">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-gray-100">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-brand">
-                    <HeadphonesIcon size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-gray-900">
-                      Questions fréquentes
-                    </h2>
-                    <p className="text-gray-500 text-sm">
-                      Tout savoir sur les pièces pour votre{" "}
-                      {vehicle.modele_name}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* FAQ Schema.org JSON-LD */}
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify({
-                    "@context": "https://schema.org",
-                    "@type": "FAQPage",
-                    mainEntity: faqItems.map((item) => ({
-                      "@type": "Question",
-                      name: item.question,
-                      acceptedAnswer: {
-                        "@type": "Answer",
-                        text: item.answer,
-                      },
-                    })),
-                  }).replace(/</g, "\\u003c"),
-                }}
-              />
-
-              <div className="divide-y divide-gray-100">
-                {faqItems.map((item, index) => (
-                  <div key={index} className="group">
-                    <button
-                      aria-expanded={openFaqIndex === index}
-                      onClick={() =>
-                        setOpenFaqIndex(openFaqIndex === index ? null : index)
-                      }
-                      className="w-full flex items-center justify-between p-5 text-left hover:bg-gray-50 transition-colors"
-                    >
-                      <span className="font-medium text-gray-900 pr-4">
-                        {item.question}
-                      </span>
-                      <div
-                        className={`shrink-0 p-1 rounded-full ${openFaqIndex === index ? "bg-brand" : "bg-gray-200"}`}
-                      >
-                        {openFaqIndex === index ? (
-                          <ChevronUp size={18} className="text-white" />
-                        ) : (
-                          <ChevronDown size={18} className="text-gray-500" />
-                        )}
-                      </div>
-                    </button>
-                    {openFaqIndex === index && (
-                      <div className="px-5 pb-5 text-gray-600 animate-in slide-in-from-top-2 duration-200">
-                        <div className="pl-4 border-brand">{item.answer}</div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Même bloc pour toutes les pages R8, sans balisage FAQPage (contrat R8). */}
+        <VehicleFaq vehicle={vehicle} dedicatedItems={faqItems} />
         {/* 📚 Contenu V1 - Guide encyclopédique du modèle (APRÈS catalogue et FAQ) */}
         {modelContentV1 && (
           <div className="mb-12">

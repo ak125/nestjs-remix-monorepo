@@ -23,3 +23,4 @@ export { HowtoSection } from "./sections/HowtoSection";
 export { R8EnrichedSection } from "./sections/R8EnrichedSection";
 export { SeoIntroSection } from "./sections/SeoIntroSection";
 export { TrustSection } from "./sections/TrustSection";
+export { VehicleFaq } from "./sections/VehicleFaq";

@@ -1,7 +1,7 @@
 /** Regression du contrat SQL : tnc_code contient le pays, tnc_cnit les identifiants.
  * Les agregats melangent les origines : ne pas qualifier tous les numeros de CNIT. */
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -106,6 +106,15 @@ describe("R8 transform — `mine_codes` (tnc_code = pays D/F) n'est plus propag�
   });
 });
 
+/** Trois questions communes, aucune tirée des identifiants du catalogue. */
+function expectCommonFaqOnly(container: HTMLElement) {
+  const section = container.querySelector('[data-section="S_FAQ"]');
+  expect(section?.querySelectorAll("details")).toHaveLength(3);
+  expect(section?.textContent).not.toMatch(
+    /M10RENVP000A123|3333161|CNIT|mine/i,
+  );
+}
+
 describe("R8 route — rendu réel : seuls les numéros `tnc_cnit` sont affichés", () => {
   it("ligne « Références d’identification » = numéros du catalogue, sans préfixe « D, F / »", async () => {
     renderRoute(makeRpc());
@@ -119,7 +128,7 @@ describe("R8 route — rendu réel : seuls les numéros `tnc_cnit` sont affiché
     const { container } = renderRoute(makeRpc());
     await screen.findByText("Références d’identification");
     expect(identificationCell()?.textContent).toBe("M10RENVP000A123, 3333161");
-    expect(screen.queryByText("Questions fréquentes")).toBeNull();
+    expectCommonFaqOnly(container);
     expect(faqJsonLd(container)).toBeUndefined();
   });
 
@@ -158,7 +167,7 @@ describe("R8 route — rendu réel : seuls les numéros `tnc_cnit` sont affiché
       await screen.findByRole("heading", { level: 1 });
       expect(screen.queryByText("Références d’identification")).toBeNull();
       expect(screen.queryByText("Type mine / CNIT")).toBeNull();
-      expect(screen.queryByText("Questions fréquentes")).toBeNull();
+      expectCommonFaqOnly(container);
       expect(faqJsonLd(container)).toBeUndefined();
     },
   );
@@ -214,7 +223,10 @@ describe("R8 route seule — un LoaderData qui porterait encore `mine_codes_form
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText("Références d’identification")).toBeNull();
     expect(screen.queryByText("Type mine / CNIT")).toBeNull();
-    expect(screen.queryByText("Questions fréquentes")).toBeNull();
+    // Les questions communes restent ; aucune n'est tirée du code mine.
+    expect(
+      container.querySelectorAll('[data-section="S_FAQ"] details'),
+    ).toHaveLength(3);
     expect(faqJsonLd(container)).toBeUndefined();
   });
 });
@@ -304,17 +316,25 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
       "questions vides",
       dedicatedFaq("** **\nRéponse un.\n\n****\nRéponse deux."),
     ],
-  ])("%s : ni section ni FAQPage de secours", async (_name, content) => {
-    const { container } = renderWithFaq(content);
-    await screen.findByRole("heading", { level: 1 });
-    expect(container.querySelector('[data-section="S_FAQ"]')).toBeNull();
-    expect(screen.queryByText("Questions fréquentes")).toBeNull();
-    expect(faqJsonLd(container)).toBeUndefined();
-    expect(identificationCell()?.textContent).toBe("M10RENVP000A123, 3333161");
-  });
+  ])(
+    "%s : les trois questions communes seules, sans FAQPage",
+    async (_name, content) => {
+      const { container } = renderWithFaq(content);
+      await screen.findByRole("heading", { level: 1 });
+      const section = container.querySelector('[data-section="S_FAQ"]');
+      expect(section?.querySelectorAll("details")).toHaveLength(3);
+      for (const { question } of EDITORIAL_PAIRS)
+        expect(section?.textContent).not.toContain(question);
+      expect(section?.textContent).not.toContain("Question unique");
+      expect(faqJsonLd(container)).toBeUndefined();
+      expect(identificationCell()?.textContent).toBe(
+        "M10RENVP000A123, 3333161",
+      );
+    },
+  );
 
   it.each(["LF", "CRLF"])(
-    "%s : les mêmes questions et réponses sont affichées et structurées",
+    "%s : les paires éditoriales précèdent les questions communes, sans FAQPage",
     async (lineEnding) => {
       const text =
         lineEnding === "CRLF"
@@ -326,23 +346,13 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
         '[data-section="S_FAQ"]',
       );
       expect(section).not.toBeNull();
-      const faq = faqJsonLd(container);
-      expect(faq).toBeDefined();
-      expect(faq?.mainEntity).toEqual(
-        EDITORIAL_PAIRS.map(({ question, answer }) => ({
-          "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
-      );
-      const visibleFaq = within(section!);
-      expect(visibleFaq.getAllByRole("button")).toHaveLength(2);
-      for (const { question, answer } of EDITORIAL_PAIRS) {
-        await act(async () => {
-          fireEvent.click(visibleFaq.getByRole("button", { name: question }));
-        });
-        expect(visibleFaq.getByText(answer).tagName).toBe("DIV");
-      }
+      expect(faqJsonLd(container)).toBeUndefined();
+      const volets = [...section!.querySelectorAll("details")];
+      expect(volets).toHaveLength(EDITORIAL_PAIRS.length + 3);
+      EDITORIAL_PAIRS.forEach(({ question, answer }, i) => {
+        expect(volets[i].querySelector("summary")?.textContent).toBe(question);
+        expect(volets[i].querySelector("p")?.textContent).toBe(answer);
+      });
       expect(section?.textContent).not.toContain("Introduction éditoriale");
       expect(section?.textContent).not.toContain("100% compatibles");
     },
