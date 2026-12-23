@@ -6,6 +6,7 @@
  * Intention : Rassurer / informer
  */
 
+import { contactNameError } from "@repo/database-types";
 import { useState, useRef, useEffect } from "react";
 import {
   type ActionFunctionArgs,
@@ -99,6 +100,9 @@ class TooManyRequestsError extends Error {
   }
 }
 
+/** Saisie refusée par le backend (400), avec le message à montrer au visiteur. */
+class InvalidContactError extends Error {}
+
 /**
  * Message montré au client quand le backend répond 2xx sans numéro de ticket
  * exploitable : la demande n'est pas présentée comme reçue.
@@ -146,7 +150,10 @@ async function createContact(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+    const message = errorData.message || `Erreur HTTP: ${response.status}`;
+    throw response.status === 400
+      ? new InvalidContactError(message)
+      : new Error(message);
   }
 
   const result: unknown = await response.json().catch(() => null);
@@ -255,6 +262,9 @@ export async function action({
 
   if (!name || name.trim().length < 2) {
     fieldErrors.name = "Le nom doit contenir au moins 2 caractères";
+  } else {
+    const nameError = contactNameError(name);
+    if (nameError) fieldErrors.name = nameError;
   }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -323,6 +333,10 @@ export async function action({
         error: error.message,
       };
       return data(limitedData, { status: 429 });
+    }
+    if (error instanceof InvalidContactError) {
+      const invalidData: ActionData = { success: false, error: error.message };
+      return data(invalidData, { status: 400 });
     }
     logger.error("Erreur lors de la création du ticket:", error);
     const errorData: ActionData = {

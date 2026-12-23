@@ -21,6 +21,9 @@ export const TABLES = {
 // Plancher du catalogue véhicules : la vraie valeur, jamais une copie.
 export { VEHICLE_CATALOG_MIN_YEAR } from '../../../../packages/database-types/src/constants';
 
+// Contrôle du nom du formulaire de contact : la vraie règle, jamais une copie.
+export { contactNameError } from '../../../../packages/database-types/src/leads';
+
 // Re-export empty placeholders for other named exports
 export const COLUMNS = {} as Record<string, Record<string, string>>;
 

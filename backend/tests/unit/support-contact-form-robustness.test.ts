@@ -4,13 +4,14 @@
  *  - limite propre à la route, par visiteur, portée par les tiers déclarés dans
  *    `config/throttler-tiers.config.ts` : application Nest réelle (supertest),
  *    garde de limitation et règle d'exemption du dépôt, service simulé ;
- *  - le client rattaché à la demande vient de la session, jamais du corps.
+ *  - le client rattaché à la demande vient de la session, jamais du corps ;
+ *  - un nom refusé par le service donne une réponse 400 lisible.
  *
  * Les visiteurs sont désignés par des libellés, pas par des adresses.
  * Aucun appel réseau, aucune base.
  */
 import { HttpStatus, INestApplication } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
@@ -21,6 +22,8 @@ import { IsAdminGuard } from '@auth/is-admin.guard';
 import { CloudflareThrottlerGuard } from '@common/guards/cloudflare-throttler.guard';
 import { shouldSkipThrottling } from '../../src/config/throttler-skip.config';
 import { THROTTLER_TIERS } from '../../src/config/throttler-tiers.config';
+import { GlobalErrorFilter } from '../../src/modules/errors/filters/global-error.filter';
+import type { ErrorService } from '../../src/modules/errors/services/error.service';
 import { ContactService } from '../../src/modules/support/services/contact.service';
 import { ContactController } from '../../src/modules/support/controllers/contact.controller';
 
@@ -115,6 +118,53 @@ describe('ContactController — limite propre au dépôt du formulaire', () => {
     expect(Reflect.getMetadata('THROTTLER:TTLmedium', handler)).toBe(60_000);
     expect(Reflect.getMetadata('THROTTLER:LIMITlong', handler)).toBe(PER_HOUR);
     expect(Reflect.getMetadata('THROTTLER:TTLlong', handler)).toBe(3_600_000);
+  });
+});
+
+describe('ContactController — nom refusé', () => {
+  it('répond 400 avec le message de saisie, sans enregistrer ni écrire', async () => {
+    const from = jest.fn();
+    const sendMail = jest.fn();
+    const service = Object.assign(Object.create(ContactService.prototype), {
+      supabase: { from },
+      mailService: { sendMail },
+      logger: { error: jest.fn(), warn: jest.fn(), log: jest.fn() },
+    });
+    const allow = { canActivate: () => true };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ContactController],
+      providers: [
+        { provide: ContactService, useValue: service },
+        {
+          provide: APP_FILTER,
+          useValue: new GlobalErrorFilter({
+            logError: jest.fn().mockResolvedValue(undefined),
+          } as unknown as ErrorService),
+        },
+      ],
+    })
+      .overrideGuard(AuthenticatedGuard)
+      .useValue(allow)
+      .overrideGuard(IsAdminGuard)
+      .useValue(allow)
+      .overrideGuard(PermissionsGuard)
+      .useValue(allow)
+      .compile();
+    const app = moduleRef.createNestApplication();
+    app.useLogger(false);
+    await app.init();
+
+    const response = await request(app.getHttpServer())
+      .post('/api/support/contact')
+      .send({ ...BODY, name: 'Camille https://example.test' });
+    await app.close();
+
+    expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+    expect(response.body.message).toBe(
+      'Indiquez votre nom, sans adresse de site.',
+    );
+    expect(from).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
   });
 });
 
