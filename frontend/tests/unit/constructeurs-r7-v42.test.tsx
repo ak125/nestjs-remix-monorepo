@@ -1,0 +1,203 @@
+// Page constructeur (R7), maquette V4.2 : textes, liens et données structurées.
+import { renderToStaticMarkup } from "react-dom/server";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { describe, expect, it } from "vitest";
+
+import {
+  brandDisplayName,
+  buildBrandPageContent,
+  partFamily,
+  type R7Block,
+} from "~/components/constructeurs/brand-page-content";
+import { BrandPage } from "~/components/constructeurs/BrandPage";
+import { meta } from "~/routes/constructeurs.$brand[.]html";
+import renault from "./fixtures/r7-renault-v42.json";
+
+const OLD_BLOCKS: R7Block[] = [
+  {
+    id: "R7_S7_COMPATIBILITY",
+    renderedText: "**Étape 2** : puissance (carte grise, champ D.2).",
+  },
+  {
+    id: "R7_S8_SAFE_TABLE",
+    renderedText: "| Filtre à huile | 15 000 - 20 000 km |",
+  },
+  {
+    id: "R7_S9_FAQ",
+    renderedText:
+      "**Question une ?**\nRéponse une.\n\n**Question deux ?**\nRéponse deux.",
+  },
+];
+
+const gamme = (pg_id: number, pg_name: string, pg_alias: string) => ({
+  pg_id,
+  pg_name,
+  pg_alias,
+  pg_img: `${pg_alias}.webp`,
+});
+const page = (blocks: R7Block[], vehicles = true) => ({
+  brand: {
+    marque_id: 140,
+    marque_name: "RENAULT",
+    marque_alias: "renault",
+    marque_logo: "logo.webp",
+  },
+  seo: {
+    title: "Titre servi",
+    description: "Description servie",
+    robots: "index, follow",
+    canonical: "https://www.automecanik.com/constructeurs/renault-140.html",
+  },
+  popular_gammes: [
+    gamme(2, "Démarreur", "demarreur"),
+    gamme(7, "Filtre à huile", "filtre-a-huile"),
+    gamme(82, "Disque de frein", "disque-de-frein"),
+  ],
+  popular_parts: [
+    {
+      ...gamme(83, "Flexible de frein", "flexible-de-frein"),
+      modele_name: "CLIO II",
+      type_name: "1.5 dCi",
+      part_url:
+        "/pieces/flexible-de-frein-83/renault-140/clio-ii-140003/1-5-dci-29998.html",
+    },
+  ],
+  popular_vehicles: vehicles
+    ? [
+        {
+          modele_id: 140003,
+          modele_name: "CLIO II",
+          type_name: "1.2",
+          type_power_ps: 58,
+          image_url: "https://example.test/no.webp",
+          vehicle_url:
+            "/constructeurs/renault-140/clio-ii-140003/1-2-9040.html",
+        },
+      ]
+    : [],
+  related_brands: [
+    { marque_id: 47, marque_name: "DACIA", marque_alias: "dacia" },
+  ],
+  r7Content: { rendered_json: { blocks } },
+});
+
+function render(blocks: R7Block[], vehicles = true) {
+  const data = page(blocks, vehicles) as any;
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: (
+        <BrandPage
+          brand={data.brand}
+          content={buildBrandPageContent(data.brand.marque_name, blocks)}
+          gammes={data.popular_gammes}
+          parts={data.popular_parts}
+          vehicles={data.popular_vehicles}
+          relatedBrands={data.related_brands}
+        />
+      ),
+    },
+  ]);
+  const html = renderToStaticMarkup(<RouterProvider router={router} />);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return { doc, text: doc.body.textContent ?? "" };
+}
+
+const graph = (blocks: R7Block[]) => {
+  const tags = meta({
+    loaderData: page(blocks),
+    location: { pathname: "/constructeurs/renault-140.html" },
+  } as any) as any[];
+  return {
+    tags,
+    graph: tags.find((t) => t["script:ld+json"])["script:ld+json"]["@graph"],
+  };
+};
+
+describe("page constructeur V4.2", () => {
+  it("garde le H1 servi et tous les liens dans le HTML initial", () => {
+    const { doc } = render([]);
+    expect(doc.querySelectorAll("h1")).toHaveLength(1);
+    expect(doc.querySelector("h1")?.textContent).toBe(
+      "Catalogue pièces auto RENAULT",
+    );
+    const hrefs = [...doc.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    for (const href of [
+      "/pieces/demarreur-2.html",
+      "/pieces/flexible-de-frein-83.html",
+      "/pieces/plaquette-de-frein-402.html",
+      "/pieces/flexible-de-frein-83/renault-140/clio-ii-140003/1-5-dci-29998.html",
+      "/constructeurs/renault-140/clio-ii-140003/1-2-9040.html",
+      "/constructeurs/dacia-47.html",
+      "/diagnostic-auto",
+    ])
+      expect(hrefs).toContain(href);
+  });
+
+  it("n'affiche ni les kilométrages ni le champ D.2 des anciens blocs", () => {
+    const { text } = render(OLD_BLOCKS);
+    expect(text).not.toMatch(/\d\s?km|D\.2/);
+    expect(text).toContain("P.2 la puissance en kilowatts");
+    expect(text).toContain("Question deux ?");
+  });
+
+  it("reste complète sans photo, sans texte propre et sans véhicule", () => {
+    const { doc, text } = render([], false);
+    expect(text).toContain("Où trouver les pièces de votre Renault ?");
+    expect(text).not.toContain("Choisissez votre Renault");
+    expect(text).not.toContain("Crédits photographiques");
+    expect(doc.querySelectorAll("details").length).toBeGreaterThan(3);
+  });
+
+  it("affiche les textes, les photos et les crédits fournis par les données", () => {
+    const { doc, text } = render(renault.blocks as R7Block[]);
+    expect(text).toContain("distinguez la Clio II de la Clio III");
+    expect(text).toContain("Où lire la puissance de ma Renault ?");
+    for (const author of [
+      "M 93",
+      "Herranderssvensson",
+      "Alexander Migl",
+      "Johann H. Addicks",
+    ])
+      expect(text).toContain(author);
+    expect(doc.querySelector('img[alt^="Renault Kangoo III"]')).not.toBeNull();
+  });
+
+  it.each([
+    ["textes communs", OLD_BLOCKS],
+    ["textes Renault", renault.blocks as R7Block[]],
+  ])("balise exactement la FAQ et le guide affichés : %s", (_, blocks) => {
+    const { graph: nodes, tags } = graph(blocks);
+    const { doc } = render(blocks);
+    const summaries = [...doc.querySelectorAll("summary")].map((s) =>
+      s.firstChild?.textContent?.trim(),
+    );
+    const faq = nodes.find((n: any) => n["@type"] === "FAQPage").mainEntity;
+    expect(faq.map((q: any) => q.name)).toEqual(summaries.slice(0, faq.length));
+    const steps = nodes.find((n: any) => n["@type"] === "HowTo").step;
+    expect(steps.map((s: any) => s.name)).toEqual(
+      [...doc.querySelectorAll("ol h3")].map((h) => h.textContent),
+    );
+    expect(tags).toContainEqual({ title: "Titre servi" });
+    expect(nodes.map((n: any) => n["@type"])).toEqual([
+      "BreadcrumbList",
+      "Organization",
+      "CollectionPage",
+      "ItemList",
+      "ItemList",
+      "FAQPage",
+      "HowTo",
+    ]);
+  });
+
+  it("écrit la marque et range les gammes par famille", () => {
+    expect(brandDisplayName("LAND ROVER")).toBe("Land Rover");
+    expect(brandDisplayName("BMW")).toBe("BMW");
+    expect(brandDisplayName("CITROËN")).toBe("Citroën");
+    expect(partFamily("filtre-a-huile")).toBe("Filtres");
+    expect(partFamily("butee-d-embrayage")).toBe("Transmission");
+    expect(partFamily("demarreur")).toBe("Moteur et électricité");
+  });
+});

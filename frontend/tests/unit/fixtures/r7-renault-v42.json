@@ -1,0 +1,160 @@
+{
+  "blocks": [
+    {
+      "id": "R7_S2_MICRO_SEO",
+      "content_blocks": [
+        {
+          "type": "paragraph",
+          "text": "Vous cherchez des disques de frein pour une Clio ou un filtre à air pour une Mégane ? Choisissez la famille de pièces qui vous intéresse. Vous pourrez préciser votre Renault avant de consulter le catalogue. Si vous avez déjà la référence de la pièce, saisissez-la dans la recherche avec les lettres et les chiffres qui figurent sur la boîte ou sur votre facture."
+        },
+        {
+          "type": "paragraph",
+          "text": "Vous pouvez aussi commencer par votre véhicule. Sélectionnez le modèle, puis comparez les versions proposées avec les informations de vos documents. Deux Renault de la même année peuvent avoir une puissance ou une carrosserie différente. Le nom du modèle seul ne permet donc pas de choisir une référence."
+        }
+      ]
+    },
+    {
+      "id": "R7_S5_PARTS",
+      "media": [
+        {
+          "ref_id": 8,
+          "label": "Filtre à air",
+          "src": "uploads/articles/gammes-produits/catalogue/filtre-a-air-detoure.webp",
+          "alt": "Filtre à air plat de voiture",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Air_filter_for_Toyota_1KR-FE.jpg",
+          "author": "Ilya Plekhanov",
+          "licence": "CC BY-SA 3.0",
+          "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "ref_id": 9,
+          "label": "Filtre à carburant",
+          "src": "uploads/articles/gammes-produits/catalogue/filtre-a-carburant-detoure.webp",
+          "alt": "Filtre à carburant de voiture diesel",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Dieselfilter_PKW_VAG.jpg",
+          "author": "Johann H. Addicks",
+          "licence": "CC BY-SA 3.0",
+          "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "ref_id": 7,
+          "label": "Filtre à huile",
+          "src": "uploads/articles/gammes-produits/catalogue/filtre-a-huile-visse-detoure.webp",
+          "alt": "Filtre à huile vissé",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Filtro_olio_avvitabile.JPG",
+          "author": "Elwood",
+          "licence": "domaine public"
+        }
+      ]
+    },
+    {
+      "id": "R7_S6_VEHICLES",
+      "media": [
+        {
+          "ref_id": 140004,
+          "label": "Clio III",
+          "src": "uploads/constructeurs-automobiles/marques-modeles/renault/clio-3-photo.webp",
+          "alt": "Renault Clio III grise vue de trois quarts avant",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Renault_Clio_III_Facelift_20090603_front.JPG",
+          "author": "M 93",
+          "licence": "domaine public"
+        },
+        {
+          "ref_id": 140159,
+          "label": "Mégane IV",
+          "src": "uploads/constructeurs-automobiles/marques-modeles/renault/megane-4-photo.webp",
+          "alt": "Renault Mégane IV rouge vue de trois quarts avant",
+          "source_url": "https://commons.wikimedia.org/wiki/File:2016_Renault_Megane_IV_fl.jpg",
+          "author": "Herranderssvensson",
+          "licence": "CC BY-SA 3.0",
+          "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "ref_id": 140172,
+          "label": "Captur II",
+          "src": "uploads/constructeurs-automobiles/marques-modeles/renault/captur-2-photo.webp",
+          "alt": "Renault Captur II orange vu de trois quarts avant",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Renault_Captur_II_IMG_3310.jpg",
+          "author": "Alexander Migl",
+          "licence": "CC BY-SA 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "ref_id": 140180,
+          "label": "Kangoo III",
+          "src": "uploads/constructeurs-automobiles/marques-modeles/renault/kangoo-3-photo.webp",
+          "alt": "Renault Kangoo III blanc vu de trois quarts avant",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Renault_Kangoo_III_1X7A6972.jpg",
+          "author": "Alexander-93",
+          "licence": "CC BY-SA 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "id": "R7_S7_COMPATIBILITY",
+      "content_blocks": [
+        {
+          "type": "steps",
+          "items": [
+            "**Repérez la génération** Relevez le nom du modèle et sa génération. Sur une Clio, distinguez la Clio II de la Clio III, puis vérifiez la carrosserie, par exemple berline ou break.",
+            "**Précisez le moteur** Sur la carte grise, le champ P.1 donne la cylindrée, P.2 la puissance en kilowatts et P.3 le carburant. Pour une Clio III, la mention « 1.5 dCi » désigne plusieurs versions.",
+            "**Vérifiez la référence** Dans la liste des pièces, lisez les restrictions propres à votre véhicule. En cas de doute sur les dimensions ou les équipements, faites confirmer la référence avant de commander."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R7_S8_SAFE_TABLE",
+      "content_blocks": [
+        {
+          "type": "paragraph",
+          "text": "Consultez le programme d'entretien de votre version. Les intervalles varient selon le modèle, le moteur et l'année du véhicule."
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "Filtre à huile",
+              "L'échéance prévue dans le programme d'entretien de votre moteur."
+            ],
+            ["Filtre à air", "La fréquence indiquée pour votre moteur."],
+            [
+              "Filtre à carburant",
+              "La préconisation propre à la motorisation et au carburant de votre Renault."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R7_S9_FAQ",
+      "faq": [
+        {
+          "q": "Comment trouver une pièce pour ma Renault avec sa référence ?",
+          "a": "Saisissez la référence complète dans la recherche, en conservant les zéros du début. Par exemple, W 75/3 permet de retrouver la famille des filtres à huile. Vérifiez ensuite les indications du catalogue pour votre véhicule."
+        },
+        {
+          "q": "Pourquoi deux Clio III 1.5 dCi peuvent-elles utiliser des pièces différentes ?",
+          "a": "Une Clio III 1.5 dCi de 86 ch et une version de 106 ch portent le même nom de moteur. La puissance, la date de fabrication et les équipements peuvent modifier le choix de la pièce."
+        },
+        {
+          "q": "Quelle version choisir si ma Renault ressemble à la photo ?",
+          "a": "Utilisez la photo pour repérer le modèle. Comparez la génération, la carrosserie, l’année et la puissance avec les documents de votre véhicule. Pour un Kangoo, distinguez notamment la version particulière de la version Express."
+        },
+        {
+          "q": "Puis-je utiliser une pièce Dacia sur ma Renault ?",
+          "a": "Certaines références sont communes aux deux marques. Vérifiez que le catalogue mentionne votre version exacte et comparez la référence d’origine. La ressemblance des deux pièces ne suffit pas."
+        },
+        {
+          "q": "Que faire si ma motorisation manque dans la liste ?",
+          "a": "Ouvrez le catalogue complet de la gamme recherchée et reprenez la sélection de votre Renault. Si plusieurs versions restent possibles, faites confirmer la référence par un professionnel avant de commander."
+        },
+        {
+          "q": "Où lire la puissance de ma Renault ?",
+          "a": "Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Pour une Clio III 1.5 dCi, notre catalogue donne par exemple 63 kW pour 86 ch."
+        }
+      ]
+    }
+  ]
+}

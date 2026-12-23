@@ -50071,6 +50071,38 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/constructeurs/BrandPage.tsx",
+      "importedBy": [
+        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+      ],
+      "imports": [
+        "frontend/app/components/constructeurs/brand-page-content.ts",
+        "~/components/ui/PublicBreadcrumb",
+        "~/components/ui/ResponsiveImage",
+        "~/components/ui/button",
+        "~/components/ui/input",
+        "~/components/vehicle/VehicleSelector",
+        "~/types/brand.types",
+        "~/utils/image-optimizer",
+        "~/utils/vehicle-cookie"
+      ],
+      "kind": "config",
+      "loc": 713,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/constructeurs/BrandPage.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -50088,54 +50120,6 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "reachability"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/constructeurs/PopularGammesSection.tsx",
-      "importedBy": [
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
-      ],
-      "imports": [
-        "~/types/brand.types"
-      ],
-      "kind": "config",
-      "loc": 235,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/constructeurs/PopularGammesSection.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "reachability"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/constructeurs/RelatedBrandsSection.tsx",
-      "importedBy": [
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
-      ],
-      "imports": [
-        "~/types/brand.types"
-      ],
-      "kind": "config",
-      "loc": 197,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/constructeurs/RelatedBrandsSection.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -50158,6 +50142,31 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/constructeurs/brand-page-content.ts",
+      "importedBy": [
+        "frontend/app/components/constructeurs/BrandPage.tsx",
+        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+      ],
+      "imports": [
+        "~/types/brand.types"
+      ],
+      "kind": "config",
+      "loc": 232,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/constructeurs/brand-page-content.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -55319,8 +55328,7 @@
         "frontend/app/routes/account.messages.$messageId.tsx",
         "frontend/app/routes/blog-pieces-auto.auto.$marque.$modele.tsx",
         "frontend/app/routes/blog-pieces-auto.auto.$marque.index.tsx",
-        "frontend/app/routes/constructeurs.$brand.$model.$type.tsx",
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+        "frontend/app/routes/constructeurs.$brand.$model.$type.tsx"
       ],
       "imports": [
         "~/hooks/useSeoLinkTracking",
@@ -55690,8 +55698,7 @@
       "id": "frontend/app/components/ui/ResponsiveImage.tsx",
       "importedBy": [
         "frontend/app/components/manufacturers/FeaturedModelsCarousel.tsx",
-        "frontend/app/components/ui/index.ts",
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+        "frontend/app/components/ui/index.ts"
       ],
       "imports": [
         "~/utils/image-optimizer"
@@ -56889,15 +56896,13 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "importedBy": [
         "frontend/app/components/constructeurs/BrandHero.tsx",
-        "frontend/app/components/vehicle/index.ts",
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+        "frontend/app/components/vehicle/index.ts"
       ],
       "imports": [
         "@repo/database-types",
@@ -56917,7 +56922,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -63426,22 +63431,17 @@
       "id": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "importedBy": [],
       "imports": [
-        "frontend/app/components/constructeurs/PopularGammesSection.tsx",
-        "frontend/app/components/constructeurs/RelatedBrandsSection.tsx",
-        "frontend/app/components/seo/HtmlContent.tsx",
-        "frontend/app/components/ui/ResponsiveImage.tsx",
-        "frontend/app/components/vehicle/VehicleSelector.tsx",
+        "frontend/app/components/constructeurs/BrandPage.tsx",
+        "frontend/app/components/constructeurs/brand-page-content.ts",
         "frontend/app/services/api/brand.api.ts",
-        "frontend/app/services/brand-colors.service.ts",
         "frontend/app/types/brand.types.ts",
         "~/components/errors/ErrorGeneric",
-        "~/styles/brand-colors.css?url",
         "~/utils/cache-control",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1196,
+      "loc": 315,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "low",
@@ -65218,8 +65218,7 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/services/api/enhanced-vehicle.api.ts",
@@ -65238,7 +65237,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -65418,8 +65417,7 @@
       "importedBy": [
         "frontend/app/components/pieces/PiecesHeader.tsx",
         "frontend/app/routes/admin.couleurs-constructeurs.tsx",
-        "frontend/app/routes/constructeurs.$brand.$model.$type.tsx",
-        "frontend/app/routes/constructeurs.$brand[.]html.tsx"
+        "frontend/app/routes/constructeurs.$brand.$model.$type.tsx"
       ],
       "imports": [],
       "kind": "service",
@@ -69495,6 +69493,25 @@
       "loc": 80,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-model-410.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 204,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
