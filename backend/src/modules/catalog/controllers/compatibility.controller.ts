@@ -5,7 +5,9 @@ import {
   CompatibilityResult,
   VehicleSearchResult,
   CompatibilityStats,
+  TypeMineSearchResult,
 } from '../services/compatibility.service';
+import { DomainValidationException, ErrorCodes } from '@common/exceptions';
 import { RateLimitModerate } from '../../../common/decorators/rate-limit.decorator';
 
 /**
@@ -112,29 +114,33 @@ export class CompatibilityController {
 
   /**
    * 🔍 GET /api/vehicles/search/mine/:typeMine
-   * @description Search vehicle by Type Mine code (from vehicle registration card)
+   * @description Toutes les motorisations d'un numéro de Type Mine (ou CNIT).
+   * Numéro inconnu : 200 et liste vide. Numéro trop court : 400. Lecture en
+   * échec : 503.
    *
    * @example
-   * GET /api/vehicles/search/mine/BW00RB
+   * GET /api/vehicles/search/mine/BR2N06
    *
    * Response:
    * {
    *   "found": true,
-   *   "vehicle": {
-   *     "typeId": 33302,
-   *     "typeName": "1.5 dCi 90ch",
-   *     "brandName": "RENAULT",
-   *     "modelName": "CLIO IV",
-   *     "typeMine": "BW00RB"
-   *   }
+   *   "vehicles": [
+   *     { "typeId": 19052, "typeName": "1.5 dCi", "powerPs": 86, ... },
+   *     { "typeId": 19053, "typeName": "1.5 dCi", "powerPs": 106, ... }
+   *   ],
+   *   "unlisted": 0
    * }
    */
   @Get('api/vehicles/search/mine/:typeMine')
   async searchByTypeMine(
     @Param('typeMine') typeMine: string,
-  ): Promise<VehicleSearchResult> {
-    if (!typeMine || typeMine.length < 3) {
-      return { found: false, error: 'Type Mine must be at least 3 characters' };
+  ): Promise<TypeMineSearchResult> {
+    if (typeMine.replace(/\s/g, '').length < 3) {
+      throw new DomainValidationException({
+        code: ErrorCodes.VALIDATION.INVALID_FORMAT,
+        message: 'Type Mine : 3 caractères au minimum',
+        field: 'typeMine',
+      });
     }
     return this.compatibilityService.searchVehicleByTypeMine(typeMine);
   }
