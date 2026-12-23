@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 43,
-      "loc_total": 15451,
+      "files_count": 44,
+      "loc_total": 15516,
       "has_barrel": false
     },
     "bot-guard": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113527,
+      "loc_total": 113529,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 472,
-      "loc_total": 97747,
+      "files_count": 473,
+      "loc_total": 97811,
       "has_barrel": true
     },
     "upload": {
