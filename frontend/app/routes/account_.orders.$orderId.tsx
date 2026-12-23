@@ -390,7 +390,7 @@ export default function OrderDetailPage() {
                       )}
                     </span>
                   </div>
-                  {order.tva && (
+                  {!!order.tva && (
                     <div className="flex justify-between text-sm">
                       <span>TVA</span>
                       <span>{formatPrice(order.tva)}</span>
@@ -404,7 +404,7 @@ export default function OrderDetailPage() {
                       )}
                     </span>
                   </div>
-                  {order.discountAmount && order.discountAmount > 0 && (
+                  {!!order.discountAmount && order.discountAmount > 0 && (
                     <div className="flex justify-between text-sm text-green-600">
                       <span>Remise</span>
                       <span>-{formatPrice(order.discountAmount)}</span>
