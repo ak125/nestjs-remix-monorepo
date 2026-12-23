@@ -44872,35 +44872,6 @@
         "manual"
       ],
       "domain": "D4",
-      "id": "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
-      "importedBy": [],
-      "imports": [
-        "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
-        "backend/src/modules/diagnostic-engine/services/action-recommender.service.ts",
-        "backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts",
-        "backend/src/modules/diagnostic-engine/services/human-escalation-builder.service.ts",
-        "backend/src/modules/diagnostic-engine/services/intent-classifier.service.ts",
-        "backend/src/modules/diagnostic-engine/services/invariant-asserter.service.ts",
-        "backend/src/modules/diagnostic-engine/types/diagnostic-intent.ts",
-        "backend/src/modules/diagnostic-engine/types/evidence-pack.schema.ts"
-      ],
-      "kind": "test",
-      "loc": 180,
-      "owner": "@ak125/vehicle-team",
-      "path": "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.test.ts",
       "importedBy": [],
       "imports": [
@@ -44927,7 +44898,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
@@ -46171,7 +46141,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/services/action-recommender.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-integrity.test.ts",
@@ -46187,7 +46156,7 @@
         "backend/src/modules/diagnostic-engine/types/recommended-action.ts"
       ],
       "kind": "service",
-      "loc": 260,
+      "loc": 252,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/services/action-recommender.service.ts",
       "risk": "medium",
@@ -46211,7 +46180,7 @@
         "backend/src/modules/diagnostic-engine/types/evidence-pack.schema.ts"
       ],
       "kind": "test",
-      "loc": 199,
+      "loc": 194,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/services/action-recommender.test.ts",
       "risk": "medium",
@@ -46363,7 +46332,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts"
@@ -46397,7 +46365,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/services/human-escalation-builder.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts"
@@ -46408,7 +46375,7 @@
         "backend/src/modules/diagnostic-engine/types/human-escalation.ts"
       ],
       "kind": "service",
-      "loc": 63,
+      "loc": 61,
       "owner": "@ak125/vehicle-team",
       "path": "backend/src/modules/diagnostic-engine/services/human-escalation-builder.service.ts",
       "risk": "medium",
@@ -46426,7 +46393,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/services/intent-classifier.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/services/action-recommender.service.ts",
@@ -46483,7 +46449,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/services/invariant-asserter.service.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.module.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-handoff-integrity.test.ts",
         "backend/src/modules/diagnostic-engine/services/diagnostic-resolution-pipeline.service.ts",
@@ -46779,7 +46744,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/types/diagnostic-intent.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/services/action-recommender.service.ts",
         "backend/src/modules/diagnostic-engine/services/confidence-policy.ts",
         "backend/src/modules/diagnostic-engine/services/intent-classifier.service.ts",
@@ -46863,7 +46827,6 @@
       "domain": "D4",
       "id": "backend/src/modules/diagnostic-engine/types/evidence-pack.schema.ts",
       "importedBy": [
-        "backend/src/modules/diagnostic-engine/diagnostic-action-targets-served.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.test.ts",
         "backend/src/modules/diagnostic-engine/diagnostic-engine.orchestrator.ts",
@@ -49207,7 +49170,7 @@
         "backend/src/modules/marketing/interfaces/marketing-hub.interfaces.ts"
       ],
       "kind": "service",
-      "loc": 369,
+      "loc": 370,
       "owner": "@ak125/marketing-team",
       "path": "backend/src/modules/marketing/templates/brand-rules-seed.ts",
       "risk": "low",
@@ -71767,7 +71730,7 @@
         "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
-      "loc": 368,
+      "loc": 395,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/vehicle-rpc.service.ts",
       "risk": "high",
@@ -76571,7 +76534,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 459,
+      "loc": 576,
       "owner": "@ak125",
       "path": "backend/tests/unit/vehicle-rpc.service.test.ts",
       "risk": "medium",
@@ -77920,6 +77883,7 @@
         "frontend/app/root.tsx"
       ],
       "imports": [
+        "frontend/app/components/cart/cart-utils.ts",
         "frontend/app/components/navbar/CartSidebarSimple.tsx",
         "frontend/app/components/navbar/UserDropdownMenu.tsx",
         "frontend/app/components/ui/badge.tsx",
@@ -77929,7 +77893,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 539,
+      "loc": 546,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/Navbar.tsx",
       "risk": "low",
@@ -80354,7 +80318,7 @@
         "~/schemas/cart.schemas"
       ],
       "kind": "config",
-      "loc": 223,
+      "loc": 232,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartSummaryBlock.tsx",
       "risk": "low",
@@ -80422,7 +80386,7 @@
         "frontend/app/components/cart/cart-utils.ts"
       ],
       "kind": "config",
-      "loc": 82,
+      "loc": 88,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/FreeShippingProgress.tsx",
       "risk": "low",
@@ -80435,11 +80399,13 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual"
+        "manual",
+        "reachability"
       ],
       "domain": "D8",
       "id": "frontend/app/components/cart/cart-utils.ts",
       "importedBy": [
+        "frontend/app/components/Navbar.tsx",
         "frontend/app/components/cart/CartItemRow.tsx",
         "frontend/app/components/cart/CartSummaryBlock.tsx",
         "frontend/app/components/cart/FreeShippingProgress.tsx"
@@ -80448,14 +80414,14 @@
         "~/utils/safe-storage"
       ],
       "kind": "config",
-      "loc": 75,
+      "loc": 79,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/cart-utils.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "UNKNOWN"
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -80608,12 +80574,11 @@
       "imports": [
         "~/components/ui/button",
         "~/components/ui/spinner",
-        "~/config/site",
         "~/schemas/checkout.schemas",
         "~/types/payment"
       ],
       "kind": "config",
-      "loc": 245,
+      "loc": 244,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutPaiementSection.tsx",
       "risk": "low",
@@ -80653,9 +80618,11 @@
       "importedBy": [
         "frontend/app/components/checkout/CheckoutOrderSummary.tsx"
       ],
-      "imports": [],
+      "imports": [
+        "~/components/cart/cart-utils"
+      ],
       "kind": "config",
-      "loc": 67,
+      "loc": 72,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/FreeShippingBar.tsx",
       "risk": "low",
@@ -81214,7 +81181,7 @@
         "~/components/ui/card"
       ],
       "kind": "config",
-      "loc": 114,
+      "loc": 108,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/ActionCard.tsx",
       "risk": "low",
@@ -81274,7 +81241,7 @@
         "~/components/ui/card"
       ],
       "kind": "config",
-      "loc": 82,
+      "loc": 77,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/HumanEscalationCard.tsx",
       "risk": "low",
@@ -81526,7 +81493,7 @@
         "frontend/app/components/diagnostic-wizard/results/v1a-intent-types.ts"
       ],
       "kind": "config",
-      "loc": 72,
+      "loc": 34,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/diagnostic-wizard/results/v1a-handoff-client.ts",
       "risk": "low",
@@ -81734,10 +81701,11 @@
       "id": "frontend/app/components/ecommerce/MobileOptimizedCard.tsx",
       "importedBy": [],
       "imports": [
-        "frontend/app/components/ecommerce/SmartHeader.tsx"
+        "frontend/app/components/ecommerce/SmartHeader.tsx",
+        "~/components/cart/cart-utils"
       ],
       "kind": "config",
-      "loc": 546,
+      "loc": 587,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ecommerce/MobileOptimizedCard.tsx",
       "risk": "low",
@@ -81756,10 +81724,11 @@
       "id": "frontend/app/components/ecommerce/ProductCard.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/cart/cart-utils",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 491,
+      "loc": 492,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ecommerce/ProductCard.tsx",
       "risk": "low",
@@ -81778,10 +81747,11 @@
       "id": "frontend/app/components/ecommerce/QuickCartDrawer.tsx",
       "importedBy": [],
       "imports": [
-        "frontend/app/utils/delivery-eta.ts"
+        "frontend/app/utils/delivery-eta.ts",
+        "~/components/cart/cart-utils"
       ],
       "kind": "config",
-      "loc": 575,
+      "loc": 578,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ecommerce/QuickCartDrawer.tsx",
       "risk": "low",
@@ -84078,12 +84048,13 @@
       ],
       "imports": [
         "frontend/app/lib/utils.ts",
+        "~/components/cart/cart-utils",
         "~/components/ui/badge",
         "~/hooks/useNativeDialog",
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 213,
+      "loc": 220,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/navbar/CartSidebarSimple.tsx",
       "risk": "low",
@@ -85631,7 +85602,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 65,
+      "loc": 62,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/R1TrustStrip.tsx",
       "risk": "low",
@@ -88505,7 +88476,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 52,
+      "loc": 43,
       "owner": "__unassigned__",
       "path": "frontend/app/config/site.ts",
       "risk": "low",
@@ -89504,11 +89475,9 @@
       "domain": "D8",
       "id": "frontend/app/routes/_public+/_layout.tsx",
       "importedBy": [],
-      "imports": [
-        "~/config/site"
-      ],
+      "imports": [],
       "kind": "route",
-      "loc": 104,
+      "loc": 103,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/_layout.tsx",
       "risk": "medium",
@@ -89527,11 +89496,10 @@
       "id": "frontend/app/routes/_public+/aide.tsx",
       "importedBy": [],
       "imports": [
-        "~/components/ui/button",
-        "~/config/site"
+        "~/components/ui/button"
       ],
       "kind": "route",
-      "loc": 228,
+      "loc": 284,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/aide.tsx",
       "risk": "medium",
@@ -89650,11 +89618,10 @@
         "~/components/ui/checkbox",
         "~/components/ui/input",
         "~/components/ui/label",
-        "~/config/site",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1159,
+      "loc": 1158,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/_public+/register.tsx",
       "risk": "medium",
@@ -90118,12 +90085,11 @@
         "~/components/errors/ErrorGeneric",
         "~/components/ui/alert",
         "~/components/ui/button",
-        "~/config/site",
         "~/utils/logger",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 529,
+      "loc": 525,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/account_.orders.$orderId.invoice.tsx",
       "risk": "medium",
@@ -93618,7 +93584,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 895,
+      "loc": 903,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/blog-pieces-auto.conseils.$pg_alias.tsx",
       "risk": "medium",
@@ -94814,19 +94780,17 @@
       "importedBy": [],
       "imports": [
         "frontend/app/server/session.server.ts",
-        "~/components/diagnostic-wizard/results/v1a-handoff-client",
         "~/components/errors/ErrorGeneric",
         "~/components/layout/Container",
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/alert",
         "~/components/ui/button",
-        "~/config/site",
         "~/utils/logger",
         "~/utils/page-role.types",
         "~/utils/proxy-headers.server"
       ],
       "kind": "route",
-      "loc": 1186,
+      "loc": 1179,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "medium",
@@ -95094,13 +95058,12 @@
         "~/components/errors/ErrorGeneric",
         "~/components/layout/Container",
         "~/components/seo/HtmlContent",
-        "~/config/site",
         "~/utils/internal-api.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 503,
+      "loc": 500,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/legal.$pageKey.tsx",
       "risk": "medium",
@@ -95261,10 +95224,14 @@
       "importedBy": [],
       "imports": [
         "~/components/errors/ErrorGeneric",
-        "~/utils/logger"
+        "~/utils/logger",
+        "~/utils/pieces-id-resolution.server",
+        "~/utils/pieces-route.utils",
+        "~/utils/pieces-vehicle.loader.server",
+        "~/utils/url-builder.utils"
       ],
       "kind": "route",
-      "loc": 214,
+      "loc": 403,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/pieces.$.tsx",
       "risk": "medium",
@@ -95747,7 +95714,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1327,
+      "loc": 1372,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/reference-auto.$slug.tsx",
       "risk": "medium",
@@ -96230,11 +96197,10 @@
       "imports": [
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
-        "~/components/errors/ErrorGeneric",
-        "~/config/site"
+        "~/components/errors/ErrorGeneric"
       ],
       "kind": "route",
-      "loc": 106,
+      "loc": 105,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/unauthorized.tsx",
       "risk": "medium",
@@ -97691,7 +97657,7 @@
         "~/utils/internal-api.server"
       ],
       "kind": "config",
-      "loc": 84,
+      "loc": 142,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/blog-article-redirect.server.ts",
       "risk": "medium",
@@ -98455,7 +98421,7 @@
         "~/utils/pieces-route.utils"
       ],
       "kind": "config",
-      "loc": 285,
+      "loc": 386,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-id-resolution.server.ts",
       "risk": "medium",
@@ -98549,7 +98515,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 760,
+      "loc": 925,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-vehicle.loader.server.ts",
       "risk": "medium",
@@ -98613,7 +98579,6 @@
       "id": "frontend/app/utils/r1-builders.ts",
       "importedBy": [],
       "imports": [
-        "~/config/site",
         "~/types/gamme-page-contract.types",
         "~/utils/dedupe-strings",
         "~/utils/faq-validator",
@@ -98621,7 +98586,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "service",
-      "loc": 287,
+      "loc": 286,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "medium",
@@ -101069,26 +101034,6 @@
         "manual"
       ],
       "domain": "D2",
-      "id": "frontend/tests/unit/contact-details-pages.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 73,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/contact-details-pages.test.tsx",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
       "id": "frontend/tests/unit/contact-form-robustness.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -101113,7 +101058,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 241,
+      "loc": 227,
       "owner": "@ak125",
       "path": "frontend/tests/unit/contact-ticket-number.test.tsx",
       "risk": "medium",
@@ -101196,26 +101141,6 @@
       "loc": 191,
       "owner": "@ak125",
       "path": "frontend/tests/unit/degraded-fallback-cache.test.ts",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
-      "id": "frontend/tests/unit/diagnostic-contact-context.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 199,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/diagnostic-contact-context.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -101669,6 +101594,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/free-shipping-wording.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 126,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/free-shipping-wording.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/funnel-beacon.test.ts",
       "importedBy": [],
       "imports": [],
@@ -101796,6 +101741,26 @@
       "loc": 34,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-schemas-howto.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/guides-renamed-alias-redirect.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 332,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/guides-renamed-alias-redirect.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -102529,6 +102494,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/pieces-splat-legacy-addresses.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 626,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/pieces-splat-legacy-addresses.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/pieces-substitution-data-suffix.test.ts",
       "importedBy": [],
       "imports": [],
@@ -102593,7 +102578,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 703,
+      "loc": 936,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-vehicle-loader-canonical-redirect.test.ts",
       "risk": "medium",
@@ -103096,26 +103081,6 @@
       "loc": 413,
       "owner": "@ak125",
       "path": "frontend/tests/unit/seo-hub-observability-sources.test.tsx",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
-      "id": "frontend/tests/unit/site-contact-source.test.ts",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 118,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/site-contact-source.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -113030,11 +112995,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "7c4fc887e55ffd3d9248bc5434f8d06fb46c77d761ab0a91df8fd64940c6c72d",
+      "audit/registry/files.json": "f97dd207327a5374f53d4d8141fecd9b501cb9edafe9e4cbb742f25293c9e03d",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "8b1154643bbf"
+    "sotFingerprint": "a741a192f441"
   },
   "runtime": [
     {

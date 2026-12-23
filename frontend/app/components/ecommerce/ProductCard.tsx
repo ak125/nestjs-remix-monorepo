@@ -23,6 +23,7 @@
  */
 
 import { useState, memo, useCallback } from "react";
+import { FREE_SHIPPING_LABEL } from "~/components/cart/cart-utils";
 import { logger } from "~/utils/logger";
 
 // Types
@@ -379,7 +380,7 @@ export const ProductCard = memo(function ProductCard({
 
           {/* TVA indication */}
           <p className="font-sans text-xs text-neutral-500 mt-1">
-            TTC • Livraison gratuite dès 50€
+            TTC • {FREE_SHIPPING_LABEL}
           </p>
         </div>
 

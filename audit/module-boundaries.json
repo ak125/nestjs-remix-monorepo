@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 77,
-      "loc_total": 16857,
+      "files_count": 76,
+      "loc_total": 16662,
       "has_barrel": false
     },
     "errors": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116178,
+      "loc_total": 116459,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113131,
+      "loc_total": 113475,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -412,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7355,
+      "loc_total": 7356,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 469,
-      "loc_total": 96298,
+      "loc_total": 97328,
       "has_barrel": true
     },
     "upload": {
@@ -1020,7 +1020,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9852,
+      "loc_total": 9879,
       "has_barrel": false
     },
     "wiki": {
