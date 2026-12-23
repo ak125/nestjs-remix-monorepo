@@ -9,8 +9,9 @@ Règle des images de bloc : §7 de `medias.md` du skill (`references/medias.md`,
 recopiée ici.
 
 Cinq emplacements d'images existent en base pour la R1 (`HERO`, `TYPES`, `PRICE`, `LOCATION`, `OG`),
-avec leurs prompts ; #2407 corrige les règles qui les produisent. La base n'a pas été relue pour ce
-relevé.
+avec leurs prompts ; #2407 corrige les règles qui les produisent. État lu en base
+le 2026-12-23 à 22:23 UTC (remis par le fil du contenu, non revérifié) : cinq prompts sur cinq approuvés,
+avec image.
 
 | Emplacement dans la maquette C | Photo préparée | Auteur et droit |
 |---|---|---|
@@ -24,8 +25,9 @@ relevé.
 
 Même règle des images que pour R1 (§7 de `medias.md`, #2407).
 
-Trois emplacements existent en base pour la R3 (`HERO`, `S2`, `S3`), avec trois prompts jamais
-utilisés et sans image.
+Trois emplacements existent en base pour la R3 (`HERO`, `S2`, `S3`) : prompts en attente, sans image (même
+lecture, remis par le fil du contenu, non revérifié). Deux lignes R6 sont aussi en attente : la page R6
+n'existe pas (Marwane, 23 déc. 2026), rien à en faire ici.
 
 | Bloc de R3-13 | Photo préparée | Auteur et droit |
 |---|---|---|

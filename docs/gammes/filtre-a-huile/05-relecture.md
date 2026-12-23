@@ -1,5 +1,10 @@
 # Relecture — filtre-a-huile (editorial-review.md §10)
 
+> **État du 11 décembre 2026.** Ce fichier garde la trace de cette étape. L'état actuel est dans
+> [00-existant.md](00-existant.md) et [04-contenu-relu.md](04-contenu-relu.md).
+> La dernière relecture indépendante (PR WIKI #185) est un échec sur une version antérieure ; la fiche #190 reste
+> à faire relire.
+
 - **original** : `04-contenu.md` de ce dossier, sha256 `232013401ac837a31f5b38ecfd4a73649a4421d5296e3d3c498fc681ef37a6b3`. Non modifié.
 - **proposition** : texte complet ci-dessous (bloc « Proposition »).
 - **changements** :

@@ -36,21 +36,68 @@ rien de la fiche n'est donc affiché aujourd'hui.
 | Proposition recalée sur neuf sources actives | PR WIKI #150 | fusion `c2fe640f12` (2026-12-22) | fusionnée ; proposition, la fiche admise n'a pas changé |
 | Sources : inscription, activation, lecture du catalogue | PR WIKI #147, #149, #144 | fusions `624f07c293`, `df87e7c8ae`, `746c3f087c` (2026-12-19) | fusionnées |
 | Règles de promotion (P54) | PR WIKI #151, #153 | fusions `70df34dfa6`, `e512d57ee3` (2026-12-22) | fusionnées |
-| Sources des blocs R3 sans source | PR WIKI #191 | tête `7df5b23d` | brouillon, 27 entrées de catalogue |
-| Captures de ces 27 pages | PR RAW #101 | tête `5527d95b052e59419c578c20becf933ca3a0c668` | brouillon |
-| Captures Filtres et Freinage | PR RAW #99 | tête `44918558bd29ecb5f9caa2ffd0ccbe78b5f29ca7` | brouillon ; remplace #95 et #98 |
+| Sources des blocs R3 sans source | PR WIKI #191 | tête `7df5b23d` | brouillon, 27 entrées de catalogue ; remplacée par WIKI #193 |
+| Captures de ces 27 pages | PR RAW #101 | tête `5527d95b052e59419c578c20becf933ca3a0c668` | brouillon ; remplacée par RAW #103 |
+| Captures Filtres et Freinage | PR RAW #99 | tête `44918558bd29ecb5f9caa2ffd0ccbe78b5f29ca7` | brouillon ; remplacée par RAW #103 |
 | Preuves et captures déjà dans RAW | `sources/web-research/filtre-a-huile/` (5 fichiers), `sources/auto-captures/filtre-a-huile/` (14 fichiers) | RAW `main` à `b792e22` (2026-12-14) | dans RAW |
 | Mots-clés | `07-mots-cles.md` | | |
+
+### Sources réunies
+
+| Pièce | Emplacement | Version | État |
+|---|---|---|---|
+| Captures des gammes Ads | PR RAW #103 | tête `2020885f79079e802e16f7baab812de63254412a` | brouillon ; réunit #99, #100, #101 et #102, qu'elle remplace |
+| Catalogue de ces sources | PR WIKI #193 | tête `657fec1b99` | brouillon ; réunit #187, #188, #191 et la part catalogue de #192 |
+
+Les deux fusions sont acceptées par Marwane (question 105, remis par le fil du contenu, non revérifié). Aucune de ces sources n'est encore
+active. Les PR remplacées ne sont citées plus haut que pour l'historique ; elles restent ouvertes, à fermer par Marwane.
+
+### Relectures de sens indépendantes
+
+| PR WIKI | Fiche relue | Verdict |
+|---|---|---|
+| #152 | version antérieure à #190 | échec (FAIL) |
+| #155 | #154 à `decb81c5e6` | échec (FAIL) |
+| #163 | #154 à `5fdb1e453e` | échec (FAIL) |
+| #177 | #154 à `1d0075ad51` | exécution en erreur (ERROR) : rien n'a été relu |
+| #185 | #154 à `1d0075ad51`, relance de #177 | échec (FAIL) |
+
+Toutes portent sur des versions antérieures. **La PR WIKI #190 n'a encore aucune relecture.**
+
+### Travail plus ancien, déjà sur `main`
+
+| Pièce | Version | Ce qui sert |
+|---|---|---|
+| [`docs/audits/editorial-filtre-huile-20261030/PROMPTS.md`](../../../docs/audits/editorial-filtre-huile-20261030/PROMPTS.md) | `9d1d822078` (2026-10-31) | prompts d'images de l'audit éditorial |
+| [`docs/audits/editorial-filtre-huile-20261030/MEDIA.md`](../../../docs/audits/editorial-filtre-huile-20261030/MEDIA.md) | `9d1d822078` (2026-10-31) | images et vidéo prévues |
+| [`audit/content/raw-evidence/filtre-a-huile.raw-evidence.json`](../../../audit/content/raw-evidence/filtre-a-huile.raw-evidence.json) | `cba1510ac3` (2026-06-13) | relevé des preuves RAW par bloc |
+| [`audit/content/raw-evidence/diagnostic/filtre-a-huile.raw-evidence.json`](../../../audit/content/raw-evidence/diagnostic/filtre-a-huile.raw-evidence.json) | sur `main` | même relevé, pour le diagnostic |
+
+### En base
+
+Lecture du 2026-12-23, 22:23 UTC, remis par le fil du contenu, non revérifié : plans de mots-clés R1 et R3 au statut « validated »
+(mars et avril 2026), guide d'achat R1 et douze sections conseil R3, qui sont l'ancien texte ; aucune vidéo
+produite pour cette gamme. Ces éléments existent ; leurs valeurs ne sont pas recopiées ici.
+
+### Têtes des PR, relevées le 2026-12-23 à 22:30 UTC
+
+| PR | Tête | État |
+|---|---|---|
+| #2407, règle des images | `29538e480b5a2cbbba8031f4c1e51b7ca1a1eb06` | brouillon, en conflit avec `main` |
+| #2432, la R1 lit la fiche | `d253314cbdc75903d1972362283a7f3bce8d159a` | brouillon, réglage éteint |
+| #2210, page R1 | `aad36f2d5cf738354f46c014bf4f8cb5fc0ca59d` | brouillon, en conflit avec `main` |
+| #2417, page R3 | `dd3bfff4e044e5e846018a1a9ac9a9b2fddee375` | brouillon, en conflit avec `main` |
+| WIKI #190, fiche filtre à huile | `dba03254344be0da86ece550d2a094daa713f463` | brouillon |
 
 ### Ce dépôt
 
 | Pièce | Rôle | Version | État |
 |---|---|---|---|
 | PR #2210 | page R1, maquette version C | tête `aad36f2d5cf738354f46c014bf4f8cb5fc0ca59d` | brouillon, en conflit avec `main` |
-| PR #2432 | la R1 lit la fiche WIKI | tête `b917a905bb37c8719f93e730525bc0a08aa75851` | brouillon, éteinte par défaut |
+| PR #2432 | la R1 lit la fiche WIKI | tête `d253314cbdc75903d1972362283a7f3bce8d159a` | brouillon, éteinte par défaut |
 | PR #2417 | page R3 | tête `dd3bfff4e044e5e846018a1a9ac9a9b2fddee375` | brouillon, en conflit avec `main` ; plus ancienne que R3-13 |
 | PR #2078 | FAQ de la R3 en paires, jusqu'au balisage | tête `c542d9f6a87dcf6a18c10e1274c93be8abaea20a` | brouillon |
-| PR #2407 | images : règles, contrôle et prompts | tête `53e94c22799e8ffb902266fc10721e9ce2b433ae` | brouillon, en conflit avec `main` |
+| PR #2407 | images : règles, contrôle et prompts | tête `29538e480b5a2cbbba8031f4c1e51b7ca1a1eb06` | brouillon, en conflit avec `main` |
 | PR #2211 | revue experte de la maquette R1 | tête `544bc3ae354480a5eca8f16d1d2c2c408af41947` | brouillon |
 | PR #2201 | carte des requêtes, citée par `01-questions.md` | tête `2d8ed028c736dc3aee4fdeb754a5baaf1af15345` | brouillon |
 | PR #2403 | contrôle hors ligne des audits de gamme | tête `d4e3c2fa7417f724858dbe6d176e5d3011dc5944` | brouillon |
@@ -67,13 +114,13 @@ rien de la fiche n'est donc affiché aujourd'hui.
 
 ### Archive privée du Space
 
-Pages 022, 028, 035, 060, 062 et 063, citées par numéro seulement.
+Pages 022, 028, 035, 046, 049, 060, 062 et 063, citées sans extrait.
 
 ## 3. Relevé du 2026-12-11 (mandat HE), repris
 
 | Élément | Chemin / état | Ce qui sert |
 |---|---|---|
-| Dossier du 06 demandé (dossier de reprise FH-004, sur DEV) | dossier de reprise de code ; **table Q1–Q26 non trouvée sur DEV** (seul `q12-decision-06.json` y fait référence) | rien de rédactionnel |
+| Dossier du 06 demandé (dossier de reprise FH-004, sur DEV) | dossier de reprise de code ; table des 26 questions : dans l'archive privée du Space, page 049 « Benchmark et preuves », à laquelle renvoie la page 046 « Recherche et preuves » ; comparée à la fiche dans `01-questions.md` | rien de rédactionnel |
 | Audit éditorial | `docs/audits/editorial-filtre-huile-20261030/AUDIT.md` (monorepo, 582 lignes) | références analysées (§4), faits « à admettre » F-C1…F-C11 (§6) ; repris comme liste de pistes, chaque fait reprouvé ici |
 | Proposition R3 v5 du paquet FH | paquet FH-004 sur DEV, `editorial/R3-proposition-v5.md` (17 220 car.) | plan de guide et questions de FAQ ; texte non repris tel quel |
 | Fiche WIKI | `gamme:filtre-a-huile`, truth_level L2, approuvée 2026-09-30 (lecture seule) | 3 sources RAW ; a déjà écarté « à chaque vidange », serrage, ISO 4548 faute de preuve |
@@ -123,7 +170,7 @@ Restés sur DEV, cités par empreinte :
 
 | Page | Prêt | Manque |
 |---|---|---|
-| R1 | maquette C validée ; texte dans la fiche #190 ; lecture de la fiche (#2432) | mise à jour de #2210 ; règle de reprise à revoir, elle refuse la fiche ; images à poser (`08-medias.md`) |
-| R3 | maquette R3-13 validée ; texte des 11 blocs dans #190 | relecture de sens de #190 ; avis du 11 sur les précautions ; fusion de #189 puis #190 ; #2417 à remettre au niveau de R3-13 ; images à poser |
+| R1 | maquette C validée ; texte dans la fiche #190 ; lecture de la fiche (#2432) | relecture indépendante de #190 ; prix à lire dans le catalogue ; mise à jour de #2210 ; images à poser (`08-medias.md`). Règle de reprise décidée : les sujets (question 95, `04-contenu-relu.md`) |
+| R3 | maquette R3-13 validée ; texte des 11 blocs dans #190 | sources à activer (RAW #103, WIKI #193) ; relecture de sens de #190 ; avis du 11 sur les précautions ; fusion de #189 puis #190 ; #2417 à remettre au niveau de R3-13 ; images à poser |
 
 Suivi : ligne `filtre-a-huile` de `docs/gammes/SUIVI.md`.

@@ -19,8 +19,24 @@ est écrit par la page.
 | Questions fréquentes | `faq` | dans #190, six questions ; R1 et R3 lisent la même FAQ |
 | Prix | la page, sans montant | conseil absent si la fiche remplace l'ancien texte ; correction faite, pas encore poussée sur #2210 |
 
-À décider avant la mise en service : la règle de #2432 compare des longueurs et garderait l'ancien
-texte, plus long mais sans source.
+Règle de reprise, décidée par Marwane le 2026-12-23 à 21:48:33 UTC (question 95, « Oui, les sujets ») : une
+fiche plus courte peut remplacer l'ancien texte si elle traite la compatibilité, le prix, les types, les
+marques et les précautions. Un sujet ne manque que pour un motif écrit ; le prix, jamais. Une relecture
+indépendante est obligatoire. #2432 porte cette règle, en brouillon et réglage éteint ; la longueur n'y est
+plus qu'un avertissement.
+
+Essai à blanc de #2432 sur DEV, avec le texte de #190 (corps de la PR, 2026-12-22) :
+
+| Sujet | Réponse |
+|---|---|
+| Compatibilité | la page |
+| Prix | sans réponse : il faut un montant, lu dans le catalogue par la page (#2210) |
+| Types | la fiche |
+| Marques | la page |
+| Précautions | la fiche |
+
+Tant que le prix manque, ou que #190 n'a pas de relecture indépendante réussie, l'ancien texte est gardé en
+entier.
 
 ## R3
 

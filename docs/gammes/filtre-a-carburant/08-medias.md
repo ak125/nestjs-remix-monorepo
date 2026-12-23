@@ -4,33 +4,60 @@ Relevé du 2026-12-23. Emplacements : ceux des deux maquettes, comme pour le
 [filtre à huile](../filtre-a-huile/08-medias.md). Aucune image ni vidéo de cette gamme n'est en ligne par ce
 travail.
 
+Photos gardées par Marwane le 2026-12-23 à 21:45 UTC (question 93, « Oui, garde-les ») : les photos seulement, ni
+texte ni mise en ligne. Elles restent hors dépôt ; ce fichier dit où chacune va et qui en est l'auteur.
+
 ## R1
 
 Règle des images de bloc : §7 de `medias.md` du skill (`references/medias.md`, ajouté par #2407). Elle n'est pas
 recopiée ici.
 
+Prompts en base, lecture du 2026-12-23 à 22:23 UTC (remis par le fil du contenu, non revérifié) : `HERO` seul approuvé, avec image ; les quatre autres (`TYPES`, `PRICE`, `LOCATION`, `OG`) en attente.
+
 | Emplacement dans la maquette C | Photo |
 |---|---|
-| Ouverture, à gauche du sélecteur | à choisir |
-| Types | à choisir |
-| Contenu de la boîte | à choisir |
+| Ouverture, à gauche du sélecteur (`HERO`) | `r1-ouverture` : Valeo Group, trois vidéos ci-dessous, CC BY (assemblage) |
+| Types (`TYPES`) | `r1-types` : mêmes sources (assemblage) |
+| Contenu de la boîte | aucune photo retenue |
 | « Aller plus loin », sur les pages des autres filtres | photo de la pièce prête, gardée hors dépôt : [Johann H. Addicks](https://commons.wikimedia.org/wiki/File:Dieselfilter_PKW_VAG.jpg), CC BY-SA 3.0, auteur à citer |
 
 ## R3
 
 Même règle des images que pour R1 (§7 de `medias.md`, #2407).
 
-| Bloc de R3-13 | Photo |
-|---|---|
-| Ouverture ; blocs 1 à 6 et 8 | à choisir |
-| 7, 9 et 11 | illustrations de la maquette |
-| 10 Pièces liées | photos des autres filtres, voir le filtre à huile |
+Aucun prompt R3 en base pour cette gamme (même lecture, remis par le fil du contenu, non revérifié).
+
+| Bloc de R3-13 | Photo | Emplacement prévu | Auteur et droit |
+|---|---|---|---|
+| Ouverture | `r3-ouverture` | `HERO` | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:42, CC BY |
+| 2 Quand remplacer | `r3-cartouche-usagee` | bloc 2 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:10, CC BY |
+| 3 Diagnostic rapide | `r3-filtre-visse-en-place` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 2:21, CC BY |
+| 4 Choix avant montage | `piece-filtre-visse` | bloc 4 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 2:37, CC BY |
+| 5 Déposer | `r3-vider-ancien-filtre` | bloc 5 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:17, CC BY |
+| 6 Monter | `r3-joint-filtre-visse` ; `r3-poser-cartouche` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:33, CC BY ; Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:42, CC BY |
+| 7 Erreurs à éviter | `r3-joint-cartouche` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:35, CC BY |
+| 8 Contrôler | `r3-controle-raccords` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 2:14, CC BY |
+| 1 Avant de remplacer | aucune photo attribuée | — | — |
+| 9 et 11 | sans photo | — | — |
+| 10 Pièces liées | photos des autres filtres, voir le filtre à huile | — | Qurren, CC BY-SA 3.0, pour le filtre d'habitacle |
+
+« Aucun » : la photo est prête, mais aucun emplacement n'existe en base pour ce bloc.
+
+### Crédits
+
+Mention obligatoire en bas de page : « Photos retouchées : Valeo Group, images de vidéos YouTube (CC BY) ; Qurren (CC BY-SA 3.0), via Wikimedia Commons. »
+Ajouter l'auteur de chaque autre photo de pièce liée affichée. Lien de licence pour Valeo : [CC BY](https://creativecommons.org/licenses/by/4.0/). Les pages YouTube affichent « Licence de paternité Creative Commons
+(réutilisation autorisée) », sans numéro de version.
+
+### À photographier nous-mêmes
+
+Aucune photo libre retenue pour : la flèche de sens ; un ancien joint resté collé ; une fuite.
 
 ## Vidéos étudiées
 
 Colonnes du gabarit de #2407. Vues et licences lues sur YouTube le 23 déc. 2026. « CC » : licence Creative
-Commons affichée. Pour les autres, licence non relevée. Une vidéo n'est jamais une preuve ; ni texte ni
-image n'est repris.
+Commons affichée. Pour les autres, licence non relevée. Une vidéo n'est jamais une preuve. Aucun texte n'est
+repris ; les seules images reprises sont celles de Valeo, listées plus haut.
 
 | Vidéo | Titre et chaîne | Langue | Vues | Licence | Observation |
 |---|---|---|---|---|---|

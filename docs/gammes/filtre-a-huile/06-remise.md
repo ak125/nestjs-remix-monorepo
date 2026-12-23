@@ -1,5 +1,8 @@
 # Remise — filtre-a-huile (pg_id 7), 2026-12-11
 
+> **État du 11 décembre 2026.** Ce fichier garde la trace de cette étape. L'état actuel est dans
+> [00-existant.md](00-existant.md) et [04-contenu-relu.md](04-contenu-relu.md).
+
 Ce dossier et les PR brouillon tiennent lieu de réception du 06 : il n'y a pas d'accusé séparé (complément HE-3, Q5). Le contrat de transmission de l'archive Space ne s'applique pas ici.
 
 | Destinataire | Pièce | État |

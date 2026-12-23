@@ -1,7 +1,40 @@
 # Qualification demandée au département 11 — filtre à air (pg_id 8)
 
-Préparée le 2026-12-22 sur une version antérieure de la fiche, réécrite depuis : certains passages
-ne correspondent plus à son texte. À refaire sur la PR WIKI #192 avant transmission.
+Liste refaite le 2026-12-23 pour la PR WIKI #192 (`8248f492f0`). Statut : **préparée, non transmise**. Aucune
+source de ce tableau n'est active.
+
+## Liste à qualifier, version #192
+
+À dire pour chaque ligne : la phrase est-elle juste, et pour quels véhicules ? Renault et Nissan comptent pour un
+seul éditeur, Filtron et MANN-FILTER aussi.
+
+| N° | Phrase | Champ | Source | Éditeurs |
+|---|---|---|---|---|
+| 1 | Ne jamais rouler quand le filtre à air est retiré | `safety_warnings`, dépose 7, pose 6, `faq` | Nissan X-Trail 2024, Juke 2024 ; Kia Sorento 2022 | **2** |
+| 2 | Ne laisser entrer ni poussière ni saleté dans l'admission d'air | `safety_warnings`, dépose 6 et 9 | Kia Sorento 2022 ; Filtron | **2** |
+| 3 | Ne pas démarrer le moteur quand le filtre est déposé : risque de blessures graves | `safety_warnings`, dépose 7, pose 6 | Nissan X-Trail 2024 | 1 |
+| 4 | Ne jamais verser de carburant sur le corps de papillon : risque de blessures graves | `safety_warnings`, dépose 7 | Nissan X-Trail 2024 | 1 |
+| 5 | Sans filtre, risque de brûlures en cas de retour de flamme | `safety_warnings`, `faq` | Nissan X-Trail 2024, Juke 2024 | 1 |
+| 6 | Rester prudent en travaillant sur le moteur quand le filtre est retiré | `safety_warnings` | Nissan X-Trail 2024, Juke 2024 | 1 |
+| 7 | Couper impérativement le contact | `safety_warnings`, dépose 1 | Renault Clio 5 phase 1 | 1 |
+| 8 | Moteur chaud, ventilateur qui peut démarrer à tout instant | `safety_warnings`, dépose 2 | Renault Clio 5 phase 1 | 1 |
+| 9 | Manette d'essuie-vitres en position arrêt | `safety_warnings`, dépose 1 | Renault Clio 5 phase 1 | 1 |
+| 10 | Une pièce qui n'est pas d'origine peut endommager le capteur de débit d'air | `pre_install_checks`, `selection_criteria` | Kia Sorento 2022 | 1 |
+| 11 | D'autres pièces que celles préconisées modifient la conformité antipollution | `pre_install_checks`, `selection_criteria` | Renault Master 3 | 1 |
+| 12 | Éviter les filtres enduits d'huile : ils peuvent abîmer le débitmètre | `common_mistakes`, `variants` | Delphi | 1 |
+| 13 | Rouler sans filtre peut user le moteur de façon excessive | `faq` | Kia Sorento 2022 ; Kia 2023, code BD, non citée | 1 |
+| 14 | Signes d'un filtre à remplacer (liste) | `failure_symptoms` | Delphi, HELLA | 2, selon les signes |
+
+### Avis demandés
+
+1. **Filtre diesel sur un moteur essence.** La page actuelle porte cette précaution. Aucune source trouvée : elle n'est pas dans la fiche. Peut-on l'abandonner, ou faut-il chercher encore ?
+2. **Nettoyer ou remplacer.** Filtron et Ryco déconseillent l'air comprimé. Nissan admet le nettoyage du papier sec. Kia Sorento 2022 dit les deux. La fiche ne tranche pas.
+3. **Filtre et huile.** Delphi déconseille les filtres enduits d'huile, Wikipédia décrit une mousse à huiler, Nissan Juke 2024 cite un « papier visqueux ». La fiche ne dit pas si ce papier est huilé.
+
+## Ancienne version, sur #156
+
+Tout ce qui suit a été préparé le 2026-12-22 sur la PR WIKI #156, réécrite depuis. L'avis n'est plus demandé sur
+ce texte ; il est gardé pour l'historique.
 
 Statut : **préparé, non transmis**. Proposition : `proposals/filtre-a-air.md`, PR WIKI n° 156 (brouillon). Sources : `02-sources.json`.
 

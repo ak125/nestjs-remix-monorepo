@@ -4,9 +4,9 @@ Mise à jour du 2026-12-23. Rien n'a été modifié dans les pages.
 
 | Destinataire | Pièce | État |
 |---|---|---|
-| 09 (WIKI) | PR WIKI #158 : révision de la fiche | proposée ; relecture de sens à faire |
-| 09 (RAW) | PR RAW #99 : captures des sources | brouillon ; à fusionner avant d'activer les sources |
-| 11 | `qualification-11.md` | préparée, non transmise ; à refaire sur la version actuelle de la fiche |
+| 09 (WIKI) | PR WIKI #158 : révision de la fiche | proposée ; en cours de réécriture dans une nouvelle PR |
+| 09 (RAW) | PR RAW #103 (réunit #99) : captures des sources | brouillon ; à fusionner avant d'activer les sources |
+| 11 | `qualification-11.md` | ancienne version ; l'avis attend la nouvelle PR de la fiche |
 | 07 | affirmations servies sans preuve, ci-dessous | à corriger avec le passage à la fiche |
 | Marwane | activation des sources de la fiche | à décider |
 

@@ -1,5 +1,8 @@
 # À présenter à Marwane — filtre-a-huile (pg_id 7)
 
+> **État du 11 décembre 2026.** Ce fichier garde la trace de cette étape. L'état actuel est dans
+> [00-existant.md](00-existant.md) et [04-contenu-relu.md](04-contenu-relu.md).
+
 Statut : **proposé**. Ni validé, ni publié.
 
 1. **Texte proposé** : `04-contenu-relu.md` (guide R3, H1 servi conservé, aucun chiffre).

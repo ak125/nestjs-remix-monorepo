@@ -5,9 +5,8 @@ Mise à jour du 2026-12-23. Rien n'a été modifié dans les pages.
 | Destinataire | Pièce | État |
 |---|---|---|
 | 09 (WIKI) | PR WIKI #192 : révision de la fiche | proposée ; relecture de sens à faire |
-| 09 (RAW) | PR RAW #99 et #102 : captures des sources | brouillons ; à fusionner avant d'activer les sources |
-| 11 | `qualification-11.md` | préparée, non transmise ; à refaire sur la version actuelle de la fiche |
-| 11 | 14 précautions de la PR WIKI #192, et trois avis : filtre diesel et moteur essence, nettoyer ou remplacer, filtre et huile | avis attendu |
+| 09 (RAW) | PR RAW #103 (réunit #99 et #102) : captures des sources | brouillon ; à fusionner avant d'activer les sources |
+| 11 | `qualification-11.md`, refaite pour #192 : 14 précautions, et trois avis : filtre diesel et moteur essence, nettoyer ou remplacer, filtre et huile | préparée, non transmise |
 | 07 | affirmations servies sans preuve, ci-dessous | à corriger avec le passage à la fiche |
 | Marwane | activation des sources de la fiche ; choix du pg_id 8 à la place du 510 porté par la fiche admise | à décider |
 

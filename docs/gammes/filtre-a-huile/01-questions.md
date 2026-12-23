@@ -55,6 +55,43 @@ Recherches associées : aucune dans RAW, rubrique non repérée ; à reprendre.
 | quelle est la meilleure marque de filtre à huile (1, AQ) | R1 | partielle | `quality_tiers` cite des critères d'un seul fabricant ; aucun classement |
 | pourquoi l'huile moteur remonte dans le filtre à air (1) | R3 du filtre à air | absente | voir le dossier du filtre à air |
 
+### Les 26 questions du dossier de l'automne et la fiche
+
+La table d'origine est dans l'archive privée du Space, page 049 ; elle n'est pas recopiée, les sujets sont
+redits en quelques mots. Comparée le 2026-12-23 au texte de la PR WIKI #190 (`dba0325434`), lu en entier :
+12 traitées, 6 partielles, 8 absentes. La fiche n'est pas modifiée ici.
+
+| N° | Sujet | État | Où, ou ce qui manque |
+|---|---|---|---|
+| 01 | rôle du filtre | traitée | `function` |
+| 02 | vissé ou cartouche | traitée | `variants` |
+| 03 | où il se trouve | absente | une position de montage est citée, seulement à propos du clapet |
+| 04 | quand le remplacer | traitée | `maintenance_interval`, sans kilométrage |
+| 05 | entretien passé inconnu | absente | source à trouver |
+| 06 | vidange et filtre ensemble | traitée | `maintenance_interval`, `faq` |
+| 07 | filtre oublié pendant la vidange | absente | source à trouver |
+| 08 | huile noire, signe d'un filtre bouché ? | absente | la fiche dit seulement que l'huile usagée est noire |
+| 09 | pression, niveau ou rappel d'entretien | partielle | `failure_symptoms` : pression et niveau ; pas le rappel d'entretien |
+| 10 | un symptôme désigne-t-il la pièce ? | traitée | `failure_symptoms` |
+| 11 | fuite après l'intervention | traitée | `common_mistakes`, `post_install_checks` |
+| 12 | choisir la bonne référence | traitée | `selection_criteria` ; la référence vient du sélecteur de la page |
+| 13 | rôle des clapets | traitée | `function` |
+| 14 | préparer et sécuriser | traitée | `before_replacement`, `safety_warnings` |
+| 15 | déposer un filtre vissé | traitée | `removal_procedure` |
+| 16 | déposer une cartouche | partielle | renvoi à la notice du véhicule |
+| 17 | joints : lesquels, où | partielle | filtre vissé oui ; cartouche : renvoi à la notice |
+| 18 | serrage | partielle | `installation_procedure` : suivre l'emballage ou la notice, sans valeur |
+| 19 | remplir le filtre avant la pose | partielle | cas du moteur turbocompressé seulement |
+| 20 | nettoyer ou réutiliser un filtre | absente | source à trouver ; `variants` dit seulement ce qui se change |
+| 21 | contrôles après la pose | traitée | `post_install_checks` |
+| 22 | où déposer l'huile et le filtre | partielle | `faq` : conteneurs pour déchets dangereux, ni ordures ménagères ni décharge ; aucun lieu de collecte nommé |
+| 23 | coût et durée | absente | prix : catalogue, sur la R1 ; durée : source à trouver |
+| 24 | quand demander de l'aide | traitée | `professional_help` |
+| 25 | changer les autres filtres en même temps | absente | source à trouver ; pièces liées citées sans réponse |
+| 26 | cas d'un modèle précis | absente | exclue du texte : pas de véhicule sur une page gamme ; sélecteur de la R1 |
+
+À chercher en premier : filtre oublié pendant la vidange (07), nettoyer ou réutiliser (20), lieu de dépôt (22).
+
 ## 2. Intentions
 
 Lecture du tableau :

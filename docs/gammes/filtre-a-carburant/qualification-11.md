@@ -1,7 +1,8 @@
 # Qualification demandée au département 11 — filtre à carburant (pg_id 9)
 
-Préparée le 2026-12-22 sur une version antérieure de la fiche, réécrite depuis : certains passages
-ne correspondent plus à son texte. À refaire sur la PR WIKI #158 avant transmission.
+**Ne pas transmettre.** L'avis demandé ici, préparé le 2026-12-22, porte sur une ancienne version de la fiche
+(PR WIKI #158 à `e41d130`). La fiche est en cours de réécriture : l'avis attend la nouvelle PR, sur laquelle
+cette liste sera refaite.
 
 Statut : **préparé, non transmis**. Proposition : `proposals/filtre-a-carburant.md`, PR WIKI n° 158 (brouillon, commit `e41d130`). Sources : `02-sources.json`.
 

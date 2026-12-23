@@ -4,6 +4,16 @@ Préparé le 2026-12-11 par la session du mandat HE (skill `automecanik-digital-
 
 Les deux textes proposés portent en tête : « Explication, pas une procédure complète ; suivre la notice du véhicule ou confier l'intervention à un professionnel. »
 
+## Ajout du 23 décembre 2026 : une phrase servie, absente de la fiche
+
+La R1 affiche aujourd'hui, sans source : ne pas confondre le filtre à huile moteur avec le filtre à air, le
+filtre à carburant ou le filtre à huile de boîte automatique. La fiche #190 ne la reprend pas.
+
+À dire par écrit : est-ce une précaution à garder, avec une source, ou une phrase qui peut disparaître ? Sans
+avis écrit, #2432 refuse le remplacement de l'ancien texte.
+
+Le reste de ce fichier porte sur le texte du 11 décembre 2026, antérieur à #190.
+
 ## Ce qui est demandé
 
 Le 11 fait passer chaque élément ci-dessous de « proposée » à « qualifiée » (décision 31 ; décision de Marwane du 2026-11-14), ou le refuse avec un motif. Il ne s'agit pas de relire le style.
