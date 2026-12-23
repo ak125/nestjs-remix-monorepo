@@ -29,6 +29,8 @@ interface Props {
   vehicle?: VehicleCookie | null;
   /** Le port affiché ne vaut pas encore pour l'adresse saisie. */
   isShippingPending?: boolean;
+  /** Code postal proposé par le site : aucun port tant que le client n'a pas confirmé. */
+  isAddressUnconfirmed?: boolean;
   /**
    * Zone répondue par le backend pour l'adresse saisie. Une date n'est annoncée
    * que pour `france` : aucun délai n'est sourcé pour la Corse ni les DOM-TOM,
@@ -50,6 +52,7 @@ export function CheckoutOrderSummary({
   total,
   vehicle,
   isShippingPending = false,
+  isAddressUnconfirmed = false,
   deliveryZone,
   onCartUpdated,
 }: Props) {
@@ -111,10 +114,12 @@ export function CheckoutOrderSummary({
       )}
 
       {/* Free shipping progress bar */}
-      <FreeShippingBar
-        subtotal={cart.summary.subtotal}
-        zoneThreshold={cart.summary.delivery?.free_from_subtotal}
-      />
+      {!isAddressUnconfirmed && (
+        <FreeShippingBar
+          subtotal={cart.summary.subtotal}
+          zoneThreshold={cart.summary.delivery?.free_from_subtotal}
+        />
+      )}
 
       <div className="space-y-3">
         <div className="flex justify-between text-sm">
@@ -126,7 +131,9 @@ export function CheckoutOrderSummary({
 
         <div className="flex justify-between text-sm">
           <span className="text-slate-600">Livraison</span>
-          {isShippingPending ? (
+          {isAddressUnconfirmed ? (
+            <span className="text-slate-500 italic">À calculer</span>
+          ) : isShippingPending ? (
             <span className="text-slate-500 italic">Calcul en cours…</span>
           ) : isRefused ? (
             <span className="font-medium text-slate-600">Indisponible</span>
@@ -161,9 +168,15 @@ export function CheckoutOrderSummary({
 
         <div className="pt-3 border-t border-slate-200">
           <div className="flex justify-between">
-            <span className="font-bold text-slate-900 text-lg">Total</span>
+            <span className="font-bold text-slate-900 text-lg">
+              {isAddressUnconfirmed ? "Total hors livraison" : "Total"}
+            </span>
             <span className="font-bold text-cta text-2xl">
-              {formatPrice(total)}
+              {formatPrice(
+                isAddressUnconfirmed
+                  ? total - cart.summary.shipping_cost
+                  : total,
+              )}
             </span>
           </div>
           {/* Contextual reassurance messages */}

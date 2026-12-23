@@ -236,6 +236,51 @@ describe("Zéro initial perdu sur une fiche (mandat LS-5)", () => {
     expect(champ.value).toBe("75001");
   });
 
+  it("code proposé → ni port ni panier avant la confirmation du client", async () => {
+    const envois: unknown[] = [];
+    postShipping.mockImplementation(async (init: RequestInit) => {
+      envois.push(JSON.parse(String(init.body)));
+      delivery = { zone: "france", free_from_subtotal: 150 };
+      return new Response(JSON.stringify({ shipping: { zone: "france" } }));
+    });
+    // Fiche belge enregistrée à tort en France : 01000 est une autre commune.
+    renderCheckout({ zipCode: "1000", city: "Bruxelles", country: "France" });
+    expect((await codePostal()).value).toBe("01000");
+
+    // Au-delà du délai de saisie (300 ms), rien n'est parti au serveur.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(envois).toEqual([]);
+    expect(document.body.textContent).toContain("À calculer");
+    expect(document.body.textContent).toMatch(/Total hors livraison54,38/);
+    expect(document.body.textContent).not.toMatch(/9,90|64,28|Payer/);
+    fireEvent.submit(document.querySelector("#checkout-form")!);
+    expect(action).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continuer vers le paiement" }),
+    );
+    await waitFor(() =>
+      expect(envois).toEqual([{ postalCode: "01000", country: "France" }]),
+    );
+    await waitFor(() =>
+      expect(document.body.textContent).toMatch(/Payer 82,98/),
+    );
+    expect(document.body.textContent).not.toContain("À calculer");
+  });
+
+  it("code proposé puis remplacé par le client → port de sa saisie", async () => {
+    const envois: unknown[] = [];
+    postShipping.mockImplementation(async (init: RequestInit) => {
+      envois.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ shipping: { zone: "france" } }));
+    });
+    renderCheckout({ zipCode: "1000", city: "Lyon", country: "France" });
+    fireEvent.change(await codePostal(), { target: { value: "69001" } });
+    await waitFor(() =>
+      expect(envois).toEqual([{ postalCode: "69001", country: "France" }]),
+    );
+  });
+
   it("fiche belge « 1000 » → aucun zéro ajouté", async () => {
     renderCheckout({ zipCode: "1000", country: "BELGIQUE" });
     await screen.findByRole("alert");

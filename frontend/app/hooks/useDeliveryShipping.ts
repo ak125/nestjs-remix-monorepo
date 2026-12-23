@@ -14,13 +14,21 @@ const TYPING_DELAY_MS = 300;
  * relecture du panier) : rien n'est calculé ici. `ready` signifie que cette
  * adresse a été envoyée et que le panier relu porte la zone répondue ; le
  * paiement n'est proposé que dans cet état. `refused` : le serveur ne livre pas
- * cette adresse, `refusal` est le texte à afficher.
+ * cette adresse, `refusal` est le texte à afficher. `unconfirmed` : le code
+ * postal est proposé par le site, rien n'est envoyé avant l'accord du client.
  */
 export function useDeliveryShipping(
   address: { zipCode: string; country: string },
   delivery: CartSummary["delivery"],
+  isUnconfirmed = false,
 ): {
-  status: "incomplete" | "pending" | "ready" | "error" | "refused";
+  status:
+    | "unconfirmed"
+    | "incomplete"
+    | "pending"
+    | "ready"
+    | "error"
+    | "refused";
   refusal: string | null;
   retry: () => void;
 } {
@@ -37,7 +45,8 @@ export function useDeliveryShipping(
   const key = `${zipCode}|${country}`;
   // « Autre pays » suffit : le serveur refuse sans attendre le code postal.
   const isComplete =
-    country === OTHER_COUNTRY || isUsableZipCode(zipCode, country);
+    !isUnconfirmed &&
+    (country === OTHER_COUNTRY || isUsableZipCode(zipCode, country));
   const isAnswered = answer?.key === key;
 
   useEffect(() => {
@@ -77,6 +86,7 @@ export function useDeliveryShipping(
   const retry = useCallback(() => setAnswer(null), []);
 
   const refusal = isComplete && isAnswered ? answer.refusal : null;
+  if (isUnconfirmed) return { status: "unconfirmed", refusal, retry };
   if (!isComplete) return { status: "incomplete", refusal, retry };
   if (!isAnswered) return { status: "pending", refusal, retry };
   if (refusal) return { status: "refused", refusal, retry };

@@ -526,10 +526,19 @@ export default function CheckoutPage() {
     ),
   });
 
+  // Code complété par le site (« 1000 » → « 01000 »), à confirmer par le client :
+  // une fiche belge enregistrée en France donnerait le port d'une autre commune.
+  const [proposedZipCode, setProposedZipCode] = useState(
+    shippingAddress.zipCode !== userProfile?.zipCode && userProfile?.zipCode
+      ? shippingAddress.zipCode
+      : null,
+  );
   const deliveryShipping = useDeliveryShipping(
     shippingAddress,
     cart?.summary.delivery,
+    shippingAddress.zipCode === proposedZipCode,
   );
+  const isAddressUnconfirmed = deliveryShipping.status === "unconfirmed";
 
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -676,6 +685,7 @@ export default function CheckoutPage() {
   // Livraison validated → open paiement + scroll (points 1, 2)
   // Note: trackAddPaymentInfo is called in a separate effect below (after total is computed)
   const handleLivraisonValidated = useCallback(() => {
+    setProposedZipCode(null);
     setAddressValidated(true);
     setActiveSection("paiement");
     scrollToPaiement();
@@ -1251,6 +1261,7 @@ export default function CheckoutPage() {
               total={total}
               vehicle={vehicle}
               isShippingPending={deliveryShipping.status === "pending"}
+              isAddressUnconfirmed={isAddressUnconfirmed}
               deliveryZone={
                 deliveryShipping.status === "ready"
                   ? cart.summary.delivery?.zone
@@ -1342,7 +1353,12 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={!ready || isLocked || !!deliveryShipping.refusal}
+            disabled={
+              !ready ||
+              isLocked ||
+              isAddressUnconfirmed ||
+              !!deliveryShipping.refusal
+            }
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
@@ -1355,6 +1371,8 @@ export default function CheckoutPage() {
               </>
             ) : deliveryShipping.refusal ? (
               <span>Livraison indisponible</span>
+            ) : isAddressUnconfirmed ? (
+              <span>Adresse à confirmer</span>
             ) : (
               <span>Payer {formatPrice(total)}</span>
             )}
