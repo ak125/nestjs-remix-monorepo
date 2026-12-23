@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 30,
-      "loc_total": 5566,
+      "loc_total": 5738,
       "has_barrel": true
     },
     "catalog": {
@@ -173,7 +173,7 @@
         "backend/src/common/utils"
       ],
       "files_count": 45,
-      "loc_total": 2044,
+      "loc_total": 2045,
       "has_barrel": true
     },
     "config": {
@@ -262,7 +262,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116549,
+      "loc_total": 116572,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,8 +343,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 595,
-      "loc_total": 114130,
+      "files_count": 596,
+      "loc_total": 114331,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -504,8 +504,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 30,
-      "loc_total": 8848,
+      "files_count": 31,
+      "loc_total": 9017,
       "has_barrel": true
     },
     "payments": {
@@ -852,7 +852,7 @@
         "backend/src/modules/shipping"
       ],
       "files_count": 4,
-      "loc_total": 562,
+      "loc_total": 564,
       "has_barrel": false
     },
     "staff": {
@@ -971,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 477,
-      "loc_total": 99105,
+      "files_count": 478,
+      "loc_total": 99249,
       "has_barrel": true
     },
     "upload": {
@@ -1924,7 +1924,7 @@
     {
       "from": "orders",
       "to": "cart",
-      "count": 2
+      "count": 3
     },
     {
       "from": "orders",
@@ -2736,6 +2736,11 @@
     {
       "from": "backend/src/modules/mcp-validation/types/mcp-diagnose.schema.ts",
       "to": "backend/src/modules/diagnostic-engine/types/diagnostic-input.schema.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
+      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "rule": "no-deep-module-access"
     },
     {
