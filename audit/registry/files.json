@@ -49687,7 +49687,7 @@
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 464,
+      "loc": 505,
       "owner": "__unassigned__",
       "path": "frontend/app/components/catalog/ProductCatalog.tsx",
       "risk": "low",
@@ -60040,7 +60040,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 544,
+      "loc": 542,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.payments.$paymentId.tsx",
       "risk": "low",
@@ -70464,6 +70464,25 @@
       "loc": 54,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/no-ios16-incompatible-regex.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/no-literal-newline-in-jsx.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 78,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/no-literal-newline-in-jsx.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
