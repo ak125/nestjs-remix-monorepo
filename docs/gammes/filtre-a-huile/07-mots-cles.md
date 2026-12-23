@@ -37,8 +37,8 @@ Fichiers de `sources/seo-keywords/expressions/7/` :
 
 ## Usage dans ce dossier
 
-- Les relevés sont rangés par intention dans `01-questions.md` (tri du 2026-12-20), sans
-  expression recopiée ni chiffre. Une expression n'est ni une preuve technique ni un volume.
+- Les relevés sont rangés par intention dans `01-questions.md`, qui liste aussi les suggestions
+  Google regroupées et leur état dans la fiche, sans chiffre. Une expression n'est ni une preuve technique ni un volume.
 - Analyse antérieure, citée et non copiée : archive privée du Space, page « 087 - Analyse V-Level
   et plan de fiabilisation du 4 novembre 2026 » (commit `b08af99f19fd4676f174e5fff1a2419df5f72a5e`).
 

@@ -15,8 +15,8 @@ le 2026-12-22. Le texte à jour est la PR WIKI #190 (`04-contenu-relu.md`), et l
 R3-13 (`10-maquettes.md`). Les tableaux gardent leur constat du 20 déc.
 
 Une expression est un signal d'intention : ni une preuve technique, ni un volume. Les relevés sont
-dans RAW (dépôt privé) : ils sont cités, pas reproduits. Les intentions du §2 sont des
-regroupements ; aucune expression et aucun chiffre ne sont recopiés (P53).
+dans RAW (dépôt privé). Les suggestions Google sont listées au §1, regroupées et sans volume. Les exports
+Ads et Search Console sont des mesures (P53) : ils sont cités, jamais recopiés.
 
 ## 1. D'où viennent les questions
 
@@ -31,6 +31,29 @@ RAW lu à `b792e221e29068da90a7eaa29335db157f6dde0d`. Liste des fichiers : `07-m
 | Requêtes Search Console | carte des requêtes du mandat DG, PR #2201 (brouillon, tête `2d8ed028c736dc3aee4fdeb754a5baaf1af15345`) | citées, non recopiées |
 | Titres de résultats | WebSearch du 2026-12-11 (vroomly.com, carter-cash.com, ad.fr ; titres de fils de forum-auto.matmut.fr) | ni PAA ni suggestion : ce sont des titres de pages |
 | Lecture interne | audit du 2026-10-30 (§4) et proposition R3 v5 | sans observation Google |
+
+### Expressions Google et état dans la fiche
+
+Relevé RAW (`main` à `b792e221e2`), collectes du 2026-11-23, 07:16 à 12:49 UTC (saisie) et 17:45 UTC (« Autres questions », marquées AQ). État lu le 2026-12-23 dans la PR WIKI #190.
+Les variantes sont regroupées ; leur nombre compte des formulations, pas des recherches. Aucun volume,
+aucune mesure Search Console. Une question absente n'a pas de réponse ici : elle reste « source à trouver ».
+Recherches associées : aucune dans RAW, rubrique non repérée ; à reprendre.
+
+| Expression (variantes) | Page | État | Où, ou ce qui manque |
+|---|---|---|---|
+| quand changer le filtre à huile (5, dont une AQ) | R3, bloc 2 | traitée | `maintenance_interval`, sans kilométrage |
+| quand changer le filtre à huile diesel, ou essence (3) | R3, bloc 2 | traitée | `faq` : l'échéance peut différer, lire le document d'entretien |
+| comment changer le filtre à huile (3) | R3, blocs 5 et 6 | traitée | `removal_procedure`, `installation_procedure` |
+| comment changer le filtre à huile sur un modèle précis (18) | R1, sélecteur | absente | exclue du texte : pas de véhicule sur une page gamme |
+| comment savoir si le filtre à huile est hs, est à changer (2) | R3, bloc 3 | partielle | `failure_symptoms` : un symptôme seul ne désigne pas le filtre |
+| comment savoir si le filtre à huile a été changé (1) | R3, bloc 3 | absente | source à trouver |
+| à quoi sert le filtre à huile (3) | R1, rôle | traitée | `function` |
+| à quoi sert le téton sur le filtre à huile (1) | R1, types | absente | source à trouver |
+| pourquoi changer le filtre à huile (1) | R3, bloc 2 | traitée | `faq` |
+| quel est le prix d'un filtre à huile, combien coûte-t-il (2, dont une AQ) | R1 | absente | à traiter avec le catalogue, jamais dans la fiche |
+| combien coûte une vidange avec le filtre (1) | aucune | absente | coût d'atelier, hors du catalogue ; source à trouver |
+| quelle est la meilleure marque de filtre à huile (1, AQ) | R1 | partielle | `quality_tiers` cite des critères d'un seul fabricant ; aucun classement |
+| pourquoi l'huile moteur remonte dans le filtre à air (1) | R3 du filtre à air | absente | voir le dossier du filtre à air |
 
 ## 2. Intentions
 
