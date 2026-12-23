@@ -7,9 +7,9 @@ name: 🚢 Mise en ligne (pose du tag PROD)
 # Règles, refus et messages : scripts/ci/mise-en-ligne.mjs.
 #
 # essai vaut true par défaut : le run contrôle, écrit le résumé et s'arrête. Avec essai=false, une
-# mise en ligne part : c'est un acte de l'owner, jamais d'une session d'agent (Guard 6 de
-# scripts/claude-hooks/pretool-bash-guard.sh). Un run lancé par ak125 ne prouve pas à lui seul un
-# geste humain.
+# mise en ligne part : seulement sur le oui de l'owner pour ce commit exact, jamais depuis une
+# session de DEV (Guard 6 de scripts/claude-hooks/pretool-bash-guard.sh). Un run lancé par ak125 ne
+# prouve pas à lui seul un geste humain.
 # Deux jobs : la clé de l'App ne vit que dans le job de pose. L'App est nécessaire : un tag posé par
 # GITHUB_TOKEN ne déclencherait pas release-prod.yml.
 # Arrêt : désactiver ce workflow. La pose du tag à la main reste possible.
