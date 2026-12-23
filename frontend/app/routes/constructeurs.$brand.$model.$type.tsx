@@ -5,16 +5,13 @@
 // .spec/00-canon/role-matrix.md §R8 et @repo/seo-roles forbidden-overlap.ts.
 
 import {
-  Car,
   ChevronDown,
   ChevronUp,
   Copy,
   HeadphonesIcon,
   Info,
-  Package,
-  Search,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   redirect,
   type LinksFunction,
@@ -35,9 +32,7 @@ import { ErrorGeneric } from "../components/errors";
 import { ModelContentV1Display } from "../components/model";
 import { HtmlContent } from "../components/seo/HtmlContent";
 import {
-  AntiErrorsSection,
   BreadcrumbSection,
-  FAMILY_MICRO_DESCRIPTIONS,
   generateVehicleSchema,
   HeroSection,
   R8EnrichedSection,
@@ -46,14 +41,13 @@ import {
   TrustSection,
   type LoaderData,
 } from "../components/vehicle/r8";
-import { hierarchyApi } from "../services/api/hierarchy.api";
-import { brandColorsService } from "../services/brand-colors.service";
+import { VehicleCatalogue } from "../components/vehicle/r8/sections/VehicleCatalogue";
+
 import { buildCacheHeaders } from "../utils/cache-control";
 import { isValidImagePath } from "../utils/image-optimizer";
 import { detectMalformedSegment } from "../utils/pieces-route.utils";
 import { normalizeTypeAlias } from "../utils/url-builder.utils";
 import { resolveVehiclePageError } from "../utils/vehicle-page-status";
-
 // 🔒 Propagate the loader / error-thrown X-Robots-Tag + Cache-Control to the
 // document response. Without a route-level `headers` export, Remix v2 falls back
 // to root.tsx `headers()` and DROPS the seoError() `noindex` on 404/410/503 — the
@@ -67,6 +61,7 @@ export const headers = buildCacheHeaders("private, max-age=60");
  * Handle export pour propager le rôle SEO au root Layout
  */
 export const handle = {
+  compactVehicleHeader: true,
   pageRole: createPageRoleMeta(PageRole.R8_VEHICLE, {
     clusterId: "constructeurs",
   }),
@@ -448,59 +443,12 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: rawData }) => {
 
   return result;
 };
-
-/**
- * Maquette C14 (mandat DS) : emplacement marqué d'un bloc dont la donnée n'existe pas encore.
- * Libellé du bloc (paragraphe, pas un titre : aucun faux h2 dans le plan) et source attendue seulement,
- * aucun texte rédigé. À remplir ou retirer avant toute fusion.
- */
-function EmplacementMaquette({
-  section,
-  bloc,
-  source,
-}: {
-  section: string;
-  bloc: string;
-  source: string;
-}) {
-  return (
-    <div
-      data-section={section}
-      data-maquette="emplacement"
-      className="mb-12 rounded-2xl border-2 border-dashed border-gray-300 bg-white p-6"
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-        Emplacement maquette
-      </p>
-      <p className="mt-1 text-lg font-bold text-gray-900">{bloc}</p>
-      <p className="mt-2 text-sm text-gray-600">Source attendue : {source}</p>
-    </div>
-  );
-}
-
-// 🎨 Composant principal avec logique PHP intégrée
 export default function VehicleDetailPage() {
   const data = useLoaderData<LoaderData>();
-
-  // ⚠️ Tous les hooks doivent être appelés avant tout return conditionnel
-  const [expandedFamilies, setExpandedFamilies] = useState<Set<number>>(
-    new Set(),
-  );
-  const [imageError, setImageError] = useState(false);
+  return <VehicleContent key={data.vehicle.type_id} data={data} />;
+}
+function VehicleContent({ data }: { data: LoaderData }) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  const [showStickyCta, setShowStickyCta] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"cards" | "compact">("cards");
-
-  // Effet pour afficher le CTA sticky au scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowStickyCta(window.scrollY > 400);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   const {
     vehicle,
     catalogFamilies,
@@ -509,13 +457,6 @@ export default function VehicleDetailPage() {
     modelContentV1,
     r8Content,
   } = data;
-
-  // Récupérer le gradient de marque dynamique
-  const _brandColor = brandColorsService.getBrandGradient(vehicle.marque_alias);
-  const _brandPrimary = brandColorsService.getBrandPrimaryColor(
-    vehicle.marque_alias,
-  );
-
   // Le producteur R8 fournit une introduction puis des paires "**question**\nréponse".
   // Une introduction ou une FAQ absente ne doit pas créer de contenu de secours.
   const r8FaqBlock = r8Content?.blocks.find((b) => b.type === "dedicated_faq");
@@ -538,7 +479,6 @@ export default function VehicleDetailPage() {
       if (question && answer) r8FaqParsed.push({ question, answer });
     }
   }
-
   const faqItems = r8FaqParsed.length >= 2 ? r8FaqParsed : [];
   const hasR8Block = (type: string) =>
     r8Content?.blocks.some((b) => b.type === type) ?? false;
@@ -548,43 +488,24 @@ export default function VehicleDetailPage() {
       className="min-h-screen bg-gray-50"
       data-brand={vehicle.marque_alias?.toLowerCase()}
     >
-      <BreadcrumbSection vehicle={vehicle} breadcrumb={breadcrumb} />
-      <HeroSection vehicle={vehicle} />
-      {/* Maquette C14 (mandat DS) — bloc 3 « Identité véhicule » : image du modèle + fiche technique
-          (S_IDENTITY et S_SAFE_TABLE fusionnés et remontés sous le titre). Badges de preuve retirés. */}
-      <section className="bg-white border-b" data-section="S_IDENTITY">
-        <div className="container mx-auto px-4 max-w-7xl py-6">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
-            {/* Vehicle image */}
-            <div className="shrink-0">
-              <div className="w-48 h-32 md:w-56 md:h-36 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
-                {!imageError && isValidImagePath(vehicle.modele_pic) ? (
-                  <img
-                    src={`/img/uploads/constructeurs-automobiles/marques-modeles/${vehicle.marque_alias}/${vehicle.modele_pic}`}
-                    alt={`${vehicle.marque_name} ${vehicle.modele_name} ${vehicle.type_name}`}
-                    width={224}
-                    height={144}
-                    className="w-full h-full object-cover"
-                    loading="eager"
-                    decoding="async"
-                    fetchPriority="high"
-                    onError={() => setImageError(true)}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Car
-                      className="w-12 h-12 text-gray-300"
-                      strokeWidth={1.5}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
+      <div className="[&_nav]:py-1.5 [&_nav>div]:max-w-[1152px]">
+        <BreadcrumbSection vehicle={vehicle} breadcrumb={breadcrumb} />
+      </div>
+      <div className="bg-slate-50 px-3 md:px-6 pt-1.5 md:pt-3">
+        <HeroSection vehicle={vehicle} />
+        <VehicleCatalogue vehicle={vehicle} families={catalogFamilies} />
+      </div>
+      <section
+        id="fiche"
+        data-section="S_IDENTITY"
+        className="scroll-mt-28 bg-white border-b"
+      >
+        <div className="max-w-[1120px] mx-auto px-4 py-6">
+          <div>
             <div className="w-full min-w-0 flex-1">
               <div data-section="S_SAFE_TABLE">
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6">
+                  <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-4">
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-white/10 rounded-lg">
                         <Info size={24} />
@@ -598,85 +519,98 @@ export default function VehicleDetailPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="p-6">
-                    <table className="w-full text-sm">
+                  <div className="p-4">
+                    <table className="w-full table-fixed break-words text-sm">
                       <tbody className="divide-y divide-gray-100">
                         <tr>
-                          <td className="py-3 pr-4 font-medium text-gray-500 w-1/3">
+                          <td className="py-2 pr-4 font-medium text-gray-500 w-2/5">
                             Motorisation
                           </td>
-                          <td className="py-3 font-semibold text-gray-900">
+                          <td className="py-2 font-semibold text-gray-900">
                             {vehicle.type_name}
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-3 pr-4 font-medium text-gray-500">
+                          <td className="py-2 pr-4 font-medium text-gray-500">
                             Puissance
                           </td>
-                          <td className="py-3 font-semibold text-gray-900">
+                          <td className="py-2 font-semibold text-gray-900">
                             {vehicle.type_power_ps} ch
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-3 pr-4 font-medium text-gray-500">
+                          <td className="py-2 pr-4 font-medium text-gray-500">
                             Carburant
                           </td>
-                          <td className="py-3 font-semibold text-gray-900">
+                          <td className="py-2 font-semibold text-gray-900">
                             {vehicle.type_fuel || "Non spécifié"}
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-3 pr-4 font-medium text-gray-500">
+                          <td className="py-2 pr-4 font-medium text-gray-500">
                             Carrosserie
                           </td>
-                          <td className="py-3 font-semibold text-gray-900">
+                          <td className="py-2 font-semibold text-gray-900">
                             {vehicle.type_body || "Non spécifié"}
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-3 pr-4 font-medium text-gray-500">
+                          <td className="py-2 pr-4 font-medium text-gray-500">
                             Période
                           </td>
-                          <td className="py-3 font-semibold text-gray-900">
+                          <td className="py-2 font-semibold text-gray-900">
                             {vehicle.type_year_from} -{" "}
                             {vehicle.type_year_to || "aujourd'hui"}
                           </td>
                         </tr>
-                        {vehicle.motor_codes_formatted && (
-                          <tr>
-                            <td className="py-3 pr-4 font-medium text-gray-500">
-                              Code moteur
-                            </td>
-                            <td className="py-3 font-semibold text-gray-900">
-                              {vehicle.motor_codes_formatted}
-                            </td>
-                          </tr>
-                        )}
-                        {vehicle.cnit_codes_formatted && (
-                          <tr>
-                            <td className="py-3 pr-4 font-medium text-gray-500">
-                              Références d’identification
-                            </td>
-                            <td className="py-3 font-semibold text-gray-900 flex items-center gap-2">
-                              <span className="truncate max-w-[200px]">
-                                {vehicle.cnit_codes_formatted}
-                              </span>
-                              <button
-                                onClick={() => {
-                                  navigator.clipboard.writeText(
-                                    vehicle.cnit_codes_formatted ?? "",
-                                  );
-                                }}
-                                className="p-1 hover:bg-gray-100 rounded transition-colors"
-                                title="Copier"
-                              >
-                                <Copy size={14} className="text-gray-400" />
-                              </button>
-                            </td>
-                          </tr>
-                        )}
                       </tbody>
                     </table>
+                    {(vehicle.motor_codes_formatted ||
+                      vehicle.cnit_codes_formatted) && (
+                      <details className="border-t">
+                        <summary className="cursor-pointer py-3 font-semibold text-blue-900">
+                          Codes et références du véhicule
+                        </summary>
+                        <table className="w-full table-fixed text-sm">
+                          <tbody>
+                            {vehicle.motor_codes_formatted && (
+                              <tr>
+                                <td className="py-2 pr-4 font-medium text-gray-500">
+                                  Code moteur
+                                </td>
+                                <td className="py-2 font-semibold text-gray-900 break-words">
+                                  {vehicle.motor_codes_formatted}
+                                </td>
+                              </tr>
+                            )}
+                            {vehicle.cnit_codes_formatted && (
+                              <tr>
+                                <td className="py-2 pr-4 font-medium text-gray-500">
+                                  Références d’identification
+                                </td>
+                                <td className="py-2 font-semibold text-gray-900 flex items-center gap-2">
+                                  <span className="break-words min-w-0">
+                                    {vehicle.cnit_codes_formatted}
+                                  </span>
+                                  <button
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(
+                                        vehicle.cnit_codes_formatted ?? "",
+                                      );
+                                    }}
+                                    aria-label="Copier les références"
+                                    className="p-3 hover:bg-gray-100 rounded transition-colors"
+                                    title="Copier"
+                                  >
+                                    <Copy size={14} className="text-gray-400" />
+                                  </button>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </details>
+                    )}{" "}
                   </div>
                   {/* R8 technical_specs overlay (RAG motorisations) */}
                   {r8Content?.blocks
@@ -703,318 +637,20 @@ export default function VehicleDetailPage() {
           </div>
         </div>
       </section>
-      {/* Contenu principal */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Maquette C14 — bloc 4 « Accès catalogue » : introduction, puis recherche et puces, puis catalogue (sortie R2). */}
-        <SeoIntroSection r8Content={r8Content} seo={seo} />
-
-        {/* Acces rapide + Recherche */}
-        {catalogFamilies.length > 0 && (
-          <div data-section="S_FAST_ACCESS" className="mb-8">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4">
-                Acces rapide
-              </h2>
-
-              {/* Search input */}
-              <div className="relative mb-4">
-                <Search
-                  size={18}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  placeholder="Rechercher une gamme (ex: plaquettes, filtre a huile...)"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    x
-                  </button>
-                )}
-              </div>
-
-              {/* Quick access chips */}
-              <div className="flex flex-wrap gap-2">
-                {catalogFamilies.slice(0, 6).map((family) => (
-                  <a
-                    key={family.mf_id}
-                    href="#catalogue"
-                    onClick={() => setSearchQuery(family.mf_name)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg text-sm font-medium text-blue-900 transition-colors"
-                  >
-                    {family.mf_name}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        {(hasR8Block("vehicle_identity") || hasR8Block("selection_help")) && (
+          <SeoIntroSection r8Content={r8Content} seo={seo} />
         )}
-
-        {/* 📦 CATALOGUE PRINCIPAL - Design inspiré de la page index */}
-        {catalogFamilies.length > 0 &&
-          (() => {
-            const filteredFamilies = searchQuery
-              ? catalogFamilies.filter(
-                  (f) =>
-                    f.mf_name
-                      .toLowerCase()
-                      .includes(searchQuery.toLowerCase()) ||
-                    f.gammes.some((g) =>
-                      g.pg_name
-                        .toLowerCase()
-                        .includes(searchQuery.toLowerCase()),
-                    ),
-                )
-              : catalogFamilies;
-
-            return (
-              <div className="mb-16" id="catalogue" data-section="S_CATALOG">
-                {/* Header impactant */}
-                <div className="text-center mb-12 animate-in fade-in duration-700">
-                  <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-4 tracking-tight">
-                    Catalogue de pieces auto
-                  </h2>
-                  <div className="h-1 w-16 bg-gradient-to-r from-blue-500 mx-auto rounded mb-6"></div>
-                  <p className="text-xl text-gray-600 max-w-3xl mx-auto font-medium">
-                    Trouvez la piece exacte pour votre{" "}
-                    <span className="font-bold text-brand">
-                      {vehicle.marque_name} {vehicle.modele_name}{" "}
-                      {vehicle.type_name}
-                    </span>{" "}
-                    • {vehicle.type_power_ps} ch • {vehicle.type_year_from}-
-                    {vehicle.type_year_to || "Auj."}
-                  </p>
-                </div>
-                {/* View toggle + count */}
-                <div className="flex items-center justify-between mb-6">
-                  <p className="text-sm text-gray-500">
-                    {filteredFamilies.length} famille
-                    {filteredFamilies.length > 1 ? "s" : ""} ·{" "}
-                    {filteredFamilies.reduce(
-                      (acc, f) => acc + f.gammes.length,
-                      0,
-                    )}{" "}
-                    gammes
-                  </p>
-                  <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
-                    <button
-                      onClick={() => setViewMode("cards")}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === "cards" ? "bg-white shadow-sm text-gray-900" : "text-gray-500 hover:text-gray-700"}`}
-                    >
-                      Cartes
-                    </button>
-                    <button
-                      onClick={() => setViewMode("compact")}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === "compact" ? "bg-white shadow-sm text-gray-900" : "text-gray-500 hover:text-gray-700"}`}
-                    >
-                      Compact
-                    </button>
-                  </div>
-                </div>
-                {viewMode === "cards" ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                    {filteredFamilies.map((family, index) => {
-                      const familyColor = hierarchyApi.getFamilyColor(
-                        family as unknown as Parameters<
-                          typeof hierarchyApi.getFamilyColor
-                        >[0],
-                      );
-                      const familyImage = hierarchyApi.getFamilyImage(
-                        family as unknown as Parameters<
-                          typeof hierarchyApi.getFamilyImage
-                        >[0],
-                      );
-                      const isExpanded = expandedFamilies.has(family.mf_id);
-                      const displayedGammes = isExpanded
-                        ? family.gammes
-                        : family.gammes.slice(0, 5);
-
-                      return (
-                        <div
-                          key={family.mf_id}
-                          className="group bg-white rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-xl transition-all duration-300 overflow-hidden"
-                        >
-                          {/* Image header avec gradient léger */}
-                          <div
-                            className={`relative h-36 overflow-hidden bg-gradient-to-br ${familyColor}`}
-                          >
-                            <img
-                              src={familyImage}
-                              alt={family.mf_name}
-                              className="w-full h-full object-contain p-4 transition-transform duration-300 group-hover:scale-110"
-                              loading="lazy"
-                            />
-
-                            {/* Badge nombre de gammes */}
-                            <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-xs px-2 py-1 rounded-full text-xs font-semibold text-gray-700 shadow-sm">
-                              {family.gammes.length} pièces
-                            </div>
-                          </div>
-
-                          {/* Titre */}
-                          <div className="px-4 pt-4 pb-2 border-b border-gray-100">
-                            <h3 className="font-bold text-gray-900 text-base">
-                              {family.mf_name}
-                            </h3>
-                            {FAMILY_MICRO_DESCRIPTIONS[family.mf_name] && (
-                              <p className="text-xs text-gray-500 mt-1">
-                                {FAMILY_MICRO_DESCRIPTIONS[family.mf_name]}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Liste des gammes - 5 premiers ou tous */}
-                          <div className="p-4">
-                            <div className="space-y-1.5 mb-3 max-h-80 overflow-y-auto">
-                              {displayedGammes.map((gamme) => (
-                                <a
-                                  key={gamme.pg_id}
-                                  href={`/pieces/${gamme.pg_alias}-${gamme.pg_id}/${vehicle.marque_alias}-${vehicle.marque_id}/${vehicle.modele_alias}-${vehicle.modele_id}/${vehicle.type_alias}-${vehicle.type_id}.html`}
-                                  className="flex items-center gap-2 text-sm text-blue-900 hover:text-blue-600 hover:bg-blue-50 rounded-md px-2 py-1.5 transition-all duration-200 group/item"
-                                >
-                                  <span className="w-1 h-1 bg-gray-400 rounded-full group-hover/item:bg-blue-600 transition-colors" />
-                                  <span className="font-medium line-clamp-1 flex-1">
-                                    {gamme.pg_name}
-                                  </span>
-                                  <svg
-                                    className="h-3 w-3 text-gray-400 opacity-0 group-hover/item:opacity-100 transition-opacity"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M9 5l7 7-7 7"
-                                    />
-                                  </svg>
-                                </a>
-                              ))}
-                            </div>
-
-                            {/* Bouton voir plus/moins si > 5 gammes */}
-                            {family.gammes.length > 5 && (
-                              <button
-                                onClick={() => {
-                                  const newExpanded = new Set(expandedFamilies);
-                                  if (isExpanded) {
-                                    newExpanded.delete(family.mf_id);
-                                  } else {
-                                    newExpanded.add(family.mf_id);
-                                  }
-                                  setExpandedFamilies(newExpanded);
-                                }}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
-                              >
-                                {isExpanded ? (
-                                  <>
-                                    Voir moins
-                                    <svg
-                                      className="h-3 w-3 rotate-180"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M19 9l-7 7-7-7"
-                                      />
-                                    </svg>
-                                  </>
-                                ) : (
-                                  <>
-                                    +{family.gammes.length - 5} pièces
-                                    <svg
-                                      className="h-3 w-3"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M19 9l-7 7-7-7"
-                                      />
-                                    </svg>
-                                  </>
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Compact view */
-                  <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-                    {filteredFamilies.map((family) => (
-                      <div key={family.mf_id} className="p-4">
-                        <h3 className="font-bold text-gray-900 text-sm mb-2">
-                          {family.mf_name}
-                        </h3>
-                        <div className="flex flex-wrap gap-1.5">
-                          {family.gammes.map((gamme) => (
-                            <a
-                              key={gamme.pg_id}
-                              href={`/pieces/${gamme.pg_alias}-${gamme.pg_id}/${vehicle.marque_alias}-${vehicle.marque_id}/${vehicle.modele_alias}-${vehicle.modele_id}/${vehicle.type_alias}-${vehicle.type_id}.html`}
-                              className="text-xs px-2.5 py-1 bg-gray-50 hover:bg-blue-50 hover:text-blue-700 rounded-md text-blue-900 transition-colors"
-                            >
-                              {gamme.pg_name}
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-        {/* Maquette C14 — bloc 5 « Contexte de compatibilité ». */}
-        <AntiErrorsSection vehicle={vehicle} />
-
-        {/* Maquette C14 — blocs 6 à 9 : données absentes pour ce type ⇒ emplacements marqués, aucun texte rédigé. */}
-        <EmplacementMaquette
-          section="S_PLACEHOLDER_TOP_PARTS"
-          bloc="Pièces les plus recherchées pour ce véhicule"
-          source="volumes de __seo_keywords pour ce véhicule, non branchés au loader"
-        />
-
-        {/* R8 enriched sections — variant_difference + maintenance_context */}
-        <R8EnrichedSection r8Content={r8Content} />
-
-        {!hasR8Block("maintenance_context") && (
-          <EmplacementMaquette
-            section="S_PLACEHOLDER_MAINTENANCE"
-            bloc="Points d’usure et repères d’entretien"
-            source="bloc r8Content maintenance_context, absent pour ce type"
+        {r8Content && hasR8Block("maintenance_context") && (
+          <R8EnrichedSection
+            r8Content={{
+              ...r8Content,
+              blocks: r8Content.blocks.filter(
+                (b) => b.type === "maintenance_context",
+              ),
+            }}
           />
         )}
-        {!hasR8Block("variant_difference") && (
-          <EmplacementMaquette
-            section="S_PLACEHOLDER_VARIANTS"
-            bloc="Spécificités et variantes de la motorisation"
-            source="bloc r8Content variant_difference, absent pour ce type"
-          />
-        )}
-        <EmplacementMaquette
-          section="S_PLACEHOLDER_LINKS"
-          bloc="Liens vers les guides gamme (R1), le diagnostic (R5) et l’outil de vérification"
-          source="règles de liens par rôle (décision 82), non configurées"
-        />
-
         {/* FAQ éditoriale : même contenu visible et structuré, sans fallback. */}
         {faqItems.length > 0 && (
           <div className="mb-12" data-section="S_FAQ">
@@ -1051,7 +687,7 @@ export default function VehicleDetailPage() {
                         text: item.answer,
                       },
                     })),
-                  }),
+                  }).replace(/</g, "\\u003c"),
                 }}
               />
 
@@ -1059,6 +695,7 @@ export default function VehicleDetailPage() {
                 {faqItems.map((item, index) => (
                   <div key={index} className="group">
                     <button
+                      aria-expanded={openFaqIndex === index}
                       onClick={() =>
                         setOpenFaqIndex(openFaqIndex === index ? null : index)
                       }
@@ -1088,14 +725,6 @@ export default function VehicleDetailPage() {
             </div>
           </div>
         )}
-        {faqItems.length === 0 && (
-          <EmplacementMaquette
-            section="S_PLACEHOLDER_FAQ"
-            bloc="FAQ dédiée au véhicule"
-            source="bloc r8Content dedicated_faq, absent pour ce type"
-          />
-        )}
-
         {/* 📚 Contenu V1 - Guide encyclopédique du modèle (APRÈS catalogue et FAQ) */}
         {modelContentV1 && (
           <div className="mb-12">
@@ -1119,91 +748,6 @@ export default function VehicleDetailPage() {
           </a>
         </div>
       </div>
-      {/* Sticky vehicle bar - top */}
-      {showStickyCta && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xs border-b border-gray-200 shadow-sm py-2 px-4 animate-in slide-in-from-top duration-300">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <Car size={20} className="text-brand shrink-0" />
-              <div className="min-w-0">
-                <div className="font-bold text-gray-900 text-sm truncate">
-                  {vehicle.marque_name} {vehicle.modele_name}{" "}
-                  {vehicle.type_name}
-                </div>
-                <div className="text-xs text-gray-500">
-                  {vehicle.type_power_ps} ch · {vehicle.type_fuel} ·{" "}
-                  {vehicle.type_year_from}–{vehicle.type_year_to || "Auj."}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <a
-                href="#catalogue"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-brand hover:brightness-110 transition-all"
-              >
-                <Package size={16} />
-                <span className="hidden sm:inline">Catalogue</span>
-              </a>
-              <a
-                href="/contact"
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                <HeadphonesIcon size={16} />
-                <span>Aide</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Footer avec liens utiles */}
-      <footer className="bg-gray-800 text-white py-8 mt-12">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <h4 className="font-semibold mb-3">Navigation</h4>
-              <ul className="space-y-1 text-sm">
-                <li>
-                  <a href="/" className="hover:text-blue-300">
-                    Accueil
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`/constructeurs/${vehicle.marque_alias}-${vehicle.marque_id}.html`}
-                    className="hover:text-blue-300"
-                  >
-                    Modèles {vehicle.marque_name}
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-3">Informations véhicule</h4>
-              <ul className="space-y-1 text-sm">
-                <li>Marque: {vehicle.marque_name}</li>
-                <li>Modèle: {vehicle.modele_name}</li>
-                <li>Motorisation: {vehicle.type_name}</li>
-                <li>Puissance: {vehicle.type_power_ps} ch</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-3">Assistance</h4>
-              <ul className="space-y-1 text-sm">
-                <li>
-                  <a href="/contact" className="hover:text-blue-300">
-                    Contact
-                  </a>
-                </li>
-                <li>
-                  <a href="/aide" className="hover:text-blue-300">
-                    Aide
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

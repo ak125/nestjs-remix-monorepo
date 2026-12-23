@@ -55,6 +55,7 @@ export interface CatalogFamily {
 }
 
 export interface CatalogGamme {
+  pg_img?: string;
   pg_id: number;
   pg_alias: string;
   pg_name: string;

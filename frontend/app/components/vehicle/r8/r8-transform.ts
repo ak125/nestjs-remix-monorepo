@@ -170,6 +170,7 @@ export function transformRpcToLoaderData(
       gammes: (f.gammes || []).map((g: any) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
+        pg_img: typeof g.pg_img === "string" ? g.pg_img : undefined,
         pg_name: g.pg_name,
       })),
     }),
