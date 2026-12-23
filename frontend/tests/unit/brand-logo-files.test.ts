@@ -84,7 +84,7 @@ describe("fichiers du logo", () => {
   it("le code cite des logos qui existent, sous leur nom courant", () => {
     const cited = new Set(
       SOURCES.filter((file) =>
-        /^(frontend\/app|backend\/src)\/|manifest\.json$/.test(file),
+        /^(?:(?:frontend\/app|backend\/src)\/.+|.+manifest\.json)$/.test(file),
       )
         .flatMap((file) => [...read(file).matchAll(CITED)])
         .map((match) => match[1]),
