@@ -195,6 +195,36 @@ describe("FreeShippingProgress", () => {
   });
 });
 
+describe("adresse connue, seuil de 150 € → aucune mention de la métropole", () => {
+  it.each([54.38, 150, 200])("panier de %s €", (subtotal) => {
+    policy.current = SERVED;
+    policy.cart = {
+      items: [],
+      summary: {
+        ...summary(subtotal, 0, {
+          zone: "france",
+          destination: "à Monaco",
+          free_from_subtotal: 150,
+        }),
+        total_items: 1,
+      },
+    };
+    for (const ecran of [
+      <FreeShippingBar key="tunnel" subtotal={subtotal} zoneThreshold={150} />,
+      <FreeShippingProgress
+        key="panier"
+        subtotal={subtotal}
+        zoneThreshold={150}
+      />,
+      <CartSidebarSimple key="tiroir" isOpen={false} onClose={() => {}} />,
+    ]) {
+      const html = texte(ecran);
+      expect(html).toMatch(/livraison (offerte|gratuite)/i);
+      expect(html).not.toContain("métropolitaine");
+    }
+  });
+});
+
 describe("FreeShippingBar (commande)", () => {
   it("métropole sous le seuil : reste à ajouter, périmètre écrit", () => {
     policy.current = SERVED;

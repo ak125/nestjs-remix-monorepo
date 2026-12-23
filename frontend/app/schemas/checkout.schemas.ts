@@ -78,6 +78,20 @@ export function isUsableZipCode(zipCode: string, country: string): boolean {
   return hasFiveDigitZipCode(country) ? /^\d{5}$/.test(zip) : zip !== "";
 }
 
+/**
+ * Code enregistré à quatre chiffres en France : le zéro initial est perdu
+ * (« 6000 » pour Nice). Les départements 01 à 09 seuls commencent par un zéro ;
+ * tout autre code ou pays reste tel quel. À n'appliquer qu'à une adresse déjà
+ * enregistrée, jamais à une saisie : « 7500 » y précède « 75001 ».
+ */
+export function restoreLeadingZero(zipCode: string, country: string): string {
+  const zip = zipCode.trim();
+  return toCountryChoice(country) === DEFAULT_COUNTRY &&
+    /^[1-9]\d{3}$/.test(zip)
+    ? `0${zip}`
+    : zipCode;
+}
+
 const zipCodeRule = {
   path: ["zipCode"],
   message: "Code postal invalide : 5 chiffres attendus.",

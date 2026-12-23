@@ -20,6 +20,7 @@ import { useNativeDialog } from "~/hooks/useNativeDialog";
 import { useRootCart, useShippingPolicy } from "~/hooks/useRootData";
 import { cn } from "../../lib/utils";
 import {
+  applicableFreeShippingScope,
   applicableFreeShippingThreshold,
   formatShippingAmount,
   freeShippingPercent,
@@ -49,11 +50,16 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
   const shippingPolicy = useShippingPolicy();
   // Seuil de la zone livrée si elle est connue (`null` en Corse et en DOM-TOM :
   // port jamais offert), sinon celui de la métropole.
+  const zoneThreshold = rootCart?.summary?.delivery?.free_from_subtotal as
+    | number
+    | null
+    | undefined;
   const freeShippingThreshold = applicableFreeShippingThreshold(
-    rootCart?.summary?.delivery?.free_from_subtotal as
-      | number
-      | null
-      | undefined,
+    zoneThreshold,
+    shippingPolicy,
+  );
+  const freeShippingScope = applicableFreeShippingScope(
+    zoneThreshold,
     shippingPolicy,
   );
   // Drawer <dialog> natif, piloté par la prop contrôlée `isOpen`.
@@ -113,9 +119,9 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               <span className="text-2xl animate-pulse">🎉</span>
               <div>
                 <p className="font-bold text-lg">Livraison OFFERTE !</p>
-                <p className="text-xs opacity-90">
-                  {shippingPolicy.freeShippingScope}
-                </p>
+                {freeShippingScope && (
+                  <p className="text-xs opacity-90">{freeShippingScope}</p>
+                )}
                 {/* Le forfait économisé est celui de la métropole. */}
                 {freeShippingThreshold ===
                   shippingPolicy.freeShippingThresholdTTC && (
@@ -132,9 +138,7 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
                 <span className="text-sm font-semibold text-gray-800">
                   🚚 Livraison gratuite dès{" "}
                   {formatShippingAmount(freeShippingThreshold)}{" "}
-                  <span className="font-normal">
-                    {shippingPolicy.freeShippingScope}
-                  </span>
+                  <span className="font-normal">{freeShippingScope}</span>
                 </span>
                 <span className="text-xs font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full">
                   {freeShippingPercent(subtotal, freeShippingThreshold)}%
@@ -200,10 +204,8 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
                 <div className="flex justify-between items-center bg-green-50 -mx-4 px-4 py-2 rounded border border-green-200">
                   <span className="text-green-700">
                     🚚 Livraison
-                    {shippingPolicy && (
-                      <span className="block text-xs">
-                        {shippingPolicy.freeShippingScope}
-                      </span>
+                    {freeShippingScope && (
+                      <span className="block text-xs">{freeShippingScope}</span>
                     )}
                   </span>
                   <span className="text-green-600 font-bold">✓ OFFERTE</span>

@@ -1,6 +1,7 @@
 import { Sparkles, Truck } from "lucide-react";
 import { useShippingPolicy } from "~/hooks/useRootData";
 import {
+  applicableFreeShippingScope,
   applicableFreeShippingThreshold,
   formatPrice,
   freeShippingPercent,
@@ -29,7 +30,7 @@ export function FreeShippingProgress({
   );
   // Corse et DOM-TOM : ni promesse de port offert ni progression.
   if (threshold === null) return null;
-  const scope = shippingPolicy.freeShippingScope;
+  const scope = applicableFreeShippingScope(zoneThreshold, shippingPolicy);
   const remaining = Math.max(threshold - subtotal, 0);
   const progress = Math.min((subtotal / threshold) * 100, 100);
   const unlocked = subtotal >= threshold;

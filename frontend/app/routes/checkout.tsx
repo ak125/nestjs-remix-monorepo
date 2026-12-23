@@ -55,6 +55,7 @@ import {
 } from "~/schemas/cart.schemas";
 import {
   isUsableZipCode,
+  restoreLeadingZero,
   toCountryChoice,
   type CheckoutActionError,
   type CheckoutFieldErrors,
@@ -479,7 +480,7 @@ export default function CheckoutPage() {
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
     userProfile.country?.trim() &&
-    // « 6000 » pour Nice : le client corrige avant de payer.
+    // « 6000 » pour Nice : le client voit « 06000 » et le confirme avant de payer.
     isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const shouldAutoSkip = !!user && hasCompleteAddress;
@@ -513,8 +514,10 @@ export default function CheckoutPage() {
       "",
     address:
       userProfile?.address || savedState.current.shippingAddress?.address || "",
-    zipCode:
-      userProfile?.zipCode || savedState.current.shippingAddress?.zipCode || "",
+    // Fiche client seulement : l'état local peut contenir une saisie en cours.
+    zipCode: userProfile?.zipCode
+      ? restoreLeadingZero(userProfile.zipCode, userProfile.country)
+      : savedState.current.shippingAddress?.zipCode || "",
     city: userProfile?.city || savedState.current.shippingAddress?.city || "",
     phone:
       userProfile?.phone || savedState.current.shippingAddress?.phone || "",

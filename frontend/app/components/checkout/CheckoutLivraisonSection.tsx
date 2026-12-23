@@ -7,6 +7,7 @@ import {
   OTHER_COUNTRY,
   hasFiveDigitZipCode,
   isUsableZipCode,
+  restoreLeadingZero,
   toCountryChoice,
   validateShippingAddress,
   type CheckoutFieldErrors,
@@ -64,6 +65,12 @@ export function CheckoutLivraisonSection({
   deliveryRefusal,
 }: Props) {
   const fiveDigitZipCode = hasFiveDigitZipCode(shippingAddress.country);
+  const savedZipCode = userProfile?.zipCode ?? "";
+  // Zéro remis devant le code de la fiche, tant que le client ne l'a pas modifié.
+  const isZeroRestored =
+    shippingAddress.zipCode !== savedZipCode &&
+    shippingAddress.zipCode ===
+      restoreLeadingZero(savedZipCode, userProfile?.country ?? "");
   const [emailChecked, setEmailChecked] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
@@ -623,7 +630,19 @@ export function CheckoutLivraisonSection({
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.zipCode ? "border-red-400" : "border-slate-300"}`}
                     placeholder={fiveDigitZipCode ? "75000" : ""}
+                    aria-describedby={
+                      isZeroRestored ? "zipCode-hint" : undefined
+                    }
                   />
+                  {isZeroRestored && !mergedErrors?.zipCode && (
+                    <p
+                      id="zipCode-hint"
+                      className="text-xs text-slate-600 mt-1"
+                    >
+                      Zéro ajouté au code enregistré ({savedZipCode}). Vérifiez
+                      votre code postal.
+                    </p>
+                  )}
                   {mergedErrors?.zipCode && (
                     <p className="text-xs text-red-600 mt-1">
                       {mergedErrors.zipCode[0]}

@@ -1,5 +1,8 @@
 import { Truck } from "lucide-react";
-import { applicableFreeShippingThreshold } from "~/components/cart/cart-utils";
+import {
+  applicableFreeShippingScope,
+  applicableFreeShippingThreshold,
+} from "~/components/cart/cart-utils";
 import { useShippingPolicy } from "~/hooks/useRootData";
 
 function formatPrice(price: number): string {
@@ -29,7 +32,7 @@ export function FreeShippingBar({ subtotal, zoneThreshold }: Props) {
   );
   // Corse et DOM-TOM : ni promesse de port offert ni progression.
   if (threshold === null) return null;
-  const scope = shippingPolicy.freeShippingScope;
+  const scope = applicableFreeShippingScope(zoneThreshold, shippingPolicy);
   const progress = Math.min((subtotal / threshold) * 100, 100);
   const remaining = Math.max(threshold - subtotal, 0);
   const isEligible = subtotal >= threshold;
@@ -41,7 +44,7 @@ export function FreeShippingBar({ subtotal, zoneThreshold }: Props) {
           <Truck className="h-4 w-4 shrink-0" />
           <p className="font-bold text-sm flex-1">
             Livraison OFFERTE{" "}
-            <span className="text-xs font-normal">{scope}</span>
+            {scope && <span className="text-xs font-normal">{scope}</span>}
           </p>
           <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full">
             0,00&nbsp;&euro;

@@ -60,7 +60,9 @@ afterEach(() => {
 });
 
 /** Client connecté à La Réunion, adresse complète : la page ouvre le paiement. */
-function renderCheckout(profile: { zipCode?: string; country?: string } = {}) {
+function renderCheckout(
+  profile: { zipCode?: string; city?: string; country?: string } = {},
+) {
   const Stub = createRoutesStub([
     {
       path: "/checkout",
@@ -183,8 +185,8 @@ describe("Adresse non servie (question 73)", () => {
   });
 
   it("« Autre pays » choisi → refus immédiat ; retour en France → levé", async () => {
-    renderCheckout({ zipCode: "6000", country: "France" });
-    // Code à quatre chiffres : l'adresse s'ouvre, le paiement non.
+    renderCheckout({ zipCode: "600", country: "France" });
+    // Code incomplet : l'adresse s'ouvre, le paiement non.
     const pays = await screen.findByLabelText<HTMLSelectElement>(/^Pays/);
     expect(pays.selectedOptions[0].textContent).toBe("France métropolitaine");
     fireEvent.click(
@@ -206,5 +208,37 @@ describe("Adresse non servie (question 73)", () => {
       target: { value: "06000" },
     });
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("Zéro initial perdu sur une fiche (mandat LS-5)", () => {
+  const codePostal = () =>
+    screen.findByLabelText<HTMLInputElement>(/^Code postal/);
+
+  it("fiche « 6000 », France → 06000 montré au client, qui confirme", async () => {
+    renderCheckout({ zipCode: "6000", city: "Nice", country: "France" });
+    expect((await codePostal()).value).toBe("06000");
+    expect(document.body.textContent).toContain(
+      "Zéro ajouté au code enregistré (6000)",
+    );
+    // Pas de saut au paiement : l'adresse reste ouverte.
+    screen.getByRole("button", { name: "Continuer vers le paiement" });
+  });
+
+  it("saisie « 7500 » puis sortie du champ → inchangée", async () => {
+    renderCheckout({ zipCode: "6000", city: "Nice", country: "France" });
+    const champ = await codePostal();
+    fireEvent.change(champ, { target: { value: "7500" } });
+    fireEvent.blur(champ);
+    expect(champ.value).toBe("7500");
+    expect(document.body.textContent).not.toContain("Zéro ajouté");
+    fireEvent.change(champ, { target: { value: "75001" } });
+    expect(champ.value).toBe("75001");
+  });
+
+  it("fiche belge « 1000 » → aucun zéro ajouté", async () => {
+    renderCheckout({ zipCode: "1000", country: "BELGIQUE" });
+    await screen.findByRole("alert");
+    expect(document.body.textContent).not.toContain("01000");
   });
 });

@@ -33,6 +33,19 @@ export function applicableFreeShippingThreshold(
 }
 
 /**
+ * Périmètre à écrire à côté d'une promesse de port offert, ou `null`. Adresse
+ * connue : le seuil est celui de sa zone, « en France métropolitaine, hors
+ * Corse » serait superflu, et faux à Monaco. Aucune adresse connue : périmètre servi.
+ */
+export function applicableFreeShippingScope(
+  zoneThreshold: number | null | undefined,
+  shippingPolicy: { freeShippingScope: string } | null,
+): string | null {
+  if (zoneThreshold !== undefined) return null;
+  return shippingPolicy?.freeShippingScope ?? null;
+}
+
+/**
  * Progression vers le port offert, en pourcentage entier arrondi vers le bas :
  * à 149,99 € le port n'est pas offert, « 100% » serait faux. Calcul en centimes.
  */

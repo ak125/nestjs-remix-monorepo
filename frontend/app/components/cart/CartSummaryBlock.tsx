@@ -20,7 +20,11 @@ import { useHydrated } from "~/hooks/useHydrated";
 import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
 import { returnWindowLabel } from "~/utils/return-policy-wording";
-import { applicableFreeShippingThreshold, formatPrice } from "./cart-utils";
+import {
+  applicableFreeShippingScope,
+  applicableFreeShippingThreshold,
+  formatPrice,
+} from "./cart-utils";
 
 export function CheckoutLink({
   disabled,
@@ -71,7 +75,10 @@ export function CartSummaryBlock({
     summary.delivery?.free_from_subtotal,
     shippingPolicy,
   );
-  const freeShippingScope = shippingPolicy?.freeShippingScope;
+  const freeShippingScope = applicableFreeShippingScope(
+    summary.delivery?.free_from_subtotal,
+    shippingPolicy,
+  );
   const destination = summary.delivery?.destination;
   const refusal = summary.delivery?.refusal;
   const isEligibleFreeShipping =
@@ -177,9 +184,7 @@ export function CartSummaryBlock({
           ) : isEligibleFreeShipping ? (
             <span className="text-right">
               <span className="font-bold text-green-600">OFFERTE</span>
-              {/* Destination connue, écrite à gauche : le périmètre la contredirait
-                  à Monaco. */}
-              {freeShippingScope && !destination && (
+              {freeShippingScope && (
                 <span className="block text-xs text-slate-500">
                   {freeShippingScope}
                 </span>
