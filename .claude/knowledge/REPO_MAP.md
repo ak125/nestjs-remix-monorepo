@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: bd4bee81cc9d4909407dec458ff423508d103440e0129b6231e8e66b5969e037
+source_sha256: c5a9c1b9f3d735195e7e279156034984481759d0e96286ce7eeee9481d1c3248
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `fbb3acb114e3`.
+Source sotFingerprint: `c3524df867b2`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `fbb3acb114e3`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 216 (test=198, service=13, config=4, controller=1)
+- **Files**: 215 (test=197, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (200), __unassigned__ (16)
+- **Top owners**: @ak125 (199), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=200
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=199
 
 ### D3 — SEO & Sitemap
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `fbb3acb114e3`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 952 (config=462, route=248, service=179, controller=39, test=24)
+- **Files**: 953 (config=462, route=248, service=179, controller=39, test=25)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (270)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=517, UNKNOWN=435
+- **Status**: LIVE=517, UNKNOWN=436
 
 ### D9 — Import / ETL / Normalisation
 

@@ -17,8 +17,8 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders",
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
-      "files_count": 157,
-      "loc_total": 45337,
+      "files_count": 158,
+      "loc_total": 45463,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -187,7 +187,7 @@
         "backend/src/modules/config/validators"
       ],
       "files_count": 105,
-      "loc_total": 25259,
+      "loc_total": 25261,
       "has_barrel": true
     },
     "customers": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113583,
+      "loc_total": 113570,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64936,
+      "loc_total": 64964,
       "has_barrel": true
     },
     "search": {
@@ -773,7 +773,7 @@
         "scripts/seo/lib"
       ],
       "files_count": 301,
-      "loc_total": 65365,
+      "loc_total": 65360,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 475,
-      "loc_total": 97989,
+      "files_count": 474,
+      "loc_total": 97892,
       "has_barrel": true
     },
     "upload": {
@@ -1078,7 +1078,7 @@
     {
       "from": "admin",
       "to": "config",
-      "count": 60
+      "count": 61
     },
     {
       "from": "admin",
