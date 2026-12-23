@@ -1122,6 +1122,33 @@ entries:
     owner: '@ak125/admin-team'
     sourceConfidence: medium
     risk: medium
+  # Écrans de zone STOP (facture, commande, paiement, stock) : circuit élevé.
+  # Globs exacts, plus longs que les globs généraux : ils l'emportent sur eux.
+  - glob: frontend/app/routes/account_.orders.$orderId.invoice.tsx
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.invoices._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.orders._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.payments.$paymentId.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.stock.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
   - glob: packages/database-types/**
     domain: D13
     owner: '@ak125'
