@@ -13,3 +13,6 @@ export const SITE_ORIGIN = 'https://www.automecanik.com';
  * Permet d'exclure le trafic non-PROD (localhost = CI headless / DEV).
  */
 export const SITE_HOSTNAME = new URL(SITE_ORIGIN).hostname;
+
+/** Logo courant ; même fichier que SITE_CONFIG.logo (frontend/app/config/site.ts). */
+export const SITE_LOGO_PATH = '/logo-navbar-v2@2x.webp';

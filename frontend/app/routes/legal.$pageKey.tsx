@@ -200,7 +200,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       "@type": "Organization",
       name: "AUTO PIÈCES EQUIPEMENTS",
       url: "https://www.automecanik.com",
-      logo: "https://www.automecanik.com/logo.png",
+      logo: SITE_CONFIG.logo.url,
       contactPoint: {
         "@type": "ContactPoint",
         telephone: SITE_CONFIG.contact.phone.raw,
