@@ -121,6 +121,12 @@ const CUSTOMER_LINE_FIELDS = [
   'orl_orls_id',
 ] as const;
 
+/**
+ * Colonnes ajoutées par `GET /api/orders/:id?view=invoice` : la facture les
+ * affiche. Aucune autre route du client ne les rend.
+ */
+const CUSTOMER_INVOICE_FIELDS = ['ord_parent', 'ord_date_pay'] as const;
+
 function pickFields(
   source: unknown,
   fields: readonly string[],
@@ -357,11 +363,17 @@ export class OrdersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Récupérer une commande par ID' })
   @ApiParam({ name: 'id', description: 'ID de la commande (string)' })
+  @ApiQuery({
+    name: 'view',
+    required: false,
+    description: "'invoice' : ajoute les champs affichés par la facture",
+  })
   @ApiResponse({ status: 200, description: 'Détails de la commande' })
   @ApiResponse({ status: 404, description: 'Commande non trouvée' })
   async getOrderById(
     @Param('id') orderId: string,
     @Req() req: AuthenticatedRequest,
+    @Query('view') view?: string,
   ) {
     try {
       const userId = getUserId(req);
@@ -396,6 +408,13 @@ export class OrdersController {
         // Mandat BM : « Expédiée » / « Livrée » lus par ORDER_FULFILMENT_STATUS.
         fulfilment: orderFulfilment(order),
       };
+      if (view === 'invoice') {
+        Object.assign(
+          data,
+          pickFields(order, CUSTOMER_INVOICE_FIELDS),
+          await this.ordersService.getInvoiceAddresses(order),
+        );
+      }
       return {
         success: true,
         data,

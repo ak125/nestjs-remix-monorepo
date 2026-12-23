@@ -28,6 +28,17 @@ import {
 } from '../../../services/mail.service';
 import { ORDER_EVENTS, type OrderCreatedEvent } from '../events/order.events';
 
+/** Adresse telle que la facture du client l'affiche */
+export interface InvoiceAddress {
+  civility: string | null;
+  lastName: string | null;
+  firstName: string | null;
+  address: string | null;
+  zipCode: string | null;
+  city: string | null;
+  country: string | null;
+}
+
 /** Postal address for billing or shipping */
 export interface OrderAddress {
   firstName?: string;
@@ -715,6 +726,80 @@ export class OrdersService extends SupabaseBaseService {
       this.logger.error(`Erreur getOrderById(${orderId}):`, error);
       throw error;
     }
+  }
+
+  /**
+   * Adresses de facturation et de livraison affichées par la facture.
+   *
+   * La copie prise à la commande fait foi. Une commande sans copie désigne une
+   * fiche du carnet d'adresses : elle n'est lue que si elle appartient au
+   * client de la commande. Sinon `null` : l'adresse n'est pas devinée.
+   */
+  async getInvoiceAddresses(order: Record<string, unknown>): Promise<{
+    billing_address: InvoiceAddress | null;
+    delivery_address: InvoiceAddress | null;
+  }> {
+    const [billing_address, delivery_address] = await Promise.all([
+      this.getInvoiceAddress(
+        order,
+        order.ord_billing_snapshot,
+        TABLES.xtr_customer_billing_address,
+        'cba',
+        order.ord_cba_id,
+      ),
+      this.getInvoiceAddress(
+        order,
+        order.ord_shipping_snapshot,
+        TABLES.xtr_customer_delivery_address,
+        'cda',
+        order.ord_cda_id,
+      ),
+    ]);
+    return { billing_address, delivery_address };
+  }
+
+  private async getInvoiceAddress(
+    order: Record<string, unknown>,
+    copy: unknown,
+    table: string,
+    prefix: 'cba' | 'cda',
+    addressId: unknown,
+  ): Promise<InvoiceAddress | null> {
+    const text = (value: unknown) => (value ? String(value) : null);
+    const snapshot = copy as OrderAddress | null | undefined;
+
+    if (snapshot?.address) {
+      return {
+        civility: null,
+        lastName: text(snapshot.lastName),
+        firstName: text(snapshot.firstName),
+        address: text(snapshot.address),
+        zipCode: text(snapshot.zipCode),
+        city: text(snapshot.city),
+        country: text(snapshot.country),
+      };
+    }
+    if (!addressId) return null;
+
+    const { data, error } = await this.supabase
+      .from(table)
+      .select('*')
+      .eq(`${prefix}_id`, addressId)
+      .eq(`${prefix}_cst_id`, order.ord_cst_id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+
+    const row = data as Record<string, unknown>;
+    return {
+      civility: text(row[`${prefix}_civility`]),
+      lastName: text(row[`${prefix}_name`]),
+      firstName: text(row[`${prefix}_fname`]),
+      address: text(row[`${prefix}_address`]),
+      zipCode: text(row[`${prefix}_zip_code`]),
+      city: text(row[`${prefix}_city`]),
+      country: text(row[`${prefix}_country`]),
+    };
   }
 
   /**

@@ -13,6 +13,7 @@
  */
 
 import 'reflect-metadata';
+import { NotFoundException } from '@nestjs/common';
 import { OrdersController } from '../../src/modules/orders/controllers/orders.controller';
 
 const ORDER_ID = 'ORD-1758000000000-123';
@@ -44,6 +45,16 @@ const LINE_FIELDS = [
   'orl_art_price_sell_ttc',
   'orl_orls_id',
 ];
+
+const ADDRESS = {
+  civility: null,
+  lastName: 'Test',
+  firstName: 'Jean',
+  address: '1 rue de la Paix',
+  zipCode: '75002',
+  city: 'Paris',
+  country: 'France',
+};
 
 /** Commande telle que la rend `getOrderById` : toutes les colonnes. */
 function fullOrder() {
@@ -128,6 +139,10 @@ function makeController() {
   const ordersService = {
     getSupabaseClient: jest.fn(() => supabase),
     getOrderById: jest.fn().mockResolvedValue(fullOrder()),
+    getInvoiceAddresses: jest.fn().mockResolvedValue({
+      billing_address: ADDRESS,
+      delivery_address: ADDRESS,
+    }),
     createOrder: jest.fn().mockResolvedValue(fullOrder()),
     updateOrder: jest.fn().mockResolvedValue({
       ...fullOrder(),
@@ -223,6 +238,50 @@ describe('routes du client — vue limitée de la commande', () => {
         orl_orls_id: '1',
       },
     ]);
+  });
+
+  it('GET /api/orders/:id?view=invoice ajoute les seuls champs de la facture', async () => {
+    const { controller } = makeController();
+
+    const res = await controller.getOrderById(ORDER_ID, req(OWNER), 'invoice');
+
+    expectCustomerView(res.data, [
+      'customer_can_cancel',
+      'ord_parent',
+      'ord_date_pay',
+      'billing_address',
+      'delivery_address',
+    ]);
+    expect(res.data).toMatchObject({
+      ord_parent: '0',
+      ord_date_pay: null,
+      billing_address: ADDRESS,
+      delivery_address: ADDRESS,
+    });
+  });
+
+  it.each([undefined, '', 'admin', 'INVOICE'])(
+    'GET /api/orders/:id avec view=%j ne rend rien de plus',
+    async (view) => {
+      const { controller, ordersService } = makeController();
+
+      const res = await controller.getOrderById(ORDER_ID, req(OWNER), view);
+
+      expectCustomerView(res.data, ['customer_can_cancel']);
+      expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['un autre client', '99999'],
+    ['un visiteur non connecté', undefined],
+  ])('la facture est introuvable pour %s', async (_, userId) => {
+    const { controller, ordersService } = makeController();
+
+    await expect(
+      controller.getOrderById(ORDER_ID, req(userId), 'invoice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
   });
 
   it('POST /api/orders rend la vue du client et ce que le paiement lit', async () => {

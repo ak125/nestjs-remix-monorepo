@@ -11,6 +11,8 @@ export const TABLES = {
   xtr_customer: 'xtr_customer',
   xtr_invoice: 'xtr_invoice',
   xtr_invoice_line: 'xtr_invoice_line',
+  xtr_customer_billing_address: 'xtr_customer_billing_address',
+  xtr_customer_delivery_address: 'xtr_customer_delivery_address',
   xtr_product: 'xtr_product',
   ic_postback: 'ic_postback',
   pieces: 'pieces',
