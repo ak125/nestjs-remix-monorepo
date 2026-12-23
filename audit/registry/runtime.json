@@ -8111,7 +8111,9 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "runtime:backend/src/modules/support/services/contact.service.ts"
+      ],
       "id": "runtime:backend/src/modules/support/services/leads.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/support/services/leads.service.ts",
