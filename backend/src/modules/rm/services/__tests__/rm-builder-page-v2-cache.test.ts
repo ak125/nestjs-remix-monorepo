@@ -36,7 +36,12 @@ const GENERATION = 7;
 // génération vient de Redis `cache:gen:catalog` (bump à l'activation pricing).
 const KEY = `rm:page-v2:v2:g${GENERATION}:402:100413`;
 
-type CacheMock = { get: jest.Mock; set: jest.Mock; getGeneration: jest.Mock };
+type CacheMock = {
+  isOffline?: boolean;
+  get: jest.Mock;
+  set: jest.Mock;
+  getGeneration: jest.Mock;
+};
 
 function buildService(cache: CacheMock) {
   const dummy = {} as never;
@@ -78,6 +83,35 @@ describe('RmBuilderService.getPageCompleteV2 — contrat de cache', () => {
       set: jest.fn(),
       getGeneration: jest.fn().mockResolvedValue(GENERATION),
     };
+  });
+
+  it('pendant la reconnexion, lit la RPC sans attendre Redis ni écrire une clé de secours', async () => {
+    cache.isOffline = true;
+    const { service, callRpc } = buildService(cache);
+    callRpc.mockImplementation(async () => {
+      cache.isOffline = false;
+      return { data: { ...okResult }, error: null };
+    });
+    const params = { gamme_id: 402, vehicle_id: 100413 };
+    expect((await service.getPageCompleteV2(params)).success).toBe(true);
+    expect(cache.getGeneration).not.toHaveBeenCalled();
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
+    await service.getPageCompleteV2(params);
+    expect(cache.get).toHaveBeenCalledWith(KEY);
+  });
+
+  it('ne met pas de lecture en attente si la connexion tombe pendant la résolution de génération', async () => {
+    const { service, callRpc } = buildService(cache);
+    cache.getGeneration.mockImplementation(async () => {
+      cache.isOffline = true;
+      return 0;
+    });
+    callRpc.mockResolvedValue({ data: { ...okResult }, error: null });
+    await service.getPageCompleteV2({ gamme_id: 402, vehicle_id: 100413 });
+    expect(callRpc).toHaveBeenCalledTimes(1);
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
   });
 
   it('exporte le limit canonique = 200 (défaut du contrôleur et du loader R2)', () => {
@@ -309,4 +343,37 @@ describe('RmBuilderService — migration du contrat de cache SEO R2', () => {
       CACHE_STRATEGIES.RM.PAGE_V2.keyVersion,
     );
   });
+});
+
+it('coalesces only concurrent offline canonical reads of the same vehicle and range', async () => {
+  const cache = {
+    isOffline: true,
+    get: jest.fn(),
+    set: jest.fn(),
+    getGeneration: jest.fn(),
+  };
+  const { service, callRpc } = buildService(cache);
+  callRpc.mockImplementation(async () => ({
+    data: structuredClone(okResult),
+    error: null,
+  }));
+  const read = (vehicle_id = 1, gamme_id = 7, limit = 200) =>
+    service.getPageCompleteV2({ vehicle_id, gamme_id, limit });
+  const [a, b] = await Promise.all([
+    read(),
+    read(),
+    read(2),
+    read(1, 8),
+    read(1, 7, 10),
+    read(1, 7, 10),
+  ]);
+  expect(callRpc).toHaveBeenCalledTimes(5);
+  expect(a).toEqual(b);
+  expect(a.products).not.toBe(b.products);
+  callRpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } });
+  expect((await read()).success).toBe(false);
+  expect((await read()).success).toBe(true);
+  expect(callRpc).toHaveBeenCalledTimes(7);
+  expect(cache.getGeneration).not.toHaveBeenCalled();
+  expect(cache.set).not.toHaveBeenCalled();
 });

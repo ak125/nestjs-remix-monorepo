@@ -4,6 +4,8 @@ import { CacheService } from '@cache/cache.service';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
 
+const FAMILIES_CACHE_KEY = 'homepage:families:v2';
+
 /**
  * 🚀 Service RPC optimisé pour la page d'accueil
  *
@@ -32,6 +34,7 @@ export class HomepageRpcService extends SupabaseBaseService {
   private readonly RPC_TIMEOUT_MS = 2000;
   // Singleflight: partage la promise entre requêtes concurrentes
   private inflightPromise: Promise<unknown> | null = null;
+  private offlineFamilies?: Promise<unknown>;
   private belowFoldInflight: Promise<unknown> | null = null;
 
   constructor(
@@ -172,8 +175,19 @@ export class HomepageRpcService extends SupabaseBaseService {
    */
   async getHomepageFamilies() {
     const startTime = performance.now();
-    const cacheKey = 'homepage:families:v2';
+    const cacheKey = FAMILIES_CACHE_KEY;
 
+    if (this.cacheService.isOffline) {
+      // Only overlap identical public reads. Never refill Redis on reconnect.
+      if (!this.offlineFamilies) {
+        const pending = this.fetchFamilies(startTime, false).finally(() => {
+          if (this.offlineFamilies === pending)
+            this.offlineFamilies = undefined;
+        });
+        this.offlineFamilies = pending;
+      }
+      return this.offlineFamilies;
+    }
     const cached = await this.cacheService.get<unknown>(cacheKey);
     if (cached) {
       this.logger.debug(
@@ -182,6 +196,11 @@ export class HomepageRpcService extends SupabaseBaseService {
       return cached;
     }
 
+    return this.fetchFamilies(startTime, true);
+  }
+
+  private async fetchFamilies(startTime: number, useCache: boolean) {
+    const cacheKey = FAMILIES_CACHE_KEY;
     this.logger.debug(
       '❌ CACHE MISS families, appel RPC get_homepage_families...',
     );
@@ -206,9 +225,11 @@ export class HomepageRpcService extends SupabaseBaseService {
     const result = data;
 
     // Cache asynchronously
-    this.cacheService
-      .set(cacheKey, result, this.FAMILIES_CACHE_TTL_SECONDS)
-      .catch((err) => this.logger.error('Erreur cache families:', err));
+    if (useCache && !this.cacheService.isOffline) {
+      this.cacheService
+        .set(cacheKey, result, this.FAMILIES_CACHE_TTL_SECONDS)
+        .catch((err) => this.logger.error('Erreur cache families:', err));
+    }
 
     this.logger.log(
       `✅ Families RPC en ${(performance.now() - startTime).toFixed(1)}ms (${result?.catalog?.families?.length ?? 0} familles)`,
@@ -354,10 +375,11 @@ export class HomepageRpcService extends SupabaseBaseService {
    * 🗑️ Invalide le cache homepage (full RPC + families)
    */
   async invalidateCache(): Promise<void> {
+    this.offlineFamilies = undefined;
     const cacheKey = this.getCacheKey();
     await Promise.all([
       this.cacheService.del(cacheKey),
-      this.cacheService.del('homepage:families:v1'),
+      this.cacheService.del(FAMILIES_CACHE_KEY),
       this.cacheService.del('homepage:below-fold:v2'),
     ]);
     this.logger.log(
@@ -372,7 +394,7 @@ export class HomepageRpcService extends SupabaseBaseService {
     const startTime = performance.now();
     try {
       // Warm BOTH keys awaited by the home loader:
-      //   - homepage:families:v1   (above-fold, blocks SSR via _index.tsx loader await)
+      //   - homepage:families:v2   (above-fold, blocks SSR via _index.tsx loader await)
       //   - homepage:below-fold:v2 (deferred but still nice to have warm)
       // Without families warming, first Lighthouse hit = CACHE MISS = SSR blocked
       // 1-3s on cold Supabase; FCP/TTI baseline ~10s on perf-gates CI.

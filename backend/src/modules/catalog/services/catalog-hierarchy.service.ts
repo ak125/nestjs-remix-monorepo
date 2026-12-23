@@ -9,6 +9,8 @@ import {
   CatalogFamiliesResponse,
 } from '../interfaces/catalog-family.interface';
 
+const HIERARCHY_KEY = 'catalog:families:v2';
+
 /**
  * Single source of truth pour la hiérarchie catalogue.
  *
@@ -24,6 +26,9 @@ import {
 export class CatalogHierarchyService extends SupabaseBaseService {
   protected override readonly logger = new Logger(CatalogHierarchyService.name);
 
+  private offlineHierarchy?: ReturnType<
+    CatalogHierarchyService['readHierarchy']
+  >;
   private readonly CACHE_TTL = 1800; // 30 min
 
   constructor(private readonly cacheService: CacheService) {
@@ -39,12 +44,21 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     catalog: { families: CatalogFamilyWithGammes[] };
   }> {
     const startTime = performance.now();
-    const cacheKey = 'catalog:families:v2';
 
+    if (this.cacheService.isOffline) {
+      if (!this.offlineHierarchy) {
+        const pending = this.readHierarchy(startTime, false).finally(() => {
+          if (this.offlineHierarchy === pending)
+            this.offlineHierarchy = undefined;
+        });
+        this.offlineHierarchy = pending;
+      }
+      return this.offlineHierarchy;
+    }
     const cached = await this.cacheService.get<{
       success: boolean;
       catalog: { families: CatalogFamilyWithGammes[] };
-    }>(cacheKey);
+    }>(HIERARCHY_KEY);
     if (cached) {
       this.logger.debug(
         `CACHE HIT hierarchy en ${(performance.now() - startTime).toFixed(1)}ms`,
@@ -52,6 +66,10 @@ export class CatalogHierarchyService extends SupabaseBaseService {
       return cached;
     }
 
+    return this.readHierarchy(startTime, true);
+  }
+
+  private async readHierarchy(startTime: number, useCache: boolean) {
     this.logger.debug('CACHE MISS hierarchy, requête Supabase...');
 
     // Parallel: families + catalog_gamme mapping
@@ -123,9 +141,11 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     const result = { success: true, catalog: { families } };
 
     // Cache async
-    this.cacheService
-      .set(cacheKey, result, this.CACHE_TTL)
-      .catch((err) => this.logger.error('Cache set error:', err));
+    if (useCache && !this.cacheService.isOffline) {
+      this.cacheService
+        .set(HIERARCHY_KEY, result, this.CACHE_TTL)
+        .catch((err) => this.logger.error('Cache set error:', err));
+    }
 
     this.logger.log(
       `Hierarchy query en ${(performance.now() - startTime).toFixed(1)}ms (${families.length} familles)`,
@@ -211,7 +231,8 @@ export class CatalogHierarchyService extends SupabaseBaseService {
    * Invalide tout le cache hiérarchie
    */
   async invalidateCache(): Promise<void> {
-    await this.cacheService.del('catalog:families:v2');
+    this.offlineHierarchy = undefined;
+    await this.cacheService.del(HIERARCHY_KEY);
     this.logger.log('Cache hiérarchie invalidé');
   }
 }

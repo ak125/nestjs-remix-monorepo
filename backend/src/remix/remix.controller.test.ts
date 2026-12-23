@@ -23,7 +23,7 @@
  * failures into a 500 — so without the mocks + the toHaveBeenCalled() check the
  * test could pass without ever reaching getLoadContext. `expect.assertions(2)` guards.
  */
-import { getCreateAppLoadContext } from '@fafa/frontend';
+import { getCreateAppLoadContext, getServerBuild } from '@fafa/frontend';
 import { createRequestHandler } from '@react-router/express';
 import { RemixController } from './remix.controller';
 
@@ -103,4 +103,42 @@ describe('RemixController — serverObservability injection gate', () => {
 
     expect(createRequestHandler).toHaveBeenCalled();
   });
+});
+
+it('reuses the route tree only for the same build and isolates concurrent visitors', async () => {
+  jest.clearAllMocks();
+  const port = jest.fn((user: unknown) => ({ user }));
+  const factory = jest.fn((v: unknown) => v);
+  jest.mocked(getCreateAppLoadContext).mockResolvedValue(factory as never);
+  const seen: unknown[] = [];
+  jest
+    .mocked(createRequestHandler)
+    .mockImplementation(({ getLoadContext }) => async (req, res) => {
+      seen.push(await getLoadContext?.(req, res));
+    });
+  const controller = new RemixController(
+    {} as never,
+    { createRequestPort: port } as never,
+  );
+  const visit = (user?: string) =>
+    controller.handler(
+      { url: '/', path: '/', headers: {}, user } as never,
+      { locals: { cspNonce: user || 'anon' } } as never,
+      jest.fn(),
+    );
+  await Promise.all([visit('one'), visit('two'), visit()]);
+  expect(createRequestHandler).toHaveBeenCalledTimes(1);
+  expect(seen).toEqual(
+    ['one', 'two', undefined].map((user) =>
+      expect.objectContaining({
+        user,
+        cspNonce: user || 'anon',
+        remixApplicationPort: { user },
+      }),
+    ),
+  );
+  expect(port).toHaveBeenCalledTimes(3);
+  jest.mocked(getServerBuild).mockResolvedValueOnce({} as never);
+  await visit('next');
+  expect(createRequestHandler).toHaveBeenCalledTimes(2);
 });

@@ -1,4 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  Optional,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { SearchQuotaService } from '../../modules/bot-guard/search-quota.service';
+import { SSR_DOCUMENT } from '../../modules/bot-guard/search-policy';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
 /**
@@ -23,6 +30,23 @@ import { ThrottlerGuard } from '@nestjs/throttler';
  */
 @Injectable()
 export class CloudflareThrottlerGuard extends ThrottlerGuard {
+  @Optional()
+  @Inject(SearchQuotaService)
+  private readonly searchQuota?: SearchQuotaService;
+
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (
+      this.searchQuota &&
+      context.getType() === 'http' &&
+      this.reflector.get<boolean>(SSR_DOCUMENT, context.getHandler())
+    ) {
+      const http = context.switchToHttp();
+      if (await this.searchQuota.admit(http.getRequest(), http.getResponse()))
+        return true;
+    }
+    return super.canActivate(context);
+  }
+
   protected async getTracker(req: Record<string, any>): Promise<string> {
     const headers: Record<string, unknown> = req?.headers ?? {};
 
