@@ -7,8 +7,8 @@
  * `<span aria-hidden="true">•</span>`).
  */
 
-import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PiecesHeroMetaStrip } from '~/components/pieces/hero/PiecesHeroMetaStrip';
 import { siteTrustClaims } from '~/components/pieces/hero/site-trust-claims';

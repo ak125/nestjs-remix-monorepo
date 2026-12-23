@@ -6,8 +6,8 @@
  * trop fragile — on vérifie présence des classes responsive critiques).
  */
 
-import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PiecesHeroTrustStrip } from '~/components/pieces/hero/PiecesHeroTrustStrip';
 import { siteTrustClaims } from '~/components/pieces/hero/site-trust-claims';
