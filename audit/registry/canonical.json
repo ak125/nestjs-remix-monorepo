@@ -9909,6 +9909,7 @@
         "sourceConfidence": "low",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/support/services/legal-page.service.ts"
         ]
       },
@@ -12952,6 +12953,7 @@
         "sourceConfidence": "low",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/admin/services/gamme-aggregator.service.ts"
         ]
       },
@@ -23608,6 +23610,7 @@
         "sourceConfidence": "high",
         "status": "LIVE",
         "usedBy": [
+          "backend/src/modules/admin/services/command-center-kpi.service.ts",
           "backend/src/modules/pricing/services/pricing.repository.ts"
         ]
       },
@@ -37752,7 +37755,7 @@
         "backend/src/modules/seo/types/page-role.types.ts"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 518,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/command-center-action-rules/department-kpi.rules.ts",
       "risk": "medium",
@@ -38007,7 +38010,7 @@
         "backend/src/modules/analytics/index.ts"
       ],
       "kind": "service",
-      "loc": 602,
+      "loc": 885,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/command-center-kpi.service.ts",
       "risk": "medium",
@@ -73707,6 +73710,26 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/command-center-department-measures.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 698,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/command-center-department-measures.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/command-center-department-report.test.ts",
       "importedBy": [],
       "imports": [],
@@ -73771,7 +73794,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1209,
+      "loc": 1225,
       "owner": "@ak125",
       "path": "backend/tests/unit/command-center-kpi.service.test.ts",
       "risk": "medium",
@@ -109978,7 +110001,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 119,
+      "loc": 166,
       "owner": "@ak125",
       "path": "scripts/governance/registry-threshold-read.ts",
       "risk": "low",
@@ -112897,13 +112920,13 @@
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
       ".spec/00-canon/repository-registry/ownership.yaml": "65d67200c04f6c9087e6fd33220142a768c4dd53bb2ce37f885c054b7b7f3548",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
-      "audit/registry/db.json": "7151b81524f58ef4d4ad6289824b1abdd82c285d8213377f5291d7a09edcbeb6",
+      "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "f359a8a9d79e59c5ae01fdd7c5b784df22b1f4801ddcb332cd65bfa157ffd715",
+      "audit/registry/files.json": "c1a5a2feadb875da714cf37c9435cfb721dde8ce737102fc0c09d272e1fff1c9",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "ac61d4a58754"
+    "sotFingerprint": "419b7e1a8834"
   },
   "runtime": [
     {

@@ -8428,7 +8428,7 @@
         "backend/src/modules/seo/types/page-role.types.ts"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/command-center-action-rules/department-kpi.rules.ts",
       "risk": "low",
@@ -8674,7 +8674,7 @@
         "backend/src/modules/analytics/index.ts"
       ],
       "kind": "service",
-      "loc": 602,
+      "loc": 885,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/command-center-kpi.service.ts",
       "risk": "low",
@@ -43162,6 +43162,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/command-center-department-measures.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 698,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/command-center-department-measures.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/command-center-department-report.test.ts",
       "importedBy": [],
       "imports": [],
@@ -43223,7 +43242,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1209,
+      "loc": 1225,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/command-center-kpi.service.test.ts",
       "risk": "low",
@@ -77940,7 +77959,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 119,
+      "loc": 166,
       "owner": "__unassigned__",
       "path": "scripts/governance/registry-threshold-read.ts",
       "risk": "low",

@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 157,
-      "loc_total": 44748,
+      "loc_total": 45337,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64917,
+      "loc_total": 64964,
       "has_barrel": true
     },
     "search": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 465,
-      "loc_total": 95180,
+      "files_count": 466,
+      "loc_total": 95894,
       "has_barrel": true
     },
     "upload": {
