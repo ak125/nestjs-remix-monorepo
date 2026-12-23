@@ -3,7 +3,8 @@ pull request, arm its auto-merge or approve it?
 
 Reads the command on stdin, prints the verdicts found, space separated:
   tag        creates or pushes a v* tag (release-prod.yml trigger: tags v*)
-  workflow   runs or re-enables a PROD deploy workflow
+  workflow   runs or re-enables a PROD deploy workflow, or runs mise-en-ligne.yml for real
+             (it places the v* tag; only a visible essai=true, its default, is a dry run)
   merge      merges a pull request or arms its merge (auto-merge, merge queue)
   approve    submits an approving review
   unparsable the command cannot be read as shell words (unclosed quote or here-document)
@@ -24,14 +25,20 @@ split by quotes or escapes (mer''ge): the text filter then no longer sees it.
 """
 import re
 import sys
+from urllib.parse import unquote
 
 OPS = set(";&|()`\n")
 PROD = r"(release|deploy)[- ]prod|417610500|224452325"
+# mise-en-ligne.yml, by file or display name. Its numeric id is unknown until it is on main:
+# a run by id is judged on its essai input, that no other workflow has.
+TAGGER = r"mise[- _]en[- _]ligne"
+ESSAI = re.compile(r"(?:\b|-[fF])essai\b[\"'\\\]]*\s*[=:][\"'\\\s]*(\w*)", re.I)
 # Text worth reading: git/gh with a deploy word, or gh with a pull request merge/review word.
 PREFILTER = ((re.compile(r"\b(git|gh)\b"), re.compile(r"\b(tag|push|release|api|workflow)\b")),
              (re.compile(r"\bgh\b"), re.compile(r"\b(merge|review)\b")))
 REVIEW = "review?"  # internal: a review written without a readable event, settled in analyse
 GRAPHQL = "graphql?"  # internal: a graphql call, its query may be outside its words, same
+DISPATCH = "dispatch?"  # internal: a workflow run, its inputs may be outside its words, same
 
 
 class Unparsable(ValueError):
@@ -253,7 +260,26 @@ def git_push(a):
                for side in t.lstrip("+").split(":"))
 
 
+def tagger_run(a, name, body_options):
+    """A run of a workflow called name. Inputs read from a body (--json, --input) cannot be
+    trusted to say essai=true: blocked for mise-en-ligne.yml and for a numeric id, which may
+    be it. Otherwise the essai value is looked for in the whole text by analyse."""
+    hidden = any(t.split("=", 1)[0] in body_options for t in a)
+    if hidden and (re.search(TAGGER, name, re.I) or re.search(r"(^|[\s/])\d+(?=[\s/]|$)", name)):
+        return {"workflow"}
+    return {DISPATCH}
+
+
+def gh_words(a):
+    """Words of a gh command from its subcommand: gh accepts options before it (gh -R o/r pr
+    merge), so a leading option is skipped up to the first subcommand read here."""
+    if a and a[0].startswith("-"):
+        return next((a[j:] for j, t in enumerate(a) if t in ("workflow", "api", "pr", "release")), [])
+    return a
+
+
 def gh_api(a):
+    a = [unquote(t) for t in a]  # GitHub decodes the path: release%2Dprod.yml is release-prod.yml
     method, fields = None, False
     for j, t in enumerate(a):
         if t in ("-X", "--method") and j + 1 < len(a):
@@ -274,6 +300,12 @@ def gh_api(a):
     if any(re.search(r"actions/workflows/[^/]*(" + PROD + r")[^/]*/(dispatches|enable)\b", t, re.I)
            for t in a):
         found.add("workflow")
+    for t in a:
+        m = re.search(r"actions/workflows/([^/]+)/(dispatches|enable)\b", t, re.I)
+        if m and m.group(2).lower() == "dispatches":
+            found |= tagger_run(a, m.group(1), {"--input"})
+        elif m and re.search(TAGGER, m.group(1), re.I):
+            found.add("workflow")
     # Pull requests. GET .../pulls/<n>/merge (is it merged?) and .../reviews (list) are reads.
     graphql = any(re.search(r"(^|/)graphql/?$", t) for t in a)
     if write and any(re.search(r"pulls/[^/]+/merge\b", t) for t in a):
@@ -354,13 +386,17 @@ def check(c):
                 found.add("tag")
             if j < len(c) and c[j] == "push" and git_push(c[j + 1:]):
                 found.add("tag")
-        elif base == "gh" and k + 1 < len(c):
-            a = c[k + 1:]
+        elif base == "gh" and gh_words(c[k + 1:]):
+            a = gh_words(c[k + 1:])
             if a[0] == "release" and ("create" in a or "edit" in a):
                 found.add("tag")
             if a[0] == "workflow" and ("run" in a or "enable" in a) \
                and re.search(PROD, " ".join(a), re.I):
                 found.add("workflow")
+            if a[0] == "workflow" and "enable" in a and re.search(TAGGER, " ".join(a), re.I):
+                found.add("workflow")
+            if a[0] == "workflow" and "run" in a:
+                found |= tagger_run(a, " ".join(a), {"--json"})
             if a[0] == "api":
                 found |= gh_api(a)
             if a[0] == "pr":
@@ -400,7 +436,9 @@ def analyse(s, depth=0):
         if REVIEW in found and (re.search(r"\bAPPROVE\b", text)
                                 or re.search(r"event\W{1,6}approve\b", text, re.I)):
             found.add("approve")
-        found -= {GRAPHQL, REVIEW}
+        if DISPATCH in found and any(v.lower() != "true" for v in ESSAI.findall(text)):
+            found.add("workflow")
+        found -= {GRAPHQL, REVIEW, DISPATCH}
     return found
 
 

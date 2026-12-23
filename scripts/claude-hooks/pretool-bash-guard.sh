@@ -119,7 +119,11 @@ fi
 #   and graphql createRef/updateRef/createRelease;
 # - gh workflow run|enable, gh api .../dispatches|enable, of release-prod.yml or of the
 #   retired deploy-prod.yml, by file name, display name (any case) or numeric id
-#   (417610500 = release-prod.yml, 224452325 = deploy-prod.yml).
+#   (417610500 = release-prod.yml, 224452325 = deploy-prod.yml);
+# - the same calls on mise-en-ligne.yml, which places the v* tag: enable, a run with any essai
+#   value other than true, or inputs read from a body (--json, --input). A run without essai,
+#   or with essai=true, is a dry run (the workflow default) and is allowed. By numeric id, the
+#   essai input identifies it.
 # Same analyser, same words: an agent session never merges a pull request, never arms its
 # merge and never approves it (CLAUDE.md, Gouvernance: "Un agent ne fusionne jamais et
 # n'arme jamais l'auto-fusion" ; journal des principes, P20). gh on this host carries the

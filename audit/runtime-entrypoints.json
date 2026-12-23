@@ -2944,6 +2944,7 @@
       ".github/workflows/merge-circuits.yml",
       ".github/workflows/merge-train.yml",
       ".github/workflows/migration-ledger-freshness.yml",
+      ".github/workflows/mise-en-ligne.yml",
       ".github/workflows/monorepo-invariants.yml",
       ".github/workflows/morning-health-digest.yml",
       ".github/workflows/orphan-files-ratchet.yml",
@@ -3101,7 +3102,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1683,
+  "runtime_files_count": 1684,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3144,6 +3145,7 @@
     ".github/workflows/merge-circuits.yml",
     ".github/workflows/merge-train.yml",
     ".github/workflows/migration-ledger-freshness.yml",
+    ".github/workflows/mise-en-ligne.yml",
     ".github/workflows/monorepo-invariants.yml",
     ".github/workflows/morning-health-digest.yml",
     ".github/workflows/orphan-files-ratchet.yml",
