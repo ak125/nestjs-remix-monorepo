@@ -2035,3 +2035,11 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Données de __seo_marque (description Renault), __seo_r7_pages et
+  # __seo_r8_pages : champs de la carte grise et kilométrages sans source
+  # (mandat MG). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
