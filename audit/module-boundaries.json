@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116195,
+      "loc_total": 116178,
       "has_barrel": false
     },
     "frontend-shared": {
