@@ -1,6 +1,6 @@
 {
   "_generated_by": "scripts/audit/build-deep-inventory.js",
-  "count": 41,
+  "count": 39,
   "duplicates": [
     {
       "path": "backend/src/auth/dto/register.dto.ts",
@@ -42,24 +42,6 @@
       "path": "frontend/app/components/CommercialSidebar.tsx",
       "names": [
         "CommercialSidebar",
-        "default"
-      ],
-      "domain": "frontend-shared",
-      "fix": "collapse-to-named"
-    },
-    {
-      "path": "frontend/app/components/constructeurs/PopularGammesSection.tsx",
-      "names": [
-        "PopularGammesSection",
-        "default"
-      ],
-      "domain": "frontend-shared",
-      "fix": "collapse-to-named"
-    },
-    {
-      "path": "frontend/app/components/constructeurs/RelatedBrandsSection.tsx",
-      "names": [
-        "RelatedBrandsSection",
         "default"
       ],
       "domain": "frontend-shared",
