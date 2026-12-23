@@ -8,7 +8,6 @@ références analysées, faits encore à admettre, liens).
 |---|---|
 | `00-existant.md` | relevé daté de l'existant (§1 du skill) : chemins, SHA, ce qui sert, ce qui manque |
 | `01-questions.md` | questions des internautes, origine (PAA, recherche, forum, vidéo), schémas retenus des meilleurs contenus (structure, format, angle, manque), sans texte repris |
-| `01-videos.md` | relevé unique des vidéos de la gamme : une ligne par question, geste ou erreur (voir ci-dessous) |
 | `02-sources.json` | une entrée par source, format `source-index.json` de RAW |
 | `03-affirmations.md` | table des faits (voir ci-dessous) |
 | `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe ; une précaution à une seule source y reste, attribuée |
@@ -17,7 +16,7 @@ références analysées, faits encore à admettre, liens).
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
 
-## Relevé de `01-videos.md`
+## Vidéos étudiées, dans `08-medias.md`
 
 Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau d'observation réel
 (vue entière, extraits, images fixes, sous-titres seuls, inaccessible).
@@ -25,8 +24,8 @@ Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau 
 | Vidéo | Moment | Type (question / geste / erreur) | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (couvert : champ / à sourcer / écarté : motif) |
 |---|---|---|---|---|---|
 
-Aucun texte repris (décision 42). Aucune image reprise, sauf licence libre selon le §4 de
-`images-par-bloc.md`. La licence se note avant tout usage d'une image.
+Aucun texte repris (décision 42). Aucune image reprise, sauf licence libre selon le §7 de
+`medias.md`. La licence se note avant tout usage d'une image.
 
 ## Entrée de `02-sources.json`
 

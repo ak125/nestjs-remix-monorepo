@@ -169,8 +169,7 @@ ses protections, ni ses critères de réussite (§3, scénarios) : c'est une dé
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
 | [references/preuves.md](references/preuves.md) | qualifier une source, compter les domaines, distinguer fait, témoignage et observation |
 | [references/seo-pages.md](references/seo-pages.md) | priorité des gammes, mots-clés (P53), V-Level, concurrence, rôles R0–R8, intention → route, cannibalisation, SERP, maillage |
-| [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux |
-| [references/images-par-bloc.md](references/images-par-bloc.md) | image d'un bloc R1 ou R3 : aucun véhicule, quelle image, où la chercher, quand la refuser, champs contrôlés |
+| [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux, image d'un bloc R1 ou R3 |
 | [references/comportement.md](references/comportement.md) | distinctions, erreurs, mesure des résultats, arrêts, scénarios de test |
 
 Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/editorial-review.md`
@@ -180,6 +179,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.8 (2026-12-23) — Image d'un bloc R1 ou R3 au §7 de medias.md, étude des vidéos de la gamme,
+contrôle de la bonne pièce et refus de l'image du catalogue.
 
 2.7 (2026-12-15) — Rapprochement des responsabilités IX-3 et du périmètre HE16.
 Revue dès la demande et refus par original. Les deux versions 2.5 ci-dessous sont des propositions distinctes.

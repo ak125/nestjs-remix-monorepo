@@ -15,7 +15,7 @@ const usage = (d) => JSON.stringify([...need(d), d.role, norm(d.section)]);
 const sha = (value) =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 
-// Champs de references/images-par-bloc.md §8. Une valeur hors liste vaut un
+// Champs de references/medias.md §7. Une valeur hors liste vaut un
 // champ manquant : « générée » mal écrit ne doit pas passer pour une photo.
 const sansAccent = (value) =>
   text(value) ? norm(value.normalize("NFD").replace(/\p{M}/gu, "")) : "";
@@ -44,6 +44,7 @@ function manquesBloc(d) {
     d.vehiculeVisible !== false && "véhicule",
     !TYPES.includes(type) && "type",
     !PROVENANCES.includes(provenance) && "provenance",
+    provenance === "catalogue" && "catalogue",
     !text(d.preuvePiece) && "preuve",
     new Set(references.filter(text).map(norm)).size < 3 && "références",
     provenance === "generee" &&

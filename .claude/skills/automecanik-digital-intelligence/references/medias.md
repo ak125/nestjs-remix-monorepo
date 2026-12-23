@@ -83,7 +83,7 @@ déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque 
    privilégier le réemploi, puis le brief. Un plafond de médias ne crée aucun quota.
 3. **R1, sélectionner**. Après le sélecteur, au critère de choix, montrer seulement
    les variantes établies, fixations, côté, dimensions ou contenu livré pertinents.
-   Conserver le véhicule, rendre le doute explicite et ne poursuivre vers R2 qu’après
+   Conserver le véhicule sélectionné (jamais une photo de véhicule), rendre le doute explicite et ne poursuivre vers R2 qu’après
    sélection justifiée. Ni présélection, ni compatibilité déduite d’une photo, ni tutoriel.
 4. **R3, contrôler**. Placer le repère près du passage. Séparer observation, hypothèses,
    vérification et limites. Garder les alertes et consignes critiques visibles sans média.
@@ -92,12 +92,13 @@ déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque 
 5. **Image**. Photo autorisée de la référence pour le produit vendu. Illustration IA
    générique explicitement signalée seulement. Une seule variante établie suffit pour
    une vue unique. Décrire les indices, le cadrage et les contours à préserver sur mobile.
-   Pour un geste ou emplacement, exiger application identifiée, vue large avec repère fixe
-   et détail concordant du même montage. Sinon rédiger un brief de prise de vue.
+   Pour un geste ou emplacement, exiger application identifiée, vue d’ensemble avec repère fixe
+   et détail concordant du même montage. L’application et la vue où le véhicule se reconnaît
+   restent dans le dossier privé (§7). Sinon garder le texte et rédiger un brief de prise de vue.
    Aucun compartiment moteur par défaut, coupe fictive ou classement qualitatif supposé.
    Flèches, libellés, dimensions, prix et alertes dans l’interface accessible, jamais
    à la fois exigés et interdits dans le visuel. OG reste hors du corps de l’article.
-   Lire [images-par-bloc.md](images-par-bloc.md) : une page R1 ou R3 ne montre aucun véhicule ; « Conserver le véhicule » (étape 3) parle du véhicule sélectionné, jamais d’une photo.
+   Le choix de l’image d’un bloc suit le §7.
 6. **Vidéo**. Justifier ce que révèle la durée, une évolution ou une suite de gestes.
    Montrer le problème, le choix ou geste, le détail décisif, le doute et la suite.
    Écarter les diaporamas décoratifs. Pour chaque scène documenter durée, vue, texte,
@@ -135,3 +136,114 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
   sans écriture, tâche ou coût. Sur changement revoir seulement l’usage dépendant.
   Le contrôle ne valide aucun nouvel usage. Ne jamais promouvoir une URL, réinitialiser
   un statut, écraser une approbation, forcer une sélection ou lancer une génération.
+
+## 7. L’image d’un bloc R1 ou R3
+
+Règle unique pour les images de bloc. Elle reprend le brief images du filtre à huile (Space, 2 novembre au
+10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane du 23 décembre
+2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
+
+### Aucun véhicule
+
+« Sur une page gamme on ne montre pas un véhicule » (Marwane, 23 décembre 2026, 20:01 UTC). Le code le
+porte déjà pour R1 : `no_vehicle_photos`, `backend/src/config/r1-media-rules.constants.ts`.
+
+- Ni voiture, ni habitacle, ni compartiment moteur reconnaissable. Aucun modèle dans la légende ou le
+  texte alternatif, aucune référence présentée comme celle d’un modèle.
+- Les cartes du sélecteur et des véhicules compatibles ne sont pas des images de bloc. Les photos de
+  véhicules vont en R8.
+- Cadrer un geste serré sur la pièce et les mains. S’il ne se comprend qu’avec le véhicule, garder le texte.
+- Même règle pour la vidéo d’une gamme.
+
+### Quel emplacement, quel cadrage
+
+Une photo entre par un emplacement existant, jamais par le code : `__seo_r1_image_prompts` et
+`__seo_r3_image_prompts`, écrans et API d’administration du 07. Un bloc sans emplacement se signale au 07.
+Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne pas s’en servir pour un essai.
+
+| Emplacement | L’image montre |
+|---|---|
+| R1 HERO | pièce neuve, trois quarts, contour entier, fond uni |
+| R1 TYPES | chaque type établi, même angle, même échelle, même fond, contours entiers sur mobile |
+| R1 PRICE | rien : prix et qualité restent du texte |
+| R1 LOCATION | rien : l’emplacement dépend du moteur, garder le texte |
+| R1 OG | nom de la gamme et pièce neuve, sans prix ni délai ; hors du corps de la page |
+| R3 HERO | la pièce ou le geste du guide |
+| R3 S2 | un signe d’usure nommé, en gros plan, pièce reconnaissable, fond neutre |
+| R3 S3 | ce qui se compare avant montage : fixation, joint, mesures |
+| R3 S4_DEPOSE | la zone à regarder sur la pièce déposée, par exemple le joint |
+
+| Type | Cadrage | Elle ne prouve pas |
+|---|---|---|
+| pièce | face utile, contour entier | la compatibilité |
+| contenu livré | toutes les pièces de la boîte, à plat | le contenu des autres références, ni qu’un joint est fourni |
+| démontage | la zone à regarder, l’ancien joint | l’emplacement, le couple ou le nombre de tours sur un autre montage |
+| remontage | un seul geste, la main et la pièce | l’emplacement, le couple ou le nombre de tours sur un autre montage |
+| panne | le signe visible, en gros plan | la cause |
+| voyant | le symbole, dessiné par la page | la cause |
+| diagnostic | le constat et le point à contrôler | le résultat du contrôle |
+| erreur à éviter | bon et mauvais état côte à côte | que l’erreur explique le symptôme |
+| intervalle | sans image : donnée de la page | — |
+
+Une image par question, sans quota. Pas deux fois la même vue sur une page. Pièces neuves dans « types » et
+« choisir » (Marwane, 23 décembre 2026, 20:58 UTC) ; une pièce usée seulement pour panne, usure,
+démontage ou comparaison.
+
+### Où chercher, dans cet ordre
+
+1. **L’existant** : dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
+2. **Nos prises**, photo et vidéo pendant la même séance, en large et en vertical.
+3. **Une photo sous licence libre**, auteur, licence et adresse notés et cités si la licence l’exige.
+4. **Un schéma ou un symbole**, quand une photo ne montre pas le détail.
+5. **Une illustration IA signalée** (§6, étape 5). Jamais pour une pièce vendue, un geste ou une panne.
+
+L’image du catalogue reste avec l’article vendu, sa marque et sa référence : conditions générales TecAlliance
+(GTC 3.2, 1er avril 2026, §2.1.2.5 à 2.1.2.9). Dans un guide, même détourée ou sans marque : non, et le contrôle
+la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime s’il dit autre chose. Chercher le
+catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
+
+Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
+commercial et si la chaîne est l’auteur des images. Noter adresse, moment, licence et date, citer l’auteur, ne
+garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre 2026, 21:03 UTC). Pour
+toute autre vidéo, reprendre l’idée du plan, jamais l’image.
+
+**Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
+pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
+2026 : un filtre d’habitacle classé « filtre à air » par sa source, et une photo « Air Filter Change ».
+
+### Regarder, puis cadrer
+
+Étudier au moins trois images réelles de la même pièce et les vidéos étudiées de `08-medias.md`
+([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)). En tirer un plan par bloc (geste, cadrage, moment), avec
+`creative-pattern-extractor`. Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
+principe de cadrage, jamais l’image.
+
+- Lumière douce, matière et marquages lisibles, aucun reflet sur la base ou le joint. Même fond et même
+  lumière sur toute la page.
+- Face utile vers le lecteur ; un gros plan par explication, relié à sa vue d’ensemble.
+- Retouches : exposition, couleurs, détourage, recadrage, texte étranger effacé. Géométrie intacte.
+  La marque imprimée sur la pièce réelle peut rester.
+- Fichier au moins aussi large que son affichage. Repères, flèches et mesures écrits par la page, avec les
+  couleurs, polices et rayons de `packages/design-tokens/src/tokens.json`.
+
+Pour la vidéo, filmer le même geste cinq secondes, un seul geste par plan, la pièce visible dès la première seconde.
+
+Refuser aussi : photo d’ambiance ; prix, délai, couple ou avis dans l’image ; pièce impossible (papier plissé
+visible sur un filtre vissé fermé, joint absent) ; compteur en miles ; filigrane ;
+origine, auteur ou droits inconnus.
+
+### Légende, contrôle et présentation
+
+La légende apporte un fait du bloc. Elle ne commente pas la photo. Le texte alternatif décrit ce qui est visible et
+nomme la pièce, sans mots-clés ajoutés. Relire avec `.claude/prompts/_shared/editorial-review.md`.
+
+Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (booléen), `vehiculePrise` (privé),
+`provenance` (catalogue, prise, libre, schema, generee), `referencesReelles` (trois au moins), `preuvePiece`,
+`auteur`, `licence`, `nePasConclure`, `reemploiVideo`. `verifier-medias.mjs` refuse une proposition nouvelle
+si `vehiculeVisible` n’est pas `false`, si `type`, `provenance` ou `preuvePiece` manque, si moins de trois
+références sont notées, si `provenance` vaut `catalogue`, si `auteur` ou `licence` manque pour une licence libre,
+ou si une image générée montre une pièce, un contenu livré, un démontage, un remontage ou une panne.
+
+Montrer à Marwane la vraie page ou la maquette validée de ce rôle, en 1440 et 390 px, jamais une mise en
+page refaite pour l’occasion. Dire la source, les droits et ce qui reste à photographier. Un accord sur le style
+ne vaut ni accord de droits, ni mise en ligne.

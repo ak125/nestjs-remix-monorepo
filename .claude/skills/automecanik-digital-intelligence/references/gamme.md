@@ -50,7 +50,8 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
   Google.fr, forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
 - **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
-  en anglais, dans un seul relevé, `01-videos.md`, utilisé pour le texte, les images et nos vidéos.
+  en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
+  les images et nos vidéos.
   Le relevé s'arrête quand une vidéo de plus n'apporte ni question, ni geste, ni erreur nouvelle ;
   écrire cette raison. Une vidéo non vue se note `inaccessible`, jamais décrite d'après son titre ou
   sa miniature.

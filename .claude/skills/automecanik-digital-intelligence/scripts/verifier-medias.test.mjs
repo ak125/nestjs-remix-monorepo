@@ -81,12 +81,12 @@ for (const [motif, changes] of Object.entries({
     assert.equal(r.motif, motif);
   });
 }
-// Champs de images-par-bloc.md §8, exigés des seules propositions nouvelles.
+// Champs de medias.md §7, exigés des seules propositions nouvelles.
 const bloc = {
   ...a,
   type: "Pièce",
   vehiculeVisible: false,
-  provenance: "catalogue",
+  provenance: "prise",
   preuvePiece: "Référence lisible sur la pièce",
   referencesReelles: ["fabricant 1", "fabricant 2", "tutoriel 1"],
 };
@@ -98,6 +98,7 @@ for (const role of ["R1", "R3"]) {
     ["type hors liste", "type", { type: "ambiance" }],
     ["provenance manquante", "provenance", { provenance: "" }],
     ["provenance hors liste", "provenance", { provenance: "internet" }],
+    ["image du catalogue", "catalogue", { provenance: "catalogue" }],
     ["preuve de la pièce absente", "preuve", { preuvePiece: undefined }],
     ["preuve de la pièce vide", "preuve", { preuvePiece: "  " }],
     ["références absentes", "références", { referencesReelles: undefined }],
@@ -159,6 +160,12 @@ test("une décision antérieure sans ces champs reste lisible et réutilisable",
     "preuve",
     "références",
   ]);
+});
+test("une décision antérieure tirée du catalogue reste lisible et réutilisable", () => {
+  const d = { ...bloc, provenance: "catalogue" };
+  const [same] = review(7, [d], [d]);
+  assert.equal(same.decision, "réutiliser");
+  assert.equal(same.bloc, undefined);
 });
 test("ni un texte ni un refus n’exigent les champs du bloc", () => {
   for (const changes of [{ choix: "texte" }, { statut: "refuse" }])
