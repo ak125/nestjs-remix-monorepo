@@ -1,0 +1,137 @@
+name: 🚢 Mise en ligne (pose du tag PROD)
+
+# Mandat LM : poser le tag v* depuis GitHub, sans dépendre d'un PC.
+#
+# Ce workflow ne déploie rien. Il contrôle un commit, puis l'App pose un tag annoté ; le tag
+# déclenche release-prod.yml, inchangé, avec ses propres contrôles et son retour arrière.
+# Règles, refus et messages : scripts/ci/mise-en-ligne.mjs.
+#
+# essai vaut true par défaut : le run contrôle, écrit le résumé et s'arrête. Avec essai=false, une
+# mise en ligne part : c'est un acte de l'owner, jamais d'une session d'agent (Guard 6 de
+# scripts/claude-hooks/pretool-bash-guard.sh). Un run lancé par ak125 ne prouve pas à lui seul un
+# geste humain.
+# Deux jobs : la clé de l'App ne vit que dans le job de pose. L'App est nécessaire : un tag posé par
+# GITHUB_TOKEN ne déclencherait pas release-prod.yml.
+# Arrêt : désactiver ce workflow. La pose du tag à la main reste possible.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: SHA complet (40 caractères) du commit accepté
+        type: string
+        required: true
+      slug:
+        description: Nom court de la version (minuscules, chiffres, tirets)
+        type: string
+        required: true
+      accord_du:
+        description: Heure UTC de l'accord, au format 2026-12-23T17:45Z (24 heures au plus)
+        type: string
+        required: true
+      essai:
+        description: Essai à blanc. Décocher = mise en ligne réelle
+        type: boolean
+        required: true
+        default: true
+
+permissions: {}
+
+# queue max : un run en attente n'est pas annulé par le suivant.
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  controle:
+    name: Contrôles (lecture seule)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      poser: ${{ steps.controle.outputs.poser }}
+    steps:
+      - name: Checkout de main, historique et tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Contrôles et résumé
+        id: controle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          SLUG: ${{ inputs.slug }}
+          ACCORD_DU: ${{ inputs.accord_du }}
+          ESSAI: ${{ inputs.essai }}
+        run: node scripts/ci/mise-en-ligne.mjs --controler
+
+  pose:
+    name: 🔐 Pose du tag (App)
+    needs: controle
+    # Sortie du script, pas inputs.essai == false : une entrée vide vaudrait false dans une expression.
+    if: ${{ needs.controle.outputs.poser == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: app-actions
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    env:
+      COMMIT: ${{ inputs.commit }}
+      SLUG: ${{ inputs.slug }}
+      ACCORD_DU: ${{ inputs.accord_du }}
+      ESSAI: ${{ inputs.essai }}
+    steps:
+      - name: Checkout de main, historique et tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Mêmes contrôles, refaits
+        id: controle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/mise-en-ligne.mjs --controler
+
+      # Sans owner ni repositories, le jeton est limité au dépôt courant.
+      - name: Jeton d'installation (App automecanik-actions, ce dépôt seul)
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.ACTIONS_APP_ID }}
+          private-key: ${{ secrets.ACTIONS_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Pose du tag annoté (seule écriture)
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.controle.outputs.tag }}
+        run: node scripts/ci/mise-en-ligne.mjs --poser
+
+      - name: Départ de release-prod.yml
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.controle.outputs.tag }}
+        run: node scripts/ci/mise-en-ligne.mjs --verifier

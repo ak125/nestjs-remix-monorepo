@@ -164,6 +164,11 @@ jobs:
         # the 43 redirects and the 62 noindex pages, and exit 1 on a mismatch.
         run: node --test scripts/ci/r4-served-checks.test.mjs
 
+      - name: 🚢 Mise en ligne — every refusal, dry run writes nothing (BLOCKING)
+        # mise-en-ligne.yml runs ONLY on demand and places the v* tag that starts a PROD
+        # release. Real throwaway git repository, stubbed API, plus the workflow itself.
+        run: node --test scripts/ci/mise-en-ligne.test.mjs
+
       - name: 📦 Initial-load size verifier — fails on the states it exists to catch (BLOCKING)
         # The npm script existed; no workflow called it.
         run: npm run size:verify-paths:test

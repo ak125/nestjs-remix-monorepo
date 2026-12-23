@@ -93,5 +93,6 @@
 /.github/scripts/revue-exclusions.json             @ak125
 /scripts/ci/merge-circuit.mjs                        @ak125
 /scripts/ci/merge-train.mjs                          @ak125
+/scripts/ci/mise-en-ligne.mjs                        @ak125
 /scripts/registry/check-new-files.js                 @ak125
 /scripts/governance/validate-agent-operating-map.js  @ak125

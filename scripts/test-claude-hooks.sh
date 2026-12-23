@@ -1044,6 +1044,47 @@ assert_exit "bash-guard: guillemet non fermé → BLOCK"             "2" "$(run_
 assert_exit "bash-guard: gh api -X GET avec -f → allow"           "0" "$(run_bash_guard_cmd 'gh api -X GET repos/o/r/git/refs/tags -f per_page=100')"
 assert_exit "bash-guard: git tag -n -l \"v2026*\" → allow"        "0" "$(run_bash_guard_cmd 'git tag -n -l "v2026*"')"
 assert_exit "bash-guard: heredoc de message (apostrophe) → allow" "0" "$(run_bash_guard_cmd $'git commit -F - <<\'EOF\'\nl\'owner relit gh api\nEOF')"
+# mise-en-ligne.yml (mandat LM) : essai=false pose le tag v*. Seul un essai=true lisible, ou le
+# défaut du workflow, est un essai à blanc.
+MEL=repos/o/r/actions/workflows/mise-en-ligne.yml/dispatches
+while IFS='|' read -r attendu cmd; do
+  assert_exit "bash-guard: $cmd → $attendu" "$attendu" "$(run_bash_guard_cmd "$cmd")"
+done <<CAS
+2|gh workflow run mise-en-ligne.yml -f commit=x -f essai=false
+2|gh workflow run mise-en-ligne.yml --ref main --raw-field=essai=false
+2|gh workflow run mise-en-ligne.yml -fessai=false
+2|gh workflow run mise-en-ligne.yml -F 'essai'="false"
+2|gh workflow run mise-en-ligne.yml -f essai=true -f essai=false
+2|gh workflow run mise-en-ligne.yml -f essai=\$ESSAI
+2|gh workflow run mise-en-ligne.yml -F essai=@valeur.txt
+2|gh workflow run mise-en-ligne.yml -f essai=
+2|gh workflow run "🚢 Mise en ligne (pose du tag PROD)" -f essai=false
+2|gh workflow run 999999999 -f essai=false
+2|echo '{"essai":"true"}' | gh workflow run mise-en-ligne.yml --json
+2|gh workflow run 999999999 --json < entrees.json
+2|gh workflow enable mise-en-ligne.yml
+2|bash -c 'gh workflow run mise-en-ligne.yml -f essai=false'
+2|gh api $MEL -f ref=main -f 'inputs[essai]=false'
+2|gh api -X POST $MEL --input corps.json
+2|gh api -X PUT repos/o/r/actions/workflows/mise-en-ligne.yml/enable
+2|gh api repos/o/r/actions/workflows/999999999/dispatches -f ref=main -f 'inputs[essai]=false'
+2|gh -R o/r workflow run mise-en-ligne.yml -f essai=false
+2|gh --repo o/r workflow enable mise-en-ligne.yml
+2|gh --repo=o/r workflow run release-prod.yml --ref vfoo
+2|gh -R o/r pr merge 12 --squash
+2|gh -R o/r release create vfoo
+2|gh api repos/o/r/actions/workflows/mise%2Den%2Dligne.yml/dispatches --input corps.json
+2|gh api -X POST repos/o/r/actions/workflows/release%2Dprod.yml/dispatches -f ref=vfoo
+0|gh -R o/r workflow run mise-en-ligne.yml -f essai=true
+0|gh -R o/r pr view 12
+0|gh -R o/r issue list --label release
+0|gh workflow run mise-en-ligne.yml -f commit=x -f slug=y -f essai=true
+0|gh workflow run mise-en-ligne.yml -f commit=x -f slug=y
+0|gh api $MEL -f ref=main -f 'inputs[essai]=true'
+0|gh workflow view mise-en-ligne.yml
+0|gh run list --workflow mise-en-ligne.yml
+0|gh workflow run ci.yml --ref main
+CAS
 # Analyseur prod-trigger-check.py : here-documents lus dans le flux des mots, valeurs
 # d'options, mots réanalysés, échec fermé.
 assert_exit "bash-guard: faux marqueur \"<<EOF\" puis tag → BLOCK"  "2" "$(run_bash_guard_cmd $'echo "<<EOF"\ngit tag vfoo')"

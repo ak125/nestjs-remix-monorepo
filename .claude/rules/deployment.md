@@ -217,6 +217,13 @@ ou si la passerelle accepte une écriture.
    l'absence du conteneur PROD ne fait refuser aucun run. Si le conteneur PROD existe, le mode ne
    change rien : l'image est capturée.
 
+Étape 3 sans PC : `Actions → "🚢 Mise en ligne (pose du tag PROD)" → Run workflow`, sur `main`
+(`mise-en-ligne.yml`). Entrées : SHA complet du commit accepté, nom court, heure UTC de l'accord,
+essai à blanc (coché par défaut). Le run refuse le moindre doute et écrit au résumé la liste des
+commits. Essai décoché, l'App pose le tag annoté, qui déclenche `release-prod.yml` sans rien changer
+aux étapes 4 et 5. Décocher l'essai est un acte de l'owner : `pretool-bash-guard.sh` le bloque pour
+un agent. Refus détaillés : `scripts/ci/mise-en-ligne.mjs`.
+
 Ou via UI GitHub : `Actions → "🚀 Release PROD (tag v*)" → Run workflow`, en choisissant le
 **tag** `v*` dans « Use workflow from ». Le run exécute le `release-prod.yml` de la ref choisie, et
 le formulaire propose `main` par défaut. La première étape, `🔖 Release ref gate`, refuse toute ref

@@ -108977,6 +108977,46 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/ci/mise-en-ligne.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 515,
+      "owner": "@ak125",
+      "path": "scripts/ci/mise-en-ligne.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/ci/mise-en-ligne.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 749,
+      "owner": "@ak125",
+      "path": "scripts/ci/mise-en-ligne.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/ci/pr-2e-readiness-gate.mjs",
       "importedBy": [],
       "imports": [],
@@ -112922,11 +112962,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "c1a5a2feadb875da714cf37c9435cfb721dde8ce737102fc0c09d272e1fff1c9",
+      "audit/registry/files.json": "ed58f21bcbb9cb19a2b7e6efb8aceed3ac5080a7dc232a7775fb77bc6f995c8f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "419b7e1a8834"
+    "sotFingerprint": "8e56812f2016"
   },
   "runtime": [
     {
