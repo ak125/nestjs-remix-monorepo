@@ -58,7 +58,10 @@ import {
   type R3GuidePage,
 } from "~/types/r3-guide.types";
 import { trackArticleView, trackReadingTime } from "~/utils/analytics";
-import { resolveLegacyAdviceAlias } from "~/utils/blog-article-redirect.server";
+import {
+  resolveLegacyAdviceAlias,
+  resolveRenamedAdviceAlias,
+} from "~/utils/blog-article-redirect.server";
 import {
   buildCacheHeaders,
   NO_STORE_CACHE_CONTROL,
@@ -275,12 +278,17 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     clearTimeout(timeoutId);
     if (error instanceof Response) throw error;
 
-    // No guide under this alias. It may be a conseil's ba_alias (former links
-    // /conseils/{ba_alias}): the article itself decides its canonical address.
-    // A target equal to this URL is never followed (no redirect loop). A failed
-    // lookup is transient (503), never a 404.
+    // No guide under this alias. It may be a former spelling of a guide's alias
+    // (closed list, target read before redirecting), or a conseil's ba_alias
+    // (former links /conseils/{ba_alias}): the article itself decides its
+    // canonical address. A target equal to this URL is never followed (no
+    // redirect loop). A failed lookup is transient (503), never a 404.
     if (error instanceof R3GuideNotFoundError) {
-      const resolution = await resolveLegacyAdviceAlias(pg_alias, request);
+      const renamed = await resolveRenamedAdviceAlias(pg_alias, request);
+      const resolution =
+        renamed.status === "not_found"
+          ? await resolveLegacyAdviceAlias(pg_alias, request)
+          : renamed;
       if (
         resolution.status === "found" &&
         resolution.location !== `/blog-pieces-auto/conseils/${pg_alias}`
@@ -289,7 +297,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       }
       if (resolution.status === "unavailable") {
         logger.error(
-          `[R3 Guide] ba_alias lookup failed for: ${pg_alias}: ${resolution.reason}`,
+          `[R3 Guide] alias lookup failed for: ${pg_alias}: ${resolution.reason}`,
         );
         throw data(
           { message: `Erreur chargement guide R3: ${pg_alias}` },
