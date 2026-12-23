@@ -93,7 +93,11 @@ describe('Port — toute promesse de gratuité du frontend écrit le périmètre
     expect(promesses.length).toBeGreaterThan(0);
     expect(
       promesses
-        .filter(({ code }) => !/freeShippingScope/.test(code))
+        // Lu directement, ou par la fonction qui l'omet quand l'adresse est connue.
+        .filter(
+          ({ code }) =>
+            !/\b(freeShippingScope|applicableFreeShippingScope\()/.test(code),
+        )
         .map(({ nom }) => nom),
     ).toEqual([]);
   });
