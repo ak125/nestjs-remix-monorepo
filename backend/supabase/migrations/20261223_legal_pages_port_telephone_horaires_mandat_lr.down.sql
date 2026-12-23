@@ -2,7 +2,9 @@
 -- Retour arrière de 20261223_legal_pages_port_telephone_horaires_mandat_lr.sql
 -- Date      : 2026-12-23
 -- Scope     : public.___legal_pages (content, et description pour le seul numéro)
---             et public.___config (cnf_phone, cnf_phone_call). Aucun DDL, aucun DELETE.
+--             public.___config (cnf_phone, cnf_phone_call)
+--             et public.__marketing_brand_rules (delivery_claims, exact_wording).
+--             Aucun DDL, aucun DELETE.
 -- =============================================================================
 -- Ignoré par le moteur (README) : à lancer à la main, dans une transaction.
 
@@ -74,6 +76,15 @@ BEGIN
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'mandat LR : % ligne ___config touchée, 1 attendue', v_rows;
+  END IF;
+
+  UPDATE public.__marketing_brand_rules
+     SET rule_value = jsonb_set(rule_value, '{exact_wording}', to_jsonb('Livraison gratuite des 150€'::text), false)
+   WHERE rule_type = 'claims_policy' AND rule_key = 'delivery_claims' AND channel IS NULL
+     AND rule_value->>'exact_wording' = 'Livraison gratuite dès 150€ en France métropolitaine, hors Corse';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'mandat LR : % règle delivery_claims touchée, 1 attendue', v_rows;
   END IF;
 END
 $mandat_lr$;

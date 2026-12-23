@@ -2,7 +2,9 @@
 -- Migration : pages légales, port offert, téléphone et horaires (mandat LR)
 -- Date      : 2026-12-23
 -- Scope     : public.___legal_pages (content, et description pour le seul numéro)
---             et public.___config (cnf_phone, cnf_phone_call). Aucun DDL, aucun DELETE.
+--             public.___config (cnf_phone, cnf_phone_call)
+--             et public.__marketing_brand_rules (delivery_claims, exact_wording).
+--             Aucun DDL, aucun DELETE.
 -- =============================================================================
 -- POURQUOI : la page « liv » annonce le port offert dès 100 € sans exclure la
 -- Corse ; décision 288 de Marwane : 150 €, France métropolitaine hors Corse.
@@ -10,6 +12,8 @@
 -- 14 pages portent l'ancien numéro : 31 occurrences, 0 attendue après.
 -- ___config.cnf_phone et cnf_phone_call ne sont lus par aucun code, fonction,
 -- vue ou déclencheur au 23 déc. 2026.
+-- delivery_claims : même formule que brand-rules-seed.ts (#2441). Aucun code ne
+-- compare exact_wording ; brand-compliance-gate.service.ts filtre d'autres règles.
 -- GARDE : refuse si les pages ont changé depuis le relevé ; relancée, ne fait rien.
 
 DO $mandat_lr$
@@ -80,6 +84,15 @@ BEGIN
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'mandat LR : % ligne ___config touchée, 1 attendue', v_rows;
+  END IF;
+
+  UPDATE public.__marketing_brand_rules
+     SET rule_value = jsonb_set(rule_value, '{exact_wording}', to_jsonb('Livraison gratuite dès 150€ en France métropolitaine, hors Corse'::text), false)
+   WHERE rule_type = 'claims_policy' AND rule_key = 'delivery_claims' AND channel IS NULL
+     AND rule_value->>'exact_wording' = 'Livraison gratuite des 150€';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'mandat LR : % règle delivery_claims touchée, 1 attendue', v_rows;
   END IF;
 END
 $mandat_lr$;
