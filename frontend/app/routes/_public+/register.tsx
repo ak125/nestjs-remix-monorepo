@@ -25,6 +25,7 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { SITE_CONFIG } from "~/config/site";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { getOptionalUser } from "../../auth/unified.server";
 
@@ -223,10 +224,10 @@ function BenefitsPanel() {
             <Headphones className="w-4 h-4 mt-0.5 shrink-0 text-cta" />
             <span>
               <a
-                href="tel:+33148479627"
+                href={`tel:${SITE_CONFIG.contact.phone.raw}`}
                 className="font-medium text-cta hover:underline"
               >
-                01 48 47 96 27
+                {SITE_CONFIG.contact.phone.display}
               </a>
             </span>
           </li>
