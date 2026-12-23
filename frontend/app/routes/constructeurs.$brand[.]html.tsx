@@ -263,7 +263,7 @@ export const meta: MetaFunction<typeof loader> = ({
                 "@type": "HowToStep",
                 position: 2,
                 name: "Précisez la motorisation",
-                text: "Indiquez la cylindrée et la puissance (ex : 1.6 HDi 110ch). Cette info se trouve sur votre carte grise (champ D.2).",
+                text: "Indiquez la cylindrée et la puissance (ex : 1.6 HDi 110ch). Sur votre carte grise, le champ P.1 donne la cylindrée et le champ P.2 la puissance en kW.",
               },
               {
                 "@type": "HowToStep",
