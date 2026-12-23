@@ -2902,6 +2902,10 @@
       "backend/supabase/migrations/20261120_auto_type_name_meta_corrections_mandat_ee.sql",
       "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.down.sql",
       "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.sql",
+      "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
+      "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
+      "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
+      "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -2942,6 +2946,7 @@
       ".github/workflows/marketing-voice-hash.yml",
       ".github/workflows/merge-circuits-relais.yml",
       ".github/workflows/merge-circuits.yml",
+      ".github/workflows/merge-train.yml",
       ".github/workflows/migration-ledger-freshness.yml",
       ".github/workflows/monorepo-invariants.yml",
       ".github/workflows/morning-health-digest.yml",
@@ -3100,7 +3105,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1682,
+  "runtime_files_count": 1687,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3141,6 +3146,7 @@
     ".github/workflows/marketing-voice-hash.yml",
     ".github/workflows/merge-circuits-relais.yml",
     ".github/workflows/merge-circuits.yml",
+    ".github/workflows/merge-train.yml",
     ".github/workflows/migration-ledger-freshness.yml",
     ".github/workflows/monorepo-invariants.yml",
     ".github/workflows/morning-health-digest.yml",
@@ -4439,6 +4445,10 @@
     "backend/supabase/migrations/20261120_auto_type_name_meta_corrections_mandat_ee.sql",
     "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.down.sql",
     "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.sql",
+    "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
+    "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
+    "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
+    "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.sql",
     "backend/supabase/migrations/README.md",
     "docker/lighthouse/Dockerfile",
     "docker/lighthouse/crontab",

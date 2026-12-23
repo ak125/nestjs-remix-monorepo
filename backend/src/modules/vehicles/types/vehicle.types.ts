@@ -48,15 +48,19 @@ export interface PaginationOptions {
   onlyActive?: boolean;
   year?: number; // ✅ Ajout pour filtrage par année
   includeAll?: boolean; // Bypass display filters (diagnostic)
+  /** Consultation sans année : garde les véhicules d'avant le plancher. */
+  includeHistorical?: boolean;
 }
 
 export interface VehicleResponse<T> {
+  incomplete?: boolean;
   success: boolean;
   data: T[];
   total: number;
   page?: number;
   limit?: number;
   message?: string;
+  code?: string; // Motif d'une réponse vide qualifiée
   error?: string;
 }
 

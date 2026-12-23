@@ -1,6 +1,8 @@
 import { Truck } from "lucide-react";
-
-const FREE_SHIPPING_THRESHOLD = 150;
+import {
+  FREE_SHIPPING_SCOPE,
+  FREE_SHIPPING_THRESHOLD,
+} from "~/components/cart/cart-utils";
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -27,7 +29,10 @@ export function FreeShippingBar({
       <div className="rounded-xl p-3 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-500 text-white shadow-sm">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 shrink-0" />
-          <p className="font-bold text-sm flex-1">Livraison OFFERTE</p>
+          <p className="font-bold text-sm flex-1">
+            Livraison OFFERTE{" "}
+            <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
+          </p>
           <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full">
             0,00&nbsp;&euro;
           </span>
@@ -49,7 +54,7 @@ export function FreeShippingBar({
         <p className="text-xs text-slate-700 flex-1">
           Plus que{" "}
           <strong className="text-cta">{formatPrice(remaining)}</strong> pour la
-          livraison gratuite
+          livraison gratuite {FREE_SHIPPING_SCOPE}
         </p>
         {getMessage() && (
           <span className="text-xs text-slate-500">{getMessage()}</span>

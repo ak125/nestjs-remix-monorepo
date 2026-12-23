@@ -328,6 +328,41 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
 /** Délai de la sonde de consolidation R4 (lecture d'un snapshot en cache côté backend). */
 const R4_REDIRECT_PROBE_TIMEOUT_MS = 1000;
 
+/**
+ * Anciens slugs de page de référence, écrits autrement que le slug qui porte
+ * la page. Liste close : chaque entrée est une adresse relevée en erreur 404
+ * alors que la page existe sous le slug de droite. Consultée seulement quand le
+ * backend ne connaît pas le slug demandé.
+ */
+const RENAMED_REFERENCE_SLUGS: ReadonlyMap<string, string> = new Map([
+  ["p-d-amorcage", "pompe-d-amorcage"],
+]);
+
+/**
+ * Consolidation R4 → R3 (mandat ER, drapeau SEO_R4_CONSOLIDATION_ENABLED) :
+ * le backend porte la liste close et la garde ; null → page servie. Un échec
+ * de l'appel sert la page R4 comme aujourd'hui (jamais de 5xx ici). Appel borné
+ * par un délai court et annulé à l'échéance : page servie.
+ */
+function probeR4Consolidation(
+  backendUrl: string,
+  slug: string,
+): Promise<string | null> {
+  return fetch(`${backendUrl}/api/seo/reference/redirect/${slug}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(R4_REDIRECT_PROBE_TIMEOUT_MS),
+  })
+    .then(async (r) => {
+      if (!r.ok) return null;
+      const body = (await r.json()) as { redirect_to?: unknown };
+      return typeof body?.redirect_to === "string" &&
+        body.redirect_to.startsWith("/blog-pieces-auto/conseils/")
+        ? body.redirect_to
+        : null;
+    })
+    .catch(() => null);
+}
+
 export async function loader({ params }: LoaderFunctionArgs) {
   const { slug } = params;
 
@@ -338,26 +373,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   try {
     const backendUrl = getInternalApiUrl("");
 
-    // Consolidation R4 → R3 (mandat ER, drapeau SEO_R4_CONSOLIDATION_ENABLED) :
-    // le backend porte la liste close et la garde ; null → page servie. Un
-    // échec de l'appel sert la page R4 comme aujourd'hui (jamais de 5xx ici).
-    // Appel borné par un délai court et annulé à l'échéance : page servie.
-    const redirectPromise: Promise<string | null> = fetch(
-      `${backendUrl}/api/seo/reference/redirect/${slug}`,
-      {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(R4_REDIRECT_PROBE_TIMEOUT_MS),
-      },
-    )
-      .then(async (r) => {
-        if (!r.ok) return null;
-        const body = (await r.json()) as { redirect_to?: unknown };
-        return typeof body?.redirect_to === "string" &&
-          body.redirect_to.startsWith("/blog-pieces-auto/conseils/")
-          ? body.redirect_to
-          : null;
-      })
-      .catch(() => null);
+    const redirectPromise = probeR4Consolidation(backendUrl, slug);
 
     // ⚡ LCP/TTFB (audit 2026-07-14 §2C) : le fetch principal et /related ne
     // dépendent que de `slug` → lancés en parallèle. La promesse related ne
@@ -401,6 +417,35 @@ export async function loader({ params }: LoaderFunctionArgs) {
     const res = await referencePromise;
 
     if (!res.ok) {
+      // Slug inconnu du backend mais ancienne écriture d'un slug connu : 301 en
+      // un saut vers la page qui existe. La cible est lue avant de rediriger
+      // (absente → 404 ci-dessous, illisible → 503) et, si elle est elle-même
+      // consolidée vers un guide, la redirection va droit au guide.
+      const renamedSlug =
+        res.status === 404 ? RENAMED_REFERENCE_SLUGS.get(slug) : undefined;
+      if (renamedSlug) {
+        const [target, consolidatedTo] = await Promise.all([
+          fetch(`${backendUrl}/api/seo/reference/${renamedSlug}`, {
+            headers: { "Content-Type": "application/json" },
+          }),
+          probeR4Consolidation(backendUrl, renamedSlug),
+        ]);
+        if (target.ok) {
+          const renamed = await target.json();
+          if (renamed?.slug) {
+            return redirect(
+              consolidatedTo ?? `/reference-auto/${renamedSlug}`,
+              {
+                status: 301,
+                headers: { "Cache-Control": "no-store" },
+              },
+            );
+          }
+        } else if (target.status !== 404) {
+          throw transientlyUnavailable();
+        }
+      }
+
       // Only a genuine 404 from the backend means "this reference does not
       // exist". Anything else (429 from the app's own rate limiter, 5xx,
       // gateway fault) is TRANSIENT and must not be reported as 404 on an

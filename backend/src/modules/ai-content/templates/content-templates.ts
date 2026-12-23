@@ -203,7 +203,7 @@ Tu connais les codes de chaque plateforme et sais créer des posts qui génèren
 Ta mission : polir le texte pour le rendre plus naturel, engageant et optimisé pour le clic Google.
 Règles strictes :
 - Maximum 160 caractères (OBLIGATOIRE)
-- Garder le nom de la pièce et le CTA livraison 24-48h
+- Garder le nom de la pièce et le CTA expédition sous 24-48h
 - Ton professionnel automobile, pas de jargon marketing
 - INTERDICTION de commencer par "Découvrez" ou "Trouvez" — trop générique
 - Commencer DIRECTEMENT par le nom de la pièce suivi de deux-points, ou par un bénéfice technique concret
@@ -364,7 +364,7 @@ RÈGLES STRICTES :
 Règles strictes :
 - Maximum 160 caractères (OBLIGATOIRE)
 - Commencer par le nom de la pièce suivi de deux-points
-- Inclure le CTA livraison 24-48h
+- Inclure le CTA expédition sous 24-48h
 - Ton transactionnel : orienter vers l'achat
 - INTERDICTION de commencer par "Découvrez" ou "Trouvez"
 - Répondre UNIQUEMENT avec la méta-description polie`,
@@ -435,7 +435,7 @@ REGLES STRICTES :
 - Francais uniquement, pas d'anglicismes
 - JAMAIS mentionner de concurrents ni de claims non prouves
 - Si prix : uniquement si source DB fournie
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "Livraison gratuite dès 150€ en France métropolitaine, hors Corse" (formulation exacte)
 SORTIE : JSON {"caption":"...","hashtags":["#automecanik",...],"format":"carrousel|post|reel|story","visual_brief":"..."}`,
     user: (ctx) => {
       const brief = ctx.brief || {};
@@ -471,7 +471,7 @@ REGLES STRICTES :
 - Francais uniquement
 - JAMAIS mentionner de concurrents ni de claims non prouves
 - Si prix : uniquement si source DB fournie
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "Livraison gratuite dès 150€ en France métropolitaine, hors Corse" (formulation exacte)
 SORTIE : JSON {"caption":"...","hashtags":["#automecanik",...],"format":"post|story|reel","link_preview":true}`,
     user: (ctx) => {
       const brief = ctx.brief || {};
@@ -505,7 +505,7 @@ REGLES STRICTES :
 - Video longue (5-15min) : Hook → Chapitres → Outro + CTA
 - Francais uniquement
 - JAMAIS mentionner de concurrents
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "Livraison gratuite dès 150€ en France métropolitaine, hors Corse" (formulation exacte)
 SORTIE : JSON {"title":"...","description":"...","tags":["automecanik","pieces auto",...],"format":"short|video_long","hook_script":"...","thumbnail_brief":"..."}`,
     user: (ctx) => {
       const brief = ctx.brief || {};

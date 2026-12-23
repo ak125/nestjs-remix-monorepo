@@ -76,11 +76,8 @@ import {
 } from "~/utils/r1-source-tracker";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { normalizeAlias } from "../utils/url-builder.utils";
-import {
-  getVehicleClient,
-  storeVehicleClient,
-  type VehicleCookie,
-} from "../utils/vehicle-cookie";
+import { getSelectorBrands } from "../utils/vehicle-brands.server";
+import { getVehicleClient, type VehicleCookie } from "../utils/vehicle-cookie";
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -203,6 +200,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     // en PROD). `slug` est nettoyé par RR avant le matching de route.
     const substitutionPath = `/pieces/${slug}`;
 
+    const vehicleBrands = getSelectorBrands();
     const [apiData, substitutionResponse] = await Promise.all([
       fetchGammePageData(gammeId, { signal: controller.signal }),
       // 🔄 Substitution API pour données enrichies (412/410 handling)
@@ -385,6 +383,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     return data(
       {
         // === SYNC (above-fold + meta/JSON-LD) — ~5-10KB ===
+        vehicleBrands: await vehicleBrands,
         _v: pageData._v,
         pageRole: pageData.pageRole,
         status: pageData.status,
@@ -598,6 +597,7 @@ type PiecesPageSyncData = Omit<
 
 // Loader payload complet: sync + deferred Promises
 type PiecesPageLoaderData = PiecesPageSyncData & {
+  vehicleBrands: Awaited<ReturnType<typeof getSelectorBrands>>;
   motorisations: Promise<GammePageDataV1["motorisations"] | null>;
   equipementiers: Promise<GammePageDataV1["equipementiers"] | null>;
   catalogueMameFamille: Promise<GammePageDataV1["catalogueMameFamille"] | null>;
@@ -719,6 +719,7 @@ export default function PiecesDetailPage() {
           (AppShell, navigation.state !== "idle") — évite un doublon de barre
           identique empilée sur cette route. */}
       <GammeHero
+        vehicleBrands={data.vehicleBrands}
         gammeName={
           data.sectionPack?.sections.hero.data.h1Override?.replace(
             /<[^>]*>/g,
@@ -753,22 +754,6 @@ export default function PiecesDetailPage() {
           const modelSlug = `${vehicle.model.modele_alias || normalizeAlias(vehicle.model.modele_name)}-${vehicle.model.modele_id}`;
           const typeSlug = `${vehicle.type.type_alias || normalizeAlias(vehicle.type.type_name)}-${vehicle.type.type_id}`;
           const gammeSlug = `${data.content?.pg_alias || normalizeAlias(data.content?.pg_name || "")}-${data.gammeId}`;
-          storeVehicleClient({
-            marque_id: vehicle.brand.marque_id,
-            marque_name: vehicle.brand.marque_name,
-            marque_alias:
-              vehicle.brand.marque_alias ||
-              normalizeAlias(vehicle.brand.marque_name),
-            modele_id: vehicle.model.modele_id,
-            modele_name: vehicle.model.modele_name,
-            modele_alias:
-              vehicle.model.modele_alias ||
-              normalizeAlias(vehicle.model.modele_name),
-            type_id: vehicle.type.type_id,
-            type_name: vehicle.type.type_name,
-            type_alias:
-              vehicle.type.type_alias || normalizeAlias(vehicle.type.type_name),
-          });
           startVehicleSelectTransition(() => {
             navigate(
               `/pieces/${gammeSlug}/${brandSlug}/${modelSlug}/${typeSlug}.html`,
@@ -788,7 +773,7 @@ export default function PiecesDetailPage() {
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              Livraison 24-48h
+              Expédié sous 24-48h
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />

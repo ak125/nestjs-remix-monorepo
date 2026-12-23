@@ -51,10 +51,11 @@ import {
  *  v2 (2026-05-24) : compatible vehicles capped à 24 (LCP /blog-pieces-auto/conseils/* — voir PR LCP-R3-PR1).
  *  v3 (2026-09-11) : sections META hors contrat « liens » retirées du payload
  *  (sinon les payloads v2 cachés continueraient de servir le JSON 24 h).
+ *  v4 (2026-12-23) : `sources` ne contient plus que des sources réelles.
  *  La clé porte ensuite le segment du drapeau R6 (`r6c0`/`r6c1`, ADR-103 D5) :
  *  les liens vers les guides dépendent du drapeau. Drapeau R4 allumé (mandat ER),
  *  le segment est suffixé (`r6c0.r4c1`) : les liens vers les pages R4 en dépendent. */
-const R3_CACHE_PREFIX = 'r3-guide:v3:';
+const R3_CACHE_PREFIX = 'r3-guide:v4:';
 
 /** Motif de rejet d'une section META hors contrat « liens ». */
 type MetaSectionRejection = 'empty' | 'json' | 'meta_tag' | 'no_link';
@@ -169,7 +170,7 @@ export class R3GuideService {
    */
   async getR3GuidePayload(pg_alias: string): Promise<R3GuidePayload | null> {
     // Canary ciblée → bypass TOTAL du cache (lecture ET écriture). Sans cela, la clé partagée
-    // `r3-guide:v3:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
+    // `r3-guide:v4:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
     // hors-canary selon qui l'a peuplée en premier — empoisonnement croisé. Décision synchrone,
     // 0 RPC : hors canary, le chemin ci-dessous reste strictement inchangé.
     if (this.projectionDecision.isTargeted(pg_alias)) {

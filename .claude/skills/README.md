@@ -61,7 +61,7 @@ metadata:
 | Valeur | Effets | Exemple |
 |---|---|---|
 | `read-only` | Inspection / audit, zéro mutation | `responsive-audit`, `code-review` |
-| `mutating` | Édite fichiers locaux, ouvre PR, run npm | `frontend-design`, `session-log` |
+| `mutating` | Édite fichiers locaux, ouvre PR, run npm | `frontend-design`, `code-auto-review` |
 | `privileged` | Touche secrets, infra, deploys, DDL | `db-migration`, `governance-vault-ops` |
 
 ### `llm_safe`

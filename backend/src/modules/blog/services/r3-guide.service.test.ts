@@ -234,7 +234,7 @@ describe('R3GuideService — cache + single-flight + invalidation (PR-A)', () =>
       const result = await service.getR3GuidePayload('inconnu');
 
       expect(result).toBeNull();
-      expect(await cache.get('r3-guide:v3:r6c0:inconnu')).toBeNull();
+      expect(await cache.get('r3-guide:v4:r6c0:inconnu')).toBeNull();
     });
   });
 
@@ -879,17 +879,17 @@ describe('R3GuideService — sections META servies seulement si conformes au con
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('[r3-meta]'));
   });
 
-  it('payload filtré mis en cache sous la clé v3 (les payloads v2 servaient le JSON)', async () => {
+  it('payload filtré mis en cache sous la clé courante, pas sous la précédente', async () => {
     const { service, cache, seoService } = await buildService();
     seoService.getGammeConseil.mockResolvedValue([body, JSON_META]);
 
     await service.getR3GuidePayload(PG_ALIAS);
 
     const cached = await cache.get<{ metaSections: unknown[] }>(
-      `r3-guide:v3:r6c0:${PG_ALIAS}`,
+      `r3-guide:v4:r6c0:${PG_ALIAS}`,
     );
     expect(cached?.metaSections).toEqual([]);
-    expect(await cache.get(`r3-guide:v2:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 });
 
@@ -991,7 +991,7 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
       await buildService();
 
     await service.getR3GuidePayload(PG_ALIAS);
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).not.toBeNull();
 
     guideLinkPolicy.cacheKeySegment.mockReturnValue('r6c1');
     guideLinkPolicy.getSnapshot.mockResolvedValue(guideLinkSnapshot(true));
@@ -999,18 +999,18 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
 
     expect(dataService.getArticleByGamme).toHaveBeenCalledTimes(2);
     expect(flipped?.page.buyingGuideHref).toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c1:${PG_ALIAS}`)).not.toBeNull();
   });
 
   it('un événement article invalide la clé des deux règles', async () => {
     const { service, cache } = await buildService();
-    await cache.set(`r3-guide:v3:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
-    await cache.set(`r3-guide:v3:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v4:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v4:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
 
     await service.onArticleChanged({ pg_alias: PG_ALIAS });
 
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c1:${PG_ALIAS}`)).toBeNull();
   });
 });
 
@@ -1046,7 +1046,7 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     const payload = await service.getR3GuidePayload(PG_ALIAS);
 
     expect(payload?.bodySections[0].html).toBe(S2.content);
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).not.toBeNull();
   });
 
   it('drapeau allumé : lien vers sa propre page R4 déplié, autre page redirigée → conseils, page non redirigée gardée', async () => {
@@ -1063,8 +1063,8 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     expect(payload?.bodySections[0].html).toBe(
       `<p>Voir la définition, <a href="${CONSEILS('thermostat')}">le thermostat</a> et <a href="${REF('alternateur')}">l'alternateur</a>.</p>`,
     );
-    expect(await cache.get(`r3-guide:v3:r6c0.r4c1:${PG_ALIAS}`)).not.toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0.r4c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 
   it('drapeau allumé, garde en panne : page servie sans redirection de lien, rien en cache sous .r4c1', async () => {
@@ -1083,20 +1083,20 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     const payload = await service.getR3GuidePayload(PG_ALIAS);
 
     expect(payload?.bodySections[0].html).toBe(S2.content);
-    expect(await cache.get(`r3-guide:v3:r6c0.r4c1:${PG_ALIAS}`)).toBeNull();
-    expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0.r4c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 
   it('un événement article invalide aussi les clés drapeau R4 allumé', async () => {
     const { service, cache } = await buildService();
     for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
-      await cache.set(`r3-guide:v3:${seg}:${PG_ALIAS}`, { x: 1 }, 60);
+      await cache.set(`r3-guide:v4:${seg}:${PG_ALIAS}`, { x: 1 }, 60);
     }
 
     await service.onArticleChanged({ pg_alias: PG_ALIAS });
 
     for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
-      expect(await cache.get(`r3-guide:v3:${seg}:${PG_ALIAS}`)).toBeNull();
+      expect(await cache.get(`r3-guide:v4:${seg}:${PG_ALIAS}`)).toBeNull();
     }
   });
 });

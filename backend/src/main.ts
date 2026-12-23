@@ -76,6 +76,12 @@ async function bootstrap() {
 
     // Démarrage du serveur Remix uniquement en dev
     if (!isProd) {
+      // Vite répond avant le middleware de compression des pages et de l'API.
+      // Limiter cette compression aux modules de développement, sources incluses.
+      app.use(
+        ['/node_modules/.vite', '/app', '/@vite', '/@id', '/@react-refresh'],
+        compression({ level: 1, threshold: 1024 }),
+      );
       await startDevServer(expressApp, app.getHttpServer());
       logger.log('Serveur de développement démarré');
     }

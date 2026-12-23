@@ -12,7 +12,7 @@ Motif : maintient l'ancien pipeline content-RAG abandonné par ADR-031 / ADR-046
 (RAG = retrieval chatbot uniquement ; l'ingestion canon passe par le mirror
 WIKI → RAG, jamais par un ingester legacy). La vérité contenu vient du WIKI.
 
-Remplacement : skill /seo-content-loop + sync mirror `scripts/rag-sync/`.
+Remplacement : skill /automecanik-digital-intelligence + sync mirror `scripts/rag-sync/`.
 
 Corps retiré volontairement : aucune lecture RAG, aucune écriture DB/API, aucun
 appel LLM. Sort en erreur pour empêcher toute exécution accidentelle.

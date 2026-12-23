@@ -19,6 +19,10 @@ import { registerCartSidebarSetter } from "~/hooks/useCartSidebar";
 import { useNativeDialog } from "~/hooks/useNativeDialog";
 import { useOptionalUser, useRootCart } from "~/hooks/useRootData";
 import { SITE_CONFIG } from "../config/site";
+import {
+  FREE_SHIPPING_SCOPE,
+  FREE_SHIPPING_THRESHOLD,
+} from "./cart/cart-utils";
 import { CartSidebarSimple } from "./navbar/CartSidebarSimple";
 import { UserDropdownMenu } from "./navbar/UserDropdownMenu";
 import { Badge } from "./ui/badge";
@@ -505,9 +509,12 @@ export const Navbar = memo(function Navbar() {
       {/* ===== TRUST STRIP (all viewports) ===== */}
       <div className="bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]">
         <div className="flex items-center justify-center gap-3 lg:gap-6 py-2.5 lg:py-2 px-4 lg:px-8 text-xs font-semibold overflow-x-auto scrollbar-hide">
-          <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap">
-            <Truck className="w-3 h-3" />
-            Livraison gratuite dès 150€
+          <span className="flex items-center gap-1.5 text-emerald-300 lg:whitespace-nowrap">
+            <Truck className="w-3 h-3 shrink-0" />
+            <span>
+              Livraison gratuite dès {FREE_SHIPPING_THRESHOLD}€{" "}
+              <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
+            </span>
           </span>
           <span className="text-white/15" aria-hidden="true">
             ·
