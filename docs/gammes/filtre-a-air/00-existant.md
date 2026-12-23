@@ -34,8 +34,8 @@ Pages lues le 2026-12-23 à partir de 21:21:41 UTC (R1) et de 21:21:42 UTC (R3),
 
 | Pièce | Emplacement | Version | État |
 |---|---|---|---|
-| Captures des gammes Ads | PR RAW #103 | tête `2020885f79079e802e16f7baab812de63254412a` | brouillon ; réunit #99, #100, #101 et #102, qu'elle remplace |
-| Catalogue de ces sources | PR WIKI #193 | tête `657fec1b99` | brouillon ; réunit #187, #188, #191 et la part catalogue de #192 |
+| Captures des gammes Ads | PR RAW #103 | tête `3e56f87ad30ef836f7bf50106e11c134dcc17a99` | brouillon ; réunit #99, #100, #101 et #102, qu'elle remplace |
+| Catalogue de ces sources | PR WIKI #193 | tête `657fec1b99f030bb436dee734f11b290d38102b1` | brouillon ; réunit #187, #188, #191 et la part catalogue de #192 |
 
 Les deux fusions sont acceptées par Marwane (question 105, remis par le fil du contenu, non revérifié). Aucune de ces sources n'est encore
 active. Les PR remplacées ne sont citées plus haut que pour l'historique ; elles restent ouvertes, à fermer par Marwane.
@@ -63,7 +63,7 @@ Lecture du 2026-12-23, 22:23 UTC, remis par le fil du contenu, non revérifié :
 (mars et avril 2026), guide d'achat R1 et douze sections conseil R3, qui sont l'ancien texte ; aucune vidéo
 produite pour cette gamme. Ces éléments existent ; leurs valeurs ne sont pas recopiées ici.
 
-### Têtes des PR, relevées le 2026-12-23 à 22:30 UTC
+### Têtes des PR, relevées le 2026-12-23 à 22:51 UTC
 
 | PR | Tête | État |
 |---|---|---|

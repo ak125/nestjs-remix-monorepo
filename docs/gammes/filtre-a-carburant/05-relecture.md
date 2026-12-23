@@ -2,7 +2,7 @@
 
 Relecture du 2026-12-22, faite sur une version antérieure de la fiche. Elle est gardée pour les
 désaccords entre sources, toujours à qualifier. La relecture de sens de la version actuelle (PR WIKI
-#158) reste à faire.
+#194, qui remplacera #158) reste à faire.
 
 Grille : `.claude/prompts/_shared/editorial-review.md` v1.0.0, §10. Relecture de forme faite par la session qui a rédigé : ce n'est **pas** la relecture de sens indépendante exigée par P54 (b), que la session ne lance pas.
 

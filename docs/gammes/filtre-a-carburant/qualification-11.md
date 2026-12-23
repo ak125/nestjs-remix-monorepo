@@ -1,8 +1,49 @@
 # Qualification demandée au département 11 — filtre à carburant (pg_id 9)
 
-**Ne pas transmettre.** L'avis demandé ici, préparé le 2026-12-22, porte sur une ancienne version de la fiche
-(PR WIKI #158 à `e41d130`). La fiche est en cours de réécriture : l'avis attend la nouvelle PR, sur laquelle
-cette liste sera refaite.
+Liste refaite le 2026-12-23 pour la PR WIKI #194 (`5df9cc5958`). Statut : **préparée, non transmise**. Aucune source
+de ce tableau n'est active.
+
+## Liste à qualifier, version #194
+
+À dire pour chaque ligne : la phrase est-elle juste, et pour quels véhicules ? Les phrases sont celles de la fiche,
+mot pour mot, vérifiées dans son texte.
+
+| N° | Phrase | Champ | Source | Éditeurs |
+|---|---|---|---|---|
+| 1 | « Porter des lunettes de protection et des gants (MAHLE, Delphi). » | `safety_warnings`, avant, dépose 1 | MAHLE ; Delphi | **2** |
+| 2 | « Retirer la pression du circuit avant de l'ouvrir (MAHLE, Delphi) » | `safety_warnings`, dépose 2, `faq` | MAHLE ; Delphi | **2** |
+| 3 | « Mettre un joint neuf à chaque remplacement (MAHLE, Ryco). » « Vérifier que le joint est bien en place dans sa gorge, ni vrillé ni pincé (MAHLE, Ryco). » | pose 1 et 3, erreurs 1 et 2 | MAHLE ; Ryco | **2** |
+| 4 | « démarrer le moteur et chercher toute fuite de carburant (Ryco, Delphi). » « contrôler le fonctionnement et l'étanchéité (MAHLE). » | contrôles 2 et 3 | Ryco ; Delphi ; MAHLE | **3** |
+| 5 | « Purger l'air du circuit selon la méthode prévue pour le véhicule (MAHLE, Ryco). » | pose 9 | MAHLE ; Ryco | **2** |
+| 6 | « Travailler dans un endroit bien ventilé, loin de toute flamme nue et de tout ce qui peut produire une étincelle ou enflammer le carburant (Delphi). » | `safety_warnings`, avant, dépose 1 | Delphi | 1 |
+| 7 | « Ne pas fumer et garder un extincteur à portée de main (Delphi). » | `safety_warnings`, avant | Delphi | 1 |
+| 8 | « du carburant libéré sous pression peut provoquer un incendie et des blessures (Delphi). » | `safety_warnings`, `faq` | Delphi | 1 |
+| 9 | « Nettoyer tout de suite le carburant renversé (Delphi). » | `safety_warnings` | Delphi | 1 |
+| 10 | « Protéger l'alternateur, le démarreur et les supports du moteur des projections de carburant (notice Renault Kangoo 2). » | `safety_warnings` | Renault Kangoo 2 | 1 |
+| 11 | « Le moteur peut être chaud et son ventilateur peut démarrer à tout moment (notice Renault Kangoo 2). » | `safety_warnings` | Renault Kangoo 2 | 1 |
+| 12 | « Ne modifier aucune partie du circuit de carburant (notice Renault Kangoo 2). » | `safety_warnings` | Renault Kangoo 2 | 1 |
+| 13 | « Si une odeur de carburant persiste, arrêter le véhicule dès que la circulation le permet, couper le contact, allumer les feux de détresse, faire sortir les passagers et les éloigner de la circulation, puis appeler un réparateur agréé (notice Renault Kangoo 2). » | `safety_warnings`, atelier, contrôles | Renault Kangoo 2 | 1 |
+| 14 | « respecter le sens marqué sur le filtre (Ryco). » | pose 5 (filtre en ligne), avant la pose | Ryco | 1 |
+| 15 | « desserrer lentement le raccord à chaque bout, car il peut rester de la pression. » | dépose 5 (filtre en ligne) | Ryco | 1 |
+| 16 | « faire vidanger l'eau et vérifier le système en atelier (notice Kia Ceed 2021). » « contacter un réparateur agréé dès que possible (notice Renault Kangoo 2024). » | atelier 1 (voyant d'eau) et 2 (message « Clean Diesel Filter »), `faq` | Kia Ceed 2021 ; Renault Kangoo 2024 | 2 |
+| 17 | « Démarrage difficile ou impossible (HELLA, MANN-FILTER, Delphi). » « Perte de puissance, surtout à grande vitesse ou en forte accélération (Delphi, HELLA, MANN-FILTER). » « Moteur qui hésite, tousse ou cale à basse vitesse (HELLA, MANN-FILTER). » « Consommation nettement plus élevée (MANN-FILTER). » « Voyant allumé (MANN-FILTER). Sur un diesel, il peut signaler de l'eau dans le filtre (notice Kia Ceed 2021). » | `failure_symptoms` | HELLA, MANN-FILTER, Delphi, Kia Ceed 2021 | dans l'ordre : 3, 3, 2, 1 ; voyant : 1 pour chacune des deux phrases |
+
+Les lignes 6 à 9 viennent d'une page Delphi sur la **pompe** à carburant, pas sur le filtre. Le circuit est le même.
+
+### Avis demandés
+
+1. **Méthode pour retirer la pression.** Hors de la fiche. Ryco (entretien d'un 4x4) décrit : retirer le fusible de la pompe, laisser tourner le moteur jusqu'à ce qu'il cale. Une autre page Delphi, sur la crépine de la pompe, décrit une méthode proche ; lue, pas archivée. Peut-on l'écrire ? Pour quels moteurs ?
+2. **Pré-remplir le filtre vissé.** MAHLE le conseille. Delphi annonce qu'il y a des cas où il ne faut pas le faire, sans dire lesquels dans le texte. La fiche renvoie au manuel. Est-ce suffisant ?
+3. **Borne de batterie.** Vue en vidéo et dans la page Delphi sur la crépine, non archivée. Absente de la fiche. Faut-il l'ajouter ?
+4. **Réamorçage du Kangoo 2.** La notice le décrit après une panne de gazole, pas après un changement de filtre. La FAQ le dit ainsi. Est-ce clair ?
+
+À voir aussi avec la ligne 16 : pour l'eau du filtre, la fiche cite l'atelier (Kia) et, pour l'entretien d'un diesel,
+« vider l'eau du décanteur avant l'hiver » (Filtron), sans dire qui le fait.
+
+## Ancienne version, sur #158
+
+Tout ce qui suit a été préparé le 2026-12-22 sur la PR WIKI #158, réécrite depuis dans #194. L'avis n'est plus demandé
+sur ce texte ; il est gardé pour l'historique.
 
 Statut : **préparé, non transmis**. Proposition : `proposals/filtre-a-carburant.md`, PR WIKI n° 158 (brouillon, commit `e41d130`). Sources : `02-sources.json`.
 

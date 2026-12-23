@@ -32,14 +32,15 @@ Aucun prompt R3 en base pour cette gamme (même lecture, remis par le fil du con
 | Bloc de R3-13 | Photo | Emplacement prévu | Auteur et droit |
 |---|---|---|---|
 | Ouverture | `r3-ouverture` | `HERO` | Valeo Group, [vidéo](https://www.youtube.com/watch?v=cJjIP6c1Ilw) à 1:19, CC BY |
+| 1 Avant de remplacer | `piece-filtre-plat` ; `piece-filtre-rond` ; `piece-filtre-cylindrique` | aucun | Elwood, domaine public, pour les deux premières ; Valeo Group, [vidéo](https://www.youtube.com/watch?v=cJjIP6c1Ilw) à 1:49, CC BY |
 | 2 Quand remplacer | `r3-ancien-filtre-plat` | bloc 2 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=3hxp5QwUeqw) à 0:59, CC BY |
 | 3 Diagnostic rapide | `r3-plis-encrasses` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=3hxp5QwUeqw) à 1:03, CC BY |
 | 4 Choix avant montage | `piece-filtre-plat` | bloc 4 | Elwood, domaine public |
 | 5 Déposer | `r3-ancien-filtre-sorti` | bloc 5 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=cJjIP6c1Ilw) à 0:51, CC BY |
+| 5 Déposer, deuxième photo | `r3-vis-couvercle` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=3hxp5QwUeqw) à 0:48, CC BY |
 | 6 Monter | `r3-nettoyer-couvercle` ; `r3-poser-filtre-neuf` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=3hxp5QwUeqw) à 1:16 et 1:28, CC BY |
 | 7 Erreurs à éviter | `r3-joint` | aucun | Juandev, CC BY 3.0 |
 | 8 Contrôler | `r3-connecteur-debitmetre` | aucun | Johann H. Addicks, CC BY-SA 3.0 |
-| 1 Avant de remplacer | aucune photo attribuée | — | — |
 | 9 et 11 | sans photo | — | — |
 | 10 Pièces liées | photos des autres filtres, voir le filtre à huile | — | Qurren, CC BY-SA 3.0, pour le filtre d'habitacle |
 

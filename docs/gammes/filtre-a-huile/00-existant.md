@@ -46,8 +46,8 @@ rien de la fiche n'est donc affiché aujourd'hui.
 
 | Pièce | Emplacement | Version | État |
 |---|---|---|---|
-| Captures des gammes Ads | PR RAW #103 | tête `2020885f79079e802e16f7baab812de63254412a` | brouillon ; réunit #99, #100, #101 et #102, qu'elle remplace |
-| Catalogue de ces sources | PR WIKI #193 | tête `657fec1b99` | brouillon ; réunit #187, #188, #191 et la part catalogue de #192 |
+| Captures des gammes Ads | PR RAW #103 | tête `3e56f87ad30ef836f7bf50106e11c134dcc17a99` | brouillon ; réunit #99, #100, #101 et #102, qu'elle remplace |
+| Catalogue de ces sources | PR WIKI #193 | tête `657fec1b99f030bb436dee734f11b290d38102b1` | brouillon ; réunit #187, #188, #191 et la part catalogue de #192 |
 
 Les deux fusions sont acceptées par Marwane (question 105, remis par le fil du contenu, non revérifié). Aucune de ces sources n'est encore
 active. Les PR remplacées ne sont citées plus haut que pour l'historique ; elles restent ouvertes, à fermer par Marwane.
@@ -79,7 +79,7 @@ Lecture du 2026-12-23, 22:23 UTC, remis par le fil du contenu, non revérifié :
 (mars et avril 2026), guide d'achat R1 et douze sections conseil R3, qui sont l'ancien texte ; aucune vidéo
 produite pour cette gamme. Ces éléments existent ; leurs valeurs ne sont pas recopiées ici.
 
-### Têtes des PR, relevées le 2026-12-23 à 22:30 UTC
+### Têtes des PR, relevées le 2026-12-23 à 22:51 UTC
 
 | PR | Tête | État |
 |---|---|---|
@@ -114,13 +114,14 @@ produite pour cette gamme. Ces éléments existent ; leurs valeurs ne sont pas r
 
 ### Archive privée du Space
 
-Pages 022, 028, 035, 046, 049, 060, 062 et 063, citées sans extrait.
+Export du 10 décembre 2026, pages 022, 028, 035, 050, 060, 062 et 063, citées sans extrait. Le numéro d'une
+page change d'un export à l'autre : la chercher par son titre.
 
 ## 3. Relevé du 2026-12-11 (mandat HE), repris
 
 | Élément | Chemin / état | Ce qui sert |
 |---|---|---|
-| Dossier du 06 demandé (dossier de reprise FH-004, sur DEV) | dossier de reprise de code ; table des 26 questions : dans l'archive privée du Space, page 049 « Benchmark et preuves », à laquelle renvoie la page 046 « Recherche et preuves » ; comparée à la fiche dans `01-questions.md` | rien de rédactionnel |
+| Dossier du 06 demandé (dossier de reprise FH-004, sur DEV) | dossier de reprise de code ; table des 26 questions : dans l'export privé du Space du 10 décembre 2026, page « Recherche et preuves » (050) ; comparée à la fiche dans `01-questions.md` | rien de rédactionnel |
 | Audit éditorial | `docs/audits/editorial-filtre-huile-20261030/AUDIT.md` (monorepo, 582 lignes) | références analysées (§4), faits « à admettre » F-C1…F-C11 (§6) ; repris comme liste de pistes, chaque fait reprouvé ici |
 | Proposition R3 v5 du paquet FH | paquet FH-004 sur DEV, `editorial/R3-proposition-v5.md` (17 220 car.) | plan de guide et questions de FAQ ; texte non repris tel quel |
 | Fiche WIKI | `gamme:filtre-a-huile`, truth_level L2, approuvée 2026-09-30 (lecture seule) | 3 sources RAW ; a déjà écarté « à chaque vidange », serrage, ISO 4548 faute de preuve |

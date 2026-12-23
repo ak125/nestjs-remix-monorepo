@@ -57,8 +57,9 @@ Recherches associées : aucune dans RAW, rubrique non repérée ; à reprendre.
 
 ### Les 26 questions du dossier de l'automne et la fiche
 
-La table d'origine est dans l'archive privée du Space, page 049 ; elle n'est pas recopiée, les sujets sont
-redits en quelques mots. Comparée le 2026-12-23 au texte de la PR WIKI #190 (`dba0325434`), lu en entier :
+La table d'origine est dans l'export privé du Space du 10 décembre 2026, page « Recherche et preuves » (050) ;
+l'export du 12 novembre porte les mêmes 26 questions, sous un autre titre et un autre numéro. Elle n'est pas
+recopiée, les sujets sont redits en quelques mots. Comparée le 2026-12-23 au texte de la PR WIKI #190 (`dba0325434`), lu en entier :
 12 traitées, 6 partielles, 8 absentes. La fiche n'est pas modifiée ici.
 
 | N° | Sujet | État | Où, ou ce qui manque |

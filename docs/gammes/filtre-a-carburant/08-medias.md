@@ -30,14 +30,15 @@ Aucun prompt R3 en base pour cette gamme (même lecture, remis par le fil du con
 | Bloc de R3-13 | Photo | Emplacement prévu | Auteur et droit |
 |---|---|---|---|
 | Ouverture | `r3-ouverture` | `HERO` | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:42, CC BY |
+| 1 Avant de remplacer | `piece-filtre-visse` ; `piece-cartouche` ; `piece-filtre-en-ligne` | aucun | Valeo Group, CC BY : [WDBrvW481w0](https://www.youtube.com/watch?v=WDBrvW481w0) à 2:37 ; [aWNpDd1hWt8](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 2:25 ; [7mwbURknYW8](https://www.youtube.com/watch?v=7mwbURknYW8) à 2:38 |
 | 2 Quand remplacer | `r3-cartouche-usagee` | bloc 2 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:10, CC BY |
 | 3 Diagnostic rapide | `r3-filtre-visse-en-place` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 2:21, CC BY |
 | 4 Choix avant montage | `piece-filtre-visse` | bloc 4 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 2:37, CC BY |
 | 5 Déposer | `r3-vider-ancien-filtre` | bloc 5 | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:17, CC BY |
+| 5 Déposer, deuxième photo | `r3-colliers-filtre-en-ligne` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=7mwbURknYW8) à 0:54, CC BY |
 | 6 Monter | `r3-joint-filtre-visse` ; `r3-poser-cartouche` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=WDBrvW481w0) à 1:33, CC BY ; Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:42, CC BY |
 | 7 Erreurs à éviter | `r3-joint-cartouche` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 1:35, CC BY |
 | 8 Contrôler | `r3-controle-raccords` | aucun | Valeo Group, [vidéo](https://www.youtube.com/watch?v=aWNpDd1hWt8) à 2:14, CC BY |
-| 1 Avant de remplacer | aucune photo attribuée | — | — |
 | 9 et 11 | sans photo | — | — |
 | 10 Pièces liées | photos des autres filtres, voir le filtre à huile | — | Qurren, CC BY-SA 3.0, pour le filtre d'habitacle |
 
@@ -69,30 +70,32 @@ repris ; les seules images reprises sont celles de Valeo, listées plus haut.
 | F | [Fitment of fuel filter element type](https://www.youtube.com/watch?v=aWNpDd1hWt8), Valeo | en | 5 288 | CC | images fixes et textes à l'écran |
 | G | [Fitment of fuel filter in line type](https://www.youtube.com/watch?v=7mwbURknYW8), Valeo | en | 1 355 | CC | images fixes et textes à l'écran |
 
-| Vidéo et moment | Type | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (PR WIKI #158) |
+« S » et « N » renvoient aux sources de [03-affirmations.md](03-affirmations.md).
+
+| Vidéo et moment | Type | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (PR WIKI #194) |
 |---|---|---|---|---|
 | A 0:15 | question | type de raccord | R1 et R3-4 | à sourcer |
 | A 0:39 | question | échéance dans la notice du véhicule | R3-2 | couvert : `maintenance_interval` |
 | F 2:25, G 2:38 | question | échéance chiffrée de la marque | R3-2 | écarté : chiffre non repris |
 | A 0:55 | question | signes d'un filtre à remplacer | R3-3 | couvert : `failure_symptoms` |
 | A 1:13 | question | rôle du filtre | R3-1 | couvert : `function` |
-| A 2:13, B 0:18, F 0:30, G 0:38 | question | emplacement | R3-5 | en partie : `function` donne la place dans le circuit, pas sur la voiture |
-| B 0:25 | geste | endroit ventilé, réservoir peu rempli | R3-1 | à sourcer ; sécurité, avis du 11 |
-| A 1:48 | geste | lunettes portées | R3-1 | couvert : `replacement_guidance` |
-| A 2:38, B 0:47 | geste | pression du circuit retirée | R3-5 | le besoin est couvert : `replacement_guidance` ; méthode écartée, sans source |
+| A 2:13, B 0:18, F 0:30, G 0:38 | question | emplacement | R3-5 | en partie : `before_replacement` renvoie au manuel ; `variants` cite le filtre dans le réservoir (N6) |
+| B 0:25 | geste | endroit ventilé, réservoir peu rempli | R3-1 | endroit ventilé couvert : `safety_warnings` (N1), avis du 11 ; réservoir peu rempli : à sourcer |
+| A 1:48 | geste | lunettes portées | R3-1 | couvert : `safety_warnings` |
+| A 2:38, B 0:47 | geste | pression du circuit retirée | R3-5 | besoin couvert : `removal_procedure` ; méthode chez un seul éditeur archivé (N3), hors de la fiche, avis du 11 |
 | B 1:12 | geste | batterie débranchée | R3-5 | à sourcer ; sécurité, avis du 11 |
-| B 1:29, C 2:26 | geste | bac et chiffons placés | R3-5 | à sourcer |
-| G 0:54, A 3:45, C 1:14 | geste | colliers et durites défaits | R3-5 | à sourcer ; la fiche cite des pinces sur la conduite |
-| E 1:17, F 1:10 | geste | ancien filtre retiré | R3-5 | à sourcer |
-| F 1:18, C 3:20 | erreur | ancien joint oublié | R3-7 | à sourcer |
-| E 1:33, F 1:35 | geste | joints humectés | R3-6 | à sourcer |
-| E 1:42 | geste | filtre vissé | R3-6 | à sourcer ; angle affiché écarté |
-| F 1:42 | geste | cartouche posée dans le bol | R3-6 | à sourcer |
-| A 5:51, B 2:44, G 1:34 | geste | sens de passage respecté | R3-6 | à sourcer en priorité |
-| A 6:41, B 3:39, C 4:43, D 0:24 | geste | remise en pression ou réamorçage | R3-8 | couvert : `replacement_guidance` (purge selon les spécifications) |
-| A 7:05, B 3:48, E 2:20, F 2:14, G 2:22 | geste | fuites cherchées | R3-8 | couvert : `replacement_guidance` (essai d'étanchéité) |
-| C 3:31 | erreur | couvercle mal emboîté | R3-7 | à sourcer |
-| C 3:56, G 1:42 | erreur | bouchons oubliés | R3-7 | couvert : `replacement_guidance` |
-| B 2:09 | erreur | conduite pliée | R3-7 | couvert : `replacement_guidance` |
-| D 2:23 | question | moteur qui ne repart pas | R3-7 et R3-9 | en partie : `replacement_guidance` (ne pas insister sur le démarreur) |
-| B 1:38, F 2:18, G 2:26 | question | que faire des déchets | R3-8 et FAQ | à sourcer |
+| B 1:29, C 2:26 | geste | bac et chiffons placés | R3-5 | couvert : `before_replacement`, `removal_procedure` (N3, N7) |
+| G 0:54, A 3:45, C 1:14 | geste | colliers et durites défaits | R3-5 | en partie : raccords desserrés lentement (N7) ; colliers à sourcer |
+| E 1:17, F 1:10 | geste | ancien filtre retiré | R3-5 | en partie : cartouche sortie du boîtier (F) ; dévissage d'un filtre vissé (E) à sourcer |
+| F 1:18, C 3:20 | erreur | ancien joint oublié | R3-7 | couvert : `common_mistakes` (N8, S12) |
+| E 1:33, F 1:35 | geste | joints humectés | R3-6 | couvert : `installation_procedure` (S12) |
+| E 1:42 | geste | filtre vissé | R3-6 | en partie : remplissage avant la pose (S12, S2) ; serrage à sourcer, angle affiché écarté |
+| F 1:42 | geste | cartouche posée dans le bol | R3-6 | en partie : boîtier refermé complètement (N2) |
+| A 5:51, B 2:44, G 1:34 | geste | sens de passage respecté | R3-6 | couvert : `installation_procedure` (N7), avis du 11 |
+| A 6:41, B 3:39, C 4:43, D 0:24 | geste | remise en pression ou réamorçage | R3-8 | couvert : `installation_procedure`, `post_install_checks` (S12, N2, N3) ; Kangoo 2 dans `faq` (S10) |
+| A 7:05, B 3:48, E 2:20, F 2:14, G 2:22 | geste | fuites cherchées | R3-8 | couvert : `post_install_checks` (N1, N3, N7, S12) |
+| C 3:31 | erreur | couvercle mal emboîté | R3-7 | couvert : `common_mistakes` (N2, cartouche R2619P) |
+| C 3:56, G 1:42 | erreur | bouchons oubliés | R3-7 | en partie : retirés juste avant le raccordement (S12) |
+| B 2:09 | erreur | conduite pliée | R3-7 | couvert : `installation_procedure` (S12) |
+| D 2:23 | question | moteur qui ne repart pas | R3-7 et R3-9 | en partie : `common_mistakes` (S12) |
+| B 1:38, F 2:18, G 2:26 | question | que faire des déchets | R3-8 et FAQ | couvert : `removal_procedure`, `faq` (N4, N5) |

@@ -25,6 +25,8 @@ seul éditeur, Filtron et MANN-FILTER aussi.
 | 13 | Rouler sans filtre peut user le moteur de façon excessive | `faq` | Kia Sorento 2022 ; Kia 2023, code BD, non citée | 1 |
 | 14 | Signes d'un filtre à remplacer (liste) | `failure_symptoms` | Delphi, HELLA | 2, selon les signes |
 
+Les phrases 3, 5 et 8 à 14 sont résumées : lire le texte exact dans la fiche #192 avant de rendre l'avis.
+
 ### Avis demandés
 
 1. **Filtre diesel sur un moteur essence.** La page actuelle porte cette précaution. Aucune source trouvée : elle n'est pas dans la fiche. Peut-on l'abandonner, ou faut-il chercher encore ?
