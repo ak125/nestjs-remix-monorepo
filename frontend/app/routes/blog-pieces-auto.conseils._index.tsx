@@ -27,6 +27,7 @@ import { useState } from "react";
 import {
   data as routeData,
   useLoaderData,
+  useSearchParams,
   Link,
   useRouteError,
   isRouteErrorResponse,
@@ -43,6 +44,7 @@ import { BlogPiecesAutoNavigation } from "~/components/blog/BlogPiecesAutoNaviga
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { cardCopy } from "~/utils/blog-editorial.server";
 import { buildCacheHeaders } from "~/utils/cache-control";
 import { getFamilyTheme } from "~/utils/family-theme";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
@@ -139,7 +141,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const allArticles: BlogArticle[] = [];
     const groupedArticles: CategoryGroup[] = data.data.families.map(
       (family: any) => {
-        const articles = family.articles as BlogArticle[];
+        const articles = (family.articles as BlogArticle[]).map((item) => ({
+          ...item,
+          ...cardCopy("advice", item.pg_alias, item.title),
+        }));
         allArticles.push(...articles);
         return {
           category: family.familyName as string,
@@ -197,21 +202,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 // ── Meta ────────────────────────────────────────────────
 
-export const meta: MetaFunction<typeof loader> = ({
-  loaderData: data,
-  location,
-}) => {
-  const count = data?.totalArticles ?? 0;
+const adviceTitle = "Entretien et réparation auto, de la panne au montage";
+const adviceDescription =
+  "Bruit au freinage, batterie à plat ou filtre à changer ? Retrouvez les points à contrôler, les outils à prévoir et les étapes du montage.";
+
+export const meta: MetaFunction<typeof loader> = ({ location }) => {
   const hasFilters = location?.search && location.search.length > 1;
 
   const tags = [
     {
-      title:
-        "Conseils & Guides Auto \u2014 R\u00e9parer, diagnostiquer, choisir la bonne pi\u00e8ce | Automecanik",
+      title: adviceTitle,
     },
     {
       name: "description",
-      content: `Guides pratiques auto\u00a0: montage, diagnostic, choix de pi\u00e8ces. ${count} articles avec difficult\u00e9, outils, erreurs \u00e0 \u00e9viter. Pi\u00e8ces neuves compatibles.`,
+      content: adviceDescription,
     },
     {
       tagName: "link",
@@ -220,12 +224,11 @@ export const meta: MetaFunction<typeof loader> = ({
     },
     {
       property: "og:title",
-      content:
-        "Conseils & Guides Auto \u2014 R\u00e9parer, diagnostiquer, choisir | Automecanik",
+      content: adviceTitle,
     },
     {
       property: "og:description",
-      content: `${count} guides pratiques auto\u00a0: montage, diagnostic, choix de pi\u00e8ces.`,
+      content: adviceDescription,
     },
     { property: "og:type", content: "website" },
     {
@@ -257,15 +260,12 @@ export const meta: MetaFunction<typeof loader> = ({
 
 // ── Schema.org JSON-LD ──────────────────────────────────
 
-function generateStructuredData(
-  categories: CategoryGroup[],
-  totalArticles: number,
-) {
+function generateStructuredData(categories: CategoryGroup[]) {
   const collectionPage = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Conseils & Guides Auto \u2014 R\u00e9parer, diagnostiquer, choisir la bonne pi\u00e8ce",
-    description: `${totalArticles} guides pratiques auto\u00a0: montage, diagnostic, choix de pi\u00e8ces.`,
+    name: adviceTitle,
+    description: adviceDescription,
     url: "https://www.automecanik.com/blog-pieces-auto/conseils",
     mainEntity: {
       "@type": "ItemList",
@@ -323,14 +323,73 @@ function generateStructuredData(
 // ── Page ────────────────────────────────────────────────
 
 export default function BlogConseilsIndex() {
-  const { groupedArticles, allArticles, totalArticles, stats } =
-    useLoaderData<typeof loader>();
+  const source = useLoaderData<typeof loader>();
+  const [params] = useSearchParams();
+  const type = params.get("type");
+  const montage = type === "HOWTO";
+  const groupedArticles = montage
+    ? source.groupedArticles.flatMap((group) => {
+        const articles = group.articles.filter(
+          (item) => item.contentType === "HOWTO",
+        );
+        return articles.length
+          ? [
+              {
+                ...group,
+                articles,
+                count: articles.length,
+                totalViews: articles.reduce(
+                  (sum, item) => sum + item.viewsCount,
+                  0,
+                ),
+                gammeLinks: group.gammeLinks.filter((link) =>
+                  articles.some((item) => item.pg_alias === link.slug),
+                ),
+              },
+            ]
+          : [];
+      })
+    : source.groupedArticles;
+  const allArticles = montage
+    ? groupedArticles.flatMap((group) => group.articles)
+    : source.allArticles;
+  const totalArticles = montage ? allArticles.length : source.totalArticles;
+  const stats = { ...source.stats, totalCategories: groupedArticles.length };
   const [activeTab, setActiveTab] = useState<"useful" | "recent" | "popular">(
     "useful",
   );
   const [showAllCategories, setShowAllCategories] = useState(false);
 
-  const structuredData = generateStructuredData(groupedArticles, totalArticles);
+  // Les anciens liens filtrés restent utilisables sans changer leur URL.
+  if (type === "DIAGNOSTIC" || type === "BUYING_GUIDE") {
+    const diagnostic = type === "DIAGNOSTIC";
+    return (
+      <>
+        <BlogPiecesAutoNavigation />
+        <div className="container mx-auto space-y-6 px-4 py-12">
+          <h1 className="text-2xl font-bold">
+            {diagnostic ? "Diagnostiquer une panne" : "Choisir la bonne pièce"}
+          </h1>
+          <Button asChild>
+            <Link
+              to={
+                diagnostic
+                  ? "/diagnostic-auto"
+                  : "/blog-pieces-auto/guide-achat"
+              }
+            >
+              {diagnostic ? "Ouvrir le diagnostic" : "Voir les guides d’achat"}
+            </Link>
+          </Button>
+          <Link className="block underline" to="/blog-pieces-auto/conseils">
+            Tous les conseils
+          </Link>
+        </div>
+      </>
+    );
+  }
+
+  const structuredData = generateStructuredData(groupedArticles);
 
   // Top articles for "Guides essentiels" section
   const sortedByViews = [...allArticles].sort(
@@ -371,6 +430,18 @@ export default function BlogConseilsIndex() {
 
       {/* Navigation */}
       <BlogPiecesAutoNavigation />
+      {montage && (
+        <div className="container mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-5">
+          <p role="status" className="font-semibold">
+            {totalArticles
+              ? `${totalArticles} tutoriels de montage`
+              : "Aucun tutoriel de montage disponible"}
+          </p>
+          <Link className="underline" to="/blog-pieces-auto/conseils">
+            Tous les conseils
+          </Link>
+        </div>
+      )}
 
       {/* ══════════════════════════════════════════════════
           SECTION 1 — Hero HUB d'intention
@@ -399,6 +470,7 @@ export default function BlogConseilsIndex() {
             <div className="grid sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
               <Link
                 to="?type=HOWTO"
+                aria-current={montage ? "page" : undefined}
                 className="group flex flex-col items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 p-5 transition-all hover:bg-blue-600/30 hover:border-blue-400/50"
               >
                 <Wrench className="h-8 w-8 text-blue-400 group-hover:scale-110 transition-transform" />
@@ -411,7 +483,7 @@ export default function BlogConseilsIndex() {
                 </span>
               </Link>
               <Link
-                to="?type=DIAGNOSTIC"
+                to="/diagnostic-auto"
                 className="group flex flex-col items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 p-5 transition-all hover:bg-orange-600/30 hover:border-orange-400/50"
               >
                 <AlertTriangle className="h-8 w-8 text-orange-400 group-hover:scale-110 transition-transform" />
@@ -423,7 +495,7 @@ export default function BlogConseilsIndex() {
                 </span>
               </Link>
               <Link
-                to="?type=BUYING_GUIDE"
+                to="/blog-pieces-auto/guide-achat"
                 className="group flex flex-col items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 p-5 transition-all hover:bg-green-600/30 hover:border-green-400/50"
               >
                 <ShoppingCart className="h-8 w-8 text-green-400 group-hover:scale-110 transition-transform" />
@@ -525,7 +597,6 @@ export default function BlogConseilsIndex() {
                 return (
                   <div
                     key={group.categorySlug}
-                    id={group.categorySlug}
                     className={`rounded-xl border-2 ${theme.border} ${theme.bg} p-6 scroll-mt-28`}
                   >
                     <div className="flex items-center gap-3 mb-4">
@@ -913,7 +984,7 @@ export default function BlogConseilsIndex() {
                 <div
                   key={group.categorySlug}
                   id={group.categorySlug}
-                  className="scroll-mt-28"
+                  className="scroll-mt-[calc(var(--navbar-height,124px)+1rem)] lg:scroll-mt-40"
                 >
                   {/* Category header */}
                   <div

@@ -15,7 +15,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
-const CATEGORY_CARDS = [
+export const CATEGORY_CARDS = [
   {
     title: "Montage et Entretien",
     description:
@@ -26,8 +26,6 @@ const CATEGORY_CARDS = [
     borderColor: "border-orange-200 hover:border-orange-400",
     bgGradient: "from-orange-50 to-white",
     iconGradient: "from-orange-500 to-red-600",
-    badgeClass: "bg-orange-100 text-orange-800",
-    badgeLabel: "150+ guides",
     bullets: ["Tutoriels pas à pas", "Conseils de pro", "Liste d'outils"],
   },
   {
@@ -39,8 +37,6 @@ const CATEGORY_CARDS = [
     borderColor: "border-blue-200 hover:border-blue-400",
     bgGradient: "from-blue-50 to-white",
     iconGradient: "from-blue-500",
-    badgeClass: "bg-info/20 text-info",
-    badgeLabel: "35+ marques",
     bullets: [
       "Histoire des marques",
       "Modèles emblématiques",
@@ -56,8 +52,6 @@ const CATEGORY_CARDS = [
     borderColor: "border-green-200 hover:border-green-400",
     bgGradient: "from-green-50 to-white",
     iconGradient: "from-green-500 to-emerald-600",
-    badgeClass: "bg-success/20 text-success",
-    badgeLabel: "120+ guides",
     bullets: [
       "Comparatifs détaillés",
       "Rapport qualité/prix",
@@ -73,8 +67,6 @@ const CATEGORY_CARDS = [
     borderColor: "border-indigo-200 hover:border-indigo-400",
     bgGradient: "to-white",
     iconGradient: "",
-    badgeClass: "bg-muted text-foreground",
-    badgeLabel: "138 définitions",
     bullets: [
       "Rôles mécaniques",
       "Compositions détaillées",
@@ -143,9 +135,6 @@ export function CategoriesSection() {
                 </CardHeader>
                 <CardContent className="relative">
                   <div className="flex items-center justify-between mb-4">
-                    <Badge className={`${cat.badgeClass} text-sm`}>
-                      {cat.badgeLabel}
-                    </Badge>
                     <ArrowRight
                       className={`w-5 h-5 ${ARROW_COLORS[cat.color]} group-hover:translate-x-2 transition-transform`}
                     />
@@ -167,16 +156,17 @@ export function CategoriesSection() {
         </div>
 
         <div className="text-center">
-          <Link to="/blog-pieces-auto/conseils">
-            <Button
-              size="lg"
-              className="bg-gradient-to-r from-blue-600 hover:from-blue-700 hover: text-white px-8 py-4 rounded-xl text-lg font-semibold group shadow-lg hover:shadow-xl transition-all"
-            >
-              <BookOpen className="w-5 h-5 mr-2" />
+          <Button
+            asChild
+            size="lg"
+            className="h-auto max-w-full whitespace-normal bg-blue-700 hover:bg-blue-800 text-white px-4 py-3 rounded-xl text-base font-semibold group shadow-lg"
+          >
+            <Link to="/blog-pieces-auto/conseils">
+              <BookOpen className="w-5 h-5 shrink-0" />
               Tous les conseils par catégorie
-              <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
+              <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </Button>
         </div>
       </div>
     </section>

@@ -1,0 +1,1913 @@
+{
+  "guide": {
+    "vis-de-disque": {
+      "source": "Vis de disque : guide d'achat complet [2026]",
+      "revision": "92f2ab7f99fa36d104eeda7c",
+      "title": "Quelles vis pour fixer un disque de frein ?",
+      "description": "Le diamètre du disque ne suffit pas à identifier ses vis. Comparez le filetage, la longueur et la forme de la tête."
+    },
+    "vis-de-culasse": {
+      "source": "Vis de culasse : guide d'achat complet [2026]",
+      "revision": "3169abc625bb0ff81d8f42ca",
+      "title": "Vis de culasse et référence moteur",
+      "description": "Deux moteurs de même cylindrée peuvent avoir des vis différentes. Repérez le code moteur et le nombre de vis fournies dans le jeu.",
+      "missingPhoto": "vis-culasse.webp"
+    },
+    "verin-vitre-arriere": {
+      "source": "Vérin vitre arrière : guide d'achat complet [2026]",
+      "revision": "80c250462cb2dc51cf3d7740",
+      "title": "Vérin de lunette arrière ouvrante",
+      "description": "Votre vitre arrière s’ouvre indépendamment du hayon ? Identifiez le vérin de la lunette et comparez ses points d’attache."
+    },
+    "verin-de-coffre": {
+      "source": "Vérin de coffre : guide d'achat complet [2026]",
+      "revision": "dd574c958a3e0ffe7f5114ed",
+      "title": "Quels vérins pour le hayon de votre voiture ?",
+      "description": "Un coffre qui retombe peut signaler des vérins fatigués. Retrouvez la force indiquée sur le corps du vérin et comparez les fixations."
+    },
+    "verin-capot-moteur": {
+      "source": "Vérin capot moteur : guide d'achat complet [2026]",
+      "revision": "6fc6fbfb57321b80db820119",
+      "title": "Vérin de capot moteur et points de fixation",
+      "description": "La longueur du vérin et ses embouts varient selon le capot. Où trouver la référence pour identifier le modèle correspondant ?"
+    },
+    "ventilateur-de-refroidissement": {
+      "source": "Ventilateur de refroidissement : guide d'achat [2026]",
+      "revision": "d73cc049d04ad41debd2a33e",
+      "title": "Ventilateur de radiateur seul ou avec support ?",
+      "description": "Le moteur, l’hélice et le cadre peuvent être vendus séparément. Vérifiez le contenu de l’ensemble et la prise électrique."
+    },
+    "vase-d-expansion": {
+      "source": "Vase d'expansion : guide d'achat complet [2026]",
+      "revision": "3cc8fde5a7049c3e92d1621c",
+      "title": "Quel vase d’expansion pour votre circuit de refroidissement ?",
+      "description": "Repérez les sorties de durite, le logement du capteur de niveau et la présence éventuelle du bouchon dans la boîte."
+    },
+    "valve-magnetique": {
+      "source": "Valve magnétique : guide d'achat complet [2026]",
+      "revision": "ee31ae1a16b372f0465b3fb3",
+      "title": "Valve magnétique de climatisation et type de compresseur",
+      "description": "La référence du compresseur aide à distinguer deux valves de forme proche. Comparez aussi la prise et le montage."
+    },
+    "valve-de-reglage-du-ralenti": {
+      "source": "Valve de réglage du ralenti : guide d'achat complet [2026]",
+      "revision": "c6fe651111ba1d5f7188c9d0",
+      "title": "Choisir une vanne de régulation du ralenti",
+      "description": "Sous les noms de régulateur ou d’actuateur de ralenti, plusieurs montages existent. Identifiez le vôtre à partir du moteur et de la prise.",
+      "missingPhoto": "valve-reglage-ralenti.webp"
+    },
+    "tuyau-carburant-de-fuite": {
+      "source": "Tuyau carburant de fuite : guide d'achat complet [2026]",
+      "revision": "9599e802186afb1b31650ae4",
+      "title": "Tuyau de retour de carburant des injecteurs",
+      "description": "Un tuyau de fuite d’injecteur désigne aussi la conduite de retour. Repérez le nombre de raccords et leur disposition.",
+      "missingPhoto": "no.webp"
+    },
+    "tube-de-distributeur-carburant": {
+      "source": "Tube de distributeur carburant : guide d'achat [2026]",
+      "revision": "ea27104c54e1da3090238cc4",
+      "title": "Tube de distribution de carburant et rampe d’injection",
+      "description": "Où se place le tube sur la rampe d’injection ? La position des raccords et la référence moteur aident à identifier la conduite.",
+      "missingPhoto": "no.webp"
+    },
+    "tube-d-echappement": {
+      "source": "Tube d'échappement : guide d'achat complet [2026]",
+      "revision": "809754daa60212f4ea168f26",
+      "title": "Quel tube d’échappement pour votre voiture ?",
+      "description": "Tube avant, central ou arrière ? Situez la section à remplacer et comparez sa forme, sa longueur et ses raccords.",
+      "missingPhoto": "tube-echappement.webp"
+    },
+    "tringlerie-d-essuie-glace": {
+      "source": "Tringlerie d'essuie-glace : guide d'achat complet [2026]",
+      "revision": "7ddb8cfc43949b13882d529f",
+      "title": "Tringlerie d’essuie-glace avec ou sans moteur ?",
+      "description": "La tringlerie relie le moteur aux bras des essuie-glaces. Vérifiez quelles pièces sont incluses et pour quel côté de conduite."
+    },
+    "tringle-de-vitesses": {
+      "source": "Tringle de vitesses : guide d'achat complet [2026]",
+      "revision": "52fad3ab2851b27bda1f0b68",
+      "title": "Tringle de boîte de vitesses et commande du levier",
+      "description": "Votre boîte utilise des tringles ou des câbles ? Identifiez le type de commande et les embouts qui relient le levier à la boîte."
+    },
+    "trepied-arbre-de-commande": {
+      "source": "Trépied arbre de commande : guide d'achat complet [2026]",
+      "revision": "05e4fcb3fcb12197e994f3bf",
+      "title": "Tripode de cardan et cannelures de l’arbre",
+      "description": "Le tripode se loge dans le joint de transmission. Pour comparer deux modèles, relevez la référence du cardan et les dimensions des galets."
+    },
+    "tambour-de-frein": {
+      "source": "Tambour de frein : guide d'achat complet [2026]",
+      "revision": "6854bfc9513d4dc7ece33af5",
+      "title": "Tambour de frein seul ou avec roulement ?",
+      "description": "Selon le montage du train arrière, le tambour peut intégrer un roulement. Comparez le diamètre intérieur et le contenu du kit."
+    },
+    "support-de-boite-vitesse": {
+      "source": "Support de boîte vitesse : guide d'achat complet [2026]",
+      "revision": "f921aa086364bd89bb4a812c",
+      "title": "Quel support pour votre boîte de vitesses ?",
+      "description": "Où se trouve le support à remplacer ? Sa position, la forme de la patte et le type de boîte permettent de distinguer les versions.",
+      "missingPhoto": "support-boite-vitesse.webp"
+    },
+    "sphere-de-suspension": {
+      "source": "Sphère de suspension : guide d'achat complet [2026]",
+      "revision": "d482640c24e6c9ce27b93e77",
+      "title": "Sphère de suspension avant ou arrière ?",
+      "description": "Les sphères d’un même véhicule peuvent avoir des fonctions différentes. Identifiez l’essieu, la position et la référence du montage."
+    },
+    "soupape-reaspiration-des-gaz-d-echappement": {
+      "source": "Soupape réaspiration des gaz d'échappement : achat [2026]",
+      "revision": "dbde88a6bea55a761ef4a8d2",
+      "title": "Soupape de recyclage des gaz d’échappement",
+      "description": "Le catalogue parle de réaspiration ou de recyclage des gaz. Comparez les raccords et le mode de commande sur votre moteur.",
+      "missingPhoto": "no.webp"
+    },
+    "soupape-de-rampe-commune-d-injection": {
+      "source": "Soupape de rampe commune d'injection : guide d'achat [2026]",
+      "revision": "517ee629058338da39b077c8",
+      "title": "Soupape de rampe commune d’injection diesel",
+      "description": "Plusieurs éléments se montent sur la rampe commune. Repérez la référence de la soupape et sa position avant de comparer les offres.",
+      "missingPhoto": "no.webp"
+    },
+    "soupape-d-echappement": {
+      "source": "Soupape d'échappement : guide d'achat complet [2026]",
+      "revision": "21078261f96d5b21cec5fcf0",
+      "title": "Quelle soupape d’échappement pour la culasse ?",
+      "description": "Le diamètre de tête, la longueur de tige et la référence de la culasse permettent de comparer les variantes d’une même motorisation.",
+      "missingPhoto": "soupape-echappement.webp"
+    },
+    "soupape-d-aspiration-d-air-secondaire": {
+      "source": "Soupape d'aspiration d'air secondaire : guide d'achat [2026]",
+      "revision": "20eb0e651102b774022706c7",
+      "title": "Identifier la soupape d’aspiration d’air secondaire",
+      "description": "Les appellations du circuit d’air secondaire se ressemblent. Situez la soupape sur le schéma du moteur et vérifiez ses raccordements.",
+      "missingPhoto": "no.webp"
+    },
+    "soupape-d-air-secondaire": {
+      "source": "Soupape d'air secondaire : guide d'achat complet [2026]",
+      "revision": "4ed755d5ca2d6b3a73f16833",
+      "title": "Clapet d’air secondaire et système antipollution",
+      "description": "Le clapet fait partie du circuit d’air secondaire. Repérez son emplacement et le type de commande pour retrouver la pièce.",
+      "missingPhoto": "no.webp"
+    },
+    "soupape-d-admission": {
+      "source": "Soupape d'admission : guide d'achat complet [2026]",
+      "revision": "9b8fe96c986a8b588f1f61fe",
+      "title": "Soupape d’admission et dimensions de la tige",
+      "description": "Vous cherchez une soupape pour le côté admission ? Comparez la longueur, le diamètre de la tige et la référence moteur.",
+      "missingPhoto": "soupape-admission.webp"
+    },
+    "soufflet-de-direction": {
+      "source": "Soufflet de direction : guide d'achat complet [2026]",
+      "revision": "823b39ce9894e7e5fd09d47b",
+      "title": "Soufflet de direction universel ou sur mesure ?",
+      "description": "Le soufflet protège la crémaillère. Comparez les diamètres aux deux extrémités et vérifiez si le kit comprend les colliers.",
+      "missingPhoto": "soufflet-direction.webp"
+    },
+    "soufflet-de-cardan": {
+      "source": "Soufflet de Cardan : guide d'achat complet [2026]",
+      "revision": "60d401698741dc8e1f7e215c",
+      "title": "Soufflet de cardan côté roue ou côté boîte ?",
+      "description": "Les deux extrémités du cardan peuvent recevoir des soufflets différents. Identifiez le côté et vérifiez le contenu du kit.",
+      "missingPhoto": "soufflet-cardan.webp"
+    },
+    "sonde-de-refroidissement": {
+      "source": "Sonde de refroidissement : guide d'achat complet [2026]",
+      "revision": "311423cf43ce8cd69b1feae1",
+      "title": "Sonde de température du liquide de refroidissement",
+      "description": "Plusieurs sondes se ressemblent sous le capot. Repérez la prise, le nombre de broches et le mode de fixation de la vôtre."
+    },
+    "silencieux": {
+      "source": "Silencieux : guide d'achat complet [2026]",
+      "revision": "ac70ffd7526485932c82c0f0",
+      "title": "Silencieux arrière ou intermédiaire, lequel choisir ?",
+      "description": "Situez le silencieux sur la ligne d’échappement. Les points de suspension et la forme du raccord varient selon la carrosserie.",
+      "missingPhoto": "silencieux-arriere.webp"
+    },
+    "serrure-de-porte": {
+      "source": "Serrure de porte : guide d'achat complet [2026]",
+      "revision": "5ff09dbea6c1a9bfe2fe39da",
+      "title": "Serrure de portière et verrouillage centralisé",
+      "description": "Porte avant gauche ou arrière droite ? Vérifiez la position de la serrure, sa commande et les connecteurs de centralisation."
+    },
+    "roulement-de-roue": {
+      "source": "Roulement de roue : guide d'achat complet [2026]",
+      "revision": "a3d3f20334872b7a634eaf2e",
+      "title": "Roulement de roue seul ou moyeu complet ?",
+      "description": "Selon le véhicule, le roulement se vend seul ou intégré au moyeu. Vérifiez l’essieu et la présence d’une piste pour le capteur ABS."
+    },
+    "rotule-de-suspension": {
+      "source": "Rotule de suspension : guide d'achat complet [2026]",
+      "revision": "676e272b947217338b36e0bc",
+      "title": "Rotule de suspension séparée ou intégrée au bras ?",
+      "description": "Votre triangle de suspension permet-il de remplacer la rotule seule ? Identifiez sa fixation et la position du bras."
+    },
+    "rotule-de-direction": {
+      "source": "Rotule de direction : guide d'achat complet [2026]",
+      "revision": "b444de2da4f39a35a19c6cad",
+      "title": "Rotule de direction gauche ou droite ?",
+      "description": "Une rotule extérieure se visse sur la biellette. Pour trouver le bon embout, comparez le côté, le filetage et la forme du cône."
+    },
+    "retroviseur-exterieur": {
+      "source": "Rétroviseur  extérieur : guide d'achat complet [2026]",
+      "revision": "5d49c96883b04d0fc0e37fff",
+      "title": "Rétroviseur extérieur chauffant, électrique ou rabattable ?",
+      "description": "Faites le point sur les fonctions du rétroviseur d’origine et sur sa prise avant de choisir un ensemble complet ou une glace seule."
+    },
+    "ressort-de-suspension": {
+      "source": "Ressort de suspension : guide d'achat complet [2026]",
+      "revision": "5a67967a7e216e68c3f2fca7",
+      "title": "Ressorts de suspension et charge par essieu",
+      "description": "Un même modèle peut recevoir plusieurs ressorts. Repérez l’essieu, la carrosserie et les marquages du ressort d’origine.",
+      "missingPhoto": "ressort-suspension.webp"
+    },
+    "repartiteur-de-frein": {
+      "source": "Répartiteur de frein : guide d'achat complet [2026]",
+      "revision": "6a1697353ab256db49b82035",
+      "title": "Répartiteur de freinage et montage du train arrière",
+      "description": "Comparez la disposition des conduites et le mode de fixation du répartiteur avec la version du train arrière de votre voiture."
+    },
+    "relais-de-clignotant": {
+      "source": "Relais de clignotant : guide d'achat complet [2026]",
+      "revision": "5fd176ce9f8374f4aa67859b",
+      "title": "Centrale clignotante et relais de clignotants",
+      "description": "Votre voiture possède-t-elle un relais séparé ? Le nombre de bornes et le marquage de la centrale permettent de comparer les modèles."
+    },
+    "regulateur-de-pression-carburant": {
+      "source": "Régulateur de pression carburant : guide d'achat [2026]",
+      "revision": "7ef837e89b893c38448de98e",
+      "title": "Régulateur de pression de carburant et type d’injection",
+      "description": "Le régulateur peut se trouver à différents endroits du circuit. Identifiez le système d’injection et la référence de l’élément installé.",
+      "missingPhoto": "regulateur-pression-carburant.webp"
+    },
+    "refroidisseur-de-carburant": {
+      "source": "Refroidisseur de carburant : guide d'achat complet [2026]",
+      "revision": "573bad11245e134cf03a6593",
+      "title": "Refroidisseur de carburant et raccords du circuit",
+      "description": "L’emplacement du refroidisseur détermine la forme de ses conduites. Comparez les dimensions et le sens des raccords."
+    },
+    "radiateur-de-refroidissement": {
+      "source": "Radiateur de refroidissement : guide d'achat complet [2026]",
+      "revision": "2e7dcfea433d15a60717a3b1",
+      "title": "Quel radiateur de refroidissement pour votre moteur ?",
+      "description": "Comparez les dimensions du faisceau et la position des durites. La boîte de vitesses et la climatisation peuvent modifier le montage."
+    },
+    "radiateur-de-chauffage": {
+      "source": "Radiateur de chauffage : guide d'achat complet [2026]",
+      "revision": "145af44fd2b4029aefdf38cc",
+      "title": "Radiateur de chauffage et raccords d’habitacle",
+      "description": "Ce petit radiateur se trouve dans le bloc de chauffage. Vérifiez la forme des tubes et l’espace disponible dans le boîtier."
+    },
+    "radiateur-d-huile": {
+      "source": "Radiateur d'huile : guide d'achat complet [2026]",
+      "revision": "4a9b65f14cad3b5e1d3ee228",
+      "title": "Radiateur d’huile moteur ou de boîte de vitesses ?",
+      "description": "Identifiez le circuit à refroidir avant de choisir l’échangeur. Vérifiez la référence, les raccords et les joints fournis.",
+      "missingPhoto": "radiateur-huile.webp"
+    },
+    "pressostat-de-climatisation": {
+      "source": "Pressostat de climatisation : guide d'achat complet [2026]",
+      "revision": "03f5921ef7b4cf5527f1b55c",
+      "title": "Quel pressostat pour votre climatisation ?",
+      "description": "Le pressostat surveille la pression du circuit de climatisation. Comparez le type de prise et la fixation sur la conduite.",
+      "missingPhoto": "pressostat-climatisation.webp"
+    },
+    "pressostat-d-huile": {
+      "source": "Pressostat d'huile : guide d'achat complet [2026]",
+      "revision": "23ff570bb93ce43962b948e4",
+      "title": "Contacteur de pression d’huile ou sonde de mesure ?",
+      "description": "Le voyant et l’affichage de pression ne font pas toujours appel au même élément. Identifiez sa fonction, son connecteur et son filetage.",
+      "missingPhoto": "pressostat-huile.webp"
+    },
+    "poussoir-de-soupape": {
+      "source": "Poussoir de soupape : guide d'achat complet [2026]",
+      "revision": "53e4fc1b07581a113982e059",
+      "title": "Poussoirs de soupape hydrauliques ou mécaniques ?",
+      "description": "Le type de distribution détermine les poussoirs compatibles. Vérifiez le code moteur et le nombre de pièces dans le jeu.",
+      "missingPhoto": "poussoir-soupape.webp"
+    },
+    "poulie-d-arbre-a-came": {
+      "source": "Poulie d'arbre à came : guide d'achat complet [2026]",
+      "revision": "6d001e17c48eea357ea79c73",
+      "title": "Poulie d’arbre à cames fixe ou avec déphaseur ?",
+      "description": "Admission et échappement peuvent avoir des poulies différentes. Repérez l’arbre concerné et le système de distribution."
+    },
+    "poulie-d-alternateur": {
+      "source": "Poulie d'alternateur : guide d'achat complet [2026]",
+      "revision": "375bba01ccccdb33ebc059ef",
+      "title": "Poulie d’alternateur fixe ou débrayable ?",
+      "description": "La référence inscrite sur l’alternateur aide à choisir la poulie. Comparez son diamètre, ses rainures et le type de roue libre.",
+      "missingPhoto": "poulie-alternateur.webp"
+    },
+    "pompe-nettoyage-des-vitres": {
+      "source": "Pompe nettoyage des vitres : guide d'achat complet [2026]",
+      "revision": "0b3a0c0f0587a5df5d7792fc",
+      "title": "Pompe de lave-glace avant et arrière",
+      "description": "Une pompe peut desservir les deux vitres ou une seule. Comptez les sorties du réservoir et comparez la fiche électrique."
+    },
+    "pompe-nettoyage-des-phares": {
+      "source": "Pompe nettoyage des phares : guide d'achat complet [2026]",
+      "revision": "06fdc81c3cc9ba057b1f30b3",
+      "title": "Pompe de lave-phares et circuit de lavage",
+      "description": "Le réservoir peut accueillir plusieurs pompes. Repérez celle qui alimente les gicleurs des phares et vérifiez son raccord."
+    },
+    "pompe-de-direction-assistee": {
+      "source": "Pompe de direction assistée : guide d'achat complet [2026]",
+      "revision": "18d5d9d6794b666d60965e51",
+      "title": "Pompe de direction assistée hydraulique ou électrique ?",
+      "description": "Quel système équipe votre véhicule ? Comparez l’entraînement de la pompe, les raccords et la présence du réservoir."
+    },
+    "pompe-a-vide-de-freinage": {
+      "source": "Pompe à vide de freinage : guide d'achat complet [2026]",
+      "revision": "bf58d53509cf30a5de6c9c9f",
+      "title": "Pompe à vide pour l’assistance de freinage",
+      "description": "La pompe à vide alimente le servofrein. Le mode d’entraînement et la référence moteur permettent de distinguer les montages."
+    },
+    "pompe-a-injection": {
+      "source": "Pompe à injection : guide d'achat complet [2026]",
+      "revision": "cfa9fad87d19e44fef85ddaf",
+      "title": "Quelle pompe à injection correspond à votre moteur ?",
+      "description": "Les numéros gravés sur la pompe et le code moteur aident à identifier le système d’injection et la version de la pièce."
+    },
+    "pompe-a-huile": {
+      "source": "Pompe à huile : guide d'achat complet [2026]",
+      "revision": "176b1d3693a8bf9059811a31",
+      "title": "Pompe à huile et entraînement du moteur",
+      "description": "Selon le moteur, l’entraînement et le boîtier de la pompe changent. Repérez la référence et vérifiez les éléments inclus."
+    },
+    "module-d-allumage": {
+      "source": "Module d'allumage : guide d'achat complet [2026]",
+      "revision": "7f19b120f2c978fb4cd03d64",
+      "title": "Module d’allumage séparé ou intégré à la bobine ?",
+      "description": "Distinguez le module de commande de la bobine elle-même. Comparez la connectique et le système d’allumage du moteur."
+    },
+    "mecatronique-boite-automatique": {
+      "source": "Mécatronique boîte automatique : guide d'achat [2026]",
+      "revision": "3332687363ddc020b0fc9725",
+      "title": "Mécatronique de boîte automatique et code de boîte",
+      "description": "La version de la boîte compte autant que le modèle de voiture. Où trouver son code et quelles références comparer sur le module ?"
+    },
+    "joint-d-injecteur": {
+      "source": "Joint d'injecteur : guide d'achat complet [2026]",
+      "revision": "174af9dd78a2d3eb5daf0bb6",
+      "title": "Joint d’injecteur en cuivre ou joint torique ?",
+      "description": "Un injecteur peut comporter plusieurs joints. Repérez la zone concernée et comparez les dimensions et le contenu de la pochette.",
+      "missingPhoto": "joint-injecteur.webp"
+    },
+    "joint-de-boite-vitesse": {
+      "source": "Joint de boîte vitesse : guide d'achat complet [2026]",
+      "revision": "2c4278611dd11980e138fbc9",
+      "title": "Quel joint pour votre boîte de vitesses ?",
+      "description": "Une fuite côté arbre de transmission et une fuite au carter ne concernent pas le même joint. Identifiez l’emplacement et le code de boîte."
+    },
+    "joint-de-cache-culbuteurs": {
+      "source": "Joint de cache culbuteurs : guide d'achat complet [2026]",
+      "revision": "94d94a621b927b9a6d4c011d",
+      "title": "Joint de cache-culbuteurs seul ou en pochette ?",
+      "description": "Certains jeux comprennent les joints des puits de bougies. Comparez la forme du couvercle et les éléments fournis avec le joint."
+    },
+    "joint-de-carter-d-huile": {
+      "source": "Joint de carter d'huile : guide d'achat complet [2026]",
+      "revision": "4bc9264c8f36a6773a0b3298",
+      "title": "Joint de carter d’huile et type de carter",
+      "description": "Quelle forme a le plan de joint du carter inférieur ? Vérifiez les perçages, le matériau et la référence du moteur.",
+      "missingPhoto": "joint-carter-d-huile.webp"
+    },
+    "joint-de-pompe-d-injection": {
+      "source": "Joint de pompe d'injection : guide d'achat complet [2026]",
+      "revision": "3c273c19988ff22839aaa3e0",
+      "title": "Pochette de joints de pompe à injection",
+      "description": "Un même moteur peut recevoir plusieurs pompes. Identifiez le fabricant et le numéro de pompe pour comparer les pochettes de joints.",
+      "missingPhoto": "no.webp"
+    },
+    "joint-tige-de-soupape": {
+      "source": "Joint tige de soupape : guide d'achat complet [2026]",
+      "revision": "8be0d471bd0163177f1770d4",
+      "title": "Joints de queue de soupape et diamètre de tige",
+      "description": "Les joints d’admission et d’échappement peuvent différer. Comparez leur diamètre et le nombre de joints nécessaires à la culasse."
+    },
+    "kit-de-butee-de-suspension": {
+      "source": "Kit de butée de suspension : guide d'achat complet [2026]",
+      "revision": "c30632ba329250f825475ddf",
+      "title": "Kit de butée de suspension avec ou sans roulement ?",
+      "description": "La coupelle, la butée et le roulement ne sont pas toujours réunis dans le même kit. Regardez le détail des pièces pour chaque côté."
+    },
+    "kit-de-chaine-de-distribution": {
+      "source": "Kit de chaîne de distribution : guide d'achat complet [2026]",
+      "revision": "4dbd9154cdf7f483f48609c9",
+      "title": "Que contient un kit de chaîne de distribution ?",
+      "description": "Chaîne, guides, tendeur, pignons… Le contenu du coffret varie avec le moteur. Comparez les références et les éléments fournis."
+    },
+    "kit-de-freins-arriere": {
+      "source": "Kit de freins arrière : guide d'achat complet [2026]",
+      "revision": "92f0caa47da810e58f4e3f83",
+      "title": "Quel kit de freins arrière à tambour choisir ?",
+      "description": "Repérez le montage de frein arrière, le diamètre du tambour et la présence des cylindres de roue dans le kit."
+    },
+    "kit-de-poussoir-culbuteur": {
+      "source": "Kit de poussoir culbuteur : guide d'achat complet [2026]",
+      "revision": "0f0366b1a5a2f548e1074ee0",
+      "title": "Poussoirs et culbuteurs en kit pour votre moteur",
+      "description": "Le jeu comprend-il les culbuteurs ou seulement les poussoirs ? Vérifiez le nombre de pièces et la version de la culasse."
+    },
+    "machoires-de-frein": {
+      "source": "Mâchoires de frein : guide d'achat complet [2026]",
+      "revision": "23c6056343707d9d51a732a5",
+      "title": "Mâchoires de frein de service ou de stationnement ?",
+      "description": "Le frein à main peut avoir ses propres mâchoires. Déterminez leur fonction et comparez la largeur des garnitures."
+    },
+    "maitre-cylindre-de-frein": {
+      "source": "Maître cylindre de frein : guide d'achat complet [2026]",
+      "revision": "45ba815f88ead7e42a10e5d1",
+      "title": "Maître-cylindre de frein et sorties hydrauliques",
+      "description": "Pour départager deux références, repérez le diamètre du maître-cylindre, la disposition des sorties et le type de réservoir."
+    },
+    "cardan": {
+      "source": "Cardan : guide d'achat complet [2026]",
+      "revision": "04c85af1e65edb1792162ae3",
+      "title": "Quel cardan pour le côté gauche ou droit ?",
+      "description": "La longueur de la transmission dépend du côté et de la boîte de vitesses. Comparez les cannelures et la référence de l’arbre."
+    },
+    "vanne-egr": {
+      "source": "Vanne EGR : guide d'achat complet [2026]",
+      "revision": "b36c68f8c38282bf1810911e",
+      "title": "Vanne EGR seule ou avec refroidisseur ?",
+      "description": "Certaines vannes EGR font partie d’un module. Comparez la commande et les raccords, puis vérifiez ce que comprend la référence."
+    },
+    "joint-d-echappement": {
+      "source": "Joint d'échappement : guide d'achat complet [2026]",
+      "revision": "750802a64c4d08c247c0f6da",
+      "title": "Joint d’échappement plat ou bague conique ?",
+      "description": "La forme du joint dépend de la jonction entre les éléments de la ligne. Repérez son emplacement et le diamètre du tube."
+    },
+    "joint-chemise-de-cylindre": {
+      "source": "Joint chemise de cylindre : guide d'achat complet [2026]",
+      "revision": "580224c3cac17674cfaf62e2",
+      "title": "Joints de chemise de cylindre et référence moteur",
+      "description": "Identifiez la version du moteur et le type de chemise. Le nombre de joints et leur section peuvent varier d’un jeu à l’autre.",
+      "missingPhoto": "no.webp"
+    },
+    "joint-arbre-longitudinal": {
+      "source": "Joint arbre longitudinal : guide d'achat complet [2026]",
+      "revision": "c93aa065985e3ed44d9db713",
+      "title": "Joint d’arbre de transmission longitudinal",
+      "description": "Le joint se situe-t-il côté boîte ou côté pont ? Comparez les fixations et les dimensions de l’arbre longitudinal."
+    },
+    "interrupteur-verrouilage-des-portes": {
+      "source": "Interrupteur verrouilage des portes : guide d'achat [2026]",
+      "revision": "8508f8bdbd2a8396ce3dd479",
+      "title": "Bouton de verrouillage centralisé des portes",
+      "description": "Repérez la commande sur la console ou la portière. La forme du bouton et la prise permettent de différencier les versions."
+    },
+    "biellette-de-barre-stabilisatrice": {
+      "source": "Biellette de barre stabilisatrice : guide d'achat [2026]",
+      "revision": "20dd6c8de27802a90f99a5fe",
+      "title": "Biellette de barre stabilisatrice avant ou arrière ?",
+      "description": "La longueur et l’orientation des rotules changent selon le train roulant. Vérifiez aussi si les deux côtés partagent une référence.",
+      "missingPhoto": "biellette-barre-stabilisatrice.webp"
+    },
+    "interrupteur-position-de-marche": {
+      "source": "Interrupteur position de marche : guide d'achat [2026]",
+      "revision": "68d76cace44359d735dae4b3",
+      "title": "Contacteur de position du levier de vitesses",
+      "description": "La boîte et le type de sélecteur déterminent le contacteur à retenir. Comparez le branchement et le mode de fixation."
+    },
+    "interrupteur-des-feux-de-freins": {
+      "source": "Interrupteur des feux de freins : guide d'achat [2026]",
+      "revision": "88b28cdebac13732d160c38a",
+      "title": "Contacteur de feux stop et pédale de frein",
+      "description": "Combien de broches comporte votre contacteur de frein ? Vérifiez le connecteur et la forme du support de pédale."
+    },
+    "intercooler": {
+      "source": "Intercooler : guide d'achat complet [2026]",
+      "revision": "50f290545a59c904da4aa4a1",
+      "title": "Intercooler d’origine ou échangeur adaptable ?",
+      "description": "Les dimensions de l’échangeur d’air et la position des entrées de durite orientent le choix selon le moteur et la carrosserie."
+    },
+    "guide-d-embrayage": {
+      "source": "Guide d'embrayage : guide d'achat complet [2026]",
+      "revision": "52d79ceed414a5550566005f",
+      "title": "Quel guide pour la butée d’embrayage ?",
+      "description": "Le tube guide se monte côté boîte de vitesses. Comparez ses dimensions, sa bride et la référence de l’embrayage."
+    },
+    "gicleur-detendeur": {
+      "source": "Gicleur détendeur : guide d'achat complet [2026]",
+      "revision": "cc3b1eff85b34db9911a0bf7",
+      "title": "Gicleur détendeur de climatisation et circuit de froid",
+      "description": "Le circuit utilise-t-il un gicleur fixe ? Identifiez le montage, l’emplacement et la référence du dispositif de détente.",
+      "missingPhoto": "no.webp"
+    },
+    "galet-tendeur-de-courroie-de-distribution": {
+      "source": "Galet tendeur de courroie de distribution : achat [2026]",
+      "revision": "bafa62a33ad9771502996c82",
+      "title": "Galet tendeur de distribution et type de tension",
+      "description": "Tendeur manuel ou automatique ? Comparez la fixation du galet, la largeur de la courroie et le code du moteur.",
+      "missingPhoto": "galet-tendeur-courroie-distribution.webp"
+    },
+    "poignee-de-porte": {
+      "source": "Poignée de porte : guide d'achat complet [2026]",
+      "revision": "4f8fffd26a42247fb41c2ebb",
+      "title": "Poignée de porte intérieure ou extérieure ?",
+      "description": "Côté conducteur ou passager, avec ou sans barillet… Repérez l’emplacement et les options d’ouverture de la portière."
+    },
+    "catalyseur": {
+      "source": "Catalyseur : guide d'achat complet [2026]",
+      "revision": "b3e8684f855d89f774094528",
+      "title": "Quel catalyseur correspond à votre version moteur ?",
+      "description": "La norme antipollution, le tracé de l’échappement et les emplacements des sondes aident à différencier deux catalyseurs."
+    },
+    "leve-vitre": {
+      "source": "Lève-vitre : guide d'achat complet [2026]",
+      "revision": "f510004a584d3e1746aeb3ba",
+      "title": "Lève-vitre électrique avec ou sans moteur ?",
+      "description": "Choisissez la porte concernée, puis comparez le mécanisme, les fixations de vitre et la fonction de remontée automatique."
+    },
+    "fap": {
+      "source": "FAP : guide d'achat complet [2026]",
+      "revision": "845c884b807cdc15a206b047",
+      "title": "Filtre à particules seul ou combiné au catalyseur ?",
+      "description": "Pour reconnaître le bon FAP, repérez la version moteur, les raccords des capteurs et la configuration de la ligne d’échappement."
+    },
+    "pochette-joints-moteur": {
+      "source": "Pochette joints moteur : guide d'achat complet [2026]",
+      "revision": "ce18e3df0eb124c8db48fbda",
+      "title": "Pochette de joints moteur complète ou haut moteur ?",
+      "description": "Comparez les joints inclus en fonction de la partie du moteur concernée. Le joint de culasse est-il fourni séparément ?"
+    },
+    "galet-tendeur-de-courroie-d-accessoire": {
+      "source": "Galet tendeur de courroie d'accessoire : achat [2026]",
+      "revision": "63815455a8de79a887c23bbc",
+      "title": "Galet tendeur de courroie d’accessoires seul ou complet ?",
+      "description": "Le galet peut être vendu seul ou avec le bras tendeur. Comparez les fixations et l’équipement entraîné par la courroie."
+    },
+    "galet-enrouleur-de-courroie-de-distribution": {
+      "source": "Galet enrouleur de courroie de distribution : achat [2026]",
+      "revision": "a5c23373c52d8e55f141b66b",
+      "title": "Galet enrouleur de distribution et trajet de la courroie",
+      "description": "Plusieurs galets peuvent guider la courroie de distribution. Repérez la position du galet fixe et comparez sa largeur et son diamètre.",
+      "missingPhoto": "galet-enrouleur-courroie-distribution.webp"
+    },
+    "galet-enrouleur-de-courroie-d-accessoire": {
+      "source": "Galet enrouleur de courroie d'accessoire : achat [2026]",
+      "revision": "5240d8aeefa20fc7339e0871",
+      "title": "Galet enrouleur d’accessoires lisse ou rainuré ?",
+      "description": "La face de la courroie en contact avec le galet aide à identifier son profil. Comparez aussi le diamètre et le déport."
+    },
+    "ampoule-feu-eclaireur-de-plaque": {
+      "source": "Ampoule feu éclaireur de plaque : guide d'achat [2026]",
+      "revision": "22700575b57d0a3068cc399b",
+      "title": "Quelle ampoule pour l’éclairage de la plaque ?",
+      "description": "Identifiez le culot et la longueur de l’ampoule de plaque arrière. Certains véhicules utilisent un module d’éclairage complet."
+    },
+    "gaine-de-turbo": {
+      "source": "Gaine de turbo : guide d'achat complet [2026]",
+      "revision": "597b54b2a0a81cafb69a4d91",
+      "title": "Durite de turbo avant ou après l’intercooler ?",
+      "description": "Situez la gaine sur le circuit d’air. Ses coudes, ses raccords et son diamètre dépendent du tronçon à remplacer."
+    },
+    "flexible-de-frein": {
+      "source": "Flexible de frein : guide d'achat complet [2026]",
+      "revision": "b37473bf55600785d0bf8ca3",
+      "title": "Flexible de frein et type de raccord",
+      "description": "À quelle roue le flexible se raccorde-t-il ? Comparez la longueur, le filetage des embouts et les supports de fixation."
+    },
+    "faisceau-d-attelage": {
+      "source": "Faisceau d'attelage : guide d'achat complet [2026]",
+      "revision": "ad9b86315705e6f6eb36fd20",
+      "title": "Faisceau d’attelage universel ou spécifique ?",
+      "description": "Le choix dépend de la prise de la remorque et du câblage de la voiture. Comparez les connecteurs et les fonctions à alimenter."
+    },
+    "etrier-de-frein": {
+      "source": "Étrier de frein : guide d'achat complet [2026]",
+      "revision": "dba8ff0de09b33b2f1cdd034",
+      "title": "Quel étrier de frein pour votre montage ?",
+      "description": "Côté gauche ou droit, diamètre du disque, frein de stationnement électrique… Repérez ce qui distingue les versions d’étrier."
+    },
+    "valve-de-turbo": {
+      "source": "Valve de turbo : guide d'achat complet [2026]",
+      "revision": "b56e2b468ff36f12f0e162b9",
+      "title": "Valve de turbo et commande de wastegate",
+      "description": "Pour choisir la commande de suralimentation, partez de la référence du turbo et identifiez le type d’actionneur installé."
+    },
+    "sonde-lambda": {
+      "source": "Sonde lambda : guide d'achat complet [2026]",
+      "revision": "0e6af616912efcd24b1a453f",
+      "title": "Sonde lambda avant ou après le catalyseur ?",
+      "description": "Une sonde amont et une sonde aval peuvent avoir des prises différentes. Repérez leur position et la longueur du câble."
+    },
+    "debitmetre-d-air": {
+      "source": "Débitmètre d'air : guide d'achat complet [2026]",
+      "revision": "a1a669c49675f17f106d966a",
+      "title": "Débitmètre d’air avec ou sans boîtier ?",
+      "description": "Le capteur seul et le conduit complet peuvent porter des références distinctes. Comparez la prise et le diamètre du passage d’air."
+    },
+    "emetteur-d-embrayage": {
+      "source": "Emetteur d'embrayage : guide d'achat complet [2026]",
+      "revision": "d48541be7edf276e98b7ad18",
+      "title": "Émetteur d’embrayage et raccord de pédale",
+      "description": "L’émetteur se trouve côté pédale. Repérez la liaison avec la pédale et le raccord de la conduite hydraulique."
+    },
+    "electrovanne": {
+      "source": "Electrovanne : guide d'achat complet [2026]",
+      "revision": "cb4f1ab799103832de1c715a",
+      "title": "Quelle électrovanne pour le circuit concerné ?",
+      "description": "La même appellation couvre plusieurs fonctions. Identifiez la pièce commandée, les orifices et le connecteur de l’électrovanne."
+    },
+    "durite-de-refroidissement": {
+      "source": "Durite de refroidissement : guide d'achat complet [2026]",
+      "revision": "c42e17a7532c588ef0a9f1f7",
+      "title": "Durite de radiateur supérieure ou inférieure ?",
+      "description": "Les courbes et les dérivations de la durite suivent le circuit de refroidissement. Comparez les embouts et les points de raccordement."
+    },
+    "distributeur-d-allumage": {
+      "source": "Distributeur d'allumage : guide d'achat complet [2026]",
+      "revision": "db9d405c053b86d2ee3c49a9",
+      "title": "Distributeur d’allumage complet, tête ou rotor ?",
+      "description": "Que contient la référence d’allumeur ? Vérifiez le fabricant, la disposition des fils et la version du moteur."
+    },
+    "bagues-d-etancheite-moteur": {
+      "source": "Bagues d'étanchéité moteur : guide d'achat complet [2026]",
+      "revision": "abb79bdf211ed4c70ed975b8",
+      "title": "Joint spi moteur côté distribution ou volant moteur ?",
+      "description": "Les bagues d’étanchéité se distinguent par leur emplacement et leurs dimensions. Situez la fuite pour identifier le joint concerné."
+    },
+    "detendeur-de-climatisation": {
+      "source": "Détendeur de climatisation : guide d'achat complet [2026]",
+      "revision": "cef17ce3a11cdf5d5fb490cc",
+      "title": "Détendeur de climatisation et raccords de l’évaporateur",
+      "description": "La forme du bloc et les distances entre les orifices permettent de comparer les détendeurs d’un même modèle de voiture."
+    },
+    "detecteur-de-l-angle-de-braquage": {
+      "source": "Détecteur de l'angle de braquage : guide d'achat [2026]",
+      "revision": "a628d8c53e3f286e3866f7b6",
+      "title": "Capteur d’angle de braquage seul ou intégré ?",
+      "description": "Le capteur peut faire partie d’un ensemble sous le volant. Vérifiez le numéro du module et les fonctions regroupées sur le support."
+    },
+    "fourchette-d-embrayage": {
+      "source": "Fourchette d'embrayage : guide d'achat complet [2026]",
+      "revision": "5f298b9600e08f38dfad445c",
+      "title": "Fourchette d’embrayage et type de butée",
+      "description": "Comparez le point d’appui et la forme des extrémités de la fourchette avec le montage de votre boîte de vitesses."
+    },
+    "capteur-de-pression-turbo": {
+      "source": "Capteur de pression turbo : guide d'achat complet [2026]",
+      "revision": "90dc52bb3b4ea6c145d77164",
+      "title": "Capteur de pression du turbo et prise d’admission",
+      "description": "Le circuit de suralimentation peut comporter plusieurs sondes. Identifiez la position du capteur et sa référence électrique."
+    },
+    "capteur-parctronic": {
+      "source": "Capteur parctronic : guide d'achat complet [2026]",
+      "revision": "d559dd6c06dcb0887506ea5c",
+      "title": "Capteur de stationnement avant ou arrière ?",
+      "description": "Sur le pare-chocs, les capteurs centraux et latéraux peuvent avoir des supports différents. Comparez leur angle et leur connecteur."
+    },
+    "poulie-vilebrequin": {
+      "source": "Poulie vilebrequin : guide d'achat complet [2026]",
+      "revision": "c7f5ce1080b8b880585d6e18",
+      "title": "Poulie de vilebrequin simple ou poulie damper ?",
+      "description": "Repérez le système d’amortissement de la poulie, son diamètre et les gorges qui entraînent la courroie d’accessoires."
+    },
+    "pulseur-d-air-d-habitacle": {
+      "source": "Pulseur d'air d'habitacle : guide d'achat complet [2026]",
+      "revision": "1cc7446c582b58847714126b",
+      "title": "Pulseur d’air d’habitacle avec ou sans régulateur ?",
+      "description": "La ventilation manuelle et la climatisation automatique peuvent utiliser des pulseurs différents. Le module de commande est-il inclus ?"
+    },
+    "capteur-de-pluie": {
+      "source": "Capteur de pluie : guide d'achat complet [2026]",
+      "revision": "a20bbee13e0789cf95715653",
+      "title": "Capteur de pluie et support sur le pare-brise",
+      "description": "Le capteur se place près du rétroviseur intérieur. Comparez le support, le connecteur et les fonctions de détection."
+    },
+    "ampoule-feu-de-position": {
+      "source": "Ampoule feu de position : guide d'achat complet [2026]",
+      "revision": "091b476e101e7e73b10132fb",
+      "title": "Quelle ampoule pour les feux de position ?",
+      "description": "La veilleuse peut être une ampoule séparée ou faire partie du bloc optique. Repérez sa position et son type de culot."
+    },
+    "turbo": {
+      "source": "Turbo : guide d'achat complet [2026]",
+      "revision": "6ef3fa399e626ca2cc8bb27b",
+      "title": "Turbo neuf ou en échange standard ?",
+      "description": "Comparez les références du turbocompresseur, les accessoires inclus et les conditions de reprise de votre ancien turbo."
+    },
+    "cylindre-de-roue": {
+      "source": "Cylindre de roue : guide d'achat complet [2026]",
+      "revision": "d53e200e7cd2a8c2159414f7",
+      "title": "Cylindre de roue et diamètre du frein arrière",
+      "description": "Les cylindres de roue peuvent varier d’un montage de tambour à l’autre. Contrôlez le diamètre et l’emplacement du raccord."
+    },
+    "cremailliere-de-direction": {
+      "source": "Crémaillière de direction : guide d'achat complet [2026]",
+      "revision": "99072fa56fd55664d4b793ec",
+      "title": "Crémaillère de direction manuelle, hydraulique ou électrique ?",
+      "description": "Identifiez le type d’assistance de votre voiture et les éléments livrés avec la crémaillère, des biellettes au moteur électrique."
+    },
+    "courroie-de-distribution": {
+      "source": "Courroie de distribution : guide d'achat complet [2026]",
+      "revision": "850be0f4037153ce2c972bd0",
+      "title": "Courroie de distribution seule ou en kit ?",
+      "description": "Le code moteur et le profil des dents distinguent les courroies. Comparez ensuite les galets et accessoires inclus dans chaque kit."
+    },
+    "conduite-de-climatisation": {
+      "source": "Conduite de climatisation : guide d'achat complet [2026]",
+      "revision": "6825165e823852f8a7fc6f15",
+      "title": "Tuyau de climatisation haute ou basse pression ?",
+      "description": "Localisez la conduite entre les éléments du circuit. Comparez ses embouts, ses coudes et le passage prévu dans le compartiment moteur."
+    },
+    "boitier-de-prechauffage": {
+      "source": "Boîtier de préchauffage : guide d'achat complet [2026]",
+      "revision": "e0d609301468c952b1e977ab",
+      "title": "Boîtier de préchauffage et référence des bougies",
+      "description": "Quel module pilote les bougies de votre diesel ? Comparez la référence du boîtier et les branchements du faisceau."
+    },
+    "conduite-a-haute-pression-d-injection": {
+      "source": "Conduite à haute pression d'injection : guide d'achat [2026]",
+      "revision": "349a2136126c58cc98bd8435",
+      "title": "Tuyau haute pression entre rampe et injecteur",
+      "description": "La forme de la conduite peut changer d’un cylindre à l’autre. Identifiez la position de l’injecteur et les extrémités du tube.",
+      "missingPhoto": "no.webp"
+    },
+    "condenseur-de-climatisation": {
+      "source": "Condenseur de climatisation : guide d'achat complet [2026]",
+      "revision": "87c3e9dcdcb7bcc91381632f",
+      "title": "Condenseur de climatisation avec ou sans déshydrateur ?",
+      "description": "La bouteille déshydratante est-elle intégrée au condenseur ? Comparez les raccords et les dimensions de l’ensemble."
+    },
+    "commande-correcteur-de-portee": {
+      "source": "Commande correcteur de portée : guide d'achat complet [2026]",
+      "revision": "004a1e2fe28075b763e78eee",
+      "title": "Molette de réglage de la hauteur des phares",
+      "description": "La commande du tableau de bord se distingue du moteur fixé au phare. Vérifiez son encadrement, ses positions et son connecteur.",
+      "missingPhoto": "no.webp"
+    },
+    "colonne-de-direction": {
+      "source": "Colonne de direction : guide d'achat complet [2026]",
+      "revision": "16cc4f8f2c198487d836260a",
+      "title": "Colonne de direction et réglage du volant",
+      "description": "La colonne est-elle réglable en hauteur ou en profondeur ? Comparez les fixations et les éléments d’assistance inclus."
+    },
+    "ballast-a-lampe-xenon": {
+      "source": "Ballast à lampe xénon : guide d'achat complet [2026]",
+      "revision": "9e3454ca2bd8989be1df2757",
+      "title": "Ballast de phare xénon et référence du projecteur",
+      "description": "Plusieurs ballasts peuvent équiper un même véhicule. Relevez les références du projecteur et du module qui alimente la lampe."
+    },
+    "collecteur-d-echappement": {
+      "source": "Collecteur d'échappement : guide d'achat complet [2026]",
+      "revision": "b9ff385e966db9df4749b4d3",
+      "title": "Collecteur d’échappement et raccordement au turbo",
+      "description": "La disposition des sorties et la liaison avec le turbo varient selon le moteur. Comparez la bride, les perçages et les joints inclus."
+    },
+    "capteur-temperature-de-climatisation": {
+      "source": "Capteur température de climatisation : guide d'achat [2026]",
+      "revision": "530fe73b206e0dcd92246ac2",
+      "title": "Sonde de température de climatisation et emplacement",
+      "description": "Habitacle, évaporateur ou conduit d’air ? Le point de mesure détermine la forme et la fixation de la sonde.",
+      "missingPhoto": "capteur-temperature-climatisation.webp"
+    },
+    "capteur-temperature-d-air-admission": {
+      "source": "Capteur température d'air admission : guide d'achat [2026]",
+      "revision": "12ecc7f32a3f49f2f7820555",
+      "title": "Capteur de température d’air d’admission séparé ou intégré ?",
+      "description": "Le capteur peut partager un boîtier avec une autre sonde. Identifiez le montage sur le conduit et le nombre de contacts.",
+      "missingPhoto": "capteur-temperature-air-admission.webp"
+    },
+    "capteur-pression-et-temperature-d-huile": {
+      "source": "Capteur pression et température d'huile : achat [2026]",
+      "revision": "c03dae7d94585051440eded2",
+      "title": "Capteur de pression et de température d’huile",
+      "description": "Votre moteur utilise-t-il un capteur combiné ? Vérifiez les mesures indiquées sur la fiche, la prise et le filetage."
+    },
+    "commande-de-ventilation": {
+      "source": "Commande de ventilation : guide d'achat complet [2026]",
+      "revision": "e2cb2702107e0ae5edf81b89",
+      "title": "Commande de ventilation manuelle ou automatique ?",
+      "description": "Boutons, écran et connectique distinguent les panneaux de chauffage. Comparez les commandes présentes sur votre tableau de bord."
+    },
+    "capteur-pression-du-tuyau-d-admission": {
+      "source": "Capteur pression du tuyau d'admission : guide d'achat [2026]",
+      "revision": "b185b9d5c82959747bbb423f",
+      "title": "Capteur MAP et pression du collecteur d’admission",
+      "description": "Repérez le capteur sur le collecteur ou la conduite d’air. La prise et la référence du moteur permettent de comparer les modèles.",
+      "missingPhoto": "capteur-pression-admission.webp"
+    },
+    "capteur-pression-de-gaz-d-echappement": {
+      "source": "Capteur pression de gaz d'échappement : guide d'achat [2026]",
+      "revision": "058c77cc0345ec0aa8eb6d0a",
+      "title": "Capteur de pression des gaz d’échappement et FAP",
+      "description": "Distinguez la sonde de pression du capteur différentiel. Le nombre de prises de pression aide à reconnaître le montage du filtre.",
+      "missingPhoto": "capteur-de-pression-gaz-d-echappement.webp"
+    },
+    "capteur-niveau-d-huile-moteur": {
+      "source": "Capteur niveau d'huile moteur : guide d'achat complet [2026]",
+      "revision": "6feb5768663b093137075335",
+      "title": "Sonde de niveau d’huile moteur et fixation au carter",
+      "description": "Le capteur peut aussi mesurer la température. Comparez la bride, la longueur de la sonde et le connecteur du carter.",
+      "missingPhoto": "capteur-niveau-huile-moteur.webp"
+    },
+    "cable-de-capot-moteur": {
+      "source": "Câble de capot moteur : guide d'achat complet [2026]",
+      "revision": "18a4e48554b1964bc1d35369",
+      "title": "Câble d’ouverture du capot et commande intérieure",
+      "description": "Le câble relie la poignée au verrou du capot. Vérifiez la longueur de la gaine, les embouts et la présence de la poignée.",
+      "missingPhoto": "cable-capot-moteur.webp"
+    },
+    "capteur-impulsion": {
+      "source": "Capteur impulsion : guide d'achat complet [2026]",
+      "revision": "044463c96317285625fe43a2",
+      "title": "Capteur PMH et position du vilebrequin",
+      "description": "Quel capteur d’impulsion équipe le moteur ? Comparez sa fixation, la longueur du câble et la forme de la prise."
+    },
+    "capteur-de-pression-common-rail": {
+      "source": "Capteur de pression Common Rail : guide d'achat [2026]",
+      "revision": "36807bec7cadbe436c826548",
+      "title": "Capteur de pression de rampe Common Rail",
+      "description": "La rampe accueille parfois un capteur et un régulateur. Identifiez la pièce de mesure à partir du numéro de la rampe d’injection."
+    },
+    "capteur-de-pedale-d-accelerateur": {
+      "source": "Capteur de pédale d'accélérateur : guide d'achat [2026]",
+      "revision": "19e9f65eb628ba62d4d8bb5b",
+      "title": "Capteur de pédale d’accélérateur ou pédale complète ?",
+      "description": "Le potentiomètre peut être solidaire de la pédale. Comparez le support, le connecteur et le détail de l’ensemble proposé."
+    },
+    "capteur-controle-de-pression-des-pneus": {
+      "source": "Capteur contrôle de pression des pneus : achat [2026]",
+      "revision": "ad27268c7590900d0edc312a",
+      "title": "Capteur de pression des pneus et valve TPMS",
+      "description": "Votre voiture mesure-t-elle la pression à la roue ? Repérez le type de valve et la référence électronique du capteur TPMS.",
+      "missingPhoto": "no.webp"
+    },
+    "butee-elastique-d-amortisseur": {
+      "source": "Butée élastique d'amortisseur : guide d'achat complet [2026]",
+      "revision": "568fbd9144e354aa8d83bcef",
+      "title": "Butée d’amortisseur seule ou avec soufflet ?",
+      "description": "La butée élastique limite la course de l’amortisseur. Vérifiez sa longueur et la présence du soufflet de protection dans le kit.",
+      "missingPhoto": "butee-elastique-amortisseur.webp"
+    },
+    "cable-de-frein-a-main": {
+      "source": "Câble de frein à main : guide d'achat complet [2026]",
+      "revision": "4b24918609e5748cef5c208d",
+      "title": "Câble de frein à main avant, gauche ou droit ?",
+      "description": "Le frein de stationnement peut utiliser plusieurs câbles. Situez le tronçon et comparez les longueurs de gaine et les embouts."
+    },
+    "bride-de-liquide-de-refroidissement": {
+      "source": "Bride de liquide de refroidissement : guide d'achat [2026]",
+      "revision": "948000a76adf088c413f34ea",
+      "title": "Bride de liquide de refroidissement et sorties de durite",
+      "description": "Le boîtier d’eau peut recevoir une sonde ou plusieurs départs de durite. Comparez les ouvertures et le joint fourni."
+    },
+    "pompe-a-air": {
+      "source": "Pompe à air : guide d'achat complet [2026]",
+      "revision": "9d2d8c0bd7fb8cabcae6e303",
+      "title": "Pompe à air secondaire et système d’échappement",
+      "description": "Identifiez la pompe du circuit d’air secondaire grâce à sa prise, au diamètre des conduits et à la position des supports.",
+      "missingPhoto": "no.webp"
+    },
+    "chaine-de-distribution": {
+      "source": "Chaîne de distribution : guide d'achat complet [2026]",
+      "revision": "4a0d67adbbea13001aa16f79",
+      "title": "Chaîne de distribution et nombre de maillons",
+      "description": "Le moteur peut comporter plusieurs chaînes. Identifiez leur trajet et comparez les références de la chaîne et des pignons.",
+      "missingPhoto": "chaine-distribution.webp"
+    },
+    "pompe-d-amorcage": {
+      "source": "Pompe d'amorcage : guide d'achat complet [2026]",
+      "revision": "a51cb09f79690edead15a7c9",
+      "title": "Poire d’amorçage ou pompe intégrée au filtre à gazole ?",
+      "description": "Repérez le dispositif d’amorçage sur le circuit de carburant et comparez le diamètre des raccords et le sens de passage.",
+      "missingPhoto": "no.webp"
+    },
+    "capteur-pression-de-carburant": {
+      "source": "Capteur pression de carburant : guide d'achat complet [2026]",
+      "revision": "0685acea43d19cfa5782af67",
+      "title": "Capteur de pression de carburant et point de mesure",
+      "description": "Alimentation ou rampe d’injection ? La position de la sonde et la référence du circuit distinguent les capteurs de pression.",
+      "missingPhoto": "capteur-pression-carburant.webp"
+    },
+    "amortisseur": {
+      "source": "Amortisseur : guide d'achat complet [2026]",
+      "revision": "517b73a3c6f543a7c4032ece",
+      "title": "Quels amortisseurs pour votre voiture ?",
+      "description": "Train avant ou arrière, suspension classique ou pilotée… Repérez le châssis et les fixations pour comparer les amortisseurs."
+    },
+    "bras-de-suspension": {
+      "source": "Bras de suspension : guide d'achat complet [2026]",
+      "revision": "518f62711339a42ac7636b3c",
+      "title": "Bras de suspension avec rotule et silentblocs ?",
+      "description": "Un triangle complet peut inclure les articulations. Comparez son emplacement, le côté de montage et le détail des pièces livrées."
+    },
+    "bouchon-reservoir-de-carburant": {
+      "source": "Bouchon réservoir de carburant : guide d'achat [2026]",
+      "revision": "0e3da8eb4507db4f48dab0cb",
+      "title": "Bouchon de réservoir à clé ou sans serrure ?",
+      "description": "Votre trappe se verrouille-t-elle avec les portes ? Comparez le système de fermeture, le col du réservoir et l’attache du bouchon."
+    },
+    "contacteur-de-feu-de-recul": {
+      "source": "Contacteur feu de recul : guide d'achat complet [2026]",
+      "revision": "7cce4c7eff56c15db17a0da5",
+      "title": "Contacteur de marche arrière sur boîte de vitesses",
+      "description": "Le contacteur commande l’allumage du feu de recul. Repérez le code de boîte, la forme de la prise et la fixation."
+    },
+    "commande-d-essuie-glace": {
+      "source": "Commande d'essuie-glace : guide d'achat complet [2026]",
+      "revision": "9a31982151160d99558af334",
+      "title": "Commodo d’essuie-glace et fonctions de balayage",
+      "description": "Capteur de pluie, essuie-glace arrière, cadence réglable… Retrouvez sur le commodo les fonctions présentes sur votre voiture.",
+      "missingPhoto": "commande-essuie-glace.webp"
+    },
+    "correcteur-de-portee": {
+      "source": "Correcteur de portée : guide d'achat complet [2026]",
+      "revision": "667f0ba703be2aae4659d67e",
+      "title": "Moteur de réglage des phares et correcteur de portée",
+      "description": "Le moteur de réglage peut se vendre séparément du projecteur. Vérifiez le type d’optique et la liaison avec le réflecteur."
+    },
+    "contacteur-demarreur": {
+      "source": "Contacteur démarreur : guide d'achat complet [2026]",
+      "revision": "f0879f9d8fb63d1ffcf5567c",
+      "title": "Contacteur de démarrage seul ou antivol complet ?",
+      "description": "La partie électrique du démarreur à clé peut être distincte du barillet. Comparez le branchement et la forme du contacteur.",
+      "missingPhoto": "no.webp"
+    },
+    "boulon-de-roue": {
+      "source": "Boulon de roue : guide d'achat complet [2026]",
+      "revision": "eace784b9e2b9693c0d73548",
+      "title": "Boulons de roue pour jantes acier ou aluminium",
+      "description": "La forme de la portée compte autant que le filetage. Identifiez la jante et comparez la longueur utile du boulon de roue."
+    },
+    "cable-d-accelerateur": {
+      "source": "Câble d'accélérateur : guide d'achat complet [2026]",
+      "revision": "6b1b3be2700ceaa1dfba9b62",
+      "title": "Câble d’accélérateur et liaison avec la pédale",
+      "description": "Votre accélérateur est-il commandé par câble ? Comparez la gaine, les embouts et la longueur du câble d’origine."
+    },
+    "bague-d-etancheite-cardan": {
+      "source": "Bague d'étanchéité cardan : guide d'achat complet [2026]",
+      "revision": "7632ed0c3f6e07521c532838",
+      "title": "Joint spi de sortie de boîte côté cardan",
+      "description": "Repérez la sortie de boîte concernée et les dimensions de la bague. Le côté gauche et le côté droit peuvent différer."
+    },
+    "recepteur-d-embrayage": {
+      "source": "Récepteur d'embrayage : guide d'achat complet [2026]",
+      "revision": "69e0640da4702bb40ac050fe",
+      "title": "Récepteur d’embrayage externe ou butée hydraulique ?",
+      "description": "Le récepteur peut agir sur une fourchette ou être associé à la butée. Le code de boîte permet de départager les montages.",
+      "missingPhoto": "recepteur-embrayage.webp"
+    },
+    "joint-carter-de-distribution": {
+      "source": "Joint carter de distribution : guide d'achat complet [2026]",
+      "revision": "a7cfa7addab42cad812f666e",
+      "title": "Joint de carter de distribution et profil du couvercle",
+      "description": "Identifiez le couvercle concerné sur le moteur. Comparez le tracé du joint, ses ouvertures et le contenu de la pochette."
+    },
+    "jauge-de-niveau-d-huile": {
+      "source": "Jauge de niveau d'huile : guide d'achat complet [2026]",
+      "revision": "21ba7f7a1f3a0cf3369824db",
+      "title": "Jauge d’huile moteur et longueur de la tige",
+      "description": "La forme de la poignée ne suffit pas. Comparez la longueur de la jauge, ses repères et le tube qui la reçoit."
+    },
+    "bouchon-de-vidange": {
+      "source": "Bouchon de vidange : guide d'achat complet [2026]",
+      "revision": "73ef2a068081059c949011cc",
+      "title": "Quel bouchon de vidange et quel joint choisir ?",
+      "description": "Repérez le carter et le filetage du bouchon. Comparez la forme de la portée et le joint livré avec la vis de vidange."
+    },
+    "barre-stabilisatrice": {
+      "source": "Barre stabilisatrice : guide d'achat complet [2026]",
+      "revision": "4069c82f240dc1f0f0b4910d",
+      "title": "Barre stabilisatrice et diamètre des silentblocs",
+      "description": "Avant ou arrière ? Identifiez le train concerné et comparez la forme de la barre et son diamètre au niveau des paliers."
+    },
+    "bague-d-etancheite-boite-automatique": {
+      "source": "Bague d'étanchéité boîte automatique : guide d'achat [2026]",
+      "revision": "a9980345dd523cbe89c90a19",
+      "title": "Joint spi de boîte automatique et emplacement de la fuite",
+      "description": "Le code de boîte et la position de l’arbre permettent de distinguer les bagues d’étanchéité d’une transmission automatique.",
+      "missingPhoto": "bague-d-etancheite-de-boite-automatique.webp"
+    },
+    "bouchon-de-radiateur": {
+      "source": "Bouchon de radiateur : guide d'achat complet [2026]",
+      "revision": "828e3267aaf699f985351060",
+      "title": "Bouchon de radiateur et pression indiquée",
+      "description": "Le bouchon se monte-t-il sur le radiateur ou le vase d’expansion ? Relevez le marquage et le type de fermeture d’origine."
+    },
+    "cable-d-embrayage": {
+      "source": "Câble d'embrayage : guide d'achat complet [2026]",
+      "revision": "fb925d1310bd3dd6c38e6596",
+      "title": "Câble d’embrayage à réglage manuel ou automatique ?",
+      "description": "Le dispositif de rattrapage du jeu change selon le montage. Comparez la gaine et les attaches côté boîte et pédale."
+    },
+    "ampoule-feu-stop": {
+      "source": "Ampoule feu stop : guide d'achat complet [2026]",
+      "revision": "e898c52dde6d330c0c026cbd",
+      "title": "Ampoule de feu stop simple ou double filament ?",
+      "description": "Les feux de position et de freinage peuvent partager une ampoule. Vérifiez le culot et la disposition des contacts."
+    },
+    "ampoule-feu-de-recul": {
+      "source": "Ampoule feu de recul : guide d'achat complet [2026]",
+      "revision": "7f952fda8b5651817ed3f1ed",
+      "title": "Ampoule de feu de recul et type de culot",
+      "description": "Situez le feu de marche arrière dans le bloc optique, puis comparez le marquage et la fixation de l’ampoule.",
+      "missingPhoto": "no.webp"
+    },
+    "ampoule-feu-clignotant": {
+      "source": "Ampoule feu clignotant : guide d'achat complet [2026]",
+      "revision": "f6b8ed72b2a031a4f9b47e4c",
+      "title": "Ampoule de clignotant blanche ou orange ?",
+      "description": "La couleur du cabochon et la position des ergots aident à choisir l’ampoule du clignotant avant, arrière ou latéral."
+    },
+    "ampoule-feu-arriere": {
+      "source": "Ampoule feu arrière : guide d'achat complet [2026]",
+      "revision": "759021c87958b291a22f58a9",
+      "title": "Quelle ampoule pour le feu arrière ?",
+      "description": "Repérez la fonction de l’ampoule sur la platine du feu. Comparez le culot, le nombre de contacts et le marquage."
+    },
+    "evaporateur-de-climatisation": {
+      "source": "Evaporateur de climatisation : guide d'achat complet [2026]",
+      "revision": "9ead2a6f2046737ed81782d3",
+      "title": "Évaporateur de climatisation et bloc de chauffage",
+      "description": "Les dimensions de l’évaporateur et la position des tubes varient avec le bloc de climatisation installé dans l’habitacle."
+    },
+    "filtre-de-boite-auto": {
+      "source": "Filtre de boîte auto : guide d'achat complet [2026]",
+      "revision": "19694f244b6a37c863952038",
+      "title": "Filtre de boîte automatique séparé ou intégré au carter ?",
+      "description": "Retrouvez le code de la boîte automatique et comparez les kits de filtration, avec crépine, joint ou carter complet."
+    },
+    "compresseur-de-climatisation": {
+      "source": "Compresseur de climatisation : guide d'achat complet [2026]",
+      "revision": "00d541be77b04182bf33cfaf",
+      "title": "Compresseur de climatisation neuf ou en échange standard ?",
+      "description": "Relevez le numéro du compresseur et le type de réfrigérant. Comparez la poulie, les raccords et les conditions de reprise."
+    },
+    "bouchon-vase-d-expansion": {
+      "source": "Bouchon vase d'expansion : guide d'achat complet [2026]",
+      "revision": "1003a09ede6302f86342498a",
+      "title": "Bouchon de vase d’expansion et tarage d’origine",
+      "description": "La couleur du bouchon peut prêter à confusion. Le marquage de pression et le col du vase permettent de préciser la référence."
+    },
+    "kit-d-embrayage": {
+      "source": "Kit d'embrayage : guide d'achat complet [2026]",
+      "revision": "255f0206f3cbd36f01af51fe",
+      "title": "Kit d’embrayage avec ou sans volant moteur ?",
+      "description": "Disque, mécanisme, butée et volant moteur ne sont pas toujours vendus ensemble. Comparez les kits prévus pour votre boîte."
+    },
+    "filtre-a-huile": {
+      "source": "Filtre à huile : guide d'achat complet [2026]",
+      "revision": "87a4f0e452ebc163e1542728",
+      "title": "Filtre à huile vissé ou cartouche à remplacer ?",
+      "description": "Un filtre en boîtier et une cartouche ne se choisissent pas de la même façon. Identifiez le montage et les joints fournis."
+    },
+    "alternateur": {
+      "source": "Alternateur : guide d'achat complet [2026]",
+      "revision": "a811c7bbc3f8b16230979bfe",
+      "title": "Quel alternateur est compatible avec votre voiture ?",
+      "description": "Repérez l’ampérage sur l’étiquette de l’alternateur et comparez la poulie, les fixations et le connecteur avec la pièce d’origine."
+    },
+    "demarreur": {
+      "source": "Démarreur : guide d'achat complet [2026]",
+      "revision": "4556f5703d8f39070b7d90de",
+      "title": "Quel démarreur pour un moteur avec ou sans Stop & Start ?",
+      "description": "Comparez les références sur le démarreur, sa puissance, le pignon et les fixations selon le moteur et la boîte de vitesses."
+    },
+    "servo-frein": {
+      "source": "Servo frein : guide d'achat complet [2026]",
+      "revision": "d87959fa2da39328c726e161",
+      "title": "Servofrein et maître-cylindre, quel montage choisir ?",
+      "description": "Le servofrein se place entre la pédale et le maître-cylindre. Comparez les points d’ancrage et la liaison avec la pédale."
+    },
+    "ampoule-feu-avant": {
+      "source": "Ampoule feu avant : guide d'achat complet [2026]",
+      "revision": "5d278b3ddf059dd2ffdb606e",
+      "title": "Quelle ampoule pour vos feux de croisement et de route ?",
+      "description": "Les deux fonctions peuvent partager une lampe ou utiliser des ampoules distinctes. Repérez le type de projecteur et son culot."
+    },
+    "filtre-a-air": {
+      "source": "Filtre à air : guide d'achat complet [2026]",
+      "revision": "f01a8196fbc201f19582be62",
+      "title": "Filtre à air moteur rond ou rectangulaire ?",
+      "description": "La forme du boîtier et les dimensions du filtre permettent de différencier les éléments proposés pour une même voiture."
+    },
+    "filtre-a-carburant": {
+      "source": "Filtre à carburant : guide d'achat complet [2026]",
+      "revision": "35acb4dc61ecc30c4a2465f9",
+      "title": "Filtre à essence ou filtre à gazole, quel montage ?",
+      "description": "Comparez la cartouche et le boîtier complet, les raccords de carburant et la présence éventuelle d’un capteur d’eau."
+    },
+    "courroie-d-accessoire": {
+      "source": "Courroie d'accessoire : guide d'achat complet [2026]",
+      "revision": "15bc7dcd1921bb937eb8803b",
+      "title": "Courroie d’accessoires et nombre de nervures",
+      "description": "La climatisation et les autres accessoires modifient le trajet de la courroie. Comparez le marquage, la longueur et le profil."
+    },
+    "butee-d-embrayage": {
+      "source": "Butée d'embrayage : guide d'achat complet [2026]",
+      "revision": "42926dff033b21ef3e8513ef",
+      "title": "Butée d’embrayage mécanique ou hydraulique ?",
+      "description": "Repérez le type de commande d’embrayage et le code de boîte. Vérifiez si la butée comprend le récepteur hydraulique."
+    },
+    "support-moteur": {
+      "source": "Support moteur : guide d'achat complet [2026]",
+      "revision": "4dfda92b167f3df258f93149",
+      "title": "Quel support moteur choisir ?",
+      "description": "Un moteur repose sur plusieurs supports. Situez celui à remplacer par rapport à la boîte et comparez le type de silentbloc."
+    },
+    "temoin-d-usure": {
+      "source": "Témoin d'usure : guide d'achat complet [2026]",
+      "revision": "8754e1adc7243844dbbe4c61",
+      "title": "Témoin d’usure des plaquettes intégré ou séparé ?",
+      "description": "Les plaquettes sont-elles livrées avec le capteur ? Repérez l’essieu, la prise et la longueur du fil du témoin d’usure."
+    },
+    "filtre-d-habitacle": {
+      "source": "Filtre d'habitacle : guide d'achat complet [2026]",
+      "revision": "857ed9ea401aef98bcc6b07f",
+      "title": "Filtre d’habitacle simple ou à charbon actif ?",
+      "description": "Comparez les fonctions des filtres à pollen, leurs dimensions et le nombre d’éléments nécessaires au boîtier de ventilation."
+    },
+    "pompe-a-carburant": {
+      "source": "Pompe à carburant : guide d'achat complet [2026]",
+      "revision": "857dbe325fd6f66a6cff6d24",
+      "title": "Pompe à carburant seule ou module de réservoir ?",
+      "description": "La pompe de gavage peut être associée à la jauge. Identifiez les raccords du réservoir et les éléments inclus dans le module."
+    },
+    "corps-papillon": {
+      "source": "Boîtier papillon : guide d'achat complet [2026]",
+      "revision": "857bd62c78ed48b4cea6e326",
+      "title": "Boîtier papillon motorisé ou à câble ?",
+      "description": "Identifiez le type de commande du papillon et comparez le diamètre du conduit, le connecteur et les capteurs intégrés."
+    },
+    "culbuteur": {
+      "source": "Culbuteur : guide d'achat complet [2026]",
+      "revision": "bd2e2919ba0874cc62ee246e",
+      "title": "Culbuteur à rouleau ou à patin pour votre culasse ?",
+      "description": "Comparez la forme du culbuteur, son point d’appui et la référence de la culasse pour identifier le montage de distribution."
+    },
+    "arbre-a-came": {
+      "source": "Arbre à came : guide d'achat complet [2026]",
+      "revision": "296a85d2a95c300a189d901d",
+      "title": "Arbre à cames d’admission ou d’échappement ?",
+      "description": "La position de l’arbre, la version de la culasse et le système de calage aident à retrouver la référence adaptée au moteur."
+    },
+    "carter-d-huile": {
+      "source": "Carter d'huile : guide d'achat complet [2026]",
+      "revision": "8ac7db7fac3edda55d13dfa0",
+      "title": "Carter d’huile moteur avec ou sans logement de sonde ?",
+      "description": "Comparez la forme du carter inférieur, la position du bouchon et l’ouverture prévue pour le capteur de niveau d’huile."
+    },
+    "volant-moteur": {
+      "source": "Volant moteur : guide d'achat complet [2026]",
+      "revision": "25dda8eb13cc583168555999",
+      "title": "Volant moteur rigide ou bimasse, lequel équipe votre voiture ?",
+      "description": "Identifiez le montage d’origine à partir du moteur et de la boîte, puis vérifiez la correspondance avec le kit d’embrayage."
+    },
+    "bougie-de-prechauffage": {
+      "source": "Bougie de préchauffage : guide d'achat complet [2026]",
+      "revision": "6d1aedc97af9ef57fc250d0c",
+      "title": "Quelles bougies de préchauffage pour votre diesel ?",
+      "description": "La tension nominale, la longueur et le type de connexion différencient les bougies montées sur les moteurs diesel."
+    },
+    "pompe-a-eau": {
+      "source": "Pompe à eau : guide d'achat complet [2026]",
+      "revision": "6a39d24e120a7089d4e933a3",
+      "title": "Pompe à eau mécanique ou électrique ?",
+      "description": "Repérez le circuit et l’entraînement de la pompe. Comparez les versions avec ou sans boîtier, thermostat et joint."
+    },
+    "feu-clignotant": {
+      "source": "Feu clignotant : guide d'achat complet [2026]",
+      "revision": "8e23e1ae631cc805239c005f",
+      "title": "Feu clignotant avant, latéral ou de rétroviseur ?",
+      "description": "Identifiez le côté de la voiture et l’emplacement du clignotant. Le cabochon, le support et la lampe peuvent être vendus séparément."
+    },
+    "feu-avant": {
+      "source": "Feu avant : guide d'achat complet [2026]",
+      "revision": "b4e02dade2538bd823c1e1da",
+      "title": "Phare avant halogène, xénon ou LED ?",
+      "description": "Le type d’éclairage et la phase du modèle orientent le choix du projecteur. Vérifiez quels modules sont fournis avec le phare."
+    },
+    "feu-arriere": {
+      "source": "Feu arrière : guide d'achat complet [2026]",
+      "revision": "32486442dd5cb34e5fac60b8",
+      "title": "Feu arrière de hayon ou d’aile ?",
+      "description": "Un feu arrière peut comporter plusieurs blocs. Repérez le côté, la partie fixe ou mobile et la présence de la platine."
+    },
+    "barre-de-direction": {
+      "source": "Barre de direction : guide d'achat complet [2026]",
+      "revision": "8cbdd65c079a46b3f27ac229",
+      "title": "Quelle barre de direction pour votre train avant ?",
+      "description": "Situez la barre entre les éléments de direction. Comparez sa longueur, ses extrémités et les rotules comprises dans l’ensemble.",
+      "missingPhoto": "barre-direction.webp"
+    },
+    "balais-d-essuie-glace": {
+      "source": "Balais d'essuie-glace : guide d'achat complet [2026]",
+      "revision": "37f9fd617f6531d3b49b6075",
+      "title": "Quelle taille de balais d’essuie-glace choisir ?",
+      "description": "Les balais conducteur et passager peuvent avoir des longueurs différentes. Comparez les dimensions et la fixation sur le bras."
+    },
+    "injecteur": {
+      "source": "Injecteur : guide d'achat complet [2026]",
+      "revision": "c394c053deb435e13f43aa64",
+      "title": "Quel injecteur convient à votre moteur ?",
+      "description": "Relevez le numéro gravé sur l’injecteur et le code moteur. Comment comparer les pièces neuves et en échange standard ?"
+    },
+    "faisceau-d-allumage": {
+      "source": "Faisceau d'allumage : guide d'achat complet [2026]",
+      "revision": "3760da9ae4d66f69c96c0f35",
+      "title": "Faisceau d’allumage et longueurs des fils de bougie",
+      "description": "Comparez le nombre de câbles, leur longueur et les embouts côté bougies et bobine avant de choisir un jeu de fils."
+    },
+    "bougie-d-allumage": {
+      "source": "Bougie d'allumage : guide d'achat complet [2026]",
+      "revision": "3280d3aeeae54c691ec3bb7d",
+      "title": "Quelles bougies d’allumage pour un moteur essence ?",
+      "description": "Comparez la référence moteur, la longueur du filetage et le type de siège pour distinguer les bougies proposées."
+    },
+    "avertisseur-sonore": {
+      "source": "Avertisseur sonore : guide d'achat complet [2026]",
+      "revision": "9eb464ee15553cb5a7634bcb",
+      "title": "Klaxon de voiture simple ou double tonalité ?",
+      "description": "Repérez le nombre d’avertisseurs sonores, la forme du support et les prises pour identifier le montage d’origine."
+    },
+    "bras-d-essuie-glace": {
+      "source": "Bras d'essuie-glace : guide d'achat complet [2026]",
+      "revision": "a2466b77394dc81f7208c6bd",
+      "title": "Bras d’essuie-glace avant ou arrière ?",
+      "description": "Côté conducteur, passager ou hayon, la forme du bras change. Comparez sa longueur et l’attache du balai."
+    },
+    "bobine-d-allumage": {
+      "source": "Bobine d'allumage : guide d'achat complet [2026]",
+      "revision": "64c4bfcc515dea30d322fb69",
+      "title": "Bobine d’allumage crayon, jumelée ou en rampe ?",
+      "description": "Le nombre de bobines et leur disposition sur le moteur permettent d’identifier le montage. Vérifiez aussi le connecteur."
+    },
+    "commande-d-eclairage": {
+      "source": "Commande d'éclairage : guide d'achat complet [2026]",
+      "revision": "098e2461ae950c2bdf092f24",
+      "title": "Commodo de phares ou interrupteur d’éclairage ?",
+      "description": "La commande se situe au volant ou sur le tableau de bord. Comparez les positions disponibles et la fonction automatique."
+    },
+    "thermostat": {
+      "source": "Thermostat : guide d'achat complet [2026]",
+      "revision": "a86084e634314b2455aaa1d3",
+      "title": "Thermostat moteur seul ou boîtier d’eau complet ?",
+      "description": "Repérez le calorstat sur le circuit de refroidissement. Comparez le marquage de température et les raccords du boîtier."
+    },
+    "joint-de-culasse": {
+      "source": "Joint de culasse : guide d'achat complet [2026]",
+      "revision": "2c96f3277ed03e158dd6908b",
+      "title": "Joint de culasse et repères d’épaisseur",
+      "description": "Plusieurs épaisseurs peuvent exister pour une même famille de moteurs. Identifiez le code moteur et les repères de la référence prévue."
+    },
+    "kit-de-distribution": {
+      "source": "Kit de distribution : guide d'achat complet [2026]",
+      "revision": "8b11c611245af729c7ff70c6",
+      "title": "Kit de distribution avec ou sans pompe à eau ?",
+      "description": "Courroie, galets, pompe et visserie… Comparez le contenu des coffrets pour la version exacte de votre moteur."
+    },
+    "capteur-abs": {
+      "source": "Capteur ABS : guide d'achat complet [2026]",
+      "revision": "852b2aea88fac1b8de624171",
+      "title": "Capteur ABS avant ou arrière, gauche ou droit ?",
+      "description": "Le cheminement du câble et les points de fixation varient selon la roue. Repérez la prise et l’essieu concernés."
+    },
+    "bouteille-deshydratante": {
+      "source": "Bouteille déshydratante : guide d'achat complet [2026]",
+      "revision": "b68efcb6f95db0dd3023f180",
+      "title": "Bouteille déshydratante séparée ou intégrée au condenseur ?",
+      "description": "Identifiez la configuration du circuit de climatisation pour choisir entre une cartouche, une bouteille et un ensemble complet."
+    },
+    "accumulateur-de-pression-de-carburant": {
+      "source": "Accumulateur de pression de carburant : guide d'achat [2026]",
+      "revision": "c912d7d075f50fa147ebca95",
+      "title": "Accumulateur de pression de carburant et circuit d’injection",
+      "description": "Où se situe l’accumulateur sur votre circuit ? Comparez les raccords et les références du système d’alimentation."
+    },
+    "amortisseur-de-direction": {
+      "source": "Amortisseur de direction : guide d'achat complet [2026]",
+      "revision": "a7056bc1356f55c5228ebbae",
+      "title": "Amortisseur de direction et points d’ancrage",
+      "description": "Repérez les attaches sur la timonerie de direction. Les longueurs et la forme des extrémités distinguent les montages."
+    },
+    "ampoule-eclairage-interieur": {
+      "source": "Ampoule éclairage intérieur : guide d'achat complet [2026]",
+      "revision": "398b189990325929f55ff60c",
+      "title": "Quelle ampoule pour le plafonnier de votre voiture ?",
+      "description": "Plafonnier, liseuse ou coffre ? Comparez la forme de la lampe, les contacts et la longueur disponible dans l’éclaireur."
+    },
+    "agregat-de-freinage": {
+      "source": "Agregat de freinage : guide d'achat complet [2026]",
+      "revision": "ae8e4a5fc867b3a8cf23956f",
+      "title": "Bloc ABS complet ou unité hydraulique seule ?",
+      "description": "Plusieurs numéros figurent sur l’ensemble ABS. Identifiez la partie hydraulique et le calculateur pour comparer les références."
+    },
+    "pompe-a-haute-pression": {
+      "source": "Pompe à haute pression : guide d'achat complet [2026]",
+      "revision": "d106ec1a6acb4987c1667e6d",
+      "title": "Pompe haute pression et référence du système d’injection",
+      "description": "Repérez le numéro du fabricant sur la pompe et le code moteur. Vérifiez les raccords et la présence du régulateur.",
+      "missingPhoto": "no.webp"
+    },
+    "capteur-de-cognement": {
+      "source": "Capteur de cognement : guide d'achat complet [2026]",
+      "revision": "31832f80994094acb0ac6f8e",
+      "title": "Capteur de cliquetis et détection du cognement moteur",
+      "description": "Les deux termes désignent le même type de sonde. Comparez le connecteur, la fixation sur le moteur et la longueur du câble.",
+      "missingPhoto": "capteur-cognement.webp"
+    },
+    "joint-de-collecteur": {
+      "source": "Joint de collecteur : guide d'achat complet [2026]",
+      "revision": "023a403d7bbe6572456debd3",
+      "title": "Joint de collecteur d’admission ou d’échappement ?",
+      "description": "Identifiez le côté de la culasse et la forme des conduits. Le joint peut être vendu en une pièce ou en plusieurs éléments."
+    },
+    "attelage": {
+      "source": "Attelage : guide d'achat complet [2026]",
+      "revision": "218c4cf9654ab5466c6bf405",
+      "title": "Attelage fixe ou démontable pour votre voiture ?",
+      "description": "La carrosserie et la découpe du pare-chocs influent sur le montage. Comparez la rotule et le faisceau proposés avec l’attelage."
+    },
+    "plaquette-de-frein": {
+      "source": "Plaquette de frein : guide d'achat complet [2026]",
+      "revision": "cd61b6aaa044fb84d1f615a1",
+      "title": "Quelles plaquettes pour votre système de freinage ?",
+      "description": "Deux montages de frein peuvent coexister sur le même modèle. Identifiez l’étrier et comparez le profil des plaquettes et le témoin."
+    },
+    "phares-antibrouillard": {
+      "source": "Phares antibrouillard : guide d'achat complet [2026]",
+      "revision": "b5da48b8ebfc654855aabfaf",
+      "title": "Phare antibrouillard avant gauche ou droit ?",
+      "description": "La forme du pare-chocs et la phase de la voiture peuvent modifier les fixations. Comparez l’optique et son support."
+    },
+    "parctronic": {
+      "source": "Parctronic : guide d'achat complet [2026]",
+      "revision": "ea5b033472be079ff0c49c9a",
+      "title": "Radar de recul complet ou capteur de stationnement seul ?",
+      "description": "Pour compléter une installation ou remplacer un élément, distinguez le kit d’aide au stationnement des capteurs individuels."
+    },
+    "palier-d-arbre-de-transmission": {
+      "source": "Palier d'arbre de transmission : guide d'achat [2026]",
+      "revision": "b08172231ce67cba91e4b756",
+      "title": "Palier central d’arbre de transmission et diamètre intérieur",
+      "description": "Repérez le palier sur l’arbre longitudinal et comparez le diamètre du roulement, la forme du support et les fixations."
+    },
+    "neiman": {
+      "source": "Neiman : guide d'achat complet [2026]",
+      "revision": "eed8450b288cdf72e14e1dad",
+      "title": "Neiman, barillet ou contacteur de démarrage ?",
+      "description": "Distinguez la serrure, le verrou de direction et le contacteur électrique. Vérifiez quels éléments accompagnent les clés."
+    },
+    "moyeu-de-roue": {
+      "source": "Moyeu de roue : guide d'achat complet [2026]",
+      "revision": "fb8e2084401d9e936936237b",
+      "title": "Moyeu de roue avec ou sans roulement intégré ?",
+      "description": "Repérez le train roulant, les fixations de roue et la piste ABS. Le détail du kit précise si le roulement est inclus."
+    },
+    "moteur-electrique-de-ventilateur": {
+      "source": "Moteur électrique de ventilateur : guide d'achat [2026]",
+      "revision": "5aed4fac601634a29e421433",
+      "title": "Moteur de ventilateur de radiateur ou ensemble complet ?",
+      "description": "Le moteur électrique peut être proposé sans hélice ni cadre. Comparez la prise, la fixation et la référence du ventilateur.",
+      "missingPhoto": "moteur-electrique-ventilateur.webp"
+    },
+    "moteur-d-essuie-glace": {
+      "source": "Moteur d'essuie-glace : guide d'achat complet [2026]",
+      "revision": "ee663569d7a4b6861f046eb0",
+      "title": "Moteur d’essuie-glace avant ou de lunette arrière ?",
+      "description": "Vérifiez le positionnement de l’axe et les fixations. Pour le pare-brise, la tringlerie est-elle incluse avec le moteur ?"
+    },
+    "capteur-position-papillon": {
+      "source": "Capteur position papillon : guide d'achat complet [2026]",
+      "revision": "75e710ce9a4d2d74e29c69bf",
+      "title": "Capteur de position du papillon seul ou avec boîtier ?",
+      "description": "Le potentiomètre de papillon peut être intégré au boîtier d’admission. Repérez le montage et le connecteur de commande."
+    },
+    "batterie": {
+      "source": "Batterie : guide d’achat complet [2026]",
+      "revision": "89a3ee8fe20ccb8a9c2ceacc",
+      "title": "Quelle batterie choisir pour votre voiture ?",
+      "description": "Comparez les dimensions et la position des bornes avec celles de votre batterie actuelle. Votre voiture exige-t-elle une batterie AGM ou EFB ?"
+    },
+    "pieces-auto-comment-s-y-retrouver": {
+      "source": "Guide achat de pièce auto:pièces de rechange, pièces d’origine, pièces équipementier",
+      "revision": "747f003be701e0942845fc8f",
+      "title": "Pièce d’origine ou d’équipementier, que choisir ?",
+      "description": "Comment reconnaître une référence d’origine et la comparer à une pièce adaptable ? Identifiez les différences avant de commander."
+    },
+    "disque-de-frein": {
+      "source": "Comment choisir son disque de frein ?",
+      "revision": "e8e7099661c272047fe006a2",
+      "title": "Comment choisir son disque de frein ?",
+      "description": "Disque plein ou ventilé, diamètre, épaisseur et fixation… Repérez les caractéristiques du montage de freinage de votre voiture."
+    }
+  },
+  "advice": {
+    "filtre-a-huile": {
+      "source": "Changer un filtre à huile : guide complet [2026]",
+      "revision": "e85e2c1f35c94cdb6527eea7",
+      "title": "Faut-il changer le filtre à huile à chaque vidange ?",
+      "description": "Quand remplacer le filtre à huile et comment reconnaître un filtre usé ? Retrouvez les étapes du changement lors de la vidange."
+    },
+    "filtre-a-air": {
+      "source": "Changer un filtre à air : guide complet [2026]",
+      "revision": "99008c48fdc8641d3cf43745",
+      "title": "Quand changer le filtre à air du moteur ?",
+      "description": "Un filtre encrassé gêne le passage de l’air. Repérez le boîtier et les points à contrôler lors du remplacement du filtre moteur."
+    },
+    "filtre-a-carburant": {
+      "source": "Changer un filtre à carburant : guide complet [2026]",
+      "revision": "ebe7f161a916d6625b0fbd86",
+      "title": "Remplacer un filtre à carburant essence ou diesel",
+      "description": "À quel moment changer le filtre à essence ou à gazole ? Identifiez le montage et les précautions propres au circuit de carburant."
+    },
+    "filtre-d-habitacle": {
+      "source": "Changer un filtre d’habitacle : guide complet [2026]",
+      "revision": "87346e3aec3fe19335e02ac5",
+      "title": "Où se trouve le filtre d’habitacle et quand le changer ?",
+      "description": "Derrière la boîte à gants ou sous le pare-brise, l’accès au filtre à pollen varie. Repérez son emplacement et le sens de montage."
+    },
+    "filtre-de-boite-auto": {
+      "source": "Changer votre filtre de boîte auto : guide complet [2026]",
+      "revision": "b3f92c50599ed8726d950a57",
+      "title": "Changer le filtre d’une boîte automatique",
+      "description": "À quoi sert la crépine pendant une vidange de boîte automatique ? Repérez les signes d’encrassement et les particularités du remplacement."
+    },
+    "plaquette-de-frein": {
+      "source": "Changer vos plaquettes de frein : guide complet [2026]",
+      "revision": "3a856148836293dc73a62f64",
+      "title": "Comment savoir quand changer les plaquettes de frein ?",
+      "description": "Voyant, bruit ou garniture amincie… Quels indices conduisent à contrôler les plaquettes et les disques avant un remplacement ?"
+    },
+    "disque-de-frein": {
+      "source": "Changer un disque de frein : guide complet [2026]",
+      "revision": "4c6e630bf7dedca49bba7ac4",
+      "title": "Disques de frein usés, quand les remplacer ?",
+      "description": "Des vibrations au freinage peuvent avoir plusieurs causes. Le contrôle de l’état des disques et des plaquettes aide à les distinguer."
+    },
+    "etrier-de-frein": {
+      "source": "Changer un étrier de frein : guide complet [2026]",
+      "revision": "bb9905d9291880a0307d18e2",
+      "title": "Comment reconnaître un étrier de frein grippé ?",
+      "description": "Roue qui chauffe, freinage irrégulier, usure inégale des plaquettes… Retrouvez les contrôles de l’étrier et les options de réparation."
+    },
+    "temoin-d-usure": {
+      "source": "Changer un témoin d'usure : guide complet [2026]",
+      "revision": "5307bb99482dbf4c093edc2e",
+      "title": "Voyant d’usure des plaquettes allumé, que vérifier ?",
+      "description": "Le témoin signale l’usure de la garniture. Pourquoi le voyant peut-il rester allumé après le changement des plaquettes ?"
+    },
+    "machoires-de-frein": {
+      "source": "Changer des mâchoires de frein : guide complet [2026]",
+      "revision": "91bafff9ebb65227fcc76e2d",
+      "title": "Quand remplacer les mâchoires de frein à tambour ?",
+      "description": "Les garnitures sont cachées à l’intérieur du tambour. Retrouvez les signes d’usure et les autres éléments du frein arrière à examiner."
+    },
+    "cylindre-de-roue": {
+      "source": "Changer un cylindre de roue : guide complet [2026]",
+      "revision": "a3f12ebb7ea1e2b3272c34cb",
+      "title": "Fuite au cylindre de roue et remplacement",
+      "description": "Du liquide dans le tambour peut provenir du cylindre de roue. Repérez les points de contrôle du frein arrière et les pièces concernées."
+    },
+    "interrupteur-des-feux-de-freins": {
+      "source": "Changer un interrupteur des feux de frein : guide complet [2026]",
+      "revision": "d44db05fcd96e6222485e19b",
+      "title": "Feux stop en panne, comment contrôler le contacteur ?",
+      "description": "Les feux restent allumés ou ne s’allument plus ? Distinguez un défaut du contacteur de pédale d’un problème d’ampoule ou de câblage."
+    },
+    "capteur-abs": {
+      "source": "Abs, asr, esp : système de freinage et de sécurité automobile : guide complet [2026]",
+      "revision": "0fc4128443aa4193cd827165",
+      "title": "Voyants ABS et ESP, quel rôle joue le capteur de roue ?",
+      "description": "Le capteur de vitesse de roue fournit des informations à l’ABS, à l’ASR et à l’ESP. Que vérifier lorsqu’un voyant s’allume ?"
+    },
+    "flexible-de-frein": {
+      "source": "Changer un flexible de frein : guide complet [2026]",
+      "revision": "8942c001a194f6bdf1df8dd6",
+      "title": "Flexible de frein fissuré ou usé, quand le changer ?",
+      "description": "Les flexibles suivent les mouvements des roues. Repérez les indices de détérioration et les contrôles liés au remplacement."
+    },
+    "cable-de-frein-a-main": {
+      "source": "Changer un câble de frein à main : guide complet [2026]",
+      "revision": "b594a2a792018cef9531ca62",
+      "title": "Câble de frein à main bloqué ou détendu",
+      "description": "Une course inhabituelle du levier peut venir du câble ou du mécanisme arrière. Comment faire la différence avant de remplacer le câble ?"
+    },
+    "tambour-de-frein": {
+      "source": "Changer un tambour de frein : guide complet [2026]",
+      "revision": "c1a22b0b4d38420c2b6f22fe",
+      "title": "Tambours de frein usés, quels signes rechercher ?",
+      "description": "Bruits, freinage irrégulier et course du frein à main orientent le contrôle des tambours, des mâchoires et des cylindres de roue."
+    },
+    "maitre-cylindre-de-frein": {
+      "source": "Changer un maître-cylindre de frein : guide complet [2026]",
+      "revision": "c5aaf60472c5b05da8e68825",
+      "title": "Comment reconnaître un maître-cylindre de frein défaillant ?",
+      "description": "Une pédale qui s’enfonce demande un contrôle du circuit hydraulique. Quels indices peuvent orienter le diagnostic vers le maître-cylindre ?"
+    },
+    "servo-frein": {
+      "source": "Changer un servo-frein : guide complet [2026]",
+      "revision": "e6c44f5f7fde07f85a831427",
+      "title": "Pédale de frein dure et défaut de servofrein",
+      "description": "Comment distinguer un problème d’assistance de freinage d’un défaut d’alimentation en dépression ? Les points à examiner avant remplacement."
+    },
+    "agregat-de-freinage": {
+      "source": "Système ABS : Agrégat de freinage (Bloc-hydraulique ABS) : guide complet [2026]",
+      "revision": "bbdbc70ce580c9a58e2b11a8",
+      "title": "Bloc hydraulique ABS en panne ou défaut de capteur ?",
+      "description": "Un voyant ABS ne désigne pas à lui seul le bloc hydraulique. Comprenez les contrôles qui précèdent sa réparation ou son remplacement."
+    },
+    "courroie-d-accessoire": {
+      "source": "Changer une courroie d'accessoires : guide complet [2026]",
+      "revision": "b70610fb6b06aaefa8ea8c19",
+      "title": "Courroie d’accessoires qui couine, faut-il la changer ?",
+      "description": "Le bruit peut venir de la courroie, d’une poulie ou du tendeur. Repérez les signes d’usure et les étapes du remplacement."
+    },
+    "galet-tendeur-de-courroie-d-accessoire": {
+      "source": "Changer un galet tendeur d'accessoires : guide complet [2026]",
+      "revision": "06658a539fcee68b42dca481",
+      "title": "Comment changer le galet tendeur de la courroie d’accessoires ?",
+      "description": "Une courroie qui vibre peut révéler un tendeur fatigué. Repérez son rôle et la différence avec le galet enrouleur."
+    },
+    "galet-enrouleur-de-courroie-d-accessoire": {
+      "source": "Changer un galet enrouleur de courroie d'accessoires : guide complet [2026]",
+      "revision": "060317d87f2c4bb9b70504e1",
+      "title": "Bruit du galet enrouleur de la courroie d’accessoires",
+      "description": "Le galet fixe guide la courroie entre les poulies. Comment identifier un roulement usé et préparer le remplacement du galet ?"
+    },
+    "kit-de-distribution": {
+      "source": "Changer un kit de distribution : guide complet [2026]",
+      "revision": "05671688dd8b5711535547bc",
+      "title": "Quand remplacer le kit de distribution ?",
+      "description": "La date du dernier changement et le kilométrage comptent tous les deux. Quelles pièces du kit examiner avec la courroie ?"
+    },
+    "courroie-de-distribution": {
+      "source": "Changer une courroie de distribution : guide complet [2026]",
+      "revision": "6d1503e5a2e0246aa8e6d087",
+      "title": "Courroie de distribution, comment prévoir son remplacement ?",
+      "description": "Où retrouver l’échéance propre à votre moteur ? Distinguez l’entretien de la courroie de distribution de celui des accessoires."
+    },
+    "poulie-d-arbre-a-came": {
+      "source": "Changer une poulie arbre à cames : guide complet [2026]",
+      "revision": "eff7ecbe6e24345ded393d31",
+      "title": "Poulie d’arbre à cames et problèmes de calage",
+      "description": "Un bruit de distribution peut orienter le contrôle vers la poulie ou le déphaseur. Repérez les points à examiner avant remplacement."
+    },
+    "kit-de-chaine-de-distribution": {
+      "source": "Changer un kit chaîne de distribution : guide complet [2026]",
+      "revision": "fcc3fd99c04395bcfa3b50c4",
+      "title": "Chaîne de distribution bruyante, quand changer le kit ?",
+      "description": "Un cliquetis au démarrage peut avoir plusieurs origines. Quel rôle jouent la chaîne, les guides et le tendeur dans le diagnostic ?"
+    },
+    "bougie-de-prechauffage": {
+      "source": "Changer vos bougies de préchauffage : guide complet [2026]",
+      "revision": "2f338e7d3c5ce3a87f6dd9a4",
+      "title": "Démarrage à froid difficile et bougies de préchauffage",
+      "description": "Un diesel démarre mal à froid ? Repérez les symptômes liés aux bougies, au boîtier de commande et à leur alimentation."
+    },
+    "bougie-d-allumage": {
+      "source": "Changer une bougie d'allumage : guide complet [2026]",
+      "revision": "9d3a929c5b5dd29d7de9be38",
+      "title": "Bougies d’allumage usées et ratés du moteur essence",
+      "description": "À quel moment remplacer les bougies ? Leur état et les conditions d’apparition des ratés aident à orienter le diagnostic."
+    },
+    "faisceau-d-allumage": {
+      "source": "Changer un faisceau d'allumage : guide complet [2026]",
+      "revision": "53a66aa4be547ac484fc6d0f",
+      "title": "Faisceau d’allumage défectueux, quels symptômes ?",
+      "description": "Des ratés par temps humide peuvent orienter le contrôle vers les fils de bougie. Distinguez leur rôle de celui des bobines."
+    },
+    "bobine-d-allumage": {
+      "source": "Changer une bobine d'allumage : guide complet [2026]",
+      "revision": "c3363f8a96857e6c63b476de",
+      "title": "Comment reconnaître une bobine d’allumage défectueuse ?",
+      "description": "Moteur qui broute, perte de puissance, ratés à l’accélération… Retrouvez les vérifications utiles avant de remplacer une bobine."
+    },
+    "bras-de-suspension": {
+      "source": "Changer un bras de suspension : guide complet [2026]",
+      "revision": "77a0ff0fd9a7226de201c88a",
+      "title": "Bras de suspension ou silentbloc usé, que remplacer ?",
+      "description": "Un claquement sur une bosse peut venir de plusieurs articulations. Repérez la rotule, les silentblocs et le bras du train roulant."
+    },
+    "roulement-de-roue": {
+      "source": "Changer un roulement de roue : guide complet [2026]",
+      "revision": "90db0df49d6842e5f99f6256",
+      "title": "Comment reconnaître le bruit d’un roulement de roue usé ?",
+      "description": "Un grondement qui évolue avec la vitesse peut provenir du roulement ou du pneu. Quels indices permettent de les distinguer ?"
+    },
+    "pompe-de-direction-assistee": {
+      "source": "Changer une pompe de direction assistée : guide complet [2026]",
+      "revision": "39bea8176dbd25032c075e5d",
+      "title": "Pompe de direction assistée bruyante ou volant dur",
+      "description": "Un bruit au braquage peut venir de la pompe ou du circuit hydraulique. Quels contrôles précèdent le remplacement de la pompe ?"
+    },
+    "cremailliere-de-direction": {
+      "source": "Changer une crémaillère de direction : guide complet [2026]",
+      "revision": "159b16e99268a96da5d07b97",
+      "title": "Jeu ou fuite dans la crémaillère de direction",
+      "description": "Comment situer l’origine du jeu dans le volant ? Retrouvez le rôle de la crémaillère et les signes qui justifient son contrôle."
+    },
+    "colonne-de-direction": {
+      "source": "Changer une colonne de direction : guide complet [2026]",
+      "revision": "daad4ce9b6080110a8cb6b6f",
+      "title": "Colonne de direction, d’où viennent le jeu et les bruits ?",
+      "description": "Entre le volant et la crémaillère, plusieurs liaisons peuvent prendre du jeu. Identifiez les articulations à faire contrôler."
+    },
+    "amortisseur": {
+      "source": "Quand changer vos amortisseurs : guide complet [2026]",
+      "revision": "2a2c5e225b5300342b21d741",
+      "title": "Quand faut-il changer les amortisseurs ?",
+      "description": "Rebonds, tenue de route imprécise ou usure irrégulière des pneus… Quels signes orientent le contrôle vers les amortisseurs ?"
+    },
+    "support-moteur": {
+      "source": "Symptômes support moteur et boîte vitesse hs : guide complet [2026]",
+      "revision": "525f0a698ca81e42ec313ab7",
+      "title": "Quels bruits et vibrations indiquent un support moteur usé ?",
+      "description": "Des vibrations au ralenti ou un choc à la reprise peuvent venir des supports moteur ou de boîte. Comment les différencier ?"
+    },
+    "kit-d-embrayage": {
+      "source": "Changer un kit d'embrayage et volant moteur : guide complet [2026]",
+      "revision": "ce521a37cf0a2ba4bf9a0af3",
+      "title": "Faut-il changer le volant moteur avec l’embrayage ?",
+      "description": "Avant de remplacer le kit d’embrayage, quels signes conduisent à examiner le volant moteur, le disque et la butée ?"
+    },
+    "butee-d-embrayage": {
+      "source": "Symptômes butée d'embrayage hs : guide complet [2026]",
+      "revision": "7b983446077253b52a8e9a96",
+      "title": "Comment reconnaître une butée d’embrayage usée ?",
+      "description": "Un bruit apparaît quand vous appuyez sur la pédale ? Le moment où il se manifeste aide à distinguer la butée des autres pièces."
+    },
+    "emetteur-d-embrayage": {
+      "source": "Changer un émetteur ou récepteur d'embrayage : guide complet [2026]",
+      "revision": "1e5cc124be6c2d6a36501719",
+      "title": "Pédale d’embrayage molle, émetteur ou récepteur ?",
+      "description": "La commande hydraulique relie la pédale à l’embrayage. Où une fuite peut-elle se produire et quand remplacer l’élément concerné ?"
+    },
+    "cable-d-embrayage": {
+      "source": "Changement du câble d'embrayage hs : guide complet [2026]",
+      "revision": "b6e00b49803cb23755df0d61",
+      "title": "Câble d’embrayage dur, détendu ou cassé",
+      "description": "Une pédale dure ou qui ne remonte plus peut signaler un problème de câble. Repérez les signes d’usure de la commande mécanique."
+    },
+    "cardan": {
+      "source": "Changer un cardan : guide complet [2026]",
+      "revision": "03e70b2e55f8549eb8a369d3",
+      "title": "Cardan qui claque en virage, quand le remplacer ?",
+      "description": "Un claquement au braquage et des traces de graisse près de la roue orientent le contrôle du joint de transmission et du soufflet."
+    },
+    "alternateur": {
+      "source": "Changer votre alternateur : guide complet [2026]",
+      "revision": "1bca76f63b5c4492a69ecb7b",
+      "title": "Comment savoir si votre alternateur est en fin de vie ?",
+      "description": "Le voyant de batterie s’allume ou le moteur démarre mal ? Avant de remplacer l’alternateur, vérifiez si la batterie est usée ou si elle se recharge mal."
+    },
+    "demarreur": {
+      "source": "Changer un démarreur : guide complet [2026]",
+      "revision": "3748fbb413e5521deb506146",
+      "title": "Démarreur qui claque sans lancer le moteur",
+      "description": "Un clic à la mise du contact peut venir de la batterie, des connexions ou du démarreur. Quels contrôles permettent de trancher ?"
+    },
+    "vanne-egr": {
+      "source": "Changer une vanne EGR : guide complet [2026]",
+      "revision": "8c21862c74d572428c0b72ca",
+      "title": "Vanne EGR encrassée, faut-il la nettoyer ou la changer ?",
+      "description": "Perte de puissance et à-coups peuvent accompagner un défaut de recyclage des gaz. Repérez les limites du nettoyage de la vanne EGR."
+    },
+    "pompe-a-carburant": {
+      "source": "Changer une pompe à carburant : guide complet [2026]",
+      "revision": "26169ecee45c6656040c8e8f",
+      "title": "Pompe à carburant en panne, quels signes vérifier ?",
+      "description": "Le moteur peine à démarrer ou cale en roulant ? Distinguez un problème de pompe de gavage d’un défaut d’alimentation électrique."
+    },
+    "corps-papillon": {
+      "source": "Symptômes du boîtier papillon défectueux : guide complet [2026]",
+      "revision": "358a9d20203d25d88913594c",
+      "title": "Boîtier papillon encrassé, quels symptômes ?",
+      "description": "Ralenti instable ou réponse irrégulière à l’accélérateur… Comment reconnaître un défaut du papillon et décider d’un nettoyage ?"
+    },
+    "joint-de-culasse": {
+      "source": "Changer un joint de culasse : guide complet [2026]",
+      "revision": "3fb75d0084374aa930cf31ba",
+      "title": "Quels signes font suspecter un joint de culasse défectueux ?",
+      "description": "Une perte de liquide de refroidissement ne suffit pas à conclure. Quels autres indices et contrôles orientent le diagnostic ?"
+    },
+    "joint-de-cache-culbuteurs": {
+      "source": "Changer un joint de cache culbuteurs : guide complet [2026]",
+      "revision": "39766443e14940d4669f6774",
+      "title": "Fuite d’huile au joint de cache-culbuteurs",
+      "description": "Des traces d’huile en haut du moteur peuvent venir du couvercle. Repérez la zone de fuite et les points à vérifier au remplacement."
+    },
+    "joint-de-collecteur": {
+      "source": "Changer un joint de collecteur : guide complet [2026]",
+      "revision": "918ec5967497e58dc9ea3389",
+      "title": "Comment repérer une fuite au joint de collecteur ?",
+      "description": "Bruit inhabituel, prise d’air ou traces autour du collecteur… Les symptômes varient selon que la fuite touche l’admission ou l’échappement."
+    },
+    "carter-d-huile": {
+      "source": "Changer un carter d'huile : guide complet [2026]",
+      "revision": "c867a0eb982aff87ee70ff8d",
+      "title": "Carter d’huile abîmé ou joint qui fuit ?",
+      "description": "Une trace sous le moteur peut venir du bouchon de vidange, du joint ou du carter. Comment localiser l’origine de la fuite ?"
+    },
+    "arbre-a-came": {
+      "source": "Changer un arbre à cames : guide complet [2026]",
+      "revision": "5cb1f2515d94e784596d44c5",
+      "title": "Quand remplacer un arbre à cames usé ?",
+      "description": "Un bruit en haut du moteur peut concerner les cames, les poussoirs ou la lubrification. Quels signes orientent le contrôle ?"
+    },
+    "pompe-a-eau": {
+      "source": "Changer une pompe à eau : guide complet [2026]",
+      "revision": "843fbeb09568442e7e77621a",
+      "title": "Pompe à eau qui fuit ou fait du bruit",
+      "description": "Des traces de liquide près de la pompe ou un bruit de roulement peuvent signaler une usure. Quand envisager le remplacement ?"
+    },
+    "radiateur-de-refroidissement": {
+      "source": "Changer un radiateur de refroidissement moteur : guide complet [2026]",
+      "revision": "fc37ed9e63122b176c9a1eaa",
+      "title": "Radiateur moteur qui fuit, comment le reconnaître ?",
+      "description": "La baisse du niveau de liquide peut venir du faisceau, des raccords ou des durites. Repérez les zones à contrôler sur le radiateur."
+    },
+    "thermostat": {
+      "source": "Changer un thermostat : guide complet [2026]",
+      "revision": "44b9d642ce843f819c401060",
+      "title": "Thermostat moteur bloqué ouvert ou fermé ?",
+      "description": "Le moteur chauffe trop ou reste froid ? La façon dont la température évolue aide à reconnaître un problème de calorstat."
+    },
+    "sonde-de-refroidissement": {
+      "source": "Changer une sonde de refroidissement : guide complet [2026]",
+      "revision": "56f277f91a37dbe63a39a61d",
+      "title": "Sonde de température moteur défectueuse, quels signes ?",
+      "description": "Une indication incohérente au tableau de bord peut venir de la sonde ou de son câblage. Comment distinguer les deux causes ?"
+    },
+    "durite-de-refroidissement": {
+      "source": "Changer une durite de refroidissement : guide complet [2026]",
+      "revision": "f2864febe11bf6eda800ec0b",
+      "title": "Durite de refroidissement percée ou gonflée",
+      "description": "Une fuite près d’un raccord ne signifie pas toujours que la durite est percée. Repérez les indices d’usure du caoutchouc."
+    },
+    "ventilateur-de-refroidissement": {
+      "source": "Changer un ventilateur de refroidissement : guide complet [2026]",
+      "revision": "6f68bafdd05e6616470be2a7",
+      "title": "Pourquoi le ventilateur du radiateur ne démarre-t-il plus ?",
+      "description": "Le moteur du ventilateur, la commande et l’alimentation peuvent être en cause. Quels contrôles précèdent le changement du ventilateur ?"
+    },
+    "radiateur-de-chauffage": {
+      "source": "Changer un radiateur de chauffage : guide complet [2026]",
+      "revision": "67170e15b49bd3105192a4b5",
+      "title": "Radiateur de chauffage bouché ou percé ?",
+      "description": "Odeur de liquide, buée persistante ou manque de chaleur… Repérez les symptômes associés au radiateur situé dans l’habitacle."
+    },
+    "compresseur-de-climatisation": {
+      "source": "Changer un compresseur de climatisation : guide complet [2026]",
+      "revision": "c81659a6aa7f317ff88fbfab",
+      "title": "Comment reconnaître un compresseur de climatisation en panne ?",
+      "description": "Une climatisation qui ne fait plus de froid peut avoir plusieurs causes. Quand le bruit ou le fonctionnement du compresseur sont-ils en cause ?"
+    },
+    "condenseur-de-climatisation": {
+      "source": "Changer un condenseur de climatisation et une bouteille déshydratante : guide complet [2026]",
+      "revision": "51ca30d8e9d0254cd9eb7859",
+      "title": "Condenseur de climatisation percé et filtre déshydrateur",
+      "description": "Quel rôle joue la bouteille déshydratante lors du remplacement du condenseur ? Identifiez les signes d’une fuite sur le circuit."
+    },
+    "evaporateur-de-climatisation": {
+      "source": "Changer un évaporateur de climatisation : guide complet [2026]",
+      "revision": "39a5b55cecbd12feae1bc166",
+      "title": "Fuite à l’évaporateur de climatisation, quels symptômes ?",
+      "description": "L’évaporateur reste caché dans le bloc de chauffage. Quels indices conduisent à vérifier son étanchéité et son fonctionnement ?"
+    },
+    "detendeur-de-climatisation": {
+      "source": "Changer un détendeur de climatisation : guide complet [2026]",
+      "revision": "bdb2e0907994422849667f3a",
+      "title": "Détendeur de climatisation bloqué, comment le reconnaître ?",
+      "description": "Un froid irrégulier peut avoir plusieurs origines. Comprenez le rôle du détendeur et les contrôles liés à son remplacement."
+    },
+    "commande-de-ventilation": {
+      "source": "Changer une commande de ventilation : guide complet [2026]",
+      "revision": "b277a686c8df474e450c7093",
+      "title": "Ventilation en panne, commande ou pulseur d’air ?",
+      "description": "Les vitesses de soufflerie ne répondent plus ? Distinguez une panne du panneau de commande d’un défaut du régulateur ou du moteur."
+    },
+    "catalyseur": {
+      "source": "Changer un catalyseur : guide complet [2026]",
+      "revision": "31bee6d7d0b521655f4a0cf5",
+      "title": "Catalyseur bouché ou usé, quand le changer ?",
+      "description": "Perte de puissance, bruit sous la voiture ou voyant moteur… Quels contrôles permettent de mettre le catalyseur en cause ?"
+    },
+    "fap": {
+      "source": "Changer un FAP : guide complet [2026]",
+      "revision": "43c009f010f06f8e6dd5805c",
+      "title": "Filtre à particules encrassé, quand remplacer le FAP ?",
+      "description": "Qu’est-ce qui distingue un besoin de régénération d’un filtre en fin de vie ? Repérez les symptômes et les points de contrôle."
+    },
+    "feu-avant": {
+      "source": "Changer un feu avant : guide complet [2026]",
+      "revision": "eaefac3470f459c51e8f3485",
+      "title": "Remplacer un phare avant ou seulement son ampoule ?",
+      "description": "Optique fissurée, éclairage faible ou humidité dans le phare… Identifiez la partie du projecteur à remplacer."
+    },
+    "feu-arriere": {
+      "source": "Changer un feu arrière : guide complet [2026]",
+      "revision": "d4675a611f6f2e67f7ac734f",
+      "title": "Buée ou panne dans un feu arrière, que vérifier ?",
+      "description": "Ampoule, platine, prise ou bloc fissuré… Comment repérer la cause d’un feu arrière qui fonctionne mal ?"
+    },
+    "feu-clignotant": {
+      "source": "Changer un feu clignotant : guide complet [2026]",
+      "revision": "c2bdf09cf6a24f8ca56eedc5",
+      "title": "Clignotant qui clignote trop vite ou reste éteint",
+      "description": "Le rythme des clignotants a changé ? Localisez le feu concerné et distinguez une panne de lampe d’un défaut de commande."
+    },
+    "contacteur-de-feu-de-recul": {
+      "source": "Changer un contacteur de feu de recul : guide complet [2026]",
+      "revision": "828e6ddbe6a338fa13bf66c9",
+      "title": "Feux de recul éteints, le contacteur est-il en cause ?",
+      "description": "Si les feux de marche arrière ne s’allument plus, quels contrôles permettent de distinguer le contacteur des ampoules et du faisceau ?"
+    },
+    "commande-d-eclairage": {
+      "source": "Changer une commande d'éclairage : guide complet [2026]",
+      "revision": "cbc158862b90388762c7d096",
+      "title": "Commande d’éclairage défectueuse et phares en panne",
+      "description": "Les feux ne répondent plus au commodo ? Repérez les fonctions touchées pour orienter le contrôle de la commande d’éclairage."
+    },
+    "balais-d-essuie-glace": {
+      "source": "Changer des balais d'essuie-glace : guide complet [2026]",
+      "revision": "7c90ba8297bce6d9cbe46688",
+      "title": "Comment changer des balais d’essuie-glace qui laissent des traces ?",
+      "description": "Des zones mal essuyées ou un bruit de frottement signalent parfois un balai usé. Identifiez la fixation et les étapes du changement."
+    },
+    "retroviseur-exterieur": {
+      "source": "Changer un rétroviseur : guide complet [2026]",
+      "revision": "66e47c454215d4c460b4ff70",
+      "title": "Rétroviseur cassé, changer la glace ou le bloc complet ?",
+      "description": "Coque, miroir, réglage et rabattement électrique peuvent être touchés séparément. Repérez les éléments qui restent fonctionnels."
+    },
+    "boitier-de-prechauffage": {
+      "source": "Changer un boîtier de préchauffage : guide complet [2026]",
+      "revision": "609b832958d77884f611dabe",
+      "title": "Boîtier de préchauffage défectueux ou bougies usées ?",
+      "description": "Lorsque le diesel démarre difficilement, quels signes distinguent un défaut du relais de préchauffage d’une bougie en panne ?"
+    },
+    "rotule-de-direction": {
+      "source": "Changer une rotule de direction : guide complet [2026]",
+      "revision": "ebbf00ba6ee145345d1a1244",
+      "title": "Comment détecter du jeu dans une rotule de direction ?",
+      "description": "Bruit au braquage, direction imprécise ou usure irrégulière des pneus… Quels indices orientent le contrôle vers la rotule ?"
+    },
+    "rotule-de-suspension": {
+      "source": "Changer une rotule de suspension : guide complet [2026]",
+      "revision": "a9de737fe4aa087e4468bb19",
+      "title": "Rotule de suspension qui claque, quand la changer ?",
+      "description": "Un bruit sur route dégradée peut venir de la rotule ou du bras de suspension. Identifiez les articulations concernées."
+    },
+    "poulie-vilebrequin": {
+      "source": "Changer une poulie de vilebrequin : guide complet [2026]",
+      "revision": "a5744a058b27cb49577098a3",
+      "title": "Poulie damper usée, quels bruits et vibrations ?",
+      "description": "La poulie de vilebrequin entraîne les accessoires. Quels signes permettent de distinguer son usure d’un problème de courroie ?"
+    },
+    "turbo": {
+      "source": "Changer un turbocompresseur : guide complet [2026]",
+      "revision": "a8dac5085f60381f7ceb3f1d",
+      "title": "Turbo qui siffle et perte de puissance",
+      "description": "Une fuite d’air peut imiter une panne de turbo. Repérez les indices à examiner sur les conduites et le turbocompresseur."
+    },
+    "leve-vitre": {
+      "source": "Changer un lève-vitre : guide complet [2026]",
+      "revision": "424f26cef3568903810c3d86",
+      "title": "Vitre bloquée, moteur ou mécanisme de lève-vitre ?",
+      "description": "Un moteur audible avec une vitre immobile oriente le contrôle vers le mécanisme. Comment distinguer les pannes du lève-vitre ?"
+    },
+    "debitmetre-d-air": {
+      "source": "Changer un débitmètre d'air : guide complet [2026]",
+      "revision": "142bc0b604908234d6fc4731",
+      "title": "Débitmètre d’air en panne, quels symptômes ?",
+      "description": "Un manque de reprise peut venir de la mesure du débit d’air ou du circuit d’admission. Quels contrôles précèdent le remplacement ?"
+    },
+    "pulseur-d-air-d-habitacle": {
+      "source": "Changer un pulseur d'air d'habitacle : guide complet [2026]",
+      "revision": "aa72c417645510fce78313c7",
+      "title": "Pulseur d’habitacle bruyant ou ventilation à l’arrêt",
+      "description": "Le ventilateur ne tourne plus ou fonctionne à une seule vitesse ? Repérez le rôle du moteur de soufflerie et du régulateur."
+    },
+    "kit-de-freins-arriere": {
+      "source": "Changer un kit de frein arrière : guide complet [2026]",
+      "revision": "6ba39340a6bab645f61594d7",
+      "title": "Quand changer le kit de freins arrière à tambour ?",
+      "description": "Mâchoires, ressorts et cylindres de roue travaillent ensemble. Quels signes conduisent à envisager un remplacement du kit ?"
+    },
+    "sonde-lambda": {
+      "source": "Changer une sonde lambda : guide complet [2026]",
+      "revision": "494a6715323712c16f8643fa",
+      "title": "Sonde lambda défectueuse, comment l’identifier ?",
+      "description": "Voyant moteur et consommation en hausse peuvent orienter le contrôle vers la sonde à oxygène. Distinguez les sondes amont et aval."
+    },
+    "bagues-d-etancheite-moteur": {
+      "source": "Changer une bague d'étanchéité moteur : guide complet [2026]",
+      "revision": "b7c9d2a8933aae820cdd09bf",
+      "title": "Fuite d’huile au joint spi moteur, où chercher ?",
+      "description": "Des traces côté distribution ou côté boîte ne désignent pas la même bague d’étanchéité. Comment situer le joint concerné ?"
+    },
+    "injecteur": {
+      "source": "Changer vos injecteurs : guide complet [2026]",
+      "revision": "671c40a5e84477c7a70635f3",
+      "title": "Comment reconnaître un injecteur défectueux ?",
+      "description": "Ralenti irrégulier, démarrage difficile ou claquements… Quels indices permettent de distinguer une panne d’injecteur d’un défaut d’alimentation ?"
+    }
+  }
+}

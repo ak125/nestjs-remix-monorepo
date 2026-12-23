@@ -16,7 +16,7 @@ import {
   Await,
   Link,
   useLoaderData,
-  useNavigate,
+  useLocation,
   useRouteError,
   isRouteErrorResponse,
   type ShouldRevalidateFunction,
@@ -59,6 +59,8 @@ import {
 } from "~/types/r3-guide.types";
 import { trackArticleView, trackReadingTime } from "~/utils/analytics";
 import { resolveLegacyAdviceAlias } from "~/utils/blog-article-redirect.server";
+import { editorialPage } from "~/utils/blog-editorial.server";
+import { blogPageTitle } from "~/utils/blog-title";
 import {
   buildCacheHeaders,
   NO_STORE_CACHE_CONTROL,
@@ -258,7 +260,11 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     const isCanaryTargeted = guide.projectionMeta !== undefined;
 
     return data(
-      { guide, pg_alias, r4Reference: r4ReferencePromise },
+      {
+        guide: { ...guide, page: editorialPage("advice", guide.page) },
+        pg_alias,
+        r4Reference: r4ReferencePromise,
+      },
       {
         headers: isCanaryTargeted
           ? {
@@ -351,7 +357,7 @@ export const meta: MetaFunction<typeof loader> = ({
     includeHost: true,
   });
   const cleanDescription = stripHtmlForMeta(page.metaDescription);
-  const title = page.metaTitle || page.title;
+  const title = blogPageTitle(page.metaTitle || page.title, "advice");
 
   // Adapter sections → GammeConseil[] for schema builder
   const allConseil: GammeConseil[] = [
@@ -363,8 +369,8 @@ export const meta: MetaFunction<typeof loader> = ({
   const { articleSchema, howToSchema, faqSchema, breadcrumbSchema } =
     buildGuideSchemas(
       {
-        title: page.title,
-        meta_title: page.metaTitle,
+        title: page.heading,
+        meta_title: title,
         meta_description: cleanDescription,
         publishedAt: page.publishedAt,
         updatedAt: page.updatedAt,
@@ -393,7 +399,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content: getOgImageUrl(data.guide.page.featuredImage, "blog-conseil"),
+      content: getOgImageUrl(page.featuredImage, "blog-conseil"),
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
@@ -411,7 +417,7 @@ export const meta: MetaFunction<typeof loader> = ({
     { name: "twitter:description", content: cleanDescription },
     {
       name: "twitter:image",
-      content: "https://www.automecanik.com/images/og/blog-conseil.webp",
+      content: getOgImageUrl(page.featuredImage, "blog-conseil"),
     },
     { "script:ld+json": articleSchema },
     ...(howToSchema ? [{ "script:ld+json": howToSchema }] : []),
@@ -478,7 +484,11 @@ function R4FallbackCard() {
 
 export default function R3GuidePage() {
   const { guide, pg_alias, r4Reference } = useLoaderData<typeof loader>();
-  const navigate = useNavigate();
+  const { state } = useLocation();
+  const search =
+    typeof state?.blogSearch === "string" && state.blogSearch.startsWith("?")
+      ? state.blogSearch
+      : "";
   const page = guide.page;
 
   // Sections already split server-side
@@ -526,7 +536,7 @@ export default function R3GuidePage() {
 
       {/* Hero Blog — Guide design system */}
       <GuideHero
-        title={page.title}
+        title={page.heading}
         description={
           s1Sections.length === 0
             ? stripHtmlForMeta(page.excerpt, 300)
@@ -551,13 +561,15 @@ export default function R3GuidePage() {
 
       <div className="container mx-auto px-4 max-w-6xl py-8">
         {/* Bouton retour */}
-        <button
-          onClick={() => navigate("/blog-pieces-auto/conseils")}
+        <Link
+          to={{ pathname: "/blog-pieces-auto", search }}
           className="mb-6 px-4 py-2 bg-white hover:bg-gray-50 rounded-lg transition-all flex items-center gap-2 border border-gray-200 shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="font-medium text-gray-700">Retour au blog</span>
-        </button>
+          <span className="font-medium text-gray-700">
+            {search ? "Retour aux résultats" : "Retour au blog"}
+          </span>
+        </Link>
 
         {/* Featured Image */}
         {page.featuredImage && (
@@ -724,13 +736,13 @@ export default function R3GuidePage() {
                       <div className="flex items-center gap-2">
                         <ExternalLink className="w-4 h-4 text-emerald-600 shrink-0" />
                         <p className="text-sm text-gray-700">
-                          Choisir la bonne piece ?{" "}
                           <Link
                             to={page.buyingGuideHref}
                             className="font-medium text-emerald-600 hover:text-emerald-800 underline"
                             rel="noopener"
                           >
-                            Consultez le guide d&apos;achat {page.title}
+                            Comment choisir une pièce compatible avec votre
+                            voiture ?
                           </Link>
                         </p>
                       </div>
@@ -740,7 +752,7 @@ export default function R3GuidePage() {
                   {/* Actions (partager + enregistrer) */}
                   <ArticleActionsBar
                     articleId={String(page.pg_id)}
-                    articleTitle={page.title}
+                    articleTitle={page.heading}
                     articleExcerpt={page.excerpt}
                   />
                 </CardContent>
@@ -773,7 +785,7 @@ export default function R3GuidePage() {
 
             {/* Sidebar (1/3) - Sticky */}
             <aside className="lg:col-span-1 order-1 lg:order-2">
-              <div className="lg:sticky lg:top-20 space-y-6">
+              <div className="lg:sticky lg:top-40 space-y-6">
                 {/* Table des matières — anchors pré-calculés */}
                 {(s1Sections.length > 0 || bodySections.length > 0) && (
                   <TableOfContents

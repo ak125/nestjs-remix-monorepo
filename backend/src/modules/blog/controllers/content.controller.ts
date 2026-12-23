@@ -56,8 +56,31 @@ export class ContentController {
     @Query('type') type?: 'achat' | 'technique' | 'entretien' | 'réparation',
     @Query('difficulty') difficulty?: 'débutant' | 'intermédiaire' | 'expert',
     @Query('minViews', new DefaultValuePipe(0), ParseIntPipe) minViews?: number,
+    @Query('view') view?: string,
   ) {
     try {
+      if (
+        view === 'search' &&
+        type === 'achat' &&
+        !difficulty &&
+        minViews === 0 &&
+        page > 0 &&
+        limit > 0
+      ) {
+        const guides = await this.guideService.getBuyingGuideIndex();
+        const start = (page - 1) * limit;
+        return {
+          success: true,
+          data: {
+            guides: guides.slice(start, start + limit),
+            total: guides.length,
+            page,
+            limit,
+            totalPages: Math.ceil(guides.length / limit),
+            filters: { type },
+          },
+        };
+      }
       const offset = (page - 1) * limit;
 
       const filters: GuideFilters = {};

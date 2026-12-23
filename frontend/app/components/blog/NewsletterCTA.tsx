@@ -24,26 +24,28 @@ export function NewsletterCTA() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-6 justify-center mt-8">
-            <Link to="/contact">
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-white border-2 border-white hover:bg-white hover:text-pink-600 px-8 py-4 rounded-xl text-lg font-semibold group"
-              >
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="bg-transparent text-white border-2 border-white hover:bg-white hover:text-pink-600 max-w-full h-auto whitespace-normal px-3 sm:px-6 py-4 rounded-xl text-base sm:text-lg font-semibold group"
+            >
+              <Link to="/contact">
                 <MessageCircle className="w-5 h-5 mr-2" />
                 Contacter nos experts
                 <ExternalLink className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
-            <Link to="/catalogue">
-              <Button
-                size="lg"
-                className="bg-gradient-to-r from-white to-blue-50 text-pink-600 hover:shadow-2xl px-8 py-4 rounded-xl text-lg font-semibold group"
-              >
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              className="bg-gradient-to-r from-white to-blue-50 text-pink-600 hover:shadow-2xl max-w-full h-auto whitespace-normal px-3 sm:px-6 py-4 rounded-xl text-base sm:text-lg font-semibold group"
+            >
+              <Link to="/catalogue">
                 Explorer le catalogue
                 <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

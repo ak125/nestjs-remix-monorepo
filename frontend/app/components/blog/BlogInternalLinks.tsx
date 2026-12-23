@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 const PRODUCT_FAMILIES = [
   { name: "Freinage", href: "/blog-pieces-auto/conseils/plaquette-de-frein" },
-  { name: "Embrayage", href: "/blog-pieces-auto/conseils/kit-embrayage" },
+  { name: "Embrayage", href: "/blog-pieces-auto/conseils/kit-d-embrayage" },
   { name: "Alternateur", href: "/blog-pieces-auto/conseils/alternateur" },
   { name: "Amortisseurs", href: "/blog-pieces-auto/conseils/amortisseur" },
   {
@@ -18,11 +18,11 @@ const PRODUCT_FAMILIES = [
   { name: "Pompe à eau", href: "/blog-pieces-auto/conseils/pompe-a-eau" },
   {
     name: "Filtre à particules",
-    href: "/blog-pieces-auto/conseils/filtre-a-particules",
+    href: "/blog-pieces-auto/conseils/fap",
   },
   { name: "Vanne EGR", href: "/blog-pieces-auto/conseils/vanne-egr" },
   { name: "Injecteur", href: "/blog-pieces-auto/conseils/injecteur" },
-  { name: "Volant moteur", href: "/blog-pieces-auto/conseils/volant-moteur" },
+  { name: "Volant moteur", href: "/blog-pieces-auto/conseils/kit-d-embrayage" },
 ];
 
 const TOP_BRANDS = [

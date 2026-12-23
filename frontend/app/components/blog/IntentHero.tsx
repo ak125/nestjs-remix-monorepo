@@ -40,7 +40,7 @@ const INTENT_LANES = [
       "Comprendre un voyant",
       "Tester un composant",
     ],
-    href: "/blog-pieces-auto/conseils",
+    href: "/diagnostic-auto",
   },
   {
     key: "howto",
@@ -57,7 +57,7 @@ const INTENT_LANES = [
       "Liste d'outils nécessaires",
       "Temps et difficulté",
     ],
-    href: "/blog-pieces-auto/conseils",
+    href: "/blog-pieces-auto/conseils?type=HOWTO",
   },
   {
     key: "buying",

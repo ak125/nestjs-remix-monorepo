@@ -79,6 +79,60 @@ export class GuideService {
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
+  // Même sélection que la rubrique achat, sans calcul de lecture ni requête
+  // H2/H3 par article. Les mots-clés et la famille servent au classement.
+  async getBuyingGuideIndex() {
+    const client = this.supabaseService.getClient();
+    const [manual, purchase] = await Promise.all([
+      client
+        .from(TABLES.blog_guide)
+        .select('bg_title, bg_alias, bg_keywords')
+        .ilike('bg_title', '%achat%')
+        .order('bg_visit', { ascending: false }),
+      client
+        .from('__seo_gamme_purchase_guide')
+        .select('sgpg_pg_id')
+        .not('sgpg_how_to_choose', 'is', null)
+        .eq('sgpg_is_draft', false),
+    ]);
+    if (manual.error || purchase.error || !manual.data || !purchase.data) {
+      throw new Error('Index des guides indisponible');
+    }
+    const articles = manual.data.map((g) => ({
+      title: g.bg_title,
+      slug: g.bg_alias,
+      tags: [
+        this.guessFamilyFromName(g.bg_title),
+        ...(g.bg_keywords ? g.bg_keywords.split(', ') : []),
+      ],
+    }));
+    const ids = purchase.data.map((row) => String(row.sgpg_pg_id));
+    if (!ids.length) return articles;
+    const { data, error } = await client
+      .from('pieces_gamme')
+      .select('pg_id, pg_name, pg_alias')
+      .in('pg_id', ids)
+      .eq('pg_display', '1');
+    if (error || !data) throw new Error('Gammes des guides indisponibles');
+    const seen = new Set(articles.map((g) => g.slug));
+    const additional = data.filter((g) => !seen.has(g.pg_alias));
+    const families = await this.resolveFamilyNames(
+      client,
+      additional.map((g) => String(g.pg_id)),
+    );
+    for (const g of additional) {
+      articles.push({
+        title: 'Comment choisir son ' + (g.pg_name || '').toLowerCase() + ' ?',
+        slug: g.pg_alias,
+        tags: [
+          families.get(String(g.pg_id)) || this.guessFamilyFromName(g.pg_name),
+          g.pg_name,
+        ].filter(Boolean),
+      });
+    }
+    return articles;
+  }
+
   /**
    * 📖 Récupérer tous les guides (manuels + auto purchase guides)
    */

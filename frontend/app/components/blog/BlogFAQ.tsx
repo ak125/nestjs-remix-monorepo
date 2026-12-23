@@ -49,7 +49,7 @@ const FAQ_ITEMS: FAQItem[] = [
       "Non, il est fortement déconseillé de continuer à rouler. Un embrayage qui patine s'use de manière accélérée et risque d'endommager le volant moteur — une réparation bien plus coûteuse. Les symptômes typiques : le régime moteur monte sans que la voiture accélère, une odeur de brûlé, ou un point de patinage qui remonte progressivement. Faites remplacer le kit embrayage complet dès les premiers symptômes.",
     link: {
       label: "Guide embrayage complet",
-      href: "/blog-pieces-auto/conseils/kit-embrayage",
+      href: "/blog-pieces-auto/conseils/kit-d-embrayage",
     },
   },
 ];
@@ -75,6 +75,8 @@ export function BlogFAQ() {
                 className="border border-gray-200 rounded-xl overflow-hidden"
               >
                 <button
+                  type="button"
+                  aria-expanded={openIndex === index}
                   onClick={() =>
                     setOpenIndex(openIndex === index ? null : index)
                   }
@@ -101,7 +103,7 @@ export function BlogFAQ() {
                         prefetch="intent"
                         className="text-blue-600 hover:text-blue-800 font-medium text-sm inline-flex items-center"
                       >
-                        {item.link.label} →
+                        {item.link.label} <span aria-hidden="true">→</span>
                       </Link>
                     )}
                   </div>

@@ -12,6 +12,19 @@ interface TableOfContentsProps {
   className?: string;
 }
 
+function readingOffset(navigation: Element | null) {
+  // Sur mobile, seule la barre principale reste fixe. Navbar publie sa hauteur.
+  const navbar =
+    parseFloat(
+      document.documentElement.style.getPropertyValue("--navbar-height"),
+    ) || 0;
+  const blog =
+    navigation && window.getComputedStyle(navigation).position === "sticky"
+      ? navigation.getBoundingClientRect().height
+      : 0;
+  return Math.max(navbar, blog) + 16;
+}
+
 /**
  * 📑 TableOfContents - Sommaire interactif avec scroll spy
  * Suit automatiquement la position de lecture et permet la navigation
@@ -24,57 +37,62 @@ export function TableOfContents({
   const [scrollPercent, setScrollPercent] = useState(0);
 
   useEffect(() => {
-    // Scroll spy avec IntersectionObserver
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
-        });
-      },
-      {
-        rootMargin: "-20% 0px -80% 0px",
-        threshold: 0.5,
-      },
-    );
-
-    // Observer toutes les sections
-    sections.forEach((section) => {
-      const element = document.getElementById(section.anchor);
-      if (element) observer.observe(element);
-    });
-
-    return () => observer.disconnect();
-  }, [sections]);
-
-  // Scroll-based progress bar (real scroll %)
-  useEffect(() => {
-    const onScroll = () => {
+    const targets = sections
+      .map(({ anchor }) => document.getElementById(anchor))
+      .filter((target): target is HTMLElement => target !== null);
+    const navigation = document.querySelector("[data-blog-navigation]");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
       const { scrollTop, scrollHeight, clientHeight } =
         document.documentElement;
-      const pct =
-        scrollHeight > clientHeight
-          ? Math.round((scrollTop / (scrollHeight - clientHeight)) * 100)
-          : 0;
-      setScrollPercent(Math.min(pct, 100));
+      const distance = scrollHeight - clientHeight;
+      const offset = readingOffset(navigation);
+      let current = "";
+      for (const target of targets) {
+        if (target.getBoundingClientRect().top <= offset + 8)
+          current = target.id;
+      }
+      setActiveSection(current);
+      setScrollPercent(
+        distance > 0
+          ? Math.min(100, Math.round((scrollTop * 100) / distance))
+          : 0,
+      );
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [sections]);
 
   const handleClick = (anchor: string) => {
     const element = document.getElementById(anchor);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (!element) return;
+    const offset = readingOffset(
+      document.querySelector("[data-blog-navigation]"),
+    );
+    window.scrollTo({
+      top: window.scrollY + element.getBoundingClientRect().top - offset,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   };
 
   if (sections.length === 0) return null;
 
   return (
-    <nav className={`bg-white rounded-lg shadow-lg sticky top-4 ${className}`}>
+    <nav
+      className={`bg-white rounded-lg shadow-lg lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto ${className}`}
+    >
       <div className="p-6">
         <h3 className="text-lg font-semibold flex items-center gap-2 mb-4 text-gray-900">
           📑 Sommaire
@@ -87,13 +105,13 @@ export function TableOfContents({
             return (
               <button
                 key={section.anchor}
+                type="button"
+                aria-current={isActive ? "location" : undefined}
                 onClick={() => handleClick(section.anchor)}
-                className={`w-full text-left text-sm transition-all duration-200 ${isH2 ? "font-medium text-gray-900" : "ml-4 text-gray-600"} ${ isActive ? "text-primary font-semibold bg-primary/10 -ml-2 pl-2 py-1 rounded-r-lg border-primary" : "hover:text-blue-600 hover:bg-gray-50 -ml-2 pl-2 py-1 rounded-r-lg" }`}
+                className={`w-full text-left text-sm transition-all duration-200 ${isH2 ? "font-medium text-gray-900" : "ml-4 text-gray-600"} ${isActive ? "text-primary font-semibold bg-primary/10 -ml-2 pl-2 py-1 rounded-r-lg border-primary" : "hover:text-blue-600 hover:bg-gray-50 -ml-2 pl-2 py-1 rounded-r-lg"}`}
               >
                 <span className="flex items-center gap-2">
-                  {isActive && (
-                    <ChevronRight className="w-4 h-4 shrink-0" />
-                  )}
+                  {isActive && <ChevronRight className="w-4 h-4 shrink-0" />}
                   <span className="line-clamp-2">{section.title}</span>
                 </span>
               </button>

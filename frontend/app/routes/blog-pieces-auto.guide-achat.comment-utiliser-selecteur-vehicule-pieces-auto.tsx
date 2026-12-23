@@ -162,6 +162,10 @@ export const handle = {
   }),
 };
 
+const selectorTitle = "Comment trouver une pièce compatible avec sa voiture ?";
+const selectorDescription =
+  "Avec la plaque, le numéro VIN, la référence d’origine ou le modèle de votre voiture, vérifiez quelle pièce correspond à votre motorisation.";
+
 export const meta: MetaFunction = ({ location }) => {
   const canonicalUrl = `https://www.automecanik.com${location.pathname}`;
 
@@ -169,10 +173,8 @@ export const meta: MetaFunction = ({ location }) => {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "@id": canonicalUrl,
-    headline:
-      "Comment utiliser le selecteur de vehicule pieces auto : 4 methodes pour trouver la bonne piece",
-    description:
-      "Comment trouver la piece auto compatible avec votre vehicule ? 4 methodes : plaque d'immatriculation, marque/modele/motorisation, numero VIN, reference OEM. Guide pratique parmi 4M+ pieces.",
+    headline: selectorTitle,
+    description: selectorDescription,
     url: canonicalUrl,
     datePublished: "2026-02-15",
     dateModified: "2026-02-17",
@@ -262,25 +264,21 @@ export const meta: MetaFunction = ({ location }) => {
 
   return [
     {
-      title:
-        "Selecteur de vehicule pieces auto : 4 methodes pour trouver la bonne piece | Automecanik",
+      title: selectorTitle,
     },
     {
       name: "description",
-      content:
-        "Comment trouver la piece auto compatible avec votre vehicule ? 4 methodes : plaque d'immatriculation, marque/modele/motorisation, numero VIN, reference OEM. Guide pratique parmi 4M+ pieces.",
+      content: selectorDescription,
     },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
     { name: "robots", content: "index, follow" },
     {
       property: "og:title",
-      content:
-        "Comment utiliser le selecteur de vehicule pieces auto : guide complet",
+      content: selectorTitle,
     },
     {
       property: "og:description",
-      content:
-        "Guide pratique avec demo interactive : identifiez votre vehicule en 15 secondes par immatriculation, VIN, selection manuelle ou reference OEM parmi 4M+ pieces verifiees.",
+      content: selectorDescription,
     },
     { property: "og:type", content: "article" },
     { property: "og:url", content: canonicalUrl },
@@ -300,12 +298,11 @@ export const meta: MetaFunction = ({ location }) => {
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:title",
-      content: "Selecteur de vehicule pieces auto : guide complet",
+      content: selectorTitle,
     },
     {
       name: "twitter:description",
-      content:
-        "4 methodes pour identifier votre vehicule et commander les pieces 100% compatibles parmi 4M+ references.",
+      content: selectorDescription,
     },
     { name: "author", content: "Automecanik - Experts Automobile" },
     { "script:ld+json": articleSchema },
@@ -488,8 +485,8 @@ export default function GuideSelecteurVehicule() {
       <BlogPiecesAutoNavigation />
 
       <CompactBlogHeader
-        title="Selecteur de vehicule pieces auto : comment trouver la bonne piece"
-        description="4 methodes pour identifier votre vehicule et commander les bonnes pieces parmi 4M+ references verifiees."
+        title={selectorTitle}
+        description={selectorDescription}
         gradientFrom="from-green-600"
         gradientTo="to-emerald-600"
         breadcrumb={[

@@ -1,6 +1,5 @@
 import { Wrench, ShoppingCart, Car, Home, BookOpen } from "lucide-react";
 import { Link, useLocation } from "react-router";
-import { Badge } from "~/components/ui/badge";
 import { cn } from "~/lib/utils";
 
 interface NavigationItem {
@@ -11,7 +10,6 @@ interface NavigationItem {
   color: string;
   bgColor: string;
   borderColor: string;
-  count?: number;
 }
 
 const navigationItems: NavigationItem[] = [
@@ -23,7 +21,6 @@ const navigationItems: NavigationItem[] = [
     color: "text-orange-600",
     bgColor: "bg-orange-50",
     borderColor: "border-orange-200",
-    count: 150,
   },
   {
     label: "Constructeurs Automobile",
@@ -33,7 +30,6 @@ const navigationItems: NavigationItem[] = [
     color: "text-blue-600",
     bgColor: "bg-primary/10",
     borderColor: "border-blue-200",
-    count: 35,
   },
   {
     label: "Guide d'Achat",
@@ -43,7 +39,6 @@ const navigationItems: NavigationItem[] = [
     color: "text-green-600",
     bgColor: "bg-success/5",
     borderColor: "border-green-200",
-    count: 120,
   },
   {
     label: "Glossaire",
@@ -53,7 +48,6 @@ const navigationItems: NavigationItem[] = [
     color: "text-indigo-600",
     bgColor: "bg-indigo-50",
     borderColor: "border-indigo-200",
-    count: 138,
   },
 ];
 
@@ -65,7 +59,7 @@ export function BlogNavigation() {
   };
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+    <nav className="bg-white border-b border-gray-200 lg:sticky lg:top-0 lg:z-50 shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between py-4">
           {/* Logo/Home */}
@@ -74,7 +68,7 @@ export function BlogNavigation() {
             className="flex items-center gap-3 group hover:scale-105 transition-transform"
           >
             <div className="bg-gradient-to-br from-blue-600 text-white rounded-xl p-2.5 shadow-lg">
-              <BookOpen className="w-6 h-6" />
+              <BookOpen className="w-5 h-5 shrink-0" />
             </div>
             <div>
               <span className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
@@ -95,7 +89,7 @@ export function BlogNavigation() {
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    "group relative px-6 py-3 rounded-xl font-semibold transition-all duration-200",
+                    "group relative px-3 xl:px-5 py-3 rounded-xl font-semibold transition-all duration-200",
                     "hover:shadow-md hover:-translate-y-0.5",
                     active
                       ? `${item.bgColor} ${item.color} border-2 ${item.borderColor} shadow-sm`
@@ -110,17 +104,6 @@ export function BlogNavigation() {
                       )}
                     />
                     <span>{item.label}</span>
-                    {item.count && (
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "ml-1 text-xs",
-                          active ? item.bgColor : "bg-gray-200",
-                        )}
-                      >
-                        {item.count}
-                      </Badge>
-                    )}
                   </div>
 
                   {/* Tooltip au survol */}
@@ -153,7 +136,7 @@ export function BlogNavigation() {
 
         {/* Navigation mobile */}
         <div className="lg:hidden pb-4">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {navigationItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -163,21 +146,16 @@ export function BlogNavigation() {
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    "flex flex-col items-center gap-2 p-3 rounded-xl transition-all",
+                    "flex items-center justify-center sm:flex-col gap-2 p-2 rounded-xl transition-all",
                     active
                       ? `${item.bgColor} ${item.color} border-2 ${item.borderColor}`
                       : "bg-gray-50 text-gray-600 hover:bg-gray-100",
                   )}
                 >
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-5 h-5 shrink-0" />
                   <span className="text-xs font-semibold text-center leading-tight">
                     {item.label}
                   </span>
-                  {item.count && (
-                    <Badge variant="secondary" className="text-xs">
-                      {item.count}
-                    </Badge>
-                  )}
                 </Link>
               );
             })}

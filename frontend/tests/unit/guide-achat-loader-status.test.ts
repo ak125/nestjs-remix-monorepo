@@ -4,6 +4,7 @@ import {
   headers,
   loader,
 } from "~/routes/blog-pieces-auto.guide-achat.$pg_alias";
+import { editorialPage } from "~/utils/blog-editorial.server";
 import { logger } from "~/utils/logger";
 
 // vi.mock is hoisted by Vitest's transformer (runs before imports at runtime),
@@ -30,7 +31,7 @@ const ALIAS = "disque-de-frein";
 
 const R6_GUIDE = {
   intentType: "R6",
-  page: { pg_id: 0, pg_alias: ALIAS },
+  page: { pg_id: 0, pg_alias: ALIAS, title: "Disque de frein" },
 };
 
 const BLOG_GUIDE = { slug: ALIAS, title: "Disque de frein", sections: [] };
@@ -125,7 +126,8 @@ describe("guide d'achat loader — succès inchangés", () => {
   it("guide R6 → servi", async () => {
     apiReplies({ status: 200, body: { data: R6_GUIDE } }, { status: 404 });
     await expect(run()).resolves.toEqual({
-      guide: R6_GUIDE,
+      // La page servie est celle du backend, enrichie des textes relus.
+      guide: { ...R6_GUIDE, page: editorialPage("guide", R6_GUIDE.page) },
       pg_alias: ALIAS,
       r4Reference: null,
       robots: null,

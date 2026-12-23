@@ -114,12 +114,12 @@ export const meta: MetaFunction<typeof loader> = ({
   const modelGroup = data?.modelGroup;
   const canonicalUrl = `https://www.automecanik.com${location.pathname}`;
 
-  const title =
-    metadata?.title ||
-    `Pièces auto ${brand?.name} ${modelGroup?.name} à prix pas cher`;
+  const vehicle =
+    [brand?.name, modelGroup?.name].filter(Boolean).join(" ") || "voiture";
+  const title = metadata?.title || `Quelles pièces pour votre ${vehicle} ?`;
   const description =
     metadata?.description ||
-    `Automecanik vous offre toutes les pièces et accessoires autos à prix pas cher pour ${brand?.name} ${modelGroup?.name}`;
+    `Identifiez la version de votre ${vehicle} grâce à son année et à sa motorisation pour vérifier les références de pièces correspondantes.`;
   const keywords = metadata?.keywords || `${brand?.name}, ${modelGroup?.name}`;
 
   const result: any[] = [

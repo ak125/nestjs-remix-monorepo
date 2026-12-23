@@ -18,15 +18,19 @@ import { Link } from "react-router";
 
 const THEMES = [
   { name: "Freinage", slug: "plaquette-de-frein", icon: Disc },
-  { name: "Embrayage", slug: "kit-embrayage", icon: Settings },
+  { name: "Embrayage", slug: "kit-d-embrayage", icon: Settings },
   { name: "Distribution", slug: "kit-de-distribution", icon: Cog },
   { name: "Moteur", slug: "turbo", icon: Gauge },
-  { name: "Échappement", slug: "filtre-a-particules", icon: Wind },
-  { name: "Direction", slug: "pompe-direction-assistee", icon: Navigation },
+  { name: "Échappement", slug: "fap", icon: Wind },
+  { name: "Direction", slug: "pompe-de-direction-assistee", icon: Navigation },
   { name: "Suspension", slug: "amortisseur", icon: Car },
   { name: "Électricité", slug: "alternateur", icon: Zap },
-  { name: "Climatisation", slug: "compresseur-climatisation", icon: Snowflake },
-  { name: "Transmission", slug: "volant-moteur", icon: RotateCcw },
+  {
+    name: "Climatisation",
+    slug: "compresseur-de-climatisation",
+    icon: Snowflake,
+  },
+  { name: "Transmission", slug: "cardan", icon: RotateCcw },
 ] as const;
 
 export function ThemeExplorer() {
@@ -44,7 +48,7 @@ export function ThemeExplorer() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
             {THEMES.map((theme) => (
               <Link
-                key={theme.slug}
+                key={theme.name}
                 to={`/blog-pieces-auto/conseils/${theme.slug}`}
                 prefetch="intent"
                 className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all bg-gray-50 hover:bg-blue-50"

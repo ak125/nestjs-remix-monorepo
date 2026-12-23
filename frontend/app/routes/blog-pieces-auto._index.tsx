@@ -17,13 +17,14 @@
  * - BlogInternalLinks (mini sitemap thématique)
  */
 
-import { useState, useMemo } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
   type ActionFunctionArgs,
   data,
   useLoaderData,
+  Link,
+  useLocation,
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
@@ -34,6 +35,7 @@ import {
   type BlogCategory,
   type BlogStats,
   getArticleUrl,
+  getTypeLabel,
 } from "~/components/blog/blog-helpers";
 import { BlogFAQ, buildFAQJsonLd } from "~/components/blog/BlogFAQ";
 import { BlogInternalLinks } from "~/components/blog/BlogInternalLinks";
@@ -52,6 +54,7 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 
 // UI Components
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
+import { blogCards, searchBlog } from "~/utils/blog-search.server";
 import { buildCacheHeaders } from "~/utils/cache-control";
 import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
@@ -68,6 +71,7 @@ export const handle = {
 };
 
 interface LoaderData {
+  search: Awaited<ReturnType<typeof searchBlog>> | null;
   blogData: {
     featured: BlogArticle[];
     recent: BlogArticle[];
@@ -87,9 +91,9 @@ interface LoaderData {
 
 // Métadonnées SEO — robots conditionnel pour éviter cannibalisation des filtres
 export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
-  const title = "Blog Automecanik - Conseils et Guides Auto Experts";
+  const title = "Entretien, pannes et choix de pièces auto | AutoMecanik";
   const description =
-    "Diagnostiquer une panne, comprendre une pièce, réussir un montage, choisir la bonne référence. Plus de 500 articles pratiques pour l'entretien de votre véhicule.";
+    "Un voyant s’allume ou une pièce est à remplacer ? Repérez les symptômes, préparez l’intervention et vérifiez la référence adaptée à votre voiture.";
 
   const loaderData = data as LoaderData | undefined;
   const hasFilters =
@@ -134,7 +138,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const searchParams = {
-    query: url.searchParams.get("q") || undefined,
+    query: url.searchParams.get("q")?.trim().slice(0, 120) || undefined,
     category: url.searchParams.get("category") || undefined,
     type: url.searchParams.get("type") || undefined,
   };
@@ -156,14 +160,30 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 
   let degraded = false;
+  const search =
+    searchParams.query || searchParams.type
+      ? await searchBlog(request, searchParams.query ?? "", searchParams.type)
+      : null;
+  if (search) {
+    return data(
+      { blogData, searchParams, search },
+      {
+        status: search.unavailable.length && !search.results.length ? 503 : 200,
+        headers: {
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, follow",
+        },
+      },
+    );
+  }
 
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    const response = await fetch(
-      getInternalApiUrlFromRequest("/api/blog/homepage", request),
-      {
+    const [cards, response] = await Promise.all([
+      blogCards(),
+      fetch(getInternalApiUrlFromRequest("/api/blog/homepage", request), {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -171,8 +191,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
           "User-Agent": "Remix-Blog-Client/1.0",
         },
         signal: controller.signal,
-      },
-    );
+      }),
+    ]);
 
     clearTimeout(timeoutId);
 
@@ -181,9 +201,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
       if (apiResponse.success && apiResponse.data) {
         const raw = apiResponse.data;
         blogData = {
-          featured: raw.featured ?? raw.sections?.pillars ?? [],
-          recent: raw.recent ?? raw.sections?.recentUpdated ?? [],
-          popular: raw.popular ?? raw.sections?.popularAllTime ?? [],
+          featured: cards(raw.featured ?? raw.sections?.pillars ?? []),
+          recent: cards(raw.recent ?? raw.sections?.recentUpdated ?? []),
+          popular: cards(raw.popular ?? raw.sections?.popularAllTime ?? []),
           diagnostic: raw.sections?.diagnostic ?? [],
           categories: raw.categories ?? [],
           stats: raw.stats ?? blogData.stats,
@@ -201,7 +221,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 
   return data(
-    { blogData, searchParams },
+    { blogData, searchParams, search },
     {
       headers: degraded
         ? {
@@ -248,24 +268,73 @@ export async function action({ request }: ActionFunctionArgs) {
 
 // Composant principal — assemblage de sections
 export default function BlogIndex() {
-  const { blogData, searchParams } = useLoaderData<
-    typeof loader
-  >() as unknown as LoaderData;
-  const [searchQuery, setSearchQuery] = useState(searchParams.query || "");
-  const [selectedType, setSelectedType] = useState(searchParams.type || "");
+  const { blogData, searchParams, search } = useLoaderData<typeof loader>();
+  const location = useLocation();
+  const form = (
+    <BlogSearchBar
+      key={location.search}
+      searchQuery={searchParams.query ?? ""}
+      selectedType={searchParams.type ?? ""}
+    />
+  );
 
-  // Articles filtrés pour les tabs
-  const filteredArticles = useMemo(() => {
-    if (!blogData.popular) return [];
-    return blogData.popular.filter((article) => {
-      const matchesType = !selectedType || article.type === selectedType;
-      const matchesSearch =
-        !searchQuery ||
-        article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesType && matchesSearch;
-    });
-  }, [blogData.popular, selectedType, searchQuery]);
+  if (search) {
+    const { results, unavailable } = search;
+    return (
+      <>
+        <BlogNavigation />
+        <div className="container mx-auto max-w-5xl px-4 py-6">
+          <PublicBreadcrumb
+            items={[
+              { label: "Blog", href: "/blog-pieces-auto" },
+              { label: "Recherche" },
+            ]}
+          />
+          <h1 className="mt-6 text-3xl font-bold">Blog pièces auto</h1>
+          {form}
+          <div className="my-6 flex flex-wrap items-center justify-between gap-3 pr-14 sm:pr-0">
+            <h2 role="status" className="text-xl font-semibold">
+              {results.length
+                ? `${results.length} résultat${results.length > 1 ? "s" : ""}`
+                : unavailable.length
+                  ? "Recherche incomplète"
+                  : "Aucun résultat"}
+            </h2>
+            <Link className="underline" to="/blog-pieces-auto">
+              Effacer la recherche
+            </Link>
+          </div>
+          {unavailable.length > 0 && (
+            <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-4">
+              Recherche temporairement indisponible pour{" "}
+              {unavailable.map(getTypeLabel).join(", ")}.
+            </p>
+          )}
+          {!results.length && !unavailable.length && (
+            <p>Essayez un autre mot ou sélectionnez tous les types.</p>
+          )}
+          <ul className="divide-y">
+            {results.map((item) => (
+              <li key={item.href}>
+                <Link
+                  to={item.href}
+                  state={{ blogSearch: location.search }}
+                  className="block rounded-lg px-3 py-4 hover:bg-slate-50 focus-visible:ring-2"
+                >
+                  <span className="block text-sm text-slate-600">
+                    {getTypeLabel(item.type)}
+                  </span>
+                  <span className="font-semibold text-blue-800 underline">
+                    {item.title}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </>
+    );
+  }
 
   // Fallback UI si API down
   if (!blogData.success) {
@@ -306,12 +375,7 @@ export default function BlogIndex() {
       <EditorialTrust />
 
       {/* Recherche + filtres */}
-      <BlogSearchBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedType={selectedType}
-        onTypeChange={setSelectedType}
-      />
+      {form}
 
       {/* Diagnostiquer par symptôme (aimant SEO long-tail) */}
       <DiagnosticSection articles={blogData.diagnostic ?? []} />
@@ -324,9 +388,8 @@ export default function BlogIndex() {
 
       {/* Contenu principal avec tabs (populaires / récents / catégories) */}
       <ContentTabs
-        filteredArticles={filteredArticles}
+        filteredArticles={blogData.popular}
         recentArticles={blogData.recent ?? []}
-        categories={blogData.categories ?? []}
       />
 
       {/* Newsletter et Call to Action */}
