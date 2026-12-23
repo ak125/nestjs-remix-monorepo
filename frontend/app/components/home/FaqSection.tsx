@@ -32,7 +32,7 @@ function FaqCards({ items }: { items: Array<{ q: string; a: string }> }) {
                 <h3 className="text-[1rem] font-semibold text-slate-800 leading-snug tracking-[-0.02em] font-heading">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-slate-500 mt-1 line-clamp-2 leading-relaxed font-body">
+                <p className="text-sm text-slate-500 mt-1 leading-relaxed font-body">
                   {faq.a}
                 </p>
               </div>

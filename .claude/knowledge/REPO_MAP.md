@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 61669b90b3cddd08cbd64ca26103a72be34a32c2837b77da9058ec5b46335f80
+source_sha256: 0f0a7c80e79966abcd8932068d6e73e8b987ac049eadc27ea1d86dd49623c2a6
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3398 |
+| Files (Layer 1) | 3376 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `a3ce596d0101`.
+Source sotFingerprint: `a741a192f441`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `a3ce596d0101`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 217 (test=199, service=13, config=4, controller=1)
+- **Files**: 210 (test=192, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (201), __unassigned__ (16)
+- **Top owners**: @ak125 (194), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=201
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=194
 
 ### D3 — SEO & Sitemap
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `a3ce596d0101`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 955 (config=464, route=248, service=180, controller=39, test=24)
+- **Files**: 952 (config=462, route=248, service=179, controller=39, test=24)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (686), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=517, UNKNOWN=438
+- **Status**: LIVE=517, UNKNOWN=435
 
 ### D9 — Import / ETL / Normalisation
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `a3ce596d0101`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 353 (service=213, test=96, controller=40, config=4)
+- **Files**: 344 (service=212, test=90, controller=40, config=2)
 - **Runtime entrypoints**: 135
-- **Top owners**: @ak125 (158), @ak125/payments-team (104), @ak125/auth-team (79)
+- **Top owners**: @ak125 (158), @ak125/payments-team (95), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=201, UNKNOWN=152
+- **Status**: LIVE=198, UNKNOWN=146
 
 ### D12 — Marketing & Video
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `a3ce596d0101`.
 
 ### D15 — Security & Governance
 
-- **Files**: 387 (test=235, service=86, script=63, config=2, controller=1)
+- **Files**: 385 (test=233, service=86, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (387)
+- **Top owners**: @ak125 (385)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=328
+- **Status**: LIVE=59, UNKNOWN=326
 
 ### D16 — Maintenance
 
@@ -163,13 +163,13 @@ Source sotFingerprint: `a3ce596d0101`.
 
 ### UNKNOWN — Unknown (overlay non résolu)
 
-- **Files**: 244 (service=149, config=57, controller=20, script=14, test=4)
+- **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
 - **DB tables**: 316
 - **DB RPC**: 272
 - **Runtime entrypoints**: 83
-- **Top owners**: __unassigned__ (244)
+- **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=140, UNKNOWN=104
+- **Status**: LIVE=139, UNKNOWN=104
 
 ## Voir aussi
 

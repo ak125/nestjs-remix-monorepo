@@ -307,7 +307,7 @@ const FAQ_FALLBACK: Array<{
   },
   {
     q: "Quels sont les délais de livraison ?",
-    a: "Les commandes passées avant 15h sont expédiées le jour même. Expédition sous 24-48h ouvrées via Colissimo, DHL ou GLS. Point relais disponible.",
+    a: "Expédition sous 24-48h ouvrées via Colissimo, DHL ou GLS. Point relais disponible.",
     shippingRule: true,
   },
   {

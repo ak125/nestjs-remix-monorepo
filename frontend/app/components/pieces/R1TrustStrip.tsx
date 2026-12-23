@@ -32,9 +32,6 @@ export const R1TrustStrip = memo(function R1TrustStrip() {
           <p className="text-sm font-semibold text-gray-900 leading-tight">
             Expédié sous 24–48h
           </p>
-          <p className="text-xs text-gray-500 leading-tight mt-0.5">
-            Expédition le jour même avant 15h
-          </p>
         </div>
       </div>
 
