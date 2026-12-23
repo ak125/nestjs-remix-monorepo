@@ -6,14 +6,20 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { createRoutesStub, useLocation } from "react-router";
+import {
+  createRoutesStub,
+  RouterContextProvider,
+  useLocation,
+} from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HeroSection from "~/components/home/HeroSection";
-import Homepage from "~/routes/_index";
+import Homepage, { loader } from "~/routes/_index";
 import {
   mapFamiliesFromSplit,
   mapFamiliesToCatalog,
 } from "~/utils/homepage-rpc.mapper";
+import { remixApplicationPortContext } from "~/utils/load-context";
+import { type RemixApplicationPort } from "~/utils/remix-application-port";
 import {
   getPageRoleFromUrl,
   isR6GuideAchatSurface,
@@ -400,5 +406,79 @@ describe("Accueil R0 : sections de la page (P45, P46, P55)", () => {
         .filter((el) => !el.closest("[data-nosnippet]"))
         .map((el) => el.outerHTML.slice(0, 120)),
     ).toEqual([]);
+  });
+});
+
+// La photo d'un conseil vient des familles : une lecture des familles plus lente
+// que le délai du bas de page ne doit pas vider marques et conseils déjà reçus.
+describe("Accueil R0 : données du bas de page", () => {
+  const article = { pg_alias: "alternateur", title: "Changer un alternateur" };
+  const load = (getHomepageFamilies: () => Promise<unknown>) => {
+    const context = new RouterContextProvider();
+    context.set(remixApplicationPortContext, {
+      getHomepageFamilies,
+      getHomepageBelowFold: async () => ({ blog_articles: [article] }),
+    } as unknown as RemixApplicationPort);
+    return loader({
+      request: new Request("http://localhost/"),
+      params: {},
+      context,
+    } as unknown as Parameters<typeof loader>[0]);
+  };
+  const belowFoldOf = async (result: Awaited<ReturnType<typeof load>>) =>
+    ("data" in result ? result.data : result).belowFold;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 503 })),
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("garde les conseils, avec leur photo, quand les familles arrivent après le délai", async () => {
+    const pending = load(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                catalog: {
+                  families: [
+                    {
+                      mf_id: 1,
+                      mf_name: "Électrique",
+                      gammes: [
+                        {
+                          pg_id: 4,
+                          pg_name: "Alternateur",
+                          pg_alias: "alternateur",
+                          pg_img: "alternateur.webp",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              }),
+            4000,
+          ),
+        ),
+    );
+    await vi.advanceTimersByTimeAsync(4500);
+    const belowFold = await belowFoldOf(await pending);
+    expect(belowFold.blogArticles).toEqual([
+      { ...article, pg_img: "alternateur.webp" },
+    ]);
+  });
+
+  it("garde les conseils, sans photo, quand les familles échouent", async () => {
+    const pending = load(() => Promise.reject(new Error("indisponible")));
+    await vi.advanceTimersByTimeAsync(4500);
+    const belowFold = await belowFoldOf(await pending);
+    expect(belowFold.blogArticles).toEqual([article]);
   });
 });

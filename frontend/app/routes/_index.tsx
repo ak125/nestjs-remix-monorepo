@@ -132,17 +132,21 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     port.getHomepageFamilies(),
   );
   const belowFoldPromise = Promise.race([
-    Promise.resolve(port.getHomepageBelowFold()).then(async (data) =>
+    Promise.resolve(port.getHomepageBelowFold()),
+    // Deadline : si le service DI dépasse le budget, on RÉSOUT le fallback vide
+    // (jamais un reject) → la frontière <Await> bot se résout avant l'abort.
+    new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), HOME_DEFER_BUDGET_MS),
+    ),
+  ])
+    // Hors du délai : le loader attend déjà les familles avant de répondre. Des
+    // familles lentes ne vident donc pas un bas de page reçu à temps.
+    .then(async (data) =>
       data
         ? mapBelowFoldData(data, await familiesRawPromise.catch(() => null))
         : belowFoldEmpty,
-    ),
-    // Deadline : si le service DI dépasse le budget, on RÉSOUT le fallback vide
-    // (jamais un reject) → la frontière <Await> bot se résout avant l'abort.
-    new Promise<typeof belowFoldEmpty>((resolve) =>
-      setTimeout(() => resolve(belowFoldEmpty), HOME_DEFER_BUDGET_MS),
-    ),
-  ]).catch(() => belowFoldEmpty);
+    )
+    .catch(() => belowFoldEmpty);
 
   // FAQ: kept on HTTP (FaqService not exported by SupportModule yet).
   // Borné par une deadline partagée (< ABORT_DELAY) — le .catch rend [].
