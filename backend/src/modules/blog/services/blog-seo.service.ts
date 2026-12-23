@@ -329,12 +329,12 @@ export class BlogSeoService {
   }
 
   /** Convert internal source metadata into user-facing labels (shared util). */
-  private humanizeSource(s: { type?: string; ref?: string }): string {
+  private humanizeSource(s: { type?: string; ref?: string }): string | null {
     return humanizeProvenance(s);
   }
 
   /** Convert raw string source refs into user-facing labels (shared util). */
-  private humanizeSourceRef(ref: string): string {
+  private humanizeSourceRef(ref: string): string | null {
     return humanizeProvenanceRef(ref);
   }
 

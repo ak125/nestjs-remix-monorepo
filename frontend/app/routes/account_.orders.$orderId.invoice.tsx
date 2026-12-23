@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { SITE_CONFIG } from "~/config/site";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 import { requireAuth } from "../auth/unified.server";
@@ -441,7 +442,7 @@ export default function OrderInvoice() {
                   variant="green"
                   type="submit"
                 >
-                  \n Payer maintenant\n
+                  Payer maintenant
                 </Button>
               </form>
             </div>
@@ -466,7 +467,10 @@ export default function OrderInvoice() {
           <p className="mb-1">
             184 AVENUE ARISTIDE BRIAND 93320 LES PAVILLONS SOUS BOIS
           </p>
-          <p className="mb-1">TEL 0177695892 SASU au capital de 10000 euro</p>
+          <p className="mb-1">
+            TEL {SITE_CONFIG.contact.phone.display} SASU au capital de 10000
+            euro
+          </p>
           <p className="mb-1">
             RCS Bobigny siret 82049999400010 N° tva FR58820499994 CODE APE4531Z
           </p>
