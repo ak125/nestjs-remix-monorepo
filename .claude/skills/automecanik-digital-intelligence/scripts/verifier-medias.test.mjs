@@ -87,6 +87,7 @@ const bloc = {
   type: "Pièce",
   vehiculeVisible: false,
   provenance: "catalogue",
+  preuvePiece: "Référence lisible sur la pièce",
   referencesReelles: ["fabricant 1", "fabricant 2", "tutoriel 1"],
 };
 for (const role of ["R1", "R3"]) {
@@ -97,6 +98,8 @@ for (const role of ["R1", "R3"]) {
     ["type hors liste", "type", { type: "ambiance" }],
     ["provenance manquante", "provenance", { provenance: "" }],
     ["provenance hors liste", "provenance", { provenance: "internet" }],
+    ["preuve de la pièce absente", "preuve", { preuvePiece: undefined }],
+    ["preuve de la pièce vide", "preuve", { preuvePiece: "  " }],
     ["références absentes", "références", { referencesReelles: undefined }],
     [
       "une référence notée trois fois",
@@ -153,6 +156,7 @@ test("une décision antérieure sans ces champs reste lisible et réutilisable",
     "véhicule",
     "type",
     "provenance",
+    "preuve",
     "références",
   ]);
 });

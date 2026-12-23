@@ -44,6 +44,7 @@ function manquesBloc(d) {
     d.vehiculeVisible !== false && "véhicule",
     !TYPES.includes(type) && "type",
     !PROVENANCES.includes(provenance) && "provenance",
+    !text(d.preuvePiece) && "preuve",
     new Set(references.filter(text).map(norm)).size < 3 && "références",
     provenance === "generee" &&
       SANS_GENERATION.includes(type) &&
