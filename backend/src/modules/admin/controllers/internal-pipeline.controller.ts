@@ -158,7 +158,7 @@ export class InternalPipelineController {
   /**
    * POST /api/internal/pipeline/r4-audit/:pgAlias
    * Skills-first bridge: run R4 audit (0-LLM) and return sections to improve.
-   * Audit only: R4 content comes from the WIKI through the seo-content-loop
+   * Audit only: R4 content comes from the WIKI through the automecanik-digital-intelligence skill
    * (RAW → WIKI → projection); this endpoint triggers no generator.
    */
   @Post('r4-audit/:pgAlias')
@@ -179,7 +179,7 @@ export class InternalPipelineController {
         pgAlias,
         status: target?.status ?? 'failed',
         auditResult: target?.data ?? null,
-        hint: 'R4 content comes from the seo-content-loop (RAW → WIKI → projection); this audit triggers no generator',
+        hint: 'R4 content comes from the automecanik-digital-intelligence skill (RAW → WIKI → projection); this audit triggers no generator',
       },
     };
   }

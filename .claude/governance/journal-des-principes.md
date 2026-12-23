@@ -175,9 +175,16 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   (`CLAUDE.md`, invariant 4).
 - **P51.** La machine peut capturer en RAW une source qu'elle a découverte elle-même, sans URL
   fournie par un humain, seulement sur un domaine `allow` de l'allowlist RAW
-  (`manifests/ingestion-allowlist.yaml`). Un domaine `deny` ou inconnu n'est jamais lu ; un
-  domaine inconnu donne une proposition d'admission (palier de la décision 34). `robots.txt` est
-  respecté et les deux portes restent obligatoires, avant le fetch puis avant l'écriture ; aucun
+  (`manifests/ingestion-allowlist.yaml`). P51 ne règle que la capture en RAW : un domaine `deny`
+  ou inconnu n'est jamais capturé, et un domaine inconnu donne une proposition d'admission (palier
+  de la décision 34). Une session peut lire un domaine qui n'est pas `deny` pour en citer l'URL et
+  un passage court, sans capture ; ce domaine part en proposition d'admission (décision 34) et ne
+  compte pour la règle des deux domaines qu'une fois admis. « Admis » veut dire inscrit `allow`
+  dans `manifests/ingestion-allowlist.yaml` ; une admission « citation seule » d'un domaine dont
+  les pages ne se capturent pas (eur-lex, iso.org) se décide à part par le 09. Un domaine `deny`
+  n'est jamais lu.
+  `robots.txt` est respecté et les deux portes restent obligatoires, avant le fetch puis avant
+  l'écriture ; aucun
   refus n'est contourné (robots, code HTTP, liste, pays de sortie). Toute capture entre en RAW en
   `CAPTURED_NEEDS_REVIEW`, en ajout seul, avec sa provenance complète : demande, canal, requête,
   facette, entité, rapport de découverte et son sha256. Elle ne promeut rien (P10 inchangé). La
@@ -190,7 +197,10 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   sans bricolage même si il faut amender une règle, corriger et améliorer », en réponse à « on
   autorise la capture des sources découvertes ? ». Elle amende le GO owner du 2026-09-30
   (`discovery.network: REPORT_ONLY`, aucune page téléchargée) et précise les décisions 33, 34 et
-  42 ; ADR-096 reste l'archive de la raison.
+  42 ; ADR-096 reste l'archive de la raison. Portée précisée par la décision 276 de l'owner
+  (2026-12-11, 23:16 heure de Paris), « P51 ne règle que la capture en RAW. […] Un domaine deny
+  n'est jamais lu. » Sens de « admis » précisé par la décision de l'owner du 2026-12-12 à 00:48
+  heure de Paris (numéro à attribuer par le pilote général).
   Application (relevé du 2026-12-11, `main` `aba20a952`) : intention seulement, tant que la
   branche `feat/collecteur-besoin-06-mandat-GX-20261211` de `ak125/automecanik-raw` n'est pas
   fusionnée. Une fois fusionnée, le principe serait porté en L2 dans le dépôt RAW : la valeur
@@ -204,6 +214,32 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   v3 (`acquisition_method: http_fetch`, `source_url_verified: true`,
   `source_score_status.used_as_criterion: false`), vérifié par la gate J. Rien ne serait en
   service avant le commit de l'owner qui pose `discovery.network: CAPTURE_ALLOWLISTED`.
+- **P52.** Le contenu éditorial d'une gamme est produit par une session Claude Code sous le skill
+  `automecanik-digital-intelligence`, gamme par gamme, à la demande du département 06 ; elle
+  remplace la boucle automatique (tâches planifiées, collecteur en tâche de fond) comme méthode de
+  production, pas le WIKI. La session relève l'existant, collecte, dépose chaque source lue en RAW
+  par PR (URL, date, domaine, passage court par affirmation), tient la table des affirmations,
+  rédige, puis propose la mise à jour de la fiche WIKI de la gamme. Une affirmation n'entre dans
+  le texte qu'avec deux domaines indépendants (décisions 33 et 34). Appuyé par une seule source,
+  un fait général ou une valeur chiffrée reste « à confirmer », hors du texte, et la recherche
+  s'élargit ; une précaution de sécurité reste dans le texte, attribuée à sa source, au statut
+  « à confirmer », et elle est remise au 11 : une précaution ne disparaît jamais. Après la rédaction : autoreview à deux domaines, sans relecture humaine par
+  contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
+  (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
+  existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
+  L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
+  décision de l'owner du 2026-12-11 à 08:43 heure de Tunis, « au lieu de dev un système […] on
+  gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
+  pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
+  utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
+  l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
+  relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille ;
+  exception de la précaution de sécurité à une seule source : décision de l'owner du 2026-12-12 à
+  00:30 heure de Paris (numéro à attribuer par le pilote général), cohérente avec la décision 278.
+  Application (relevé du 2026-12-11, `main` `d56c2bbf0`) : intention seulement. Le skill
+  décrit la méthode ; aucun contrôle ne vérifie la règle des deux domaines ; la qualification
+  par le 11 n'a pas de voie en service ; la page de la gamme (R1) ne lit pas encore la projection.
 - **P12.** Chaque rôle SEO a un seul générateur. Les règles métier d'un rôle vivent dans les paquets
   canoniques, pas dans les services : l'identité des rôles dans `packages/seo-roles/`, leurs
   contrats dans `packages/seo-role-contracts/`. Source : ADR-040, ADR-046, ADR-047.
@@ -402,10 +438,12 @@ hors admin sauf mention.
 
 - **P20.** Un changement passe par une branche et une PR. La fusion suit l'un des trois circuits.
   - **Faible** : CI verte, puis fusion automatique.
-  - **Moyen** : CI verte et verdict GO de la revue Claude sur la tête, puis fusion automatique.
-    La revue Claude relit sans écrire ; elle remplace la revue Codex (décision 91). Elle
-    s'authentifie par le seul jeton `CLAUDE_CODE_OAUTH_TOKEN`, sans clé d'API ni repli
-    (décision 105). Sans verdict, la PR reste en attente : c'est un échec fermé, jamais un GO.
+  - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte.
+    Claude par défaut, OpenAI ou OpenRouter selon la configuration du dépôt (#2373).
+    Pour une PR désignée, le PC peut lancer Codex sur DEV en session ChatGPT isolée. Le PC
+    signe le résultat pour le dépôt, le numéro, la base et la tête. Validité d'une heure.
+    Une seule voie par exécution. Aucune substitution en cas de refus, panne ou preuve invalide.
+    Le signataire atteste la provenance du résultat, sans pouvoir remplacer la revue par un accord.
   - **Élevé** : revue approuvante de l'owner enregistrée sur la tête, puis fusion par l'App
     (décision 120 : « Enregistrer la revue approuvante, puis laisser l'App fusionner ; ajouter
     `🚦 Circuit de fusion` aux checks requis de `main`. »). Ce circuit couvre les zones CODEOWNERS,
@@ -440,7 +478,12 @@ hors admin sauf mention.
   preuve, aucun n'en emporte un autre. Le mandat explicite couvre son exécution et sa vérification,
   dans ses limites : il ne lève aucune permission technique, aucune validation propre à un domaine,
   aucune restriction de fusion, de publication ou de déploiement. Source : ADR-121.
-  Application : intention seulement. La séparation de la fusion est portée par P20.
+  L’owner peut confier ou transférer un mandat DEV à tout assistant habilité, avec un seul
+  exécutant en écriture par lot. La passation conserve le périmètre, les changements locaux,
+  la version et les preuves. Un changement d’outil ne transfère aucun accès et ne dispense
+  d’aucun contrôle. Source : décision de l’owner du 13 décembre 2026 sur la reprise DEV.
+  Application : consigne de travail. L’attribution locale du worktree est coopérative.
+  La séparation de la fusion reste portée par P20 et la validité des revues par P22.
 - **P22.** La preuve de revue est liée au SHA de tête de la PR : un push qui change la tête la rend
   périmée. Source : ADR-120.
   Application : L2. Le workflow des circuits lie l'approbation et l'armement au SHA de tête
@@ -507,6 +550,51 @@ hors admin sauf mention.
   et « Enforcement automatique » de la DoD citent `weekly-vault-lint.yml` et `vault-governance.yml`,
   absents de ce dépôt (question D19). Aucune garde ne vérifie qu'un test de la DoD nomme une
   mesure existante : intention seulement.
+- **P58.** Les seuils de la Definition of Done sont ceux du tableau ci-dessous, et eux seuls. Un
+  seuil se change par une PR sur ce journal, qui aligne dans le même lot la règle ou le code cité.
+  Une PR ne fixe pas son propre seuil et ne discute pas ceux du tableau. « Aucun » veut dire que la
+  source ne donne pas de valeur : l'exigence reste, elle se juge à la revue (P33), et personne n'en
+  invente une.
+
+  | Item | Seuil | Valeur | Source |
+  |---|---|---|---|
+  | DoD1 | Checks requis de `main` | tous verts sur la tête finale ; 15 au relevé | règle, DoD1, test 1 ; protection de branche |
+  | DoD1 | `.only`, `.skip`, `@ts-ignore` ou `eslint-disable` sans motif, ajoutés | 0 | règle, DoD1, tests 2 et 3 |
+  | DoD1 | Couverture globale du backend | 2 % au moins : lignes, branches, fonctions, instructions | `backend/jest.config.js`, `coverageThreshold` |
+  | DoD1 | Couverture globale du frontend | 0 % : aucun plancher effectif | `frontend/vitest.config.ts`, `coverage.thresholds` |
+  | DoD1 | Couverture d'un fichier modifié | pas de baisse ; aucun écart toléré chiffré | règle, DoD1, test 4 |
+  | DoD2 | Assignation | 1 personne au moins | `scripts/ci/pr-dod-gate.mjs`, `evaluateDoD` |
+  | DoD2 | Enregistrement de revue | 1, qui nomme le SHA de tête (40 caractères) ; niveau A, B ou C selon le fichier le plus risqué | règle, DoD2, tests 2 à 4 |
+  | DoD2 | Approbation humaine | 1 au moins ; en avis, non bloquant | `pr-dod-gate.mjs`, `OWNERSHIP_MIN_APPROVALS` ; `pr-dod-gate.yml`, `DOD_ADVISORY_ITEMS` |
+  | DoD3 | Plan de retour écrit avant la fusion | 1 ; aucune durée maximale de retour | règle, DoD3 |
+  | DoD4 | Latence d'un endpoint nouveau ou modifié | p50, p95 et p99 suivis ; aucune valeur limite | règle, DoD4, test 2 |
+  | DoD5 | Registre des migrations | 0 `pending`, `drift`, `orphan`, `applying` et `failed` | règle, DoD5, test 3 |
+  | DoD5 | Âge d'une migration `pending` qui fait échouer le contrôle | plus de 30 jours | `migration-ledger-freshness.yml`, `--max-pending-age-days` |
+  | DoD5 | Objets déclarés absents de la base | 0 hors `audit/baselines/ledger-catalog-baseline.json` | règle, DoD5, test 4 |
+  | DoD6 | Documentation | aucun | règle, DoD6 |
+  | DoD7 | Personne qui surveille | 1, nommée, de T+0 à T+48h | règle, DoD7, test 1 |
+  | DoD7 | Fenêtre d'observation | T+1h, T+24h, T+48h ou T+7j, selon le risque ; aucune correspondance fixée entre risque et durée | règle, DoD7, test 3 |
+  | DoD7 | Critère d'abandon | 1, écrit dans la PR ; aucune valeur commune | règle, DoD7, test 4 |
+  | DoD8 | TODO sans issue | daté, moins de 30 jours | règle, DoD8 |
+  | DoD8 | TODO ancien dans un fichier touché | plus de 30 jours : migré ou supprimé | règle, DoD8, test 3 |
+  | DoD9 | Désactivation sans trace | 0 | règle, DoD9 |
+  | Exception | Approbations pour `dod-skip-justified` | 2 personnes distinctes au moins | règle, « Escape hatch » ; `pr-dod-gate.mjs`, `SKIP_MIN_APPROVALS` |
+  | Exception | Remédiation après un saut | 7 jours | règle, « Escape hatch » |
+  | Exception | Sauts qui déclenchent une alerte | plus de 2 par semaine | règle, « Escape hatch » |
+
+  « Règle » désigne `.spec/00-canon/canon-distribution/rules-engineering-definition-of-done.md`,
+  version 1.4.0.
+  Source : demande de Marwane du 19 décembre 2026 à 21:30 UTC ; valeurs reprises telles quelles des
+  fichiers cités, sans changement.
+  Application, relevé du 2026-12-19 sur `main` `7c31fb060`. Contrôlés par un check requis : checks
+  requis verts, couvertures globales, approbations de l'exception (`🧾 DoD self-evaluation
+  present`). Contrôlés hors de la PR, chaque jour sur `main` : registre des migrations et objets
+  déclarés. Le check de la DoD lit une case cochée ou `N/A` ; il ne vérifie ni le contenu de la
+  ligne, ni la durée de DoD7, ni l'âge d'un TODO : intention seulement pour les autres lignes.
+  Écarts : l'alerte des sauts cite `weekly-vault-lint`, absent de ce dépôt (P33) ; la règle dit
+  DoD7 non négociable pour `runtime-critical` et `seo-runtime`, mais le check accepte `N/A` pour
+  tous les types de travail ; la règle remplace l'approbation GitHub de DoD2 par l'enregistrement
+  de revue, mais le check compte l'approbation et ne lit pas l'enregistrement.
 
 ## Méthode
 
@@ -601,6 +689,54 @@ hors admin sauf mention.
   fichier, et rien ne refuse un `true` qui y serait posé ; aucun contrôle ne lit
   `.claude/settings.json` ; un autre plugin du même type n'est exclu que s'il y est déclaré.
   Aucune session du dépôt n'a été observée sous ce réglage : à relever après la fusion.
+- **P56.** Les consignes et les travaux se vérifient selon les deux tableaux ci-dessous, texte de
+  l'owner repris mot pour mot. Les numéros 01 à 12 sont ceux de ce texte, pas des numéros de
+  principe.
+
+  | Règle | Application |
+  |---|---|
+  | Source centrale des instructions | Éviter les contradictions entre documents |
+  | Chargement ciblé | Lire les règles nécessaires à la mission |
+  | Vérification des chemins | Détecter les fichiers référencés mais absents |
+  | Vérification des commandes | Détecter les commandes inexistantes |
+  | Vérification des workflows | Confirmer les opérations réellement effectuées |
+  | Réévaluation des blocages | Vérifier qu'une ancienne impossibilité est toujours réelle |
+  | Preuve discriminante | Démontrer qu'un contrôle détecte effectivement une erreur |
+  | Visibilité des skills | Vérifier leur accessibilité dans les différents outils |
+
+  | ID proposé | Règle | Contrôle attendu |
+  |---|---|---|
+  | 01 | Auditer avant de créer | Inventaire des capacités existantes |
+  | 02 | Une règle possède une source de référence | Source identifiable et accessible |
+  | 03 | Réutiliser avant de développer | Justification de toute création |
+  | 04 | Vérifier les skills disponibles | Résolution du chemin et chargement effectif |
+  | 05 | Séparer faits, observations et hypothèses | Qualification explicite |
+  | 06 | Relier chaque affirmation à ses preuves | Sources et version |
+  | 07 | Réévaluer les anciens blocages | Contrôle récent et daté |
+  | 08 | Éviter les traitements en double | Empreinte et déduplication |
+  | 09 | Tester les erreurs volontairement | Cas négatif réellement détecté |
+  | 10 | Identifier l'objectif commercial | Audience, intention et prochaine action |
+  | 11 | Mesurer le résultat réel | Indicateur, période et dénominateur |
+  | 12 | Améliorer après mesure | Décision documentée de conservation, correction ou abandon |
+
+  Source : message de l'owner du 12 déc. 2026, à 21:01:32 UTC ; carte de décision « Oui, et règles
+  au journal », le même jour à 21:16:52 UTC (mandat IW). Texte proposé par ce mandat et soumis à
+  l'approbation de l'owner par la PR qui l'ajoute.
+  Application, relevé du 2026-12-12 sur `main` `ce69d69cb` : intention seulement, sauf ce qui suit.
+  - Contrôle à l'état candidat, absent de `main` et lancé par aucun workflow :
+    `scripts/governance/check-instruction-refs.js` (PR #2354), testé sur des dépôts jetables. Il
+    couvre « Vérification des chemins » et « Vérification des commandes ». Il couvre en partie
+    « Source centrale des instructions » et 02 (`AGENTS.md` renvoie à `CLAUDE.md` sans le
+    recopier ; une contradiction de sens lui échappe), « Vérification des workflows » (le workflow
+    ou l'étape cités existent ; rien ne dit que l'opération a eu lieu), « Visibilité des skills » et
+    04 (emplacement du skill, déduit des règles de découverte de Claude Code et de Codex ; le
+    chargement effectif n'est pas observé). « Preuve discriminante » et 09 ne sont démontrés que
+    pour cette garde : chacun de ses contrôles, neutralisé, fait échouer ses tests.
+  - Tenu par la seule relecture : « Chargement ciblé », « Réévaluation des blocages » et 07 (même
+    sujet que G9, P28), 01 et 03 (même sujet que P23), 05, 06, 08 et 10, ainsi que
+    « Preuve discriminante » et 09 pour les autres contrôles.
+  - Aucun contrôle : 11 et 12. Pour la vidéo, rien n'est publié ni mesuré (constat du mandat IW,
+    non relevé dans la base).
 
 ## Règles en service entrées au journal
 
@@ -661,7 +797,7 @@ depuis un tag `v*` seulement, zones STOP. » Lignes « Application » relevées 
   d'observabilité. Source : décision 120 ; `CLAUDE.md`, invariant 9.
   Application : L1, partielle. Les chemins de code du paiement, du prix, du stock, du panier, de
   la commande, des migrations, des workflows et du déploiement PROD sont en zone CODEOWNERS, donc
-  en circuit élevé (P20). La revue Claude du circuit moyen rend HOLD sur une zone STOP
+  en circuit élevé (P20). La revue indépendante du circuit moyen rend HOLD sur une zone STOP
   (`merge-circuits.yml`). Gardes d'agent pour la PROD (P2, P38). « Accord nominatif » : aucun
   mécanisme ne le vérifie hors de l'approbation de la PR. RLS, SEO indexé et tout acte fait hors
   d'une PR (base, exécution) : intention seulement.

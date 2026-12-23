@@ -31,7 +31,7 @@ export default function Aide() {
     {
       question: "Quels sont les délais de livraison ?",
       reponse:
-        "Les délais varient selon la disponibilité des pièces : 24-48h pour les pièces en stock, 3-7 jours pour les commandes spéciales.",
+        "Les délais varient selon la disponibilité des pièces : expédition sous 24-48h pour les pièces en stock, 3-7 jours pour les commandes spéciales.",
     },
     {
       question: "Puis-je annuler ma commande ?",

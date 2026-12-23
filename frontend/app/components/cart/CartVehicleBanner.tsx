@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import {
   type VehicleCookie,
   getVehicleBreadcrumbData,
+  formatVehicleName,
 } from "~/utils/vehicle-cookie";
 
 export function CartVehicleBanner({
@@ -12,13 +13,7 @@ export function CartVehicleBanner({
 }) {
   if (!vehicle) return null;
 
-  const vehicleLabel = [
-    vehicle.marque_name,
-    vehicle.modele_name,
-    vehicle.type_name,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const vehicleLabel = formatVehicleName(vehicle);
 
   const vehicleUrl = getVehicleBreadcrumbData(vehicle).href;
 

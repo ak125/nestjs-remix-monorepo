@@ -5,6 +5,14 @@ import { VehicleCacheService, CacheType } from '../core/vehicle-cache.service';
 import { VehicleEnrichmentService } from '../core/vehicle-enrichment.service';
 import { PaginationOptions, VehicleResponse } from '../../types/vehicle.types';
 import { ilikeContains } from '@common/utils/postgrest-filter.util';
+import {
+  emptyBelowCatalogFloor,
+  isBelowCatalogFloor,
+  isModelInCatalog,
+  isOfferedInCatalog,
+  isVehicleOffered,
+  readCatalogPage,
+} from '../../utils/production-period';
 
 /**
  * 🔍 VEHICLE SEARCH SERVICE - Service de recherche avancée pour véhicules
@@ -61,6 +69,8 @@ export class VehicleSearchService extends SupabaseBaseService {
       };
     }
 
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `code:${code}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -70,54 +80,45 @@ export class VehicleSearchService extends SupabaseBaseService {
         try {
           this.logger.debug(`🔍 Recherche par code: ${code}`);
 
-          const { page = 0, limit = 50 } = options;
-          const offset = page * limit;
-
-          // Recherche dans auto_type avec jointures
-          let query = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) => {
+              // Recherche dans auto_type avec jointures
+              let query = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .range(from, to);
 
-          // Recherche flexible par code
-          query = query.or(
-            `type_mine_code.ilike.${ilikeContains(code)},` +
-              `type_cnit_code.ilike.${ilikeContains(code)},` +
-              `type_name.ilike.${ilikeContains(code)}`,
-          );
+              // Recherche flexible par code
+              query = query.or(
+                `type_mine_code.ilike.${ilikeContains(code)},` +
+                  `type_cnit_code.ilike.${ilikeContains(code)},` +
+                  `type_name.ilike.${ilikeContains(code)}`,
+              );
 
-          const { data, error, count } = await query.order('type_name');
-
-          if (error) {
-            this.logger.error('Erreur recherche par code:', error);
-            throw error;
-          }
-
-          // Enrichissement des résultats
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+              return query.order('type_name').order('type_id');
+            },
+            (type) => isVehicleOffered(type, options.year),
+            options,
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur searchByCode ${code}:`, error);
@@ -145,6 +146,9 @@ export class VehicleSearchService extends SupabaseBaseService {
       };
     }
 
+    const year = criteria.annee ?? options.year;
+    if (isBelowCatalogFloor(year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = this.cacheService.generateSearchKey({
       ...criteria,
       ...options,
@@ -157,99 +161,96 @@ export class VehicleSearchService extends SupabaseBaseService {
         try {
           this.logger.debug(`🔍 Recherche avancée: ${query}`);
 
-          const {
-            page = 0,
-            limit = 50,
-            searchIn = ['marque', 'modele', 'type'],
-          } = options;
-          const offset = page * limit;
+          const { searchIn = ['marque', 'modele', 'type'] } = options;
 
-          // Construction de la requête avec jointures
-          let dbQuery = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) => {
+              // Construction de la requête avec jointures
+              let dbQuery = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .range(from, to);
 
-          // Construction des conditions de recherche
-          const searchConditions: string[] = [];
+              // Construction des conditions de recherche
+              const searchConditions: string[] = [];
 
-          if (searchIn.includes('marque')) {
-            searchConditions.push(
-              `auto_modele.auto_marque.marque_name.ilike.${ilikeContains(query)}`,
-            );
-          }
+              if (searchIn.includes('marque')) {
+                searchConditions.push(
+                  `auto_modele.auto_marque.marque_name.ilike.${ilikeContains(query)}`,
+                );
+              }
 
-          if (searchIn.includes('modele')) {
-            searchConditions.push(
-              `auto_modele.modele_name.ilike.${ilikeContains(query)}`,
-            );
-          }
+              if (searchIn.includes('modele')) {
+                searchConditions.push(
+                  `auto_modele.modele_name.ilike.${ilikeContains(query)}`,
+                );
+              }
 
-          if (searchIn.includes('type')) {
-            searchConditions.push(`type_name.ilike.${ilikeContains(query)}`);
-          }
+              if (searchIn.includes('type')) {
+                searchConditions.push(
+                  `type_name.ilike.${ilikeContains(query)}`,
+                );
+              }
 
-          // Ajout de critères spécifiques
-          if (criteria.marque) {
-            dbQuery = dbQuery.eq(
-              'auto_modele.auto_marque.marque_name',
-              criteria.marque,
-            );
-          }
+              // Ajout de critères spécifiques
+              if (criteria.marque) {
+                dbQuery = dbQuery.eq(
+                  'auto_modele.auto_marque.marque_name',
+                  criteria.marque,
+                );
+              }
 
-          if (criteria.modele) {
-            dbQuery = dbQuery.eq('auto_modele.modele_name', criteria.modele);
-          }
+              if (criteria.modele) {
+                dbQuery = dbQuery.eq(
+                  'auto_modele.modele_name',
+                  criteria.modele,
+                );
+              }
 
-          if (criteria.engineCode) {
-            dbQuery = dbQuery.ilike(
-              'type_engine_code',
-              `%${criteria.engineCode}%`,
-            );
-          }
+              if (criteria.engineCode) {
+                dbQuery = dbQuery.ilike(
+                  'type_engine_code',
+                  `%${criteria.engineCode}%`,
+                );
+              }
 
-          // Application des conditions de recherche
-          if (searchConditions.length > 0) {
-            dbQuery = dbQuery.or(searchConditions.join(','));
-          }
+              // Application des conditions de recherche
+              if (searchConditions.length > 0) {
+                dbQuery = dbQuery.or(searchConditions.join(','));
+              }
 
-          const { data, error, count } = await dbQuery.order(
-            'auto_modele.auto_marque.marque_name, auto_modele.modele_name, type_name',
+              return dbQuery
+                .order(
+                  'auto_modele.auto_marque.marque_name, auto_modele.modele_name, type_name',
+                )
+                .order('type_id');
+            },
+            (type) => isVehicleOffered(type, year),
+            { ...options, year },
           );
 
-          if (error) {
-            this.logger.error('Erreur recherche avancée:', error);
-            throw error;
-          }
-
           // Enrichissement si demandé
-          let enrichedData = data || [];
-          if (options.includeEngine !== false) {
-            enrichedData =
-              await this.enrichmentService.enrichVehicles(enrichedData);
-          }
-
-          return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
-          };
+          return options.includeEngine === false
+            ? result
+            : {
+                ...result,
+                data: await this.enrichmentService.enrichVehicles(result.data),
+              };
         } catch (error) {
           this.logger.error('Erreur searchAdvanced:', error);
           throw error;
@@ -275,6 +276,8 @@ export class VehicleSearchService extends SupabaseBaseService {
       };
     }
 
+    if (isBelowCatalogFloor(options.year))
+      return emptyBelowCatalogFloor(options.page, options.limit);
     const cacheKey = `cnit:${cnitCode}:${JSON.stringify(options)}`;
 
     return await this.cacheService.getOrSet(
@@ -284,45 +287,37 @@ export class VehicleSearchService extends SupabaseBaseService {
         try {
           this.logger.debug(`🔍 Recherche par CNIT: ${cnitCode}`);
 
-          const { page = 0, limit = 50 } = options;
-          const offset = page * limit;
-
-          const { data, error, count } = await this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) =>
+              this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .ilike('type_cnit_code', `%${cnitCode}%`)
-            .limit(limit)
-            .range(offset, offset + limit - 1)
-            .order('type_name');
-
-          if (error) {
-            this.logger.error('Erreur recherche par CNIT:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+                )
+                .eq('type_display', 1)
+                .ilike('type_cnit_code', `%${cnitCode}%`)
+                .range(from, to)
+                .order('type_name')
+                .order('type_id'),
+            (type) => isVehicleOffered(type, options.year),
+            options,
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error(`Erreur searchByCnit ${cnitCode}:`, error);
@@ -338,6 +333,9 @@ export class VehicleSearchService extends SupabaseBaseService {
   async searchWithFilters(
     filters: SearchCriteria & PaginationOptions,
   ): Promise<VehicleResponse<any>> {
+    const year = filters.annee ?? filters.year;
+    if (isBelowCatalogFloor(year))
+      return emptyBelowCatalogFloor(filters.page, filters.limit);
     const cacheKey = this.cacheService.generateSearchKey(filters);
 
     return await this.cacheService.getOrSet(
@@ -347,75 +345,72 @@ export class VehicleSearchService extends SupabaseBaseService {
         try {
           this.logger.debug('🔍 Recherche avec filtres:', filters);
 
-          const { page = 0, limit = 50 } = filters;
-          const offset = page * limit;
-
-          let query = this.client
-            .from(TABLES.auto_type)
-            .select(
-              `
+          const result = await readCatalogPage(
+            (from, to) => {
+              let query = this.client
+                .from(TABLES.auto_type)
+                .select(
+                  `
               *,
               auto_modele!inner(
                 modele_id,
                 modele_name,
+                modele_year_from,
+                modele_year_to,
                 auto_marque!inner(
                   marque_id,
                   marque_name
                 )
               )
             `,
-            )
-            .eq('type_display', 1)
-            .limit(limit)
-            .range(offset, offset + limit - 1);
+                )
+                .eq('type_display', 1)
+                .range(from, to);
 
-          // Application des filtres
-          if (filters.marque) {
-            query = query.eq(
-              'auto_modele.auto_marque.marque_name',
-              filters.marque,
-            );
-          }
+              // Application des filtres
+              if (filters.marque) {
+                query = query.eq(
+                  'auto_modele.auto_marque.marque_name',
+                  filters.marque,
+                );
+              }
 
-          if (filters.modele) {
-            query = query.eq('auto_modele.modele_name', filters.modele);
-          }
+              if (filters.modele) {
+                query = query.eq('auto_modele.modele_name', filters.modele);
+              }
 
-          if (filters.type) {
-            query = query.ilike('type_name', `%${filters.type}%`);
-          }
+              if (filters.type) {
+                query = query.ilike('type_name', `%${filters.type}%`);
+              }
 
-          if (filters.engineCode) {
-            query = query.ilike('type_engine_code', `%${filters.engineCode}%`);
-          }
+              if (filters.engineCode) {
+                query = query.ilike(
+                  'type_engine_code',
+                  `%${filters.engineCode}%`,
+                );
+              }
 
-          if (filters.query) {
-            query = query.or(
-              `auto_modele.auto_marque.marque_name.ilike.${ilikeContains(filters.query)},` +
-                `auto_modele.modele_name.ilike.${ilikeContains(filters.query)},` +
-                `type_name.ilike.${ilikeContains(filters.query)}`,
-            );
-          }
+              if (filters.query) {
+                query = query.or(
+                  `auto_modele.auto_marque.marque_name.ilike.${ilikeContains(filters.query)},` +
+                    `auto_modele.modele_name.ilike.${ilikeContains(filters.query)},` +
+                    `type_name.ilike.${ilikeContains(filters.query)}`,
+                );
+              }
 
-          const { data, error, count } = await query.order(
-            'auto_modele.auto_marque.marque_name, auto_modele.modele_name, type_name',
-          );
-
-          if (error) {
-            this.logger.error('Erreur recherche avec filtres:', error);
-            throw error;
-          }
-
-          const enrichedData = await this.enrichmentService.enrichVehicles(
-            data || [],
+              return query
+                .order(
+                  'auto_modele.auto_marque.marque_name, auto_modele.modele_name, type_name',
+                )
+                .order('type_id');
+            },
+            (type) => isVehicleOffered(type, year),
+            { ...filters, year },
           );
 
           return {
-            success: true,
-            data: enrichedData,
-            total: count || 0,
-            page,
-            limit,
+            ...result,
+            data: await this.enrichmentService.enrichVehicles(result.data),
           };
         } catch (error) {
           this.logger.error('Erreur searchWithFilters:', error);
@@ -458,27 +453,39 @@ export class VehicleSearchService extends SupabaseBaseService {
               break;
 
             case 'modele':
-              const { data: modeles } = await this.client
-                .from(TABLES.auto_modele)
-                .select('modele_name')
-                .eq('modele_display', 1)
-                .ilike('modele_name', `%${query}%`)
-                .limit(limit)
-                .order('modele_name');
+              const { data: modeles } = await readCatalogPage(
+                (from, to) =>
+                  this.client
+                    .from(TABLES.auto_modele)
+                    .select('modele_name, modele_year_from, modele_year_to')
+                    .eq('modele_display', 1)
+                    .ilike('modele_name', `%${query}%`)
+                    .range(from, to)
+                    .order('modele_name')
+                    .order('modele_id'),
+                (modele) => isModelInCatalog(modele),
+                { limit },
+              );
 
-              suggestions = modeles?.map((m) => m.modele_name) || [];
+              suggestions = modeles.map((m) => m.modele_name);
               break;
 
             case 'type':
-              const { data: types } = await this.client
-                .from(TABLES.auto_type)
-                .select('type_name')
-                .eq('type_display', 1)
-                .ilike('type_name', `%${query}%`)
-                .limit(limit)
-                .order('type_name');
+              const { data: types } = await readCatalogPage(
+                (from, to) =>
+                  this.client
+                    .from(TABLES.auto_type)
+                    .select('type_name, type_year_from, type_year_to')
+                    .eq('type_display', 1)
+                    .ilike('type_name', `%${query}%`)
+                    .range(from, to)
+                    .order('type_name')
+                    .order('type_id'),
+                (type) => isOfferedInCatalog(type),
+                { limit },
+              );
 
-              suggestions = types?.map((t) => t.type_name) || [];
+              suggestions = types.map((t) => t.type_name);
               break;
           }
 

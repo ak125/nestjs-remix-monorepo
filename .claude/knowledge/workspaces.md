@@ -39,10 +39,13 @@ ils ne rendent pas toute la documentation canonique automatiquement chargée.
 
 ## Codex et Hermes
 
-Codex CLI 0.144.4 : chaîne `AGENTS.override.md` ou `AGENTS.md` de la racine au cwd ;
-le fichier racine demande de lire `CLAUDE.md`. Les liens Markdown ne sont pas des
-imports. `.agents/skills` est un symlink interne vers les skills racine ; les
-skills imbriqués sous `.claude/` ne sont pas une découverte Codex garantie.
+Codex lit les `AGENTS.override.md` ou `AGENTS.md` de la racine au dossier
+courant. Lire une fois le contrat commun `CLAUDE.md` et celui du workspace
+si nécessaire. Les liens Markdown ne chargent pas les fichiers.
+À la racine et dans chacun des trois workspaces, `.agents/skills` renvoie
+vers le dossier local `.claude/skills`. Démarrer dans le workspace pour
+découvrir ses skills. Contrôler les noms déclarés dans `SKILL.md` et respecter
+les restrictions d’appel, même si le client propose un skill.
 
 Missions Hermes de DEV, constaté le 2026-10-26 sur des missions réelles : avec
 l'exécutant Codex (runtime 0.153.2), la session liste les skills du dépôt ; avec

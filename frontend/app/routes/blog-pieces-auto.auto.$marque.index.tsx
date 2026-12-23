@@ -83,7 +83,7 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
 
     // 2. Récupérer les modèles de cette marque
     const modelsRes = await fetch(
-      `${backendUrl}/api/vehicles/brands/${brandId}/models`,
+      `${backendUrl}/api/vehicles/brands/${brandId}/models?includeHistorical=true`,
       {
         headers: { "Content-Type": "application/json" },
       },
