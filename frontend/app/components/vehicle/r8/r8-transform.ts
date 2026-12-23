@@ -8,6 +8,7 @@
 import { stripHtmlForMeta } from "../../../utils/seo-clean.utils";
 import { normalizeTypeAlias } from "../../../utils/url-builder.utils";
 import { type ModelContentV1Data } from "../../model";
+import { readOffer, selectLinkedFamilies } from "./r8-catalogue-links";
 import {
   type CatalogFamily,
   type LoaderData,
@@ -172,6 +173,7 @@ export function transformRpcToLoaderData(
         pg_alias: g.pg_alias,
         pg_img: typeof g.pg_img === "string" ? g.pg_img : undefined,
         pg_name: g.pg_name,
+        hasOffer: readOffer(g),
       })),
     }),
   );
@@ -197,6 +199,7 @@ export function transformRpcToLoaderData(
         p.pg_name_meta || (p.pg_name ? p.pg_name.toLowerCase() : ""),
       pg_img: p.pg_img || null,
       addon_content: generateSeoContent(p.pg_name, vehicleData, type_id + idx),
+      hasOffer: readOffer(p),
     }),
   );
 
@@ -218,7 +221,7 @@ export function transformRpcToLoaderData(
 
   return {
     vehicle: vehicleData,
-    catalogFamilies,
+    catalogFamilies: selectLinkedFamilies(catalogFamilies, popularParts),
     popularParts,
     seo: {
       title: seoTitle,

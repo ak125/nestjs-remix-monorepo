@@ -1,0 +1,88 @@
+/**
+ * Gammes liées par le catalogue de la page véhicule.
+ *
+ * Le payload du véhicule porte l'état de l'offre de chaque gamme (champs
+ * `sellable_count_max1` et `r2_indexable`). Une gamme sans pièce vendable ou hors
+ * index n'est pas ajoutée. Les liens historiques de la page restent : cinq
+ * premières gammes de chaque famille et pièces populaires du catalogue.
+ *
+ * Payload sans ces champs (migration non passée, ou page mise en cache avant) :
+ * l'offre est inconnue, seuls les liens historiques sont rendus.
+ */
+import {
+  type CatalogFamily,
+  type CatalogGamme,
+  type PopularPart,
+} from "./r8.types";
+
+export const HISTORICAL_LINKS_PER_FAMILY = 5;
+
+/** Champs d'offre du payload ; absents tant que la migration n'est pas servie. */
+export interface GammeOfferFields {
+  sellable_count_max1?: number;
+  r2_indexable?: boolean;
+}
+
+/** `undefined` = offre inconnue, à ne pas confondre avec une absence d'offre. */
+export function readOffer(raw: GammeOfferFields): boolean | undefined {
+  if (
+    typeof raw.sellable_count_max1 !== "number" ||
+    typeof raw.r2_indexable !== "boolean"
+  ) {
+    return undefined;
+  }
+  return raw.sellable_count_max1 > 0 && raw.r2_indexable;
+}
+
+const toLink = ({ pg_id, pg_alias, pg_img, pg_name }: CatalogGamme) => ({
+  pg_id,
+  pg_alias,
+  pg_img,
+  pg_name,
+});
+
+export function selectLinkedFamilies(
+  families: CatalogFamily[],
+  popularParts: PopularPart[],
+): CatalogFamily[] {
+  const popularIds = new Set(popularParts.map((p) => Number(p.cgc_pg_id)));
+  const catalogueIds = new Set(
+    families.flatMap((f) => f.gammes.map((g) => Number(g.pg_id))),
+  );
+
+  const linked = families.map((family) => ({
+    ...family,
+    gammes: family.gammes
+      .filter(
+        (g, index) =>
+          index < HISTORICAL_LINKS_PER_FAMILY ||
+          popularIds.has(Number(g.pg_id)) ||
+          g.hasOffer === true,
+      )
+      .map(toLink),
+  }));
+
+  // Pièces populaires absentes des familles : écartées seulement si l'on sait
+  // qu'elles n'ont pas d'offre.
+  const others = popularParts
+    .filter(
+      (p) => !catalogueIds.has(Number(p.cgc_pg_id)) && p.hasOffer !== false,
+    )
+    .map((p) => ({
+      pg_id: p.cgc_pg_id,
+      pg_alias: p.pg_alias,
+      pg_name: p.pg_name,
+      pg_img: p.pg_img || undefined,
+    }));
+  if (!others.length) return linked;
+  return [
+    ...linked,
+    {
+      mf_id: 0,
+      mf_name: "Autres pièces",
+      mf_description: "",
+      mf_pic: "",
+      gammes: others,
+    },
+  ];
+}

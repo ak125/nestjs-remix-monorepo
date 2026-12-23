@@ -59,6 +59,8 @@ export interface CatalogGamme {
   pg_id: number;
   pg_alias: string;
   pg_name: string;
+  /** Pièce vendable et page de pièces indexée ; absent si le payload ne le dit pas. */
+  hasOffer?: boolean;
 }
 
 export interface PopularPart {
@@ -68,6 +70,7 @@ export interface PopularPart {
   pg_name_meta: string;
   pg_img: string;
   addon_content: string;
+  hasOffer?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
