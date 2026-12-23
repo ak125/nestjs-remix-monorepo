@@ -15,12 +15,14 @@ import { ShoppingBag, X } from "lucide-react";
 import { memo, useEffect } from "react";
 import { Link } from "react-router";
 
+import {
+  FREE_SHIPPING_SCOPE,
+  FREE_SHIPPING_THRESHOLD,
+} from "~/components/cart/cart-utils";
 import { Badge } from "~/components/ui/badge";
 import { useNativeDialog } from "~/hooks/useNativeDialog";
 import { useRootCart } from "~/hooks/useRootData";
 import { cn } from "../../lib/utils";
-
-const FREE_SHIPPING_THRESHOLD = 150;
 
 interface CartSidebarSimpleProps {
   isOpen: boolean;
@@ -97,6 +99,7 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
             <span className="text-2xl animate-pulse">🎉</span>
             <div>
               <p className="font-bold text-lg">Livraison OFFERTE !</p>
+              <p className="text-xs opacity-90">{FREE_SHIPPING_SCOPE}</p>
               <p className="text-xs opacity-90">Vous économisez 9,90€</p>
             </div>
           </div>
@@ -104,7 +107,8 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-semibold text-gray-800">
-                🚚 Livraison gratuite dès {FREE_SHIPPING_THRESHOLD}€
+                🚚 Livraison gratuite dès {FREE_SHIPPING_THRESHOLD}€{" "}
+                <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
               </span>
               <span className="text-xs font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full">
                 {Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)}%
@@ -167,7 +171,10 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               {/* Livraison - Affichée uniquement si gratuite */}
               {subtotal >= FREE_SHIPPING_THRESHOLD && (
                 <div className="flex justify-between items-center bg-green-50 -mx-4 px-4 py-2 rounded border border-green-200">
-                  <span className="text-green-700">🚚 Livraison</span>
+                  <span className="text-green-700">
+                    🚚 Livraison
+                    <span className="block text-xs">{FREE_SHIPPING_SCOPE}</span>
+                  </span>
                   <span className="text-green-600 font-bold">✓ OFFERTE</span>
                 </div>
               )}

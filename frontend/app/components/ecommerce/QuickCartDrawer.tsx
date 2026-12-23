@@ -20,6 +20,10 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
+  FREE_SHIPPING_LABEL,
+  FREE_SHIPPING_THRESHOLD,
+} from "~/components/cart/cart-utils";
+import {
   calculateDeliveryETA,
   formatDeliveryText,
   type DeliveryMode,
@@ -131,7 +135,6 @@ export function QuickCartDrawer({
   );
 
   // 🚚 Seuil de livraison gratuite
-  const FREE_SHIPPING_THRESHOLD = 50;
   const isFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
   const amountUntilFreeShipping = Math.max(
     0,
@@ -411,7 +414,7 @@ export function QuickCartDrawer({
               <div className="bg-secondary-50 rounded-lg p-2 space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-heading font-bold text-secondary-700">
-                    🚚 Livraison gratuite dès 50€
+                    🚚 {FREE_SHIPPING_LABEL}
                   </span>
                   <span className="font-mono font-bold text-secondary-900">
                     Plus que {amountUntilFreeShipping.toFixed(2)} €

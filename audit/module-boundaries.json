@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 43,
-      "loc_total": 15451,
+      "files_count": 44,
+      "loc_total": 15516,
       "has_barrel": false
     },
     "bot-guard": {
@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 77,
+      "loc_total": 16857,
       "has_barrel": false
     },
     "errors": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116457,
+      "loc_total": 116420,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113445,
+      "loc_total": 113529,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -412,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7355,
+      "loc_total": 7356,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -904,7 +904,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 38,
-      "loc_total": 11542,
+      "loc_total": 11539,
       "has_barrel": true
     },
     "system": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 469,
-      "loc_total": 97280,
+      "files_count": 473,
+      "loc_total": 97811,
       "has_barrel": true
     },
     "upload": {
