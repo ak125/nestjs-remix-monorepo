@@ -2902,6 +2902,8 @@
       "backend/supabase/migrations/20261120_auto_type_name_meta_corrections_mandat_ee.sql",
       "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.down.sql",
       "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.sql",
+      "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
+      "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3101,7 +3103,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1683,
+  "runtime_files_count": 1685,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4441,6 +4443,8 @@
     "backend/supabase/migrations/20261120_auto_type_name_meta_corrections_mandat_ee.sql",
     "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.down.sql",
     "backend/supabase/migrations/20261120_auto_type_name_origine_corrections_mandat_eh.sql",
+    "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
+    "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
     "backend/supabase/migrations/README.md",
     "docker/lighthouse/Dockerfile",
     "docker/lighthouse/crontab",
