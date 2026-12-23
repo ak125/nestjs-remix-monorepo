@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { type MetaFunction, Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { SITE_CONFIG } from "~/config/site";
 
 export const meta: MetaFunction = () => {
   return [
@@ -63,15 +64,13 @@ export default function Aide() {
             Téléphone
           </h3>
           <p className="text-gray-600 mb-3">
-            Lun-Ven : 8h-18h
-            <br />
-            Sam : 8h-12h
+            {SITE_CONFIG.contact.phone.hours}
           </p>
           <a
-            href="tel:+33123456789"
+            href={`tel:${SITE_CONFIG.contact.phone.raw}`}
             className="text-blue-600 font-semibold hover:underline"
           >
-            01 23 45 67 89
+            {SITE_CONFIG.contact.phone.display}
           </a>
         </div>
 
@@ -84,10 +83,10 @@ export default function Aide() {
             7j/7
           </p>
           <a
-            href="mailto:contact@automecanik.com"
+            href={`mailto:${SITE_CONFIG.contact.email}`}
             className="text-green-600 font-semibold hover:underline"
           >
-            contact@automecanik.com
+            {SITE_CONFIG.contact.email}
           </a>
         </div>
 
@@ -239,12 +238,7 @@ export default function Aide() {
                 Horaires
               </h4>
               <div className="text-gray-600 space-y-1">
-                <p>
-                  <strong>Lun-Ven:</strong> 8h00 - 18h00
-                </p>
-                <p>
-                  <strong>Samedi:</strong> 8h00 - 12h00
-                </p>
+                <p>{SITE_CONFIG.contact.phone.hours}</p>
                 <p>
                   <strong>Dimanche:</strong> Fermé
                 </p>
