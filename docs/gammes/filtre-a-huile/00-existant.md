@@ -50,7 +50,7 @@ rien de la fiche n'est donc affiché aujourd'hui.
 | PR #2432 | la R1 lit la fiche WIKI | tête `b917a905bb37c8719f93e730525bc0a08aa75851` | brouillon, éteinte par défaut |
 | PR #2417 | page R3 | tête `dd3bfff4e044e5e846018a1a9ac9a9b2fddee375` | brouillon, en conflit avec `main` ; plus ancienne que R3-13 |
 | PR #2078 | FAQ de la R3 en paires, jusqu'au balisage | tête `c542d9f6a87dcf6a18c10e1274c93be8abaea20a` | brouillon |
-| PR #2407 | images : règles, contrôle et prompts | tête `66c4a3859b1381ee415fe622e535766105acec81` | brouillon, en conflit avec `main` |
+| PR #2407 | images : règles, contrôle et prompts | tête `53e94c22799e8ffb902266fc10721e9ce2b433ae` | brouillon |
 | PR #2211 | revue experte de la maquette R1 | tête `544bc3ae354480a5eca8f16d1d2c2c408af41947` | brouillon |
 | PR #2201 | carte des requêtes, citée par `01-questions.md` | tête `2d8ed028c736dc3aee4fdeb754a5baaf1af15345` | brouillon |
 | PR #2403 | contrôle hors ligne des audits de gamme | tête `d4e3c2fa7417f724858dbe6d176e5d3011dc5944` | brouillon |
