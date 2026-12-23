@@ -1,0 +1,58 @@
+# Contenu proposé — R8 Peugeot 206
+
+Brouillon du 2026-12-23, non publié. Les renvois S1 à S4 sont en fin de fichier.
+
+## 1.1 i 60 ch (type 9465)
+
+### Balises
+
+Changer un titre, une description ou un H1 servi demande l'accord de Marwane.
+
+| Balise | Servie | Proposée |
+|---|---|---|
+| Titre | « Pièces PEUGEOT 206 1.1 i pas cher » | « Pièces Peugeot 206 1.1 i 60 ch (1998-2007) \| AutoMecanik » |
+| Description | « Catalogue pièces détachées pour PEUGEOT 206 1.1 i 60 ch de 1998 à 2007 neuves et accessoires » | « Pièces pour Peugeot 206 1.1 i 60 ch essence, de 1998 à 2007 : filtres, freinage, distribution, embrayage. Vérifiez les critères de montage sur chaque pièce. » |
+| H1 | « PEUGEOT 206 1.1 60 ch de 1998 à 2007 » | inchangé |
+
+### Votre véhicule
+
+Vous consultez les pièces de la Peugeot 206 1.1 i 60 ch, une essence à trois ou cinq portes, produite de 1998 à 2007. Ce n'est pas votre voiture ? Utilisez « Changer de véhicule » en haut de la page.
+<!-- S1 ; S2 confirme l'essence et les 60 ch du moteur 1,1 litre. « Changer de véhicule » vient de la maquette Clio III ; il n'est pas sur la page servie. -->
+
+### Préparer mon entretien
+
+Suivez le plan d'entretien prévu par Peugeot pour votre moteur. Il figure dans le carnet d'entretien de la voiture. S'il manque, demandez à un réparateur Peugeot les opérations prévues pour votre 206.
+<!-- S2, p. 142. Un seul groupe (Peugeot) : à confirmer avant publication. -->
+
+Pour une révision, commencez par les quatre filtres : huile, air, carburant et habitacle. La notice Peugeot demande de remplacer périodiquement le filtre à huile, le filtre à air et le filtre d'habitacle.
+<!-- Les quatre gammes sont dans le catalogue de la page servie (S1). S2, p. 142. -->
+
+### Questions fréquentes
+
+Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage FAQ (contrat R8).
+
+**Où trouver le programme d'entretien de ma 206 1.1 ?** Dans le carnet d'entretien de la voiture, aux pages qui correspondent à votre moteur. La notice Peugeot de la 206 y renvoie.
+<!-- S2, p. 142. -->
+
+**Où trouver le numéro de série sur ma 206 ?** Peugeot l'a placé sur le tableau de bord et sur la carrosserie. Vous pouvez aussi le lire au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
+<!-- S2, p. 171 ; S3, p. 145 ; S4. L'emplacement sur la carrosserie change selon la version. -->
+
+**Où trouver la référence de ma pièce actuelle ?** Sur la pièce, sur sa boîte ou sur la facture de la dernière intervention. Saisissez-la dans la recherche, puis vérifiez que la pièce est bien proposée pour votre 206.
+
+## Écarté
+
+| Passage | Raison |
+|---|---|
+| Cycle de révision chiffré de la notice de 2002 (p. 22) | une seule source, une seule édition ; la notice de 2006 renvoie au carnet. À soumettre au 11 |
+| Clé qui s'allume au tableau de bord avant une révision | décrite dans la notice de 2006 (p. 24) ; non vérifiée pour les 206 plus anciennes |
+| Couple moteur et capacité d'huile, présents dans la notice de 2006 (p. 163) | une seule source ; valeurs chiffrées à qualifier par le 11 |
+| 206+ de même puissance | décision du 21 déc. 2026 : le choix se fait en R7 |
+
+## Sources et réserves
+
+- S1. Catalogue AutoMecanik et page servie, lus le 2026-12-23. À confirmer chez le constructeur (décision 159).
+- S2. Peugeot, notice de la 206, édition d'octobre 2006 à juin 2007, lue le 2026-12-23, absente de RAW : [p. 142](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed02-06/fr_fr/142_206-fr-ed02-2006.pdf) (SHA-256 `562a5832cf18f459f2ac0ea4d00ddf306cad5c14ba6d280c87af4304873a8b52`), [p. 163](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed02-06/fr_fr/163_164_206-fr-ed02-2006.pdf) (`412a2643c820c60f6523c3743144fffec365ba9de47fd3e98f83e136569b55bc`), [p. 171](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed02-06/fr_fr/171_206-fr-ed02-2006.pdf) (`22cdaa36c462e151d6f8e97ade7ff16ee1365a27be0bb142fe8c420fd74756c4`). Puissance de 60 ch : [p. 138](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed02-06/fr_fr/138_206-fr-ed02-2006.pdf).
+- S3. Peugeot, notice de la 206, édition d'avril à septembre 2002, lue le 2026-12-23, absente de RAW : [p. 22](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed01-02/fr_fr/22_206-fr-ed01-2002.pdf) (`283dac955b051f186f32bd27895399f200d872d581c0e8362bc26eec8808b187`), [p. 145](https://public.servicebox.peugeot.com/APddb/modeles/206/206_206/ed01-02/fr_fr/145_206-fr-ed01-2002.pdf) (`ba1bc7edd9de35836c2ea00fad1be4a6879456c690806f403071c6b90384d02e`).
+- S4. Directive 1999/37/CE, annexe I, champ E, version d'origine, [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:31999L0037), relue le 2026-12-23. Absente de RAW.
+- À confirmer : aucune notice en ligne avant avril 2002 ; les 206 de 1998 à 2001 ne sont donc pas couvertes.
+- Volontairement absents : kilométrages, contenance et norme d'huile, couples de serrage, pannes connues.
