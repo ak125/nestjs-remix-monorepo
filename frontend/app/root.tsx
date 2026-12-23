@@ -102,9 +102,19 @@ export const links: LinksFunction = () => [
 
   // Manifest & Icons
   { rel: "manifest", href: "/manifest.json" },
-  { rel: "icon", type: "image/webp", sizes: "192x192", href: "/icon-192.webp" },
-  { rel: "icon", type: "image/webp", sizes: "512x512", href: "/icon-512.webp" },
-  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192.webp" },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "192x192",
+    href: "/icon-192-v2.webp",
+  },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "512x512",
+    href: "/icon-512-v2.webp",
+  },
+  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192-v2.webp" },
 ];
 
 export const meta: MetaFunction = () => [

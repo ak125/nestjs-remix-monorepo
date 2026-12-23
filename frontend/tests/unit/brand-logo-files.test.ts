@@ -41,7 +41,15 @@ const LOGO_WEBPS: [string, number, number][] = [
   ["logo-navbar-v2.webp", 296, 70],
   ["logo-navbar-v2@2x.webp", 592, 140],
   ["logo-og-v2.webp", 1200, 630],
+  ["icon-512-v2.webp", 512, 512],
+  ["icon-192-v2.webp", 192, 192],
 ];
+/** Anciens noms, cités par des partages déjà faits : copies du fichier courant. */
+const LEGACY = [...LOGO_SVGS, ...LOGO_WEBPS.map(([name]) => name)].map(
+  (name) => [name.replace("-v2", ""), name],
+);
+const CITED =
+  /(?:automecanik\.com|DOMAIN\}|OG_BASE\}|["'`])\/((?:logo|icon)-[\w@-]+\.(?:webp|svg|png))/g;
 
 describe("fichiers du logo", () => {
   it("n'écrit nulle part le nom sans son second I", () => {
@@ -68,19 +76,24 @@ describe("fichiers du logo", () => {
     expect(touching).toEqual([]);
   });
 
-  it("chaque logo cité dans le code existe dans public/", () => {
+  it.each(LEGACY)("ancien nom %s : copie exacte de %s", (legacy, current) => {
+    const old = readFileSync(resolve(PUBLIC, legacy));
+    expect(old.equals(readFileSync(resolve(PUBLIC, current)))).toBe(true);
+  });
+
+  it("le code cite des logos qui existent, sous leur nom courant", () => {
     const cited = new Set(
-      SOURCES.filter((file) => /^(frontend\/app|backend\/src)\//.test(file))
-        .flatMap((file) => [
-          ...read(file).matchAll(
-            /(?:automecanik\.com|DOMAIN\}|OG_BASE\})\/(logo-[\w@-]+\.(?:webp|svg|png))/g,
-          ),
-        ])
+      SOURCES.filter((file) =>
+        /^(frontend\/app|backend\/src)\/|manifest\.json$/.test(file),
+      )
+        .flatMap((file) => [...read(file).matchAll(CITED)])
         .map((match) => match[1]),
     );
     expect(cited.size).toBeGreaterThan(0);
     expect(
       [...cited].filter((name) => !existsSync(resolve(PUBLIC, name))),
     ).toEqual([]);
+    const old = LEGACY.map(([legacy]) => legacy);
+    expect([...cited].filter((name) => old.includes(name))).toEqual([]);
   });
 });

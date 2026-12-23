@@ -7,9 +7,11 @@
  *
  * Les textes des SVG sont en tracés : le rendu ne dépend d'aucune police installée.
  * Ces fichiers sont servis « immutable » pendant un an : un dessin modifié prend un
- * nouveau nom (-v3…), et l'ancien est redirigé dans config/caddy/Caddyfile.
+ * nouveau nom (-v3…). Les anciens noms, cités par des partages déjà faits, restent
+ * servis : ce sont des copies du fichier courant (LEGACY_NAMES), jamais des dessins.
  */
 
+const fs = require("fs");
 const path = require("path");
 const sharp = require("sharp");
 
@@ -33,13 +35,13 @@ const VARIANTS = [
   // Icône carrée (pour favicon, PWA, etc.)
   {
     input: "logo-navbar-v2.svg",
-    output: "icon-512.webp",
+    output: "icon-512-v2.webp",
     width: 512,
     height: 512,
   },
   {
     input: "logo-navbar-v2.svg",
-    output: "icon-192.webp",
+    output: "icon-192-v2.webp",
     width: 192,
     height: 192,
   },
@@ -52,6 +54,23 @@ const VARIANTS = [
     height: 630,
   },
 ];
+
+/** Fichier courant → ancien nom, qui en reçoit une copie. */
+const LEGACY_NAMES = {
+  "logo-navbar-v2.svg": "logo-navbar.svg",
+  "logo-automecanik-v2.svg": "logo-automecanik.svg",
+  "logo-navbar-v2.webp": "logo-navbar.webp",
+  "logo-navbar-v2@2x.webp": "logo-navbar@2x.webp",
+  "logo-og-v2.webp": "logo-og.webp",
+  "icon-512-v2.webp": "icon-512.webp",
+  "icon-192-v2.webp": "icon-192.webp",
+};
+
+function copyToLegacyName(file) {
+  const legacy = LEGACY_NAMES[file];
+  fs.copyFileSync(path.join(PUBLIC_DIR, file), path.join(PUBLIC_DIR, legacy));
+  console.log(`${file} → ${legacy} (copie)`);
+}
 
 /** Refuse un rendu dont le dessin touche le bord : un mot y serait coupé. */
 async function assertNotCropped(file) {
@@ -91,6 +110,8 @@ async function main() {
       .toFile(outputPath);
     await assertNotCropped(outputPath);
     console.log(`${input} → ${output} (${width}×${height})`);
+    copyToLegacyName(input);
+    copyToLegacyName(output);
   }
 }
 
