@@ -15,7 +15,7 @@ const { phone } = SITE_CONFIG.contact;
 
 const PHONE = /(?<![\w.+-])(?:\+33[\s.-]?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)/g;
 const HOURS =
-  /\b(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|sam(?:edi)?|dim(?:anche)?)\b[\s:,-]*(?:de\s)?\d{1,2}\s?h/gi;
+  /\b(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|sam(?:edi)?|dim(?:anche)?)\b[\s:,-]*(?:de\s)?\d{1,2}\s?h|\b7\s?j(?:ours)?\s?(?:\/|sur)\s?7\b/gi;
 
 /** Numéros d'exemple des champs de saisie, jamais ceux d'AutoMecanik. */
 const EXAMPLE_NUMBERS = ["612345678"];
@@ -63,6 +63,7 @@ describe("coordonnées d'AutoMecanik : une seule source", () => {
     for (const text of [
       "Lun-Ven : 8h-18h",
       "<strong>Samedi:</strong> 8h00 - 12h00",
+      "Support 7j/7",
     ]) {
       expect(hoursIn(text), text).toHaveLength(1);
     }
@@ -109,6 +110,20 @@ describe("coordonnées d'AutoMecanik : une seule source", () => {
 
     expect(phones.length).toBeGreaterThan(0);
     expect(new Set(phones)).toEqual(new Set([phone.display]));
+  });
+
+  it("la configuration du support a le même téléphone et la même fin de journée", () => {
+    const service = readFileSync(
+      join(
+        FRONTEND,
+        "../backend/src/modules/support/services/support-config.service.ts",
+      ),
+      "utf8",
+    );
+
+    expect(service.match(PHONE)).toEqual([phone.display]);
+    expect(service).toContain("'BUSINESS_HOURS_START', '09:00'");
+    expect(service).toContain("'BUSINESS_HOURS_END', '18:00'");
   });
 
   it("le numéro affiché et le numéro composé sont les mêmes", () => {
