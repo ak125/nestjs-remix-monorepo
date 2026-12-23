@@ -169,6 +169,16 @@ describe('Zone de livraison — code postal et pays de l’adresse', () => {
     ['97110', 'Guadeloupe', 'domtom1'],
     ['97 400', 'France', 'domtom1'],
     ['98800', 'Nouvelle-Calédonie', 'domtom2'],
+    ['97133', 'Saint-Barthélemy', 'domtom1'],
+    ['97150', 'Saint-Martin', 'domtom1'],
+    ['97700', 'France', 'domtom1'],
+    ['97800', 'France', 'domtom1'],
+    ['97500', 'France', 'domtom1'],
+    ['97600', 'Mayotte', 'domtom1'],
+    ['98600', 'Wallis-et-Futuna', 'domtom2'],
+    ['98714', 'Polynésie française', 'domtom2'],
+    // Monaco : tarif de la métropole.
+    ['98000', 'France', 'france'],
     // Métropole, adresse étrangère, code illisible ou absent : zone france.
     ['75002', 'France', 'france'],
     ['2000', 'Belgique', 'france'],

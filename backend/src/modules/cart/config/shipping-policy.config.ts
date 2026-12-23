@@ -139,7 +139,11 @@ export const SHIPPING_POLICY: Readonly<ShippingPolicy> = Object.freeze(
  */
 export function metropolitanShippingFeeTTC(subtotalTTC: number): number {
   const { flatFeeTTC, freeFromSubtotalTTC } = SHIPPING_POLICY.france;
-  return subtotalTTC >= freeFromSubtotalTTC ? 0 : flatFeeTTC;
+  // Au centime : 77,88 + 58,89 + 13,23 vaut 149,99999999999997 en flottant.
+  const subtotalCents = Math.round(subtotalTTC * 100);
+  return subtotalCents >= Math.round(freeFromSubtotalTTC * 100)
+    ? 0
+    : flatFeeTTC;
 }
 
 /**

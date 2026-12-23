@@ -65,6 +65,14 @@ describe('Politique de port — port de la France métropolitaine', () => {
   });
 });
 
+describe('Politique de port — seuil comparé au centime', () => {
+  it('trois lignes qui font 150,00 € ouvrent le port offert malgré le flottant', () => {
+    const sousTotal = 77.88 + 58.89 + 13.23;
+    expect(sousTotal).toBeLessThan(150);
+    expect(metropolitanShippingFeeTTC(sousTotal)).toBe(0);
+  });
+});
+
 describe('Politique de port — ce qui sort vers le frontend et les textes', () => {
   it('le frontend reçoit le forfait, le seuil de la métropole et le périmètre de la gratuité, rien d’autre', () => {
     expect(publicShippingPolicy()).toEqual({

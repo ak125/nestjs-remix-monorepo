@@ -82,6 +82,7 @@ const FRENCH_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['GUYANE FRANCAISE', 'RE', 'REUNION', 'LA REUNION', 'YT', 'MAYOTTE'],
   ...['PM', 'SAINT PIERRE ET MIQUELON', 'WF', 'WALLIS ET FUTUNA'],
   ...['PF', 'POLYNESIE FRANCAISE', 'NC', 'NOUVELLE CALEDONIE'],
+  ...['BL', 'SAINT BARTHELEMY', 'MF', 'SAINT MARTIN'],
 ]);
 
 /** Pays absent = France : seul pays que le tunnel de commande propose. */
@@ -229,8 +230,12 @@ export class ShippingCalculatorService
     if (prefix2 === '20') return 'corse';
 
     // DOM-TOM OM1 : 971 (Guadeloupe), 972 (Martinique), 973 (Guyane),
-    //               974 (Réunion), 976 (Mayotte), 975 (St-Pierre-et-Miquelon)
-    if (['971', '972', '973', '974', '975', '976'].includes(prefix3)) {
+    //               974 (Réunion), 975 (St-Pierre-et-Miquelon), 976 (Mayotte).
+    // St-Barthélemy et St-Martin : 97133 et 97150 à la poste, parfois saisis avec
+    // leur code de collectivité, 977 et 978.
+    if (
+      ['971', '972', '973', '974', '975', '976', '977', '978'].includes(prefix3)
+    ) {
       return 'domtom1';
     }
 

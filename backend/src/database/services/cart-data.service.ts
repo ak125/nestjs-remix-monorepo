@@ -244,10 +244,14 @@ export class CartDataService extends SupabaseBaseService {
           (sum, item) => sum + item.quantity,
           0,
         ),
-        subtotal: enrichedItems.reduce(
-          (sum, item) => sum + item.price * item.quantity,
-          0,
-        ),
+        // Arrondi au centime : le seuil de port offert se compare à ce montant.
+        subtotal:
+          Math.round(
+            enrichedItems.reduce(
+              (sum, item) => sum + item.price * item.quantity,
+              0,
+            ) * 100,
+          ) / 100,
         consigne_total: consigneTotal,
         total: 0,
         hasPromo: !!appliedPromo,
