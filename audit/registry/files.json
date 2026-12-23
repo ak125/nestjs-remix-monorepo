@@ -58250,7 +58250,7 @@
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 621,
+      "loc": 634,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -68847,6 +68847,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/brand-logo-files.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 100,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/brand-logo-files.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/brand-logo-provenance.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -77933,7 +77952,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 150,
+      "loc": 122,
       "owner": "__unassigned__",
       "path": "scripts/convert-logos.js",
       "risk": "low",

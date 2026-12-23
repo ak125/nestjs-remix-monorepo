@@ -178,7 +178,7 @@ export function buildGuideSchemas(
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar.webp",
+        url: "https://www.automecanik.com/logo-navbar-v2.webp",
       },
     },
     image: {

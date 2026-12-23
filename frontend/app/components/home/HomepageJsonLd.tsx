@@ -40,8 +40,8 @@ export default function HomepageJsonLd({ faqs }: HomepageJsonLdProps) {
               description:
                 "Catalogue de pièces détachées auto pour toutes marques et modèles",
               url: "https://www.automecanik.com",
-              logo: "https://www.automecanik.com/logo-navbar.webp",
-              image: "https://www.automecanik.com/logo-og.webp",
+              logo: "https://www.automecanik.com/logo-navbar-v2.webp",
+              image: "https://www.automecanik.com/logo-og-v2.webp",
               priceRange: "€€",
               address: {
                 "@type": "PostalAddress",
