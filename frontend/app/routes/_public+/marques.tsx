@@ -148,8 +148,8 @@ export default function Marques() {
             de véhicules supportés. N'hésitez pas à nous contacter pour vérifier
             la disponibilité des pièces pour votre véhicule.
           </p>
-          <div className="text-center">
-            <Button className="px-6 py-3 rounded-lg  mr-4" variant="green">
+          <div className="flex flex-wrap justify-center gap-4">
+            <Button className="px-6 py-3 rounded-lg" variant="green">
               Nous contacter
             </Button>
             <button className="border border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors">
