@@ -89441,7 +89441,7 @@
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 621,
+      "loc": 634,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -100411,6 +100411,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/brand-logo-files.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 100,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/brand-logo-files.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/brand-logo-provenance.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -109971,7 +109991,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 150,
+      "loc": 122,
       "owner": "@ak125",
       "path": "scripts/convert-logos.js",
       "risk": "low",
@@ -113188,15 +113208,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "5ad4b9e392a66e3be17e7e9913f666097b81721226c3a52551c73b323e7578c3",
+      ".spec/00-canon/repository-registry/ownership.yaml": "8431a18312460d26138424ef8c153477202954df7f4c55b748a86b03e6aaf073",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "66ee199db3db638714259d6e9a627eea329e3ffefc056859d00a640da73fa255",
+      "audit/registry/files.json": "29d215f4775f6b3383b78ee6825a2010bbe32ffe7e3bb347bd9df4ff63b7001f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "c3524df867b2"
+    "sotFingerprint": "61b7002db232"
   },
   "runtime": [
     {
