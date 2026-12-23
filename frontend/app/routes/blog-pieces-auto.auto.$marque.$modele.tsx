@@ -390,7 +390,7 @@ export default function BlogPiecesAutoMarqueModele() {
                             minPower === maxPower &&
                             `, ${minPower} ch`}
                           . Pièces d'origine et compatibles, garantie 100%,
-                          livraison 24-48h.
+                          expédition sous 24-48h.
                         </p>
                       );
                     })()}

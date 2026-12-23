@@ -18,7 +18,7 @@ export function TrustSection() {
           <div className="inline-flex p-3 rounded-full bg-blue-100 mb-3">
             <Truck size={28} className="text-blue-600" />
           </div>
-          <h3 className="font-bold text-gray-900">Livraison 24-48h</h3>
+          <h3 className="font-bold text-gray-900">Expédié sous 24-48h</h3>
           <p className="text-sm text-gray-500 mt-1">Expédition rapide</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-5 text-center hover:shadow-lg transition-shadow">

@@ -941,7 +941,7 @@ export default function BlogPiecesAutoIndex() {
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />
-                <span>Livraison rapide 24-48h</span>
+                <span>Expédié sous 24-48h</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />

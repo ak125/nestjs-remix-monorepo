@@ -98,7 +98,7 @@ describe('SeoTitleEngineService.resolveGated (Phase 11 shadow)', () => {
       ...baseCtx,
       seoData: {
         sg_descrip_draft:
-          'Filtre à huile pas cher dès 5€, en stock, livraison 24-48h. Comparez les références compatibles.',
+          'Filtre à huile pas cher dès 5€, en stock, expédié sous 24-48h. Comparez les références compatibles.',
       },
     });
     // le draft transactionnel est rejeté → fallback dynamique propre
@@ -157,7 +157,7 @@ describe('SeoTitleEngineService.resolve (LIVE inchangé — preuve byte-identit�
       pgNameMeta: 'Filtre à huile',
       seoData: {
         sg_descrip_draft:
-          'Filtre à huile pas cher dès 5€, en stock, livraison 24-48h. Comparez les références compatibles.',
+          'Filtre à huile pas cher dès 5€, en stock, expédié sous 24-48h. Comparez les références compatibles.',
       },
       gammeStats: { products_total: 3520, vehicles_total: 1500 },
       brandNames: ['MANN', 'MAHLE', 'BOSCH'],
