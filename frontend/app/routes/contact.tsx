@@ -443,9 +443,6 @@ export default function ContactPage() {
                 Nous vous répondrons dans les plus brefs délais à l'adresse
                 email indiquée.
               </p>
-              <p className="font-medium">
-                Temps de réponse moyen : 2-4 heures ouvrées
-              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -602,9 +599,6 @@ export default function ContactPage() {
                   Support disponible
                 </span>
               </div>
-              <p className="text-xs text-green-600 mt-1">
-                Temps de réponse moyen : 2-4h
-              </p>
             </Alert>
           </div>
 
