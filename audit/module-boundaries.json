@@ -262,7 +262,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116593,
+      "loc_total": 116600,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 596,
-      "loc_total": 114408,
+      "loc_total": 114410,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -972,7 +972,7 @@
         "tests/registry"
       ],
       "files_count": 479,
-      "loc_total": 99512,
+      "loc_total": 99573,
       "has_barrel": true
     },
     "upload": {
