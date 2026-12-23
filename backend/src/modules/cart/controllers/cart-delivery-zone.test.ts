@@ -96,9 +96,47 @@ describe('Panier — port de la zone livrée', () => {
         zone,
         destination,
         free_from_subtotal: seuil,
+        refusal: null,
       });
     },
   );
+
+  it.each<[string, string, string]>([
+    ['98400', 'France', 'Nous ne livrons pas cette adresse en ligne.'],
+    ['1000', 'Belgique', 'Nous ne livrons pas cette adresse en ligne.'],
+    ['10115', 'Autre pays', 'Nous ne livrons pas cette adresse en ligne.'],
+    ['', 'Autre pays', 'Nous ne livrons pas cette adresse en ligne.'],
+    ['1000', 'France', 'Code postal invalide'],
+  ])(
+    '%s (%s) → motif au panier, ni port ni gratuité',
+    async (postalCode, country, motif) => {
+      const { core, shipping } = sujet();
+      const applied = await shipping.applyShipping(req, {
+        postalCode,
+        country,
+      });
+      const cart = await core.getCart(req);
+
+      expect(applied.shipping).toMatchObject({ cost: 0, isFree: false });
+      expect(applied.shipping.refusal).toContain(motif);
+      expect(cart.delivery).toMatchObject({
+        destination: null,
+        free_from_subtotal: null,
+        refusal: applied.shipping.refusal,
+      });
+      expect(cart.totals.shipping).toBe(0);
+      expect(cart.totals.total).toBe(54.38);
+    },
+  );
+
+  it('estimation d’une adresse non servie : refusée', async () => {
+    await expect(
+      sujet().shipping.calculateShipping(req, {
+        postalCode: '98400',
+        country: 'France',
+      }),
+    ).rejects.toThrow('Nous ne livrons pas cette adresse en ligne.');
+  });
 
   it.each<[string, ShippingZone, number | null]>([
     ['75002', 'france', 95.62],

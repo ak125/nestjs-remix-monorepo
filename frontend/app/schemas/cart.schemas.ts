@@ -110,6 +110,8 @@ export const cartSummarySchema = z.object({
       // « en Corse », « à La Réunion »… ; `null` : destination inconnue.
       destination: z.string().nullable(),
       free_from_subtotal: moneySchema.nullable(),
+      // Adresse non servie : motif à afficher tel quel, aucun port à annoncer.
+      refusal: z.string().nullish(),
     })
     .optional(),
 });

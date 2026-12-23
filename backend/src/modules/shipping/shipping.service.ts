@@ -236,6 +236,8 @@ export class ShippingService extends SupabaseBaseService {
     try {
       this.logger.log(`Getting shipping methods for: ${zipCode}`);
 
+      if (this.shippingCalculator?.deliveryRefusal(zipCode)) return [];
+
       const zone = this.shippingCalculator
         ? this.shippingCalculator.determineZone(zipCode)
         : 'france';

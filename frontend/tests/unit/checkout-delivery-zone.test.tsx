@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 /** Client connecté à La Réunion, adresse complète : la page ouvre le paiement. */
-function renderCheckout() {
+function renderCheckout(profile: { zipCode?: string; country?: string } = {}) {
   const Stub = createRoutesStub([
     {
       path: "/checkout",
@@ -76,6 +76,7 @@ function renderCheckout() {
           city: "Saint-Denis",
           country: "France",
           phone: "0262000000",
+          ...profile,
         },
         vehicle: null,
         paymentMethods: [
@@ -143,5 +144,67 @@ describe("Commande livrée hors métropole", () => {
       expect(document.body.textContent).toMatch(/Payer 82,98/),
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("Adresse non servie (question 73)", () => {
+  const REFUS =
+    "Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.";
+
+  beforeEach(() => {
+    postShipping.mockImplementation(async (init: RequestInit) => {
+      const { country } = JSON.parse(String(init.body));
+      const refusal = country === "France" ? null : REFUS;
+      delivery = {
+        zone: "france",
+        destination: null,
+        free_from_subtotal: null,
+        refusal,
+      };
+      return new Response(
+        JSON.stringify({ shipping: { zone: "france", refusal } }),
+      );
+    });
+  });
+
+  it("adresse belge enregistrée → motif affiché, aucun paiement possible", async () => {
+    renderCheckout({ zipCode: "1000", country: "BELGIQUE" });
+    expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
+    expect(document.body.textContent).toContain("Indisponible");
+    expect(document.body.textContent).not.toMatch(/Offerte|Livraison estim/);
+    // Barre du bas (mobile) : plus de montant à payer.
+    expect(
+      screen.getByRole("button", { name: "Livraison indisponible" }),
+    ).toHaveProperty("disabled", true);
+
+    await pay();
+    expect(toastError).toHaveBeenLastCalledWith(REFUS);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("« Autre pays » choisi → refus immédiat ; retour en France → levé", async () => {
+    renderCheckout({ zipCode: "6000", country: "France" });
+    // Code à quatre chiffres : l'adresse s'ouvre, le paiement non.
+    const pays = await screen.findByLabelText<HTMLSelectElement>(/^Pays/);
+    expect(pays.selectedOptions[0].textContent).toBe("France métropolitaine");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continuer vers le paiement" }),
+    );
+    expect(document.body.textContent).toContain(
+      "Code postal invalide : 5 chiffres attendus.",
+    );
+    expect(postShipping).not.toHaveBeenCalled();
+
+    fireEvent.change(pays, { target: { value: "Autre pays" } });
+    expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
+    expect(
+      screen.getByRole("button", { name: "Continuer vers le paiement" }),
+    ).toHaveProperty("disabled", true);
+
+    fireEvent.change(pays, { target: { value: "France" } });
+    fireEvent.change(screen.getByLabelText(/^Code postal/), {
+      target: { value: "06000" },
+    });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

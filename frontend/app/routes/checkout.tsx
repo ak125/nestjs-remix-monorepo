@@ -31,6 +31,7 @@ import {
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import { CheckoutPaiementSection } from "~/components/checkout/CheckoutPaiementSection";
 import { CheckoutStepper } from "~/components/checkout/CheckoutStepper";
+import { DeliveryRefusal } from "~/components/checkout/DeliveryRefusal";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
   MobileBottomBar,
@@ -53,6 +54,8 @@ import {
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import {
+  isUsableZipCode,
+  toCountryChoice,
   type CheckoutActionError,
   type CheckoutFieldErrors,
   type CheckoutUserProfile,
@@ -475,7 +478,9 @@ export default function CheckoutPage() {
     userProfile.address?.trim() &&
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
-    userProfile.country?.trim()
+    userProfile.country?.trim() &&
+    // « 6000 » pour Nice : le client corrige avant de payer.
+    isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const shouldAutoSkip = !!user && hasCompleteAddress;
 
@@ -513,10 +518,9 @@ export default function CheckoutPage() {
     city: userProfile?.city || savedState.current.shippingAddress?.city || "",
     phone:
       userProfile?.phone || savedState.current.shippingAddress?.phone || "",
-    country:
-      userProfile?.country ||
-      savedState.current.shippingAddress?.country ||
-      "France",
+    country: toCountryChoice(
+      userProfile?.country || savedState.current.shippingAddress?.country,
+    ),
   });
 
   const deliveryShipping = useDeliveryShipping(
@@ -737,7 +741,8 @@ export default function CheckoutPage() {
       toast.error(
         deliveryShipping.status === "error"
           ? SHIPPING_ERROR_MESSAGE
-          : "Calcul des frais de port en cours, veuillez patienter un instant.",
+          : (deliveryShipping.refusal ??
+              "Calcul des frais de port en cours, veuillez patienter un instant."),
       );
       submitGuardRef.current = false;
       return;
@@ -1039,6 +1044,21 @@ export default function CheckoutPage() {
               </div>
             )}
 
+            {/* Section livraison ouverte : le motif s'affiche dans le formulaire. */}
+            {deliveryShipping.refusal && activeSection !== "livraison" && (
+              <div className="mb-4">
+                <DeliveryRefusal message={deliveryShipping.refusal}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("livraison")}
+                    className="min-h-11 font-medium underline underline-offset-2"
+                  >
+                    Changer d'adresse
+                  </button>
+                </DeliveryRefusal>
+              </div>
+            )}
+
             <Accordion
               type="single"
               value={activeSection}
@@ -1167,6 +1187,7 @@ export default function CheckoutPage() {
                     onValidated={handleLivraisonValidated}
                     fieldErrors={fieldErrors}
                     emailConflict={actionError?.code === "EMAIL_CONFLICT"}
+                    deliveryRefusal={deliveryShipping.refusal}
                   />
                 </AccordionContent>
               </AccordionItem>
@@ -1318,7 +1339,7 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={!ready || isLocked}
+            disabled={!ready || isLocked || !!deliveryShipping.refusal}
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
@@ -1329,6 +1350,8 @@ export default function CheckoutPage() {
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>
               </>
+            ) : deliveryShipping.refusal ? (
+              <span>Livraison indisponible</span>
             ) : (
               <span>Payer {formatPrice(total)}</span>
             )}

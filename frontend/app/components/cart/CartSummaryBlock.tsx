@@ -8,6 +8,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Link } from "react-router";
+import { DeliveryRefusal } from "~/components/checkout/DeliveryRefusal";
 import { Badge } from "~/components/ui/badge";
 import {
   Tooltip,
@@ -72,6 +73,7 @@ export function CartSummaryBlock({
   );
   const freeShippingScope = shippingPolicy?.freeShippingScope;
   const destination = summary.delivery?.destination;
+  const refusal = summary.delivery?.refusal;
   const isEligibleFreeShipping =
     freeShippingThreshold !== null && summary.subtotal >= freeShippingThreshold;
   const isLite =
@@ -168,10 +170,16 @@ export function CartSummaryBlock({
               )}
             </span>
           </span>
-          {isEligibleFreeShipping ? (
+          {refusal ? (
+            <span className="text-sm font-medium text-slate-600">
+              Indisponible
+            </span>
+          ) : isEligibleFreeShipping ? (
             <span className="text-right">
               <span className="font-bold text-green-600">OFFERTE</span>
-              {freeShippingScope && (
+              {/* Destination connue, écrite à gauche : le périmètre la contredirait
+                  à Monaco. */}
+              {freeShippingScope && !destination && (
                 <span className="block text-xs text-slate-500">
                   {freeShippingScope}
                 </span>
@@ -224,6 +232,16 @@ export function CartSummaryBlock({
         </div>
       </div>
       <div className="px-4 sm:px-6 pb-4 sm:pb-6 space-y-3">
+        {refusal && (
+          <DeliveryRefusal message={refusal}>
+            <Link
+              to="/checkout"
+              className="flex min-h-11 items-center font-medium underline underline-offset-2"
+            >
+              Changer d'adresse
+            </Link>
+          </DeliveryRefusal>
+        )}
         <CheckoutLink
           disabled={isUpdating}
           className="w-full py-4 px-6 bg-cta hover:bg-cta-hover rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3"

@@ -56,6 +56,7 @@ export function CheckoutOrderSummary({
   const returnPolicy = useReturnPolicy();
   const vehicleLabel = vehicle ? formatVehicleName(vehicle) : null;
   const itemCount = cart.summary.total_items;
+  const isRefused = !!cart.summary.delivery?.refusal;
 
   // Delivery ETA — map stock_available to StockStatus
   const stockStatuses: StockStatus[] = cart.items.map((item) => {
@@ -87,25 +88,27 @@ export function CheckoutOrderSummary({
       <h3 className="font-semibold text-slate-900">Votre commande</h3>
 
       {/* Delivery ETA */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-        <Truck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-        <div className="text-sm">
-          {deliveryZone === "france" ? (
-            <>
-              <p className="font-medium text-slate-800">
-                Livraison estimee {deliveryETA.formattedRange}
-              </p>
-              {deliveryETA.estimatedDays <= 3 && (
-                <p className="text-xs text-blue-600 mt-0.5">
-                  Expedition sous 24h
+      {!isRefused && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+          <Truck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            {deliveryZone === "france" ? (
+              <>
+                <p className="font-medium text-slate-800">
+                  Livraison estimee {deliveryETA.formattedRange}
                 </p>
-              )}
-            </>
-          ) : (
-            <p className="font-medium text-slate-800">Expédié sous 24-48h</p>
-          )}
+                {deliveryETA.estimatedDays <= 3 && (
+                  <p className="text-xs text-blue-600 mt-0.5">
+                    Expedition sous 24h
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="font-medium text-slate-800">Expédié sous 24-48h</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Free shipping progress bar */}
       <FreeShippingBar
@@ -125,6 +128,8 @@ export function CheckoutOrderSummary({
           <span className="text-slate-600">Livraison</span>
           {isShippingPending ? (
             <span className="text-slate-500 italic">Calcul en cours…</span>
+          ) : isRefused ? (
+            <span className="font-medium text-slate-600">Indisponible</span>
           ) : cart.summary.shipping_cost > 0 ? (
             <span className="font-medium text-slate-900">
               {formatPrice(cart.summary.shipping_cost)}
@@ -163,12 +168,14 @@ export function CheckoutOrderSummary({
           </div>
           {/* Contextual reassurance messages */}
           <div className="mt-2 space-y-1">
-            <p className="flex items-center gap-1.5 text-xs text-emerald-600">
-              <Package className="h-3 w-3 shrink-0" />
-              {itemCount} article{itemCount > 1 ? "s" : ""} prêt
-              {itemCount > 1 ? "s" : ""} à être expédié
-              {itemCount > 1 ? "s" : ""}
-            </p>
+            {!isRefused && (
+              <p className="flex items-center gap-1.5 text-xs text-emerald-600">
+                <Package className="h-3 w-3 shrink-0" />
+                {itemCount} article{itemCount > 1 ? "s" : ""} prêt
+                {itemCount > 1 ? "s" : ""} à être expédié
+                {itemCount > 1 ? "s" : ""}
+              </p>
+            )}
             {vehicleLabel && (
               <p className="flex items-center gap-1.5 text-xs text-emerald-600">
                 <CheckCircle className="h-3 w-3 shrink-0" />

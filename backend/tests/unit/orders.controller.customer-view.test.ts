@@ -128,6 +128,7 @@ function makeController() {
   const ordersService = {
     getSupabaseClient: jest.fn(() => supabase),
     getOrderById: jest.fn().mockResolvedValue(fullOrder()),
+    assertDeliverable: jest.fn(),
     createOrder: jest.fn().mockResolvedValue(fullOrder()),
     updateOrder: jest.fn().mockResolvedValue({
       ...fullOrder(),

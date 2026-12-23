@@ -111,6 +111,21 @@ const FREE_SHIPPING_REGIONS: readonly string[] = Object.freeze([
 ]);
 
 /**
+ * Refus d'une adresse non servie (étranger, Terres australes). Texte validé par
+ * Marwane (question 73, 23 décembre 2026, mandat LS) : ne pas le reformuler. Le
+ * frontend l'affiche tel que le serveur le renvoie.
+ */
+export const DELIVERY_REFUSED_MESSAGE =
+  'Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.';
+
+/**
+ * Adresse déclarée en France dont le code n'a pas cinq chiffres : souvent un zéro
+ * initial perdu (« 6000 » pour Nice). C'est une saisie à corriger, pas un refus.
+ */
+export const INVALID_POSTAL_CODE_MESSAGE =
+  'Code postal invalide : 5 chiffres attendus.';
+
+/**
  * Règle des zones à la grille au poids (Corse et DOM-TOM) : pas de gratuité,
  * seulement le repli quand la grille est illisible.
  */

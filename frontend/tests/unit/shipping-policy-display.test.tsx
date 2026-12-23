@@ -375,6 +375,31 @@ describe("Destination à côté du port (panier)", () => {
     expect(html).toContain("Changer d&#x27;adresse");
   });
 
+  it("adresse non servie → motif du serveur, ni port offert ni montant", () => {
+    const refusal = "Nous ne livrons pas cette adresse en ligne.";
+    const html = bloc({
+      zone: "france",
+      destination: null,
+      free_from_subtotal: null,
+      refusal,
+    });
+    expect(html).toContain(refusal);
+    expect(html).toContain("Indisponible");
+    expect(html).toContain("Formulaire de contact");
+    expect(html).not.toMatch(/OFFERTE|Offerte d/);
+  });
+
+  it("Monaco, port offert → jamais « en France métropolitaine »", () => {
+    const html = bloc({
+      zone: "france",
+      destination: "à Monaco",
+      free_from_subtotal: 150,
+    });
+    expect(html).toContain("Livraison à Monaco");
+    expect(html).toContain("OFFERTE");
+    expect(html).not.toContain("métropolitaine");
+  });
+
   it("aucune adresse, ou destination inconnue → aucune destination", () => {
     for (const delivery of [
       undefined,

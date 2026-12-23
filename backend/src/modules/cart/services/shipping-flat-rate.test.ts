@@ -179,6 +179,7 @@ describe('Zone de livraison — code postal et pays de l’adresse', () => {
     ['98714', 'Polynésie française', 'domtom2'],
     // Monaco : tarif de la métropole.
     ['98000', 'France', 'france'],
+    ['98000', 'Monaco', 'france'],
     // Métropole, adresse étrangère, code illisible ou absent : zone france.
     ['75002', 'France', 'france'],
     ['2000', 'Belgique', 'france'],
@@ -209,8 +210,8 @@ describe('Destination affichée, lue sur la même ligne que la zone', () => {
     ['98800', 'France', 'en Nouvelle-Calédonie'],
     ['75002', undefined, 'en France métropolitaine'],
     ['01000', 'France', 'en France métropolitaine'],
+    ['98000', 'Monaco', 'à Monaco'],
     // Destination inconnue : rien n'est annoncé.
-    ['98000', 'France', null],
     ['98400', 'France', null],
     ['00100', 'France', null],
     ['20121', 'Italie', null],
@@ -218,6 +219,53 @@ describe('Destination affichée, lue sur la même ligne que la zone', () => {
     [undefined, undefined, null],
   ])('%s, %s → %s', (codePostal, pays, destination) => {
     expect(sujet().describeDestination(codePostal, pays)).toBe(destination);
+  });
+});
+
+describe('Adresse refusée ou non (question 73)', () => {
+  const REFUS =
+    'Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.';
+  const CODE_A_CORRIGER = 'Code postal invalide : 5 chiffres attendus.';
+
+  it.each<[string, string | number | undefined, string | undefined]>([
+    ['France', '75002', 'France'],
+    ['pays absent', '75002', undefined],
+    ['fiche ancienne « 1 »', '37270', '1'],
+    ['Corse', '20200', 'Corse'],
+    ['Guadeloupe', '97110', 'Guadeloupe'],
+    ['La Réunion', '97400', 'ILE DE LA REUNION'],
+    ['Monaco', '98000', 'Monaco'],
+    ['Monaco déclaré en France', '98000', 'France'],
+    ['armées (inchangé)', '00100', 'France'],
+    ['code envoyé en nombre', 75002, 'France'],
+  ])('%s : servie', (_cas, code, pays) => {
+    expect(sujet().deliveryRefusal(code as string, pays)).toBeNull();
+  });
+
+  it.each<[string, string | undefined, string]>([
+    ['Terres australes', '98400', 'France'],
+    ['Belgique', '1000', 'Belgique'],
+    ['Allemagne, code à cinq chiffres', '10115', 'Allemagne'],
+    ['Espagne, code à cinq chiffres', '28001', 'ESPANA'],
+    ['Italie, code corse', '20121', 'Italie'],
+    ['autre pays, sans code', undefined, 'Autre pays'],
+    ['code français inexistant', '99123', 'France'],
+  ])('%s : refusée avec le texte validé', (_cas, code, pays) => {
+    expect(sujet().deliveryRefusal(code, pays)).toBe(REFUS);
+  });
+
+  it.each(['1000', '6000', '', undefined, 'B-1000'])(
+    'France, code « %s » : à corriger',
+    (code) => {
+      expect(sujet().deliveryRefusal(code, 'France')).toBe(CODE_A_CORRIGER);
+    },
+  );
+
+  it('Monaco : 9,90 €, offert dès 150 €', () => {
+    const service = sujet();
+    const zone = service.determineZone('98000', 'Monaco');
+    expect(service.calculateByWeight(40000, 149.99, zone)).toBe(9.9);
+    expect(service.calculateByWeight(40000, 150, zone)).toBe(0);
   });
 });
 

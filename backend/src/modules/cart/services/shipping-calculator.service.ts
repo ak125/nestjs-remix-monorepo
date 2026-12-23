@@ -23,6 +23,8 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import {
+  DELIVERY_REFUSED_MESSAGE,
+  INVALID_POSTAL_CODE_MESSAGE,
   SHIPPING_POLICY,
   metropolitanShippingFeeTTC,
   type ShippingZone,
@@ -72,12 +74,15 @@ function weightGridRule(zone: ShippingZone): WeightGridShippingRule {
 }
 
 /**
- * Façons d'écrire « la France » dans une adresse enregistrée : le tunnel écrit
- * `France`, l'inscription `FR` ; les fiches anciennes peuvent porter le nom ou le
- * code ISO d'un territoire. Comparaison sans casse ni accent.
+ * Pays servis : la France sous toutes les écritures des adresses enregistrées (le
+ * tunnel écrit `France`, l'inscription `FR` ; les fiches anciennes peuvent porter
+ * le nom ou le code ISO d'un territoire), et Monaco, dont le code postal suit la
+ * numérotation française. Comparaison sans casse ni accent.
  */
-const FRENCH_COUNTRY_LABELS: ReadonlySet<string> = new Set([
-  ...['FR', 'FRANCE', 'CORSE'],
+const SERVED_COUNTRY_LABELS: ReadonlySet<string> = new Set([
+  ...['FR', 'FRANCE', 'LA FRANCE', 'REPUBLIQUE FRANCAISE'],
+  ...['FRANCE METROPOLITAINE', 'CORSE', 'MC', 'MONACO'],
+  ...['ILE DE LA REUNION', 'TAHITI'],
   ...['GP', 'GUADELOUPE', 'MQ', 'MARTINIQUE', 'GF', 'GUYANE'],
   ...['GUYANE FRANCAISE', 'RE', 'REUNION', 'LA REUNION', 'YT', 'MAYOTTE'],
   ...['PM', 'SAINT PIERRE ET MIQUELON', 'WF', 'WALLIS ET FUTUNA'],
@@ -85,15 +90,23 @@ const FRENCH_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['BL', 'SAINT BARTHELEMY', 'MF', 'SAINT MARTIN'],
 ]);
 
-/** Pays absent = France : seul pays que le tunnel de commande propose. */
-function isFrenchAddress(country?: string | null): boolean {
-  const label = (country ?? '')
+/**
+ * Pays absent = France, valeur par défaut du tunnel. Une valeur sans aucune lettre
+ * (« 1 » sur des fiches anciennes) n'est pas un pays : le code postal décide.
+ */
+function isServedCountry(country?: string | null): boolean {
+  const label = String(country ?? '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[\s-]+/g, ' ')
     .trim()
     .toUpperCase();
-  return label === '' || FRENCH_COUNTRY_LABELS.has(label);
+  return !/\p{L}/u.test(label) || SERVED_COUNTRY_LABELS.has(label);
+}
+
+/** Code postal sans espaces ; un appel direct peut l'envoyer en nombre. */
+function compactPostalCode(postalCode?: string | null): string {
+  return String(postalCode ?? '').replace(/\s/g, '');
 }
 
 interface Territory {
@@ -122,6 +135,8 @@ const TERRITORIES: Readonly<Record<string, Territory>> = {
   '976': { zone: 'domtom1', destination: 'à Mayotte' },
   '977': { zone: 'domtom1', destination: 'à Saint-Barthélemy' },
   '978': { zone: 'domtom1', destination: 'à Saint-Martin' },
+  // Monaco paie comme la métropole (question 73).
+  '980': { zone: 'france', destination: 'à Monaco' },
   '986': { zone: 'domtom2', destination: 'à Wallis-et-Futuna' },
   '987': { zone: 'domtom2', destination: 'en Polynésie française' },
   '988': { zone: 'domtom2', destination: 'en Nouvelle-Calédonie' },
@@ -136,16 +151,16 @@ function findTerritory(
   postalCode?: string | null,
   country?: string | null,
 ): Territory | null {
-  const code = (postalCode ?? '').replace(/\s/g, '');
-  if (!isFrenchAddress(country) || !/^\d{5}$/.test(code)) return null;
+  const code = compactPostalCode(postalCode);
+  if (!isServedCountry(country) || !/^\d{5}$/.test(code)) return null;
 
   const listed = [5, 3, 2]
     .map((length) => TERRITORIES[code.slice(0, length)])
     .find((territory) => territory !== undefined);
   if (listed) return listed;
 
-  // Départements 01 à 95. Le reste (armées, Monaco, Terres australes) n'a pas
-  // de destination connue.
+  // Départements 01 à 95. Le reste (armées, Terres australes) n'a pas de
+  // destination connue.
   const department = Number(code.slice(0, 2));
   return department >= 1 && department <= 95 ? METROPOLE : null;
 }
@@ -268,7 +283,8 @@ export class ShippingCalculatorService
    * Déterminer la zone de livraison depuis le code postal et le pays de l'adresse.
    *
    * Un code postal français a cinq chiffres : « 2000 » (Anvers) n'est pas la Corse.
-   * Adresse étrangère ou code illisible → france, comme avant.
+   * Adresse sans zone connue (armées, étranger, code illisible) → france ; la
+   * commande n'est acceptée que si `deliveryRefusal` ne la refuse pas.
    */
   determineZone(
     postalCode?: string | null,
@@ -279,14 +295,36 @@ export class ShippingCalculatorService
 
   /**
    * Destination à écrire à côté du port, lue sur la même ligne que la zone.
-   * `null` : destination inconnue (étranger, Monaco, code illisible) ; le tarif
-   * est alors celui de la métropole, mais rien n'est annoncé.
+   * `null` : destination inconnue (armées, étranger, code illisible), rien n'est
+   * annoncé.
    */
   describeDestination(
     postalCode?: string | null,
     country?: string | null,
   ): string | null {
     return findTerritory(postalCode, country)?.destination ?? null;
+  }
+
+  /**
+   * Motif de refus d'une adresse, ou `null` si elle est servie. Seule règle du
+   * site : le panier l'affiche, la création de commande l'oppose.
+   *
+   * L'étranger se reconnaît au pays déclaré : 10115 est Berlin en Allemagne et une
+   * commune de l'Aube en France. Les secteurs postaux aux armées (00) restent
+   * acceptés au tarif de la métropole.
+   */
+  deliveryRefusal(
+    postalCode?: string | null,
+    country?: string | null,
+  ): string | null {
+    if (!isServedCountry(country)) return DELIVERY_REFUSED_MESSAGE;
+
+    const code = compactPostalCode(postalCode);
+    if (!/^\d{5}$/.test(code)) return INVALID_POSTAL_CODE_MESSAGE;
+
+    return code.startsWith('00') || findTerritory(code, country)
+      ? null
+      : DELIVERY_REFUSED_MESSAGE;
   }
 
   /**

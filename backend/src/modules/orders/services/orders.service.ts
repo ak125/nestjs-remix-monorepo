@@ -17,6 +17,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import { SITE_ORIGIN } from '@config/site.constants';
+import { DomainValidationException, ErrorCodes } from '@common/exceptions';
 import { OrderCalculationService } from './order-calculation.service';
 import { OrderStatusService } from './order-status.service';
 import { ShippingService } from '../../shipping/shipping.service';
@@ -298,6 +299,24 @@ export class OrdersService extends SupabaseBaseService {
   }
 
   /**
+   * Refuse une adresse non servie (étranger, Terres australes, code illisible).
+   * Rien n'est écrit : les routes l'appellent avant l'idempotence et le compte
+   * invité, `createOrder` avant toute lecture.
+   */
+  assertDeliverable(address?: OrderAddress | null): void {
+    const refusal = this.shippingCalculator.deliveryRefusal(
+      address?.zipCode,
+      address?.country,
+    );
+    if (!refusal) return;
+    this.logger.warn('order_refused reason=address_not_served');
+    throw new DomainValidationException({
+      code: ErrorCodes.SHIPPING.ADDRESS_NOT_SERVED,
+      message: refusal,
+    });
+  }
+
+  /**
    * Créer une commande complète.
    *
    * INVARIANT F2 (Vault #301, canon `commerce-runtime/authority-graph.yaml#authorities.cart`) :
@@ -332,6 +351,8 @@ export class OrdersService extends SupabaseBaseService {
           'La commande doit contenir au moins une ligne',
         );
       }
+
+      this.assertDeliverable(orderData.shippingAddress);
 
       // Prix et consigne : ceux du tarif en vigueur, jamais ceux de la requête.
       const lignes = await this.lignesAuTarifEnVigueur(orderData.orderLines);

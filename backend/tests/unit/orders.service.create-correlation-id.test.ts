@@ -65,6 +65,7 @@ function makeService(): {
   const shippingCalculator = {
     getCartItemsWeight: jest.fn().mockResolvedValue(1000),
     determineZone: jest.fn().mockReturnValue('france'),
+    deliveryRefusal: jest.fn().mockReturnValue(null),
     calculateByWeight: jest.fn().mockReturnValue(11.19),
   };
   const eventEmitter = { emit: jest.fn() };

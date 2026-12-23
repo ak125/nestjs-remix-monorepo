@@ -82,15 +82,26 @@ export class CartCoreController {
         appliedShipping?.postal_code,
         appliedShipping?.country,
       );
+      const hasDeliveryAddress = !!(
+        appliedShipping?.postal_code || appliedShipping?.country
+      );
+      const refusal = hasDeliveryAddress
+        ? this.shippingCalculator.deliveryRefusal(
+            appliedShipping.postal_code,
+            appliedShipping.country,
+          )
+        : null;
 
       // Poids déjà pré-calculé dans getCartWithMetadata (enrichCartItemsBatch)
       // Pas de 2e requête DB — on réutilise stats.totalWeightG
       const totalWeightG = cartData.stats.totalWeightG || 0;
-      const shippingCost = this.shippingCalculator.calculateByWeight(
-        totalWeightG,
-        cartData.stats.subtotal,
-        zone,
-      );
+      const shippingCost = refusal
+        ? 0
+        : this.shippingCalculator.calculateByWeight(
+            totalWeightG,
+            cartData.stats.subtotal,
+            zone,
+          );
 
       const { shippingFee, totalWithShipping } = computeShippingAndTotal({
         ...cartData.stats,
@@ -116,15 +127,19 @@ export class CartCoreController {
         },
         // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité :
         // `null` en Corse et en DOM-TOM, où le port n'est jamais offert.
+        // `refusal` : adresse non servie, aucun port ni gratuité à annoncer.
         // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
-        delivery: appliedShipping?.postal_code
+        delivery: hasDeliveryAddress
           ? {
               zone,
               destination: this.shippingCalculator.describeDestination(
                 appliedShipping.postal_code,
                 appliedShipping.country,
               ),
-              free_from_subtotal: freeShippingThresholdTTC(zone),
+              free_from_subtotal: refusal
+                ? null
+                : freeShippingThresholdTTC(zone),
+              refusal,
             }
           : null,
         metadata: {
