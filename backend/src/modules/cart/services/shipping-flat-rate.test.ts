@@ -191,6 +191,36 @@ describe('Zone de livraison — code postal et pays de l’adresse', () => {
   });
 });
 
+describe('Destination affichée, lue sur la même ligne que la zone', () => {
+  it.each<[string | undefined, string | undefined, string | null]>([
+    ['20200', 'France', 'en Corse'],
+    ['97110', 'France', 'en Guadeloupe'],
+    ['97133', 'France', 'à Saint-Barthélemy'],
+    ['97150', 'France', 'à Saint-Martin'],
+    ['97200', 'France', 'en Martinique'],
+    ['97300', 'France', 'en Guyane'],
+    ['97 400', 'La Réunion', 'à La Réunion'],
+    ['97500', 'France', 'à Saint-Pierre-et-Miquelon'],
+    ['97600', 'France', 'à Mayotte'],
+    ['97700', 'France', 'à Saint-Barthélemy'],
+    ['97800', 'France', 'à Saint-Martin'],
+    ['98600', 'France', 'à Wallis-et-Futuna'],
+    ['98714', 'France', 'en Polynésie française'],
+    ['98800', 'France', 'en Nouvelle-Calédonie'],
+    ['75002', undefined, 'en France métropolitaine'],
+    ['01000', 'France', 'en France métropolitaine'],
+    // Destination inconnue : rien n'est annoncé.
+    ['98000', 'France', null],
+    ['98400', 'France', null],
+    ['00100', 'France', null],
+    ['20121', 'Italie', null],
+    ['2000', 'France', null],
+    [undefined, undefined, null],
+  ])('%s, %s → %s', (codePostal, pays, destination) => {
+    expect(sujet().describeDestination(codePostal, pays)).toBe(destination);
+  });
+});
+
 describe('Port — Corse et DOM-TOM : grille au poids, jamais offert', () => {
   const HORS_METROPOLE: Array<[ShippingZone, string, number, number]> = [
     // zone, code postal, palier 1–5 kg, palier 5–30 kg de la grille factice

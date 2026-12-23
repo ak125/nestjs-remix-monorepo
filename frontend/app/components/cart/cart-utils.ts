@@ -32,6 +32,20 @@ export function applicableFreeShippingThreshold(
   return shippingPolicy?.freeShippingThresholdTTC ?? null;
 }
 
+/**
+ * Progression vers le port offert, en pourcentage entier arrondi vers le bas :
+ * à 149,99 € le port n'est pas offert, « 100% » serait faux. Calcul en centimes.
+ */
+export function freeShippingPercent(
+  subtotal: number,
+  threshold: number,
+): number {
+  const percent = Math.floor(
+    (Math.round(subtotal * 100) * 100) / Math.round(threshold * 100),
+  );
+  return Math.min(100, Math.max(0, percent));
+}
+
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",

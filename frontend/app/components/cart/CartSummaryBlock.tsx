@@ -71,6 +71,7 @@ export function CartSummaryBlock({
     shippingPolicy,
   );
   const freeShippingScope = shippingPolicy?.freeShippingScope;
+  const destination = summary.delivery?.destination;
   const isEligibleFreeShipping =
     freeShippingThreshold !== null && summary.subtotal >= freeShippingThreshold;
   const isLite =
@@ -154,8 +155,18 @@ export function CartSummaryBlock({
 
         <div className="flex justify-between items-center py-3 border-b border-slate-100">
           <span className="text-slate-600 flex items-center gap-2">
-            <Truck className="h-4 w-4" />
-            Livraison
+            <Truck className="h-4 w-4 shrink-0" />
+            <span>
+              Livraison{destination && ` ${destination}`}
+              {destination && (
+                <Link
+                  to="/checkout"
+                  className="flex min-h-11 items-center text-xs text-slate-500 underline underline-offset-2 hover:text-slate-700 sm:min-h-0"
+                >
+                  Changer d'adresse
+                </Link>
+              )}
+            </span>
           </span>
           {isEligibleFreeShipping ? (
             <span className="text-right">

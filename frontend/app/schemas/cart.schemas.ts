@@ -107,6 +107,8 @@ export const cartSummarySchema = z.object({
   delivery: z
     .object({
       zone: z.string(),
+      // « en Corse », « à La Réunion »… ; `null` : destination inconnue.
+      destination: z.string().nullable(),
       free_from_subtotal: moneySchema.nullable(),
     })
     .optional(),

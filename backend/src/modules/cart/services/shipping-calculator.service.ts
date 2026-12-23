@@ -96,6 +96,60 @@ function isFrenchAddress(country?: string | null): boolean {
   return label === '' || FRENCH_COUNTRY_LABELS.has(label);
 }
 
+interface Territory {
+  zone: ShippingZone;
+  /** Suite de « Livraison … », préposition comprise. */
+  destination: string;
+}
+
+/**
+ * Zone tarifaire et destination par préfixe de code postal. Une seule table : le
+ * port calculé et la destination affichée ne peuvent pas se contredire. Le
+ * préfixe le plus long l'emporte.
+ *
+ * Saint-Barthélemy et Saint-Martin : 97133 et 97150 à la poste, parfois saisis
+ * avec leur code de collectivité, 977 et 978.
+ */
+const TERRITORIES: Readonly<Record<string, Territory>> = {
+  '20': { zone: 'corse', destination: 'en Corse' },
+  '971': { zone: 'domtom1', destination: 'en Guadeloupe' },
+  '97133': { zone: 'domtom1', destination: 'à Saint-Barthélemy' },
+  '97150': { zone: 'domtom1', destination: 'à Saint-Martin' },
+  '972': { zone: 'domtom1', destination: 'en Martinique' },
+  '973': { zone: 'domtom1', destination: 'en Guyane' },
+  '974': { zone: 'domtom1', destination: 'à La Réunion' },
+  '975': { zone: 'domtom1', destination: 'à Saint-Pierre-et-Miquelon' },
+  '976': { zone: 'domtom1', destination: 'à Mayotte' },
+  '977': { zone: 'domtom1', destination: 'à Saint-Barthélemy' },
+  '978': { zone: 'domtom1', destination: 'à Saint-Martin' },
+  '986': { zone: 'domtom2', destination: 'à Wallis-et-Futuna' },
+  '987': { zone: 'domtom2', destination: 'en Polynésie française' },
+  '988': { zone: 'domtom2', destination: 'en Nouvelle-Calédonie' },
+};
+
+const METROPOLE: Territory = {
+  zone: 'france',
+  destination: 'en France métropolitaine',
+};
+
+function findTerritory(
+  postalCode?: string | null,
+  country?: string | null,
+): Territory | null {
+  const code = (postalCode ?? '').replace(/\s/g, '');
+  if (!isFrenchAddress(country) || !/^\d{5}$/.test(code)) return null;
+
+  const listed = [5, 3, 2]
+    .map((length) => TERRITORIES[code.slice(0, length)])
+    .find((territory) => territory !== undefined);
+  if (listed) return listed;
+
+  // Départements 01 à 95. Le reste (armées, Monaco, Terres australes) n'a pas
+  // de destination connue.
+  const department = Number(code.slice(0, 2));
+  return department >= 1 && department <= 95 ? METROPOLE : null;
+}
+
 const ZONE_TABLES: Record<ShippingZone, string> = {
   france: '___xtr_delivery_ape_france',
   corse: '___xtr_delivery_ape_corse',
@@ -220,31 +274,19 @@ export class ShippingCalculatorService
     postalCode?: string | null,
     country?: string | null,
   ): ShippingZone {
-    const code = (postalCode ?? '').replace(/\s/g, '');
-    if (!isFrenchAddress(country) || !/^\d{5}$/.test(code)) return 'france';
+    return findTerritory(postalCode, country)?.zone ?? 'france';
+  }
 
-    const prefix2 = code.substring(0, 2);
-    const prefix3 = code.substring(0, 3);
-
-    // Corse : 20xxx (2A + 2B)
-    if (prefix2 === '20') return 'corse';
-
-    // DOM-TOM OM1 : 971 (Guadeloupe), 972 (Martinique), 973 (Guyane),
-    //               974 (Réunion), 975 (St-Pierre-et-Miquelon), 976 (Mayotte).
-    // St-Barthélemy et St-Martin : 97133 et 97150 à la poste, parfois saisis avec
-    // leur code de collectivité, 977 et 978.
-    if (
-      ['971', '972', '973', '974', '975', '976', '977', '978'].includes(prefix3)
-    ) {
-      return 'domtom1';
-    }
-
-    // DOM-TOM OM2 : 986 (Wallis-et-Futuna), 987 (Polynésie), 988 (Nouvelle-Calédonie)
-    if (['986', '987', '988'].includes(prefix3)) {
-      return 'domtom2';
-    }
-
-    return 'france';
+  /**
+   * Destination à écrire à côté du port, lue sur la même ligne que la zone.
+   * `null` : destination inconnue (étranger, Monaco, code illisible) ; le tarif
+   * est alors celui de la métropole, mais rien n'est annoncé.
+   */
+  describeDestination(
+    postalCode?: string | null,
+    country?: string | null,
+  ): string | null {
+    return findTerritory(postalCode, country)?.destination ?? null;
   }
 
   /**

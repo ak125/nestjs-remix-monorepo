@@ -1,6 +1,10 @@
 import { Sparkles, Truck } from "lucide-react";
 import { useShippingPolicy } from "~/hooks/useRootData";
-import { applicableFreeShippingThreshold, formatPrice } from "./cart-utils";
+import {
+  applicableFreeShippingThreshold,
+  formatPrice,
+  freeShippingPercent,
+} from "./cart-utils";
 
 export function FreeShippingProgress({
   subtotal,
@@ -84,7 +88,7 @@ export function FreeShippingProgress({
         <div className="mt-2">
           <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             <span>Progression</span>
-            <span>{Math.round(progress)}%</span>
+            <span>{freeShippingPercent(subtotal, threshold)}%</span>
           </div>
 
           <div className="h-4 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-black/5">

@@ -32,7 +32,9 @@ function setup(initialProps: Props) {
     ({ zipCode, zone }: Props) =>
       useDeliveryShipping(
         { zipCode, country: "France" },
-        zone ? { zone, free_from_subtotal: null } : undefined,
+        zone
+          ? { zone, destination: null, free_from_subtotal: null }
+          : undefined,
       ),
     { initialProps },
   );

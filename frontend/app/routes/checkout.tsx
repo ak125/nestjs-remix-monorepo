@@ -1227,6 +1227,11 @@ export default function CheckoutPage() {
               total={total}
               vehicle={vehicle}
               isShippingPending={deliveryShipping.status === "pending"}
+              deliveryZone={
+                deliveryShipping.status === "ready"
+                  ? cart.summary.delivery?.zone
+                  : undefined
+              }
             />
           </div>
         </fieldset>

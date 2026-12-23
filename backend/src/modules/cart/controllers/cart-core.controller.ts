@@ -120,6 +120,10 @@ export class CartCoreController {
         delivery: appliedShipping?.postal_code
           ? {
               zone,
+              destination: this.shippingCalculator.describeDestination(
+                appliedShipping.postal_code,
+                appliedShipping.country,
+              ),
               free_from_subtotal: freeShippingThresholdTTC(zone),
             }
           : null,

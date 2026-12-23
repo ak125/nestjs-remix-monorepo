@@ -29,6 +29,12 @@ interface Props {
   vehicle?: VehicleCookie | null;
   /** Le port affiché ne vaut pas encore pour l'adresse saisie. */
   isShippingPending?: boolean;
+  /**
+   * Zone répondue par le backend pour l'adresse saisie. Une date n'est annoncée
+   * que pour `france` : aucun délai n'est sourcé pour la Corse ni les DOM-TOM,
+   * et une adresse encore inconnue peut s'y trouver.
+   */
+  deliveryZone?: string;
   onCartUpdated?: () => void;
 }
 
@@ -44,6 +50,7 @@ export function CheckoutOrderSummary({
   total,
   vehicle,
   isShippingPending = false,
+  deliveryZone,
   onCartUpdated,
 }: Props) {
   const returnPolicy = useReturnPolicy();
@@ -83,11 +90,19 @@ export function CheckoutOrderSummary({
       <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
         <Truck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
         <div className="text-sm">
-          <p className="font-medium text-slate-800">
-            Livraison estimee {deliveryETA.formattedRange}
-          </p>
-          {deliveryETA.estimatedDays <= 3 && (
-            <p className="text-xs text-blue-600 mt-0.5">Expedition sous 24h</p>
+          {deliveryZone === "france" ? (
+            <>
+              <p className="font-medium text-slate-800">
+                Livraison estimee {deliveryETA.formattedRange}
+              </p>
+              {deliveryETA.estimatedDays <= 3 && (
+                <p className="text-xs text-blue-600 mt-0.5">
+                  Expedition sous 24h
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="font-medium text-slate-800">Expédié sous 24-48h</p>
           )}
         </div>
       </div>

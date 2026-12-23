@@ -22,6 +22,7 @@ import { cn } from "../../lib/utils";
 import {
   applicableFreeShippingThreshold,
   formatShippingAmount,
+  freeShippingPercent,
 } from "../cart/cart-utils";
 
 interface CartSidebarSimpleProps {
@@ -136,7 +137,7 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
                   </span>
                 </span>
                 <span className="text-xs font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full">
-                  {Math.round((subtotal / freeShippingThreshold) * 100)}%
+                  {freeShippingPercent(subtotal, freeShippingThreshold)}%
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">

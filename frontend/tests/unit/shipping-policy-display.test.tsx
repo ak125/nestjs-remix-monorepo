@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applicableFreeShippingThreshold,
   formatShippingAmount,
+  freeShippingPercent,
 } from "~/components/cart/cart-utils";
 import { CartSummaryBlock } from "~/components/cart/CartSummaryBlock";
 import { FreeShippingProgress } from "~/components/cart/FreeShippingProgress";
+import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import { FreeShippingBar } from "~/components/checkout/FreeShippingBar";
 import { buildFaqFallback } from "~/components/home/constants";
 import { CartSidebarSimple } from "~/components/navbar/CartSidebarSimple";
@@ -254,7 +256,11 @@ describe("CartSummaryBlock (panier)", () => {
       policy.current = SERVED;
       const html = texte(
         <CartSummaryBlock
-          summary={summary(200, port, { zone, free_from_subtotal: null })}
+          summary={summary(200, port, {
+            zone,
+            destination: null,
+            free_from_subtotal: null,
+          })}
           isUpdating={false}
         />,
       );
@@ -270,7 +276,11 @@ describe("CartSummaryBlock (panier)", () => {
       policy.current = SERVED;
       const html = texte(
         <CartSummaryBlock
-          summary={summary(200, 0, { zone, free_from_subtotal: null })}
+          summary={summary(200, 0, {
+            zone,
+            destination: null,
+            free_from_subtotal: null,
+          })}
           isUpdating={false}
         />,
       );
@@ -307,10 +317,94 @@ describe("CartSidebarSimple (tiroir du panier)", () => {
     "%s : aucune promesse, à 54,38 € comme à 200 €",
     (zone) => {
       for (const subtotal of [54.38, 150, 200]) {
-        const html = tiroir(subtotal, { zone, free_from_subtotal: null });
+        const html = tiroir(subtotal, {
+          zone,
+          destination: null,
+          free_from_subtotal: null,
+        });
         expect(html).not.toMatch(PROMESSE);
         expect(html).not.toContain(SCOPE);
       }
     },
   );
+});
+
+describe("freeShippingPercent", () => {
+  it.each([
+    [149.99, 99],
+    [150, 100],
+    [200, 100],
+    [148.5, 99],
+    [43.5, 29],
+    [0, 0],
+  ])("%s € sur 150 € → %s %", (subtotal, percent) => {
+    expect(freeShippingPercent(subtotal, 150)).toBe(percent);
+  });
+
+  it("149,99 € : ni la barre du panier ni le tiroir n'écrivent 100%", () => {
+    policy.current = SERVED;
+    policy.cart = { items: [], summary: summary(149.99, 9.9) };
+    for (const html of [
+      texte(<FreeShippingProgress subtotal={149.99} />),
+      texte(<CartSidebarSimple isOpen={false} onClose={() => {}} />),
+    ]) {
+      expect(html).toContain("99%");
+      expect(html).not.toContain("100%");
+    }
+  });
+});
+
+describe("Destination à côté du port (panier)", () => {
+  const bloc = (delivery?: CartSummary["delivery"]) => {
+    policy.current = SERVED;
+    return texte(
+      <CartSummaryBlock
+        summary={summary(200, 25.29, delivery)}
+        isUpdating={false}
+      />,
+    );
+  };
+
+  it.each([
+    ["corse", "en Corse"],
+    ["domtom1", "en Guadeloupe"],
+    ["domtom2", "en Nouvelle-Calédonie"],
+  ])("%s → « Livraison %s », lien vers l'adresse", (zone, destination) => {
+    const html = bloc({ zone, destination, free_from_subtotal: null });
+    expect(html).toContain(`Livraison ${destination}`);
+    expect(html).toContain("Changer d&#x27;adresse");
+  });
+
+  it("aucune adresse, ou destination inconnue → aucune destination", () => {
+    for (const delivery of [
+      undefined,
+      { zone: "france", destination: null, free_from_subtotal: 150 },
+    ]) {
+      expect(bloc(delivery)).not.toMatch(/Livraison (en|à) |adresse/);
+    }
+  });
+});
+
+describe("Délai annoncé (commande)", () => {
+  const recapitulatif = (deliveryZone?: string) =>
+    texte(
+      <CheckoutOrderSummary
+        cart={{ items: [], summary: summary(54.38, 9.9) }}
+        total={64.28}
+        deliveryZone={deliveryZone}
+      />,
+    );
+
+  it.each(["corse", "domtom1", "domtom2", undefined])(
+    "zone %s : aucune date, « Expédié sous 24-48h »",
+    (zone) => {
+      const html = recapitulatif(zone);
+      expect(html).toContain("Expédié sous 24-48h");
+      expect(html).not.toMatch(/Livraison estim/);
+    },
+  );
+
+  it("métropole : la date estimée reste affichée", () => {
+    expect(recapitulatif("france")).toMatch(/Livraison estimee \S+ \d+/);
+  });
 });

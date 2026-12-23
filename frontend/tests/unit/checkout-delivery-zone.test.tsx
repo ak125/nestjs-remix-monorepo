@@ -37,7 +37,11 @@ beforeEach(() => {
       postalCode: "97400",
       country: "France",
     });
-    delivery = { zone: "domtom1", free_from_subtotal: null };
+    delivery = {
+      zone: "domtom1",
+      destination: "à La Réunion",
+      free_from_subtotal: null,
+    };
     return new Response(JSON.stringify({ shipping: { zone: "domtom1" } }));
   });
   vi.stubGlobal(
@@ -120,6 +124,9 @@ describe("Commande livrée hors métropole", () => {
       expect(document.body.textContent).toMatch(/Payer 82,98/),
     );
     expect(document.body.textContent).not.toMatch(/64,28/);
+    // Aucun délai sourcé pour les DOM-TOM : pas de date de métropole.
+    expect(document.body.textContent).toContain("Expédié sous 24-48h");
+    expect(document.body.textContent).not.toMatch(/Livraison estim/);
     fireEvent.submit(document.querySelector("#checkout-form")!);
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });

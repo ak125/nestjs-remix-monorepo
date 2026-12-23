@@ -74,14 +74,14 @@ describe('Panier — port de la zone livrée', () => {
 
   // Dernière colonne : seuil de gratuité annoncé au frontend. `null` en Corse
   // et en DOM-TOM (amendement du 22 décembre 2026, mandat KP) : aucune promesse.
-  it.each<[string, string, ShippingZone, number, number | null]>([
-    ['75002', 'France', 'france', 64.28, 150],
-    ['20200', 'France', 'corse', 66.68, null],
-    ['97400', 'FR', 'domtom1', 82.98, null],
-    ['98800', 'France', 'domtom2', 99.28, null],
+  it.each<[string, string, ShippingZone, number, number | null, string]>([
+    ['75002', 'France', 'france', 64.28, 150, 'en France métropolitaine'],
+    ['20200', 'France', 'corse', 66.68, null, 'en Corse'],
+    ['97400', 'FR', 'domtom1', 82.98, null, 'à La Réunion'],
+    ['98800', 'France', 'domtom2', 99.28, null, 'en Nouvelle-Calédonie'],
   ])(
-    '%s (%s) → zone %s, total %s, seuil de gratuité %s',
-    async (postalCode, country, zone, total, seuil) => {
+    '%s (%s) → zone %s, total %s, seuil de gratuité %s, livraison %s',
+    async (postalCode, country, zone, total, seuil, destination) => {
       const { core, shipping } = sujet();
       const applied = await shipping.applyShipping(req, {
         postalCode,
@@ -92,7 +92,11 @@ describe('Panier — port de la zone livrée', () => {
       expect(applied.shipping.zone).toBe(zone);
       expect(cart.totals.shipping).toBe(PORT_FACTICE[zone]);
       expect(cart.totals.total).toBe(total);
-      expect(cart.delivery).toEqual({ zone, free_from_subtotal: seuil });
+      expect(cart.delivery).toEqual({
+        zone,
+        destination,
+        free_from_subtotal: seuil,
+      });
     },
   );
 
