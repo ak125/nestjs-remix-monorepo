@@ -13,6 +13,10 @@ ceux du [gabarit](../../.claude/skills/automecanik-digital-intelligence/referenc
 | R8 véhicule | [renault / clio-iii](r8-vehicules/renault/clio-iii/00-existant.md) | `/constructeurs/renault-140/clio-iii-140004/1-5-dci-19052.html` | texte proposé, non publié |
 | R8 véhicule | [peugeot / 206](r8-vehicules/peugeot/206/00-existant.md) | `/constructeurs/peugeot-128/206-128014/1-1-i-9465.html` | texte proposé, non publié |
 | R8 véhicule | [peugeot / 207](r8-vehicules/peugeot/207/00-existant.md) | `/constructeurs/peugeot-128/207-128018/1-6-hdi-33261.html` | texte proposé, non publié |
+| R8 véhicule | [peugeot / partner-i](r8-vehicules/peugeot/partner-i/00-existant.md) | `/constructeurs/peugeot-128/partner-i-128093/1-9-d-7979.html` | texte court proposé, non publié |
+| R8 véhicule | [renault / kangoo-i](r8-vehicules/renault/kangoo-i/00-existant.md) | `/constructeurs/renault-140/kangoo-i-140021/1-9-d-8990.html` | texte court proposé, non publié |
+| R8 véhicule | [renault / express](r8-vehicules/renault/express/00-existant.md) | `/constructeurs/renault-140/express-140014/1-6-d-2113.html` | texte court proposé, non publié |
+| R8 véhicule | [renault / master-ii](r8-vehicules/renault/master-ii/00-existant.md) | `/constructeurs/renault-140/master-ii-140038/2-5-d-10081.html` | texte court proposé, non publié |
 
 - Clio III, page modèle : `/constructeurs/renault-140/clio-iii-140004.html` répond 410, mais
   `/blog-pieces-auto/auto/renault/clio-iii` est servie et indexable. Sort de cette page : décision de
@@ -21,6 +25,8 @@ ceux du [gabarit](../../.claude/skills/automecanik-digital-intelligence/referenc
   `/blog-pieces-auto/auto/peugeot/206` et `/blog-pieces-auto/auto/peugeot/207` sont servies et
   indexables. Celle nommée « 206 » affiche une 206+ sans motorisation. Sort de ces pages : décision
   de Marwane, non prise.
+- Kangoo I, Express, Master II et Partner I, pages modèles : 410 sous `/constructeurs/`, mais leurs
+  pages du blog sont servies et indexables. Sort de ces pages : décision de Marwane, non prise.
 - R7 : `r7-constructeurs/<marque>/`. Un dossier par marque.
 - R8 : `r8-vehicules/<marque>/<modele>/`. Un dossier par modèle, une partie par motorisation, car
   chaque page R8 présente une seule motorisation.
