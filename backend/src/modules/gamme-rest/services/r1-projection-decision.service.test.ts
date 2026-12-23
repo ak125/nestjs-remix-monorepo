@@ -5,6 +5,7 @@
  */
 import { Logger } from '@nestjs/common';
 import type { ProjectionEnvelope } from '@modules/seo-projection/seo-projection-reader.service';
+import { R1_FACT_KEYS } from '@modules/seo-projection/projection-r1.wiki';
 import {
   R1ProjectionDecisionService,
   R1_PROJECTION_CACHE_SUFFIXES,
@@ -34,7 +35,7 @@ function block(
 
 /** Ce que la fiche déclare dans `facts` : relecture prouvée, page sans précaution propre. */
 const REVIEWED = {
-  key: 'r1_independent_review',
+  key: R1_FACT_KEYS.independentReview,
   value: `sha256:${'a'.repeat(64)}`,
 };
 const NO_PRECAUTION = {
@@ -339,7 +340,10 @@ describe('R1ProjectionDecisionService', () => {
       canary: [TOKEN],
       envelopes: richEnvelopes([
         ...DECLARED,
-        { key: 'r1_precautions_avis_11', value: 'Déjà servie sur la page R3.' },
+        {
+          key: R1_FACT_KEYS.precautionsReview,
+          value: 'Déjà servie sur la page R3.',
+        },
       ]),
     }).service.decide(ALIAS, served, PAGE);
 

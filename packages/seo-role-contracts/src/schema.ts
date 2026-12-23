@@ -61,12 +61,11 @@ export type ValidationDomain = z.infer<typeof ValidationDomain>;
  * Sujet du socle d'un rôle : la page doit y répondre, par son contenu ou par un
  * de ses propres blocs. `never` : aucun motif n'autorise son absence.
  */
-export const CoreTopic = z.object({
+const CoreTopic = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]*$/),
   label: z.string().min(1),
   absence: z.enum(["never", "with_reason"]),
 });
-export type CoreTopic = z.infer<typeof CoreTopic>;
 
 /** Règles de contenu spécifiques (definitions, procedures, comparisons, ...). */
 export const ContentContracts = z

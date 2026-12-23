@@ -416,11 +416,7 @@ function pageAnswers(topicId: string, texts: readonly string[]): boolean {
   );
 }
 
-export type R1TopicState =
-  | 'page'
-  | 'fiche'
-  | 'absent_with_reason'
-  | 'unanswered';
+type R1TopicState = 'page' | 'fiche' | 'absent_with_reason' | 'unanswered';
 
 export interface R1TopicVerdict {
   id: string;

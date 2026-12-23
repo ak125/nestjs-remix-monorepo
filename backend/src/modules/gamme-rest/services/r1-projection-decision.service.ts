@@ -33,7 +33,7 @@ import {
 import { SeoProjectionReaderService } from '@modules/seo-projection/seo-projection-reader.service';
 
 /** Rôle de la paire canary qui ouvre la lecture R1 pour une gamme. */
-export const R1_PROJECTION_ROLE = 'R1_ROUTER' as const;
+const R1_PROJECTION_ROLE = 'R1_ROUTER' as const;
 
 /**
  * Suffixes du segment de clé du cache de réponse gamme. Lecture R1 éteinte : suffixe vide, les
@@ -140,7 +140,7 @@ function toEntityKey(pgAlias: string): string {
  * Seule une section obligatoire absente fait une fiche « incomplète » ; tout autre défaut (bloc
  * hors contrat, collision, défaut futur) est un contrat invalide.
  */
-export function classifyR1ComposeFallback(
+function classifyR1ComposeFallback(
   invalid: readonly R1InvalidEntry[],
 ): R1FallbackReason {
   const incompleteOnly =

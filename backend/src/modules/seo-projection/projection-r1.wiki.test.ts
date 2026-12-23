@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import {
   R1_RENDER_CONTRACT,
   R1_WIKI_SOURCE_ROLES,
+  R1_FACT_KEYS,
   checkR1Topics,
   composeR1WikiBody,
   displayedR1Sections,
@@ -284,9 +285,17 @@ describe('displayedR1Sections — texte affiché après les filtres de R1', () =
   });
 });
 
+it('garde les noms des déclarations attendues du WIKI', () => {
+  expect(R1_FACT_KEYS).toEqual({
+    absentPrefix: 'r1_topic_absent:',
+    precautionsReview: 'r1_precautions_avis_11',
+    independentReview: 'r1_independent_review',
+  });
+});
+
 describe('checkR1Topics — sujets du socle', () => {
   const REVIEW = {
-    key: 'r1_independent_review',
+    key: R1_FACT_KEYS.independentReview,
     value: `sha256:${'0'.repeat(64)}`,
   };
   const absent = (topic: string, value: unknown = 'Motif écrit et relu.') => ({
@@ -480,7 +489,10 @@ describe('checkR1Topics — sujets du socle', () => {
       facts: [
         REVIEW,
         absent('precautions'),
-        { key: 'r1_precautions_avis_11', value: 'Avis du 11 : reprise en R3.' },
+        {
+          key: R1_FACT_KEYS.precautionsReview,
+          value: 'Avis du 11 : reprise en R3.',
+        },
       ],
     });
     expect(cleared.refusal).toBeNull();
@@ -491,7 +503,10 @@ describe('checkR1Topics — sujets du socle', () => {
     'refuse une relecture non prouvée : %p',
     (value) => {
       const result = check({
-        facts: [absent('precautions'), { key: 'r1_independent_review', value }],
+        facts: [
+          absent('precautions'),
+          { key: R1_FACT_KEYS.independentReview, value },
+        ],
       });
 
       expect(result.refusal).toBe('REVIEW_NOT_PROVEN');
