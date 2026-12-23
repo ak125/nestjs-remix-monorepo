@@ -42222,7 +42222,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 742,
+      "loc": 743,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "medium",
@@ -42499,6 +42499,28 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual"
+      ],
+      "domain": "D5",
+      "id": "backend/src/modules/blog/utils/source-provenance.util.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/blog/utils/source-provenance.util.ts"
+      ],
+      "kind": "test",
+      "loc": 56,
+      "owner": "@ak125/content-team",
+      "path": "backend/src/modules/blog/utils/source-provenance.util.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual",
         "reachability"
       ],
@@ -42506,13 +42528,14 @@
       "id": "backend/src/modules/blog/utils/source-provenance.util.ts",
       "importedBy": [
         "backend/src/modules/blog/services/blog-seo.service.ts",
-        "backend/src/modules/blog/services/r6-guide.service.ts"
+        "backend/src/modules/blog/services/r6-guide.service.ts",
+        "backend/src/modules/blog/utils/source-provenance.util.test.ts"
       ],
       "imports": [
         "backend/src/config/source-provenance.constants.ts"
       ],
       "kind": "service",
-      "loc": 46,
+      "loc": 54,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/utils/source-provenance.util.ts",
       "risk": "medium",
@@ -79806,7 +79829,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 23,
+      "loc": 22,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/SourcesDisclaimer.tsx",
       "risk": "low",
@@ -82871,7 +82894,7 @@
         "~/components/ui/badge"
       ],
       "kind": "config",
-      "loc": 65,
+      "loc": 68,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/R6SourcesBlock.tsx",
       "risk": "low",
@@ -101843,6 +101866,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/guide-sources-display.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 64,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/guide-sources-display.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/guides-renamed-alias-redirect.test.ts",
       "importedBy": [],
       "imports": [],
@@ -113104,11 +113147,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "1663fb9668ad7b886a2244dbbcb60872c35c7f1f28d19ed2fb0fea93219785ce",
+      "audit/registry/files.json": "f837b130a2a8fa43038fbf9551e75719c624ae71af2b794226a0dabd0b063b4f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "a816b4e915c2"
+    "sotFingerprint": "02b6790e3312"
   },
   "runtime": [
     {
