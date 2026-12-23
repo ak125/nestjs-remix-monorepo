@@ -18,6 +18,9 @@ du 2026-11-05 pour « entretien clio 3 1.5 dci » ; E = suggestions Google dans 
 | Ma Clio 3 1.5 dCi est-elle une 68, 86, 88 ou 106 ch ? | P, à confirmer | partielle | avant la page R8 : R7 et choix du véhicule | directive 1999/37/CE, champ P.2 |
 | Courroie d'accessoire, support moteur, vanne EGR, freins pour Clio 3 | P | liens présents | pages de pièces (R2) | catalogue |
 
+Trois questions sont rendues par la PR #2224 en bas de page : périodicité des révisions, référence de
+la pièce actuelle, numéro d'identification. Leur texte est dans [04-contenu.md](04-contenu.md).
+
 La question sur la puissance n'a plus sa place en R8 depuis la décision du 21 déc. 2026
 ([00-existant.md](00-existant.md), « Règle de contenu »).
 

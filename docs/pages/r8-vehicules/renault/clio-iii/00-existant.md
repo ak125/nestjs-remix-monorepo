@@ -71,6 +71,6 @@ Le break est un autre modèle du catalogue (140005) ; il aura son propre dossier
 
 ## Reprise
 
-Prêt : maquette validée, texte proposé pour la 86 ch. Manque : sources archivées, avis du 06 et du
-11, reprise de #2224, sort des liens vers des pages de pièces sans offre (bilan DS-21), textes des
-autres motorisations.
+Prêt : rendu réel gardé par Marwane le 2026-12-23 comme base des pages véhicule, texte proposé pour
+la 86 ch. Manque : sources archivées, avis du 06 et du 11, sort des liens du catalogue vers des
+pages de pièces sans offre (point ouvert de #2224), textes des autres motorisations.

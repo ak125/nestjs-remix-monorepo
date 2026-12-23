@@ -1,7 +1,7 @@
 # Contenu proposé — R7 Renault
 
-Brouillon du 2026-12-23, non publié. Base : textes de la maquette V4.2 transmis par le fil du
-projet. « Ajout » signale ce qui n'y figure pas. Les renvois S1 à S3 sont en fin de fichier.
+Brouillon du 2026-12-23, non publié. Base : textes de la maquette V4.2, retenue
+par Marwane le 2026-12-23, transmis par le fil du projet. « Ajout » signale ce qui n'y figure pas. Les renvois S1 à S3 sont en fin de fichier.
 
 ## Balises
 
@@ -42,7 +42,18 @@ Consultez le programme d'entretien de votre version. Les intervalles varient sel
 
 ## Questions fréquentes
 
-Les cinq questions de la maquette V4.2 ne sont pas recopiées ici : leur texte reste à relire. Une sixième est proposée (ajout) :
+Textes de la page rendue dans la PR #2449 (brouillon, tête `ed7d860620`), recopiés sans changement. Les cinq premières viennent de la maquette V4.2 ; la sixième est l'ajout proposé dans ce dossier, repris par ce rendu.
+
+**Comment trouver une pièce pour ma Renault avec sa référence ?** Saisissez la référence complète dans la recherche, en conservant les zéros du début. Par exemple, W 75/3 permet de retrouver la famille des filtres à huile. Vérifiez ensuite les indications du catalogue pour votre véhicule.
+
+**Pourquoi deux Clio III 1.5 dCi peuvent-elles utiliser des pièces différentes ?** Une Clio III 1.5 dCi de 86 ch et une version de 106 ch portent le même nom de moteur. La puissance, la date de fabrication et les équipements peuvent modifier le choix de la pièce.
+
+**Quelle version choisir si ma Renault ressemble à la photo ?** Utilisez la photo pour repérer le modèle. Comparez la génération, la carrosserie, l’année et la puissance avec les documents de votre véhicule. Pour un Kangoo, distinguez notamment la version particulière de la version Express.
+
+**Puis-je utiliser une pièce Dacia sur ma Renault ?** Certaines références sont communes aux deux marques. Vérifiez que le catalogue mentionne votre version exacte et comparez la référence d’origine. La ressemblance des deux pièces ne suffit pas.
+
+**Que faire si ma motorisation manque dans la liste ?** Ouvrez le catalogue complet de la gamme recherchée et reprenez la sélection de votre Renault. Si plusieurs versions restent possibles, faites confirmer la référence par un professionnel avant de commander.
+<!-- Réponses 1 à 5 : exemples et valeurs du catalogue (S2). « Certaines références sont communes aux deux marques » : à confirmer, sans source lue pour ce dossier. -->
 
 **Où lire la puissance de ma Renault ?** Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Pour une Clio III 1.5 dCi, notre catalogue donne par exemple 63 kW pour 86 ch.
 <!-- S1, S2. -->

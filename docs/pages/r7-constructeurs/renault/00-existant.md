@@ -36,5 +36,6 @@ Lue en PROD le 2026-12-23 à 21:50 UTC : `/constructeurs/renault-140.html`, 200,
 
 ## Reprise
 
-Prêt : texte proposé. Manque : relecture de la V4.2 par Marwane, avis du 06 et du 11, accord sur le
-titre, la description et le H1, code de la page, sources archivées dans RAW.
+Prêt : texte proposé ; maquette V4.2 retenue et rendu réel gardé par Marwane le 2026-12-23, avec le
+titre, la description et le H1 servis ; code dans la PR #2449, brouillon. Manque : avis du 06 et du
+11, blocs de contenu à écrire en base, sources archivées dans RAW.

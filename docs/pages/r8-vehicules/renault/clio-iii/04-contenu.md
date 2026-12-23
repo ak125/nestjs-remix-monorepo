@@ -1,6 +1,7 @@
 # Contenu proposé — R8 Renault Clio III
 
-Brouillon du 2026-12-23, non publié. Il se place dans la maquette validée de la 86 ch. Les renvois
+Brouillon du 2026-12-23, non publié. Il se place dans le rendu réel de la 86 ch,
+gardé par Marwane le 2026-12-23 comme base des pages véhicule (PR #2224, brouillon). Les renvois
 S1 à S5 sont en fin de fichier.
 
 ## 1.5 dCi 86 ch (type 19052)
@@ -30,14 +31,15 @@ Pour une révision, commencez par les quatre filtres : huile, air, carburant et 
 
 ### Questions fréquentes
 
-À soumettre à Marwane : la maquette validée n'a pas de questions, et seules des réponses propres au véhicule et validées peuvent y entrer. Sans balisage FAQ (contrat R8).
+Textes rendus par la PR #2224 (brouillon, tête `203b2207c8`), gardés par Marwane le 2026-12-23. Ces trois questions s'affichent sur toutes les pages véhicule : le nom du véhicule vient des données, et la phrase sur la notice Renault n'apparaît que pour la Clio III. Sans balisage FAQ (contrat R8).
 
-**Où trouver la périodicité des révisions de ma Clio III ?** Dans le carnet d'entretien de la voiture. La notice Renault de la Clio III y renvoie.
+**Où trouver la périodicité des révisions de votre Renault Clio III ?** Dans le carnet d'entretien de la voiture. La notice Renault de la Clio III y renvoie.
 <!-- S3. -->
 
-**Où trouver la référence de ma pièce actuelle ?** Sur la pièce, sur sa boîte ou sur la facture de la dernière intervention. Saisissez-la dans la recherche, puis vérifiez que la pièce est bien proposée pour votre Clio.
+**Où trouver la référence de votre pièce actuelle ?** Sur la pièce, sur sa boîte ou sur la facture de la dernière intervention. Saisissez-la dans la recherche générale du site, puis vérifiez que la pièce est bien proposée pour votre Renault Clio III.
+<!-- « recherche générale du site » est un lien vers la recherche, en nofollow. -->
 
-**Où lire le numéro d'identification de ma Clio ?** Au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
+**Où lire le numéro d'identification de votre Renault Clio III ?** Au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
 <!-- S4. La page servie donne déjà le même repère. -->
 
 ## Retiré du premier brouillon
