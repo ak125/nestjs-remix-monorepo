@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: f5bdf8c9c04dfa3dc28999757ed53a930f86f03dab3f3cfa14a8cdf3ac13c574
+source_sha256: 663fe673cb3687531b243f3ffc04328a661226c7cca596f2c7dbd3f7d266e668
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3383 |
+| Files (Layer 1) | 3384 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `ba5f8fe35383`.
+Source sotFingerprint: `e2b2d5a0b912`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `ba5f8fe35383`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 215 (test=197, service=13, config=4, controller=1)
+- **Files**: 216 (test=198, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (199), __unassigned__ (16)
+- **Top owners**: @ak125 (200), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=199
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=200
 
 ### D3 — SEO & Sitemap
 
@@ -97,7 +97,7 @@ Source sotFingerprint: `ba5f8fe35383`.
 - **Runtime entrypoints**: 347
 - **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (269)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=517, UNKNOWN=435
+- **Status**: LIVE=516, UNKNOWN=436
 
 ### D9 — Import / ETL / Normalisation
 
@@ -169,7 +169,7 @@ Source sotFingerprint: `ba5f8fe35383`.
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=139, UNKNOWN=104
+- **Status**: LIVE=138, UNKNOWN=105
 
 ## Voir aussi
 
