@@ -1686,13 +1686,7 @@ export default function BlogGuidesIndex() {
 
       {/* ========== CTA FINAL ========== */}
       <section className="relative py-14 text-white overflow-hidden">
-        <img
-          src="/images/og/transaction.webp"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-          loading="lazy"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-green-700/90 to-emerald-700/85" />
+        <div className="absolute inset-0 bg-gradient-to-r from-green-700 to-emerald-700" />
         <div className="container mx-auto px-4 text-center relative">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">
             Besoin de conseils personnalises ?
