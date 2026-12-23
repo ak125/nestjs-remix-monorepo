@@ -292,7 +292,7 @@ export default function InvoicesIndex() {
               type="submit"
               disabled={isLoading}
             >
-              \n {isLoading ? "Recherche..." : "Rechercher"}\n
+              {isLoading ? "Recherche..." : "Rechercher"}
             </Button>
           </Form>
         </div>

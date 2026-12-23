@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 157,
-      "loc_total": 44748,
+      "loc_total": 45337,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6307,
+      "loc_total": 6325,
       "has_barrel": true
     },
     "blog": {
@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 43,
-      "loc_total": 15451,
+      "files_count": 44,
+      "loc_total": 15516,
       "has_barrel": false
     },
     "bot-guard": {
@@ -239,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 77,
+      "loc_total": 16857,
       "has_barrel": false
     },
     "errors": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116129,
+      "loc_total": 116418,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 113075,
+      "loc_total": 113570,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -412,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7355,
+      "loc_total": 7356,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -706,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64717,
+      "loc_total": 64964,
       "has_barrel": true
     },
     "search": {
@@ -903,8 +903,8 @@
         "backend/src/modules/support/services/__tests__",
         "backend/src/modules/support/types"
       ],
-      "files_count": 35,
-      "loc_total": 10856,
+      "files_count": 38,
+      "loc_total": 11539,
       "has_barrel": true
     },
     "system": {
@@ -970,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 461,
-      "loc_total": 94266,
+      "files_count": 474,
+      "loc_total": 97892,
       "has_barrel": true
     },
     "upload": {
@@ -1020,7 +1020,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9848,
+      "loc_total": 9879,
       "has_barrel": false
     },
     "wiki": {

@@ -26,10 +26,7 @@ export const R1TrustStrip = memo(function R1TrustStrip() {
         <Truck className="w-6 h-6 text-blue-600 shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900 leading-tight">
-            Livraison 24–48h
-          </p>
-          <p className="text-xs text-gray-500 leading-tight mt-0.5">
-            Expédition le jour même avant 15h
+            Expédié sous 24–48h
           </p>
         </div>
       </div>

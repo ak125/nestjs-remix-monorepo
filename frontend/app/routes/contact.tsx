@@ -15,21 +15,25 @@ import {
   useLoaderData,
   useActionData,
   Form,
+  useLocation,
   useNavigation,
   Link,
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
 import { toast } from "sonner";
+import { readContactSource } from "~/components/diagnostic-wizard/results/v1a-handoff-client";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
+import { SITE_CONFIG } from "~/config/site";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { getProxyHeaders } from "~/utils/proxy-headers.server";
 import { getSession } from "../server/session.server";
 
 /**
@@ -77,6 +81,25 @@ interface ContactRequest {
    * null si l'utilisateur arrive en direct sur /contact.
    */
   source_page?: string | null;
+  /**
+   * Champ du formulaire non présenté au visiteur (même champ que le formulaire
+   * d'inscription). Transmis tel quel : c'est le backend qui décide.
+   */
+  website?: string;
+}
+
+/**
+ * Message montré quand le backend répond 429 : trop de demandes en peu de
+ * temps depuis le même visiteur. La page y ajoute le téléphone et l'adresse
+ * de contact qu'elle affiche déjà.
+ */
+const TOO_MANY_REQUESTS_MESSAGE =
+  "Trop de demandes envoyées en peu de temps. Merci de réessayer dans quelques minutes.";
+
+class TooManyRequestsError extends Error {
+  constructor() {
+    super(TOO_MANY_REQUESTS_MESSAGE);
+  }
 }
 
 /**
@@ -102,6 +125,7 @@ function readTicketNumber(result: unknown): string | null {
 // Service temporaire pour le contact
 async function createContact(
   contactData: ContactRequest,
+  request: Request,
 ): Promise<{ ticketNumber: string }> {
   // TODO: Intégrer avec le vrai API backend
   const baseUrl = process.env.API_BASE_URL || "http://127.0.0.1:3000";
@@ -111,9 +135,17 @@ async function createContact(
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
+      // Session du visiteur et en-têtes posés par le proxy : le backend
+      // applique sa limite par visiteur, pas à l'appel local.
+      Cookie: request.headers.get("Cookie") || "",
+      ...getProxyHeaders(request),
     },
     body: JSON.stringify(contactData),
   });
+
+  if (response.status === 429) {
+    throw new TooManyRequestsError();
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -167,7 +199,7 @@ interface LoaderData {
   supportConfig: {
     phone: string;
     email: string;
-    address: string;
+    address?: string;
     workingHours: string;
   };
 }
@@ -182,10 +214,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     userName: session.get("userName"),
     userId: userId,
     supportConfig: {
-      phone: "+33 1 23 45 67 89",
-      email: "support@votre-entreprise.com",
-      address: "123 Rue de l'Exemple\n75001 Paris\nFrance",
-      workingHours: "Lun-Ven 9h-18h",
+      phone: SITE_CONFIG.contact.phone.display,
+      email: SITE_CONFIG.contact.email,
+      workingHours: SITE_CONFIG.contact.phone.hours,
     },
   };
 
@@ -203,6 +234,8 @@ interface ActionData {
   fieldErrors?: Record<string, string>;
   error?: string;
   ticketNumber?: string;
+  /** Le backend a répondu 429 : trop de demandes en peu de temps. */
+  rateLimited?: boolean;
 }
 
 export async function action({
@@ -260,6 +293,7 @@ export async function action({
     customerId: session.get("userId"),
     orderNumber: (formData.get("orderNumber") as string)?.trim() || undefined,
     source_page: (formData.get("source_page") as string)?.trim() || null,
+    website: (formData.get("website") as string) || undefined,
     vehicleInfo: {
       brand: (formData.get("vehicleBrand") as string)?.trim() || undefined,
       model: (formData.get("vehicleModel") as string)?.trim() || undefined,
@@ -277,13 +311,21 @@ export async function action({
   };
 
   try {
-    const result = await createContact(contactData);
+    const result = await createContact(contactData, request);
     const successData: ActionData = {
       success: true,
       ticketNumber: result.ticketNumber,
     };
     return successData;
   } catch (error) {
+    if (error instanceof TooManyRequestsError) {
+      const limitedData: ActionData = {
+        success: false,
+        rateLimited: true,
+        error: error.message,
+      };
+      return data(limitedData, { status: 429 });
+    }
     logger.error("Erreur lors de la création du ticket:", error);
     const errorData: ActionData = {
       success: false,
@@ -307,14 +349,16 @@ export default function ContactPage() {
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Mini-CRM V0 — capture document.referrer côté CSR uniquement.
+  // Mini-CRM V0 — diagnostic d'origine transmis par le lien, sinon
+  // document.referrer, côté CSR uniquement.
   // null si arrivée directe ; PAS '/contact' (faux signal).
+  // Lu au montage seulement : l'envoi du formulaire remplace l'état du lien.
+  const { state: linkState } = useLocation();
+  const [diagnosticSource] = useState(() => readContactSource(linkState));
   const [sourcePage, setSourcePage] = useState<string>("");
   useEffect(() => {
-    if (typeof document !== "undefined" && document.referrer) {
-      setSourcePage(document.referrer);
-    }
-  }, []);
+    setSourcePage(diagnosticSource ?? document.referrer);
+  }, [diagnosticSource]);
 
   const isSubmitting = navigation.state === "submitting";
 
@@ -398,9 +442,6 @@ export default function ContactPage() {
               <p>
                 Nous vous répondrons dans les plus brefs délais à l'adresse
                 email indiquée.
-              </p>
-              <p className="font-medium">
-                Temps de réponse moyen : 2-4 heures ouvrées
               </p>
             </div>
 
@@ -516,33 +557,37 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="flex items-start">
-                  <svg
-                    className="w-5 h-5 text-gray-400 mt-1 mr-3 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">Adresse</p>
-                    <pre className="text-sm text-gray-600 whitespace-pre-line">
-                      {supportConfig.address}
-                    </pre>
+                {supportConfig.address ? (
+                  <div className="flex items-start">
+                    <svg
+                      className="w-5 h-5 text-gray-400 mt-1 mr-3 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        Adresse
+                      </p>
+                      <pre className="text-sm text-gray-600 whitespace-pre-line">
+                        {supportConfig.address}
+                      </pre>
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
 
@@ -554,9 +599,6 @@ export default function ContactPage() {
                   Support disponible
                 </span>
               </div>
-              <p className="text-xs text-green-600 mt-1">
-                Temps de réponse moyen : 2-4h
-              </p>
             </Alert>
           </div>
 
@@ -564,8 +606,13 @@ export default function ContactPage() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow p-6">
               <Form ref={formRef} method="post" className="space-y-6">
-                {/* Mini-CRM V0 — page d'origine (document.referrer côté CSR) */}
+                {/* Mini-CRM V0 — page d'origine (diagnostic ou document.referrer) */}
                 <input type="hidden" name="source_page" value={sourcePage} />
+                {sourcePage.startsWith("/diagnostic-auto?") && (
+                  <p className="text-sm text-gray-600">
+                    Le lien vers votre diagnostic sera joint à votre demande.
+                  </p>
+                )}
 
                 {/* Erreur générale */}
                 {actionData?.error && (
@@ -587,10 +634,29 @@ export default function ContactPage() {
                           d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                         />
                       </svg>
-                      <span>{actionData.error}</span>
+                      <span>
+                        {actionData.error}
+                        {actionData.rateLimited && (
+                          <>
+                            {" "}
+                            Vous pouvez aussi nous joindre au{" "}
+                            {supportConfig.phone} ou à {supportConfig.email}.
+                          </>
+                        )}
+                      </span>
                     </div>
                   </Alert>
                 )}
+
+                {/* Champ non présenté au visiteur (même champ que l'inscription) */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="absolute opacity-0 h-0 w-0 overflow-hidden pointer-events-none"
+                  aria-hidden="true"
+                />
 
                 {/* Informations personnelles */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
