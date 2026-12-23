@@ -57,6 +57,16 @@ export const ValidationDomain = z.enum([
 ]);
 export type ValidationDomain = z.infer<typeof ValidationDomain>;
 
+/**
+ * Sujet du socle d'un rôle : la page doit y répondre, par son contenu ou par un
+ * de ses propres blocs. `never` : aucun motif n'autorise son absence.
+ */
+const CoreTopic = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  label: z.string().min(1),
+  absence: z.enum(["never", "with_reason"]),
+});
+
 /** Règles de contenu spécifiques (definitions, procedures, comparisons, ...). */
 export const ContentContracts = z
   .object({
@@ -98,6 +108,8 @@ export type PromotionGate = z.infer<typeof PromotionGate>;
 export const RoleContract = z.object({
   id: z.nativeEnum(RoleId),
   allowed_sections: z.array(SectionSpec),
+  /** Socle de sujets, dans l'ordre de lecture ; absent : rôle sans contrôle par sujets. */
+  core_topics: z.array(CoreTopic).optional(),
   forbidden_overlap: z.array(z.union([z.string(), z.nativeEnum(RoleId)])),
   allowed_schemas: z.array(SchemaOrgType),
   content_contracts: ContentContracts,

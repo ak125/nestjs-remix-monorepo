@@ -23,10 +23,7 @@ describe("@repo/seo-role-contracts — conformance", () => {
   it("each canon-content RoleId has a registered contract", () => {
     for (const roleId of CANON_CONTENT_ROLES) {
       const contract = CONTRACTS[roleId];
-      assert.ok(
-        contract,
-        `Missing contract for canon-content role ${roleId}`,
-      );
+      assert.ok(contract, `Missing contract for canon-content role ${roleId}`);
     }
   });
 
@@ -75,6 +72,20 @@ describe("@repo/seo-role-contracts — conformance", () => {
         `${roleId} must declare ≥ 1 semantic_intent`,
       );
     }
+  });
+
+  it("R1 declares its core topics once, and price can never be absent", () => {
+    const topics = CONTRACTS[RoleId.R1_ROUTER]!.core_topics ?? [];
+    assert.deepEqual(
+      topics.map((topic) => [topic.id, topic.absence]),
+      [
+        ["compatibilite", "with_reason"],
+        ["prix", "never"],
+        ["types", "with_reason"],
+        ["marques", "with_reason"],
+        ["precautions", "with_reason"],
+      ],
+    );
   });
 
   it("getContract throws for deprecated/sunset/non-content roles", () => {

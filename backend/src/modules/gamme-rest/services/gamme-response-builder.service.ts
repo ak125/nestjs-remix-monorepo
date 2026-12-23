@@ -8,6 +8,7 @@ import {
 } from './gamme-data-transformer.service';
 import { GammeRpcService } from './gamme-rpc.service';
 import { BuyingGuideDataService } from './buying-guide-data.service';
+import { R1ProjectionDecisionService } from './r1-projection-decision.service';
 import { ReferenceService } from '../../seo/services/reference.service';
 import { SeoTitleEngineService } from '../../seo/services/seo-title-engine.service';
 import { ResolvedPageSeo } from '../../seo/types/resolved-seo-field';
@@ -99,6 +100,7 @@ export class GammeResponseBuilderService {
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
     private readonly internalLinking: InternalLinkingService,
     private readonly r4Consolidation: R4ConsolidationPolicyService,
+    private readonly r1Projection: R1ProjectionDecisionService,
   ) {}
 
   /**
@@ -286,6 +288,75 @@ export class GammeResponseBuilderService {
       }
     }
 
+    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
+    let equipementiers =
+      this.transformer.processEquipementiers(equipementiersRaw);
+
+    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
+    const topBrands = gammeStats.top_brands || [];
+    if (topBrands.length > equipementiers.length) {
+      const selectedBrands = topBrands
+        .filter((b) => b.name && b.count > 0)
+        .slice(0, 6);
+      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
+      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
+      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
+      const logoMap = await this.rpcService.getEquipementierLogos(
+        selectedBrands.map((b) => b.name),
+      );
+      equipementiers = selectedBrands.map((b) => ({
+        title: b.name,
+        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
+        image: buildEquipementierLogoUrl(
+          logoMap.get(b.name.toUpperCase()) ?? null,
+        ),
+      }));
+    }
+
+    // Corps R1 depuis la fiche WIKI projetée (mandat KR), seulement pour une
+    // gamme du canary : hors canary, aucune lecture, aucune décision. Le corps
+    // n'est remplacé que sur un verdict prêt ; tout repli garde le corps servi.
+    // Placé avant les gardes de liens, qui s'appliquent ainsi aux deux corps.
+    let r1ProjectionMeta: {
+      role: string;
+      status: string;
+      servedBodySource: string;
+      fallbackReason: string | null;
+      servedTextChars: number;
+      wikiTextChars: number;
+      servedFaqQuestions: number;
+      wikiFaqQuestions: number;
+      unansweredTopics: string[];
+    } | null = null;
+    if (this.r1Projection.isTargeted(pgAlias)) {
+      const decision = await this.r1Projection.decide(
+        pgAlias,
+        pageContent || '',
+        {
+          // Blocs que la page affiche sans dépendre du corps éditorial.
+          // Sélecteur de véhicule : dans l'en-tête de toute page R1.
+          compatibilite: ['Sélecteur de véhicule'],
+          // Liste réellement envoyée à la page ; vide, son bloc ne s'affiche pas.
+          marques: equipementiers.map((e) => String(e.title ?? '')),
+          // Prix : aucun bloc n'en écrit sans le corps éditorial.
+        },
+      );
+      if (decision.projectionStatus === 'READY_FOR_RENDER') {
+        pageContent = decision.html;
+      }
+      r1ProjectionMeta = {
+        role: decision.projectionRole,
+        status: decision.projectionStatus,
+        servedBodySource: decision.servedBodySource,
+        fallbackReason: decision.fallbackReason,
+        servedTextChars: decision.servedTextChars,
+        wikiTextChars: decision.wikiTextChars,
+        servedFaqQuestions: decision.servedFaqQuestions,
+        wikiFaqQuestions: decision.wikiFaqQuestions,
+        unansweredTopics: decision.unansweredTopics,
+      };
+    }
+
     // ── R1 Images: sélection déterministe via normalizer ──
     // Shape: see frontend/app/types/r1-images.types.ts (R1ImageItem)
     let r1HeroImageUrl: string | null = null;
@@ -431,31 +502,6 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
-    let equipementiers =
-      this.transformer.processEquipementiers(equipementiersRaw);
-
-    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
-    const topBrands = gammeStats.top_brands || [];
-    if (topBrands.length > equipementiers.length) {
-      const selectedBrands = topBrands
-        .filter((b) => b.name && b.count > 0)
-        .slice(0, 6);
-      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
-      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
-      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
-      const logoMap = await this.rpcService.getEquipementierLogos(
-        selectedBrands.map((b) => b.name),
-      );
-      equipementiers = selectedBrands.map((b) => ({
-        title: b.name,
-        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
-        image: buildEquipementierLogoUrl(
-          logoMap.get(b.name.toUpperCase()) ?? null,
-        ),
-      }));
-    }
-
     // ✅ Utilise fonctions centralisées depuis image-urls.utils.ts
 
     // Traitement motorisations
@@ -1061,6 +1107,9 @@ export class GammeResponseBuilderService {
       reference: referenceData,
       // 🔧 Codes CNIT / Type Mine pour fiche technique collapsible
       technicalCodes,
+      // Source du corps R1 (mandat KR) : champ présent seulement pour une gamme
+      // du canary de lecture ; la réponse des autres gammes est inchangée.
+      ...(r1ProjectionMeta ? { r1Projection: r1ProjectionMeta } : {}),
       motorisationsBlog:
         motorisationsBlog.length > 0
           ? {

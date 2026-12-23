@@ -17,6 +17,7 @@ import { GammeRpcService } from './services/gamme-rpc.service';
 import { CacheService } from '@cache/cache.service';
 import { R6GuideLinkPolicyService } from '../seo/services/r6-guide-link-policy.service';
 import { R4ConsolidationPolicyService } from '../seo';
+import { R1ProjectionDecisionService } from './services/r1-projection-decision.service';
 
 /** Réponse construite d'une page gamme, telle qu'elle est mise en cache. */
 type GammePageResponse = Awaited<
@@ -56,6 +57,7 @@ export class GammeRestRpcV2Controller {
     private readonly cacheService: CacheService,
     private readonly guideLinkPolicy: R6GuideLinkPolicyService,
     private readonly r4Consolidation: R4ConsolidationPolicyService,
+    private readonly r1Projection: R1ProjectionDecisionService,
   ) {}
 
   /**
@@ -72,8 +74,11 @@ export class GammeRestRpcV2Controller {
       const cacheKey = this.rpcService.getResponseCacheKey(
         pgId,
         // Segment R6, suffixé drapeau R4 allumé (mandat ER) : clé inchangée sinon.
-        this.r4Consolidation.cacheKeySegment(
-          this.guideLinkPolicy.cacheKeySegment(),
+        // Suffixé encore quand la lecture R1 de la projection est ouverte (mandat KR).
+        this.r1Projection.cacheKeySegment(
+          this.r4Consolidation.cacheKeySegment(
+            this.guideLinkPolicy.cacheKeySegment(),
+          ),
         ),
       );
       const cached = await this.cacheService.get<GammePageResponse>(cacheKey);

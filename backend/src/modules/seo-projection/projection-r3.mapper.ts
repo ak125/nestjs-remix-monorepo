@@ -145,7 +145,9 @@ interface ValidatedR3Content {
  * `content_md`, `source_ids`, `truth_level` REQUIS ; `usefulness_target` optionnel `string|null`).
  * Renvoie la liste des champs fautifs, dans un ordre fixe (déterminisme du `detail`).
  */
-function blockContractViolations(content: Record<string, unknown>): string[] {
+export function blockContractViolations(
+  content: Record<string, unknown>,
+): string[] {
   const bad: string[] = [];
   if (
     typeof content.content_md !== 'string' ||

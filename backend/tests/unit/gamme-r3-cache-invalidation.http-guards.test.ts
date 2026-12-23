@@ -19,8 +19,8 @@
  *   aucun message de succès ; le corps vérifié est celui que sert le filtre global
  *   de production (`GlobalErrorFilter`, installé dans chaque application de test) ;
  * - routes admin `gamme-cache` rebuild et mark-stale : l'écriture en base est
- *   faite avant la purge, qui efface les 6 clés de chaque gamme (réponse
- *   construite par segment R6 et R4 comprise) en un seul DEL ; Redis indisponible → 503 qui annonce
+ *   faite avant la purge, qui efface les 10 clés de chaque gamme (réponse
+ *   construite par segment R6, R4 et lecture R1 de la projection comprise) en un seul DEL ; Redis indisponible → 503 qui annonce
  *   l'état partiel ;
  * - les routes de lecture restent publiques.
  *
@@ -50,6 +50,7 @@ import { AdminGammeCacheController } from '../../src/modules/gamme-rest/controll
 import { GammeRestRpcV2Controller } from '../../src/modules/gamme-rest/gamme-rest-rpc-v2.controller';
 import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/services';
 import { GammeRpcService } from '../../src/modules/gamme-rest/services/gamme-rpc.service';
+import { R1ProjectionDecisionService } from '../../src/modules/gamme-rest/services/r1-projection-decision.service';
 import { InternalLinkingService } from '../../src/modules/seo/internal-linking.service';
 import { R4ConsolidationPolicyService } from '../../src/modules/seo/services/r4-consolidation-policy.service';
 import { R6GuideLinkPolicyService } from '../../src/modules/seo/services/r6-guide-link-policy.service';
@@ -73,9 +74,13 @@ const r1Keys = (pgId: string) => [
   `gamme:rpc:v2:${pgId}`,
   `gamme:rpc:v2:stale:${pgId}`,
   `gamme:resp:v2:r6c0:${pgId}`,
+  `gamme:resp:v2:r6c0.r1p1:${pgId}`,
   `gamme:resp:v2:r6c0.r4c1:${pgId}`,
+  `gamme:resp:v2:r6c0.r4c1.r1p1:${pgId}`,
   `gamme:resp:v2:r6c1:${pgId}`,
+  `gamme:resp:v2:r6c1.r1p1:${pgId}`,
   `gamme:resp:v2:r6c1.r4c1:${pgId}`,
+  `gamme:resp:v2:r6c1.r4c1.r1p1:${pgId}`,
 ];
 const R1_KEYS = r1Keys(PG_ID);
 const R3_KEYS = [
@@ -251,6 +256,11 @@ async function makeApp(
         provide: R3ProjectionDecisionService,
         useValue: { isTargeted: () => false, decide: jest.fn() },
       },
+      {
+        // Lecture R1 de la projection éteinte : segment inchangé (mandat KR).
+        provide: R1ProjectionDecisionService,
+        useValue: { cacheKeySegment: (base: string) => base },
+      },
       { provide: BlogArticleDataService, useValue: {} },
       { provide: BlogSeoService, useValue: {} },
       { provide: BlogArticleRelationService, useValue: {} },
@@ -377,7 +387,7 @@ describe('Invalidation des caches R1/R3 — guards admin (HTTP)', () => {
   );
 
   it.each([['level7'], ['adminFlag']])(
-    'administrateur (%s) → R1 efface ses 6 clés, rien de R3',
+    'administrateur (%s) → R1 efface ses 10 clés, rien de R3',
     async (persona) => {
       const res = await post(app, R1_PATH, persona);
       expect(res.status).toBe(201);
@@ -469,7 +479,7 @@ describe('Routes admin gamme-cache — purge Redis après écriture en base (HTT
   const MARK_STALE_PATH = '/api/admin/gamme-cache/mark-stale';
   const BOTH_KEYS = [...R1_KEYS, ...r1Keys('8')];
 
-  it('Redis disponible → 201 : écriture en base puis purge des 6 clés, réponse construite comprise', async () => {
+  it('Redis disponible → 201 : écriture en base puis purge des 10 clés, réponse construite comprise', async () => {
     const cacheDouble = makeCache();
     cacheDouble.seed();
     const envBefore = configEnv();

@@ -6,6 +6,7 @@ import { AdminR1RelatedBlocksCacheController } from './controllers/admin-r1-rela
 import { CatalogModule } from '../catalog/catalog.module';
 import { DatabaseModule } from '../../database/database.module';
 import { SeoModule } from '../seo/seo.module';
+import { SeoProjectionReadModule } from '../seo-projection/seo-projection-read.module';
 import {
   GammeDataTransformerService,
   GammeRpcService,
@@ -15,6 +16,7 @@ import {
 } from './services';
 import { GammeCacheWarmingService } from './services/gamme-cache-warming.service';
 import { R1RelatedResourcesService } from './services/r1-related-resources.service';
+import { R1ProjectionDecisionService } from './services/r1-projection-decision.service';
 
 /**
  * 🚀 Module Gamme REST - Architecture modulaire
@@ -25,7 +27,7 @@ import { R1RelatedResourcesService } from './services/r1-related-resources.servi
  * - Services réutilisables pour transformation de données
  */
 @Module({
-  imports: [CatalogModule, DatabaseModule, SeoModule],
+  imports: [CatalogModule, DatabaseModule, SeoModule, SeoProjectionReadModule],
   controllers: [
     GammeRestOptimizedController, // Fallback automatique
     GammeRestRpcV2Controller, // RPC V2 ultra-optimisé
@@ -39,6 +41,7 @@ import { R1RelatedResourcesService } from './services/r1-related-resources.servi
     GammePageDataService,
     BuyingGuideDataService,
     R1RelatedResourcesService,
+    R1ProjectionDecisionService, // Corps R1 depuis la projection WIKI (réglage éteint par défaut)
     GammeCacheWarmingService, // 🔥 Préchauffage des pages gamme au démarrage
   ],
 })
