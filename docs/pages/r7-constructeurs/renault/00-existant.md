@@ -12,6 +12,9 @@ Lue en PROD le 2026-12-23 à 21:50 UTC : `/constructeurs/renault-140.html`, 200,
 - Blocs, dans l'ordre : pièces populaires, véhicules recherchés, texte court, accès rapide,
   motorisation, entretien, cinq questions, autres constructeurs, à propos.
 - C'est l'ancien texte, pas la maquette ([10-maquettes.md](10-maquettes.md)).
+- Une seconde page Renault est servie : `/blog-pieces-auto/auto/renault` (relue à 22:00 UTC), 200,
+  « index, follow », canonique vers elle-même, H1 « Pièces Détachées RENAULT - Freinage,
+  Distribution, Embrayage ». Sort de cette page : décision de Marwane, non prise.
 
 ## À corriger sur la page servie
 

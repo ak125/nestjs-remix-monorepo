@@ -7,8 +7,14 @@ Ouvert le 2026-12-23. Un dossier par modèle, une partie par motorisation. Règl
 
 Lues en PROD le 2026-12-23 à 21:50 UTC.
 
-- Il n'y a pas de page « Clio III » : `/constructeurs/renault-140/clio-iii-140004.html` répond 410,
-  « noindex ». Ce dossier sert aux pages de motorisation.
+- Page modèle, deux adresses :
+  - `/constructeurs/renault-140/clio-iii-140004.html` répond 410, « noindex » ;
+  - `/blog-pieces-auto/auto/renault/clio-iii` est servie (relue à 22:00 UTC) : 200, « index, follow »,
+    canonique vers elle-même, deux H1 (« Choisissez votre RENAULT CLIO III » et « RENAULT CLIO III »),
+    liens vers les 18 motorisations du tableau ci-dessous. Route
+    `frontend/app/routes/blog-pieces-auto.auto.$marque.$modele.tsx`.
+    Sort de cette page : décision de Marwane, non prise.
+- Ce dossier sert d'abord aux pages de motorisation.
 - Première page : `/constructeurs/renault-140/clio-iii-140004/1-5-dci-19052.html`, 200, « index, follow ».
 - Titre servi : « Pièces RENAULT CLIO III 1.5 dCi à prix discount ». Il ne dit pas la puissance ; ceux
   de la 88 ch et de la 106 ch non plus.
