@@ -1,8 +1,8 @@
 # Gabarit du dossier de gamme
 
 Emplacement unique et permanent : `docs/gammes/<slug>/` dans le monorepo, quel que soit le
-mandat : un dossier par gamme, jamais un dossier par mandat. Il s'écrit par PR en brouillon. Règle
-d'avancement et tableau de suivi : `docs/gammes/README.md` et `docs/gammes/SUIVI.md`. Le dossier
+mandat : un dossier par gamme, jamais un dossier par mandat. Il s'écrit par PR en brouillon. Règles
+de tenue et d'avancement : `docs/gammes/README.md` ; tableau : `docs/gammes/SUIVI.md`. Le dossier
 du mandat sur DEV ne garde que les journaux, les captures brutes et les preuves internes. Repris
 du dossier éditorial du filtre à huile (`docs/audits/editorial-filtre-huile-20261030/AUDIT.md` :
 textes, choix, références analysées, faits encore à admettre, liens).
@@ -13,8 +13,8 @@ Règles du dossier :
   il ne les recopie pas. Les fichiers 02 et 03 sont le travail de preuve qui mène à la proposition.
 - Dépôt public : aucun identifiant de session, aucun chemin du serveur, aucune mesure interne non
   publiable. Les mesures restent sur DEV ; le dossier les cite par empreinte (SHA-256) et date.
-- Tout mandat qui touche la gamme écrit dans ce dossier et met à jour sa ligne de
-  `docs/gammes/SUIVI.md`. R0 (accueil) n'entre dans aucun dossier de gamme : `docs/pages/r0-accueil/`.
+- Les fichiers 04, 08 et 10 ont une partie « R1 » et une partie « R3 ».
+- R0 (accueil) n'entre dans aucun dossier de gamme : `docs/pages/r0-accueil/`.
 
 | Fichier | Contenu |
 |---|---|

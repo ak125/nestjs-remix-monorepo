@@ -2,15 +2,34 @@
 
 L'accueil est commun à toutes les gammes : il n'entre dans aucun dossier de gamme
 ([règle](../../gammes/README.md), [suivi](../../gammes/SUIVI.md)). Cette page indexe l'existant ;
-elle ne recopie ni contrat, ni maquette, ni rendu. Relevé du 2026-12-19 (mandat JT).
+elle ne recopie ni contrat, ni maquette, ni rendu. Relevé du 2026-12-19 (mandat JT), complété le 2026-12-20
+(orientation).
 
 ## Règles et contrat
 
 | Pièce | Emplacement | Version | État |
 |---|---|---|---|
 | Règles du rôle R0 | `packages/seo-role-contracts/src/contracts/r0.ts`, `.spec/00-canon/role-matrix.md` | PR #2336, fusion `3e8491b31483e658ba416440d2c33ffc43a7b295` (2026-12-12) | sur `main` |
-| Maillage de l'accueil vers les pages R4, R5 et R6 | PR #2351 (mandat IS) | tête `9525831d31c06e9d6afe946c92df2adcb19854d0` | ouverte, brouillon |
+| L'accueil ne mène plus aux pages R4, R5 et R6 ; orientation vers R1 et R3 (P55) | PR #2351 (mandat IS) | tête `9525831d31c06e9d6afe946c92df2adcb19854d0` | ouverte, brouillon, en conflit avec `main` (2026-12-20) |
 | « Contrat amendé de la maquette R0 et mandat Claude Code CLI » (12 déc. 2026) | dossier du mandat JE sur DEV | SHA-256 `d00455533ca8a619c4791dd9805c314118bcef3c046efd2284f9e4b8294b1147` | sur DEV, cité et non copié |
+
+## Orientation (P55)
+
+L'accueil oriente : une gamme mène à sa page R1, une question à une page R3 qui existe. Il ne porte
+ni réponse technique ni promesse. Constat sur la page servie en DEV le 2026-12-20 à 13:08 UTC
+(200, application à `ccc3551aec`), pour 31 des 33 gammes du [suivi](../../gammes/SUIVI.md) :
+
+| Point | Constat |
+|---|---|
+| Liens vers les R1 des gammes du suivi | 11 sur 31 : pg_id 7, 8, 9, 10, 78, 82, 243, 310, 402, 685, 686 |
+| Liens vers les R3 des gammes du suivi | 1 sur 31 : filtre-de-boite-auto (pg_id 416) ; aucun vers la R3 du filtre à huile ni du disque de frein |
+| Liens vers des gammes absentes de la liste de l'API | R1 de tube-d-echappement (pg_id 17) et de silencieux (pg_id 26) : liens présents ; servo-frein (pg_id 74) : aucun lien ; voir le [suivi](../../gammes/SUIVI.md), « Couverture au-delà de la boucle » |
+| Lien vers l'outil de diagnostic | présent |
+| Lien vers une page R4 (`/reference-auto`) | encore servi : #2351 n'est pas fusionnée |
+
+Ce constat ne demande aucun ajout de lien : le choix des gammes et des questions mises en avant sur
+l'accueil relève de sa maquette et de #2351. Une page R3 absente (404) ne reçoit pas de lien et ne
+se crée pas depuis ce constat.
 
 ## Maquette
 
@@ -42,3 +61,9 @@ Aucune déclinaison sociale de l'accueil n'est relevée : inconnu.
 ## Mesure Google
 
 Inconnu.
+
+### Orientation commune
+
+Conserver un accueil général sans exemple de véhicule dans la rédaction. Distinguer
+la recherche d'une référence (R1) du besoin de conseil (R3). Vérifier la destination
+de chaque lien. Une suggestion par modèle reste du ressort du sélecteur.

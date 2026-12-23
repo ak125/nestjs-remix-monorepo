@@ -1,6 +1,7 @@
 # Dossier de gamme — méthode directe
 
 Mode « dossier de gamme » du skill. Ordre fixe ; chaque étape écrit son fichier du [gabarit](gabarit-dossier.md).
+Lire puis tenir le dossier de la gamme : règle 3 de `docs/gammes/README.md`.
 Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [collecte.md](collecte.md).
 
 ## Arbre de décision

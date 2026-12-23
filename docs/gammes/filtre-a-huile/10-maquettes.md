@@ -1,14 +1,24 @@
 # Maquettes — filtre-a-huile (pg_id 7)
 
-Relevé du 2026-12-19. La PR fait foi : la maquette et ses captures ne sont pas recopiées ici.
-Marwane valide l'aspect et l'ordre des blocs sur captures (décision 57).
+Relevé du 2026-12-23. Deux maquettes de référence, valables pour toutes les gammes : **R1 version C**
+et **R3-13**. Aucune autre ne s'applique. La maquette et ses captures ne sont pas recopiées ici.
 
-| Page | Choix validés par Marwane | PR qui porte le code | Captures | État |
-|---|---|---|---|---|
-| R1 `/pieces/filtre-a-huile-7.html` | ordre des blocs validé le 2026-11-19 ; accords ponctuels des 19 et 20 nov. 2026 (détail ci-dessous) ; apparence d'ensemble non validée | PR #2210, tête `2b81b9bc4b74869bf4a35eaad4526b9c322f2491`, ouverte, brouillon | dans la PR : `docs/audit/maquette-r1-filtre-a-huile-20261119/captures/` et dossiers `complement-*/` | le corps de la PR indique : implémenté et vérifié sur un rendu isolé, non intégré, non servi |
-| R3 (guide de la gamme) | aucun | aucune PR de maquette R3 (recherche du 2026-12-19) | aucune | **à faire** |
+## R1
 
-## R1 : accords relevés dans le `README.md` de la maquette
+Page `/pieces/filtre-a-huile-7.html`, maquette version C.
+
+- Validée par Marwane le 2026-12-20 à 22:02 UTC, confirmée le 2026-12-22 à 07:32 UTC. Elle remplace les
+  accords partiels ci-dessous.
+- Photo à gauche du sélecteur : gardée par Marwane le 2026-12-23 à 18:10 UTC (question 57).
+- Ordre propre à la version C : diagnostic avant le sélecteur, motorisations après la FAQ, raccourcis
+  alignés sur cet ordre.
+- Code : PR #2210, tête `aad36f2d5cf738354f46c014bf4f8cb5fc0ca59d`, brouillon, en conflit avec `main`. Une
+  version plus récente existe sur DEV, pas encore poussée.
+- Lecture de la fiche : PR #2432, éteinte par défaut (`04-contenu-relu.md`).
+- Images : `08-medias.md`, partie R1.
+- Servie : non, ni en DEV ni en PROD (pages lues le 2026-12-23 à 21:21 UTC).
+
+### Accords de nov. et déc. 2026, relevés dans le `README.md` de la maquette
 
 Lu à la tête `2b81b9bc4b74869bf4a35eaad4526b9c322f2491` de la PR #2210. Heures telles que le fichier les donne.
 
@@ -24,14 +34,23 @@ Lu à la tête `2b81b9bc4b74869bf4a35eaad4526b9c322f2491` de la PR #2210. Heures
 | 2026-11-20, 13:47 | compléments 10 et 11 | « oui » |
 | 2026-12-12 | compléments 16 et 17 : deux autorisations d'essai en DEV ; complément 18 : demande de modifications (bouton de validation, puissance, délai, couleur du texte) | autorisations et demande : ce ne sont pas des validations d'apparence |
 
-Le fichier indique en tête que l'apparence n'est pas encore validée. Le corps de la PR cite un
-complément n° 20 qui amende le n° 18 (mention du délai d'expédition).
+## R3
 
-Pièces liées : revue experte, PR #2211 (tête `544bc3ae354480a5eca8f16d1d2c2c408af41947`, ouverte, brouillon) ; aperçus du
-30 oct. 2026 sous `docs/audits/editorial-filtre-huile-20261030/preview/` (sur `main`, non validés
-comme maquettes).
+Page `/blog-pieces-auto/conseils/filtre-a-huile`, maquette R3-13.
 
-## À faire
+- Validée par Marwane le 2026-12-20 à 23:31 UTC. Fichier gardé hors dépôt, SHA-256
+  `5fdcfcab1d68b83bd387d47996b668ddd3f2f751e3c9030b1b44a20a181c0ca6`.
+- Onze blocs, dans cet ordre : avant de remplacer ; quand remplacer ; diagnostic rapide ; choix avant
+  montage ; déposer ; monter ; erreurs à éviter ; contrôler ; en atelier ; pièces liées ; questions
+  fréquentes. Le champ de la fiche qui remplit chaque bloc est dans `04-contenu-relu.md`.
+- Code : PR #2417, tête `dd3bfff4e044e5e846018a1a9ac9a9b2fddee375`, brouillon, en conflit avec `main`.
+  Cette tête date d'avant R3-13 : elle porte les dix choix du 2026-12-19, pas les onze blocs. Une
+  version plus récente existe sur DEV, pas encore poussée.
+- Images : `08-medias.md`, partie R3.
+- Servie : non, ni en DEV ni en PROD (pages lues le 2026-12-23 à 21:21 UTC).
 
-- R1 : validation de l'apparence par Marwane, puis intégration par le 07.
-- R3 : maquette à produire en PR, puis validation par Marwane.
+## Ce qui reste
+
+- R1 : remettre #2210 à jour, puis poser les photos par les emplacements d'images existants.
+- R3 : amener #2417 aux onze blocs, puis même pose.
+- Une page gamme ne montre pas de véhicule (décision de Marwane du 2026-12-23).

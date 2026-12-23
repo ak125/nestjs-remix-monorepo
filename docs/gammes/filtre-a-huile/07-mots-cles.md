@@ -1,6 +1,7 @@
 # Mots-clés — filtre-a-huile (pg_id 7)
 
-Relevé du 2026-12-19. Les exports cités sont dans RAW (dépôt privé), lu à
+Relevé du 2026-12-19, complété le 2026-12-20 (état des relevés). Les exports cités sont dans RAW
+(dépôt privé), lu à
 `b792e221e29068da90a7eaa29335db157f6dde0d` (2026-12-14). Ils ne se lisent pas comme des mesures
 (P53) : aucun chiffre n'en est recopié ici. Les mesures se lisent dans la table des mots-clés de
 la base, sur accord de Marwane (décision 224).
@@ -23,12 +24,26 @@ Fichiers de `sources/seo-keywords/expressions/7/` :
 - `expressions-7-20261123T124938Z.csv`
 - `expressions-7-20261123T174519Z.csv`
 
+## État des relevés (2026-12-20)
+
+États repris du fichier de couverture du mandat HE (sur DEV, SHA-256
+`d50725d025127468d63ea90ee70a2c3b21c615775e69ce8f84602ad2146368b6`), sans ses compteurs.
+
+| Relevé | Fichier | État |
+|---|---|---|
+| Saisie semi-automatique | collectes du 2026-11-23 entre 07:16 et 12:49 UTC | relevée |
+| « Autres questions » (PAA) | `collecte-20261123T174519Z.json`, SHA-256 `a46b98aefdb766e28bc5d4433b8555535e614eeea26d8c8571c6fbd79ec11c27` ; retenues : `expressions-7-20261123T174519Z.csv`, SHA-256 `7c3aab6ea5acc40c03df477a88c960957726b15622667ce20c95b87ce40891cf` | observée sur une requête ; deux collectes à reprendre |
+| Recherches associées | même collecte | rubrique non repérée : à reprendre |
+
 ## Usage dans ce dossier
 
-- Les expressions retenues pour les questions sont dans `01-questions.md`, sans chiffre.
+- Les relevés sont rangés par intention dans `01-questions.md` (tri du 2026-12-20), sans
+  expression recopiée ni chiffre. Une expression n'est ni une preuve technique ni un volume.
 - Analyse antérieure, citée et non copiée : archive privée du Space, page « 087 - Analyse V-Level
   et plan de fiabilisation du 4 novembre 2026 » (commit `b08af99f19fd4676f174e5fff1a2419df5f72a5e`).
 
 ## À faire
 
 - Relever le V-Level servi, avec sa source et sa date, quand la lecture est autorisée.
+- Reprendre les collectes « Autres questions » et recherches associées restées sans résultat
+  (départements 09 et 07) ; le tri de `01-questions.md` se complète ensuite.

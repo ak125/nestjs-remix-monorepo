@@ -78,3 +78,22 @@ Pas forcément : deux filtres d'aspect identique peuvent avoir un intérieur di
 <!-- A31 -->
 La case D.2, qui indique le type, la variante et la version (TVV).
 
+<a id="controle-jt8"></a>
+## 06-A1 · Contrôle du 21 décembre 2026
+
+Contrôle antérieur à la fiche PR WIKI #190, qui porte maintenant le texte ([champs](04-contenu-relu.md)). La relecture de sens de #190 reste à faire. Les écarts ci-dessous concernent l’ancien texte, toujours servi le 23 décembre 2026.
+
+Fragments proposés d’après le [brief](01-questions.md), la [qualification](qualification-11.md) et wiki/gamme/filtre-a-huile.md à 8d6981f. Les constats portent sur /pieces/filtre-a-huile-7.html et /blog-pieces-auto/conseils/filtre-a-huile. L’API de référence est /api/r3-guide/filtre-a-huile. Le dossier JT contient les relevés et contrôles de JT-8. Les propositions attendent une recette sur la version qui les consommera.
+
+| Emplacement | Écart relevé | Traitement et limite |
+|---|---|---|
+| R1, hero.content | Exemple Clio dans la prose générale | Orienter vers la sélection. Ne pas filtrer les liens par modèle du catalogue. Contrôler aussi 402 séparément. |
+| S1 et S4_DEPOSE | Marquage brut, extrait WIX « Gaskets and Seals » tronqué | Reformulation S1. En S4, l’extrait commercial ne documente pas une dépose. A12 limité au filtre vissé et aux passages admis, aucune extension à une cartouche. Attendre le 09 et le 11. |
+| S2, S5, S8 et extrait | Bornes basses incompatibles et remplacement systématique | C214 documente la question. A8 et la fiche documentent la réponse. Corriger également l’attaque de S5. Préserver les précautions. Vérifier la deuxième source admise avec 09/11. |
+| S2_DIAG | Le voyant est répété dans la colonne action | Proposition tirée de la FAQ WIKI. A20 limité à son véhicule et à sa situation. Le 11 doit examiner cause, action et avertissement ensemble. Ne pas combiner les conduites de notices différentes. |
+| S2, S3, S5, S7, S8 | Déterminants pluriels devant le nom singulier | Titres adaptés, sans correction automatique de tous les pluriels. S7 exige la vérification séparée des pièces associées. |
+| Autres réponses et corps | Équivalence de marques, prix, serrage, préremplissage et joints à instruire | Conserver les questions et leurs preuves. Aucune homologation des réponses par simple maintien du texte. |
+
+### Contrôle réutilisable
+
+Comparer chaque section par gamme, type, occurrence, position et ancre, y compris sans titre. Contrôler son corps et les avertissements avant de comparer séparément les réponses visibles, le balisage et l’extrait. Justifier chaque modification. L’absence d’une liste de pièces qualifiée ne prouve pas l’absence de pièces. Si le contrôle échoue, garder le guide complet en place. Pour la gamme 82, protéger aussi la question sur la fonte grise et le carbone-céramique présente uniquement dans le HTML.

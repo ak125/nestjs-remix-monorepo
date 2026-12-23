@@ -1,4 +1,54 @@
 # Comment changer un filtre à huile
+
+Le texte à jour est dans la fiche WIKI, PR WIKI #190 (tête `dba0325434`, brouillon), aux champs
+ouverts par la PR WIKI #189. Il n'est pas recopié ici : ce fichier dit quel champ porte quel bloc de
+R1 et de R3. Rien n'est servi. Relevé du 2026-12-23.
+
+## R1
+
+Page `/pieces/filtre-a-huile-7.html`, maquette version C. #2432 lit cinq champs de la fiche ; le reste
+est écrit par la page.
+
+| Bloc | Texte | État |
+|---|---|---|
+| Choix du véhicule, références, livraison, retours, liste des marques | la page | déjà servi |
+| Rôle du filtre | `function` | dans #190 |
+| Types : vissé ou cartouche | `variants` | dans #190 |
+| Critères de choix | `selection_criteria` | dans #190 |
+| Qualité | `quality_tiers` | dans #190, sans prix ni classement de marques |
+| Questions fréquentes | `faq` | dans #190, six questions ; R1 et R3 lisent la même FAQ |
+| Prix | la page, sans montant | conseil absent si la fiche remplace l'ancien texte ; correction faite, pas encore poussée sur #2210 |
+
+À décider avant la mise en service : la règle de #2432 compare des longueurs et garderait l'ancien
+texte, plus long mais sans source.
+
+## R3
+
+Page `/blog-pieces-auto/conseils/filtre-a-huile`, maquette R3-13 (11 blocs). « Lu par le site » : le code
+de `main` sait lire ce champ, ce qui ne veut pas dire qu'il l'affiche.
+
+| Bloc | Champ de la fiche | Lu par le site |
+|---|---|---|
+| 1 Avant de remplacer | `before_replacement`, encadré `safety_warnings` | non pour le premier, oui pour l'encadré |
+| 2 Quand remplacer | `maintenance_interval` | oui |
+| 3 Diagnostic rapide | `failure_symptoms` | oui, mais affiché dans le bloc 2 |
+| 4 Choix avant montage | `pre_install_checks` | non |
+| 5 Déposer | `removal_procedure` | oui |
+| 6 Monter | `installation_procedure` | oui |
+| 7 Erreurs à éviter | `common_mistakes` | non |
+| 8 Contrôler | `post_install_checks` | oui |
+| 9 En atelier | `professional_help` | non |
+| 10 Pièces liées | `related_parts` | non |
+| 11 Questions fréquentes | `faq` | oui |
+
+Tous ces champs sont remplis dans #190. Il manque la relecture de sens de cette tête, l'avis du 11
+sur les précautions et la fusion de #189 puis de #190. La fiche ne donne ni couple de serrage, ni nombre de
+tours. Une page R3 vient entière de la fiche ou entière de l'ancien texte (question 82).
+
+## Historique : version du mandat HE
+
+Cette version est conservée pour la traçabilité des précautions. Les restrictions du 11 dans [qualification-11.md](qualification-11.md) s’appliquent avant toute reprise.
+
 <!-- H1 servi conservé tel quel. title et meta description non touchés. Rôle visé : R3 (guide) ; la place sur R1 relève de la question D. Révision HE-4 : précautions à une seule source gardées avec leur portée (« selon… »), à confirmer au 11. -->
 
 > Explication, pas une procédure complète ; suivre la notice du véhicule ou confier l'intervention à un professionnel.
