@@ -9,8 +9,3 @@ export { default as FaqSection } from "./FaqSection";
 // dans ce barrel recréait un import STATIQUE de `Footer.tsx` (INEFFECTIVE_DYNAMIC_IMPORT
 // sous Rolldown) → chunk mixed static+dynamic dont l'`import()` peut résoudre
 // `undefined` → crash `React.lazy` `_result.default`. Voir LazyFooter.tsx.
-export { default as HomeResourcesAndVideoSection } from "./GuidesStrip";
-export { default as WhyAutomecanikSection } from "./WhyAutomecanikSection";
-export { default as DiagnosticBanner } from "./DiagnosticBanner";
-export { default as QuickAccessGrid } from "./QuickAccessGrid";
-export { default as PopularSearches } from "./PopularSearches";

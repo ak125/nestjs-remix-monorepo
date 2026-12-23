@@ -1,9 +1,10 @@
 import { normalizeAlias } from "@repo/seo-url-contract";
-import { ChevronDown, ChevronUp, Loader2, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   CATALOG_DOMAINS,
+  HOME_GAMMES_PREVIEW,
   type CatalogFamily,
 } from "~/components/home/constants";
 import { Reveal, Section, SectionHeader } from "~/components/layout";
@@ -28,9 +29,8 @@ interface CatalogCardProps {
   matchedGammes?: CatalogFamily["gammes"];
   index: number;
   isOpen: boolean;
-  onToggle: (name: string, familyId?: number) => void;
+  onToggle: (name: string) => void;
   className?: string;
-  isLoading?: boolean;
 }
 
 const CatalogFamilyCard = memo(function CatalogFamilyCard({
@@ -40,13 +40,16 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
   isOpen,
   onToggle,
   className,
-  isLoading,
 }: CatalogCardProps) {
-  const displayedGammes =
-    matchedGammes ?? (isOpen ? cat.gammes : cat.gammes.slice(0, 4));
+  // Une seule liste donne le compteur, l'aperçu, la liste dépliée et la
+  // recherche : le nombre annoncé est toujours celui des gammes affichables.
+  const allGammes = cat.searchGammes ?? cat.gammes;
+  const previewGammes = allGammes.slice(0, HOME_GAMMES_PREVIEW);
+  const displayedGammes = matchedGammes ?? (isOpen ? allGammes : previewGammes);
   const pop = isPopular(cat.n);
-  const totalGammes = cat.gammes_count ?? cat.gammes.length;
-  const hasMore = !matchedGammes && totalGammes > 4;
+  const totalGammes = allGammes.length;
+  const hiddenGammes = totalGammes - previewGammes.length;
+  const hasMore = !matchedGammes && hiddenGammes > 0;
 
   const isAboveFold = index < 4;
   const revealDelay = isAboveFold ? 0 : Math.min(index * 40, 400);
@@ -73,13 +76,13 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
             </span>
           )}
           {pop && (
-            <span className="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide text-black bg-cta/90 px-2 py-0.5 rounded-md shadow-sm z-10">
+            <span className="absolute top-2.5 right-2.5 text-xs font-bold uppercase tracking-wide text-black bg-cta/90 px-2 py-0.5 rounded-md shadow-sm z-10">
               Populaire
             </span>
           )}
           {/* Gamme count chip */}
-          <span className="absolute bottom-2.5 right-2.5 text-[11px] font-semibold text-white/90 bg-neutral-900/30 backdrop-blur-xs px-2 py-0.5 rounded-md z-10">
-            {totalGammes} gammes
+          <span className="absolute bottom-2.5 right-2.5 text-xs font-semibold text-white/90 bg-neutral-900/30 backdrop-blur-xs px-2 py-0.5 rounded-md z-10">
+            {totalGammes} {totalGammes > 1 ? "gammes" : "gamme"}
           </span>
         </div>
 
@@ -97,13 +100,14 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
             </p>
           )}
 
-          {/* Gamme links — clean list */}
-          <div className="flex flex-col gap-1 mt-auto">
+          {/* Gamme links — the list starts under the description; in a row of
+              cards of equal height, the free space goes to the bottom */}
+          <div className="flex flex-1 flex-col gap-1">
             {displayedGammes.map((g) => (
               <Link
                 key={g.name}
                 to={g.link}
-                className="flex items-center gap-2 px-2.5 py-2 -mx-1 rounded-lg text-[13px] text-slate-600 font-medium hover:bg-slate-50 hover:text-cta transition-colors group/link"
+                className="flex min-h-11 items-center gap-2 px-2.5 py-2 -mx-1 rounded-lg text-[13px] text-slate-600 font-medium hover:bg-slate-50 hover:text-cta transition-colors group/link"
               >
                 <span className="w-1 h-1 rounded-full bg-slate-300 group-hover/link:bg-cta shrink-0" />
                 <span className="truncate">{g.name}</span>
@@ -115,20 +119,18 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
               <button
                 type="button"
                 onClick={() => onToggle(cat.n)}
-                disabled={isLoading}
-                className="flex items-center justify-center gap-1.5 mt-1 px-3 py-2 rounded-lg text-[12px] font-semibold text-cta bg-orange-50/80 hover:bg-orange-100 transition-colors disabled:opacity-50"
+                aria-expanded={isOpen}
+                className="flex min-h-11 items-center justify-center gap-1.5 mt-auto px-3 py-2 rounded-lg text-xs font-semibold text-cta bg-orange-50/80 hover:bg-orange-100 transition-colors"
               >
-                {isLoading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : isOpen ? (
+                {isOpen ? (
                   <>
                     <ChevronUp className="w-3.5 h-3.5" />
                     Voir moins
                   </>
                 ) : (
                   <>
-                    <ChevronDown className="w-3.5 h-3.5" />+{totalGammes - 4}{" "}
-                    autres gammes
+                    <ChevronDown className="w-3.5 h-3.5" />+{hiddenGammes}{" "}
+                    {hiddenGammes > 1 ? "autres gammes" : "autre gamme"}
                   </>
                 )}
               </button>
@@ -149,90 +151,34 @@ export default function CatalogueSection({
   const [catSearch, setCatSearch] = useState("");
   const [showAllFamilies, setShowAllFamilies] = useState(false);
   const [_activeTab, setActiveTab] = useState("Tout");
-  const [loadingFamily, setLoadingFamily] = useState<string | null>(null);
-  // Expanded gammes fetched from API (keyed by family name)
-  const [expandedGammes, setExpandedGammes] = useState<
-    Map<string, Array<{ name: string; link: string }>>
-  >(new Map());
-
-  const toggleCat = useCallback(
-    async (name: string) => {
-      // Collapsing
-      if (expandedCats.has(name)) {
-        setExpandedCats((prev) => {
-          const next = new Set(prev);
-          next.delete(name);
-          return next;
-        });
-        return;
-      }
-
-      // Find the family to get its mf_id (stored as part of first gamme link)
-      const family = families.find((f) => f.n === name);
-      if (!family) return;
-
-      // If we already have full gammes (SSR had all of them or already fetched)
-      const totalGammes = family.gammes_count ?? family.gammes.length;
-      if (family.gammes.length >= totalGammes || expandedGammes.has(name)) {
-        setExpandedCats((prev) => new Set(prev).add(name));
-        return;
-      }
-
-      // Fetch remaining gammes — mf_id already available in CatalogFamily
-      setLoadingFamily(name);
-      try {
-        const gammesRes = await fetch(
-          `/api/catalog/family-gammes/${family.mf_id}`,
-        );
-        if (gammesRes.ok) {
-          const gammesData = await gammesRes.json();
-          if (gammesData.success && gammesData.gammes) {
-            const mappedGammes = gammesData.gammes.map(
-              (g: { pg_id: number; pg_alias: string; pg_name: string }) => ({
-                name: g.pg_name,
-                link: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
-              }),
-            );
-            setExpandedGammes((prev) => new Map(prev).set(name, mappedGammes));
-          }
-        }
-      } catch {
-        // Silently fail — user sees the initial gammes
-      } finally {
-        setLoadingFamily(null);
-        setExpandedCats((prev) => new Set(prev).add(name));
-      }
-    },
-    [expandedCats, families, expandedGammes],
-  );
-
-  // Build display families: merge SSR gammes with dynamically-loaded gammes
-  const displayFamilies = useMemo(
-    () =>
-      families.map((cat) => {
-        const extra = expandedGammes.get(cat.n);
-        return extra ? { ...cat, gammes: extra } : cat;
-      }),
-    [families, expandedGammes],
-  );
+  // Opening a card needs no request: every gamme of the family is already in
+  // the loader data (searchGammes), the same list the counter is read from.
+  const toggleCat = useCallback((name: string) => {
+    setExpandedCats((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }, []);
 
   // Search every gamme of each family, opened or not. The query and the names go
   // through the same normalization (case, accents, apostrophes, spaces).
   const searchResults = useMemo<
     Array<{ cat: CatalogFamily; matchedGammes?: CatalogFamily["gammes"] }>
   >(() => {
-    if (catSearch.trim() === "") return displayFamilies.map((cat) => ({ cat }));
+    if (catSearch.trim() === "") return families.map((cat) => ({ cat }));
     const q = normalizeAlias(catSearch);
     if (q === "") return [];
     const matches = (text: string) => normalizeAlias(text).includes(q);
-    return displayFamilies.flatMap((cat) => {
+    return families.flatMap((cat) => {
       const matchedGammes = (cat.searchGammes ?? cat.gammes).filter((g) =>
         matches(g.name),
       );
       if (matchedGammes.length > 0) return [{ cat, matchedGammes }];
       return matches(cat.n) || matches(cat.desc) ? [{ cat }] : [];
     });
-  }, [displayFamilies, catSearch]);
+  }, [families, catSearch]);
 
   return (
     <Section variant="white" spacing="md" id="catalogue">
@@ -262,15 +208,17 @@ export default function CatalogueSection({
         {/* Barre unifiée : filtres + recherche */}
         <div className="mb-5 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
           {/* Pills scroll horizontal */}
-          <div className="relative flex-1 min-w-0">
+          {/* Sur téléphone, la bande d'onglets s'arrête avant la colonne du
+              bouton de discussion flottant (right-4, w-14) : aucun onglet ne
+              passe dessous, y compris le dernier en fin de défilement. */}
+          <div className="relative mr-18 min-w-0 flex-1 md:mr-0">
             <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none z-10 lg:hidden" />
             <TabsList className="w-full justify-start overflow-x-auto hide-scroll rounded-xl bg-slate-100 p-1 flex-nowrap h-auto">
               {CATALOG_DOMAINS.map((domain) => {
                 const count = domain.familyIds
-                  ? displayFamilies.filter((c) =>
-                      domain.familyIds!.includes(c.mf_id),
-                    ).length
-                  : displayFamilies.length;
+                  ? families.filter((c) => domain.familyIds!.includes(c.mf_id))
+                      .length
+                  : families.length;
                 const DomainIcon = domain.icon;
                 return (
                   <TabsTrigger
@@ -358,7 +306,6 @@ export default function CatalogueSection({
                           index={i}
                           isOpen={expandedCats.has(cat.n)}
                           onToggle={toggleCat}
-                          isLoading={loadingFamily === cat.n}
                           className={hiddenClass}
                         />
                       );

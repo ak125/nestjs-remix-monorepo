@@ -10,16 +10,12 @@ import {
 import {
   HomepageJsonLd,
   HeroSection,
-  QuickAccessGrid,
-  HomeResourcesAndVideoSection,
   CatalogueSection,
   BrandsGrid,
   BlogCarousel,
   FaqSection,
-  WhyAutomecanikSection,
-  DiagnosticBanner,
-  PopularSearches,
 } from "~/components/home";
+import BeforeOrderSection from "~/components/home/BeforeOrderSection";
 import { type BrandItem } from "~/components/home/constants";
 import { LazyFooter } from "~/components/home/LazyFooter";
 import { getRemixApplicationPort } from "~/server/remix-api.server";
@@ -130,16 +126,27 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     equipementiers: [] as Array<{ name: string; logo?: string }>,
     blogArticles: [] as any[],
   };
+  // Les familles sont lues une fois : elles servent au catalogue et donnent leur
+  // image aux articles de conseils (toutes les gammes, pas seulement l'aperçu).
+  const familiesRawPromise = Promise.resolve().then(() =>
+    port.getHomepageFamilies(),
+  );
   const belowFoldPromise = Promise.race([
-    Promise.resolve(port.getHomepageBelowFold()).then((data) =>
-      data ? mapBelowFoldData(data) : belowFoldEmpty,
-    ),
+    Promise.resolve(port.getHomepageBelowFold()),
     // Deadline : si le service DI dépasse le budget, on RÉSOUT le fallback vide
     // (jamais un reject) → la frontière <Await> bot se résout avant l'abort.
-    new Promise<typeof belowFoldEmpty>((resolve) =>
-      setTimeout(() => resolve(belowFoldEmpty), HOME_DEFER_BUDGET_MS),
+    new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), HOME_DEFER_BUDGET_MS),
     ),
-  ]).catch(() => belowFoldEmpty);
+  ])
+    // Hors du délai : le loader attend déjà les familles avant de répondre. Des
+    // familles lentes ne vident donc pas un bas de page reçu à temps.
+    .then(async (data) =>
+      data
+        ? mapBelowFoldData(data, await familiesRawPromise.catch(() => null))
+        : belowFoldEmpty,
+    )
+    .catch(() => belowFoldEmpty);
 
   // FAQ: kept on HTTP (FaqService not exported by SupportModule yet).
   // Borné par une deadline partagée (< ABORT_DELAY) — le .catch rend [].
@@ -161,7 +168,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   // Les marques du sélecteur et les familles se chargent en parallèle.
   const vehicleBrands = getSelectorBrands();
   try {
-    const familiesRaw = await port.getHomepageFamilies();
+    const familiesRaw = await familiesRawPromise;
     const families = mapFamiliesFromSplit(familiesRaw);
 
     return {
@@ -225,11 +232,11 @@ export default function Homepage() {
   return (
     <div className="min-h-screen bg-neutral-50 font-body pb-20 lg:pb-0">
       <HomepageJsonLd />
-      <HeroSection vehicleBrands={loaderData.vehicleBrands} />
-      <QuickAccessGrid />
+      <HeroSection
+        vehicleBrands={loaderData.vehicleBrands}
+        families={catalogFamilies}
+      />
       <CatalogueSection families={catalogFamilies} />
-      <DiagnosticBanner />
-      <HomeResourcesAndVideoSection />
 
       {/* Below-fold: streamed via defer() */}
       <Suspense fallback={<BrandsGridSkeleton />}>
@@ -243,17 +250,13 @@ export default function Homepage() {
             blogArticles: any[];
           }) => {
             const brandsList = mapBrandsWithFallback(belowFold.brands);
-            const blogList = mapBlogArticles(
-              belowFold.blogArticles,
-              loaderData.families,
-            );
+            const blogList = mapBlogArticles(belowFold.blogArticles);
             return (
               <>
                 <BrandsGrid
                   brands={brandsList}
                   equipementiers={belowFold.equipementiers}
                 />
-                <WhyAutomecanikSection />
                 <BlogCarousel articles={blogList} />
               </>
             );
@@ -261,7 +264,7 @@ export default function Homepage() {
         </Await>
       </Suspense>
 
-      <PopularSearches />
+      <BeforeOrderSection />
       <FaqSection faqsPromise={loaderData.faqs} />
       <LazyFooter />
     </div>

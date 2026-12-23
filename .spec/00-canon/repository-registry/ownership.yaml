@@ -1991,3 +1991,10 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Image du premier écran de l'accueil (mandat KO, #2424) : dérivés WebP lus par
+  # frontend/app/components/home/HeroSection.tsx. Même domaine et owner que ce composant.
+  - glob: frontend/public/images/home/vehicule-en-pieces-*.webp
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low

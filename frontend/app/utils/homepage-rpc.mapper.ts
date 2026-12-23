@@ -4,6 +4,7 @@ import {
   type CatalogFamily,
   BLOG,
   CATS,
+  HOME_GAMMES_PREVIEW,
   IMG_PROXY_FAMILIES,
   IMG_PROXY_LOGOS,
   MARQUES,
@@ -18,10 +19,6 @@ import {
   type HomepageBlogArticle,
 } from "./homepage-rpc.schema";
 
-// ─── Constants ──────────────────────────────────────────
-/** Max gammes per family in initial SSR (rest loaded on expand) */
-const INITIAL_GAMMES_PER_FAMILY = 3;
-
 // ─── Loader data shape ──────────────────────────────────
 export interface SlimFamily {
   mf_id: number;
@@ -34,8 +31,8 @@ export interface SlimFamily {
     pg_name: string;
     pg_img?: string | null;
   }>;
-  gammes_count: number;
-  /** Gammes left out of `gammes`, without image: the catalogue search needs them all */
+  /** Gammes left out of `gammes`, without image: the card counts, opens and
+   *  searches `gammes` + `more_gammes`, the one list of the family */
   more_gammes?: Array<{ pg_id: number; pg_alias: string; pg_name: string }>;
 }
 
@@ -66,7 +63,7 @@ export function mapHomepageRpcToLoaderData(
 
   const data = rpcRaw as HomepageRpcData;
 
-  // Slim families: limit gammes to INITIAL_GAMMES_PER_FAMILY, strip pg_name_meta
+  // Slim families: limit gammes to HOME_GAMMES_PREVIEW, strip pg_name_meta
   const families: SlimFamily[] = (data.catalog?.families ?? []).map((f) => {
     const allGammes = f.gammes ?? [];
     return {
@@ -74,13 +71,12 @@ export function mapHomepageRpcToLoaderData(
       mf_name: f.mf_name,
       mf_pic: f.mf_pic,
       mf_description: f.mf_description,
-      gammes: allGammes.slice(0, INITIAL_GAMMES_PER_FAMILY).map((g) => ({
+      gammes: allGammes.slice(0, HOME_GAMMES_PREVIEW).map((g) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
         pg_img: g.pg_img,
       })),
-      gammes_count: allGammes.length,
     };
   });
 
@@ -121,14 +117,13 @@ export function mapFamiliesFromSplit(raw: unknown): SlimFamily[] {
       mf_name: f.mf_name,
       mf_pic: f.mf_pic,
       mf_description: f.mf_description,
-      gammes: allGammes.slice(0, INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+      gammes: allGammes.slice(0, HOME_GAMMES_PREVIEW).map((g: any) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
         pg_img: g.pg_img,
       })),
-      gammes_count: f.gammes_count ?? allGammes.length,
-      more_gammes: allGammes.slice(INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+      more_gammes: allGammes.slice(HOME_GAMMES_PREVIEW).map((g: any) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
@@ -137,8 +132,28 @@ export function mapFamiliesFromSplit(raw: unknown): SlimFamily[] {
   });
 }
 
-/** Map /homepage-below-fold response to below-fold data */
-export function mapBelowFoldData(raw: unknown): {
+/** Gamme alias → image, over every gamme of the raw families response. The slim
+ *  loader families keep an image for the previewed gammes only, so an article
+ *  about a later gamme of its family could not find its picture there. */
+function gammeImagesByAlias(familiesRaw: unknown): Map<string, string> {
+  const images = new Map<string, string>();
+  const families = (familiesRaw as { catalog?: { families?: unknown } } | null)
+    ?.catalog?.families;
+  if (!Array.isArray(families)) return images;
+  for (const f of families) {
+    for (const g of f?.gammes ?? []) {
+      if (g?.pg_alias && g?.pg_img) images.set(g.pg_alias, g.pg_img);
+    }
+  }
+  return images;
+}
+
+/** Map /homepage-below-fold response to below-fold data. `familiesRaw` is the
+ *  raw families response: it gives each blog article the image of its gamme. */
+export function mapBelowFoldData(
+  raw: unknown,
+  familiesRaw?: unknown,
+): {
   brands: BrandItem[];
   equipementiers: Array<{ name: string; logo?: string }>;
   blogArticles: HomepageBlogArticle[];
@@ -164,11 +179,15 @@ export function mapBelowFoldData(raw: unknown): {
     }),
   );
 
-  return {
-    brands,
-    equipementiers,
-    blogArticles: data.blog_articles ?? [],
-  };
+  const gammeImages = gammeImagesByAlias(familiesRaw);
+  const blogArticles = (data.blog_articles ?? []).map(
+    (a: HomepageBlogArticle) => {
+      const pg_img = a.pg_alias ? gammeImages.get(a.pg_alias) : undefined;
+      return pg_img ? { ...a, pg_img } : a;
+    },
+  );
+
+  return { brands, equipementiers, blogArticles };
 }
 
 // ─── Families → CatalogFamily[] (with fallback) ─────────
@@ -191,7 +210,6 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
       desc: f.mf_description || "",
       color: getFamilyTheme(f.mf_name).gradient,
       gammes: (f.gammes ?? []).map(toGammeLink),
-      gammes_count: f.gammes_count,
       searchGammes: [...(f.gammes ?? []), ...(f.more_gammes ?? [])].map(
         toGammeLink,
       ),
@@ -221,17 +239,9 @@ export function mapBrandsWithFallback(brands: BrandItem[]): BrandItem[] {
 // ─── Blog articles → BlogArticle[] (with fallback) ──────
 export function mapBlogArticles(
   articles: HomepageBlogArticle[],
-  families: SlimFamily[],
 ): BlogArticle[] {
   if (articles.length === 0) {
     return BLOG.map((b) => ({ ...b, link: "/blog-pieces-auto" }));
-  }
-
-  const gammeImgMap = new Map<string, string>();
-  for (const f of families) {
-    for (const g of f.gammes ?? []) {
-      if (g.pg_img) gammeImgMap.set(g.pg_alias, g.pg_img);
-    }
   }
 
   return articles.map((a) => ({
@@ -240,9 +250,8 @@ export function mapBlogArticles(
     d: a.ba_descrip || a.ba_preview || "",
     tag: a.pg_name || a.ba_category || "Guide",
     link: `/blog-pieces-auto/conseils/${a.pg_alias || a.ba_alias}`,
-    img:
-      a.pg_alias && gammeImgMap.get(a.pg_alias)
-        ? `/img/uploads/articles/gammes-produits/catalogue/${gammeImgMap.get(a.pg_alias)}`
-        : undefined,
+    img: a.pg_img
+      ? `/img/uploads/articles/gammes-produits/catalogue/${a.pg_img}`
+      : undefined,
   }));
 }
