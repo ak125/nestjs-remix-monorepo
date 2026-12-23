@@ -544,7 +544,7 @@ export const meta: MetaFunction<typeof loader> = ({
     tagName: "link",
     rel: "preload",
     as: "image",
-    href: "https://www.automecanik.com/logo-navbar.webp",
+    href: "https://www.automecanik.com/logo-navbar-v2.webp",
   });
 
   return result;

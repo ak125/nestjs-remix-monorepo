@@ -2906,6 +2906,8 @@
       "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
       "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
       "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.sql",
+      "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.down.sql",
+      "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3105,7 +3107,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1687,
+  "runtime_files_count": 1689,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4449,6 +4451,8 @@
     "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
     "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
     "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.sql",
+    "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.down.sql",
+    "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.sql",
     "backend/supabase/migrations/README.md",
     "docker/lighthouse/Dockerfile",
     "docker/lighthouse/crontab",

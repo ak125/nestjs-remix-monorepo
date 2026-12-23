@@ -32489,11 +32489,12 @@
       "id": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "importedBy": [
         "backend/src/modules/admin/services/brand-editorial.service.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
         "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 152,
+      "loc": 154,
       "owner": "@ak125",
       "path": "backend/src/config/brand-rag-frontmatter.schema.ts",
       "risk": "medium",
@@ -39340,11 +39341,35 @@
         "manual"
       ],
       "domain": "D8",
+      "id": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/brand-rag-frontmatter.schema.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
+      ],
+      "kind": "test",
+      "loc": 113,
+      "owner": "@ak125/admin-team",
+      "path": "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
       "id": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
         "backend/src/modules/admin/controllers/admin-r7-brand.controller.ts",
-        "backend/src/modules/admin/services/execution-router.service.ts"
+        "backend/src/modules/admin/services/execution-router.service.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.service.test.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
@@ -39356,7 +39381,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 969,
+      "loc": 973,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "risk": "medium",
@@ -39543,7 +39568,7 @@
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts"
       ],
       "kind": "test",
-      "loc": 292,
+      "loc": 301,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.tech-specs.test.ts",
       "risk": "medium",
@@ -89416,7 +89441,7 @@
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 621,
+      "loc": 634,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -93708,14 +93733,12 @@
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/badge",
         "~/utils/cache-control",
-        "~/utils/homepage-rpc.mapper",
-        "~/utils/homepage-rpc.schema",
         "~/utils/internal-api.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1333,
+      "loc": 1312,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/blog-pieces-auto.constructeurs._index.tsx",
       "risk": "medium",
@@ -100388,6 +100411,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/brand-logo-files.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 100,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/brand-logo-files.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/brand-logo-provenance.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -101035,26 +101078,6 @@
       "loc": 46,
       "owner": "@ak125",
       "path": "frontend/tests/unit/conseils-r4-card-maybe-link.test.tsx",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
-      "id": "frontend/tests/unit/constructeurs-brand-cards.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 106,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/constructeurs-brand-cards.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -103492,7 +103515,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 404,
+      "loc": 407,
       "owner": "@ak125",
       "path": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "risk": "medium",
@@ -109968,7 +109991,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 150,
+      "loc": 122,
       "owner": "@ak125",
       "path": "scripts/convert-logos.js",
       "risk": "low",
@@ -111868,7 +111891,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 343,
+      "loc": 338,
       "owner": "@ak125/seo-team",
       "path": "scripts/seo/inject-agent-role.ts",
       "risk": "medium",
@@ -113185,15 +113208,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "14cc3708ec044b8439b4175034c06a854efbf986614777ef90a6b918a4d636b3",
+      ".spec/00-canon/repository-registry/ownership.yaml": "8431a18312460d26138424ef8c153477202954df7f4c55b748a86b03e6aaf073",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "3897aebce46fc66f421133b45dbb0468bb2511c2432003121d8a1c8952578810",
+      "audit/registry/files.json": "29d215f4775f6b3383b78ee6825a2010bbe32ffe7e3bb347bd9df4ff63b7001f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "fbe11d0246de"
+    "sotFingerprint": "61b7002db232"
   },
   "runtime": [
     {

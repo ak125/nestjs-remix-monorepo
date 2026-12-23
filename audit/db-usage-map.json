@@ -21,8 +21,8 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 472,
-    "backend_files_scanned": 1597
+    "migrations_scanned": 474,
+    "backend_files_scanned": 1598
   },
   "tables": {
     "___config": {
@@ -10518,42 +10518,42 @@
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 882,
+      "line": 886,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 905,
+      "line": 909,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 913,
+      "line": 917,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 933,
+      "line": 937,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_fingerprints",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 951,
+      "line": 955,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_regeneration_queue",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 962,
+      "line": 966,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_qa_reviews",
       "refusal": null

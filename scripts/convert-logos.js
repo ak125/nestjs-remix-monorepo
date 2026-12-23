@@ -1,149 +1,121 @@
 #!/usr/bin/env node
 /**
- * Script de conversion des logos SVG en WebP
- * Génère toutes les variantes nécessaires pour usage web optimal
+ * Convertit les logos SVG en WebP avec sharp (dépendance du dépôt).
+ *
+ *   node scripts/convert-logos.js                    toutes les variantes
+ *   node scripts/convert-logos.js logo-og-v2.webp    seulement celles nommées
+ *
+ * Les textes des SVG sont en tracés : le rendu ne dépend d'aucune police installée.
+ * Ces fichiers sont servis « immutable » pendant un an : un dessin modifié prend un
+ * nouveau nom (-v3…). Les anciens noms, cités par des partages déjà faits, restent
+ * servis : ce sont des copies du fichier courant (LEGACY_NAMES), jamais des dessins.
  */
 
-const { exec } = require('child_process');
-const { promisify } = require('util');
-const execAsync = promisify(exec);
-const fs = require('fs').promises;
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
+const sharp = require("sharp");
 
-const PUBLIC_DIR = path.join(__dirname, '../frontend/public');
+const PUBLIC_DIR = path.join(__dirname, "../frontend/public");
 
 const VARIANTS = [
   // Logo navbar
-  { input: 'logo-navbar.svg', output: 'logo-navbar.webp', width: 280, height: 70 },
-  { input: 'logo-navbar.svg', output: 'logo-navbar@2x.webp', width: 560, height: 140 },
-  
-  // Logo complet
-  { input: 'logo-automecanik.svg', output: 'logo-automecanik.webp', width: 400, height: 100 },
-  { input: 'logo-automecanik.svg', output: 'logo-automecanik@2x.webp', width: 800, height: 200 },
-  
+  {
+    input: "logo-navbar-v2.svg",
+    output: "logo-navbar-v2.webp",
+    width: 296,
+    height: 70,
+  },
+  {
+    input: "logo-navbar-v2.svg",
+    output: "logo-navbar-v2@2x.webp",
+    width: 592,
+    height: 140,
+  },
+
   // Icône carrée (pour favicon, PWA, etc.)
-  { input: 'logo-navbar.svg', output: 'icon-512.webp', width: 512, height: 512 },
-  { input: 'logo-navbar.svg', output: 'icon-192.webp', width: 192, height: 192 },
-  
+  {
+    input: "logo-navbar-v2.svg",
+    output: "icon-512-v2.webp",
+    width: 512,
+    height: 512,
+  },
+  {
+    input: "logo-navbar-v2.svg",
+    output: "icon-192-v2.webp",
+    width: 192,
+    height: 192,
+  },
+
   // Open Graph / Social Media
-  { input: 'logo-automecanik.svg', output: 'logo-og.webp', width: 1200, height: 630 },
+  {
+    input: "logo-automecanik-v2.svg",
+    output: "logo-og-v2.webp",
+    width: 1200,
+    height: 630,
+  },
 ];
 
-async function checkDependencies() {
-  const tools = ['convert', 'magick', 'inkscape', 'rsvg-convert'];
-  
-  for (const tool of tools) {
-    try {
-      await execAsync(`which ${tool}`);
-      console.log(`✅ Trouvé: ${tool}`);
-      return tool;
-    } catch (error) {
-      continue;
-    }
-  }
-  
-  return null;
+/** Fichier courant → ancien nom, qui en reçoit une copie. */
+const LEGACY_NAMES = {
+  "logo-navbar-v2.svg": "logo-navbar.svg",
+  "logo-automecanik-v2.svg": "logo-automecanik.svg",
+  "logo-navbar-v2.webp": "logo-navbar.webp",
+  "logo-navbar-v2@2x.webp": "logo-navbar@2x.webp",
+  "logo-og-v2.webp": "logo-og.webp",
+  "icon-512-v2.webp": "icon-512.webp",
+  "icon-192-v2.webp": "icon-192.webp",
+};
+
+function copyToLegacyName(file) {
+  const legacy = LEGACY_NAMES[file];
+  fs.copyFileSync(path.join(PUBLIC_DIR, file), path.join(PUBLIC_DIR, legacy));
+  console.log(`${file} → ${legacy} (copie)`);
 }
 
-async function installSharp() {
-  console.log('📦 Installation de sharp (bibliothèque de conversion)...');
-  try {
-    await execAsync('npm install sharp --no-save', { cwd: path.join(__dirname, '..') });
-    console.log('✅ Sharp installé avec succès');
-    return true;
-  } catch (error) {
-    console.error('❌ Erreur installation sharp:', error.message);
-    return false;
-  }
-}
-
-async function convertWithSharp() {
-  console.log('🔧 Utilisation de sharp pour la conversion...');
-  
-  try {
-    const sharp = require('sharp');
-    
-    for (const variant of VARIANTS) {
-      const inputPath = path.join(PUBLIC_DIR, variant.input);
-      const outputPath = path.join(PUBLIC_DIR, variant.output);
-      
-      console.log(`  Converting: ${variant.input} → ${variant.output} (${variant.width}×${variant.height})`);
-      
-      await sharp(inputPath)
-        .resize(variant.width, variant.height, {
-          fit: 'contain',
-          background: { r: 0, g: 0, b: 0, alpha: 0 }
-        })
-        .webp({ quality: 90, lossless: false })
-        .toFile(outputPath);
-      
-      console.log(`  ✅ ${variant.output}`);
-    }
-    
-    console.log('\n🎉 Conversion terminée avec succès !');
-    return true;
-  } catch (error) {
-    console.error('❌ Erreur avec sharp:', error.message);
-    return false;
-  }
-}
-
-async function convertWithImageMagick(tool) {
-  console.log(`🔧 Utilisation de ${tool} pour la conversion...`);
-  
-  for (const variant of VARIANTS) {
-    const inputPath = path.join(PUBLIC_DIR, variant.input);
-    const outputPath = path.join(PUBLIC_DIR, variant.output);
-    
-    console.log(`  Converting: ${variant.input} → ${variant.output}`);
-    
-    const cmd = tool === 'magick' 
-      ? `magick -background none -resize ${variant.width}x${variant.height} "${inputPath}" "${outputPath}"`
-      : `convert -background none -resize ${variant.width}x${variant.height} "${inputPath}" "${outputPath}"`;
-    
-    try {
-      await execAsync(cmd);
-      console.log(`  ✅ ${variant.output}`);
-    } catch (error) {
-      console.error(`  ❌ Erreur: ${error.message}`);
+/** Refuse un rendu dont le dessin touche le bord : un mot y serait coupé. */
+async function assertNotCropped(file) {
+  const { data, info } = await sharp(file)
+    .ensureAlpha()
+    .extractChannel(3)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  for (let y = 0; y < info.height; y++) {
+    const row = y * info.width;
+    if (data[row] > 0 || data[row + info.width - 1] > 0) {
+      throw new Error(
+        `${path.basename(file)} : le dessin touche le bord, élargir le viewBox`,
+      );
     }
   }
-  
-  console.log('\n🎉 Conversion terminée !');
 }
 
 async function main() {
-  console.log('🚀 Conversion des logos SVG → WebP\n');
-  
-  // Vérifier les outils système
-  const systemTool = await checkDependencies();
-  
-  if (systemTool) {
-    await convertWithImageMagick(systemTool);
-    return;
+  const wanted = process.argv.slice(2);
+  const unknown = wanted.filter(
+    (name) => !VARIANTS.some((v) => v.output === name),
+  );
+  if (unknown.length > 0) {
+    throw new Error(`Variante inconnue : ${unknown.join(", ")}`);
   }
-  
-  console.log('⚠️  Aucun outil système trouvé (ImageMagick, Inkscape, etc.)\n');
-  
-  // Essayer sharp
-  try {
-    require('sharp');
-    await convertWithSharp();
-  } catch (error) {
-    console.log('📦 Sharp n\'est pas installé. Installation...\n');
-    const installed = await installSharp();
-    
-    if (installed) {
-      await convertWithSharp();
-    } else {
-      console.error('\n❌ Impossible de convertir les logos.');
-      console.error('Solutions possibles:');
-      console.error('  1. Installer ImageMagick: apt-get install imagemagick');
-      console.error('  2. Installer Inkscape: apt-get install inkscape');
-      console.error('  3. Installer sharp: npm install sharp');
-      process.exit(1);
-    }
+
+  for (const { input, output, width, height } of VARIANTS) {
+    if (wanted.length > 0 && !wanted.includes(output)) continue;
+    const outputPath = path.join(PUBLIC_DIR, output);
+    await sharp(path.join(PUBLIC_DIR, input))
+      .resize(width, height, {
+        fit: "contain",
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .webp({ quality: 90 })
+      .toFile(outputPath);
+    await assertNotCropped(outputPath);
+    console.log(`${input} → ${output} (${width}×${height})`);
+    copyToLegacyName(input);
+    copyToLegacyName(output);
   }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
