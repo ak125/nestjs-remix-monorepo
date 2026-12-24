@@ -7,11 +7,11 @@ primary_files:
 - backend/src/modules/messages/dto/index.ts
 - backend/src/modules/messages/dto/message.schemas.ts
 - backend/src/modules/messages/index.ts
+- backend/src/modules/messages/message-fields.util.ts
 - backend/src/modules/messages/messages.controller.ts
 - backend/src/modules/messages/messages.module.ts
 - backend/src/modules/messages/messages.service.ts
 - backend/src/modules/messages/messaging.gateway.ts
-- backend/src/modules/messages/repositories/message-data.service.ts
 depends_on:
 - DatabaseModule
 - OrdersModule
@@ -40,11 +40,11 @@ _Section à rédiger._
 - [backend/src/modules/messages/dto/index.ts](../../../backend/src/modules/messages/dto/index.ts)
 - [backend/src/modules/messages/dto/message.schemas.ts](../../../backend/src/modules/messages/dto/message.schemas.ts)
 - [backend/src/modules/messages/index.ts](../../../backend/src/modules/messages/index.ts)
+- [backend/src/modules/messages/message-fields.util.ts](../../../backend/src/modules/messages/message-fields.util.ts)
 - [backend/src/modules/messages/messages.controller.ts](../../../backend/src/modules/messages/messages.controller.ts)
 - [backend/src/modules/messages/messages.module.ts](../../../backend/src/modules/messages/messages.module.ts)
 - [backend/src/modules/messages/messages.service.ts](../../../backend/src/modules/messages/messages.service.ts)
 - [backend/src/modules/messages/messaging.gateway.ts](../../../backend/src/modules/messages/messaging.gateway.ts)
-- [backend/src/modules/messages/repositories/message-data.service.ts](../../../backend/src/modules/messages/repositories/message-data.service.ts)
 
 <!-- END AUTO-GENERATED -->
 

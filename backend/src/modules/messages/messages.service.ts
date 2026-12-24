@@ -9,6 +9,7 @@ import {
   ModernMessage,
   MessageFilters,
 } from './repositories/message-data.service';
+import { assertMessageFields } from './message-fields.util';
 
 @Injectable()
 export class MessagesService {
@@ -69,6 +70,7 @@ export class MessagesService {
     content: string;
     priority?: 'low' | 'normal' | 'high';
   }): Promise<ModernMessage> {
+    assertMessageFields(messageData);
     this.logger.log(`Creating message for customer: ${messageData.customerId}`);
 
     const message = await this.messageDataService.createMessage(messageData);

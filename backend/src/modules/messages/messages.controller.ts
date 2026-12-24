@@ -392,6 +392,7 @@ export class MessagesController {
         message: 'Message créé avec succès',
       };
     } catch (error: unknown) {
+      if (hasHttpStatus(error, 400)) throw error;
       this.logger.error(`API Messages Error: ${getErrorMessage(error)}`);
       throw new OperationFailedException({
         message: 'Erreur serveur lors de la création du message',
@@ -604,6 +605,7 @@ export class MessagesController {
         message: 'Réponse envoyée avec succès',
       };
     } catch (error: unknown) {
+      if (hasHttpStatus(error, 400)) throw error;
       this.logger.error(`API Messages Error: ${getErrorMessage(error)}`);
 
       if (hasHttpStatus(error, 404)) {
