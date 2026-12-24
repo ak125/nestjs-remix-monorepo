@@ -46,13 +46,18 @@ describe("R8 — questions fréquentes communes", () => {
     expect(text).not.toMatch(/renault|clio/i);
   });
 
-  it("ne cite la notice Renault que pour la Clio III", () => {
-    const notice = "La notice Renault de la Clio III y renvoie.";
-    expect(serve(clio3).text).toContain(notice);
-    expect(serve(p206).text).not.toContain("notice");
-    expect(
-      serve({ ...clio3, modele_alias: "twingo", modele_name: "TWINGO" }).text,
-    ).not.toContain("notice");
+  it("donne les mêmes réponses à tous les véhicules, au nom près", () => {
+    const reponses = (vehicle: VehicleData) =>
+      [...serve(vehicle).root.querySelectorAll("details p")].map((p) =>
+        p.textContent?.replace(
+          `${vehicle.marque_name} ${vehicle.modele_name}`,
+          "véhicule",
+        ),
+      );
+    expect(reponses(clio3)[0]).toBe(
+      "Dans le carnet d’entretien de la voiture.",
+    );
+    expect(reponses(clio3)).toEqual(reponses(p206));
   });
 
   it("prévoit le cas d'une ancienne carte grise sans lettres", () => {

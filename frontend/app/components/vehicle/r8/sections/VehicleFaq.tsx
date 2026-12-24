@@ -19,19 +19,11 @@ function commonItems(vehicle: LoaderData["vehicle"]): VehicleFaqItem[] {
     .filter(Boolean)
     .join(" ");
   const label = <VehicleName name={name || "véhicule"} />;
-  // Source lue : notice Renault de la Clio III. Rien n'est affirmé pour un autre modèle.
-  const isClio3 =
-    vehicle.marque_alias === "renault" && vehicle.modele_alias === "clio-iii";
 
   return [
     {
       question: <>Où trouver la périodicité des révisions de votre {label} ?</>,
-      answer: (
-        <>
-          Dans le carnet d’entretien de la voiture.
-          {isClio3 && " La notice Renault de la Clio III y renvoie."}
-        </>
-      ),
+      answer: "Dans le carnet d’entretien de la voiture.",
     },
     {
       question: "Où trouver la référence de votre pièce actuelle ?",
