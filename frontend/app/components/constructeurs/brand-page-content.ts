@@ -166,7 +166,7 @@ export function buildBrandPageContent(
           },
           {
             q: `Où lire la puissance de ma ${name} ?`,
-            a: "Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux.",
+            a: "Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main.",
           },
           {
             q: "Que faire si ma motorisation manque dans la liste ?",

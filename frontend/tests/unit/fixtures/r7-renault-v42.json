@@ -49,7 +49,7 @@
     },
     {
       "id": "R7_S6_VEHICLES",
-      "models": [140004, 140159, 140172, 140180],
+      "models": [140004, 140003, 140021, 140026],
       "media": [
         {
           "ref_id": 140004,
@@ -99,7 +99,7 @@
           "type": "steps",
           "items": [
             "**Repérez la génération** Relevez le nom du modèle et sa génération. Sur une Clio, distinguez la Clio II de la Clio III, puis vérifiez la carrosserie, par exemple berline ou break.",
-            "**Précisez le moteur** Sur la carte grise, le champ P.1 donne la cylindrée, P.2 la puissance en kilowatts et P.3 le carburant. Pour une Clio III, la mention « 1.5 dCi » désigne plusieurs versions.",
+            "**Précisez le moteur** Sur la carte grise, le champ P.1 donne la cylindrée, P.2 la puissance en kilowatts et P.3 le carburant. Pour une Clio III, la mention « 1.5 dCi » désigne plusieurs versions. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main.",
             "**Vérifiez la référence** Dans la liste des pièces, lisez les restrictions propres à votre véhicule. En cas de doute sur les dimensions ou les équipements, faites confirmer la référence avant de commander."
           ]
         }
@@ -110,7 +110,7 @@
       "content_blocks": [
         {
           "type": "paragraph",
-          "text": "Consultez le programme d'entretien de votre version. Les intervalles varient selon le modèle, le moteur et l'année du véhicule."
+          "text": "Consultez le programme d'entretien de votre version. Les intervalles varient selon le modèle et le moteur."
         },
         {
           "type": "table",
@@ -153,7 +153,7 @@
         },
         {
           "q": "Où lire la puissance de ma Renault ?",
-          "a": "Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Pour une Clio III 1.5 dCi, notre catalogue donne par exemple 63 kW pour 86 ch."
+          "a": "Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Pour une Clio III 1.5 dCi, notre catalogue donne par exemple 63 kW pour 86 ch. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main."
         }
       ]
     }
