@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 0f785cc7dc99c621b677604f0938b2dbd6b5261cdc0ed9e52467cce47e781170
+source_sha256: 9fa1a565a5d74b6835fedbcfa56c76a04d7231f6288a34469cf2c9aa126149a4
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1025 |
 
-Source sotFingerprint: `a1806efc69d3`.
+Source sotFingerprint: `54bc5c3615ca`.
 
 ## Comment l'utiliser
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `a1806efc69d3`.
 
 ### D13 — Config & System
 
-- **Files**: 267 (script=99, service=75, config=54, test=39)
+- **Files**: 268 (script=100, service=75, config=54, test=39)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (267)
-- **Status**: LIVE=93, UNKNOWN=174
+- **Top owners**: @ak125 (268)
+- **Status**: LIVE=93, UNKNOWN=175
 
 ### D14 — Gamme Aggregates & V-Level
 
@@ -163,13 +163,13 @@ Source sotFingerprint: `a1806efc69d3`.
 
 ### UNKNOWN — Unknown (overlay non résolu)
 
-- **Files**: 244 (service=149, config=57, controller=20, script=15, test=3)
+- **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
 - **DB tables**: 320
 - **DB RPC**: 276
 - **Runtime entrypoints**: 83
-- **Top owners**: __unassigned__ (244)
+- **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=139, UNKNOWN=105
+- **Status**: LIVE=139, UNKNOWN=104
 
 ## Voir aussi
 

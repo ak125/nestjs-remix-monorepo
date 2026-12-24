@@ -291,25 +291,6 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "backend/scripts/generate-invoice-logo.mjs",
-      "importedBy": [],
-      "imports": [],
-      "kind": "script",
-      "loc": 69,
-      "owner": "__unassigned__",
-      "path": "backend/scripts/generate-invoice-logo.mjs",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "backend/scripts/generate-sitemaps.ts",
       "importedBy": [],
       "imports": [],
@@ -78605,6 +78586,25 @@
       "loc": 200,
       "owner": "__unassigned__",
       "path": "scripts/db/test-rag-proposals-migration.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/generate-invoice-logo.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 69,
+      "owner": "__unassigned__",
+      "path": "scripts/generate-invoice-logo.mjs",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
