@@ -3,8 +3,10 @@
  *
  * Le HTML initial porte tous les textes et tous les liens. JavaScript ne sert
  * qu'au filtre des familles, au sélecteur de véhicule et à « Tout déplier ».
+ * Le sélecteur est unique, ouvert dès l'arrivée, avant la recherche.
  */
-import { ArrowRight, Car, Search, X } from "lucide-react";
+import { type VehicleBrand } from "@repo/database-types";
+import { ArrowRight, Car, Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
@@ -125,6 +127,7 @@ interface BrandPageProps {
   parts: PopularPart[];
   vehicles: PopularVehicle[];
   relatedBrands: RelatedBrand[];
+  vehicleBrands: VehicleBrand[];
 }
 
 export function BrandPage({
@@ -134,6 +137,7 @@ export function BrandPage({
   parts,
   vehicles,
   relatedBrands,
+  vehicleBrands,
 }: BrandPageProps) {
   const { name, featuredModels, vehiclePhotos, partPhotos } = content;
   const allGammes = buildBrandGammes(gammes, parts);
@@ -144,40 +148,30 @@ export function BrandPage({
 
   const [family, setFamily] = useState<PartFamily | null>(null);
   const [expanded, setExpanded] = useState(false);
-  // Un seul sélecteur monté : sous le bandeau, ou sous les modèles.
-  const [picker, setPicker] = useState<"bar" | "models" | null>(null);
   const [model, setModel] = useState<string | null>(null);
   const [savedVehicle, setSavedVehicle] = useState<string | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const selector = useRef<HTMLDivElement>(null);
   const faq = useRef<HTMLDivElement>(null);
   const [faqOpen, setFaqOpen] = useState(false);
 
   useEffect(() => {
-    if (picker) {
-      panel.current?.scrollIntoView({ block: "nearest" });
-      panel.current?.focus();
-      return;
-    }
     const saved = getVehicleClient();
     setSavedVehicle(
       saved?.marque_id === brand.marque_id ? formatVehicleName(saved) : null,
     );
-  }, [picker, brand.marque_id]);
+  }, [brand.marque_id]);
 
-  const openPicker = (
+  // Le seul sélecteur de la page est dans le bandeau : y amener, focus sur l'année.
+  const goToSelector = (
     event: React.MouseEvent<HTMLElement>,
-    place: "bar" | "models",
     label: string | null = null,
   ) => {
     event.preventDefault();
-    opener.current = event.currentTarget;
     setModel(label);
-    setPicker(place);
-  };
-  const closePicker = () => {
-    setPicker(null);
-    opener.current?.focus();
+    const area = selector.current;
+    const year = area?.querySelector<HTMLSelectElement>("#year-v2");
+    area?.scrollIntoView({ block: "start" });
+    (year && !year.disabled ? year : area)?.focus({ preventScroll: true });
   };
 
   const toggleFaq = () => {
@@ -186,47 +180,6 @@ export function BrandPage({
       .forEach((d) => (d.open = !faqOpen));
     setFaqOpen(!faqOpen);
   };
-
-  const pickerPanel = (
-    <div
-      ref={panel}
-      tabIndex={-1}
-      role="group"
-      aria-label={`Choisir ma ${name}`}
-      className="mt-4 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 focus:outline-none"
-    >
-      <div className="mb-3 flex items-start justify-between gap-4">
-        <p className="text-sm text-slate-700">
-          {model ? (
-            <>
-              <strong className="text-navy">{model}</strong>&nbsp;: choisissez
-              l&apos;année, puis ce modèle et sa motorisation.
-            </>
-          ) : (
-            "Choisissez l'année, le modèle, puis la motorisation."
-          )}
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={closePicker}
-          aria-label="Fermer le choix du véhicule"
-        >
-          <X aria-hidden="true" />
-        </Button>
-      </div>
-      <VehicleSelector
-        mode="compact"
-        context="pieces"
-        currentVehicle={{
-          brand: { id: brand.marque_id, name: brand.marque_name },
-        }}
-        redirectOnSelect
-        redirectTo="vehicle-page"
-      />
-    </div>
-  );
 
   const chip = (value: PartFamily | null, label: string, extra = "") => (
     <button
@@ -253,94 +206,104 @@ export function BrandPage({
   return (
     <div className="bg-white">
       <div className="bg-gradient-to-r from-navy-dark via-navy-dark to-navy-500 text-white">
-        <div
-          className={`${WRAP} grid gap-4 py-5 lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-7`}
-        >
-          <div>
-            <PublicBreadcrumb
-              className="!mb-2 [&_a]:min-h-6 [&_a]:text-white [&_a]:underline [&_a]:underline-offset-4 [&_li]:text-white [&_span]:text-white"
-              items={[
-                { label: "Constructeurs", href: "/#marques" },
-                { label: name },
-              ]}
-            />
-            <h1 className="font-heading text-3xl font-bold leading-tight lg:text-4xl">
-              Catalogue pièces auto{" "}
-              <span className="text-cta-400">{brand.marque_name}</span>
-            </h1>
-          </div>
-          <div>
-            <form
-              action="/search"
-              method="get"
-              role="search"
-              className="flex items-center gap-2 rounded-xl bg-white p-1.5"
+        <div className={`${WRAP} py-4 lg:py-6`}>
+          <PublicBreadcrumb
+            className="!mb-2 [&_a]:min-h-6 [&_a]:text-white [&_a]:underline [&_a]:underline-offset-4 [&_li]:text-white [&_span]:text-white"
+            items={[
+              { label: "Constructeurs", href: "/#marques" },
+              { label: name },
+            ]}
+          />
+          <h1 className="font-heading text-3xl font-bold leading-tight lg:text-4xl">
+            Catalogue pièces auto{" "}
+            <span className="text-cta-400">{brand.marque_name}</span>
+          </h1>
+          <div className="mt-3 grid gap-4 lg:mt-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
+            <div
+              id="votre-vehicule"
+              ref={selector}
+              tabIndex={-1}
+              role="group"
+              aria-label={`Choisir ma ${name}`}
+              className="scroll-mt-32 focus:outline-none"
             >
-              <Search
-                className="ml-3 hidden h-5 w-5 shrink-0 text-slate-500 sm:block"
-                aria-hidden="true"
+              <div aria-live="polite" className="mb-2 text-sm sm:text-base">
+                {savedVehicle && (
+                  <p>
+                    Votre véhicule&nbsp;: <strong>{savedVehicle}</strong>
+                  </p>
+                )}
+                {model ? (
+                  <p>
+                    <strong>{model}</strong>&nbsp;: choisissez l&apos;année,
+                    puis ce modèle et sa motorisation.
+                  </p>
+                ) : (
+                  !savedVehicle && (
+                    <p>
+                      Choisissez l&apos;année, le modèle, puis la motorisation.
+                    </p>
+                  )
+                )}
+              </div>
+              <VehicleSelector
+                initialBrands={vehicleBrands}
+                mode="full"
+                variant="card"
+                context="pieces"
+                currentVehicle={{
+                  brand: { id: brand.marque_id, name: brand.marque_name },
+                }}
+                redirectOnSelect
+                redirectTo="vehicle-page"
+                // Téléphone : deux colonnes, les quatre champs au-dessus de la barre du bas.
+                className="max-sm:[&_.grid]:grid-cols-2 max-sm:[&_.grid]:gap-3"
               />
-              <Input
-                type="search"
-                name="q"
-                required
-                maxLength={65}
-                enterKeyHint="search"
-                placeholder="Pièce ou référence"
-                aria-label="Pièce ou référence"
-                className="h-12 border-0 bg-transparent text-base text-navy placeholder:text-slate-500"
-              />
-              <Button
-                type="submit"
-                className="h-12 shrink-0 rounded-lg bg-cta px-4 font-bold text-navy-dark hover:bg-cta-400 sm:px-5"
+            </div>
+            <div>
+              <form
+                action="/search"
+                method="get"
+                role="search"
+                className="flex items-center gap-2 rounded-xl bg-white p-1.5"
               >
-                <Search className="sm:hidden" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Rechercher</span>
-              </Button>
-            </form>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm">
-              Essayer
-              {SEARCHES.map((q) => (
-                <Link
-                  key={q}
-                  to={`/search?q=${encodeURIComponent(q)}`}
-                  rel="nofollow"
-                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 lg:min-h-8"
+                <Search
+                  className="ml-3 hidden h-5 w-5 shrink-0 text-slate-500 sm:block"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  name="q"
+                  required
+                  maxLength={65}
+                  enterKeyHint="search"
+                  placeholder="Pièce ou référence"
+                  aria-label="Pièce ou référence"
+                  className="h-12 border-0 bg-transparent text-base text-navy placeholder:text-slate-500"
+                />
+                <Button
+                  type="submit"
+                  className="h-12 shrink-0 rounded-lg bg-cta px-4 font-bold text-navy-dark hover:bg-cta-400 sm:px-5"
                 >
-                  {q}
-                </Link>
-              ))}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div
-        id="votre-vehicule"
-        className="scroll-mt-24 border-b border-slate-200 bg-slate-100"
-      >
-        <div className={`${WRAP} py-3`}>
-          <div className="flex items-center gap-3">
-            <Car className="h-7 w-7 shrink-0 text-navy" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-navy">
-                {savedVehicle ?? `Votre ${name}`}
-              </p>
-              <p className="hidden text-sm text-slate-600 sm:block">
-                Précisez la version pour affiner le choix des pièces.
+                  <Search className="sm:hidden" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">Rechercher</span>
+                </Button>
+              </form>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm">
+                Essayer
+                {SEARCHES.map((q) => (
+                  <Link
+                    key={q}
+                    to={`/search?q=${encodeURIComponent(q)}`}
+                    rel="nofollow"
+                    className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 lg:min-h-8"
+                  >
+                    {q}
+                  </Link>
+                ))}
               </p>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              aria-expanded={picker === "bar"}
-              onClick={(e) => openPicker(e, "bar")}
-              className="border-slate-400 font-semibold text-navy"
-            >
-              {savedVehicle ? "Changer" : `Choisir ma ${name}`}
-            </Button>
           </div>
-          {picker === "bar" && pickerPanel}
         </div>
       </div>
 
@@ -432,7 +395,7 @@ export function BrandPage({
               </h2>
               <a
                 href="#votre-vehicule"
-                onClick={(e) => openPicker(e, "models")}
+                onClick={(e) => goToSelector(e)}
                 className={`inline-flex min-h-11 shrink-0 items-center text-sm ${LINK} ${FOCUS}`}
               >
                 Tous les modèles
@@ -443,7 +406,7 @@ export function BrandPage({
                 <li key={card.id}>
                   <a
                     href="#votre-vehicule"
-                    onClick={(e) => openPicker(e, "models", card.label)}
+                    onClick={(e) => goToSelector(e, card.label)}
                     className={`flex h-full flex-col overflow-hidden rounded-xl border border-slate-300 bg-white hover:border-navy-500 ${FOCUS}`}
                   >
                     <div className="relative flex aspect-[3/2] items-center justify-center overflow-hidden bg-white lg:aspect-[7/4] [&>div]:absolute [&>div]:inset-0">
@@ -476,7 +439,6 @@ export function BrandPage({
                 </li>
               ))}
             </ul>
-            {picker === "models" && pickerPanel}
           </div>
         </section>
       )}
@@ -521,12 +483,13 @@ export function BrandPage({
             ))}
           </ol>
           <Button
-            type="button"
+            asChild
             variant="outline"
-            onClick={(e) => openPicker(e, "bar")}
             className="mt-6 w-full border-slate-400 font-semibold text-navy sm:w-auto"
           >
-            Identifier ma {name}
+            <a href="#votre-vehicule" onClick={(e) => goToSelector(e)}>
+              Identifier ma {name}
+            </a>
           </Button>
         </section>
 

@@ -25,6 +25,7 @@ import {
   type PopularVehicle,
   type PopularPart as ApiPopularPart,
 } from "../types/brand.types";
+import { getSelectorBrands } from "../utils/vehicle-brands.server";
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -241,6 +242,8 @@ export async function loader({ params }: LoaderFunctionArgs) {
     // est simplement abandonnée sans unhandled-rejection.
     const bestsellersPromise = brandApi.getBrandPageData(marque_id);
     const r7ContentPromise = brandApi.getR7Content(marque_id);
+    // Ne rejette jamais non plus : liste vide, le sélecteur reprend dans le navigateur.
+    const vehicleBrandsPromise = getSelectorBrands();
 
     const bestsellersResponse = await bestsellersPromise;
 
@@ -262,7 +265,11 @@ export async function loader({ params }: LoaderFunctionArgs) {
     // 🏭 R7 enriched content (optional overlay) — déjà en vol depuis le début
     const r7Content = await r7ContentPromise;
 
-    return { ...bestsellersResponse.data, r7Content };
+    return {
+      ...bestsellersResponse.data,
+      r7Content,
+      vehicleBrands: await vehicleBrandsPromise,
+    };
   } catch (error) {
     // Propager les Response HTTP (404, etc.) telles quelles
     if (error instanceof Response) {
@@ -285,6 +292,7 @@ export default function BrandCatalogPage() {
     related_brands,
     popular_gammes,
     r7Content,
+    vehicleBrands,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -300,6 +308,7 @@ export default function BrandCatalogPage() {
       parts={popular_parts ?? []}
       vehicles={popular_vehicles ?? []}
       relatedBrands={related_brands ?? []}
+      vehicleBrands={vehicleBrands}
     />
   );
 }

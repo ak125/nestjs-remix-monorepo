@@ -104,6 +104,7 @@ function render(
           parts={data.popular_parts}
           vehicles={data.popular_vehicles}
           relatedBrands={data.related_brands}
+          vehicleBrands={[data.brand]}
         />
       ),
     },
@@ -146,6 +147,39 @@ describe("page constructeur V4.2", () => {
       "/diagnostic-auto",
     ])
       expect(hrefs).toContain(href);
+  });
+
+  it("ouvre le sélecteur de véhicule dans le premier rendu, avant la recherche", () => {
+    for (const blocks of [[], renault.blocks as R7Block[]]) {
+      const { doc } = render(blocks);
+      const area = doc.querySelector("#votre-vehicule")!;
+      const labels = [...area.querySelectorAll("label")].map((l) => [
+        l.textContent?.trim(),
+        doc.getElementById(l.htmlFor)?.tagName,
+      ]);
+      expect(labels).toEqual([
+        ["Marque", "SELECT"],
+        ["Année", "SELECT"],
+        ["Modèle", "SELECT"],
+        ["Motorisation", "SELECT"],
+      ]);
+      expect(
+        area.querySelector("#brand-v2 option[selected]")?.textContent,
+      ).toContain("RENAULT");
+      // Ni volet, ni panneau masqué, ni bouton qui l'ouvrirait.
+      expect(area.closest("details, [hidden], .hidden")).toBeNull();
+      expect(doc.body.innerHTML).not.toMatch(/<button[^>]*>\s*Choisir ma/);
+      // Un seul sélecteur, juste après le H1 et avant la recherche.
+      expect(doc.querySelectorAll("#year-v2")).toHaveLength(1);
+      const order = [...doc.querySelectorAll("h1, #year-v2, form")].map(
+        (e) => e.tagName,
+      );
+      expect(order.slice(0, 3)).toEqual(["H1", "SELECT", "FORM"]);
+      // Sans JavaScript, chaque renvoi vers le sélecteur reste un lien.
+      expect(
+        doc.querySelectorAll('a[href="#votre-vehicule"]').length,
+      ).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("n'affiche ni les kilométrages ni le champ D.2 des anciens blocs", () => {

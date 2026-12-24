@@ -115,7 +115,12 @@ const VehicleSelector = memo(function VehicleSelector({
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [types, setTypes] = useState<VehicleType[]>([]);
 
-  const [selectedBrand, setSelectedBrand] = useState<VehicleBrand | null>(null);
+  // Marque imposée par la page : déjà choisie dans le HTML du serveur.
+  const [selectedBrand, setSelectedBrand] = useState<VehicleBrand | null>(
+    () =>
+      initialBrands?.find((b) => b.marque_id === currentVehicle?.brand?.id) ??
+      null,
+  );
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedModel, setSelectedModel] = useState<VehicleModel | null>(null);
   const [selectedType, setSelectedType] = useState<VehicleType | null>(null);
