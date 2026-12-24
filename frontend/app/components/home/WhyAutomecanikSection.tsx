@@ -7,6 +7,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Reveal, Section } from "~/components/layout";
+import { SITE_CONFIG } from "~/config/site";
 import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   returnFeesWording,
@@ -36,7 +37,7 @@ const VALUE_PROPS = [
   },
   {
     icon: Package,
-    title: "500 000+ références",
+    title: SITE_CONFIG.catalog.partsForSale,
     desc: "Toutes marques et modèles, pièces neuves uniquement.",
   },
 ];
