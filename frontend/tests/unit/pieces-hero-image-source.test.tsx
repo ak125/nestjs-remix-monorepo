@@ -1,8 +1,14 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PiecesHeader } from "~/components/pieces/PiecesHeader";
 import { type GammeData, type VehicleData } from "~/types/pieces-route.types";
 import { buildHeroImagePreload } from "~/utils/seo/pieces-schema.utils";
+
+// PiecesHeader lit la politique de retour du loader racine ; hors sujet ici.
+vi.mock("~/hooks/useRootData", () => ({
+  useReturnPolicy: () => null,
+  useShippingPolicy: () => null,
+}));
 
 const storage =
   "https://cxpojprgwgubzjyqzmoq.supabase.co/storage/v1/object/public";

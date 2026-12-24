@@ -1,20 +1,39 @@
 import { Sparkles, Truck } from "lucide-react";
+import { useShippingPolicy } from "~/hooks/useRootData";
 import {
+  applicableFreeShippingScope,
+  applicableFreeShippingThreshold,
   formatPrice,
-  FREE_SHIPPING_SCOPE,
-  FREE_SHIPPING_THRESHOLD,
+  freeShippingPercent,
 } from "./cart-utils";
 
 export function FreeShippingProgress({
   subtotal,
+  zoneThreshold,
   className = "",
 }: {
   subtotal: number;
+  /**
+   * Seuil de la zone livrée ; `null` = zone sans port offert (Corse, DOM-TOM) ;
+   * absent = aucune adresse connue, règle de la métropole servie par le backend.
+   */
+  zoneThreshold?: number | null;
   className?: string;
 }) {
-  const remaining = Math.max(FREE_SHIPPING_THRESHOLD - subtotal, 0);
-  const progress = Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
-  const unlocked = subtotal >= FREE_SHIPPING_THRESHOLD;
+  const shippingPolicy = useShippingPolicy();
+  // Seuil inconnu : aucune promesse affichée.
+  if (!shippingPolicy) return null;
+
+  const threshold = applicableFreeShippingThreshold(
+    zoneThreshold,
+    shippingPolicy,
+  );
+  // Corse et DOM-TOM : ni promesse de port offert ni progression.
+  if (threshold === null) return null;
+  const scope = applicableFreeShippingScope(zoneThreshold, shippingPolicy);
+  const remaining = Math.max(threshold - subtotal, 0);
+  const progress = Math.min((subtotal / threshold) * 100, 100);
+  const unlocked = subtotal >= threshold;
 
   if (unlocked) {
     return (
@@ -30,7 +49,7 @@ export function FreeShippingProgress({
 
             <p className="min-w-0 flex-1 text-sm font-bold text-emerald-800">
               Livraison offerte d{"\u00e9"}bloqu{"\u00e9"}e{" "}
-              <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
+              <span className="font-medium">{scope}</span>
             </p>
 
             <div className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
@@ -54,8 +73,7 @@ export function FreeShippingProgress({
       <div className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-300 px-4 py-1.5 text-center">
         <Sparkles className="h-4 w-4 text-orange-700" />
         <h2 className="text-sm font-bold tracking-tight text-slate-900">
-          Livraison offerte d{"\u00e8"}s {formatPrice(FREE_SHIPPING_THRESHOLD)}{" "}
-          {FREE_SHIPPING_SCOPE}
+          Livraison offerte d{"\u00e8"}s {formatPrice(threshold)} {scope}
         </h2>
       </div>
 
@@ -71,7 +89,7 @@ export function FreeShippingProgress({
         <div className="mt-2">
           <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             <span>Progression</span>
-            <span>{Math.round(progress)}%</span>
+            <span>{freeShippingPercent(subtotal, threshold)}%</span>
           </div>
 
           <div className="h-4 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-black/5">

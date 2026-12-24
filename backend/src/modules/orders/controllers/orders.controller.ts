@@ -412,6 +412,8 @@ export class OrdersController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { idempotencyKey, gaClientId } = orderData;
+    // Avant le `try` : une adresse refusée n'écrit rien, idempotence comprise.
+    this.ordersService.assertDeliverable(orderData.shippingAddress);
     try {
       const userId = getUserId(req);
       if (!userId) {
@@ -516,6 +518,8 @@ export class OrdersController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { idempotencyKey, gaClientId } = body;
+    // Avant le `try` : une adresse refusée ne crée ni compte ni idempotence.
+    this.ordersService.assertDeliverable(body.shippingAddress);
     try {
       // Si déjà authentifié, déléguer au flow normal
       const existingUserId = getUserId(req);

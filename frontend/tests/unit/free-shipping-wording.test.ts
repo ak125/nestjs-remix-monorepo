@@ -1,25 +1,25 @@
 /**
  * Un seul seuil de port offert dans les textes servis (mandat LR).
  *
- * La source est FREE_SHIPPING_THRESHOLD (cart-utils.ts). Ce test échoue si un
- * texte du site ou un modèle du backend annonce un autre montant, si l'annonce
- * oublie d'exclure la Corse, ou si la constante s'écarte de celle qui calcule
- * réellement le port (shipping-calculator.service.ts).
+ * La source est la règle de port du backend (shipping-policy.config.ts, mandat
+ * LS), servie au site. Ce test échoue si un texte du site ou un modèle du backend
+ * annonce un autre montant, si l'annonce oublie d'exclure la Corse, ou si le
+ * seuil est recopié en dur ailleurs.
  */
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  FREE_SHIPPING_LABEL,
-  FREE_SHIPPING_THRESHOLD,
-} from "~/components/cart/cart-utils";
-import { FAQ_DATA } from "~/components/home/constants";
+import { buildFaqFallback } from "~/components/home/constants";
 
 const REPO = resolve(__dirname, "../../..");
-const CALCULATOR =
-  "backend/src/modules/cart/services/shipping-calculator.service.ts";
+const POLICY = "backend/src/modules/cart/config/shipping-policy.config.ts";
+const FREE_SHIPPING_THRESHOLD = Number(
+  readFileSync(join(REPO, POLICY), "utf8").match(
+    /FREE_SHIPPING_THRESHOLD_TTC = (\d+);/,
+  )?.[1],
+);
 
 /** « Livraison gratuite dès 50€ », « port offerts … supérieures à 100€ »… */
 const ANNOUNCED_AMOUNT =
@@ -107,19 +107,27 @@ describe("port offert : un seul seuil affiché", () => {
     ).toEqual([]);
   });
 
-  it("la constante affichée est celle du calcul du port", () => {
-    const calculator = readFileSync(join(REPO, CALCULATOR), "utf8");
-    const computed = calculator.match(/FREE_SHIPPING_THRESHOLD = (\d+);/)?.[1];
-    expect(Number(computed)).toBe(FREE_SHIPPING_THRESHOLD);
+  it("le seuil est écrit une seule fois : dans la règle de port du backend", () => {
+    expect(FREE_SHIPPING_THRESHOLD).toBe(150);
+    expect(
+      SOURCES.filter(({ source }) => {
+        HARDCODED_THRESHOLD.lastIndex = 0;
+        return HARDCODED_THRESHOLD.test(source);
+      }).map(({ file }) => file),
+    ).toEqual([POLICY]);
   });
 
   it("la FAQ de l'accueil, reprise dans le JSON-LD, annonce ce seuil", () => {
-    const answer = FAQ_DATA.find(({ q }) => q.includes("livraison"))?.a;
+    const answer = buildFaqFallback(
+      {
+        flatFeeTTC: 9.9,
+        freeShippingThresholdTTC: FREE_SHIPPING_THRESHOLD,
+        freeShippingScope: "en France métropolitaine, hors Corse",
+      } as Parameters<typeof buildFaqFallback>[0],
+      null,
+    ).find(({ q }) => q.includes("livraison"))?.a;
     expect(answer).toContain(
       "Livraison gratuite dès 150€ d'achat en France métropolitaine, hors Corse.",
-    );
-    expect(FREE_SHIPPING_LABEL).toBe(
-      "Livraison gratuite dès 150€ en France métropolitaine, hors Corse",
     );
   });
 });
