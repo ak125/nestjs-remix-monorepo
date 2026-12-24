@@ -123,11 +123,20 @@
   /* --bottom-nav-height avant que BottomNav ne la mesure (hydratation) : sans
      elle, MobileBottomBar se place sous BottomNav, et l'appui sur ses boutons
      tombe sur la navigation. Même valeur que la mesure, qui la remplace (style
-     inline). Sous lg, comme BottomNav. */
+     inline) : contenu 56px, bordure 1px, marge du bas. Sous lg, comme BottomNav. */
   @media (width < 64rem) {
     :root:has([data-bottom-nav]) {
-      --bottom-nav-height: 56px;
+      --bottom-nav-height: calc(57px + max(6px, env(safe-area-inset-bottom, 0px)));
     }
+  }
+
+  /* Position des boutons flottants sur mobile (bulle de discussion, retour en
+     haut) : au-dessus des deux barres du bas, 6rem au moins. */
+  :root {
+    --floating-bottom: max(
+      6rem,
+      calc(var(--bottom-nav-height, 0px) + var(--mobile-bottom-bar-height, 0px) + 1rem)
+    );
   }
 
   * {

@@ -199,7 +199,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return data(
       {
         success: false,
-        error: "Donnees invalides",
+        error: "Données invalides",
         issues: parsed.error.flatten(),
       },
       { status: 400 },
@@ -385,7 +385,7 @@ export default function CartPage() {
           {backupItems && backupItems.length > 0 && (
             <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
               <p className="text-sm text-blue-800 mb-2">
-                Votre panier precedent contenait {backupItems.length} article
+                Votre panier précédent contenait {backupItems.length} article
                 {backupItems.length > 1 ? "s" : ""}. Voulez-vous le restaurer ?
               </p>
               <div className="flex gap-3">
@@ -555,14 +555,12 @@ export default function CartPage() {
           </div>
         </div>
 
-        {/* Livraison refusée : la barre du bas a une ligne de plus. */}
-        <MobileBottomBarSpacer className={isRefused ? "mb-14" : undefined} />
+        <MobileBottomBarSpacer />
       </Container>
 
       <MobileBottomBar>
         {isRefused ? (
           <div className="flex-1 space-y-1">
-            {/* Le lien à gauche : la bulle de discussion couvre le coin droit. */}
             <div className="flex items-center gap-4 text-sm">
               <Link
                 to="/checkout"

@@ -102,6 +102,14 @@ describe('Panier — port de la zone livrée', () => {
         destination,
         free_from_subtotal: seuil,
         refusal: null,
+        // Aucun délai n'a été donné pour Monaco : pas de date.
+        estimate:
+          destination === 'à Monaco'
+            ? null
+            : {
+                from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+                to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+              },
       });
     },
   );
@@ -128,6 +136,7 @@ describe('Panier — port de la zone livrée', () => {
         destination: null,
         free_from_subtotal: null,
         refusal: applied.shipping.refusal,
+        estimate: null,
       });
       expect(cart.totals.shipping).toBe(0);
       expect(cart.totals.total).toBe(54.38);
@@ -249,6 +258,10 @@ describe('Panier — adresse enregistrée du compte', () => {
         destination: 'en Corse',
         free_from_subtotal: null,
         refusal: null,
+        estimate: {
+          from: expect.any(String),
+          to: expect.any(String),
+        },
       });
     },
   );

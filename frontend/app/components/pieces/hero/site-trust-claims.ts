@@ -41,7 +41,7 @@ export function siteTrustClaims(
     {
       id: "shipping",
       icon: Truck,
-      label: "Expédition 24h",
+      label: "Expédié sous 24-48h",
       source: "policy-2026-Q2",
     },
     ...(returnPolicy

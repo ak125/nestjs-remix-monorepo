@@ -124,6 +124,18 @@ describe("extractEditorialBlocks — chokepoint de sanitisation", () => {
     expect(joined).not.toContain("<h2>");
   });
 
+  it("« Erreurs à éviter » : bloc à part, sans son titre, déjà posé par la page", () => {
+    const blocks = extractEditorialBlocks(
+      "<h2>Quand remplacer</h2><p>Jeu.</p>" +
+        "<h2>Erreurs à éviter</h2><p>Serrer au couple.</p><script>bad()</script>",
+    );
+    expect(blocks.errorsSection).toHaveLength(1);
+    expect(blocks.errorsSection[0]).toContain("Serrer au couple.");
+    expect(blocks.errorsSection[0]).not.toMatch(/Erreurs|<h[23]|<script/);
+    expect(blocks.locationSection.join("")).toContain("Jeu.");
+    expect(blocks.unmatched).toHaveLength(0);
+  });
+
   it("contenu sans H2 → poussé sanitisé dans chooseSection", () => {
     const blocks = extractEditorialBlocks(
       "<p>Bloc simple sans titre</p><script>bad()</script>",

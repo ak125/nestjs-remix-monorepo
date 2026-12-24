@@ -286,7 +286,7 @@ export function CartSummaryBlock({
           </div>
           <div className="flex flex-col items-center gap-1">
             <Truck className="h-4 w-4" />
-            <span>Exp{"\u00e9"}dition 24-48h</span>
+            <span>Expédié sous 24-48h</span>
           </div>
           {returnPolicy && (
             <div className="flex flex-col items-center gap-1">

@@ -271,7 +271,7 @@ export function CheckoutLivraisonSection({
             </svg>
             <div>
               <p className="text-sm font-medium text-emerald-900">
-                Connecte en tant que{" "}
+                Connecté en tant que{" "}
                 <strong>
                   {user.firstName} {user.lastName}
                 </strong>
@@ -375,7 +375,7 @@ export function CheckoutLivraisonSection({
                     to={`/login?redirectTo=/checkout&email=${encodeURIComponent(guestEmail)}`}
                     className="text-sm text-orange-700 hover:underline"
                   >
-                    Mot de passe oublie ?
+                    Mot de passe oublié ?
                   </Link>
                 </div>
               </div>
@@ -459,7 +459,7 @@ export function CheckoutLivraisonSection({
                 {shippingAddress.country}
               </p>
               <p className="text-sm text-slate-500 mt-1">
-                Tel : {shippingAddress.phone || "—"}
+                Tél : {shippingAddress.phone || "—"}
               </p>
             </div>
           ) : (
@@ -470,7 +470,7 @@ export function CheckoutLivraisonSection({
                     htmlFor="firstName"
                     className="block text-sm font-medium text-slate-700 mb-1"
                   >
-                    Prenom *
+                    Prénom *
                   </label>
                   <input
                     type="text"
@@ -486,7 +486,7 @@ export function CheckoutLivraisonSection({
                       })
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.firstName ? "border-red-400" : "border-slate-300"}`}
-                    placeholder="Prenom"
+                    placeholder="Prénom"
                   />
                   {mergedErrors?.firstName && (
                     <p className="text-xs text-red-600 mt-1">
@@ -545,7 +545,7 @@ export function CheckoutLivraisonSection({
                     })
                   }
                   className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.address ? "border-red-400" : "border-slate-300"}`}
-                  placeholder="Numero et nom de rue"
+                  placeholder="Numéro et nom de rue"
                 />
                 {mergedErrors?.address && (
                   <p className="text-xs text-red-600 mt-1">
@@ -558,7 +558,7 @@ export function CheckoutLivraisonSection({
                   htmlFor="phone"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Telephone <span className="text-red-400">*</span>
+                  Téléphone <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="tel"
@@ -739,7 +739,7 @@ export function CheckoutLivraisonSection({
                     }}
                     className="text-sm text-slate-500 hover:underline"
                   >
-                    Annuler et utiliser l&apos;adresse enregistree
+                    Annuler et utiliser l&apos;adresse enregistrée
                   </button>
                 )}
             </div>

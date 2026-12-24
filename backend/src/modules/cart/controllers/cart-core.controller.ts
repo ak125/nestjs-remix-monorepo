@@ -151,6 +151,7 @@ export class CartCoreController {
         // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité :
         // `null` en Corse et en DOM-TOM, où le port n'est jamais offert.
         // `refusal` : adresse non servie, aucun port ni gratuité à annoncer.
+        // `estimate` : dates de livraison, `null` sans délai donné ou si refus.
         // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
         delivery: hasDeliveryAddress
           ? {
@@ -163,6 +164,10 @@ export class CartCoreController {
                 ? null
                 : freeShippingThresholdTTC(zone),
               refusal,
+              estimate: this.shippingCalculator.estimateDelivery(
+                appliedShipping.postal_code,
+                appliedShipping.country,
+              ),
             }
           : null,
         metadata: {

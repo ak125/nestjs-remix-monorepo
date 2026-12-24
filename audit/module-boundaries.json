@@ -132,8 +132,8 @@
         "backend/src/modules/cart/dto/__tests__",
         "backend/src/modules/cart/services"
       ],
-      "files_count": 30,
-      "loc_total": 5995,
+      "files_count": 32,
+      "loc_total": 6250,
       "has_barrel": true
     },
     "catalog": {
@@ -188,7 +188,7 @@
         "backend/src/modules/config/validators"
       ],
       "files_count": 107,
-      "loc_total": 25452,
+      "loc_total": 25451,
       "has_barrel": true
     },
     "customers": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116637,
+      "loc_total": 116582,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -345,7 +345,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 599,
-      "loc_total": 115985,
+      "loc_total": 115996,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -974,8 +974,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 517,
-      "loc_total": 108510,
+      "files_count": 523,
+      "loc_total": 109247,
       "has_barrel": true
     },
     "upload": {

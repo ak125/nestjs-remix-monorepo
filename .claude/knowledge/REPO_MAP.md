@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: c3857bdfe56af060834df591e8d1978f561839f68339cb7e6133134741424a74
+source_sha256: a98eb2cce7241bf6f278f3a370b6de3a2914acb1771f21fe401ff3c5d60c3324
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3459 |
+| Files (Layer 1) | 3467 |
 | DB tables (Layer 1) | 320 |
 | DB RPC (Layer 1) | 276 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1025 |
 
-Source sotFingerprint: `b2ac6b751b76`.
+Source sotFingerprint: `c0f727285d81`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `b2ac6b751b76`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 241 (test=223, service=13, config=4, controller=1)
+- **Files**: 247 (test=229, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (225), __unassigned__ (16)
+- **Top owners**: @ak125 (231), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=225
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=231
 
 ### D3 — SEO & Sitemap
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `b2ac6b751b76`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 363 (service=222, test=96, controller=41, config=4)
+- **Files**: 365 (service=222, test=97, controller=41, config=5)
 - **Runtime entrypoints**: 137
-- **Top owners**: @ak125 (160), @ak125/payments-team (112), @ak125/auth-team (79)
+- **Top owners**: @ak125 (160), @ak125/payments-team (114), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=211, UNKNOWN=152
+- **Status**: LIVE=212, UNKNOWN=153
 
 ### D12 — Marketing & Video
 

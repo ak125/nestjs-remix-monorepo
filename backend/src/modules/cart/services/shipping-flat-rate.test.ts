@@ -222,6 +222,33 @@ describe('Destination affichée, lue sur la même ligne que la zone', () => {
   });
 });
 
+describe('Date estimée par adresse (IC-10)', () => {
+  // Vendredi 11 décembre 2026, aucun férié dans la période.
+  const vendredi = new Date('2026-12-11T09:00:00Z');
+  const METROPOLE = { from: '2026-12-15', to: '2026-12-18' };
+  const CORSE = { from: '2026-12-17', to: '2026-12-22' };
+
+  it.each<[string, string | undefined, string | undefined, object | null]>([
+    ['métropole', '75002', 'France', METROPOLE],
+    ['pays absent', '75002', undefined, METROPOLE],
+    ['Corse', '20200', 'Corse', CORSE],
+    ['Corse déclarée en France', '20200', 'France', CORSE],
+    // Monaco, armées : aucun délai donné. Refus : rien à annoncer.
+    ['Monaco', '98000', 'Monaco', null],
+    ['Monaco déclaré en France', '98000', 'France', null],
+    ['Monaco, code français', '06240', 'Monaco', null],
+    ['armées', '00100', 'France', null],
+    ['La Réunion', '97400', 'France', null],
+    ['Polynésie', '98714', 'France', null],
+    ['Belgique', '1000', 'Belgique', null],
+    ['Allemagne, cinq chiffres', '10115', 'Allemagne', null],
+    ['code à corriger', '2000', 'France', null],
+    ['aucune adresse', undefined, undefined, null],
+  ])('%s', (_cas, code, pays, attendu) => {
+    expect(sujet().estimateDelivery(code, pays, vendredi)).toEqual(attendu);
+  });
+});
+
 describe('Adresse refusée ou non (questions 73, 180 et 186)', () => {
   const REFUS =
     'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';

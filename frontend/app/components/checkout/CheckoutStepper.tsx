@@ -23,7 +23,7 @@ export function CheckoutStepper({
   const currentIndex = getStepIndex(current);
 
   return (
-    <nav aria-label="Etapes de la commande" className="mb-4">
+    <nav aria-label="Étapes de la commande" className="mb-4">
       <ol className="flex items-center justify-center gap-0">
         {STEPS.map((step, index) => {
           const isCompleted = !isBlocked && index < currentIndex;
