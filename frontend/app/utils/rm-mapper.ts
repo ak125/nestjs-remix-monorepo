@@ -29,6 +29,7 @@ import {
   type GuideContent,
 } from "~/types/pieces-route.types";
 import { ImageOptimizer } from "~/utils/image-optimizer";
+import { calculatePriceStats } from "~/utils/pieces-route.utils";
 
 function formatPrice(price: number): string {
   return price.toFixed(2).replace(".", ",");
@@ -287,9 +288,10 @@ export function mapRmV2ToLoaderData(
   const compatibilityInfo = mapCompatibilityInfo(rmV2);
 
   // Calculate prices
-  const prices = pieces.map((p) => p.price);
-  const minPrice = rmV2.minPrice || (prices.length ? Math.min(...prices) : 0);
-  const maxPrice = prices.length ? Math.max(...prices) : 0;
+  // 0 = aucun prix : l'en-tête et la barre d'outils n'affichent alors aucun « dès ».
+  const priceStats = calculatePriceStats(pieces);
+  const minPrice = rmV2.minPrice || (priceStats.minPrice ?? 0);
+  const maxPrice = priceStats.maxPrice ?? 0;
 
   // Default performance
   const performance: PerformanceInfo = {

@@ -2801,7 +2801,7 @@
         }
       ],
       "definedInMigrations": [
-        "20261118_r2_images_bmp_extension.sql"
+        "20261224_listing_prix_exact_centimes_mandat_lt22.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.get_listing_products_extended_filtered",
@@ -2810,7 +2810,7 @@
       "owner": "__unassigned__",
       "parseMode": "parsed",
       "parseWarnings": [],
-      "returnType": "TABLE(id integer, nom text, reference text, reference_clean text, description text, quantite_vente numeric, has_image boolean, has_oem boolean, filtre_gamme text, is_accessory boolean, filtre_side text, marque text, marque_id integer, marque_logo text, nb_stars integer, prix_unitaire integer, prix_ttc numeric, prix_consigne integer, stock_status text, dispo boolean, quality text, score integer, image text)",
+      "returnType": "TABLE(id integer, nom text, reference text, reference_clean text, description text, quantite_vente numeric, has_image boolean, has_oem boolean, filtre_gamme text, is_accessory boolean, filtre_side text, marque text, marque_id integer, marque_logo text, nb_stars integer, prix_unitaire numeric, prix_ttc numeric, prix_consigne numeric, stock_status text, dispo boolean, quality text, score integer, image text)",
       "schema": "public",
       "schemaVersion": "1.0.0",
       "searchPath": [],
