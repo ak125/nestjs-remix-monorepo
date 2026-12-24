@@ -49,6 +49,22 @@ interface ModelCard {
   alt: string;
 }
 
+const hasCatalogImage = (v: PopularVehicle) =>
+  Boolean(v.image_url && !v.image_url.endsWith("/no.webp"));
+
+/** « 64 ch · Diesel · 1998-2005 » : mêmes données que l'ancienne carte. */
+function versionDetails(v: PopularVehicle): string {
+  const years =
+    v.seo_year_range ||
+    (v.type_year_from &&
+      (v.type_year_to
+        ? `${v.type_year_from}-${v.type_year_to}`
+        : `depuis ${v.type_year_from}`));
+  return [v.type_power_ps && `${v.type_power_ps} ch`, v.type_fuel, years]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** Photos créditées, sinon modèles retenus, sinon modèles déjà servis pour la marque. */
 function modelCards(
   photos: R7Photo[],
@@ -73,11 +89,10 @@ function modelCards(
   const byModel = new Map<number, ModelCard>();
   for (const v of vehicles) {
     if (byModel.has(v.modele_id)) continue;
-    const hasImage = v.image_url && !v.image_url.endsWith("/no.webp");
     byModel.set(v.modele_id, {
       id: v.modele_id,
       label: v.modele_name,
-      src: hasImage ? (v.image_url ?? null) : null,
+      src: hasCatalogImage(v) ? (v.image_url ?? null) : null,
       alt: `${brand} ${v.modele_name}`,
     });
   }
@@ -145,6 +160,7 @@ export function BrandPage({
     allGammes.some((g) => g.family === f),
   );
   const cards = modelCards(vehiclePhotos, featuredModels, vehicles, name);
+  const versions = vehicles.filter((v) => v.vehicle_url);
 
   const [family, setFamily] = useState<PartFamily | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -443,6 +459,42 @@ export function BrandPage({
         </section>
       )}
 
+      {versions.length > 0 && (
+        <section className={`${WRAP} pt-7`} aria-labelledby="r7-motorisations">
+          <h2 id="r7-motorisations" className={`${H2} mb-4`}>
+            Pièces par motorisation {name}
+          </h2>
+          <ul className="grid border-y border-slate-200 max-sm:divide-y max-sm:divide-slate-200 sm:grid-cols-2 sm:gap-2 sm:border-0 lg:grid-cols-3 lg:gap-3">
+            {versions.map((v) => (
+              <li key={v.vehicle_url}>
+                <Link
+                  to={v.vehicle_url!}
+                  className={`flex h-full min-h-14 items-center gap-3 py-1.5 text-navy hover:border-navy-500 sm:rounded-xl sm:border sm:border-slate-300 sm:p-2 ${FOCUS}`}
+                >
+                  {hasCatalogImage(v) && (
+                    <div className="w-20 shrink-0 overflow-hidden rounded-md">
+                      <VehicleImage
+                        src={v.image_url}
+                        alt={`${name} ${v.modele_name}`}
+                        className="h-10 w-20 object-cover"
+                        sizes="80px"
+                      />
+                    </div>
+                  )}
+                  <span className="min-w-0 text-sm leading-snug">
+                    <strong className="font-semibold">{v.modele_name}</strong>{" "}
+                    {v.type_name}{" "}
+                    <span className="block text-slate-600">
+                      {versionDetails(v)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className={`${WRAP} divide-y divide-slate-200`}>
         <section className="py-9" aria-labelledby="r7-intro">
           <h2 id="r7-intro" className={`${H2} mb-4`}>
@@ -606,26 +658,6 @@ export function BrandPage({
             items={allGammes.map((g) => ({ to: g.href, label: g.name }))}
           />
         </Fold>
-        {vehicles.length > 0 && (
-          <Fold title={`Pièces par motorisation ${name}`}>
-            <p className="mb-2">
-              Vous ne trouvez pas votre version&nbsp;? Choisissez la gamme
-              souhaitée et recherchez votre véhicule dans le catalogue complet.
-            </p>
-            <LinkList
-              items={vehicles.flatMap((v) =>
-                v.vehicle_url
-                  ? [
-                      {
-                        to: v.vehicle_url,
-                        label: `${v.modele_name} ${v.type_name}${v.type_power_ps ? ` · ${v.type_power_ps} ch` : ""}`,
-                      },
-                    ]
-                  : [],
-              )}
-            />
-          </Fold>
-        )}
         {parts.some((p) => p.part_url) && (
           <Fold title={`Exemples de pièces pour une ${name}`}>
             <LinkList

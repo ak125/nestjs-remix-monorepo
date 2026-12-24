@@ -71,6 +71,9 @@ const page = (blocks: R7Block[], vehicles = true) => ({
           modele_name: "CLIO II",
           type_name: "1.2",
           type_power_ps: 58,
+          type_fuel: "Essence",
+          type_year_from: 1998,
+          type_year_to: 2010,
           image_url: "https://example.test/no.webp",
           vehicle_url:
             "/constructeurs/renault-140/clio-ii-140003/1-2-9040.html",
@@ -180,6 +183,22 @@ describe("page constructeur V4.2", () => {
         doc.querySelectorAll('a[href="#votre-vehicule"]').length,
       ).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("montre les motorisations sans clic, avec leurs caractéristiques", () => {
+    const { doc, text } = render([]);
+    const link = doc.querySelector(
+      'section[aria-labelledby="r7-motorisations"] a',
+    )!;
+    expect(link.getAttribute("href")).toBe(
+      "/constructeurs/renault-140/clio-ii-140003/1-2-9040.html",
+    );
+    expect(link.textContent).toBe("CLIO II 1.2 58 ch · Essence · 1998-2010");
+    expect(link.closest("details, [hidden], .hidden")).toBeNull();
+    // Pas de photo au catalogue : pas d'image de remplacement.
+    expect(link.querySelector("img")).toBeNull();
+    expect(text.split("Pièces par motorisation")).toHaveLength(2);
+    expect(render([], false).text).not.toContain("Pièces par motorisation");
   });
 
   it("n'affiche ni les kilométrages ni le champ D.2 des anciens blocs", () => {
