@@ -54487,7 +54487,7 @@
         "frontend/app/utils/image-optimizer.ts"
       ],
       "kind": "config",
-      "loc": 232,
+      "loc": 235,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PiecesHeader.tsx",
       "risk": "low",
@@ -55121,7 +55121,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 58,
+      "loc": 56,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/hero/PiecesHeroFactChip.tsx",
       "risk": "low",
@@ -63854,7 +63854,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1196,
+      "loc": 1198,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "low",
@@ -65842,7 +65842,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 199,
+      "loc": 451,
       "owner": "__unassigned__",
       "path": "frontend/app/services/brand-colors.service.ts",
       "risk": "low",
@@ -69269,6 +69269,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/brand-gradient-contrast.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 133,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/brand-gradient-contrast.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/brand-logo-files.test.ts",
       "importedBy": [],
       "imports": [],
@@ -70701,6 +70720,25 @@
       "loc": 258,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-achat-loader-status.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/guide-achat-mobile.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 42,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/guide-achat-mobile.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

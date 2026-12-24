@@ -18,7 +18,7 @@ import { siteTrustClaims } from "./site-trust-claims";
 export function PiecesHeroMetaStrip() {
   const claims = siteTrustClaims(useReturnPolicy());
   return (
-    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-body text-xs font-medium text-white/85">
+    <ul className="flex w-fit flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl bg-white/90 px-4 py-2 font-body text-xs font-medium text-slate-900">
       {claims.map((claim, idx) => {
         const Icon = claim.icon;
         const isLast = idx === claims.length - 1;
@@ -36,7 +36,7 @@ export function PiecesHeroMetaStrip() {
               {claim.label}
             </span>
             {!isLast && (
-              <span className="text-white/30" aria-hidden="true">
+              <span className="text-slate-400" aria-hidden="true">
                 •
               </span>
             )}
