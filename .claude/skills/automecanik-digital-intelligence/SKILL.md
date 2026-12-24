@@ -8,7 +8,8 @@ description: >
   "contenu de la gamme", "dossier de gamme", "collecte pour la gamme", "questions des
   internautes", "concurrence", "expressions Google", "V-Level", "images de la gamme",
   "améliore cet article", "prépare un visuel", "créer ou relire un article R1 ou R3",
-  "script vidéo", "réseaux sociaux", "améliorer la page R3", "cannibalisation", "maillage". Not for code, CI, database,
+  "script vidéo", "réseaux sociaux", "améliorer la page R3", "cannibalisation", "maillage",
+  "lampe torche", "opportunités Search Console", "citations IA", "brief YouTube". Not for code, CI, database,
   payment, pricing, stock, orders, deployment or vehicle-data maintenance tasks.
 type: technique
 status: experimental
@@ -16,14 +17,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-23'
+last_verified: '2026-12-24'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.9"
+  version: "2.10"
   spec: agentskills.io/specification v1
 ---
 
@@ -169,8 +170,8 @@ ses protections, ni ses critères de réussite (§3, scénarios) : c'est une dé
 | [references/gabarit-dossier.md](references/gabarit-dossier.md) | structure des fichiers du dossier |
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
 | [references/preuves.md](references/preuves.md) | qualifier une source, compter les domaines, distinguer fait, témoignage et observation |
-| [references/seo-pages.md](references/seo-pages.md) | priorité des gammes, mots-clés (P53), V-Level, concurrence, rôles R0–R8, intention → route, cannibalisation, SERP, maillage |
-| [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, réseaux sociaux, image d'un bloc R1 ou R3 |
+| [references/seo-pages.md](references/seo-pages.md) | priorité des gammes, mots-clés (P53), V-Level, concurrence, rôles R0–R8, intention → route, cannibalisation, SERP, maillage, opportunités Search Console (lampe torche), réponses des IA (GEO) |
+| [references/medias.md](references/medias.md) | médias : trois modes, capacités existantes et leur niveau, images, vidéos, SEO YouTube, réseaux sociaux, image d'un bloc R1 ou R3 |
 | [references/comportement.md](references/comportement.md) | distinctions, erreurs, mesure des résultats, arrêts, scénarios de test |
 
 Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/editorial-review.md`
@@ -180,6 +181,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.10 (2026-12-24) — Lampe torche Search Console et GEO (references/seo-pages.md), SEO YouTube
+(references/medias.md §4) ; les calculs restent dans leurs outils.
 
 2.9 (2026-12-23) — Carte des pages R, tenue des dossiers de gamme, de constructeur et de véhicule,
 méthode R7 et R8 (references/pages-r.md).

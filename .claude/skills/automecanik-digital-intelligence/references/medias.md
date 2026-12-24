@@ -56,6 +56,16 @@ le registre (décision 319).
   de la gamme, validée par Marwane (décision 43).
 - Un geste de sécurité montré passe par la qualification du 11.
 
+**SEO YouTube.** Partir d'une question documentée (Search Console, recherches YouTube Studio, suggestions
+déjà collectées, retours anonymisés) avec sa provenance ; une suggestion n'est pas un volume.
+
+1. Chercher une vidéo, un script ou un brief de la gamme dans `fafa-media-factory` : s'il répond, le
+   mettre à jour au lieu d'en créer un autre.
+2. Remplir le bloc `youtube` de `governance/video-brief.schema.json` ; valider avec le schéma. Vidéo
+   longue et Short sont deux briefs. Un Short renvoie à la vidéo associée ou au profil.
+3. Mesures à J+7 et J+28, UTM et lecture : `manifests/metrics/README.md` de la fabrique. UTM pour les
+   liens externes seulement, jamais dans le maillage du site.
+
 ## 5. Réseaux sociaux
 
 Départements : le 04 tient comptes, calendrier et publications hors vidéo ; le 08, la vidéo et ses

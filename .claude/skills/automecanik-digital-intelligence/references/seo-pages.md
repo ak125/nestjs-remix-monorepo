@@ -48,6 +48,19 @@ fréquence ; « les plus posées » exige un comptage comparable.
 - Croiser avec les requêtes réelles avant de valider tout choix SEO (décision 157) ; Google.fr
   (décision 158), voir [collecte](collecte.md).
 
+## Opportunités Search Console (lampe torche)
+
+Outil propriétaire : `scripts/analytics/opportunity-lens.md` (commande, paramètres, seuils, limites).
+Il lit hors ligne un export agrégé déjà autorisé ; sans export, écrire « mesure indisponible » et ne
+rien estimer. Un nouvel export passe par la décision 224.
+
+1. Lancer la lentille sur la gamme, sortie dans le dossier de mission, hors du dépôt.
+2. Une fiche par opportunité : vérifier la page responsable avec la section « Intention → route ».
+   Un besoin sans page observée se consigne ; il ne crée ni URL ni mot-clé.
+3. Offre, marge ou montage inconnu : le dire et passer au 10. Aucune note de priorité fabriquée ;
+   l'ordre des gammes reste celui de la section précédente.
+4. Remettre au 07 une proposition. Aucune page, aucun titre ni lien ne change ici.
+
 ## V-Level
 
 Définition décidée : décision 192 de la feuille (barème V1 à V6 du classeur V5), **décidée, non
@@ -98,6 +111,17 @@ Premiers résultats Google.fr, PAA et recherches associées : [collecte](collect
 France, `seo-paa-scraper`). On en tire questions, formats, angles et manques (décision 42) ; une
 position se cite avec sa date et sa source, jamais estimée. Sortie : couverture des questions des
 meilleurs contenus par gamme (rapport de la décision 42).
+
+## Réponses des IA (GEO)
+
+Mesure : protocole manuel et calcul des taux dans `workspaces/ai-probe/README.md`. Une mention, une
+citation, une visite et une vente sont quatre faits distincts.
+
+Quand la fiche d'opportunité dit la réponse IA utile (explication ou choix), le dossier de gamme porte
+un passage citable : réponse en deux ou trois phrases, conditions et exceptions, preuve datée de la
+table des affirmations, tableau de choix si le lecteur doit choisir, page de destination observée.
+Refuser classement acheté, faux avis, FAQ de remplissage et promesse de citation. L'accès des robots
+se lit dans la configuration locale ; s'il n'est pas établi, l'écrire.
 
 ## Maillage
 
