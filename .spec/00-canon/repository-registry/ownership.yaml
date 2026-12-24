@@ -2084,3 +2084,11 @@ entries:
     owner: '@ak125/payments-team'
     sourceConfidence: high
     risk: low
+
+  # Pages légales : retrait du chèque et délai de livraison (mandat ND).
+  # Couvre .sql + .down.sql. D15 / @ak125, comme la migration du mandat LR.
+  - glob: backend/supabase/migrations/20261224_legal_pages_retrait_cheque_mandat_nd*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
