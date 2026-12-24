@@ -107073,7 +107073,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 73,
+      "loc": 74,
       "owner": "@ak125/seo-team",
       "path": "packages/seo-types/src/build-r2-h1.ts",
       "risk": "medium",
@@ -113274,11 +113274,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "f4094457cd3b029a32a525ec9170a47e8ff9992c5092b9116d50a812b31970d7",
+      "audit/registry/files.json": "255974a1aa6e7b1349ab358c5aa259421914a556ae317fadab6c3788ecf1f1a8",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "1e8971354788"
+    "sotFingerprint": "31ea2ab6978a"
   },
   "runtime": [
     {

@@ -75180,7 +75180,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 73,
+      "loc": 74,
       "owner": "__unassigned__",
       "path": "packages/seo-types/src/build-r2-h1.ts",
       "risk": "low",
