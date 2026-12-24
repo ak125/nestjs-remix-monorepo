@@ -94497,10 +94497,11 @@
         "~/utils/observability.server",
         "~/utils/page-role.types",
         "~/utils/return-policy-wording",
+        "~/utils/safe-storage",
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1450,
+      "loc": 1396,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -101294,6 +101295,26 @@
       "loc": 351,
       "owner": "@ak125",
       "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/checkout-guest-storage.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 161,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/checkout-guest-storage.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -113828,11 +113849,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "7a42fd25996ac326739ab33dc1c5d627f4307de6576ab7d3b92f109e9db415e3",
+      "audit/registry/files.json": "cb626c6eb65c6a31b119cb95e08f6e6ebdc8a6f3e6b972cd529cb2ff596dd4f6",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "7176c155999b"
+    "sotFingerprint": "e28776b1a5cb"
   },
   "runtime": [
     {

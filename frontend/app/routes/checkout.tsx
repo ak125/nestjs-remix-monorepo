@@ -76,6 +76,7 @@ import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { returnWindowLabel } from "~/utils/return-policy-wording";
+import { safeLocalStorage } from "~/utils/safe-storage";
 import {
   formatVehicleName,
   getVehicleFromCookie,
@@ -401,40 +402,8 @@ function formatPrice(price: number): string {
   }).format(price);
 }
 
-// -- localStorage helpers for guest persistence (point 7) --
-const STORAGE_KEY = "automecanik_checkout";
-
-function loadCheckoutState(): {
-  guestEmail?: string;
-  shippingAddress?: Partial<ShippingAddress>;
-} {
-  try {
-    const raw =
-      typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCheckoutState(guestEmail: string, addr: ShippingAddress) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ guestEmail, shippingAddress: addr }),
-    );
-  } catch {
-    // localStorage full or unavailable — ignore
-  }
-}
-
-function clearCheckoutState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
+/** Clé où l'ancien tunnel gardait la saisie de l'invité : effacée à l'ouverture. */
+const LEGACY_CHECKOUT_KEY = "automecanik_checkout";
 
 export default function CheckoutPage() {
   const ready = useHydrated();
@@ -485,45 +454,26 @@ export default function CheckoutPage() {
   );
   const shouldAutoSkip = !!user && hasCompleteAddress;
 
-  // (point 7) Restore guest state from localStorage
-  const savedState = useRef(loadCheckoutState());
-
   // Accordion state — start on paiement if auto-skip (point 1)
   const [activeSection, setActiveSection] = useState<string>(
     shouldAutoSkip ? "paiement" : "livraison",
   );
   const [addressValidated, setAddressValidated] = useState(shouldAutoSkip);
 
-  // Guest email — restore from localStorage (point 7)
-  const [guestEmail, setGuestEmail] = useState(
-    !user ? savedState.current.guestEmail || "" : "",
-  );
+  // Saisie de l'invité : en mémoire tant que la page est ouverte, jamais stockée.
+  const [guestEmail, setGuestEmail] = useState("");
 
-  // Shipping address — restore from localStorage for guest (point 7)
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
     civility: "M.",
-    firstName:
-      userProfile?.firstName ||
-      user?.firstName ||
-      savedState.current.shippingAddress?.firstName ||
-      "",
-    lastName:
-      userProfile?.lastName ||
-      user?.lastName ||
-      savedState.current.shippingAddress?.lastName ||
-      "",
-    address:
-      userProfile?.address || savedState.current.shippingAddress?.address || "",
-    // Fiche client seulement : l'état local peut contenir une saisie en cours.
+    firstName: userProfile?.firstName || user?.firstName || "",
+    lastName: userProfile?.lastName || user?.lastName || "",
+    address: userProfile?.address || "",
     zipCode: userProfile?.zipCode
       ? restoreLeadingZero(userProfile.zipCode, userProfile.country)
-      : savedState.current.shippingAddress?.zipCode || "",
-    city: userProfile?.city || savedState.current.shippingAddress?.city || "",
-    phone:
-      userProfile?.phone || savedState.current.shippingAddress?.phone || "",
-    country: toCountryChoice(
-      userProfile?.country || savedState.current.shippingAddress?.country,
-    ),
+      : "",
+    city: userProfile?.city || "",
+    phone: userProfile?.phone || "",
+    country: toCountryChoice(userProfile?.country),
   });
 
   // Code complété par le site (« 1000 » → « 01000 »), à confirmer par le client :
@@ -557,12 +507,9 @@ export default function CheckoutPage() {
       "cyberplus",
   );
 
-  // (point 7) Persist guest state to localStorage on change
   useEffect(() => {
-    if (!user) {
-      saveCheckoutState(guestEmail, shippingAddress);
-    }
-  }, [user, guestEmail, shippingAddress]);
+    safeLocalStorage.removeItem(LEGACY_CHECKOUT_KEY);
+  }, []);
 
   // Redirect state: idle → processing → slow → retry
   const [redirectPhase, setRedirectPhase] = useState<
@@ -579,7 +526,6 @@ export default function CheckoutPage() {
     ) {
       setIsRedirecting(true);
       setRedirectPhase("processing");
-      clearCheckoutState();
 
       // Store pending order for resume capability
       const orderId = (actionData as Record<string, unknown>).orderId as string;

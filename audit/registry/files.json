@@ -63124,10 +63124,11 @@
         "~/utils/observability.server",
         "~/utils/page-role.types",
         "~/utils/return-policy-wording",
+        "~/utils/safe-storage",
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1450,
+      "loc": 1396,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -69693,6 +69694,25 @@
       "loc": 351,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/checkout-delivery-zone.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/checkout-guest-storage.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 161,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/checkout-guest-storage.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
