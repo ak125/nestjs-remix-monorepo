@@ -11,7 +11,9 @@
 -- * capital social 10 000 € dans cgv, cpuc, ml et us ;
 -- * retours sous 14 jours calendaires, boîte ouverte acceptée, déduction de la
 --   valeur perdue (question 174), dans cgv et gcrg. Cette déduction ne vise ni une
---   pièce défectueuse ni une erreur de notre part.
+--   pièce défectueuse ni une erreur de notre part ;
+-- * délais de renvoi et de remboursement de la loi, absents des anciens textes ; le
+--   bon de retour est demandé, sans être une condition du remboursement.
 -- description (balise lue par Google) : paiement perd « chèque, » ; celle de liv est
 -- réécrite avec les délais de la page et le port offert dès 150 €, hors Corse.
 -- Fins de ligne \r\n en base, reprises telles quelles.
@@ -27,11 +29,11 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE nd_empreintes (alias text, avant text, apres text, desc_avant text, desc_apres text) ON COMMIT DROP;
   INSERT INTO nd_empreintes (alias, avant, apres, desc_avant, desc_apres) VALUES
-    ('cgv', 'ff59043af9d2cbfdc10ed5316197039b', '5e1dfa6c458230fe91cc3de8878625eb',
+    ('cgv', 'ff59043af9d2cbfdc10ed5316197039b', 'eabe2ca5ca732484899c0371ac6a9eb0',
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('cpuc', '0da2d6e54ec0268766596f9b91fb19bf', 'dd58881346d818ec7fefc1235b8f5f44',
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
-    ('gcrg', '2ed399e26ede2e72449bbd075bf88524', 'fc284736c5a8769afecf0fcf88c033f1',
+    ('gcrg', '2ed399e26ede2e72449bbd075bf88524', '57b9545c6ff36d8e5354529ffcde1af2',
       '42383f016cc3d9c3e9b3821729861b3c', '42383f016cc3d9c3e9b3821729861b3c'),
     ('liv', '9acce49018be085820db8d664ab3fee1', '83517407048fdb6b840282f3b5df0683',
       'dc4859723cc9ce1d2454de0da4184500', '4ea3cd1683158e76c38612158de10e02'),
@@ -55,11 +57,11 @@ BEGIN
     ('cgv', 'content', E'<li>Chèque bancaire</li>\r\n<li>Virement bancaire</li>',
       '<li>Virement bancaire</li>'),
     ('cgv', 'content', '<p>Vous disposez de 14 jours ouvrés à compter de la réception pour exercer votre droit de rétractation.</p>',
-      E'<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>\r\n<p>Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part.</p>'),
+      E'<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part.</p>\r\n<p>Renvoyez la pièce dans les 14 jours après nous avoir prévenus. Nous vous remboursons dans les 14 jours après votre demande, livraison standard comprise. Nous pouvons attendre d''avoir reçu la pièce ou la preuve de son envoi. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>'),
     ('gcrg', 'content', '<p>Vous disposez de <strong>14 jours</strong> à compter de la réception de votre commande pour exercer votre droit de rétractation.</p>',
-      '<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>'),
-    ('gcrg', 'content', E'  <li>Le produit doit être en état neuf, non monté et sans trace d''utilisation</li>\r\n  <li>Le produit doit être retourné dans son emballage d''origine</li>\r\n  <li>Le bon de retour',
-      '  <li>Le bon de retour'),
+      E'<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part.</p>\r\n<p>Renvoyez la pièce dans les 14 jours après nous avoir prévenus. Nous vous remboursons dans les 14 jours après votre demande, livraison standard comprise. Nous pouvons attendre d''avoir reçu la pièce ou la preuve de son envoi. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>'),
+    ('gcrg', 'content', E'<h4>Conditions</h4>\r\n<ul>\r\n  <li>Le produit doit être en état neuf, non monté et sans trace d''utilisation</li>\r\n  <li>Le produit doit être retourné dans son emballage d''origine</li>\r\n  <li>Le bon de retour doit accompagner le colis</li>\r\n</ul>',
+      E'<h4>Bon de retour</h4>\r\n<p>Joignez le bon de retour au colis : votre remboursement ira plus vite.</p>'),
     ('gcrg', 'content', E'<h4>Exclusions</h4>\r\n<p>Les pièces électriques et électroniques ne sont ni reprises ni échangées après ouverture.</p>',
       E'<h4>Pièces électriques et électroniques</h4>\r\n<p>Les pièces électriques et électroniques suivent la même règle : ouvrir la boîte ne vous fait pas perdre votre droit de retour. Si la pièce a été montée ou abîmée, nous déduisons la valeur qu''elle a perdue.</p>\r\n<p>Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part.</p>'),
     ('paiement', 'content', E'<h3>📝 Chèque bancaire</h3>\r\n<p>Suite à la réception du chèque chez Automecanik.com, la commande sera validée. Un mail de confirmation vous sera envoyé.</p>\r\n\r\n<h3>🏦 Virement bancaire</h3>',
