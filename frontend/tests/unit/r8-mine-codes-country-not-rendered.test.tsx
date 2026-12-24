@@ -124,6 +124,17 @@ describe("R8 route — rendu réel : seuls les numéros `tnc_cnit` sont affiché
     expect(cell?.textContent).not.toMatch(/\bD\b|\bF\b/);
   });
 
+  it("codes, références et lien d'assistance visibles sans clic dans la fiche", async () => {
+    const { container } = renderRoute(makeRpc());
+    await screen.findByText("Références d’identification");
+    expect(identificationCell()?.closest("details")).toBeNull();
+    const help = [...container.querySelectorAll("#fiche a")].find(
+      (a) => a.textContent === "Contacter notre assistance",
+    );
+    expect(help?.getAttribute("href")).toBe("/contact");
+    expect(help?.closest("details")).toBeNull();
+  });
+
   it("les identifiants du catalogue ne créent pas une FAQ éditoriale", async () => {
     const { container } = renderRoute(makeRpc());
     await screen.findByText("Références d’identification");

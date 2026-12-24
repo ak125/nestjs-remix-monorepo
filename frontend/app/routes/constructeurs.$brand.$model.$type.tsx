@@ -4,7 +4,7 @@
 // No-cart par canon. Handoff vers R1 (gamme) / R2 (achat). Voir
 // .spec/00-canon/role-matrix.md §R8 et @repo/seo-roles forbidden-overlap.ts.
 
-import { Copy, Info } from "lucide-react";
+import { Copy, HeadphonesIcon, Info } from "lucide-react";
 import {
   redirect,
   type LinksFunction,
@@ -534,54 +534,49 @@ function VehicleContent({ data }: { data: LoaderData }) {
                             {vehicle.type_year_to || "aujourd'hui"}
                           </td>
                         </tr>
+                        {vehicle.motor_codes_formatted && (
+                          <tr>
+                            <td className="py-2 pr-4 font-medium text-gray-500">
+                              Code moteur
+                            </td>
+                            <td className="py-2 font-semibold text-gray-900 break-words">
+                              {vehicle.motor_codes_formatted}
+                            </td>
+                          </tr>
+                        )}
+                        {vehicle.cnit_codes_formatted && (
+                          <tr>
+                            <td className="py-2 pr-4 font-medium text-gray-500">
+                              Références d’identification
+                            </td>
+                            <td className="py-2 font-semibold text-gray-900 flex items-center gap-2">
+                              <span className="break-words min-w-0">
+                                {vehicle.cnit_codes_formatted}
+                              </span>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(
+                                    vehicle.cnit_codes_formatted ?? "",
+                                  );
+                                }}
+                                aria-label="Copier les références"
+                                className="p-3 hover:bg-gray-100 rounded transition-colors"
+                                title="Copier"
+                              >
+                                <Copy size={14} className="text-gray-400" />
+                              </button>
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
-                    {(vehicle.motor_codes_formatted ||
-                      vehicle.cnit_codes_formatted) && (
-                      <details className="border-t">
-                        <summary className="cursor-pointer py-3 font-semibold text-blue-900">
-                          Codes et références du véhicule
-                        </summary>
-                        <table className="w-full table-fixed text-sm">
-                          <tbody>
-                            {vehicle.motor_codes_formatted && (
-                              <tr>
-                                <td className="py-2 pr-4 font-medium text-gray-500">
-                                  Code moteur
-                                </td>
-                                <td className="py-2 font-semibold text-gray-900 break-words">
-                                  {vehicle.motor_codes_formatted}
-                                </td>
-                              </tr>
-                            )}
-                            {vehicle.cnit_codes_formatted && (
-                              <tr>
-                                <td className="py-2 pr-4 font-medium text-gray-500">
-                                  Références d’identification
-                                </td>
-                                <td className="py-2 font-semibold text-gray-900 flex items-center gap-2">
-                                  <span className="break-words min-w-0">
-                                    {vehicle.cnit_codes_formatted}
-                                  </span>
-                                  <button
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(
-                                        vehicle.cnit_codes_formatted ?? "",
-                                      );
-                                    }}
-                                    aria-label="Copier les références"
-                                    className="p-3 hover:bg-gray-100 rounded transition-colors"
-                                    title="Copier"
-                                  >
-                                    <Copy size={14} className="text-gray-400" />
-                                  </button>
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </details>
-                    )}{" "}
+                    <a
+                      href="/contact"
+                      className="mt-2 inline-flex items-center gap-2 min-h-11 font-semibold text-blue-900 underline"
+                    >
+                      <HeadphonesIcon size={18} aria-hidden />
+                      Contacter notre assistance
+                    </a>
                   </div>
                   {/* R8 technical_specs overlay (RAG motorisations) */}
                   {r8Content?.blocks
