@@ -125,7 +125,11 @@ const CUSTOMER_LINE_FIELDS = [
  * Colonnes ajoutées par `GET /api/orders/:id?view=invoice` : la facture les
  * affiche. Aucune autre route du client ne les rend.
  */
-const CUSTOMER_INVOICE_FIELDS = ['ord_parent', 'ord_date_pay'] as const;
+const CUSTOMER_INVOICE_FIELDS = [
+  'ord_parent',
+  'ord_date_pay',
+  'ord_deposit_ttc',
+] as const;
 
 function pickFields(
   source: unknown,

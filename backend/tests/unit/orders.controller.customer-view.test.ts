@@ -67,6 +67,7 @@ function fullOrder() {
     ord_date_pay: null,
     ord_amount_ht: '26.03',
     ord_amount_ttc: '31.24',
+    ord_deposit_ttc: '0.00',
     ord_tva: '5.21',
     ord_shipping_fee_ttc: '11.19',
     ord_total_ttc: '42.43',
@@ -249,12 +250,14 @@ describe('routes du client — vue limitée de la commande', () => {
       'customer_can_cancel',
       'ord_parent',
       'ord_date_pay',
+      'ord_deposit_ttc',
       'billing_address',
       'delivery_address',
     ]);
     expect(res.data).toMatchObject({
       ord_parent: '0',
       ord_date_pay: null,
+      ord_deposit_ttc: '0.00',
       billing_address: ADDRESS,
       delivery_address: ADDRESS,
     });

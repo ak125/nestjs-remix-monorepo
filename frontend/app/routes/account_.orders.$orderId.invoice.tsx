@@ -12,6 +12,7 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { SITE_CONFIG } from "~/config/site";
+import { formatPrice } from "~/utils/format";
 import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
@@ -44,7 +45,12 @@ interface InvoiceOrder {
   orderId: string; // ORD_PARENT/A
   date: string;
   datePay?: string;
-  totalTTC: number;
+  // Montants enregistrés dans la commande, jamais recalculés ici.
+  amountTTC: number;
+  shippingFeeTTC: number;
+  depositTTC: number;
+  totalTTC: number; // le montant que le paiement utilise
+  hasAmountDetail: boolean; // false si le détail ne donne pas le total
   isPaid: boolean;
   isSupplementOrder: boolean; // true si ORD_PARENT != 0
   parentOrderId?: string;
@@ -91,6 +97,22 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
   const { data: orderData } = await response.json();
 
+  const amountTTC = parseFloat(orderData.ord_amount_ttc || 0);
+  const shippingFeeTTC = parseFloat(orderData.ord_shipping_fee_ttc || 0);
+  const depositTTC = parseFloat(orderData.ord_deposit_ttc || 0);
+  const totalTTC = parseFloat(orderData.ord_total_ttc || 0);
+
+  // Quelques commandes de 2025 portent un détail qui ne donne pas leur total :
+  // la facture montre alors le seul total enregistré, pas une addition fausse.
+  const hasAmountDetail =
+    Math.round((amountTTC + shippingFeeTTC + depositTTC) * 100) ===
+    Math.round(totalTTC * 100);
+  if (!hasAmountDetail) {
+    logger.warn(
+      `Facture : articles, port et consignes ne donnent pas le total enregistré de la commande ${orderData.ord_id}`,
+    );
+  }
+
   // Mapper les données
   const invoice: InvoiceOrder = {
     id: orderData.ord_id,
@@ -100,7 +122,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         : `${orderData.ord_id}/A`,
     date: orderData.ord_date,
     datePay: orderData.ord_date_pay,
-    totalTTC: parseFloat(orderData.ord_total_ttc || 0),
+    amountTTC,
+    shippingFeeTTC,
+    depositTTC,
+    totalTTC,
+    hasAmountDetail,
     // `ord_is_pay` est une colonne texte ('1' / '0').
     isPaid:
       orderData.ord_is_pay === "1" ||
@@ -147,12 +173,6 @@ export default function OrderInvoice() {
   const { invoice } = useLoaderData<typeof loader>();
   const [paymentMethod, setPaymentMethod] = useState<"PAYBOX" | "PAYPAL">(
     "PAYBOX",
-  );
-
-  // Calculer le total des lignes
-  const linesTotal = invoice.lines.reduce(
-    (sum, line) => sum + line.totalPriceTTC,
-    0,
   );
 
   return (
@@ -211,14 +231,6 @@ export default function OrderInvoice() {
                   <span>{invoice.parentOrderId}/A</span>
                 </div>
               )}
-
-              {/* Total */}
-              <div className="flex justify-between border-t pt-2 mt-2">
-                <span className="font-semibold">Total TTC</span>
-                <span className="font-bold">
-                  {invoice.totalTTC.toFixed(2)} €
-                </span>
-              </div>
             </div>
           </div>
         </div>
@@ -252,26 +264,47 @@ export default function OrderInvoice() {
             >
               <div className="col-span-5">{line.productName}</div>
               <div className="col-span-3 text-right">
-                {line.unitPriceTTC.toFixed(2)} €
+                {formatPrice(line.unitPriceTTC)}
               </div>
               <div className="col-span-1 text-center">{line.quantity}</div>
               <div className="col-span-3 text-right font-semibold">
-                {line.totalPriceTTC.toFixed(2)} €
+                {formatPrice(line.totalPriceTTC)}
               </div>
             </div>
           ))}
 
-          {/* Total */}
-          <div className="grid grid-cols-12 bg-gray-50 p-4">
-            <div className="col-span-7 md:col-span-9"></div>
-            <div className="col-span-5 md:col-span-3">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">Total TTC</span>
-                <span className="text-lg font-bold">
-                  {linesTotal.toFixed(2)} €
-                </span>
+          {/* Détail des montants, puis le seul Total TTC de la page */}
+          <div className="bg-gray-50 p-3">
+            <dl className="ml-auto w-full space-y-1 sm:w-72">
+              {invoice.hasAmountDetail && (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <dt>Sous-total articles</dt>
+                    <dd>{formatPrice(invoice.amountTTC)}</dd>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <dt>Frais de port</dt>
+                    <dd>{formatPrice(invoice.shippingFeeTTC)}</dd>
+                  </div>
+                  {invoice.depositTTC > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <dt>Consignes</dt>
+                      <dd>{formatPrice(invoice.depositTTC)}</dd>
+                    </div>
+                  )}
+                </>
+              )}
+              <div
+                className={`flex items-center justify-between ${
+                  invoice.hasAmountDetail ? "border-t border-gray-300 pt-2" : ""
+                }`}
+              >
+                <dt className="font-semibold">Total TTC</dt>
+                <dd className="text-lg font-bold">
+                  {formatPrice(invoice.totalTTC)}
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
         </div>
 
