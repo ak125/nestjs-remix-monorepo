@@ -2054,6 +2054,14 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Textes de __seo_r1_gamme_slots (points à vérifier avant l'achat, page R1) :
+  # accents rétablis et budgets sans source retirés (mandat KD-44).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r1_points_a_verifier_accents_budgets_mandat_kd44*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
 
   # Textes de __seo_gamme_conseil (conseils, page R3) : mots collés, accents,
   # apostrophes et caractères illisibles (mandat KD-49).
