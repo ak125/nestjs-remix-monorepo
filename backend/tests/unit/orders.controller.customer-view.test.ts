@@ -144,6 +144,7 @@ function makeController(billingOn = false) {
       billing_address: ADDRESS,
       delivery_address: ADDRESS,
     }),
+    assertDeliverable: jest.fn(),
     createOrder: jest.fn().mockResolvedValue(fullOrder()),
     updateOrder: jest.fn().mockResolvedValue({
       ...fullOrder(),
