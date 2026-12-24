@@ -61,7 +61,12 @@ function verifyHero(
   expectedSource: string,
 ) {
   const { container, unmount } = render(
-    <PiecesHeader vehicle={selectedVehicle} gamme={selectedGamme} count={3} />,
+    <PiecesHeader
+      h1="Titre"
+      vehicle={selectedVehicle}
+      gamme={selectedGamme}
+      count={3}
+    />,
   );
   const img = container.querySelector("picture img");
   const preload = buildHeroImagePreload(selectedVehicle, selectedGamme)[0];
@@ -113,7 +118,12 @@ describe("R2 hero image and preload source parity", () => {
   ])("does not preload a missing hero: %s", (image) => {
     const selectedGamme = { ...gamme, image };
     const { container, unmount } = render(
-      <PiecesHeader vehicle={vehicle} gamme={selectedGamme} count={3} />,
+      <PiecesHeader
+        h1="Titre"
+        vehicle={vehicle}
+        gamme={selectedGamme}
+        count={3}
+      />,
     );
     expect(container.querySelector("picture")).toBeNull();
     expect(buildHeroImagePreload(vehicle, selectedGamme)).toEqual([]);
