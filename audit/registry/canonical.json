@@ -71371,20 +71371,45 @@
         "manual"
       ],
       "domain": "D4",
+      "id": "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/vehicles/services/brand-rpc.service.ts"
+      ],
+      "kind": "test",
+      "loc": 96,
+      "owner": "@ak125",
+      "path": "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D4",
       "id": "backend/src/modules/vehicles/services/brand-rpc.service.ts",
       "importedBy": [
         "backend/src/modules/vehicles/brands.controller.ts",
+        "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
         "backend/src/modules/vehicles/vehicles.module.ts"
       ],
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@modules/catalog/utils/image-urls.utils",
         "@modules/seo-shadow-observatory/seo-shadow-observatory.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
-      "loc": 259,
+      "loc": 335,
       "owner": "@ak125",
       "path": "backend/src/modules/vehicles/services/brand-rpc.service.ts",
       "risk": "high",
@@ -80987,7 +81012,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 713,
+      "loc": 721,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -81058,7 +81083,7 @@
         "~/types/brand.types"
       ],
       "kind": "config",
-      "loc": 232,
+      "loc": 266,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/constructeurs/brand-page-content.ts",
       "risk": "low",
@@ -94850,7 +94875,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 315,
+      "loc": 316,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "medium",
@@ -96537,7 +96562,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 914,
+      "loc": 920,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/brand.api.ts",
       "risk": "low",
@@ -101131,7 +101156,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 204,
+      "loc": 260,
       "owner": "@ak125",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "medium",
@@ -113208,11 +113233,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "c88db8f4e0c5a92af45eeb9370cb4740a42020dba083626dacecd084caf62c3f",
+      "audit/registry/files.json": "52dd18833276f2609a7a5205dbabba2a76072244f37dfacfc7aed7efa77629d2",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "87a72ee30ccd"
+    "sotFingerprint": "a07ca8801006"
   },
   "runtime": [
     {

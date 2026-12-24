@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: bf5bbde63eb585d2075be91236188996ef27b453b55b13eb878eb065683368ae
+source_sha256: 73d1b4cb79916ee5ae85a77b11ec7d71c49f4387eef1930984651a9afafebaf4
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3385 |
+| Files (Layer 1) | 3386 |
 | DB tables (Layer 1) | 316 |
 | DB RPC (Layer 1) | 272 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `87a72ee30ccd`.
+Source sotFingerprint: `a07ca8801006`.
 
 ## Comment l'utiliser
 
@@ -61,11 +61,11 @@ Source sotFingerprint: `87a72ee30ccd`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 120 (service=68, test=34, config=12, controller=6)
+- **Files**: 121 (service=68, test=35, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (79), @ak125 (41)
+- **Top owners**: @ak125/vehicle-team (79), @ak125 (42)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=72, UNKNOWN=48
+- **Status**: LIVE=72, UNKNOWN=49
 
 ### D5 — Blog / Content
 

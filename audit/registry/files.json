@@ -40894,20 +40894,44 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/vehicles/services/brand-rpc.service.ts"
+      ],
+      "kind": "test",
+      "loc": 96,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/vehicles/services/brand-rpc.service.ts",
       "importedBy": [
         "backend/src/modules/vehicles/brands.controller.ts",
+        "backend/src/modules/vehicles/services/brand-rpc.featured-models.test.ts",
         "backend/src/modules/vehicles/vehicles.module.ts"
       ],
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@modules/catalog/utils/image-urls.utils",
         "@modules/seo-shadow-observatory/seo-shadow-observatory.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
-      "loc": 259,
+      "loc": 335,
       "owner": "__unassigned__",
       "path": "backend/src/modules/vehicles/services/brand-rpc.service.ts",
       "risk": "low",
@@ -50113,7 +50137,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 713,
+      "loc": 721,
       "owner": "__unassigned__",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -50181,7 +50205,7 @@
         "~/types/brand.types"
       ],
       "kind": "config",
-      "loc": 232,
+      "loc": 266,
       "owner": "__unassigned__",
       "path": "frontend/app/components/constructeurs/brand-page-content.ts",
       "risk": "low",
@@ -63463,7 +63487,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 315,
+      "loc": 316,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "low",
@@ -65096,7 +65120,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 914,
+      "loc": 920,
       "owner": "__unassigned__",
       "path": "frontend/app/services/api/brand.api.ts",
       "risk": "low",
@@ -69531,7 +69555,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 204,
+      "loc": 260,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "low",
