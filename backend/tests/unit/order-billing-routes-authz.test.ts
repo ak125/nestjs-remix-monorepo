@@ -104,10 +104,23 @@ describe('routes de facturation (mandat BM)', () => {
         'canMarkPaid',
         undefined,
       ],
+      // Mandat NB : avoirs.
+      [
+        RequestMethod.POST,
+        ':orderId/billing/credit-notes',
+        'canRefund',
+        undefined,
+      ],
+      [
+        RequestMethod.GET,
+        ':orderId/billing/credit-notes/:file',
+        'canMarkPaid',
+        undefined,
+      ],
     ]);
   });
 
-  it('client : connecté obligatoire, deux routes en lecture', () => {
+  it('client : connecté obligatoire, trois routes en lecture', () => {
     expect(
       Reflect.getMetadata(PATH_METADATA, OrderInvoiceCustomerController),
     ).toBe('api/orders');
@@ -119,6 +132,7 @@ describe('routes de facturation (mandat BM)', () => {
     ).toEqual([
       [RequestMethod.GET, ':orderId/invoice'],
       [RequestMethod.GET, ':orderId/invoice.pdf'],
+      [RequestMethod.GET, ':orderId/credit-notes/:file'],
     ]);
   });
 
@@ -140,6 +154,14 @@ describe('routes de facturation (mandat BM)', () => {
       await expect(
         ctrl.invoicePdf('ORD-1', {} as never, res() as never),
       ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(
+        ctrl.creditNotePdf(
+          'ORD-1',
+          'F2026-000002.pdf',
+          {} as never,
+          res() as never,
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('drapeau éteint : 404, aucun rendu', async () => {
@@ -158,22 +180,48 @@ describe('routes de facturation (mandat BM)', () => {
       expect(renderPdf).not.toHaveBeenCalled();
     });
 
-    it('numéro de facture : 401 sans utilisateur, sinon délégué au service', async () => {
-      const findCustomerInvoice = jest
-        .fn()
-        .mockResolvedValue({ invoiceNumber: 'F2026-000001', issuedAt: null });
+    it('documents : 401 sans utilisateur, sinon délégué avec ce client', async () => {
+      const answer = { seller: {}, invoice: null, documents: [] };
+      const findCustomerDocuments = jest.fn().mockResolvedValue(answer);
       const ctrl = new OrderInvoiceCustomerController({
-        findCustomerInvoice,
+        findCustomerDocuments,
       } as never);
       await expect(ctrl.invoice('ORD-1', {} as never)).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
       await expect(
         ctrl.invoice('ORD-1', { user: { id: 81500 } } as never),
-      ).resolves.toEqual({
-        invoice: { invoiceNumber: 'F2026-000001', issuedAt: null },
+      ).resolves.toEqual(answer);
+      expect(findCustomerDocuments).toHaveBeenCalledTimes(1);
+      expect(findCustomerDocuments).toHaveBeenCalledWith('ORD-1', '81500');
+    });
+
+    it('avoir : le client connecté et le numéro sont passés au service', async () => {
+      const renderPdf = jest.fn().mockResolvedValue({
+        filename: 'avoir-F2026-000002.pdf',
+        content: Buffer.from('%PDF-1.4'),
       });
-      expect(findCustomerInvoice).toHaveBeenCalledWith('ORD-1', '81500');
+      const ctrl = new OrderInvoiceCustomerController({
+        isEnabled: () => true,
+        renderPdf,
+      } as never);
+      const user = { user: { id: 81500 } } as never;
+      await ctrl.creditNotePdf(
+        'ORD-1',
+        'F2026-000002.pdf',
+        user,
+        res() as never,
+      );
+      expect(renderPdf).toHaveBeenCalledWith('ORD-1', {
+        ownerCustomerId: '81500',
+        creditNumber: 'F2026-000002',
+      });
+      for (const file of ['F2026-000002', '../x.pdf', 'F1.pdf']) {
+        await expect(
+          ctrl.creditNotePdf('ORD-1', file, user, res() as never),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
+      expect(renderPdf).toHaveBeenCalledTimes(1);
     });
 
     it('rend le PDF du client connecté (contrôle propriétaire délégué)', async () => {
@@ -191,7 +239,10 @@ describe('routes de facturation (mandat BM)', () => {
         { user: { id: 81500 } } as never,
         r as never,
       );
-      expect(renderPdf).toHaveBeenCalledWith('ORD-1', '81500');
+      expect(renderPdf).toHaveBeenCalledWith('ORD-1', {
+        ownerCustomerId: '81500',
+        creditNumber: undefined,
+      });
       expect(r.headers['Content-Type']).toBe('application/pdf');
       expect(r.headers['Content-Disposition']).toBe(
         'attachment; filename="facture-F2026-000001.pdf"',
@@ -205,6 +256,7 @@ describe('routes de facturation (mandat BM)', () => {
       recordReduction: jest.fn().mockResolvedValue({}),
       requestSupplement: jest.fn().mockResolvedValue({}),
       recordCaptureState: jest.fn().mockResolvedValue({}),
+      issueCreditNote: jest.fn().mockResolvedValue({}),
     };
     const ctrl = new OrderBillingAdminController(billing as never);
     const req = { user: { id: 7 } } as never;
@@ -257,14 +309,64 @@ describe('routes de facturation (mandat BM)', () => {
       ).toThrow(BadRequestException);
       await ctrl.recordCaptureState(
         'ORD-1',
-        { state: 'captured', capturedAmountTtc: '109,90' },
+        {
+          state: 'captured',
+          capturedAmountTtc: '109,90',
+          paymentMeans: 'paypal',
+        },
         req,
       );
       expect(billing.recordCaptureState).toHaveBeenCalledWith(
         'ORD-1',
-        { state: 'captured', capturedAmountCents: 10990 },
+        {
+          state: 'captured',
+          capturedAmountCents: 10990,
+          paymentMeans: 'paypal',
+        },
         '7',
       );
+    });
+
+    const credit = {
+      idempotencyKey: '00000000-0000-4000-8000-0000000000aa',
+      lines: [{ lineId: 'F2026-000001-L002', quantity: 1 }],
+      reason: ' pièce retournée ',
+      refundedOn: '2026-12-30',
+      refundMeans: 'card',
+    };
+
+    it('avoir : saisie transmise, « all » = tout ce qui reste', async () => {
+      await ctrl.issueCreditNote('ORD-1', credit, req);
+      expect(billing.issueCreditNote).toHaveBeenLastCalledWith(
+        'ORD-1',
+        { ...credit, reason: 'pièce retournée' },
+        '7',
+      );
+      await ctrl.issueCreditNote('ORD-1', { ...credit, lines: 'all' }, req);
+      expect(billing.issueCreditNote).toHaveBeenLastCalledWith(
+        'ORD-1',
+        { ...credit, reason: 'pièce retournée', lines: null },
+        '7',
+      );
+    });
+
+    it.each([
+      [{ idempotencyKey: 'x' }],
+      [{ idempotencyKey: undefined }],
+      [{ lines: [] }],
+      [{ lines: undefined }],
+      [{ lines: [{ lineId: 'L1', quantity: 1 }] }],
+      [{ lines: [{ lineId: 'F2026-000001-L002', quantity: 0 }] }],
+      [{ lines: [{ lineId: 'F2026-000001-L002', quantity: 1.5 }] }],
+      [{ reason: '  ' }],
+      [{ refundedOn: '30/12/2026' }],
+      [{ refundMeans: 'espèces' }],
+      [{ amountTtc: '10' }],
+    ])('avoir refusé (400 avant tout appel) : %j', (patch) => {
+      expect(() =>
+        ctrl.issueCreditNote('ORD-1', { ...credit, ...patch }, req),
+      ).toThrow(BadRequestException);
+      expect(billing.issueCreditNote).not.toHaveBeenCalled();
     });
   });
 });

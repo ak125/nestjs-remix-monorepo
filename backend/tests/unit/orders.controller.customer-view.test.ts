@@ -248,6 +248,7 @@ describe('routes du client — vue limitée de la commande', () => {
 
     expectCustomerView(res.data, [
       'customer_can_cancel',
+      'fulfilment',
       'ord_parent',
       'ord_date_pay',
       'ord_deposit_ttc',
@@ -270,7 +271,7 @@ describe('routes du client — vue limitée de la commande', () => {
 
       const res = await controller.getOrderById(ORDER_ID, req(OWNER), view);
 
-      expectCustomerView(res.data, ['customer_can_cancel']);
+      expectCustomerView(res.data, ['customer_can_cancel', 'fulfilment']);
       expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
     },
   );

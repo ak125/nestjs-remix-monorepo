@@ -1,13 +1,14 @@
 /**
- * Mandat BM — calcul pur de la facture d'une commande (aucune E/S).
+ * Mandats BM et NB — calcul pur de la facture et de l'avoir (aucune E/S).
  *
  * Montants en centimes entiers ; la base stocke du texte « 12.34 ».
- * Les commandes récentes n'ont que des montants TTC (HT et TVA vides en base,
- * mesuré le 2026-11-17) : le HT est dérivé du TTC au taux `DEFAULT_TVA_RATE`,
- * l'autorité tarifaire existante (aucun taux inventé ici). La TVA de chaque
- * bloc (pièces, consigne, port, ajustements) = TTC − HT arrondi au centime.
- * Ce mode d'arrondi et la TVA sur la consigne sont des questions ouvertes pour
- * le comptable (docs/facturation/mentions-facture-a-valider.md).
+ * Tout part du TTC payé : total TTC = somme des lignes TTC (port compris) ;
+ * total HT = total TTC ÷ (1 + taux), arrondi au centime ; TVA = TTC − HT.
+ * Le taux est `DEFAULT_TVA_RATE`, l'autorité tarifaire existante. Le HT d'une
+ * ligne est arrondi pour l'affichage et ne sert jamais à recalculer le total.
+ * Le dernier avoir d'une facture solde exactement le HT et la TVA restants.
+ * Règle à confirmer par le comptable
+ * (docs/facturation/mentions-facture-a-valider.md).
  */
 import { DEFAULT_TVA_RATE } from '../../pricing';
 import { centimesDuTexte, texteDesCentimes } from './orders.service';
@@ -20,11 +21,24 @@ export function textFromCents(cents: number): string {
   return cents < 0 ? `-${texteDesCentimes(-cents)}` : texteDesCentimes(cents);
 }
 
-/** HT dérivé d'un TTC en centimes, arrondi au centime. */
-export function htFromTtc(ttcCents: number, rate = DEFAULT_TVA_RATE): number {
-  const ht = Math.round(Math.abs(ttcCents) / (1 + rate));
-  return ttcCents < 0 ? -ht : ht;
+/** Taux de TVA en points entiers (20), pour l'affichage et le calcul. */
+export const TVA_RATE_PERCENT = Math.round(DEFAULT_TVA_RATE * 100);
+
+/**
+ * HT dérivé d'un TTC en centimes, arrondi au centime (demi vers le haut).
+ * Calcul en entiers : une division flottante peut manquer un demi-centime.
+ */
+export function htFromTtc(
+  ttcCents: number,
+  ratePercent = TVA_RATE_PERCENT,
+): number {
+  const d = 100 + ratePercent;
+  const ht = Math.floor((200 * Math.abs(ttcCents) + d) / (2 * d));
+  return ttcCents < 0 && ht > 0 ? -ht : ht;
 }
+
+/** Désignation de la ligne de port, dernière ligne d'une facture. */
+export const SHIPPING_LABEL = 'Frais de port';
 
 export interface BillingOrderRow {
   ord_id: string;
@@ -135,36 +149,45 @@ function lineDraft(line: BillingLineRow, label?: string): InvoiceLineDraft {
   }
   const unitTtc = cents(line.orl_art_price_sell_unit_ttc, line.orl_id);
   const totalTtc = cents(line.orl_art_price_sell_ttc, line.orl_id);
-  const depUnitTtc = cents(line.orl_art_deposit_unit_ttc, line.orl_id);
-  const depTtc = cents(line.orl_art_deposit_ttc, line.orl_id);
+  // Tout part du TTC payé : le total de la ligne est prix × quantité, sinon
+  // la facture montrerait une multiplication fausse.
+  if (unitTtc * qty !== totalTtc) {
+    throw new BillingCalcError(
+      `Ligne ${line.orl_id} : prix unitaire × quantité différent de son total, facture à établir à la main`,
+    );
+  }
+  return amountLine(
+    {
+      invl_pg_id: line.orl_pg_id ?? null,
+      invl_pg_name: label ?? line.orl_pg_name ?? '',
+      invl_pm_name: line.orl_pm_name ?? null,
+      invl_art_ref: line.orl_art_ref ?? null,
+    },
+    qty,
+    unitTtc,
+  );
+}
+
+type LineLabel = Pick<
+  InvoiceLineDraft,
+  'invl_pg_id' | 'invl_pg_name' | 'invl_pm_name' | 'invl_art_ref'
+>;
+
+/** Ligne au prix unitaire TTC donné ; quantité négative sur un avoir. */
+function amountLine(
+  label: LineLabel,
+  quantity: number,
+  unitTtc: number,
+): InvoiceLineDraft {
+  const totalTtc = unitTtc * quantity;
   return {
-    invl_pg_id: line.orl_pg_id ?? null,
-    invl_pg_name: label ?? line.orl_pg_name ?? '',
-    invl_pm_name: line.orl_pm_name ?? null,
-    invl_art_ref: line.orl_art_ref ?? null,
-    invl_art_quantity: String(qty),
+    ...label,
+    invl_art_quantity: String(quantity),
     invl_art_price_sell_unit_ht: textFromCents(htFromTtc(unitTtc)),
     invl_art_price_sell_unit_ttc: textFromCents(unitTtc),
     invl_art_price_sell_ht: textFromCents(htFromTtc(totalTtc)),
     invl_art_price_sell_ttc: textFromCents(totalTtc),
-    invl_art_deposit_unit_ht: textFromCents(htFromTtc(depUnitTtc)),
-    invl_art_deposit_unit_ttc: textFromCents(depUnitTtc),
-    invl_art_deposit_ht: textFromCents(htFromTtc(depTtc)),
-    invl_art_deposit_ttc: textFromCents(depTtc),
-  };
-}
-
-function adjustmentLine(label: string, ttc: number): InvoiceLineDraft {
-  return {
-    invl_pg_id: null,
-    invl_pg_name: label,
-    invl_pm_name: null,
-    invl_art_ref: null,
-    invl_art_quantity: '1',
-    invl_art_price_sell_unit_ht: textFromCents(htFromTtc(ttc)),
-    invl_art_price_sell_unit_ttc: textFromCents(ttc),
-    invl_art_price_sell_ht: textFromCents(htFromTtc(ttc)),
-    invl_art_price_sell_ttc: textFromCents(ttc),
+    // Consigne refusée à l'émission : colonnes historiques laissées à zéro.
     invl_art_deposit_unit_ht: '0.00',
     invl_art_deposit_unit_ttc: '0.00',
     invl_art_deposit_ht: '0.00',
@@ -172,10 +195,32 @@ function adjustmentLine(label: string, ttc: number): InvoiceLineDraft {
   };
 }
 
+function textLabel(name: string): LineLabel {
+  return {
+    invl_pg_id: null,
+    invl_pg_name: name,
+    invl_pm_name: null,
+    invl_art_ref: null,
+  };
+}
+
+/** Consigne : TVA à trancher par le comptable, aucune facture d'ici là. */
+function refuseDeposit(order: BillingOrderRow, lines: BillingLineRow[]): void {
+  const deposits = [
+    cents(order.ord_deposit_ttc, `consigne ${order.ord_id}`),
+    ...lines.map((l) => cents(l.orl_art_deposit_ttc, l.orl_id)),
+  ];
+  if (deposits.some((d) => d !== 0)) {
+    throw new BillingCalcError(
+      `Commande ${order.ord_id} avec consigne : TVA de la consigne à confirmer par le comptable, facture non émise`,
+    );
+  }
+}
+
 /**
- * Facture aux montants réels : lignes de la commande, port, réductions
- * (lignes négatives avec leur motif), suppléments payés (leurs lignes, avec
- * leur motif). Refuse si les montants de la commande ne sont pas ceux de ses
+ * Facture aux montants réels : lignes de la commande, réductions (lignes
+ * négatives avec leur motif), suppléments payés (leurs lignes, avec leur
+ * motif), port en dernière ligne. Refuse une consigne, et refuse si les montants de la commande ne sont pas ceux de ses
  * lignes : un écart non expliqué ne part pas sur une facture.
  */
 export function buildInvoiceDraft(input: {
@@ -190,19 +235,19 @@ export function buildInvoiceDraft(input: {
     throw new BillingCalcError(`Commande ${order.ord_id} sans ligne`);
   }
 
+  refuseDeposit(order, lines);
+  for (const s of paidSupplements) refuseDeposit(s.order, s.lines);
+
   const drafts: InvoiceLineDraft[] = [];
   let piecesTtc = 0;
-  let depositTtc = 0;
   for (const l of lines) {
     drafts.push(lineDraft(l));
     piecesTtc += cents(l.orl_art_price_sell_ttc, l.orl_id);
-    depositTtc += cents(l.orl_art_deposit_ttc, l.orl_id);
   }
   const shippingTtc = cents(order.ord_shipping_fee_ttc, `port ${order.ord_id}`);
   if (
     piecesTtc !== cents(order.ord_amount_ttc, `pièces ${order.ord_id}`) ||
-    depositTtc !== cents(order.ord_deposit_ttc, `consigne ${order.ord_id}`) ||
-    piecesTtc + depositTtc + shippingTtc !==
+    piecesTtc + shippingTtc !==
       cents(order.ord_total_ttc, `total ${order.ord_id}`)
   ) {
     throw new BillingCalcError(
@@ -213,7 +258,11 @@ export function buildInvoiceDraft(input: {
   const notes: string[] = [];
   for (const a of adjustments.filter((x) => x.opa_kind === 'reduction')) {
     drafts.push(
-      adjustmentLine(`Réduction : ${a.opa_reason}`, -a.opa_amount_ttc_cents),
+      amountLine(
+        textLabel(`Réduction : ${a.opa_reason}`),
+        1,
+        -a.opa_amount_ttc_cents,
+      ),
     );
     piecesTtc -= a.opa_amount_ttc_cents;
     notes.push(
@@ -234,27 +283,33 @@ export function buildInvoiceDraft(input: {
       drafts.push(
         lineDraft(l, `Supplément (commande ${s.order.ord_id}) : ${reason}`),
       );
-      piecesTtc += cents(l.orl_art_price_sell_ttc, l.orl_id);
-      depositTtc += cents(l.orl_art_deposit_ttc, l.orl_id);
-      supTotal +=
-        cents(l.orl_art_price_sell_ttc, l.orl_id) +
-        cents(l.orl_art_deposit_ttc, l.orl_id);
+      supTotal += cents(l.orl_art_price_sell_ttc, l.orl_id);
     }
+    if (supTotal !== cents(s.order.ord_total_ttc, `total ${s.order.ord_id}`)) {
+      throw new BillingCalcError(
+        `Montant du supplément ${s.order.ord_id} différent de ses lignes : facture à établir à la main`,
+      );
+    }
+    piecesTtc += supTotal;
     notes.push(
       `supplément ${euro(supTotal)} TTC (commande ${s.order.ord_id}) — ${reason}`,
     );
   }
 
-  const totalTtc = piecesTtc + depositTtc + shippingTtc;
+  if (shippingTtc !== 0) {
+    drafts.push(amountLine(textLabel(SHIPPING_LABEL), 1, shippingTtc));
+  }
+
+  const totalTtc = piecesTtc + shippingTtc;
   if (totalTtc <= 0) {
     throw new BillingCalcError(
       `Total facturé nul ou négatif (${order.ord_id})`,
     );
   }
-  const amountHt = htFromTtc(piecesTtc);
-  const depositHt = htFromTtc(depositTtc);
+  // Le total d'abord ; le HT du port est arrondi, celui des pièces est le reste.
+  const totalHt = htFromTtc(totalTtc);
   const shippingHt = htFromTtc(shippingTtc);
-  const totalHt = amountHt + depositHt + shippingHt;
+  const amountHt = totalHt - shippingHt;
 
   const expected = expectedCaptureCents(order, adjustments);
   const info = [
@@ -270,8 +325,8 @@ export function buildInvoiceDraft(input: {
       inv_cda_id: order.ord_cda_id ?? null,
       inv_amount_ht: textFromCents(amountHt),
       inv_amount_ttc: textFromCents(piecesTtc),
-      inv_deposit_ht: textFromCents(depositHt),
-      inv_deposit_ttc: textFromCents(depositTtc),
+      inv_deposit_ht: '0.00',
+      inv_deposit_ttc: '0.00',
       inv_shipping_fee_ht: textFromCents(shippingHt),
       inv_shipping_fee_ttc: textFromCents(shippingTtc),
       inv_total_ht: textFromCents(totalHt),
@@ -282,6 +337,166 @@ export function buildInvoiceDraft(input: {
     lines: drafts,
     expectedCaptureCents: expected,
     totalTtcCents: totalTtc,
+  };
+}
+
+// ── Avoir (mandat NB) ───────────────────────────────────────────────────────
+
+/** Ligne d'une facture émise, relue en base. */
+export type InvoiceLineRow = InvoiceLineDraft & { invl_id: string };
+
+/** Totaux d'un document, en centimes (négatifs sur un avoir). */
+export interface DocumentTotals {
+  ttcCents: number;
+  htCents: number;
+  tvaCents: number;
+}
+
+export interface CreditedLine {
+  lineId: string;
+  quantity: number;
+}
+
+export interface CreditNoteDraft {
+  invoice: Omit<
+    InvoiceDraft['invoice'],
+    'inv_ord_id' | 'inv_cst_id' | 'inv_cba_id' | 'inv_cda_id'
+  >;
+  lines: InvoiceLineDraft[];
+  creditedLines: CreditedLine[];
+  /** Vrai si, cet avoir compris, toute la facture est annulée. */
+  settles: boolean;
+}
+
+function signedCents(text: string, where: string): number {
+  return text.startsWith('-')
+    ? -cents(text.slice(1), where)
+    : cents(text, where);
+}
+
+/**
+ * Avoir sur une facture émise. `request` null = avoir total : tout ce qui n'est
+ * pas déjà couvert par un avoir, réductions et port compris. Sinon, des lignes
+ * de la facture et leur quantité. Le cumul des avoirs ne dépasse jamais la
+ * facture, ni en quantité ni en montant. Celui qui solde la facture reprend le
+ * HT et la TVA restants au centime près, sans nouvel arrondi.
+ */
+export function buildCreditNoteDraft(input: {
+  invoiceNumber: string;
+  totals: DocumentTotals;
+  lines: InvoiceLineRow[];
+  previous: Array<{ totals: DocumentTotals; creditedLines: CreditedLine[] }>;
+  request: CreditedLine[] | null;
+  reason: string;
+}): CreditNoteDraft {
+  const { invoiceNumber, totals, lines, previous, request, reason } = input;
+
+  const left = new Map(
+    lines.map((l) => [l.invl_id, Number(l.invl_art_quantity)]),
+  );
+  for (const c of previous.flatMap((p) => p.creditedLines)) {
+    left.set(c.lineId, (left.get(c.lineId) ?? 0) - c.quantity);
+  }
+  const remainingOf = (key: keyof DocumentTotals) =>
+    previous.reduce((s, p) => s + p.totals[key], totals[key]);
+  const remaining = {
+    ttc: remainingOf('ttcCents'),
+    ht: remainingOf('htCents'),
+    tva: remainingOf('tvaCents'),
+  };
+
+  if (request) {
+    const ids = request.map((r) => r.lineId);
+    if (ids.length === 0 || new Set(ids).size !== ids.length) {
+      throw new BillingCalcError('Une ligne au moins, chacune une seule fois');
+    }
+    for (const r of request) {
+      const available = left.get(r.lineId);
+      if (available === undefined) {
+        throw new BillingCalcError(
+          `Ligne ${r.lineId} absente de la facture ${invoiceNumber}`,
+        );
+      }
+      if (!Number.isInteger(r.quantity) || r.quantity <= 0) {
+        throw new BillingCalcError(`Quantité invalide (ligne ${r.lineId})`);
+      }
+      if (r.quantity > available) {
+        throw new BillingCalcError(
+          `Ligne ${r.lineId} : ${r.quantity} demandé, ${available} restant après les avoirs déjà émis`,
+        );
+      }
+    }
+  }
+  const asked = request && new Map(request.map((r) => [r.lineId, r.quantity]));
+  const credited = lines
+    .map((line) => ({
+      line,
+      quantity: (asked ? asked.get(line.invl_id) : left.get(line.invl_id)) ?? 0,
+    }))
+    .filter((c) => c.quantity > 0);
+  if (credited.length === 0 || remaining.ttc <= 0) {
+    throw new BillingCalcError(
+      `Facture ${invoiceNumber} déjà entièrement annulée par avoir`,
+    );
+  }
+
+  let creditTtc = 0;
+  let creditShipping = 0;
+  const drafts = credited.map(({ line, quantity }) => {
+    const unit = signedCents(line.invl_art_price_sell_unit_ttc, line.invl_id);
+    creditTtc += unit * quantity;
+    if (line.invl_pg_name === SHIPPING_LABEL && !line.invl_art_ref) {
+      creditShipping += unit * quantity;
+    }
+    return amountLine(
+      {
+        invl_pg_id: line.invl_pg_id,
+        invl_pg_name: line.invl_pg_name,
+        invl_pm_name: line.invl_pm_name,
+        invl_art_ref: line.invl_art_ref,
+      },
+      -quantity,
+      unit,
+    );
+  });
+  if (creditTtc <= 0) {
+    throw new BillingCalcError("Montant de l'avoir nul ou négatif");
+  }
+  if (creditTtc > remaining.ttc) {
+    throw new BillingCalcError(
+      `Avoir de ${euro(creditTtc)} supérieur au reste de la facture (${euro(remaining.ttc)}) : ajouter la ligne de réduction`,
+    );
+  }
+
+  const settles = creditTtc === remaining.ttc;
+  // Borné par le HT et la TVA restants : l'arrondi d'un avoir partiel ne peut
+  // pas prendre plus que ce que la facture porte encore.
+  const creditHt = settles
+    ? remaining.ht
+    : Math.min(
+        Math.max(htFromTtc(creditTtc), creditTtc - remaining.tva),
+        remaining.ht,
+      );
+  const shippingHt = htFromTtc(creditShipping);
+  return {
+    invoice: {
+      inv_amount_ht: textFromCents(shippingHt - creditHt),
+      inv_amount_ttc: textFromCents(creditShipping - creditTtc),
+      inv_deposit_ht: '0.00',
+      inv_deposit_ttc: '0.00',
+      inv_shipping_fee_ht: textFromCents(0 - shippingHt),
+      inv_shipping_fee_ttc: textFromCents(0 - creditShipping),
+      inv_total_ht: textFromCents(0 - creditHt),
+      inv_total_ttc: textFromCents(0 - creditTtc),
+      inv_tva: textFromCents(creditHt - creditTtc),
+      inv_info: `Avoir sur la facture ${invoiceNumber} — ${reason}`,
+    },
+    lines: drafts,
+    creditedLines: credited.map(({ line, quantity }) => ({
+      lineId: line.invl_id,
+      quantity,
+    })),
+    settles,
   };
 }
 

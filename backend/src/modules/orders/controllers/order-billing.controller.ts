@@ -2,7 +2,8 @@
  * Mandat BM — routes de facturation à l'expédition.
  *
  * Admin : `api/admin/orders/:orderId/billing/*` (mêmes gardes que les actions
- * back-office). Client : `api/orders/:orderId/invoice.pdf`, propriétaire seul.
+ * back-office). Client : `api/orders/:orderId/invoice`, `invoice.pdf` et
+ * `credit-notes/:number.pdf`, propriétaire de la commande seul.
  * Tout passe par `OrderBillingService`, inerte tant que
  * `ORDER_BILLING_ENABLED` n'est pas « true » (403 admin, 404 client).
  */
@@ -47,11 +48,44 @@ const CaptureStateSchema = z
   .object({
     state: z.enum(['authorized', 'captured', 'cancelled', 'refunded']),
     capturedAmountTtc: MontantEuros.optional(),
+    /** Moyen lu dans Verifone ; omis, la facture ne le mentionne pas. */
+    paymentMeans: z.enum(['card', 'paypal']).optional(),
   })
   .strict()
   .refine((v) => v.state !== 'captured' || v.capturedAmountTtc !== undefined, {
     message: 'Montant encaissé requis pour « captured »',
   });
+
+/** `lines: 'all'` = avoir total : tout ce qu'aucun avoir ne couvre encore. */
+const CreditNoteSchema = z
+  .object({
+    idempotencyKey: z.string().uuid(),
+    lines: z.union([
+      z.literal('all'),
+      z
+        .array(
+          z
+            .object({
+              lineId: z.string().regex(/^F\d{4}-\d{6,}-L\d{3,}$/),
+              quantity: z.number().int().positive().max(9999),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(200),
+    ]),
+    reason: z.string().trim().min(3).max(200),
+    refundedOn: z.string().date(),
+    refundMeans: z.enum(['card', 'paypal', 'transfer']),
+  })
+  .strict();
+
+/** `F2026-000002.pdf` → numéro ; 404 pour toute autre forme. */
+function creditNumberOf(file: string): string {
+  const number = /^(F\d{4}-\d{6,})\.pdf$/.exec(file)?.[1];
+  if (!number) throw new NotFoundException('Avoir non trouvé');
+  return number;
+}
 
 type SessionRequest = Request & {
   user?: { id?: string | number };
@@ -152,7 +186,11 @@ export class OrderBillingAdminController {
     const input = valider(CaptureStateSchema, body);
     return this.billing.recordCaptureState(
       identifiant(orderId, 'orderId'),
-      { state: input.state, capturedAmountCents: input.capturedAmountTtc },
+      {
+        state: input.state,
+        capturedAmountCents: input.capturedAmountTtc,
+        paymentMeans: input.paymentMeans,
+      },
       userIdOf(req),
     );
   }
@@ -169,6 +207,37 @@ export class OrderBillingAdminController {
   async invoicePdf(@Param('orderId') orderId: string, @Res() res: Response) {
     sendPdf(res, await this.billing.renderPdf(identifiant(orderId, 'orderId')));
   }
+
+  /** Avoir total ou partiel sur la facture émise. Ne rembourse rien. */
+  @Post(':orderId/billing/credit-notes')
+  @RequirePermission('canRefund')
+  issueCreditNote(
+    @Param('orderId') orderId: string,
+    @Body() body: unknown,
+    @Req() req: SessionRequest,
+  ) {
+    const { lines, ...input } = valider(CreditNoteSchema, body);
+    return this.billing.issueCreditNote(
+      identifiant(orderId, 'orderId'),
+      { ...input, lines: lines === 'all' ? null : lines },
+      userIdOf(req),
+    );
+  }
+
+  @Get(':orderId/billing/credit-notes/:file')
+  @RequirePermission('canMarkPaid')
+  async creditNotePdf(
+    @Param('orderId') orderId: string,
+    @Param('file') file: string,
+    @Res() res: Response,
+  ) {
+    sendPdf(
+      res,
+      await this.billing.renderPdf(identifiant(orderId, 'orderId'), {
+        creditNumber: creditNumberOf(file),
+      }),
+    );
+  }
 }
 
 @Controller('api/orders')
@@ -176,17 +245,18 @@ export class OrderBillingAdminController {
 export class OrderInvoiceCustomerController {
   constructor(private readonly billing: OrderBillingService) {}
 
-  /** Numéro de la facture du client connecté, ou `invoice: null`. */
+  /**
+   * Facture et avoirs du client connecté, prêts à afficher ; `invoice: null`
+   * tant qu'aucune facture n'existe ou si la commande n'est pas la sienne.
+   */
   @Get(':orderId/invoice')
   async invoice(@Param('orderId') orderId: string, @Req() req: SessionRequest) {
     const userId = userIdOf(req);
     if (!userId) throw new UnauthorizedException();
-    return {
-      invoice: await this.billing.findCustomerInvoice(
-        identifiant(orderId, 'orderId'),
-        userId,
-      ),
-    };
+    return this.billing.findCustomerDocuments(
+      identifiant(orderId, 'orderId'),
+      userId,
+    );
   }
 
   /** Facture PDF du client connecté ; 404 si elle n'est pas la sienne. */
@@ -196,14 +266,37 @@ export class OrderInvoiceCustomerController {
     @Req() req: SessionRequest,
     @Res() res: Response,
   ) {
-    const userId = userIdOf(req);
-    if (!userId) throw new UnauthorizedException();
+    await this.sendOwnedPdf(orderId, req, res);
+  }
+
+  /** Avoir PDF du client connecté ; 404 si la commande n'est pas la sienne. */
+  @Get(':orderId/credit-notes/:file')
+  async creditNotePdf(
+    @Param('orderId') orderId: string,
+    @Param('file') file: string,
+    @Req() req: SessionRequest,
+    @Res() res: Response,
+  ) {
+    await this.sendOwnedPdf(orderId, req, res, creditNumberOf(file));
+  }
+
+  private async sendOwnedPdf(
+    orderId: string,
+    req: SessionRequest,
+    res: Response,
+    creditNumber?: string,
+  ): Promise<void> {
+    const ownerCustomerId = userIdOf(req);
+    if (!ownerCustomerId) throw new UnauthorizedException();
     if (!this.billing.isEnabled()) {
       throw new NotFoundException('Facture non trouvée');
     }
     sendPdf(
       res,
-      await this.billing.renderPdf(identifiant(orderId, 'orderId'), userId),
+      await this.billing.renderPdf(identifiant(orderId, 'orderId'), {
+        ownerCustomerId,
+        creditNumber,
+      }),
     );
   }
 }

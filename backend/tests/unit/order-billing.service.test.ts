@@ -12,16 +12,27 @@
  * - facture : jamais sans expédition, sans encaissement confirmé au montant
  *   attendu, avec un supplément non payé ou non encaissé ; sinon numéro par
  *   la RPC atomique et mail avec le PDF joint ;
- * - PDF client : 404 si la facture n'est pas celle du client.
+ * - PDF et page du client : rien si la commande ou le document n'est pas à lui ;
+ * - mandat NB : historique, consigne, outre-mer et étranger refusés avec un
+ *   message ; avoir idempotent, jamais sans facture, jamais au-delà.
  */
 import 'reflect-metadata';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { TABLES } from '@repo/database-types';
-import { OrderBillingService } from '../../src/modules/orders/services/order-billing.service';
+import {
+  OrderBillingService,
+  type CreditNoteInput,
+} from '../../src/modules/orders/services/order-billing.service';
+import {
+  exampleCredit,
+  exampleInvoice,
+  exampleOrder,
+} from './helpers/billing-example';
 
 const ORDER_ID = 'ORD-1';
 const CHILD_ID = 'ORD-2';
@@ -29,12 +40,19 @@ const CHILD_ID = 'ORD-2';
 type Row = Record<string, unknown>;
 type Op = { method: string; args: unknown[] };
 
+interface RpcParams {
+  p_origin_inv_id?: string;
+  p_invoice: Row;
+  p_lines: Row[];
+  p_document: Row;
+}
+
 interface World {
   orders: Row[];
   lines: Row[];
   adjustments: Row[];
   captures: Row[];
-  invoices: Row[];
+  documents: Row[];
   invoiceLines: Row[];
   customers: Row[];
   failInsert?: string;
@@ -66,6 +84,14 @@ function world(overrides: Partial<World> = {}): World {
           city: 'Paris',
           country: 'France',
         },
+        ord_shipping_snapshot: {
+          firstName: 'Léa',
+          lastName: 'Dupont',
+          address: '2 rue Y',
+          zipCode: '20000',
+          city: 'Ajaccio',
+          country: 'France',
+        },
       },
     ],
     lines: [
@@ -80,7 +106,7 @@ function world(overrides: Partial<World> = {}): World {
     ],
     adjustments: [],
     captures: [],
-    invoices: [],
+    documents: [],
     invoiceLines: [],
     customers: [
       {
@@ -102,7 +128,7 @@ function fakeDb(w: World) {
     [TABLES.xtr_order_line]: w.lines,
     __order_payment_adjustment: w.adjustments,
     __order_capture_state: w.captures,
-    [TABLES.xtr_invoice]: w.invoices,
+    __invoice_document: w.documents,
     [TABLES.xtr_invoice_line]: w.invoiceLines,
     [TABLES.xtr_customer]: w.customers,
   };
@@ -145,11 +171,17 @@ function fakeDb(w: World) {
   return { client: { from }, writes, from };
 }
 
-function makeService(w: World, enabled = true) {
-  const config = {
-    get: (k: string) =>
-      k === 'ORDER_BILLING_ENABLED' && enabled ? 'true' : undefined,
+function makeService(
+  w: World,
+  enabled = true,
+  env: Record<string, string | undefined> = {},
+) {
+  const values: Record<string, string | undefined> = {
+    ORDER_BILLING_ENABLED: enabled ? 'true' : undefined,
+    ORDER_BILLING_SINCE: '2026-11-01',
+    ...env,
   };
+  const config = { get: (k: string) => values[k] };
   const ordersService = {
     createReasonedSupplementOrder: jest.fn().mockResolvedValue({
       orderId: CHILD_ID,
@@ -171,15 +203,42 @@ function makeService(w: World, enabled = true) {
     value: db.client,
     configurable: true,
   });
-  const callRpc = jest.fn(async () => {
-    w.invoices.push({
-      inv_id: 'F2026-000001',
-      inv_ord_id: ORDER_ID,
-      inv_cst_id: '81500',
-      inv_date: '2026-11-17 18:00:00',
-      inv_total_ttc: '109.90',
+  // Ce que font les fonctions d'émission, sans les contrôles : numéro suivant,
+  // document et lignes enregistrés. Les contrôles sont essayés sur un vrai
+  // PostgreSQL (scripts/db/test-order-billing-migration.sh).
+  const callRpc = jest.fn(async (rpc: string, params: RpcParams) => {
+    const { p_invoice, p_lines, p_document } = params;
+    const number = `F2026-${String(w.documents.length + 1).padStart(6, '0')}`;
+    const cents = (k: string) => Math.round(Number(p_invoice[k]) * 100);
+    const origin = w.documents.find(
+      (d) => d.ind_inv_id === params.p_origin_inv_id,
+    );
+    w.documents.push({
+      ind_inv_id: number,
+      ind_kind:
+        rpc === 'issue_order_invoice_atomic' ? 'invoice' : 'credit_note',
+      ind_ord_id: origin?.ind_ord_id ?? p_invoice.inv_ord_id,
+      ind_cst_id: origin?.ind_cst_id ?? p_invoice.inv_cst_id,
+      ind_origin_inv_id: params.p_origin_inv_id ?? null,
+      ind_total_ttc_cents: cents('inv_total_ttc'),
+      ind_total_ht_cents: cents('inv_total_ht'),
+      ind_tva_cents: cents('inv_tva'),
+      ind_snapshot: p_document.ind_snapshot,
+      ind_credited_lines: p_document.ind_credited_lines ?? null,
+      ind_idempotency_key: p_document.ind_idempotency_key ?? null,
+      ind_created_at: '2026-11-17T17:00:00Z',
     });
-    return { data: 'F2026-000001', error: null };
+    p_lines.forEach((l, i) =>
+      w.invoiceLines.push({
+        ...l,
+        invl_id: `${number}-L${String(i + 1).padStart(3, '0')}`,
+        invl_inv_id: number,
+      }),
+    );
+    return { data: number, error: null } as {
+      data: string | null;
+      error: { code: string; message: string } | null;
+    };
   });
   Object.defineProperty(service, 'callRpc', {
     value: callRpc,
@@ -187,6 +246,15 @@ function makeService(w: World, enabled = true) {
   });
   return { service, db, callRpc, mail, ordersService };
 }
+
+const creditInput = (over: Partial<CreditNoteInput> = {}): CreditNoteInput => ({
+  idempotencyKey: '00000000-0000-4000-8000-0000000000aa',
+  lines: null,
+  reason: 'pièce retournée',
+  refundedOn: '2026-11-20',
+  refundMeans: 'card',
+  ...over,
+});
 
 const captured = (cents: number, ord = ORDER_ID) => ({
   ocs_ord_id: ord,
@@ -224,6 +292,10 @@ describe('OrderBillingService (mandat BM)', () => {
         (s: OrderBillingService) => s.tryIssueInvoice(ORDER_ID),
       ],
       ['renderPdf', (s: OrderBillingService) => s.renderPdf(ORDER_ID)],
+      [
+        'issueCreditNote',
+        (s: OrderBillingService) => s.issueCreditNote(ORDER_ID, creditInput()),
+      ],
     ])('%s : 403 sans toucher la base', async (_n, call) => {
       const { service, db } = makeService(world(), false);
       await expect(call(service)).rejects.toBeInstanceOf(ForbiddenException);
@@ -278,7 +350,15 @@ describe('OrderBillingService (mandat BM)', () => {
       ['déjà encaissée', { captures: [captured(10990)] }],
       [
         'facture émise',
-        { invoices: [{ inv_id: 'F2026-000001', inv_ord_id: ORDER_ID }] },
+        {
+          documents: [
+            {
+              ind_inv_id: 'F2026-000001',
+              ind_ord_id: ORDER_ID,
+              ind_kind: 'invoice',
+            },
+          ],
+        },
       ],
     ])('refusée si %s', async (_l, extra) => {
       const { service, db } = makeService({ ...notShipped(), ...extra });
@@ -393,7 +473,7 @@ describe('OrderBillingService (mandat BM)', () => {
       expect(callRpc).toHaveBeenCalledTimes(1);
       const [rpc, params, ctx] = callRpc.mock.calls[0] as unknown as [
         string,
-        { p_invoice: Row; p_lines: Row[] },
+        RpcParams,
         Row,
       ];
       expect(rpc).toBe('issue_order_invoice_atomic');
@@ -402,7 +482,18 @@ describe('OrderBillingService (mandat BM)', () => {
         inv_ord_id: ORDER_ID,
         inv_total_ttc: '109.90',
       });
-      expect(params.p_lines).toHaveLength(1);
+      expect(params.p_lines).toHaveLength(2);
+      // Tout ce qui s'affiche est figé avec la facture.
+      expect(params.p_document.ind_snapshot).toMatchObject({
+        seller: { name: 'AUTO PIÈCES EQUIPEMENTS', capital: null },
+        billing: { name: 'Léa Dupont', address: '1 rue X', zipCode: '75001' },
+        delivery: { address: '2 rue Y', zipCode: '20000' },
+        vatRatePercent: 20,
+        orderDate: '2026-11-10T09:00:00Z',
+        shippedAt: '2026-11-17T17:00:00Z',
+        paidAt: '2026-11-10T09:05:00Z',
+        paymentMeans: null,
+      });
       const [, data, pdf] = mail.sendInvoice.mock.calls[0];
       expect(data).toEqual({
         orderId: ORDER_ID,
@@ -439,9 +530,60 @@ describe('OrderBillingService (mandat BM)', () => {
         'déjà facturée',
         (w) => {
           w.captures.push(captured(10990));
-          w.invoices.push({ inv_id: 'F2026-000009', inv_ord_id: ORDER_ID });
+          w.documents.push({
+            ind_inv_id: 'F2026-000009',
+            ind_ord_id: ORDER_ID,
+            ind_kind: 'invoice',
+          });
         },
         /déjà émise/,
+      ],
+      [
+        "commande de l'historique",
+        (w) => {
+          w.captures.push(captured(10990));
+          w.orders[0].ord_date = '2026-10-31T22:59:00Z';
+        },
+        /antérieure au 2026-11-01/,
+      ],
+      [
+        'consigne',
+        (w) => {
+          w.captures.push(captured(10990));
+          w.lines[0].orl_art_deposit_ttc = '20.00';
+        },
+        /consigne.*comptable/,
+      ],
+      [
+        'livraison outre-mer',
+        (w) => {
+          w.captures.push(captured(10990));
+          w.orders[0].ord_shipping_snapshot = {
+            ...(w.orders[0].ord_shipping_snapshot as Row),
+            zipCode: '97400',
+          };
+        },
+        /livraison hors France métropolitaine \(97400, France\).*comptable/,
+      ],
+      [
+        "facturation à l'étranger",
+        (w) => {
+          w.captures.push(captured(10990));
+          w.orders[0].ord_billing_snapshot = {
+            ...(w.orders[0].ord_billing_snapshot as Row),
+            zipCode: '1000',
+            country: 'Belgique',
+          };
+        },
+        /facturation hors France métropolitaine \(1000, Belgique\)/,
+      ],
+      [
+        'adresse figée absente',
+        (w) => {
+          w.captures.push(captured(10990));
+          w.orders[0].ord_shipping_snapshot = null;
+        },
+        /adresse de livraison figée à la commande absente/,
       ],
       [
         'supplément non payé',
@@ -474,7 +616,7 @@ describe('OrderBillingService (mandat BM)', () => {
         'montants de la commande ≠ lignes',
         (w) => {
           w.captures.push(captured(10990));
-          w.lines[0].orl_art_price_sell_ttc = '90.00';
+          w.orders[0].ord_amount_ttc = '90.00';
         },
         /différents de ses lignes/,
       ],
@@ -698,71 +840,288 @@ describe('OrderBillingService (mandat BM)', () => {
     });
   });
 
-  describe('PDF', () => {
-    const withInvoice = () =>
-      world({
-        invoices: [
-          {
-            inv_id: 'F2026-000001',
-            inv_ord_id: ORDER_ID,
-            inv_cst_id: '81500',
-            inv_date: '2026-11-17 18:00:00',
-            inv_total_ttc: '109.90',
-            inv_info: 'Aucun ajustement',
-          },
-        ],
-        invoiceLines: [
-          {
-            invl_id: 'F2026-000001-L001',
-            invl_inv_id: 'F2026-000001',
-            invl_pg_name: 'Plaquettes',
-            invl_art_quantity: '1',
-            invl_art_price_sell_unit_ttc: '100.00',
-            invl_art_price_sell_ttc: '100.00',
-            invl_art_deposit_ttc: '0.00',
-          },
-        ],
-      });
-
-    it('client propriétaire : PDF rendu depuis la facture enregistrée', async () => {
-      const { service } = makeService(withInvoice());
-      const pdf = await service.renderPdf(ORDER_ID, '81500');
-      expect(pdf.filename).toBe('facture-F2026-000001.pdf');
-      const text = pdf.content.toString('latin1');
-      expect(text).toContain('Dupont');
-      expect(text).toContain('Plaquettes');
+  it("premier jour facturé absent : aucune facture, la base n'est pas écrite", async () => {
+    const w = world({ captures: [captured(10990)] });
+    const { service, callRpc } = makeService(w, true, {
+      ORDER_BILLING_SINCE: undefined,
     });
-
-    it('autre client : 404', async () => {
-      const { service } = makeService(withInvoice());
-      await expect(service.renderPdf(ORDER_ID, '999')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+    await expect(service.tryIssueInvoice(ORDER_ID)).resolves.toMatchObject({
+      issued: false,
+      reason: expect.stringContaining('ORDER_BILLING_SINCE'),
     });
+    expect(callRpc).not.toHaveBeenCalled();
+  });
 
-    it('numéro pour le lien client : le sien seulement, rien drapeau éteint', async () => {
-      const { service } = makeService(withInvoice());
+  it('capital : figé seulement si la configuration le porte', async () => {
+    const w = world({ captures: [captured(10990)] });
+    const { service, callRpc } = makeService(w, true, {
+      ORDER_BILLING_SELLER_CAPITAL: '1 €',
+    });
+    await service.tryIssueInvoice(ORDER_ID);
+    expect(callRpc.mock.calls[0][1].p_document.ind_snapshot).toMatchObject({
+      seller: { capital: 'Capital social : 1 €' },
+    });
+  });
+
+  // ── Avoir ────────────────────────────────────────────────────────────────
+  const EXAMPLE = 'EXEMPLE-1001';
+  /** Commande fictive de référence, facture F2026-000001 émise. */
+  function invoiced(withCredit = false): World {
+    const invoice = exampleInvoice();
+    const credit = exampleCredit();
+    return world({
+      orders: [
+        {
+          ...world().orders[0],
+          ...exampleOrder().order,
+          ord_cst_id: 'CLIENT-EXEMPLE',
+        },
+      ],
+      documents: [
+        { ...invoice.doc },
+        ...(withCredit ? [{ ...credit.doc }] : []),
+      ] as unknown as Row[],
+      invoiceLines: [
+        ...invoice.lines.map((l) => ({ ...l, invl_inv_id: 'F2026-000001' })),
+        ...(withCredit
+          ? credit.lines.map((l) => ({ ...l, invl_inv_id: 'F2026-000002' }))
+          : []),
+      ] as unknown as Row[],
+    });
+  }
+  const L2 = { lineId: 'F2026-000001-L002', quantity: 1 };
+
+  describe('avoir', () => {
+    it('partiel : montants de référence, facture citée, rien d’autre touché', async () => {
+      const w = invoiced();
+      const before = JSON.stringify(w.documents[0]);
+      const { service, callRpc, mail, db } = makeService(w);
       await expect(
-        service.findCustomerInvoice(ORDER_ID, '81500'),
+        service.issueCreditNote(EXAMPLE, creditInput({ lines: [L2] }), '7'),
       ).resolves.toEqual({
-        invoiceNumber: 'F2026-000001',
-        issuedAt: '2026-11-17 18:00:00',
+        number: 'F2026-000002',
+        totalTtc: '-39.90',
+        replayed: false,
       });
-      await expect(
-        service.findCustomerInvoice(ORDER_ID, '999'),
-      ).resolves.toBeNull();
-      const off = makeService(withInvoice(), false);
-      await expect(
-        off.service.findCustomerInvoice(ORDER_ID, '81500'),
-      ).resolves.toBeNull();
-      expect(off.db.from).not.toHaveBeenCalled();
+      const [rpc, params] = callRpc.mock.calls[0];
+      expect(rpc).toBe('issue_credit_note_atomic');
+      expect(params).toMatchObject({
+        p_origin_inv_id: 'F2026-000001',
+        p_invoice: {
+          inv_total_ttc: '-39.90',
+          inv_total_ht: '-33.25',
+          inv_tva: '-6.65',
+        },
+        p_document: {
+          ind_credited_lines: [L2],
+          ind_created_by: '7',
+          previous_count: 0,
+          ind_snapshot: {
+            credit: {
+              originDate: '2026-12-24T09:30:00Z',
+              settles: false,
+              reason: 'pièce retournée',
+              refundedOn: '2026-11-20',
+              refundMeans: 'card',
+            },
+          },
+        },
+      });
+      expect(JSON.stringify(w.documents[0])).toBe(before);
+      expect(db.writes).toHaveLength(0);
+      expect(mail.sendInvoice).not.toHaveBeenCalled();
     });
 
-    it('pas de facture : 404', async () => {
-      const { service } = makeService(world());
-      await expect(service.renderPdf(ORDER_ID, '81500')).rejects.toBeInstanceOf(
-        NotFoundException,
+    it('même demande deux fois : même avoir, une seule émission', async () => {
+      const { service, callRpc } = makeService(invoiced());
+      const input = creditInput({ lines: [L2] });
+      const first = await service.issueCreditNote(EXAMPLE, input);
+      const second = await service.issueCreditNote(EXAMPLE, input);
+      expect(second).toEqual({ ...first, replayed: true });
+      expect(callRpc).toHaveBeenCalledTimes(1);
+      await expect(
+        service.issueCreditNote(EXAMPLE, { ...input, reason: 'autre motif' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(callRpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('partiel puis total : la facture est soldée, un de plus est refusé', async () => {
+      const w = invoiced();
+      const { service } = makeService(w);
+      await service.issueCreditNote(EXAMPLE, creditInput({ lines: [L2] }));
+      const rest = await service.issueCreditNote(
+        EXAMPLE,
+        creditInput({ idempotencyKey: '00000000-0000-4000-8000-0000000000bb' }),
       );
+      expect(rest.totalTtc).toBe('-105.90');
+      const sum = (k: string) =>
+        w.documents.reduce((s, d) => s + Number(d[k]), 0);
+      expect([
+        sum('ind_total_ttc_cents'),
+        sum('ind_total_ht_cents'),
+        sum('ind_tva_cents'),
+      ]).toEqual([0, 0, 0]);
+      const billing = await service.getBilling(EXAMPLE);
+      expect(billing.invoice).toMatchObject({ remainingTtc: '0.00' });
+      expect(billing.invoice?.lines.map((l) => l.remainingQuantity)).toEqual([
+        0, 0, 0,
+      ]);
+      expect(billing.creditNotes).toHaveLength(2);
+      await expect(
+        service.issueCreditNote(
+          EXAMPLE,
+          creditInput({
+            idempotencyKey: '00000000-0000-4000-8000-0000000000cc',
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('un autre avoir passé entre-temps : relu et recalculé une fois', async () => {
+      const w = invoiced();
+      const { service, callRpc } = makeService(w);
+      callRpc.mockImplementationOnce(async () => {
+        w.documents.push({ ...exampleCredit().doc } as unknown as Row);
+        return { data: null, error: { code: 'NB409', message: 'périmé' } };
+      });
+      const out = await service.issueCreditNote(EXAMPLE, creditInput());
+      expect(callRpc).toHaveBeenCalledTimes(2);
+      expect(callRpc.mock.calls[1][1].p_document.previous_count).toBe(1);
+      expect(out.totalTtc).toBe('-105.90');
+    });
+
+    it.each([
+      ['P0001', ConflictException],
+      ['23505', ConflictException],
+      ['08006', Error],
+    ])('refus de la base %s : rendu, jamais un succès', async (code, type) => {
+      const { service, callRpc } = makeService(invoiced());
+      callRpc.mockResolvedValue({
+        data: null,
+        error: { code, message: 'non' },
+      });
+      await expect(
+        service.issueCreditNote(EXAMPLE, creditInput()),
+      ).rejects.toBeInstanceOf(type);
+    });
+
+    it.each<[string, () => World, Partial<CreditNoteInput>, unknown]>([
+      ['sans facture', () => world(), {}, ConflictException],
+      [
+        'quantité au-delà de la facture',
+        invoiced,
+        { lines: [{ ...L2, quantity: 2 }] },
+        ConflictException,
+      ],
+      [
+        'remboursement daté dans le futur',
+        invoiced,
+        { refundedOn: '2999-01-01' },
+        BadRequestException,
+      ],
+    ])('refusé : %s', async (_l, w, over, type) => {
+      const current = w();
+      const { service, callRpc } = makeService(current);
+      await expect(
+        service.issueCreditNote(
+          String(current.orders[0].ord_id),
+          creditInput(over),
+        ),
+      ).rejects.toBeInstanceOf(type);
+      expect(callRpc).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── Page du compte et PDF : un client ne voit que ses documents ───────────
+  describe('documents du client', () => {
+    it('propriétaire : facture et avoir, PDF de chacun', async () => {
+      const { service } = makeService(invoiced(true));
+      const out = await service.findCustomerDocuments(
+        EXAMPLE,
+        'CLIENT-EXEMPLE',
+      );
+      expect(out.invoice).toEqual({
+        invoiceNumber: 'F2026-000001',
+        issuedAt: '2026-12-24T09:30:00Z',
+      });
+      expect(out.documents.map((d) => [d.kind, d.number])).toEqual([
+        ['invoice', 'F2026-000001'],
+        ['credit_note', 'F2026-000002'],
+      ]);
+      const pdf = await service.renderPdf(EXAMPLE, {
+        ownerCustomerId: 'CLIENT-EXEMPLE',
+      });
+      expect(pdf.filename).toBe('facture-F2026-000001.pdf');
+      const credit = await service.renderPdf(EXAMPLE, {
+        ownerCustomerId: 'CLIENT-EXEMPLE',
+        creditNumber: 'F2026-000002',
+      });
+      expect(credit.filename).toBe('avoir-F2026-000002.pdf');
+      expect(credit.content.toString('latin1')).toContain('F2026-000002');
+    });
+
+    it('second client : ni numéro, ni document, ni PDF', async () => {
+      const { service, db } = makeService(invoiced(true));
+      const out = await service.findCustomerDocuments(EXAMPLE, 'CLIENT-B');
+      expect(out.invoice).toBeNull();
+      expect(out.documents).toEqual([]);
+      for (const creditNumber of [undefined, 'F2026-000001', 'F2026-000002']) {
+        await expect(
+          service.renderPdf(EXAMPLE, {
+            ownerCustomerId: 'CLIENT-B',
+            creditNumber,
+          }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
+      // La commande n'est pas à lui : les documents ne sont pas même lus.
+      expect(db.from).not.toHaveBeenCalledWith('__invoice_document');
+    });
+
+    it("document d'un autre client sur sa propre commande : écarté", async () => {
+      const w = invoiced(true);
+      w.orders[0].ord_cst_id = 'CLIENT-B';
+      const { service } = makeService(w);
+      await expect(
+        service.findCustomerDocuments(EXAMPLE, 'CLIENT-B'),
+      ).resolves.toMatchObject({ invoice: null, documents: [] });
+      await expect(
+        service.renderPdf(EXAMPLE, { ownerCustomerId: 'CLIENT-B' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("avoir d'une autre commande : 404, même pour l'admin", async () => {
+      const { service } = makeService(invoiced(true));
+      await expect(
+        service.renderPdf(EXAMPLE, { creditNumber: 'F2026-000099' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // Le numéro de la facture n'ouvre pas la route des avoirs.
+      await expect(
+        service.renderPdf(EXAMPLE, { creditNumber: 'F2026-000001' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('drapeau éteint : vendeur seul, aucune lecture', async () => {
+      const { service, db } = makeService(invoiced(true), false);
+      const out = await service.findCustomerDocuments(
+        EXAMPLE,
+        'CLIENT-EXEMPLE',
+      );
+      expect(out).toMatchObject({
+        seller: { name: 'AUTO PIÈCES EQUIPEMENTS' },
+        invoice: null,
+        documents: [],
+      });
+      expect(db.from).not.toHaveBeenCalled();
+    });
+
+    it('commande sans facture : rien à afficher, PDF 404', async () => {
+      const { service } = makeService(world());
+      await expect(
+        service.findCustomerDocuments(ORDER_ID, '81500'),
+      ).resolves.toMatchObject({ invoice: null, documents: [] });
+      await expect(
+        service.renderPdf(ORDER_ID, { ownerCustomerId: '81500' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

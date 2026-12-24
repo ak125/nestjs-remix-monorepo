@@ -21,6 +21,13 @@
  *
  * Aucun encaissement ni remboursement n'est déclenché par ce service : il
  * enregistre des faits, calcule le montant à encaisser et émet la facture.
+ *
+ * Mandat NB (2026-12-24) — avoirs, document figé, modèle version 2 :
+ * - une commande antérieure à `ORDER_BILLING_SINCE` (AAAA-MM-JJ) ne reçoit
+ *   jamais de facture ; variable absente = aucune facture ;
+ * - consigne, outre-mer, étranger : refus avec un message pour l'admin ;
+ * - un avoir porte sur une facture émise, dont il cite le numéro et la date.
+ *   Le remboursement est un fait saisi par l'admin, jamais déclenché ici.
  */
 import {
   BadRequestException,
@@ -40,6 +47,8 @@ import { ORDER_EVENTS, type OrderShippedEvent } from '../events/order.events';
 import { OrdersService } from './orders.service';
 import {
   BillingCalcError,
+  TVA_RATE_PERCENT,
+  buildCreditNoteDraft,
   buildInvoiceDraft,
   expectedCaptureCents,
   paymentVoidOf,
@@ -48,15 +57,38 @@ import {
   type BillingAdjustmentRow,
   type BillingLineRow,
   type BillingOrderRow,
-  type InvoiceLineDraft,
+  type CreditedLine,
+  type DocumentTotals,
+  type InvoiceLineRow,
   type PaidSupplement,
 } from './order-billing.calc';
-import { renderInvoicePdf } from './invoice-pdf';
+import {
+  buildDocumentView,
+  frozenAddress,
+  isMetropolitanFrance,
+  parisDay,
+  type BillingDocumentView,
+  type DocumentRow,
+  type DocumentSnapshot,
+  type FrozenAddress,
+  type PaymentMeans,
+} from './billing-document';
+import { renderBillingPdf } from './invoice-pdf';
+import {
+  SELLER_CAPITAL_KEY,
+  sellerIdentity,
+  type SellerIdentity,
+} from './seller-identity';
 
 const ORDER_BILLING_FLAG = 'ORDER_BILLING_ENABLED';
+/** Premier jour facturé par le site (AAAA-MM-JJ), date de commande à Paris. */
+const ORDER_BILLING_SINCE = 'ORDER_BILLING_SINCE';
 
 const T_ADJUSTMENT = '__order_payment_adjustment';
 const T_CAPTURE = '__order_capture_state';
+const T_DOCUMENT = '__invoice_document';
+/** Code rendu par `issue_credit_note_atomic` : un autre avoir est passé avant. */
+const CREDIT_NOTE_STALE = 'NB409';
 const CANCELLED: string = OrderStatus.CANCELLED;
 
 export type CaptureState = 'authorized' | 'captured' | 'cancelled' | 'refunded';
@@ -65,6 +97,7 @@ export interface CaptureStateRow {
   ocs_ord_id: string;
   ocs_state: CaptureState;
   ocs_captured_amount_cents: number | null;
+  ocs_payment_means: PaymentMeans | null;
   ocs_source: 'manual' | 'paybox_direct';
   ocs_checked_at: string;
   ocs_updated_by: string | null;
@@ -74,8 +107,17 @@ export type IssueOutcome =
   | { issued: true; invoiceNumber: string; mail: MailDelivery | 'failed' }
   | { issued: false; reason: string };
 
+/** Demande d'avoir : `lines` null = avoir total (tout ce qui reste). */
+export interface CreditNoteInput {
+  idempotencyKey: string;
+  lines: CreditedLine[] | null;
+  reason: string;
+  refundedOn: string;
+  refundMeans: PaymentMeans;
+}
+
 const ORDER_COLUMNS =
-  'ord_id, ord_cst_id, ord_cba_id, ord_cda_id, ord_is_pay, ord_date_pay, ord_date, ord_date_ship, ord_date_deliv, ord_ords_id, ord_parent, ord_amount_ttc, ord_deposit_ttc, ord_shipping_fee_ttc, ord_total_ttc, ord_billing_snapshot';
+  'ord_id, ord_cst_id, ord_cba_id, ord_cda_id, ord_is_pay, ord_date_pay, ord_date, ord_date_ship, ord_date_deliv, ord_ords_id, ord_parent, ord_amount_ttc, ord_deposit_ttc, ord_shipping_fee_ttc, ord_total_ttc, ord_billing_snapshot, ord_shipping_snapshot';
 const LINE_COLUMNS =
   'orl_id, orl_ord_id, orl_pg_id, orl_pg_name, orl_pm_name, orl_art_ref, orl_art_quantity, orl_art_price_sell_unit_ttc, orl_art_price_sell_ttc, orl_art_deposit_unit_ttc, orl_art_deposit_ttc';
 
@@ -88,7 +130,25 @@ type OrderRow = BillingOrderRow & {
   ord_ords_id: string | null;
   ord_parent: string | null;
   ord_billing_snapshot: Record<string, unknown> | null;
+  ord_shipping_snapshot: Record<string, unknown> | null;
 };
+
+function totalsOf(doc: DocumentRow): DocumentTotals {
+  return {
+    ttcCents: doc.ind_total_ttc_cents,
+    htCents: doc.ind_total_ht_cents,
+    tvaCents: doc.ind_tva_cents,
+  };
+}
+
+function sameLines(a: CreditedLine[], b: CreditedLine[]): boolean {
+  const key = (l: CreditedLine[]) =>
+    l
+      .map((x) => `${x.lineId}=${x.quantity}`)
+      .sort()
+      .join('|');
+  return key(a) === key(b);
+}
 
 function readError(what: string, error: { message: string }): Error {
   return new Error(`Lecture ${what} impossible : ${error.message}`);
@@ -174,26 +234,53 @@ export class OrderBillingService extends SupabaseBaseService {
     return (data ?? []) as unknown as OrderRow[];
   }
 
-  private async loadInvoice(orderId: string) {
+  /** Facture et avoirs émis pour une commande, dans l'ordre des numéros. */
+  private async loadDocuments(orderId: string): Promise<DocumentRow[]> {
     const { data, error } = await this.supabase
-      .from(TABLES.xtr_invoice)
+      .from(T_DOCUMENT)
       .select('*')
-      .eq('inv_ord_id', orderId)
-      .maybeSingle();
-    if (error) throw readError('de la facture', error);
-    return data as Record<string, string | null> | null;
+      .eq('ind_ord_id', orderId)
+      .order('ind_inv_id', { ascending: true });
+    if (error) throw readError('des factures et avoirs', error);
+    return (data ?? []) as unknown as DocumentRow[];
+  }
+
+  private async loadInvoice(orderId: string): Promise<DocumentRow | null> {
+    const documents = await this.loadDocuments(orderId);
+    return documents.find((d) => d.ind_kind === 'invoice') ?? null;
+  }
+
+  private async loadInvoiceLines(number: string): Promise<InvoiceLineRow[]> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_invoice_line)
+      .select('*')
+      .eq('invl_inv_id', number)
+      .order('invl_id', { ascending: true });
+    if (error) throw readError('des lignes de facture', error);
+    return (data ?? []) as unknown as InvoiceLineRow[];
+  }
+
+  /** Vendeur affiché par le PDF et par la page du compte. */
+  seller(): SellerIdentity {
+    return sellerIdentity(this.configService?.get<string>(SELLER_CAPITAL_KEY));
   }
 
   /** Vue d'ensemble pour le composant admin (prêt à brancher). */
   async getBilling(orderId: string) {
     this.assertEnabled();
     const order = await this.loadOrder(orderId);
-    const [adjustments, capture, children, invoice] = await Promise.all([
+    const [adjustments, capture, children, documents] = await Promise.all([
       this.loadAdjustments(orderId),
       this.loadCapture(orderId),
       this.loadChildren(orderId),
-      this.loadInvoice(orderId),
+      this.loadDocuments(orderId),
     ]);
+    const invoice = documents.find((d) => d.ind_kind === 'invoice');
+    const credits = documents.filter((d) => d.ind_kind === 'credit_note');
+    const invoiceLines = invoice
+      ? await this.loadInvoiceLines(invoice.ind_inv_id)
+      : [];
+    const credited = credits.flatMap((c) => c.ind_credited_lines ?? []);
     return {
       orderId,
       paid: order.ord_is_pay === '1',
@@ -213,11 +300,33 @@ export class OrderBillingService extends SupabaseBaseService {
       })),
       invoice: invoice
         ? {
-            number: invoice.inv_id,
-            date: invoice.inv_date,
-            totalTtc: invoice.inv_total_ttc,
+            number: invoice.ind_inv_id,
+            date: invoice.ind_created_at,
+            totalTtc: textFromCents(invoice.ind_total_ttc_cents),
+            remainingTtc: textFromCents(
+              credits.reduce(
+                (s, c) => s + c.ind_total_ttc_cents,
+                invoice.ind_total_ttc_cents,
+              ),
+            ),
+            lines: invoiceLines.map((l) => ({
+              id: l.invl_id,
+              label: [l.invl_pm_name, l.invl_pg_name, l.invl_art_ref]
+                .filter(Boolean)
+                .join(' — '),
+              unitTtc: l.invl_art_price_sell_unit_ttc,
+              remainingQuantity: credited
+                .filter((c) => c.lineId === l.invl_id)
+                .reduce((q, c) => q - c.quantity, Number(l.invl_art_quantity)),
+            })),
           }
         : null,
+      creditNotes: credits.map((c) => ({
+        number: c.ind_inv_id,
+        date: c.ind_created_at,
+        totalTtc: textFromCents(c.ind_total_ttc_cents),
+        reason: c.ind_snapshot.credit?.reason ?? '',
+      })),
     };
   }
 
@@ -299,7 +408,7 @@ export class OrderBillingService extends SupabaseBaseService {
     }
     if (invoice) {
       throw new ConflictException(
-        `Facture ${invoice.inv_id} déjà émise : réduction impossible`,
+        `Facture ${invoice.ind_inv_id} déjà émise : réduction impossible`,
       );
     }
     const remaining =
@@ -412,7 +521,11 @@ export class OrderBillingService extends SupabaseBaseService {
    */
   async recordCaptureState(
     orderId: string,
-    input: { state: CaptureState; capturedAmountCents?: number },
+    input: {
+      state: CaptureState;
+      capturedAmountCents?: number;
+      paymentMeans?: PaymentMeans;
+    },
     userId?: string,
   ) {
     this.assertEnabled();
@@ -428,6 +541,7 @@ export class OrderBillingService extends SupabaseBaseService {
       ocs_state: input.state,
       ocs_captured_amount_cents:
         input.state === 'captured' ? input.capturedAmountCents : null,
+      ocs_payment_means: input.paymentMeans ?? null,
       ocs_source: 'manual' as const,
       ocs_checked_at: new Date().toISOString(),
       ocs_updated_by: userId ?? null,
@@ -483,9 +597,20 @@ export class OrderBillingService extends SupabaseBaseService {
     // date d'expédition posée par le même bouton (commandes antérieures).
     if (orderFulfilment(order) === null)
       return { issued: false, reason: 'commande non expédiée' };
+    // La facture porte la date d'expédition : elle n'est pas devinée.
+    if (!order.ord_date_ship)
+      return { issued: false, reason: "date d'expédition absente" };
+    const tooEarly = this.beforeBillingStart(order);
+    if (tooEarly) return { issued: false, reason: tooEarly };
     const existing = await this.loadInvoice(orderId);
     if (existing)
-      return { issued: false, reason: `facture ${existing.inv_id} déjà émise` };
+      return {
+        issued: false,
+        reason: `facture ${existing.ind_inv_id} déjà émise`,
+      };
+    const addresses = this.billableAddresses(order);
+    if ('refusal' in addresses)
+      return { issued: false, reason: addresses.refusal };
 
     const [lines, adjustments, capture, children] = await Promise.all([
       this.loadLines(orderId),
@@ -551,9 +676,22 @@ export class OrderBillingService extends SupabaseBaseService {
       throw e;
     }
 
+    const snapshot: DocumentSnapshot = {
+      seller: this.seller(),
+      ...addresses,
+      vatRatePercent: TVA_RATE_PERCENT,
+      orderDate: order.ord_date,
+      shippedAt: order.ord_date_ship,
+      paidAt: order.ord_date_pay,
+      paymentMeans: capture.ocs_payment_means ?? null,
+    };
     const { data: invoiceNumber, error } = await this.callRpc<string>(
       'issue_order_invoice_atomic',
-      { p_invoice: draft.invoice, p_lines: draft.lines },
+      {
+        p_invoice: draft.invoice,
+        p_lines: draft.lines,
+        p_document: { ind_snapshot: snapshot },
+      },
       { isServiceRole: true, source: 'internal' },
     );
     if (error || !invoiceNumber) {
@@ -582,86 +720,249 @@ export class OrderBillingService extends SupabaseBaseService {
     return { issued: true, invoiceNumber, mail };
   }
 
-  /** PDF reconstruit depuis la facture enregistrée (jamais recalculé). */
+  /** Commande de l'historique : motif du refus, ou null si elle est facturable. */
+  private beforeBillingStart(order: OrderRow): string | null {
+    const since = parisDay(
+      this.configService?.get<string>(ORDER_BILLING_SINCE),
+    );
+    if (!since)
+      return `premier jour facturé non configuré (${ORDER_BILLING_SINCE})`;
+    const day = parisDay(order.ord_date);
+    return !day || day < since
+      ? `commande antérieure au ${since} : aucune facture pour l'historique`
+      : null;
+  }
+
+  /** Adresses figées à la commande, ou le motif du refus pour l'admin. */
+  private billableAddresses(
+    order: OrderRow,
+  ): { billing: FrozenAddress; delivery: FrozenAddress } | { refusal: string } {
+    const billing = frozenAddress(order.ord_billing_snapshot);
+    const delivery = frozenAddress(order.ord_shipping_snapshot);
+    if (!billing || !delivery) {
+      const missing = billing ? 'livraison' : 'facturation';
+      return {
+        refusal: `adresse de ${missing} figée à la commande absente ou incomplète`,
+      };
+    }
+    for (const [label, a] of [
+      ['facturation', billing],
+      ['livraison', delivery],
+    ] as const) {
+      if (!isMetropolitanFrance(a)) {
+        return {
+          refusal: `adresse de ${label} hors France métropolitaine (${a.zipCode}, ${a.country || 'pays non renseigné'}) : TVA à confirmer par le comptable, facture non émise`,
+        };
+      }
+    }
+    return { billing, delivery };
+  }
+
+  // ── Avoir ─────────────────────────────────────────────────────────────────
+
   /**
-   * Facture du client connecté, pour afficher le lien de téléchargement.
-   * `null` si le drapeau est éteint, si la facture n'existe pas encore ou si
-   * elle n'est pas la sienne (même réponse : rien ne fuit).
+   * Émet un avoir total ou partiel sur la facture de la commande. Même suite de
+   * numéros que les factures ; la facture d'origine n'est pas modifiée. Une
+   * seconde demande avec la même clé rend le même avoir. Aucun mail, aucun
+   * remboursement : la date et le moyen saisis sont ceux du remboursement fait
+   * par ailleurs.
    */
-  async findCustomerInvoice(
+  async issueCreditNote(
     orderId: string,
-    customerId: string,
-  ): Promise<{ invoiceNumber: string; issuedAt: string | null } | null> {
-    if (!this.isEnabled()) return null;
-    const invoice = await this.loadInvoice(orderId);
-    if (!invoice?.inv_id || String(invoice.inv_cst_id) !== String(customerId)) {
-      return null;
+    input: CreditNoteInput,
+    userId?: string,
+  ): Promise<{ number: string; totalTtc: string; replayed: boolean }> {
+    this.assertEnabled();
+    const today = parisDay(new Date().toISOString()) ?? '';
+    if (input.refundedOn > today) {
+      throw new BadRequestException('Date de remboursement dans le futur');
+    }
+    // Deux tours : si un autre avoir est passé entre la lecture et l'émission,
+    // la base refuse et le reste de la facture est relu une fois.
+    for (let attempt = 1; ; attempt++) {
+      const documents = await this.loadDocuments(orderId);
+      const invoice = documents.find((d) => d.ind_kind === 'invoice');
+      if (!invoice) {
+        throw new ConflictException(
+          `Aucune facture émise pour ${orderId} : pas d'avoir sans facture`,
+        );
+      }
+      const known = documents.find(
+        (d) => d.ind_idempotency_key === input.idempotencyKey,
+      );
+      if (known) return this.replayCreditNote(known, input);
+
+      const previous = documents.filter((d) => d.ind_kind === 'credit_note');
+      let draft;
+      try {
+        draft = buildCreditNoteDraft({
+          invoiceNumber: invoice.ind_inv_id,
+          totals: totalsOf(invoice),
+          lines: await this.loadInvoiceLines(invoice.ind_inv_id),
+          previous: previous.map((d) => ({
+            totals: totalsOf(d),
+            creditedLines: d.ind_credited_lines ?? [],
+          })),
+          request: input.lines,
+          reason: input.reason,
+        });
+      } catch (e) {
+        if (e instanceof BillingCalcError)
+          throw new ConflictException(e.message);
+        throw e;
+      }
+
+      const snapshot: DocumentSnapshot = {
+        ...invoice.ind_snapshot,
+        credit: {
+          originDate: invoice.ind_created_at,
+          settles: draft.settles,
+          reason: input.reason,
+          refundedOn: input.refundedOn,
+          refundMeans: input.refundMeans,
+        },
+      };
+      const { data: number, error } = await this.callRpc<string>(
+        'issue_credit_note_atomic',
+        {
+          p_origin_inv_id: invoice.ind_inv_id,
+          p_invoice: draft.invoice,
+          p_lines: draft.lines,
+          p_document: {
+            ind_snapshot: snapshot,
+            ind_credited_lines: draft.creditedLines,
+            ind_idempotency_key: input.idempotencyKey,
+            ind_created_by: userId ?? null,
+            previous_count: previous.length,
+          },
+        },
+        { isServiceRole: true, source: 'internal' },
+      );
+      if (number) {
+        this.logger.log(
+          `Avoir ${number} émis sur ${invoice.ind_inv_id} (commande ${orderId}, utilisateur ${userId ?? 'inconnu'})`,
+        );
+        return {
+          number,
+          totalTtc: draft.invoice.inv_total_ttc,
+          replayed: false,
+        };
+      }
+      const code = (error as { code?: string } | null)?.code;
+      if (code === CREDIT_NOTE_STALE && attempt === 1) continue;
+      const message = `Avoir sur ${invoice.ind_inv_id} refusé : ${error?.message ?? 'numéro absent'}`;
+      if (code === CREDIT_NOTE_STALE || code === '23505' || code === 'P0001') {
+        throw new ConflictException(message);
+      }
+      throw new Error(message);
+    }
+  }
+
+  /** Demande déjà servie : même contenu → même avoir, sinon refus. */
+  private replayCreditNote(known: DocumentRow, input: CreditNoteInput) {
+    const credit = known.ind_snapshot.credit;
+    const same =
+      credit?.reason === input.reason &&
+      credit.refundedOn === input.refundedOn &&
+      credit.refundMeans === input.refundMeans &&
+      (input.lines === null ||
+        sameLines(input.lines, known.ind_credited_lines ?? []));
+    if (!same) {
+      throw new ConflictException(
+        `Demande déjà servie par l'avoir ${known.ind_inv_id} avec un autre contenu`,
+      );
     }
     return {
-      invoiceNumber: invoice.inv_id,
-      issuedAt: invoice.inv_date ?? null,
+      number: known.ind_inv_id,
+      totalTtc: textFromCents(known.ind_total_ttc_cents),
+      replayed: true,
     };
   }
 
+  // ── Affichage : page du compte et PDF ─────────────────────────────────────
+
+  /**
+   * Facture et avoirs de la commande, si elle appartient au client. Le client
+   * est vérifié sur la commande ET sur chaque document ; sinon liste vide, comme
+   * pour une commande sans facture : rien ne fuit.
+   */
+  private async loadOwnedDocuments(
+    orderId: string,
+    customerId: string,
+  ): Promise<DocumentRow[]> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_order)
+      .select('ord_id, ord_cst_id')
+      .eq('ord_id', orderId)
+      .maybeSingle();
+    if (error) throw readError('de la commande', error);
+    if (!data || String(data.ord_cst_id) !== String(customerId)) return [];
+    const documents = await this.loadDocuments(orderId);
+    return documents.filter((d) => String(d.ind_cst_id) === String(customerId));
+  }
+
+  /**
+   * Facture et avoirs du client connecté, prêts à afficher. `invoice` null si
+   * le drapeau est éteint, si la facture n'existe pas encore ou si la commande
+   * n'est pas la sienne.
+   */
+  async findCustomerDocuments(
+    orderId: string,
+    customerId: string,
+  ): Promise<{
+    seller: SellerIdentity;
+    invoice: { invoiceNumber: string; issuedAt: string | null } | null;
+    documents: BillingDocumentView[];
+  }> {
+    const documents = this.isEnabled()
+      ? await this.loadOwnedDocuments(orderId, customerId)
+      : [];
+    const invoice = documents.find((d) => d.ind_kind === 'invoice');
+    return {
+      seller: this.seller(),
+      invoice: invoice
+        ? {
+            invoiceNumber: invoice.ind_inv_id,
+            issuedAt: invoice.ind_created_at,
+          }
+        : null,
+      documents: await Promise.all(
+        documents.map(async (d) =>
+          buildDocumentView(d, await this.loadInvoiceLines(d.ind_inv_id)),
+        ),
+      ),
+    };
+  }
+
+  /**
+   * PDF de la facture de la commande, ou de l'avoir `creditNumber`. Construit
+   * depuis le document figé, jamais recalculé. `ownerCustomerId` : le client
+   * connecté ; 404 si la commande ou le document n'est pas à lui.
+   */
   async renderPdf(
     orderId: string,
-    ownerCustomerId?: string,
+    options: { ownerCustomerId?: string; creditNumber?: string } = {},
   ): Promise<{ filename: string; content: Buffer }> {
     this.assertEnabled();
-    const invoice = await this.loadInvoice(orderId);
-    if (!invoice || !invoice.inv_id) {
-      throw new NotFoundException('Facture non trouvée');
+    const { ownerCustomerId, creditNumber } = options;
+    const documents =
+      ownerCustomerId === undefined
+        ? await this.loadDocuments(orderId)
+        : await this.loadOwnedDocuments(orderId, ownerCustomerId);
+    const doc = documents.find((d) =>
+      creditNumber === undefined
+        ? d.ind_kind === 'invoice'
+        : d.ind_kind === 'credit_note' && d.ind_inv_id === creditNumber,
+    );
+    if (!doc) {
+      throw new NotFoundException(
+        creditNumber === undefined ? 'Facture non trouvée' : 'Avoir non trouvé',
+      );
     }
-    if (
-      ownerCustomerId !== undefined &&
-      String(invoice.inv_cst_id) !== String(ownerCustomerId)
-    ) {
-      throw new NotFoundException('Facture non trouvée');
-    }
-    const order = await this.loadOrder(orderId);
-    const { data: lines, error } = await this.supabase
-      .from(TABLES.xtr_invoice_line)
-      .select('*')
-      .eq('invl_inv_id', invoice.inv_id)
-      .order('invl_id', { ascending: true });
-    if (error) throw readError('des lignes de facture', error);
-
-    const snap = (order.ord_billing_snapshot ?? {}) as Record<string, unknown>;
-    const s = (k: string) =>
-      typeof snap[k] === 'string' ? String(snap[k]).trim() : '';
-    let buyerLines = [
-      `${s('firstName')} ${s('lastName')}`.trim(),
-      s('address'),
-      s('addressLine2'),
-      `${s('zipCode')} ${s('city')}`.trim(),
-      s('country'),
-    ].filter(Boolean);
-    if (buyerLines.length === 0) {
-      const c = await this.loadCustomer(orderId);
-      buyerLines = [`${c.cst_fname} ${c.cst_name}`.trim()];
-    }
-
-    const content = renderInvoicePdf({
-      invoiceNumber: String(invoice.inv_id),
-      invoiceDate: String(invoice.inv_date ?? ''),
-      orderId,
-      orderDate: order.ord_date,
-      shippedAt: order.ord_date_ship,
-      paidAt: order.ord_date_pay,
-      buyerLines,
-      lines: (lines ?? []) as unknown as InvoiceLineDraft[],
-      totals: {
-        amountHt: String(invoice.inv_amount_ht ?? '0.00'),
-        depositHt: String(invoice.inv_deposit_ht ?? '0.00'),
-        shippingHt: String(invoice.inv_shipping_fee_ht ?? '0.00'),
-        totalHt: String(invoice.inv_total_ht ?? '0.00'),
-        tva: String(invoice.inv_tva ?? '0.00'),
-        totalTtc: String(invoice.inv_total_ttc ?? '0.00'),
-        depositTtc: String(invoice.inv_deposit_ttc ?? '0.00'),
-        shippingTtc: String(invoice.inv_shipping_fee_ttc ?? '0.00'),
-      },
-      info: String(invoice.inv_info ?? ''),
-    });
-    return { filename: `facture-${invoice.inv_id}.pdf`, content };
+    const lines = await this.loadInvoiceLines(doc.ind_inv_id);
+    return {
+      filename: `${doc.ind_kind === 'invoice' ? 'facture' : 'avoir'}-${doc.ind_inv_id}.pdf`,
+      content: renderBillingPdf(buildDocumentView(doc, lines)),
+    };
   }
 }
