@@ -85185,7 +85185,7 @@
         "frontend/app/utils/image-optimizer.ts"
       ],
       "kind": "config",
-      "loc": 232,
+      "loc": 235,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesHeader.tsx",
       "risk": "low",
@@ -85844,7 +85844,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 58,
+      "loc": 56,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/hero/PiecesHeroFactChip.tsx",
       "risk": "low",
@@ -94854,7 +94854,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1196,
+      "loc": 1198,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "medium",
@@ -96890,7 +96890,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 199,
+      "loc": 451,
       "owner": "__unassigned__",
       "path": "frontend/app/services/brand-colors.service.ts",
       "risk": "low",
@@ -100413,6 +100413,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/brand-gradient-contrast.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 133,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/brand-gradient-contrast.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/brand-logo-files.test.ts",
       "importedBy": [],
       "imports": [],
@@ -101860,6 +101880,26 @@
       "loc": 258,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-achat-loader-status.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/guide-achat-mobile.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 42,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/guide-achat-mobile.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -113234,11 +113274,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "dfe281552d72b93e9c777fd128d4bfeed9421ce84a1b185dd5cd4e3a744aa22e",
+      "audit/registry/files.json": "a5c188928dd5a38ed45ddc476f89fbd48c5b5fa3fb196ea4c0b419d961f3d2ef",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "f8b73ea68d5d"
+    "sotFingerprint": "217645c3cff1"
   },
   "runtime": [
     {
