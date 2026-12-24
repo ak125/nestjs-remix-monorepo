@@ -2077,6 +2077,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
+  - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
 
   # Facturation du site : migration factures et avoirs, documents pour le comptable
   # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
