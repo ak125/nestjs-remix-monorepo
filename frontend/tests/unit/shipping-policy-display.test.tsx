@@ -397,27 +397,34 @@ describe("Destination à côté du port (panier)", () => {
 
   it.each([
     ["corse", "en Corse"],
-    ["domtom1", "en Guadeloupe"],
-    ["domtom2", "en Nouvelle-Calédonie"],
+    ["france", "à Monaco"],
   ])("%s → « Livraison %s », lien vers l'adresse", (zone, destination) => {
     const html = bloc({ zone, destination, free_from_subtotal: null });
     expect(html).toContain(`Livraison ${destination}`);
     expect(html).toContain("Changer d&#x27;adresse");
   });
 
-  it("adresse non servie → motif du serveur, ni port offert ni montant", () => {
-    const refusal = "Nous ne livrons pas cette adresse en ligne.";
-    const html = bloc({
-      zone: "france",
-      destination: null,
-      free_from_subtotal: null,
-      refusal,
-    });
-    expect(html).toContain(refusal);
-    expect(html).toContain("Indisponible");
-    expect(html).toContain("Formulaire de contact");
-    expect(html).not.toMatch(/OFFERTE|Offerte d/);
-  });
+  it.each([
+    ["étranger", "france", null],
+    ["La Réunion", "domtom1", "à La Réunion"],
+    ["Nouvelle-Calédonie", "domtom2", "en Nouvelle-Calédonie"],
+  ])(
+    "%s, non servie → motif du serveur, ni port offert ni montant",
+    (_cas, zone, destination) => {
+      const refusal =
+        "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
+      const html = bloc({
+        zone,
+        destination,
+        free_from_subtotal: null,
+        refusal,
+      });
+      expect(html).toContain(refusal);
+      expect(html).toContain("Indisponible");
+      expect(html).toContain("Formulaire de contact");
+      expect(html).not.toMatch(/OFFERTE|Offerte d/);
+    },
+  );
 
   it("Monaco, port offert → jamais « en France métropolitaine »", () => {
     const html = bloc({

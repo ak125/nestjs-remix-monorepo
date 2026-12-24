@@ -34,15 +34,15 @@ beforeEach(() => {
   action.mockReset().mockResolvedValue({ ok: false, error: "fin du test" });
   postShipping.mockReset().mockImplementation(async (init: RequestInit) => {
     expect(JSON.parse(String(init.body))).toEqual({
-      postalCode: "97400",
+      postalCode: "20200",
       country: "France",
     });
     delivery = {
-      zone: "domtom1",
-      destination: "à La Réunion",
+      zone: "corse",
+      destination: "en Corse",
       free_from_subtotal: null,
     };
-    return new Response(JSON.stringify({ shipping: { zone: "domtom1" } }));
+    return new Response(JSON.stringify({ shipping: { zone: "corse" } }));
   });
   vi.stubGlobal(
     "fetch",
@@ -59,7 +59,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Client connecté à La Réunion, adresse complète : la page ouvre le paiement. */
+/** Client connecté en Corse, adresse complète : la page ouvre le paiement. */
 function renderCheckout(
   profile: { zipCode?: string; city?: string; country?: string } = {},
 ) {
@@ -74,10 +74,10 @@ function renderCheckout(
           firstName: "Jean",
           lastName: "Test",
           address: "1 rue de Paris",
-          zipCode: "97400",
-          city: "Saint-Denis",
+          zipCode: "20200",
+          city: "Bastia",
           country: "France",
-          phone: "0262000000",
+          phone: "0400000000",
           ...profile,
         },
         vehicle: null,
@@ -98,8 +98,8 @@ function renderCheckout(
             tax_amount: 0,
             consigne_total: 0,
             currency: "EUR",
-            shipping_cost: delivery ? 28.6 : 9.9,
-            total_price: delivery ? 82.98 : 64.28,
+            shipping_cost: delivery ? 12.3 : 9.9,
+            total_price: delivery ? 66.68 : 64.28,
             delivery,
           },
         },
@@ -114,7 +114,7 @@ const pay = async () => {
   fireEvent.submit(document.querySelector("#checkout-form")!);
 };
 
-describe("Commande livrée hors métropole", () => {
+describe("Commande livrée en Corse", () => {
   it("affiche le total de la zone avant d'accepter le paiement", async () => {
     renderCheckout();
     await pay();
@@ -124,10 +124,10 @@ describe("Commande livrée hors métropole", () => {
     expect(action).not.toHaveBeenCalled();
 
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Payer 82,98/),
+      expect(document.body.textContent).toMatch(/Payer 66,68/),
     );
     expect(document.body.textContent).not.toMatch(/64,28/);
-    // Aucun délai sourcé pour les DOM-TOM : pas de date de métropole.
+    // Aucun délai sourcé pour la Corse : pas de date de métropole.
     expect(document.body.textContent).toContain("Expédié sous 24-48h");
     expect(document.body.textContent).not.toMatch(/Livraison estim/);
     fireEvent.submit(document.querySelector("#checkout-form")!);
@@ -143,20 +143,21 @@ describe("Commande livrée hors métropole", () => {
 
     fireEvent.click(retry);
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Payer 82,98/),
+      expect(document.body.textContent).toMatch(/Payer 66,68/),
     );
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
-describe("Adresse non servie (question 73)", () => {
+describe("Adresse non servie (questions 73 et 186)", () => {
   const REFUS =
-    "Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.";
+    "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
 
   beforeEach(() => {
     postShipping.mockImplementation(async (init: RequestInit) => {
-      const { country } = JSON.parse(String(init.body));
-      const refusal = country === "France" ? null : REFUS;
+      const { country, postalCode } = JSON.parse(String(init.body));
+      const refusal =
+        country === "France" && !postalCode.startsWith("97") ? null : REFUS;
       delivery = {
         zone: "france",
         destination: null,
@@ -182,6 +183,34 @@ describe("Adresse non servie (question 73)", () => {
     await pay();
     expect(toastError).toHaveBeenLastCalledWith(REFUS);
     expect(action).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["France", "97400"],
+    ["LA REUNION", "97400"],
+    ["Guadeloupe", "97110"],
+  ])(
+    "compte, adresse enregistrée %s %s → motif affiché, aucun paiement",
+    async (country, zipCode) => {
+      renderCheckout({ zipCode, city: "Saint-Denis", country });
+      expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
+      expect(document.body.textContent).toContain("Indisponible");
+
+      await pay();
+      expect(toastError).toHaveBeenLastCalledWith(REFUS);
+      expect(action).not.toHaveBeenCalled();
+    },
+  );
+
+  it("liste des pays : aucun territoire d'outre-mer proposé", async () => {
+    renderCheckout({ zipCode: "600", country: "France" });
+    const pays = await screen.findByLabelText<HTMLSelectElement>(/^Pays/);
+    expect([...pays.options].map((option) => option.value)).toEqual([
+      "France",
+      "Corse",
+      "Monaco",
+      "Autre pays",
+    ]);
   });
 
   it("« Autre pays » choisi → refus immédiat ; retour en France → levé", async () => {
@@ -263,7 +292,7 @@ describe("Zéro initial perdu sur une fiche (mandat LS-5)", () => {
       expect(envois).toEqual([{ postalCode: "01000", country: "France" }]),
     );
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Payer 82,98/),
+      expect(document.body.textContent).toMatch(/Payer 66,68/),
     );
     expect(document.body.textContent).not.toContain("À calculer");
   });

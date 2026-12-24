@@ -18,6 +18,8 @@
  * de la décision 282, pas le forfait. Amendement de Marwane du 22 décembre 2026
  * (mandat KP) : la gratuité ne vaut qu'en France métropolitaine hors Corse ; la
  * Corse et les DOM-TOM paient la grille au poids, sans aucun seuil de gratuité.
+ * Décisions de Marwane du 24 décembre 2026 (questions 180 et 186, mandat IC-8) :
+ * aucune commande n'est livrée outre-mer (`UNSERVED_ZONES`).
  *
  * Emplacement : sous `backend/src/modules/cart/`, donc sous CODEOWNERS (@ak125) —
  * changer un prix de port passe par le circuit élevé. Le schéma ci-dessous est
@@ -111,12 +113,23 @@ const FREE_SHIPPING_REGIONS: readonly string[] = Object.freeze([
 ]);
 
 /**
- * Refus d'une adresse non servie (étranger, Terres australes). Texte validé par
- * Marwane (question 73, 23 décembre 2026, mandat LS) : ne pas le reformuler. Le
- * frontend l'affiche tel que le serveur le renvoie.
+ * Zones où aucune commande n'est livrée : l'outre-mer (décisions de Marwane du
+ * 24 décembre 2026, questions 180 et 186, mandat IC-8). Leur règle de port et
+ * leurs grilles restent en place : l'administration relit des commandes passées.
+ */
+export const UNSERVED_ZONES: ReadonlySet<ShippingZone> = new Set<ShippingZone>([
+  'domtom1',
+  'domtom2',
+]);
+
+/**
+ * Refus d'une adresse non servie (outre-mer, étranger). Texte unique, validé mot
+ * pour mot par Marwane (24 décembre 2026, mandat IC-8 ; il remplace celui de la
+ * question 73) : ne pas le reformuler. Le frontend l'affiche tel que le serveur
+ * le renvoie.
  */
 export const DELIVERY_REFUSED_MESSAGE =
-  'Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.';
+  'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';
 
 /**
  * Adresse déclarée en France dont le code n'a pas cinq chiffres : souvent un zéro

@@ -8,7 +8,8 @@
 process.env.SUPABASE_URL ||= 'https://exemple.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'cle-de-service-factice';
 
-import type { CartDataService } from '../../../database/services/cart-data.service';
+import { TABLES } from '@repo/database-types';
+import { CartDataService } from '../../../database/services/cart-data.service';
 import type { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import {
   ShippingCalculatorService,
@@ -25,6 +26,9 @@ const PORT_FACTICE: Record<ShippingZone, number> = {
   domtom2: 44.9,
 };
 
+const REFUS =
+  'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';
+
 const req = {
   headers: {},
   sessionID: 'session-test',
@@ -32,7 +36,7 @@ const req = {
 } as unknown as RequestWithUser;
 
 /** Les deux contrôleurs sur le même panier ; l'adresse appliquée y est gardée. */
-function sujet() {
+function sujet(fiche: { zipCode?: string; country?: string } | null = null) {
   let adresse: unknown = null;
   const cartData = {
     getCartWithMetadata: jest.fn().mockResolvedValue({
@@ -46,6 +50,7 @@ function sujet() {
       },
     }),
     getAppliedShipping: jest.fn(async () => adresse),
+    getSavedAddress: jest.fn(async () => fiche),
     applyShipping: jest.fn(async (_panier: string, infos: unknown) => {
       adresse = infos;
     }),
@@ -60,6 +65,7 @@ function sujet() {
   return {
     core: new CartCoreController(cartData, calculator),
     shipping: new CartShippingController(cartData, calculator),
+    cartData,
   };
 }
 
@@ -77,8 +83,7 @@ describe('Panier — port de la zone livrée', () => {
   it.each<[string, string, ShippingZone, number, number | null, string]>([
     ['75002', 'France', 'france', 64.28, 150, 'en France métropolitaine'],
     ['20200', 'France', 'corse', 66.68, null, 'en Corse'],
-    ['97400', 'FR', 'domtom1', 82.98, null, 'à La Réunion'],
-    ['98800', 'France', 'domtom2', 99.28, null, 'en Nouvelle-Calédonie'],
+    ['98000', 'Monaco', 'france', 64.28, 150, 'à Monaco'],
   ])(
     '%s (%s) → zone %s, total %s, seuil de gratuité %s, livraison %s',
     async (postalCode, country, zone, total, seuil, destination) => {
@@ -102,10 +107,10 @@ describe('Panier — port de la zone livrée', () => {
   );
 
   it.each<[string, string, string]>([
-    ['98400', 'France', 'Nous ne livrons pas cette adresse en ligne.'],
-    ['1000', 'Belgique', 'Nous ne livrons pas cette adresse en ligne.'],
-    ['10115', 'Autre pays', 'Nous ne livrons pas cette adresse en ligne.'],
-    ['', 'Autre pays', 'Nous ne livrons pas cette adresse en ligne.'],
+    ['98400', 'France', 'Nous ne livrons pas à cette adresse.'],
+    ['1000', 'Belgique', 'Nous ne livrons pas à cette adresse.'],
+    ['10115', 'Autre pays', 'Nous ne livrons pas à cette adresse.'],
+    ['', 'Autre pays', 'Nous ne livrons pas à cette adresse.'],
     ['1000', 'France', 'Code postal invalide'],
   ])(
     '%s (%s) → motif au panier, ni port ni gratuité',
@@ -129,20 +134,52 @@ describe('Panier — port de la zone livrée', () => {
     },
   );
 
-  it('estimation d’une adresse non servie : refusée', async () => {
-    await expect(
-      sujet().shipping.calculateShipping(req, {
-        postalCode: '98400',
-        country: 'France',
-      }),
-    ).rejects.toThrow('Nous ne livrons pas cette adresse en ligne.');
-  });
+  it.each<[string, string, string]>([
+    ['97400', 'FR', 'à La Réunion'],
+    ['97133', 'France', 'à Saint-Barthélemy'],
+    ['97800', 'France', 'à Saint-Martin'],
+    ['97500', 'France', 'à Saint-Pierre-et-Miquelon'],
+    ['98800', 'Nouvelle-Calédonie', 'en Nouvelle-Calédonie'],
+  ])(
+    'outre-mer %s (%s) → refus au panier, aucun tarif, livraison %s',
+    async (postalCode, country, destination) => {
+      const { core, shipping } = sujet();
+      const applied = await shipping.applyShipping(req, {
+        postalCode,
+        country,
+      });
+      const cart = await core.getCart(req);
+
+      expect(applied.shipping).toMatchObject({
+        cost: 0,
+        isFree: false,
+        refusal: REFUS,
+      });
+      expect(cart.delivery).toMatchObject({
+        destination,
+        free_from_subtotal: null,
+        refusal: REFUS,
+      });
+      expect(cart.totals.shipping).toBe(0);
+      expect(cart.totals.total).toBe(54.38);
+    },
+  );
+
+  it.each(['98400', '97400', '98800'])(
+    'estimation d’une adresse non servie (%s) : refusée',
+    async (postalCode) => {
+      await expect(
+        sujet().shipping.calculateShipping(req, {
+          postalCode,
+          country: 'France',
+        }),
+      ).rejects.toThrow(REFUS);
+    },
+  );
 
   it.each<[string, ShippingZone, number | null]>([
     ['75002', 'france', 95.62],
     ['20200', 'corse', null],
-    ['97400', 'domtom1', null],
-    ['98800', 'domtom2', null],
   ])(
     'estimation %s (%s) → reste avant port offert : %s',
     async (postalCode, zone, reste) => {
@@ -170,5 +207,102 @@ describe('Panier — port de la zone livrée', () => {
     });
 
     expect((await core.getCart(req)).totals.shipping).toBe(9.9);
+  });
+});
+
+/**
+ * Client connecté, aucune adresse encore transmise par le tunnel : l'adresse de
+ * sa fiche sert à prévenir du refus, pas à changer le port affiché.
+ */
+describe('Panier — adresse enregistrée du compte', () => {
+  const connecte = (authSource = 'customer') =>
+    ({
+      ...req,
+      user: { id: '81500', authSource },
+    }) as unknown as RequestWithUser;
+
+  it.each([
+    ['97400', 'France', 'à La Réunion'],
+    ['97110', 'GUADELOUPE', 'en Guadeloupe'],
+    ['1000', 'Belgique', null],
+  ])('%s (%s) → refus dès le panier', async (zipCode, country, destination) => {
+    const cart = await sujet({ zipCode, country }).core.getCart(connecte());
+
+    expect(cart.delivery).toMatchObject({ destination, refusal: REFUS });
+    expect(cart.totals.shipping).toBe(0);
+    expect(cart.totals.total).toBe(54.38);
+  });
+
+  it.each([
+    ['métropole', { zipCode: '75002', country: 'France' }],
+    ['Corse', { zipCode: '20200', country: 'France' }],
+    ['Monaco', { zipCode: '98000', country: 'Monaco' }],
+    // Zéro initial perdu : le tunnel propose « 06000 », le panier se tait.
+    ['code à corriger', { zipCode: '6000', country: 'France' }],
+    ['fiche vide', {}],
+    ['fiche illisible', null],
+  ])('%s → panier inchangé', async (_cas, fiche) => {
+    const cart = await sujet(fiche).core.getCart(connecte());
+
+    expect(cart.delivery).toBeNull();
+    expect(cart.totals.shipping).toBe(9.9);
+  });
+
+  it('adresse donnée dans le tunnel → elle prime sur la fiche', async () => {
+    const { core, shipping, cartData } = sujet({
+      zipCode: '97400',
+      country: 'France',
+    });
+    await shipping.applyShipping(connecte(), {
+      postalCode: '69003',
+      country: 'France',
+    });
+    const cart = await core.getCart(connecte());
+
+    expect(cart.delivery).toMatchObject({ zone: 'france', refusal: null });
+    expect(cart.totals.shipping).toBe(9.9);
+    expect(cartData.getSavedAddress).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['invité', req],
+    // Les identifiants du personnel et des clients peuvent se recouvrir.
+    ['personnel', connecte('admin')],
+  ])('%s → aucune fiche client lue', async (_cas, requete) => {
+    const { core, cartData } = sujet({ zipCode: '97400', country: 'France' });
+
+    expect((await core.getCart(requete)).delivery).toBeNull();
+    expect(cartData.getSavedAddress).not.toHaveBeenCalled();
+  });
+
+  it('lecture de la fiche : code postal et pays seulement, erreur → null', async () => {
+    const service = Object.create(CartDataService.prototype) as CartDataService;
+    const reponse = {
+      data: { cst_zip_code: '97400', cst_country: 'France' } as unknown,
+      error: null as { message: string } | null,
+    };
+    const requete = {
+      select: jest.fn(() => requete),
+      eq: jest.fn(() => requete),
+      maybeSingle: jest.fn(async () => reponse),
+    };
+    const from = jest.fn(() => requete);
+    Object.assign(service, {
+      supabase: { from },
+      logger: { warn: jest.fn() },
+    });
+
+    await expect(service.getSavedAddress('81500')).resolves.toEqual({
+      zipCode: '97400',
+      country: 'France',
+    });
+    expect(from).toHaveBeenCalledWith(TABLES.xtr_customer);
+    expect(requete.select).toHaveBeenCalledWith('cst_zip_code, cst_country');
+    expect(requete.eq).toHaveBeenCalledWith('cst_id', '81500');
+
+    reponse.data = null;
+    await expect(service.getSavedAddress('81500')).resolves.toBeNull();
+    reponse.error = { message: 'indisponible' };
+    await expect(service.getSavedAddress('81500')).resolves.toBeNull();
   });
 });
