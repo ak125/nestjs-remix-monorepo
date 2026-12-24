@@ -95509,11 +95509,10 @@
         "~/components/ui/alert",
         "~/utils/internal-api.server",
         "~/utils/logger",
-        "~/utils/og-image.utils",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 376,
+      "loc": 372,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands._index.tsx",
       "risk": "medium",
@@ -95535,7 +95534,7 @@
         "~/components/errors/ErrorGeneric"
       ],
       "kind": "route",
-      "loc": 71,
+      "loc": 70,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands.tsx",
       "risk": "medium",
@@ -96430,11 +96429,10 @@
         "~/styles/brand-colors.css?url",
         "~/utils/cache-control",
         "~/utils/logger",
-        "~/utils/og-image.utils",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1195,
+      "loc": 1198,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "medium",
@@ -102186,26 +102184,6 @@
         "manual"
       ],
       "domain": "D2",
-      "id": "frontend/tests/unit/brands-pages-h1-share-image.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 121,
-      "owner": "@ak125",
-      "path": "frontend/tests/unit/brands-pages-h1-share-image.test.tsx",
-      "risk": "medium",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "high",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D2",
       "id": "frontend/tests/unit/button-phrasing-content.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -104290,7 +104268,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 89,
+      "loc": 83,
       "owner": "@ak125",
       "path": "frontend/tests/unit/parts-for-sale-wording.test.tsx",
       "risk": "medium",
@@ -105410,7 +105388,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 140,
+      "loc": 117,
       "owner": "@ak125",
       "path": "frontend/tests/unit/share-images.test.ts",
       "risk": "medium",
@@ -115487,11 +115465,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "6e8ac7128e952202ae4cf74b1baca636bad09ac9a8b8c36b093aa5731f83e267",
+      "audit/registry/files.json": "7e0c2287184e147a3f0dbf18bc39cc97096d17554d1c431c2d71cab9caa87c65",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "82af04b17cd1"
+    "sotFingerprint": "5a92bf871c0e"
   },
   "runtime": [
     {

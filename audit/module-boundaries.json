@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116631,
+      "loc_total": 116629,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -974,8 +974,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 521,
-      "loc_total": 108844,
+      "files_count": 520,
+      "loc_total": 108694,
       "has_barrel": true
     },
     "upload": {
