@@ -35111,6 +35111,56 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "backend/src/config/static-assets.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/static-assets.ts",
+        "child_process",
+        "fs",
+        "os",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 149,
+      "owner": "@ak125",
+      "path": "backend/src/config/static-assets.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D13",
+      "id": "backend/src/config/static-assets.ts",
+      "importedBy": [
+        "backend/src/config/static-assets.test.ts",
+        "backend/src/main.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 36,
+      "owner": "@ak125",
+      "path": "backend/src/config/static-assets.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "backend/src/config/throttler-skip.config.test.ts",
       "importedBy": [],
       "imports": [
@@ -36134,6 +36184,7 @@
         "backend/src/config/app.config.ts",
         "backend/src/config/csp.config.ts",
         "backend/src/config/env-validation.ts",
+        "backend/src/config/static-assets.ts",
         "backend/src/instrument.ts",
         "backend/src/modules/seo/middleware/sitemap-static.middleware.ts",
         "backend/src/modules/session/session-store.service.ts",
@@ -36141,7 +36192,7 @@
         "frontend/index.cjs"
       ],
       "kind": "service",
-      "loc": 307,
+      "loc": 304,
       "owner": "__unassigned__",
       "path": "backend/src/main.ts",
       "risk": "low",
@@ -111541,11 +111592,31 @@
         "manual"
       ],
       "domain": "D13",
+      "id": "scripts/ci/prod-previous-assets.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 234,
+      "owner": "@ak125",
+      "path": "scripts/ci/prod-previous-assets.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
       "id": "scripts/ci/prod-rollback.test.mjs",
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 191,
+      "loc": 192,
       "owner": "@ak125",
       "path": "scripts/ci/prod-rollback.test.mjs",
       "risk": "medium",
@@ -115066,11 +115137,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "d5802eaa2d35611d0bced65212c8cdfd63db04896218dc7381a2b063500ac27b",
+      "audit/registry/files.json": "b3c8fe3690fa50951e8346a18af9714586bb069def46954f89ca025dd968d98d",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "b7565c68ee90708f1d94ece416f94ced13fa98ec87b5e53c1a240a95c4873411"
     },
-    "sotFingerprint": "a9a194015be4"
+    "sotFingerprint": "2dbfffe6619b"
   },
   "runtime": [
     {
