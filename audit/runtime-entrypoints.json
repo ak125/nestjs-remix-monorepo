@@ -2922,6 +2922,8 @@
       "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.sql",
       "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.down.sql",
       "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
+      "backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3.down.sql",
+      "backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3121,7 +3123,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1699,
+  "runtime_files_count": 1701,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4477,6 +4479,8 @@
     "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.sql",
     "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.down.sql",
     "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
+    "backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3.down.sql",
+    "backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3.sql",
     "backend/supabase/migrations/README.md",
     "docker/lighthouse/Dockerfile",
     "docker/lighthouse/crontab",
