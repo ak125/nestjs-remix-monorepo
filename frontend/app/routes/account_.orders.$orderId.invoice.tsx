@@ -377,7 +377,7 @@ export default function OrderInvoice() {
 
         {/* Section paiement (uniquement pour suppléments non payés) */}
         {invoice.isSupplementOrder && !invoice.isPaid && (
-          <div className="space-y-6">
+          <div className="no-print space-y-6">
             <fieldset className="grid gap-4 sm:grid-cols-2">
               <legend className="mb-3 font-semibold">Moyen de paiement</legend>
               {(
@@ -516,18 +516,35 @@ export default function OrderInvoice() {
         </div>
       </div>
 
-      {/* Styles pour l'impression */}
+      {/* Impression : la feuille seule. Le bandeau, le pied de page et les
+          éléments flottants viennent de la racine du site, hors de cette route :
+          tout ce qui ne contient pas la page est masqué. */}
       <style>{`
+        @page {
+          size: A4;
+          margin: 12mm;
+        }
         @media print {
-          .no-print {
+          .no-print,
+          body *:not(.invoice-page, .invoice-page *, :has(.invoice-page)) {
             display: none !important;
           }
-          body {
+          body,
+          body :has(.invoice-page) {
             background: white !important;
+            min-height: 0 !important;
           }
           .invoice-page {
             max-width: 100% !important;
             padding: 0 !important;
+          }
+          .invoice-page > div {
+            max-width: none !important;
+            padding: 0 !important;
+          }
+          .invoice-page tr,
+          .invoice-page dl {
+            break-inside: avoid;
           }
         }
       `}</style>
