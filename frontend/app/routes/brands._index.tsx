@@ -23,6 +23,7 @@ import {
 import { Alert } from "~/components/ui/alert";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { BrandLogoClient } from "../components/BrandLogoClient";
 import { Container, Section, ResponsiveGrid } from "../components/layout";
@@ -65,6 +66,9 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://www.automecanik.com/brands" },
+    { property: "og:image", content: getOgImageUrl(null, "selection") },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
     // Twitter
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
