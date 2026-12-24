@@ -12,6 +12,7 @@ import {
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
+import { SITE_CONFIG } from "~/config/site";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
@@ -82,7 +83,9 @@ const staticPages: Record<string, LegalPageStatic> = {
 <h2>3. Garantie</h2>
 <p>Nos produits bénéficient de la garantie légale de conformité (2 ans).</p>
 <h2>4. Droit de rétractation</h2>
-<p>Vous disposez d'un délai de 14 jours pour exercer votre droit de rétractation.</p>
+<p>Vous disposez de 30 jours à compter de la réception pour nous retourner un produit et exercer votre droit de rétractation.</p>
+<p>Les frais de retour sont à votre charge, sauf si la pièce est défectueuse ou en cas d'erreur de notre part : ils sont alors à notre charge.</p>
+<p>Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>
 <h2>5. Contact</h2>
 <p>Pour toute question, contactez-nous à contact@automecanik.com</p>`,
   },
@@ -197,10 +200,10 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       "@type": "Organization",
       name: "AUTO PIÈCES EQUIPEMENTS",
       url: "https://www.automecanik.com",
-      logo: "https://www.automecanik.com/logo.png",
+      logo: SITE_CONFIG.logo.url,
       contactPoint: {
         "@type": "ContactPoint",
-        telephone: "+33177695892",
+        telephone: SITE_CONFIG.contact.phone.raw,
         contactType: "customer service",
         availableLanguage: "French",
       },
@@ -376,10 +379,10 @@ export default function LegalPage() {
               <div>
                 <p className="text-sm text-gray-500">Téléphone</p>
                 <a
-                  href="tel:+33177695892"
+                  href={`tel:${SITE_CONFIG.contact.phone.raw}`}
                   className="font-semibold text-blue-600 hover:underline"
                 >
-                  01 77 69 58 92
+                  {SITE_CONFIG.contact.phone.display}
                 </a>
               </div>
             </div>
@@ -399,7 +402,9 @@ export default function LegalPage() {
               <span className="text-2xl">🕐</span>
               <div>
                 <p className="text-sm text-gray-500">Horaires</p>
-                <p className="font-semibold text-gray-900">Lun-Ven : 8h-18h</p>
+                <p className="font-semibold text-gray-900">
+                  {SITE_CONFIG.contact.phone.hours}
+                </p>
               </div>
             </div>
           </div>

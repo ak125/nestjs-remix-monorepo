@@ -17,8 +17,8 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders",
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
-      "files_count": 157,
-      "loc_total": 44748,
+      "files_count": 158,
+      "loc_total": 45463,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -43,7 +43,7 @@
         "backend/src/modules/ai-content/templates"
       ],
       "files_count": 12,
-      "loc_total": 3273,
+      "loc_total": 3274,
       "has_barrel": false
     },
     "analytics": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6325,
+      "loc_total": 6487,
       "has_barrel": true
     },
     "blog": {
@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 43,
-      "loc_total": 15451,
+      "files_count": 44,
+      "loc_total": 15516,
       "has_barrel": false
     },
     "bot-guard": {
@@ -126,14 +126,15 @@
     "cart": {
       "dirs": [
         "backend/src/modules/cart",
+        "backend/src/modules/cart/config",
         "backend/src/modules/cart/controllers",
         "backend/src/modules/cart/dto",
         "backend/src/modules/cart/dto/__tests__",
         "backend/src/modules/cart/services"
       ],
-      "files_count": 22,
-      "loc_total": 4282,
-      "has_barrel": false
+      "files_count": 30,
+      "loc_total": 5995,
+      "has_barrel": true
     },
     "catalog": {
       "dirs": [
@@ -146,7 +147,7 @@
         "backend/src/modules/catalog/utils"
       ],
       "files_count": 43,
-      "loc_total": 11348,
+      "loc_total": 11349,
       "has_barrel": false
     },
     "commercial": {
@@ -172,7 +173,7 @@
         "backend/src/common/utils"
       ],
       "files_count": 45,
-      "loc_total": 2044,
+      "loc_total": 2045,
       "has_barrel": true
     },
     "config": {
@@ -186,8 +187,8 @@
         "backend/src/modules/config/services",
         "backend/src/modules/config/validators"
       ],
-      "files_count": 105,
-      "loc_total": 25259,
+      "files_count": 107,
+      "loc_total": 25452,
       "has_barrel": true
     },
     "customers": {
@@ -213,7 +214,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21607,
+      "loc_total": 21634,
       "has_barrel": true
     },
     "dev-only": {
@@ -239,8 +240,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 77,
+      "loc_total": 16857,
       "has_barrel": false
     },
     "errors": {
@@ -249,11 +250,12 @@
         "backend/src/modules/errors/controllers",
         "backend/src/modules/errors/entities",
         "backend/src/modules/errors/filters",
-        "backend/src/modules/errors/services"
+        "backend/src/modules/errors/services",
+        "backend/src/modules/errors/utils"
       ],
-      "files_count": 9,
-      "loc_total": 3040,
-      "has_barrel": false
+      "files_count": 11,
+      "loc_total": 3145,
+      "has_barrel": true
     },
     "frontend-routes": {
       "dirs": [
@@ -261,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116231,
+      "loc_total": 116635,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -342,8 +344,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 593,
-      "loc_total": 113080,
+      "files_count": 599,
+      "loc_total": 115985,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -391,7 +393,7 @@
         "backend/src/modules/layout/services"
       ],
       "files_count": 10,
-      "loc_total": 2697,
+      "loc_total": 2700,
       "has_barrel": true
     },
     "maintenance": {
@@ -412,7 +414,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7355,
+      "loc_total": 7358,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -460,8 +462,8 @@
         "backend/src/modules/messages/dto",
         "backend/src/modules/messages/repositories"
       ],
-      "files_count": 8,
-      "loc_total": 1737,
+      "files_count": 9,
+      "loc_total": 1825,
       "has_barrel": true
     },
     "metadata": {
@@ -503,8 +505,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 30,
-      "loc_total": 8843,
+      "files_count": 38,
+      "loc_total": 12215,
       "has_barrel": true
     },
     "payments": {
@@ -559,8 +561,8 @@
       "dirs": [
         "packages/domain-commerce/src"
       ],
-      "files_count": 6,
-      "loc_total": 330,
+      "files_count": 7,
+      "loc_total": 489,
       "has_barrel": true
     },
     "pkg-eslint-config": {
@@ -603,7 +605,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 20,
-      "loc_total": 4292,
+      "loc_total": 4255,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -624,9 +626,9 @@
         "backend/src/modules/pricing/utils",
         "backend/src/modules/pricing/utils/__tests__"
       ],
-      "files_count": 44,
-      "loc_total": 12051,
-      "has_barrel": false
+      "files_count": 45,
+      "loc_total": 12056,
+      "has_barrel": true
     },
     "products": {
       "dirs": [
@@ -705,8 +707,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 239,
-      "loc_total": 64917,
+      "files_count": 241,
+      "loc_total": 65271,
       "has_barrel": true
     },
     "search": {
@@ -773,7 +775,7 @@
         "scripts/seo/lib"
       ],
       "files_count": 301,
-      "loc_total": 65365,
+      "loc_total": 65360,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -851,7 +853,7 @@
         "backend/src/modules/shipping"
       ],
       "files_count": 3,
-      "loc_total": 517,
+      "loc_total": 523,
       "has_barrel": false
     },
     "staff": {
@@ -904,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 38,
-      "loc_total": 11610,
+      "loc_total": 11617,
       "has_barrel": true
     },
     "system": {
@@ -936,8 +938,10 @@
         "backend",
         "backend/tests",
         "backend/tests/__mocks__/@repo",
+        "backend/tests/helpers",
         "backend/tests/unit",
         "backend/tests/unit/ai-probe",
+        "backend/tests/unit/helpers",
         "backend/tests/unit/rm",
         "backend/tests/unit/seo",
         "backend/tests/unit/seo-control",
@@ -970,8 +974,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 465,
-      "loc_total": 95320,
+      "files_count": 516,
+      "loc_total": 108360,
       "has_barrel": true
     },
     "upload": {
@@ -993,7 +997,7 @@
         "backend/src/modules/users/services"
       ],
       "files_count": 27,
-      "loc_total": 5420,
+      "loc_total": 5418,
       "has_barrel": true
     },
     "vehicle-context": {
@@ -1020,7 +1024,7 @@
         "backend/src/modules/vehicles/utils"
       ],
       "files_count": 32,
-      "loc_total": 9852,
+      "loc_total": 9879,
       "has_barrel": false
     },
     "wiki": {
@@ -1078,7 +1082,7 @@
     {
       "from": "admin",
       "to": "config",
-      "count": 60
+      "count": 61
     },
     {
       "from": "admin",
@@ -1143,6 +1147,11 @@
     {
       "from": "agentic-engine",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "ai-content",
+      "to": "cart",
       "count": 1
     },
     {
@@ -1268,7 +1277,7 @@
     {
       "from": "backend-core",
       "to": "cart",
-      "count": 2
+      "count": 7
     },
     {
       "from": "backend-core",
@@ -1288,7 +1297,7 @@
     {
       "from": "backend-core",
       "to": "config",
-      "count": 10
+      "count": 11
     },
     {
       "from": "backend-core",
@@ -1583,7 +1592,7 @@
     {
       "from": "cart",
       "to": "database",
-      "count": 14
+      "count": 15
     },
     {
       "from": "cart",
@@ -1608,7 +1617,7 @@
     {
       "from": "catalog",
       "to": "config",
-      "count": 5
+      "count": 6
     },
     {
       "from": "catalog",
@@ -1699,6 +1708,11 @@
       "from": "database",
       "to": "backend-core",
       "count": 3
+    },
+    {
+      "from": "database",
+      "to": "cart",
+      "count": 1
     },
     {
       "from": "database",
@@ -1808,12 +1822,17 @@
     {
       "from": "layout",
       "to": "config",
-      "count": 1
+      "count": 3
     },
     {
       "from": "marketing",
       "to": "ai-content",
       "count": 2
+    },
+    {
+      "from": "marketing",
+      "to": "cart",
+      "count": 3
     },
     {
       "from": "marketing",
@@ -1871,6 +1890,16 @@
       "count": 1
     },
     {
+      "from": "messages",
+      "to": "errors",
+      "count": 1
+    },
+    {
+      "from": "messages",
+      "to": "orders",
+      "count": 2
+    },
+    {
       "from": "metadata",
       "to": "config",
       "count": 2
@@ -1903,7 +1932,7 @@
     {
       "from": "orders",
       "to": "backend-core",
-      "count": 4
+      "count": 5
     },
     {
       "from": "orders",
@@ -1913,6 +1942,11 @@
     {
       "from": "orders",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "orders",
+      "to": "pricing",
       "count": 1
     },
     {
@@ -2123,7 +2157,7 @@
     {
       "from": "shipping",
       "to": "cart",
-      "count": 2
+      "count": 3
     },
     {
       "from": "supplier-truth",
@@ -2157,8 +2191,18 @@
     },
     {
       "from": "support",
+      "to": "cart",
+      "count": 1
+    },
+    {
+      "from": "support",
       "to": "database",
       "count": 1
+    },
+    {
+      "from": "support",
+      "to": "orders",
+      "count": 2
     },
     {
       "from": "system",
@@ -2188,11 +2232,6 @@
     {
       "from": "users",
       "to": "database",
-      "count": 1
-    },
-    {
-      "from": "users",
-      "to": "messages",
       "count": 1
     },
     {

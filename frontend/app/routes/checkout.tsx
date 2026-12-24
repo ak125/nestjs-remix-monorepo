@@ -45,12 +45,17 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useDeliveryShipping } from "~/hooks/useDeliveryShipping";
 import { useHydrated } from "~/hooks/useHydrated";
+import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import {
+  isUsableZipCode,
+  restoreLeadingZero,
+  toCountryChoice,
   type CheckoutActionError,
   type CheckoutFieldErrors,
   type CheckoutUserProfile,
@@ -69,6 +74,8 @@ import { serverObservabilityContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
+import { safeLocalStorage } from "~/utils/safe-storage";
 import {
   formatVehicleName,
   getVehicleFromCookie,
@@ -83,6 +90,9 @@ import {
 import { getAvailablePaymentMethods } from "../services/payment.server";
 
 export const headers = cartPageHeaders;
+
+const SHIPPING_ERROR_MESSAGE =
+  "Les frais de port n'ont pas pu être calculés pour cette adresse. Réessayez avant de payer.";
 
 export const handle = {
   hideGlobalFooter: true,
@@ -391,44 +401,13 @@ function formatPrice(price: number): string {
   }).format(price);
 }
 
-// -- localStorage helpers for guest persistence (point 7) --
-const STORAGE_KEY = "automecanik_checkout";
-
-function loadCheckoutState(): {
-  guestEmail?: string;
-  shippingAddress?: Partial<ShippingAddress>;
-} {
-  try {
-    const raw =
-      typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCheckoutState(guestEmail: string, addr: ShippingAddress) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ guestEmail, shippingAddress: addr }),
-    );
-  } catch {
-    // localStorage full or unavailable — ignore
-  }
-}
-
-function clearCheckoutState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
+/** Clé où l'ancien tunnel gardait la saisie de l'invité : effacée à l'ouverture. */
+const LEGACY_CHECKOUT_KEY = "automecanik_checkout";
 
 export default function CheckoutPage() {
   const ready = useHydrated();
   const data = useLoaderData<typeof loader>();
+  const returnPolicy = useReturnPolicy();
   const { cart, user, userProfile, paymentMethods, vehicle, googleClientId } =
     data as {
       cart: { items: CartItemType[]; summary: CartSummaryType } | null;
@@ -468,12 +447,11 @@ export default function CheckoutPage() {
     userProfile.address?.trim() &&
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
-    userProfile.country?.trim()
+    userProfile.country?.trim() &&
+    // « 6000 » pour Nice : le client voit « 06000 » et le confirme avant de payer.
+    isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const shouldAutoSkip = !!user && hasCompleteAddress;
-
-  // (point 7) Restore guest state from localStorage
-  const savedState = useRef(loadCheckoutState());
 
   // Accordion state — start on paiement if auto-skip (point 1)
   const [activeSection, setActiveSection] = useState<string>(
@@ -481,36 +459,55 @@ export default function CheckoutPage() {
   );
   const [addressValidated, setAddressValidated] = useState(shouldAutoSkip);
 
-  // Guest email — restore from localStorage (point 7)
-  const [guestEmail, setGuestEmail] = useState(
-    !user ? savedState.current.guestEmail || "" : "",
-  );
+  // Saisie de l'invité : en mémoire tant que la page est ouverte, jamais stockée.
+  const [guestEmail, setGuestEmail] = useState("");
 
-  // Shipping address — restore from localStorage for guest (point 7)
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
     civility: "M.",
-    firstName:
-      userProfile?.firstName ||
-      user?.firstName ||
-      savedState.current.shippingAddress?.firstName ||
-      "",
-    lastName:
-      userProfile?.lastName ||
-      user?.lastName ||
-      savedState.current.shippingAddress?.lastName ||
-      "",
-    address:
-      userProfile?.address || savedState.current.shippingAddress?.address || "",
-    zipCode:
-      userProfile?.zipCode || savedState.current.shippingAddress?.zipCode || "",
-    city: userProfile?.city || savedState.current.shippingAddress?.city || "",
-    phone:
-      userProfile?.phone || savedState.current.shippingAddress?.phone || "",
-    country:
-      userProfile?.country ||
-      savedState.current.shippingAddress?.country ||
-      "France",
+    firstName: userProfile?.firstName || user?.firstName || "",
+    lastName: userProfile?.lastName || user?.lastName || "",
+    address: userProfile?.address || "",
+    zipCode: userProfile?.zipCode
+      ? restoreLeadingZero(userProfile.zipCode, userProfile.country)
+      : "",
+    city: userProfile?.city || "",
+    phone: userProfile?.phone || "",
+    country: toCountryChoice(userProfile?.country),
   });
+
+  // Code complété par le site (« 1000 » → « 01000 »), à confirmer par le client :
+  // une fiche belge enregistrée en France donnerait le port d'une autre commune.
+  const [proposedZipCode, setProposedZipCode] = useState(
+    shippingAddress.zipCode !== userProfile?.zipCode && userProfile?.zipCode
+      ? shippingAddress.zipCode
+      : null,
+  );
+  const deliveryShipping = useDeliveryShipping(
+    shippingAddress,
+    cart?.summary.delivery,
+    shippingAddress.zipCode === proposedZipCode,
+  );
+  const isAddressUnconfirmed = deliveryShipping.status === "unconfirmed";
+  // Refus répondu pour l'adresse à l'écran, ou refus du panier tant que le serveur
+  // n'a pas répondu pour elle : l'étape de livraison reste ouverte, sans paiement.
+  const isDeliveryRefused =
+    !!deliveryShipping.refusal ||
+    (!isAddressUnconfirmed &&
+      deliveryShipping.status !== "ready" &&
+      !!cart?.summary.delivery?.refusal);
+  const isAddressAccepted = addressValidated && !isDeliveryRefused;
+  const openSection = isDeliveryRefused ? "livraison" : activeSection;
+
+  const handleShippingAddressChange = (updated: ShippingAddress) => {
+    // Adresse refusée puis corrigée : le client la valide avant le paiement.
+    if (isDeliveryRefused) {
+      setAddressValidated(false);
+      setActiveSection("livraison");
+    }
+    // Un code tapé par le client est le sien, même identique au code proposé.
+    if (updated.zipCode !== shippingAddress.zipCode) setProposedZipCode(null);
+    setShippingAddress(updated);
+  };
 
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -523,12 +520,9 @@ export default function CheckoutPage() {
       "cyberplus",
   );
 
-  // (point 7) Persist guest state to localStorage on change
   useEffect(() => {
-    if (!user) {
-      saveCheckoutState(guestEmail, shippingAddress);
-    }
-  }, [user, guestEmail, shippingAddress]);
+    safeLocalStorage.removeItem(LEGACY_CHECKOUT_KEY);
+  }, []);
 
   // Redirect state: idle → processing → slow → retry
   const [redirectPhase, setRedirectPhase] = useState<
@@ -545,7 +539,6 @@ export default function CheckoutPage() {
     ) {
       setIsRedirecting(true);
       setRedirectPhase("processing");
-      clearCheckoutState();
 
       // Store pending order for resume capability
       const orderId = (actionData as Record<string, unknown>).orderId as string;
@@ -640,7 +633,7 @@ export default function CheckoutPage() {
 
   // Accordion guard
   const handleAccordionChange = (value: string) => {
-    if (value === "paiement" && !addressValidated) return;
+    if (value === "paiement" && !isAddressAccepted) return;
     setActiveSection(value);
   };
 
@@ -657,6 +650,7 @@ export default function CheckoutPage() {
   // Livraison validated → open paiement + scroll (points 1, 2)
   // Note: trackAddPaymentInfo is called in a separate effect below (after total is computed)
   const handleLivraisonValidated = useCallback(() => {
+    setProposedZipCode(null);
     setAddressValidated(true);
     setActiveSection("paiement");
     scrollToPaiement();
@@ -695,6 +689,11 @@ export default function CheckoutPage() {
   const handleCheckoutSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLocked || submitGuardRef.current) return;
+    // Adresse non servie : le motif d'abord, les autres champs n'y changent rien.
+    if (deliveryShipping.refusal) {
+      toast.error(deliveryShipping.refusal);
+      return;
+    }
     submitGuardRef.current = true;
 
     // Client-side validation (same Zod schema as server)
@@ -716,6 +715,17 @@ export default function CheckoutPage() {
     if (errors) {
       setClientErrors(errors);
       scrollToFirstError(errors);
+      submitGuardRef.current = false;
+      return;
+    }
+
+    // Jamais de paiement d'un port qui n'a pas été affiché pour cette adresse.
+    if (deliveryShipping.status !== "ready") {
+      toast.error(
+        deliveryShipping.status === "error"
+          ? SHIPPING_ERROR_MESSAGE
+          : "Calcul des frais de port en cours, veuillez patienter un instant.",
+      );
       submitGuardRef.current = false;
       return;
     }
@@ -768,7 +778,8 @@ export default function CheckoutPage() {
     : 0;
 
   const canSubmitOrder =
-    addressValidated &&
+    isAddressAccepted &&
+    deliveryShipping.status === "ready" &&
     acceptedTerms &&
     (cart?.items?.length ?? 0) > 0 &&
     total > 0 &&
@@ -783,10 +794,10 @@ export default function CheckoutPage() {
 
   // Track payment info when paiement section opens
   useEffect(() => {
-    if (addressValidated && total > 0) {
+    if (addressValidated && deliveryShipping.status === "ready" && total > 0) {
       trackAddPaymentInfo(total, "card");
     }
-  }, [addressValidated, total]);
+  }, [addressValidated, deliveryShipping.status, total]);
 
   // Empty cart state
   if (!cart || loaderError) {
@@ -863,7 +874,10 @@ export default function CheckoutPage() {
             items={[{ label: "Panier", href: "/cart" }, { label: "Commande" }]}
             className="hidden sm:block"
           />
-          <CheckoutStepper current="checkout" />
+          <CheckoutStepper
+            current={isDeliveryRefused ? "shipping" : "checkout"}
+            isBlocked={isDeliveryRefused}
+          />
 
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Finalisez votre commande
@@ -930,22 +944,24 @@ export default function CheckoutPage() {
               </svg>
               Paiement securise
             </span>
-            <span className="flex items-center gap-1.5">
-              <svg
-                className="h-4 w-4 text-orange-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-              Retours 30 jours
-            </span>
+            {returnPolicy && (
+              <span className="flex items-center gap-1.5">
+                <svg
+                  className="h-4 w-4 text-orange-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                {returnWindowLabel(returnPolicy)}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <svg
                 className="h-4 w-4 text-slate-500"
@@ -997,9 +1013,25 @@ export default function CheckoutPage() {
             {/* Vehicle context banner */}
             <CartVehicleBanner vehicle={vehicle || null} />
 
+            {deliveryShipping.status === "error" && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>{SHIPPING_ERROR_MESSAGE}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={deliveryShipping.retry}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            )}
+
             <Accordion
               type="single"
-              value={activeSection}
+              value={openSection}
               onValueChange={handleAccordionChange}
               className="space-y-4"
             >
@@ -1012,12 +1044,12 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-3">
                     <div
                       className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all duration-500 ${
-                        addressValidated
+                        isAddressAccepted
                           ? "bg-emerald-500 text-white scale-110"
                           : "bg-blue-600 text-white"
                       }`}
                     >
-                      {addressValidated ? (
+                      {isAddressAccepted ? (
                         <svg
                           className="w-4 h-4 animate-checkmark"
                           fill="none"
@@ -1039,7 +1071,7 @@ export default function CheckoutPage() {
                       <h2 className="text-lg font-semibold text-slate-900">
                         Coordonnees et livraison
                       </h2>
-                      {addressValidated && activeSection !== "livraison" ? (
+                      {isAddressAccepted && openSection !== "livraison" ? (
                         <p className="text-sm text-slate-500 animate-fadeIn">
                           {shippingAddress.firstName} {shippingAddress.lastName}{" "}
                           &mdash; {shippingAddress.zipCode}{" "}
@@ -1048,7 +1080,7 @@ export default function CheckoutPage() {
                             Modifier
                           </span>
                         </p>
-                      ) : user && activeSection !== "livraison" ? (
+                      ) : user && openSection !== "livraison" ? (
                         <p className="text-xs mt-0.5">
                           {hasCompleteAddress ? (
                             <span className="text-emerald-600 flex items-center gap-1">
@@ -1119,12 +1151,14 @@ export default function CheckoutPage() {
                     user={user || null}
                     userProfile={userProfile || null}
                     shippingAddress={shippingAddress}
-                    onShippingAddressChange={setShippingAddress}
+                    onShippingAddressChange={handleShippingAddressChange}
+                    isZipCodeUnconfirmed={isAddressUnconfirmed}
                     guestEmail={guestEmail}
                     onGuestEmailChange={setGuestEmail}
                     onValidated={handleLivraisonValidated}
                     fieldErrors={fieldErrors}
                     emailConflict={actionError?.code === "EMAIL_CONFLICT"}
+                    deliveryRefusal={deliveryShipping.refusal}
                   />
                 </AccordionContent>
               </AccordionItem>
@@ -1133,20 +1167,20 @@ export default function CheckoutPage() {
               <div ref={paiementRef}>
                 <AccordionItem
                   value="paiement"
-                  disabled={!addressValidated}
+                  disabled={!isAddressAccepted}
                   className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300 ${
-                    addressValidated
+                    isAddressAccepted
                       ? "border-slate-200"
                       : "border-slate-100 opacity-50 cursor-not-allowed"
                   }`}
                 >
                   <AccordionTrigger
-                    className={`px-6 py-5 hover:no-underline ${!addressValidated ? "pointer-events-none" : ""}`}
+                    className={`px-6 py-5 hover:no-underline ${!isAddressAccepted ? "pointer-events-none" : ""}`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all duration-300 ${
-                          addressValidated
+                          isAddressAccepted
                             ? "bg-blue-600 text-white"
                             : "bg-slate-200 text-white"
                         }`}
@@ -1159,19 +1193,21 @@ export default function CheckoutPage() {
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
-                    <CheckoutPaiementSection
-                      paymentMethods={paymentMethods || []}
-                      selectedPaymentMethod={selectedPaymentMethod}
-                      onPaymentMethodChange={setSelectedPaymentMethod}
-                      acceptedTerms={acceptedTerms}
-                      onAcceptedTermsChange={setAcceptedTerms}
-                      isProcessing={isLocked}
-                      canSubmit={canSubmitOrder}
-                      totalTTC={total}
-                      itemCount={cart.summary.total_items}
-                      fieldErrors={fieldErrors}
-                      vehicleLabel={vehicleLabel}
-                    />
+                    {!isDeliveryRefused && (
+                      <CheckoutPaiementSection
+                        paymentMethods={paymentMethods || []}
+                        selectedPaymentMethod={selectedPaymentMethod}
+                        onPaymentMethodChange={setSelectedPaymentMethod}
+                        acceptedTerms={acceptedTerms}
+                        onAcceptedTermsChange={setAcceptedTerms}
+                        isProcessing={isLocked}
+                        canSubmit={canSubmitOrder}
+                        totalTTC={total}
+                        itemCount={cart.summary.total_items}
+                        fieldErrors={fieldErrors}
+                        vehicleLabel={vehicleLabel}
+                      />
+                    )}
                   </AccordionContent>
                 </AccordionItem>
               </div>
@@ -1180,7 +1216,18 @@ export default function CheckoutPage() {
 
           {/* Right column: Order summary sidebar */}
           <div className="lg:col-span-1">
-            <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
+            <CheckoutOrderSummary
+              cart={cart}
+              total={total}
+              vehicle={vehicle}
+              isShippingPending={deliveryShipping.status === "pending"}
+              isAddressUnconfirmed={isAddressUnconfirmed}
+              deliveryZone={
+                deliveryShipping.status === "ready"
+                  ? cart.summary.delivery?.zone
+                  : undefined
+              }
+            />
           </div>
         </fieldset>
       </Form>
@@ -1248,16 +1295,16 @@ export default function CheckoutPage() {
           <div className="flex items-center justify-center gap-1.5 mb-2">
             <div
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                activeSection === "livraison"
+                openSection === "livraison"
                   ? "w-6 bg-blue-600"
                   : "w-1.5 bg-emerald-500"
               }`}
             />
             <div
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                activeSection === "paiement"
+                openSection === "paiement"
                   ? "w-6 bg-blue-600"
-                  : addressValidated
+                  : isAddressAccepted
                     ? "w-1.5 bg-slate-300"
                     : "w-1.5 bg-slate-200"
               }`}
@@ -1266,7 +1313,9 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={!ready || isLocked}
+            disabled={
+              !ready || isLocked || isAddressUnconfirmed || isDeliveryRefused
+            }
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
@@ -1277,6 +1326,10 @@ export default function CheckoutPage() {
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>
               </>
+            ) : isDeliveryRefused ? (
+              <span>Livraison indisponible</span>
+            ) : isAddressUnconfirmed ? (
+              <span>Adresse à confirmer</span>
             ) : (
               <span>Payer {formatPrice(total)}</span>
             )}

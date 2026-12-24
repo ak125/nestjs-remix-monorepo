@@ -45,8 +45,8 @@ export default function Footer() {
               </h3>
               <p className="text-[13px] text-white/60 mb-4 leading-relaxed">
                 Votre spécialiste de pièces détachées automobiles neuves et
-                d&apos;origine. Plus de 500 000 références pour toutes les
-                marques et modèles.
+                d&apos;origine. {SITE_CONFIG.catalog.partsForSale} pour toutes
+                les marques et modèles.
               </p>
               <div className="flex gap-2.5">
                 {SOCIAL_LINKS.map(({ label, href, Icon }) => (

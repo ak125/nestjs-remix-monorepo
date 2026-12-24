@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import {
+  DEFAULT_COUNTRY,
+  DELIVERY_COUNTRIES,
+  OTHER_COUNTRY,
+  hasFiveDigitZipCode,
+  isUsableZipCode,
+  toCountryChoice,
   validateShippingAddress,
   type CheckoutFieldErrors,
 } from "~/schemas/checkout.schemas";
+import { DeliveryRefusal } from "./DeliveryRefusal";
 
 export interface ShippingAddress {
   civility: string;
@@ -35,11 +42,15 @@ interface Props {
   } | null;
   shippingAddress: ShippingAddress;
   onShippingAddressChange: (addr: ShippingAddress) => void;
+  /** Code postal proposé par le site (zéro remis), pas encore accepté par le client. */
+  isZipCodeUnconfirmed?: boolean;
   guestEmail: string;
   onGuestEmailChange: (email: string) => void;
   onValidated: () => void;
   fieldErrors?: Partial<Record<string, string[]>>;
   emailConflict?: boolean;
+  /** Motif du serveur quand l'adresse saisie n'est pas livrée. */
+  deliveryRefusal?: string | null;
 }
 
 export function CheckoutLivraisonSection({
@@ -47,12 +58,15 @@ export function CheckoutLivraisonSection({
   userProfile,
   shippingAddress,
   onShippingAddressChange,
+  isZipCodeUnconfirmed = false,
   guestEmail,
   onGuestEmailChange,
   onValidated,
   fieldErrors,
   emailConflict,
+  deliveryRefusal,
 }: Props) {
+  const fiveDigitZipCode = hasFiveDigitZipCode(shippingAddress.country);
   const [emailChecked, setEmailChecked] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
@@ -74,9 +88,22 @@ export function CheckoutLivraisonSection({
     userProfile.address?.trim() &&
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
-    userProfile.country?.trim()
+    userProfile.country?.trim() &&
+    isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const [isEditingAddress, setIsEditingAddress] = useState(!hasCompleteAddress);
+  // Adresse refusée : les champs s'ouvrent avec le motif, et le restent quand la
+  // saisie d'une autre adresse lève le refus.
+  const isFormOpen = isEditingAddress || !!deliveryRefusal;
+  useEffect(() => {
+    if (deliveryRefusal) setIsEditingAddress(true);
+  }, [deliveryRefusal]);
+  // Refus de l'adresse enregistrée : motif en tête, visible dès l'arrivée.
+  // Refus d'une adresse saisie : motif sous les champs, près du bouton.
+  const isSavedAddressRefused =
+    !!deliveryRefusal &&
+    shippingAddress.zipCode === userProfile?.zipCode &&
+    shippingAddress.country === toCountryChoice(userProfile?.country);
 
   const handleEmailCheck = async () => {
     if (!guestEmail || !guestEmail.includes("@")) return;
@@ -134,7 +161,13 @@ export function CheckoutLivraisonSection({
   const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
   useEffect(() => {
     const zip = shippingAddress.zipCode?.trim();
-    if (!zip || zip.length !== 5 || !/^\d{5}$/.test(zip)) {
+    // Code proposé par le site : sa commune n'est peut-être pas celle du client.
+    if (
+      isZipCodeUnconfirmed ||
+      !fiveDigitZipCode ||
+      !zip ||
+      !/^\d{5}$/.test(zip)
+    ) {
       setCitySuggestions([]);
       return;
     }
@@ -159,7 +192,7 @@ export function CheckoutLivraisonSection({
       })
       .catch(() => setCitySuggestions([]));
     return () => controller.abort();
-  }, [shippingAddress.zipCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shippingAddress.zipCode, fiveDigitZipCode, isZipCodeUnconfirmed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showAddressForm = user || (emailChecked && !emailExists);
 
@@ -204,11 +237,21 @@ export function CheckoutLivraisonSection({
     onValidated();
   };
 
+  // Un pays enregistré absent de la liste reste visible, et modifiable.
+  const countryChoices = [
+    ...new Set<string>([
+      ...DELIVERY_COUNTRIES,
+      OTHER_COUNTRY,
+      shippingAddress.country,
+    ]),
+  ];
+
   // Merge: parent fieldErrors (from server) + localErrors (from client)
   const mergedErrors = localErrors ?? fieldErrors ?? undefined;
 
   return (
     <div className="space-y-6 pt-2">
+      {isSavedAddressRefused && <DeliveryRefusal message={deliveryRefusal} />}
       {/* Utilisateur connecte */}
       {user && (
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
@@ -391,7 +434,7 @@ export function CheckoutLivraisonSection({
         <div className="space-y-4">
           <h3 className="font-semibold text-slate-900 flex items-center justify-between">
             Adresse de livraison
-            {user && hasCompleteAddress && !isEditingAddress && (
+            {user && hasCompleteAddress && !isFormOpen && (
               <button
                 type="button"
                 onClick={() => setIsEditingAddress(true)}
@@ -403,7 +446,7 @@ export function CheckoutLivraisonSection({
           </h3>
 
           {/* Mode recap */}
-          {user && hasCompleteAddress && !isEditingAddress ? (
+          {user && hasCompleteAddress && !isFormOpen ? (
             <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
               <p className="font-medium text-slate-900">
                 {shippingAddress.firstName} {shippingAddress.lastName}
@@ -541,6 +584,42 @@ export function CheckoutLivraisonSection({
                 )}
               </div>
 
+              <div>
+                <label
+                  htmlFor="country"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  Pays ou territoire *
+                </label>
+                <select
+                  id="country"
+                  name="country"
+                  required
+                  autoComplete="country-name"
+                  value={shippingAddress.country}
+                  onChange={(e) =>
+                    handleFieldChange({
+                      ...shippingAddress,
+                      country: e.target.value,
+                    })
+                  }
+                  className={`w-full min-h-11 px-4 py-3 rounded-xl border bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.country ? "border-red-400" : "border-slate-300"}`}
+                >
+                  {countryChoices.map((country) => (
+                    <option key={country} value={country}>
+                      {country === DEFAULT_COUNTRY
+                        ? "France métropolitaine"
+                        : country}
+                    </option>
+                  ))}
+                </select>
+                {mergedErrors?.country && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {mergedErrors.country[0]}
+                  </p>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
@@ -555,8 +634,8 @@ export function CheckoutLivraisonSection({
                     name="zipCode"
                     required
                     autoComplete="postal-code"
-                    pattern="[0-9]{5}"
-                    maxLength={5}
+                    pattern={fiveDigitZipCode ? "[0-9]{5}" : undefined}
+                    maxLength={fiveDigitZipCode ? 5 : 10}
                     value={shippingAddress.zipCode}
                     onChange={(e) =>
                       handleFieldChange({
@@ -565,8 +644,20 @@ export function CheckoutLivraisonSection({
                       })
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.zipCode ? "border-red-400" : "border-slate-300"}`}
-                    placeholder="75000"
+                    placeholder={fiveDigitZipCode ? "75000" : ""}
+                    aria-describedby={
+                      isZipCodeUnconfirmed ? "zipCode-hint" : undefined
+                    }
                   />
+                  {isZipCodeUnconfirmed && !mergedErrors?.zipCode && (
+                    <p
+                      id="zipCode-hint"
+                      className="text-xs text-slate-600 mt-1"
+                    >
+                      Zéro ajouté au code enregistré ({userProfile?.zipCode}).
+                      Vérifiez votre code postal.
+                    </p>
+                  )}
                   {mergedErrors?.zipCode && (
                     <p className="text-xs text-red-600 mt-1">
                       {mergedErrors.zipCode[0]}
@@ -626,36 +717,44 @@ export function CheckoutLivraisonSection({
                   )}
                 </div>
               </div>
-              {user && hasCompleteAddress && isEditingAddress && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onShippingAddressChange({
-                      civility: "M.",
-                      firstName:
-                        userProfile?.firstName || user?.firstName || "",
-                      lastName: userProfile?.lastName || user?.lastName || "",
-                      address: userProfile?.address || "",
-                      phone: userProfile?.phone || "",
-                      zipCode: userProfile?.zipCode || "",
-                      city: userProfile?.city || "",
-                      country: userProfile?.country || "France",
-                    });
-                    setIsEditingAddress(false);
-                  }}
-                  className="text-sm text-slate-500 hover:underline"
-                >
-                  Annuler et utiliser l&apos;adresse enregistree
-                </button>
-              )}
+              {user &&
+                hasCompleteAddress &&
+                isFormOpen &&
+                !isSavedAddressRefused && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onShippingAddressChange({
+                        civility: "M.",
+                        firstName:
+                          userProfile?.firstName || user?.firstName || "",
+                        lastName: userProfile?.lastName || user?.lastName || "",
+                        address: userProfile?.address || "",
+                        phone: userProfile?.phone || "",
+                        zipCode: userProfile?.zipCode || "",
+                        city: userProfile?.city || "",
+                        country: toCountryChoice(userProfile?.country),
+                      });
+                      setIsEditingAddress(false);
+                    }}
+                    className="text-sm text-slate-500 hover:underline"
+                  >
+                    Annuler et utiliser l&apos;adresse enregistree
+                  </button>
+                )}
             </div>
+          )}
+
+          {deliveryRefusal && !isSavedAddressRefused && (
+            <DeliveryRefusal message={deliveryRefusal} />
           )}
 
           {/* Bouton continuer vers paiement */}
           <button
             type="button"
             onClick={handleContinue}
-            className="w-full py-3 bg-cta hover:bg-cta-hover text-black rounded-xl font-semibold transition-all flex items-center justify-center gap-2"
+            disabled={!!deliveryRefusal}
+            className="w-full py-3 bg-cta hover:bg-cta-hover text-black rounded-xl font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>Continuer vers le paiement</span>
             <svg

@@ -12,14 +12,21 @@ function getStepIndex(current: Step): number {
   return STEPS.findIndex((s) => s.key === current);
 }
 
-export function CheckoutStepper({ current }: { current: Step }) {
+export function CheckoutStepper({
+  current,
+  isBlocked = false,
+}: {
+  current: Step;
+  /** Livraison refusée : aucune étape n'est acquise, rien n'est coché. */
+  isBlocked?: boolean;
+}) {
   const currentIndex = getStepIndex(current);
 
   return (
     <nav aria-label="Etapes de la commande" className="mb-4">
       <ol className="flex items-center justify-center gap-0">
         {STEPS.map((step, index) => {
-          const isCompleted = index < currentIndex;
+          const isCompleted = !isBlocked && index < currentIndex;
           const isCurrent = index === currentIndex;
           const Icon = step.icon;
 
@@ -58,7 +65,7 @@ export function CheckoutStepper({ current }: { current: Step }) {
               {index < STEPS.length - 1 && (
                 <div
                   className={`w-12 sm:w-20 h-0.5 mx-2 mb-6 ${
-                    index < currentIndex ? "bg-emerald-500" : "bg-slate-200"
+                    isCompleted ? "bg-emerald-500" : "bg-slate-200"
                   }`}
                 />
               )}

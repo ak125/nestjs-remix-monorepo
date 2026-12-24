@@ -221,6 +221,20 @@ describe("page Contact — affichage après envoi", () => {
     expect(screen.queryByText(/TEMP-/)).toBeNull();
   });
 
+  it("n'annonce aucun délai de réponse chiffré, avant ni après l'envoi", async () => {
+    const delay = /Temps de réponse|\d\s?-\s?\d\s?h/;
+    stubFetch({ status: 201, body: TICKET });
+    const submit = renderAndSubmit();
+
+    await screen.findByText("Support disponible");
+    expect(document.body.textContent).not.toMatch(delay);
+
+    await submit();
+    await screen.findByText("Message envoyé avec succès !");
+    expect(screen.getByText(/dans les plus brefs délais/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(delay);
+  });
+
   it("2xx sans msg_id : erreur visible, pas de page de succès", async () => {
     stubFetch({ status: 201, body: {} });
     await renderAndSubmit()();

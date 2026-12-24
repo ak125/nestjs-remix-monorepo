@@ -20,6 +20,8 @@ export default function GammeErrors({
   h2Override,
 }: GammeErrorsProps) {
   const items = errors || DEFAULT_ERRORS;
+  // Trois conseils tiennent sur une ligne, sans case vide.
+  const columns = items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
 
   return (
     <Section variant="slate">
@@ -34,7 +36,7 @@ export default function GammeErrors({
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3">
+      <div className={`flex flex-col gap-2.5 lg:grid ${columns} lg:gap-3`}>
         {items.map((e, i) => (
           <Reveal key={i} delay={i * 60}>
             <div className="flex items-center gap-3 bg-white border border-red-100 rounded-[18px] px-4 py-3.5 shadow-[0_6px_18px_rgba(15,23,42,0.05)] hover:border-red-200 hover:shadow-lg transition-all group">

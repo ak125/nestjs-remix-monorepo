@@ -7,6 +7,7 @@ import {
   type GammeConseil,
   normalizeStepHtml,
 } from "~/components/blog/conseil/section-config";
+import { SITE_CONFIG } from "~/config/site";
 
 // --- Internal helpers ---
 
@@ -178,7 +179,7 @@ export function buildGuideSchemas(
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar.webp",
+        url: SITE_CONFIG.logo.url,
       },
     },
     image: {
