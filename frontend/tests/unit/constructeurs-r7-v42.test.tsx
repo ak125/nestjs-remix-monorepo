@@ -210,6 +210,14 @@ describe("page constructeur V4.2", () => {
     expect(text).toContain("Question deux ?");
   });
 
+  it("montre les autres constructeurs sans clic", () => {
+    const link = render([]).doc.querySelector(
+      'a[href="/constructeurs/dacia-47.html"]',
+    );
+    expect(link?.textContent).toBe("Pièces DACIA");
+    expect(link?.closest("details, [hidden], .hidden")).toBeNull();
+  });
+
   it("reste complète sans photo, sans texte propre et sans véhicule", () => {
     const { doc, text } = render([], false);
     expect(text).toContain("Où trouver les pièces de votre Renault ?");

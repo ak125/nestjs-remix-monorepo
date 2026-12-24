@@ -689,14 +689,23 @@ export function BrandPage({
           </Fold>
         )}
         {relatedBrands.length > 0 && (
-          <Fold title="Autres constructeurs">
-            <LinkList
-              items={relatedBrands.map((b) => ({
-                to: `/constructeurs/${b.marque_alias}-${b.marque_id}.html`,
-                label: `Pièces ${b.marque_name}`,
-              }))}
-            />
-          </Fold>
+          <div className="border-t border-slate-200 py-4">
+            <h3 className="text-base font-semibold text-navy">
+              Autres constructeurs
+            </h3>
+            <ul className="mt-1 flex flex-wrap gap-x-6">
+              {relatedBrands.map((b) => (
+                <li key={b.marque_id}>
+                  <Link
+                    to={`/constructeurs/${b.marque_alias}-${b.marque_id}.html`}
+                    className={`inline-flex min-h-11 items-center ${LINK} ${FOCUS}`}
+                  >
+                    Pièces {b.marque_name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {credits.length > 0 && (
           <div className="border-t border-slate-200 pt-5 text-sm text-slate-600">
