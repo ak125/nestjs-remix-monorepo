@@ -296,6 +296,7 @@ describe('consigne et territoire', () => {
   const address = {
     name: 'Camille Exemple',
     address: '1 rue du Modèle',
+    addressLine2: '',
     zipCode: '75000',
     city: 'Ville-Exemple',
     country: 'France',
@@ -415,6 +416,40 @@ describe('buildCreditNoteDraft', () => {
       ttcCents: -990,
       htCents: -825,
       tvaCents: -165,
+    });
+  });
+
+  it('dernier avoir sur le port seul : l’écart d’arrondi reste sur le port', () => {
+    // Trois lignes à 0,10 € : 0,30 TTC, 0,25 HT ; chaque ligne seule fait 0,08.
+    const base = setup();
+    const lines = base.lines.map((l) => ({
+      ...l,
+      invl_art_quantity: '1',
+      invl_art_price_sell_unit_ttc: '0.10',
+    }));
+    const input = {
+      ...base,
+      lines,
+      totals: { ttcCents: 30, htCents: 25, tvaCents: 5 },
+    };
+    const previous: Array<ReturnType<typeof asPrevious>> = [];
+    for (const rank of [1, 2])
+      previous.push(
+        asPrevious(
+          buildCreditNoteDraft({ ...input, previous, request: [line(rank)] }),
+        ),
+      );
+    const last = buildCreditNoteDraft({
+      ...input,
+      previous,
+      request: [line(3)],
+    });
+    expect(last.settles).toBe(true);
+    expect(last.invoice).toMatchObject({
+      inv_total_ht: '-0.09',
+      inv_shipping_fee_ht: '-0.09',
+      inv_amount_ht: '0.00',
+      inv_amount_ttc: '0.00',
     });
   });
 
@@ -559,6 +594,8 @@ describe('PDF de la facture et de l’avoir', () => {
     expect(pdfString('l’É')).toBe('l\x92\xc9');
     expect(pdfString('a(b)c\\')).toBe('a\\(b\\)c\\\\');
     expect(pdfString('日')).toBe('?');
+    // Nom d'Europe centrale : lettre nue, pas de « ? » dans une adresse.
+    expect(pdfString('Dvořák')).toBe('Dvor\xe1k');
   });
 
   it('largeurs Helvetica : alignement à droite exact', () => {

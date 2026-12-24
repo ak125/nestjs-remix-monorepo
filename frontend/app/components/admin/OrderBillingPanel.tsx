@@ -153,6 +153,10 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
       setNotice(done(await res.json()));
       if (path === "credit-notes") setCreditKey(crypto.randomUUID());
       await load();
+    } catch {
+      setError(
+        "Réponse non reçue : la demande a pu être enregistrée. Rechargez la page avant de recommencer.",
+      );
     } finally {
       setBusy(false);
     }

@@ -66,6 +66,7 @@ export const exampleSnapshot: DocumentSnapshot = {
   billing: {
     name: 'Camille Exemple',
     address: '1 rue du Modèle',
+    addressLine2: '',
     zipCode: '75000',
     city: 'Ville-Exemple',
     country: 'France',
@@ -73,6 +74,7 @@ export const exampleSnapshot: DocumentSnapshot = {
   delivery: {
     name: 'Camille Exemple',
     address: '2 rue du Colis',
+    addressLine2: '',
     zipCode: '75000',
     city: 'Ville-Exemple',
     country: 'France',

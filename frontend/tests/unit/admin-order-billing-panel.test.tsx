@@ -381,6 +381,19 @@ describe("OrderBillingPanel", () => {
     expect(postBody(1).body.lines).toBe("all");
   });
 
+  it("réponse perdue : le panneau le dit, l'avoir a pu être émis", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(state({ invoice: INVOICE })))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<OrderBillingPanel orderId={ID} />);
+    await screen.findByTestId("expected-capture");
+    submit("Avoir", { ...CREDIT_FIELDS, "Étendue de l'avoir": "all" });
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Réponse non reçue",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("pas d'avoir sans facture, ni sur une facture soldée", async () => {
     for (const invoice of [null, { ...INVOICE!, remainingTtc: "0.00" }]) {
       fetchMock.mockResolvedValueOnce(json(state({ invoice })));

@@ -115,9 +115,13 @@ svc "BEGIN; SELECT essai.facture('EXEMPLE-1007'); SELECT pg_sleep(1); COMMIT" > 
 sleep 0.4; svc "SELECT essai.facture('EXEMPLE-1007')" > "$TMP/b"; wait "$A"
 assert "même commande : une seule facture" 1 "$(sql "SELECT count(*) FROM __invoice_document WHERE ind_ord_id = 'EXEMPLE-1007'")"
 assert "même commande : la seconde est refusée" 1 "$(grep -c '23505' "$TMP/b")"
-pids=(); for n in $(seq 1010 1029); do svc "SELECT essai.facture('EXEMPLE-$n')" >/dev/null & pids+=($!); done
+# La 1010 ouvre sa transaction la première et prend son numéro la dernière.
+svc "BEGIN; SELECT now(); SELECT pg_sleep(3); SELECT essai.facture('EXEMPLE-1010'); COMMIT" >/dev/null & pids=($!)
+sleep 0.4; for n in $(seq 1011 1029); do svc "SELECT essai.facture('EXEMPLE-$n')" >/dev/null & pids+=($!); done
 wait "${pids[@]}"
 assert "vingt de plus : ni doublon ni trou" "26/26/26/26" "$(suite)"
+assert "transaction ouverte la première, numéro pris le dernier" "F$Y-000026" "$(sql "SELECT ind_inv_id FROM __invoice_document WHERE ind_ord_id = 'EXEMPLE-1010'")"
+assert "dates dans l'ordre des numéros" 0 "$(sql "SELECT count(*) FROM (SELECT ind_created_at AS d, lag(ind_created_at) OVER (ORDER BY ind_inv_id) AS avant FROM __invoice_document) t WHERE d < avant")"
 
 echo "── Document émis : intangible"
 refuse "facture modifiée" 23001 "UPDATE ___xtr_invoice SET inv_total_ttc = '1.00' WHERE inv_id = '$F1'"

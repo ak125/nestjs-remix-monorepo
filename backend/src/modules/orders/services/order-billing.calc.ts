@@ -220,8 +220,9 @@ function refuseDeposit(order: BillingOrderRow, lines: BillingLineRow[]): void {
 /**
  * Facture aux montants réels : lignes de la commande, réductions (lignes
  * négatives avec leur motif), suppléments payés (leurs lignes, avec leur
- * motif), port en dernière ligne. Refuse une consigne, et refuse si les montants de la commande ne sont pas ceux de ses
- * lignes : un écart non expliqué ne part pas sur une facture.
+ * motif), port en dernière ligne. Refuse une consigne, et refuse si les
+ * montants de la commande ne sont pas ceux de ses lignes : un écart non
+ * expliqué ne part pas sur une facture.
  */
 export function buildInvoiceDraft(input: {
   order: BillingOrderRow;
@@ -477,7 +478,11 @@ export function buildCreditNoteDraft(input: {
         Math.max(htFromTtc(creditTtc), creditTtc - remaining.tva),
         remaining.ht,
       );
-  const shippingHt = htFromTtc(creditShipping);
+  // Port seul : tout le HT de l'avoir est celui du port, arrondi final compris.
+  const shippingHt =
+    creditShipping === creditTtc
+      ? creditHt
+      : Math.min(htFromTtc(creditShipping), creditHt);
   return {
     invoice: {
       inv_amount_ht: textFromCents(shippingHt - creditHt),

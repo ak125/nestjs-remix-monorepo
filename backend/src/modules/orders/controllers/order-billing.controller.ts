@@ -12,12 +12,15 @@ import {
   Body,
   Controller,
   Get,
+  HttpException,
+  Logger,
   NotFoundException,
   Param,
   Post,
   Query,
   Req,
   Res,
+  ServiceUnavailableException,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -243,7 +246,25 @@ export class OrderBillingAdminController {
 @Controller('api/orders')
 @UseGuards(AuthenticatedGuard)
 export class OrderInvoiceCustomerController {
+  private readonly logger = new Logger(OrderInvoiceCustomerController.name);
+
   constructor(private readonly billing: OrderBillingService) {}
+
+  /**
+   * Une panne de lecture porte le texte de la base, que le filtre global rend
+   * tel quel : il va au journal, le client reçoit une phrase simple.
+   */
+  private async forCustomer<T>(orderId: string, work: Promise<T>): Promise<T> {
+    try {
+      return await work;
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+      this.logger.error(`Documents de ${orderId} non rendus au client : ${e}`);
+      throw new ServiceUnavailableException(
+        'Documents momentanément indisponibles. Réessayez dans quelques minutes.',
+      );
+    }
+  }
 
   /**
    * Facture et avoirs du client connecté, prêts à afficher ; `invoice: null`
@@ -253,10 +274,8 @@ export class OrderInvoiceCustomerController {
   async invoice(@Param('orderId') orderId: string, @Req() req: SessionRequest) {
     const userId = userIdOf(req);
     if (!userId) throw new UnauthorizedException();
-    return this.billing.findCustomerDocuments(
-      identifiant(orderId, 'orderId'),
-      userId,
-    );
+    const id = identifiant(orderId, 'orderId');
+    return this.forCustomer(id, this.billing.findCustomerDocuments(id, userId));
   }
 
   /** Facture PDF du client connecté ; 404 si elle n'est pas la sienne. */
@@ -291,12 +310,13 @@ export class OrderInvoiceCustomerController {
     if (!this.billing.isEnabled()) {
       throw new NotFoundException('Facture non trouvée');
     }
+    const id = identifiant(orderId, 'orderId');
     sendPdf(
       res,
-      await this.billing.renderPdf(identifiant(orderId, 'orderId'), {
-        ownerCustomerId,
-        creditNumber,
-      }),
+      await this.forCustomer(
+        id,
+        this.billing.renderPdf(id, { ownerCustomerId, creditNumber }),
+      ),
     );
   }
 }

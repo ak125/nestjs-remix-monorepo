@@ -32,11 +32,14 @@ export function pdfString(text: string): string {
   let out = '';
   for (const ch of text.normalize('NFC')) {
     const code = ch.codePointAt(0) ?? 63;
+    // « ř », « ș »… absents de WinAnsi : la lettre nue plutôt que « ? ».
+    const bare = ch.normalize('NFD').codePointAt(0) ?? 63;
     let byte: number;
     if (WIN_ANSI[ch] !== undefined) byte = WIN_ANSI[ch];
     else if (code === 0x09) byte = 0x20;
     else if (code >= 0x20 && code <= 0x7e) byte = code;
     else if (code >= 0xa0 && code <= 0xff) byte = code;
+    else if (bare >= 0x20 && bare <= 0x7e) byte = bare;
     else byte = 0x3f; // « ? » : caractère non représentable
     const c = String.fromCharCode(byte);
     out += c === '\\' || c === '(' || c === ')' ? `\\${c}` : c;

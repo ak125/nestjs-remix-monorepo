@@ -14,6 +14,7 @@ import {
   BadRequestException,
   NotFoundException,
   RequestMethod,
+  ServiceUnavailableException,
   UnauthorizedException,
   type Type,
 } from '@nestjs/common';
@@ -222,6 +223,29 @@ describe('routes de facturation (mandat BM)', () => {
         ).rejects.toBeInstanceOf(NotFoundException);
       }
       expect(renderPdf).toHaveBeenCalledTimes(1);
+    });
+
+    it('panne de lecture : phrase simple, jamais le texte de la base', async () => {
+      const panne = jest
+        .fn()
+        .mockRejectedValue(new Error('relation "__invoice_document" inconnue'));
+      const ctrl = new OrderInvoiceCustomerController({
+        isEnabled: () => true,
+        findCustomerDocuments: panne,
+        renderPdf: panne,
+      } as never);
+      const user = { user: { id: 81500 } } as never;
+      for (const call of [
+        () => ctrl.invoice('ORD-1', user),
+        () => ctrl.invoicePdf('ORD-1', user, res() as never),
+        () =>
+          ctrl.creditNotePdf('ORD-1', 'F2026-000002.pdf', user, res() as never),
+      ]) {
+        const error = await call().catch((e) => e);
+        expect(error).toBeInstanceOf(ServiceUnavailableException);
+        expect(error.message).toMatch(/^Documents momentanément/);
+        expect(JSON.stringify(error.getResponse())).not.toContain('relation');
+      }
     });
 
     it('rend le PDF du client connecté (contrôle propriétaire délégué)', async () => {

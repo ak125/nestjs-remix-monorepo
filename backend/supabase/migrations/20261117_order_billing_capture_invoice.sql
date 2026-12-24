@@ -261,8 +261,9 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_now timestamp := now() AT TIME ZONE 'Europe/Paris';
-  v_year bigint := extract(year FROM v_now)::bigint;
+  v_at timestamptz;
+  v_now timestamp;
+  v_year bigint;
   v_last bigint;
   v_inv_id text;
 BEGIN
@@ -280,6 +281,13 @@ BEGIN
     RAISE EXCEPTION 'total TTC différent de la somme des lignes'
       USING ERRCODE = '22023';
   END IF;
+
+  -- Date et année lues sous verrou, pas au début de la transaction : une
+  -- émission qui a attendu ne porte pas une date antérieure au numéro précédent.
+  PERFORM pg_advisory_xact_lock(hashtextextended('write_billing_document', 0));
+  v_at := clock_timestamp();
+  v_now := v_at AT TIME ZONE 'Europe/Paris';
+  v_year := extract(year FROM v_now)::bigint;
 
   -- Numéro suivant : la ligne du compteur reste verrouillée jusqu'au COMMIT.
   -- Une erreur plus loin annule aussi cet incrément : pas de numéro perdu.
@@ -327,7 +335,8 @@ BEGIN
   INSERT INTO public.__invoice_document (
     ind_inv_id, ind_kind, ind_ord_id, ind_cst_id, ind_origin_inv_id,
     ind_total_ttc_cents, ind_total_ht_cents, ind_tva_cents,
-    ind_snapshot, ind_credited_lines, ind_idempotency_key, ind_created_by
+    ind_snapshot, ind_credited_lines, ind_idempotency_key, ind_created_by,
+    ind_created_at
   ) VALUES (
     v_inv_id, p_kind, p_ord_id, p_cst_id, p_origin_inv_id,
     ((p_invoice->>'inv_total_ttc')::numeric * 100)::bigint,
@@ -336,7 +345,8 @@ BEGIN
     p_document->'ind_snapshot',
     CASE WHEN p_kind = 'credit_note' THEN p_document->'ind_credited_lines' END,
     p_document->>'ind_idempotency_key',
-    p_document->>'ind_created_by'
+    p_document->>'ind_created_by',
+    v_at
   );
   RETURN v_inv_id;
 END;

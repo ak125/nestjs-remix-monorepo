@@ -701,6 +701,33 @@ describe('OrderBillingService (mandat BM)', () => {
       expect(spy).toHaveBeenCalledWith(ORDER_ID);
     });
 
+    it('supplément expédié : pas de facture à part, elle compterait deux fois', async () => {
+      const w = world();
+      w.orders[0].ord_parent = 'ORD-0';
+      w.captures.push(captured(10990));
+      const { service, callRpc, mail } = makeService(w);
+      const out = await service.tryIssueInvoice(ORDER_ID);
+      expect(out).toMatchObject({ issued: false });
+      expect('reason' in out && out.reason).toContain('ORD-0');
+      expect(callRpc).not.toHaveBeenCalled();
+      expect(mail.sendInvoice).not.toHaveBeenCalled();
+    });
+
+    it('émise entre-temps par une autre demande : dit, sans erreur ni second mail', async () => {
+      const w = world();
+      w.captures.push(captured(10990));
+      const { service, callRpc, mail } = makeService(w);
+      callRpc.mockResolvedValueOnce({
+        data: null,
+        error: { code: '23505', message: 'facture déjà émise' },
+      });
+      await expect(service.tryIssueInvoice(ORDER_ID)).resolves.toEqual({
+        issued: false,
+        reason: 'facture déjà émise',
+      });
+      expect(mail.sendInvoice).not.toHaveBeenCalled();
+    });
+
     it('mail en échec : facture émise quand même, échec rendu', async () => {
       const w = world();
       w.captures.push(captured(10990));
@@ -942,6 +969,24 @@ describe('OrderBillingService (mandat BM)', () => {
       await expect(
         service.issueCreditNote(EXAMPLE, { ...input, reason: 'autre motif' }),
       ).rejects.toBeInstanceOf(ConflictException);
+      expect(callRpc).toHaveBeenCalledTimes(1);
+    });
+
+    it("clé d'un avoir partiel réutilisée pour un avoir total : refusée, pas « déjà servie »", async () => {
+      const { service, callRpc } = makeService(invoiced());
+      await service.issueCreditNote(EXAMPLE, creditInput({ lines: [L2] }));
+      await expect(
+        service.issueCreditNote(EXAMPLE, creditInput()),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(callRpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('avoir total demandé deux fois : même avoir', async () => {
+      const { service, callRpc } = makeService(invoiced());
+      const first = await service.issueCreditNote(EXAMPLE, creditInput());
+      await expect(
+        service.issueCreditNote(EXAMPLE, creditInput()),
+      ).resolves.toEqual({ ...first, replayed: true });
       expect(callRpc).toHaveBeenCalledTimes(1);
     });
 

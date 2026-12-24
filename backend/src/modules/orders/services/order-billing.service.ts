@@ -593,6 +593,13 @@ export class OrderBillingService extends SupabaseBaseService {
     const order = await this.loadOrder(orderId);
     if (order.ord_is_pay !== '1')
       return { issued: false, reason: 'commande non payée' };
+    // Un supplément est porté par la facture de sa commande d'origine : le
+    // facturer à part compterait deux fois la même somme.
+    if (order.ord_parent && order.ord_parent !== '0')
+      return {
+        issued: false,
+        reason: `supplément de la commande ${order.ord_parent} : facturé avec elle, sinon à établir à la main`,
+      };
     // Statut « Expédiée » ou « Livrée » (ORDER_FULFILMENT_STATUS), sinon la
     // date d'expédition posée par le même bouton (commandes antérieures).
     if (orderFulfilment(order) === null)
@@ -694,6 +701,9 @@ export class OrderBillingService extends SupabaseBaseService {
       },
       { isServiceRole: true, source: 'internal' },
     );
+    // Expédition et encaissement saisis en même temps : l'autre demande a émis.
+    if ((error as { code?: string } | null)?.code === '23505')
+      return { issued: false, reason: 'facture déjà émise' };
     if (error || !invoiceNumber) {
       throw new Error(
         `Émission de la facture de ${orderId} refusée : ${error?.message ?? 'numéro absent'}`,
@@ -865,8 +875,11 @@ export class OrderBillingService extends SupabaseBaseService {
       credit?.reason === input.reason &&
       credit.refundedOn === input.refundedOn &&
       credit.refundMeans === input.refundMeans &&
-      (input.lines === null ||
-        sameLines(input.lines, known.ind_credited_lines ?? []));
+      // « Tout ce qui reste » solde toujours la facture : un avoir partiel
+      // émis avec la même clé n'est pas la réponse à une demande d'avoir total.
+      (input.lines === null
+        ? credit.settles
+        : sameLines(input.lines, known.ind_credited_lines ?? []));
     if (!same) {
       throw new ConflictException(
         `Demande déjà servie par l'avoir ${known.ind_inv_id} avec un autre contenu`,
