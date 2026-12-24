@@ -6,14 +6,14 @@
  * ni à dépendre d'une bibliothèque au moment de l'émission. Un test compare
  * l'empreinte du SVG : un logo changé sans relancer ce script est signalé.
  *
- *   node backend/scripts/generate-invoice-logo.mjs
+ *   node scripts/generate-invoice-logo.mjs
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import sharp from 'sharp';
 
-const root = new URL('../../', import.meta.url);
+const root = new URL('../', import.meta.url);
 const source = 'frontend/public/logo-automecanik-v2.svg';
 const target = 'backend/src/modules/orders/services/invoice-logo.ts';
 const WIDTH = 888;
@@ -45,7 +45,7 @@ const chunks = base64.match(/.{1,74}/g).map((l) => `  '${l}',`);
 writeFileSync(
   new URL(target, root),
   `/* eslint-disable */
-// Généré par backend/scripts/generate-invoice-logo.mjs — ne pas éditer.
+// Généré par scripts/generate-invoice-logo.mjs — ne pas éditer.
 export const INVOICE_LOGO = {
   source: '${source}',
   sourceSha256:

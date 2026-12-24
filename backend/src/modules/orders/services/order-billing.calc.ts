@@ -38,7 +38,7 @@ export function htFromTtc(
 }
 
 /** Désignation de la ligne de port, dernière ligne d'une facture. */
-export const SHIPPING_LABEL = 'Frais de port';
+const SHIPPING_LABEL = 'Frais de port';
 
 export interface BillingOrderRow {
   ord_id: string;

@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Généré par backend/scripts/generate-invoice-logo.mjs — ne pas éditer.
+// Généré par scripts/generate-invoice-logo.mjs — ne pas éditer.
 export const INVOICE_LOGO = {
   source: 'frontend/public/logo-automecanik-v2.svg',
   sourceSha256:

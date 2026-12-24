@@ -85,7 +85,7 @@ export function textWidth(text: string, size: number, bold = false): number {
 }
 
 /** Coupe un texte à la largeur donnée ; un mot trop long est coupé aussi. */
-export function wrapText(
+function wrapText(
   text: string,
   max: number,
   size: number,

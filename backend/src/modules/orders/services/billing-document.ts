@@ -79,7 +79,7 @@ export interface BillingDocumentView {
 const NB = '\xa0';
 
 /** « 1234.50 » → « 1 234,50 € » (espaces insécables). */
-export function formatEuro(text: string): string {
+function formatEuro(text: string): string {
   const [whole, decimals = '00'] = text.split('.');
   return `${whole.replace(/\B(?=(\d{3})+$)/g, NB)},${decimals}${NB}€`;
 }
@@ -99,7 +99,7 @@ export function parisDay(value: string | null | undefined): string | null {
 }
 
 /** Jour « JJ/MM/AAAA » à Paris, « — » si la date manque ou est illisible. */
-export function frDay(value: string | null | undefined): string {
+function frDay(value: string | null | undefined): string {
   const day = parisDay(value);
   return day ? day.split('-').reverse().join('/') : '—';
 }
