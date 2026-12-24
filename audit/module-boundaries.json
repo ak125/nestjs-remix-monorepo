@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6489,
+      "loc_total": 6486,
       "has_barrel": true
     },
     "blog": {
@@ -187,8 +187,8 @@
         "backend/src/modules/config/services",
         "backend/src/modules/config/validators"
       ],
-      "files_count": 105,
-      "loc_total": 25267,
+      "files_count": 107,
+      "loc_total": 25452,
       "has_barrel": true
     },
     "customers": {
@@ -706,8 +706,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 240,
-      "loc_total": 65036,
+      "files_count": 241,
+      "loc_total": 65271,
       "has_barrel": true
     },
     "search": {
@@ -1295,7 +1295,7 @@
     {
       "from": "backend-core",
       "to": "config",
-      "count": 10
+      "count": 11
     },
     {
       "from": "backend-core",
