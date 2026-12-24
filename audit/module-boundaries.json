@@ -504,7 +504,7 @@
         "backend/src/modules/orders/types"
       ],
       "files_count": 37,
-      "loc_total": 11937,
+      "loc_total": 11935,
       "has_barrel": true
     },
     "payments": {
