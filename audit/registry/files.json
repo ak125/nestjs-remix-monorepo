@@ -50138,7 +50138,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 684,
+      "loc": 740,
       "owner": "__unassigned__",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -69577,7 +69577,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 294,
+      "loc": 323,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "low",

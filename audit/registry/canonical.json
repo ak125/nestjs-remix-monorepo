@@ -81013,7 +81013,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 684,
+      "loc": 740,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -101179,7 +101179,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 294,
+      "loc": 323,
       "owner": "@ak125",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "medium",
@@ -113256,11 +113256,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "b74bf09f1cdff745126045c100161017dcd1baee312b14ac506d6d104dba2492",
+      "audit/registry/files.json": "43c278a422c7e3443ab9a448d441ae23291a665baffeb34c2647436dee36f26f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "48afb7b5b025"
+    "sotFingerprint": "0726c75d7239"
   },
   "runtime": [
     {
