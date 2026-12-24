@@ -34728,7 +34728,7 @@
         "backend/src/config/keyword-plan.constants.ts"
       ],
       "kind": "config",
-      "loc": 387,
+      "loc": 386,
       "owner": "@ak125",
       "path": "backend/src/config/r7-keyword-plan.constants.ts",
       "risk": "medium",
@@ -95173,7 +95173,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 970,
+      "loc": 968,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/blog-pieces-auto.auto._index.tsx",
       "risk": "medium",
@@ -95445,11 +95445,12 @@
         "frontend/app/components/ui/card.tsx",
         "~/components/ui/alert",
         "~/utils/internal-api.server",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 469,
+      "loc": 476,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands.$brandId.models.$modelId.types.tsx",
       "risk": "medium",
@@ -95475,11 +95476,12 @@
         "frontend/app/components/ui/card.tsx",
         "~/components/ui/alert",
         "~/utils/internal-api.server",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 303,
+      "loc": 310,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands.$brandId.tsx",
       "risk": "medium",
@@ -95507,13 +95509,12 @@
         "frontend/app/components/ui/card.tsx",
         "frontend/app/components/ui/input.tsx",
         "~/components/ui/alert",
-        "~/utils/internal-api.server",
-        "~/utils/logger",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/og-image.utils",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 376,
+      "loc": 308,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands._index.tsx",
       "risk": "medium",
@@ -95532,10 +95533,11 @@
       "id": "frontend/app/routes/brands.tsx",
       "importedBy": [],
       "imports": [
-        "~/components/errors/ErrorGeneric"
+        "~/components/errors/ErrorGeneric",
+        "~/utils/cache-control"
       ],
       "kind": "route",
-      "loc": 71,
+      "loc": 78,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/brands.tsx",
       "risk": "medium",
@@ -99791,6 +99793,30 @@
         "manual"
       ],
       "domain": "D8",
+      "id": "frontend/app/utils/legacy-brands-redirect.server.ts",
+      "importedBy": [],
+      "imports": [
+        "~/utils/cache-control",
+        "~/utils/internal-api.server",
+        "~/utils/logger"
+      ],
+      "kind": "config",
+      "loc": 134,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/utils/legacy-brands-redirect.server.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
       "id": "frontend/app/utils/load-context.ts",
       "importedBy": [],
       "imports": [
@@ -102173,6 +102199,46 @@
       "loc": 192,
       "owner": "@ak125",
       "path": "frontend/tests/unit/brand-logo-provenance.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/brands-direct-links.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 118,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/brands-direct-links.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/brands-legacy-redirect.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 285,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/brands-legacy-redirect.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -115487,11 +115553,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "6e8ac7128e952202ae4cf74b1baca636bad09ac9a8b8c36b093aa5731f83e267",
+      "audit/registry/files.json": "a6d38746db7f189263105a1ed9217da05982da3c3d753311ca8b1b55a62555d0",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "82af04b17cd1"
+    "sotFingerprint": "c0f727285d81"
   },
   "runtime": [
     {

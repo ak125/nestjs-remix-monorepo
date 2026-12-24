@@ -5123,7 +5123,7 @@
         "backend/src/config/keyword-plan.constants.ts"
       ],
       "kind": "config",
-      "loc": 387,
+      "loc": 386,
       "owner": "__unassigned__",
       "path": "backend/src/config/r7-keyword-plan.constants.ts",
       "risk": "low",
@@ -63404,7 +63404,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 970,
+      "loc": 968,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/blog-pieces-auto.auto._index.tsx",
       "risk": "low",
@@ -63668,11 +63668,12 @@
         "frontend/app/components/ui/card.tsx",
         "~/components/ui/alert",
         "~/utils/internal-api.server",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 469,
+      "loc": 476,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/brands.$brandId.models.$modelId.types.tsx",
       "risk": "low",
@@ -63697,11 +63698,12 @@
         "frontend/app/components/ui/card.tsx",
         "~/components/ui/alert",
         "~/utils/internal-api.server",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 303,
+      "loc": 310,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/brands.$brandId.tsx",
       "risk": "low",
@@ -63728,13 +63730,12 @@
         "frontend/app/components/ui/card.tsx",
         "frontend/app/components/ui/input.tsx",
         "~/components/ui/alert",
-        "~/utils/internal-api.server",
-        "~/utils/logger",
+        "~/utils/legacy-brands-redirect.server",
         "~/utils/og-image.utils",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 376,
+      "loc": 308,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/brands._index.tsx",
       "risk": "low",
@@ -63752,10 +63753,11 @@
       "id": "frontend/app/routes/brands.tsx",
       "importedBy": [],
       "imports": [
-        "~/components/errors/ErrorGeneric"
+        "~/components/errors/ErrorGeneric",
+        "~/utils/cache-control"
       ],
       "kind": "route",
-      "loc": 71,
+      "loc": 78,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/brands.tsx",
       "risk": "low",
@@ -67898,6 +67900,29 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/utils/legacy-brands-redirect.server.ts",
+      "importedBy": [],
+      "imports": [
+        "~/utils/cache-control",
+        "~/utils/internal-api.server",
+        "~/utils/logger"
+      ],
+      "kind": "config",
+      "loc": 134,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/legacy-brands-redirect.server.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/utils/load-context.ts",
       "importedBy": [],
       "imports": [
@@ -70177,6 +70202,44 @@
       "loc": 192,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/brand-logo-provenance.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/brands-direct-links.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 118,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/brands-direct-links.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/brands-legacy-redirect.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 285,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/brands-legacy-redirect.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

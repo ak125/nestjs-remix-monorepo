@@ -376,7 +376,7 @@ export class FooterService {
             { label: 'Nos produits', url: '/products' },
             { label: 'Nouveautés', url: '/new-arrivals' },
             { label: 'Promotions', url: '/sales' },
-            { label: 'Marques', url: '/brands' },
+            { label: 'Marques', url: '/blog-pieces-auto/auto' },
           ],
         },
         {

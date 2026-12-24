@@ -188,7 +188,7 @@
         "backend/src/modules/config/validators"
       ],
       "files_count": 107,
-      "loc_total": 25452,
+      "loc_total": 25451,
       "has_barrel": true
     },
     "customers": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116631,
+      "loc_total": 116582,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,8 +344,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 598,
-      "loc_total": 115862,
+      "files_count": 599,
+      "loc_total": 115996,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -974,8 +974,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 521,
-      "loc_total": 108844,
+      "files_count": 523,
+      "loc_total": 109247,
       "has_barrel": true
     },
     "upload": {
