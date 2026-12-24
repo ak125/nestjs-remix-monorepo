@@ -12,6 +12,13 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
+import { buildCacheHeaders } from "~/utils/cache-control";
+
+// Les erreurs des routes filles s'affichent ici : sans cet export, elles
+// prendraient le cache de la racine et n'auraient pas de noindex.
+export const headers = buildCacheHeaders("private, max-age=60", {
+  defaultErrorRobots: "noindex, follow",
+});
 
 export const meta: MetaFunction = () => [
   { title: "Marques Automobiles - Catalogue | Automecanik" },
