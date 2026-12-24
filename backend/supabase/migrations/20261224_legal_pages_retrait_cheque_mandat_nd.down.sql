@@ -20,8 +20,8 @@ BEGIN
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('paiement', 'bbb5f379928e060140fce1ac0d5eac23', 'c104d5028a89686be7523fcf6ca085a5',
       'ab4c43f610a03bff0735b4f7d9f1ae78', 'c61e983bb53a2066f757197d26d7d05a'),
-    ('liv', '4de5a15fb5a35de86b0faf730dbeb7b8', '9acce49018be085820db8d664ab3fee1',
-      '29f963a2009a84656b958236be2f1c82', 'dc4859723cc9ce1d2454de0da4184500');
+    ('liv', '83517407048fdb6b840282f3b5df0683', '9acce49018be085820db8d664ab3fee1',
+      'd36f33e51e8952a2002eece3ab397800', 'dc4859723cc9ce1d2454de0da4184500');
 
   CREATE TEMP TABLE nd_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
   INSERT INTO nd_phrases (alias, champ, avant, apres) VALUES
@@ -29,12 +29,12 @@ BEGIN
       E'<li>Chèque bancaire</li>\r\n<li>Virement bancaire</li>'),
     ('paiement', 'content', '<h3>🏦 Virement bancaire</h3>',
       E'<h3>📝 Chèque bancaire</h3>\r\n<p>Suite à la réception du chèque chez Automecanik.com, la commande sera validée. Un mail de confirmation vous sera envoyé.</p>\r\n\r\n<h3>🏦 Virement bancaire</h3>'),
-    ('liv', 'content', E'1 à 3 jours ouvrés après l''expédition</li>\r\n  <li><strong>Traçabilité',
+    ('liv', 'content', E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Traçabilité',
       E'24-48h (1 à 2 jours ouvrables) après départ de nos entrepôts</li>\r\n  <li><strong>Traçabilité'),
-    ('liv', 'content', E'1 à 3 jours ouvrés après l''expédition</li>\r\n  <li><strong>Pratique',
+    ('liv', 'content', E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Pratique',
       E'24-48h après départ de nos entrepôts</li>\r\n  <li><strong>Pratique'),
     ('paiement', 'description', '(3D Secure), virement', '(3D Secure), chèque, virement'),
-    ('liv', 'description', 'Livraison Automecanik 1 à 3 jours ouvrés après l''expédition, à domicile ou en point relais.',
+    ('liv', 'description', 'Livraison Automecanik après l''expédition : 1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse. À domicile ou en point relais.',
       'Livraison Automecanik en 24-48h à domicile ou en point relais.');
 
   -- Lignes tenues jusqu'à la fin : rien ne change entre la garde et l'écriture.

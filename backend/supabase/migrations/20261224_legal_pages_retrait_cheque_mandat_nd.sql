@@ -7,11 +7,12 @@
 -- =============================================================================
 -- POURQUOI : les CGV et la page « Modes de paiement » proposent le chèque, que le
 -- site ne reçoit jamais. La page « liv » annonce 24-48h après le départ.
--- Décisions de Marwane du 24 déc. 2026 : retrait du chèque ; livraison en France
--- 1 à 3 jours ouvrés après l'expédition.
+-- Décisions de Marwane du 24 déc. 2026 : retrait du chèque ; après l'expédition,
+-- 1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse
+-- (questions 175 et 176). Zone servie et port offert inchangés.
 -- Fins de ligne \r\n en base, reprises telles quelles.
 -- description (balise lue par Google) : celle de paiement perd « chèque, » ; celle
--- de liv prend le même délai que la page. Sa phrase sur le port offert reste.
+-- de liv prend les mêmes délais que la page. Sa phrase sur le port offert reste.
 -- GARDE : refuse si le texte ou la description d'une des trois pages a changé
 -- depuis le relevé (md5) ; relancée, ne fait rien.
 
@@ -28,8 +29,8 @@ BEGIN
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('paiement', 'c104d5028a89686be7523fcf6ca085a5', 'bbb5f379928e060140fce1ac0d5eac23',
       'c61e983bb53a2066f757197d26d7d05a', 'ab4c43f610a03bff0735b4f7d9f1ae78'),
-    ('liv', '9acce49018be085820db8d664ab3fee1', '4de5a15fb5a35de86b0faf730dbeb7b8',
-      'dc4859723cc9ce1d2454de0da4184500', '29f963a2009a84656b958236be2f1c82');
+    ('liv', '9acce49018be085820db8d664ab3fee1', '83517407048fdb6b840282f3b5df0683',
+      'dc4859723cc9ce1d2454de0da4184500', 'd36f33e51e8952a2002eece3ab397800');
 
   CREATE TEMP TABLE nd_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
   INSERT INTO nd_phrases (alias, champ, avant, apres) VALUES
@@ -38,12 +39,12 @@ BEGIN
     ('paiement', 'content', E'<h3>📝 Chèque bancaire</h3>\r\n<p>Suite à la réception du chèque chez Automecanik.com, la commande sera validée. Un mail de confirmation vous sera envoyé.</p>\r\n\r\n<h3>🏦 Virement bancaire</h3>',
       '<h3>🏦 Virement bancaire</h3>'),
     ('liv', 'content', E'24-48h (1 à 2 jours ouvrables) après départ de nos entrepôts</li>\r\n  <li><strong>Traçabilité',
-      E'1 à 3 jours ouvrés après l''expédition</li>\r\n  <li><strong>Traçabilité'),
+      E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Traçabilité'),
     ('liv', 'content', E'24-48h après départ de nos entrepôts</li>\r\n  <li><strong>Pratique',
-      E'1 à 3 jours ouvrés après l''expédition</li>\r\n  <li><strong>Pratique'),
+      E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Pratique'),
     ('paiement', 'description', '(3D Secure), chèque, virement', '(3D Secure), virement'),
     ('liv', 'description', 'Livraison Automecanik en 24-48h à domicile ou en point relais.',
-      'Livraison Automecanik 1 à 3 jours ouvrés après l''expédition, à domicile ou en point relais.');
+      'Livraison Automecanik après l''expédition : 1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse. À domicile ou en point relais.');
 
   -- Lignes tenues jusqu'à la fin : rien ne change entre la garde et l'écriture.
   PERFORM 1 FROM public.___legal_pages WHERE alias IN (SELECT alias FROM nd_empreintes) FOR UPDATE;
