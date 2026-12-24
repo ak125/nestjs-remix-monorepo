@@ -30,8 +30,8 @@ const ADDRESS = {
   lastName: "Durand",
   address: "12 rue des Essais",
   phone: "0600000000",
-  zipCode: "97400",
-  city: "Saint-Denis",
+  zipCode: "20200",
+  city: "Bastia",
 };
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ beforeEach(() => {
             url === "/auth/check-email"
               ? { exists: false }
               : url === "/api/cart/shipping"
-                ? { shipping: { zone: "domtom1" } }
+                ? { shipping: { zone: "corse" } }
                 : { features: [] },
           ),
         ),
@@ -77,11 +77,11 @@ function renderGuestCheckout() {
             tax_amount: 0,
             consigne_total: 0,
             currency: "EUR",
-            shipping_cost: 28.6,
-            total_price: 82.98,
+            shipping_cost: 12.3,
+            total_price: 66.68,
             delivery: {
-              zone: "domtom1",
-              destination: "à La Réunion",
+              zone: "corse",
+              destination: "en Corse",
               free_from_subtotal: null,
             },
           },
@@ -156,5 +156,42 @@ describe("Saisie de l'invité dans le tunnel (mandat LS-13)", () => {
     renderGuestCheckout();
     await fillGuestForm();
     expectFormKept();
+  });
+});
+
+describe("Invité livré outre-mer (question 186)", () => {
+  const REFUS =
+    "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
+
+  it("code postal de La Réunion saisi → motif affiché, étape bloquée", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/auth/check-email")
+          return new Response(JSON.stringify({ exists: false }));
+        if (url !== "/api/cart/shipping")
+          return new Response(JSON.stringify({ features: [] }));
+        const refused = JSON.parse(String(init?.body)).postalCode === "97400";
+        return new Response(
+          JSON.stringify({
+            shipping: refused
+              ? { zone: "domtom1", refusal: REFUS }
+              : { zone: "corse", refusal: null },
+          }),
+        );
+      }),
+    );
+    renderGuestCheckout();
+    await fillGuestForm();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.change(field("zipCode"), { target: { value: "97400" } });
+    expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
+    expect(
+      screen.getByRole("button", { name: "Continuer vers le paiement" }),
+    ).toHaveProperty("disabled", true);
+
+    fireEvent.change(field("zipCode"), { target: { value: "20200" } });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

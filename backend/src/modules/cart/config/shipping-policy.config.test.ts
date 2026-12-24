@@ -5,6 +5,7 @@
 import {
   SHIPPING_POLICY,
   ShippingPolicySchema,
+  UNSERVED_ZONES,
   freeShippingThresholdTTC,
   freeShippingWording,
   metropolitanShippingFeeTTC,
@@ -25,6 +26,10 @@ describe('Politique de port — valeurs décidées', () => {
       flatFeeTTC: 9.9,
       freeFromSubtotalTTC: 150,
     });
+  });
+
+  it('outre-mer non livré, Corse et métropole livrées', () => {
+    expect([...UNSERVED_ZONES]).toEqual(['domtom1', 'domtom2']);
   });
 
   it('Corse et DOM-TOM : grille au poids, aucun seuil de gratuité, repli à 15,90 €', () => {

@@ -397,27 +397,34 @@ describe("Destination à côté du port (panier)", () => {
 
   it.each([
     ["corse", "en Corse"],
-    ["domtom1", "en Guadeloupe"],
-    ["domtom2", "en Nouvelle-Calédonie"],
+    ["france", "à Monaco"],
   ])("%s → « Livraison %s », lien vers l'adresse", (zone, destination) => {
     const html = bloc({ zone, destination, free_from_subtotal: null });
     expect(html).toContain(`Livraison ${destination}`);
     expect(html).toContain("Changer d&#x27;adresse");
   });
 
-  it("adresse non servie → motif du serveur, ni port offert ni montant", () => {
-    const refusal = "Nous ne livrons pas cette adresse en ligne.";
-    const html = bloc({
-      zone: "france",
-      destination: null,
-      free_from_subtotal: null,
-      refusal,
-    });
-    expect(html).toContain(refusal);
-    expect(html).toContain("Indisponible");
-    expect(html).toContain("Formulaire de contact");
-    expect(html).not.toMatch(/OFFERTE|Offerte d/);
-  });
+  it.each([
+    ["étranger", "france", null],
+    ["La Réunion", "domtom1", "à La Réunion"],
+    ["Nouvelle-Calédonie", "domtom2", "en Nouvelle-Calédonie"],
+  ])(
+    "%s, non servie → motif du serveur, ni port offert ni montant",
+    (_cas, zone, destination) => {
+      const refusal =
+        "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
+      const html = bloc({
+        zone,
+        destination,
+        free_from_subtotal: null,
+        refusal,
+      });
+      expect(html).toContain(refusal);
+      expect(html).toContain("Indisponible");
+      expect(html).toContain("Formulaire de contact");
+      expect(html).not.toMatch(/OFFERTE|Offerte d/);
+    },
+  );
 
   it("Monaco, port offert → jamais « en France métropolitaine »", () => {
     const html = bloc({
@@ -437,6 +444,47 @@ describe("Destination à côté du port (panier)", () => {
     ]) {
       expect(bloc(delivery)).not.toMatch(/Livraison (en|à) |adresse/);
     }
+  });
+});
+
+describe("Livraison refusée : le montant n'est qu'un sous-total", () => {
+  const refus = {
+    zone: "domtom1",
+    destination: "à La Réunion",
+    free_from_subtotal: null,
+    refusal: "Nous ne livrons pas à cette adresse.",
+  };
+  const ecrans = (delivery?: CartSummary["delivery"]) => {
+    const s = { ...summary(54.38, 0, delivery), total_items: 1 };
+    policy.current = SERVED;
+    policy.cart = { items: [], summary: s };
+    return {
+      panier: texte(<CartSummaryBlock summary={s} isUpdating={false} />),
+      tunnel: texte(
+        <CheckoutOrderSummary cart={{ items: [], summary: s }} total={54.38} />,
+      ),
+      tiroir: texte(<CartSidebarSimple isOpen={false} onClose={() => {}} />),
+    };
+  };
+
+  it.each(["panier", "tunnel", "tiroir"] as const)(
+    "%s : « Sous-total », jamais « Total »",
+    (ecran) => {
+      const html = ecrans(refus)[ecran];
+      expect(html).toMatch(/Sous-total 54,38/);
+      expect(html).not.toMatch(/\bTotal\b/);
+    },
+  );
+
+  it.each([
+    ["panier", /Total TTC 54,38/],
+    ["tunnel", / Total 54,38/],
+    ["tiroir", /Total TTC 54,38/],
+  ] as const)("%s, adresse servie : « Total » inchangé", (ecran, total) => {
+    expect(ecrans()[ecran]).toMatch(total);
+    expect(ecrans({ ...refus, zone: "corse", refusal: null })[ecran]).toMatch(
+      total,
+    );
   });
 });
 

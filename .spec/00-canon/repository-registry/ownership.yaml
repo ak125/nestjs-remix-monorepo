@@ -2078,6 +2078,19 @@ entries:
     sourceConfidence: high
     risk: low
 
+  # Textes Google sans prix et carte grise, autres gammes (mandat ME-26, lots B et C).
+  # Couvre .sql + .down.sql de ces deux lots seulement. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+  - glob: backend/supabase/migrations/20261224_seo_carte_grise_code_moteur_mandat_me26c*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
   # Photos de quatre modèles dans auto_modele.modele_pic (mandat MI).
   # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
   - glob: backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi*.sql

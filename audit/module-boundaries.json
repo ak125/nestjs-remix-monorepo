@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6490,
+      "loc_total": 6487,
       "has_barrel": true
     },
     "blog": {
@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 30,
-      "loc_total": 5738,
+      "loc_total": 5995,
       "has_barrel": true
     },
     "catalog": {
@@ -187,8 +187,8 @@
         "backend/src/modules/config/services",
         "backend/src/modules/config/validators"
       ],
-      "files_count": 105,
-      "loc_total": 25267,
+      "files_count": 107,
+      "loc_total": 25452,
       "has_barrel": true
     },
     "customers": {
@@ -214,7 +214,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21614,
+      "loc_total": 21634,
       "has_barrel": true
     },
     "dev-only": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116585,
+      "loc_total": 116621,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -345,7 +345,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 599,
-      "loc_total": 115941,
+      "loc_total": 115985,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -707,8 +707,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 240,
-      "loc_total": 65036,
+      "files_count": 241,
+      "loc_total": 65271,
       "has_barrel": true
     },
     "search": {
@@ -975,7 +975,7 @@
         "tests/registry"
       ],
       "files_count": 516,
-      "loc_total": 107851,
+      "loc_total": 108220,
       "has_barrel": true
     },
     "upload": {
@@ -1297,7 +1297,7 @@
     {
       "from": "backend-core",
       "to": "config",
-      "count": 10
+      "count": 11
     },
     {
       "from": "backend-core",
