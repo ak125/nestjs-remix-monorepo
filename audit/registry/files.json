@@ -50126,6 +50126,7 @@
         "frontend/app/routes/constructeurs.$brand[.]html.tsx"
       ],
       "imports": [
+        "@repo/database-types",
         "frontend/app/components/constructeurs/brand-page-content.ts",
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/ResponsiveImage",
@@ -50137,7 +50138,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 721,
+      "loc": 684,
       "owner": "__unassigned__",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -56961,7 +56962,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1210,
+      "loc": 1215,
       "owner": "__unassigned__",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -63481,13 +63482,14 @@
         "frontend/app/components/constructeurs/brand-page-content.ts",
         "frontend/app/services/api/brand.api.ts",
         "frontend/app/types/brand.types.ts",
+        "frontend/app/utils/vehicle-brands.server.ts",
         "~/components/errors/ErrorGeneric",
         "~/utils/cache-control",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 316,
+      "loc": 325,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "low",
@@ -67841,6 +67843,7 @@
       "id": "frontend/app/utils/vehicle-brands.server.ts",
       "importedBy": [
         "frontend/app/routes/_index.tsx",
+        "frontend/app/routes/constructeurs.$brand[.]html.tsx",
         "frontend/app/routes/pieces.$slug.tsx"
       ],
       "imports": [
@@ -69551,11 +69554,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/constructeurs-r7-selector.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 133,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/constructeurs-r7-selector.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 260,
+      "loc": 294,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "low",

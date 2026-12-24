@@ -81001,6 +81001,7 @@
         "frontend/app/routes/constructeurs.$brand[.]html.tsx"
       ],
       "imports": [
+        "@repo/database-types",
         "frontend/app/components/constructeurs/brand-page-content.ts",
         "~/components/ui/PublicBreadcrumb",
         "~/components/ui/ResponsiveImage",
@@ -81012,7 +81013,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 721,
+      "loc": 684,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/constructeurs/BrandPage.tsx",
       "risk": "low",
@@ -88110,7 +88111,7 @@
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1210,
+      "loc": 1215,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -94869,13 +94870,14 @@
         "frontend/app/components/constructeurs/brand-page-content.ts",
         "frontend/app/services/api/brand.api.ts",
         "frontend/app/types/brand.types.ts",
+        "frontend/app/utils/vehicle-brands.server.ts",
         "~/components/errors/ErrorGeneric",
         "~/utils/cache-control",
         "~/utils/logger",
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 316,
+      "loc": 325,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/constructeurs.$brand[.]html.tsx",
       "risk": "medium",
@@ -99358,6 +99360,7 @@
       "id": "frontend/app/utils/vehicle-brands.server.ts",
       "importedBy": [
         "frontend/app/routes/_index.tsx",
+        "frontend/app/routes/constructeurs.$brand[.]html.tsx",
         "frontend/app/routes/pieces.$slug.tsx"
       ],
       "imports": [
@@ -101152,11 +101155,31 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/constructeurs-r7-selector.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 133,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/constructeurs-r7-selector.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 260,
+      "loc": 294,
       "owner": "@ak125",
       "path": "frontend/tests/unit/constructeurs-r7-v42.test.tsx",
       "risk": "medium",
@@ -113233,11 +113256,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "52dd18833276f2609a7a5205dbabba2a76072244f37dfacfc7aed7efa77629d2",
+      "audit/registry/files.json": "b74bf09f1cdff745126045c100161017dcd1baee312b14ac506d6d104dba2492",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "a07ca8801006"
+    "sotFingerprint": "48afb7b5b025"
   },
   "runtime": [
     {
