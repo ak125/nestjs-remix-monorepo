@@ -1,5 +1,5 @@
-import { ShippingCalculatorService } from '../cart/services/shipping-calculator.service';
-import { ShippingService } from './shipping.service';
+import { ShippingCalculatorService } from '../../src/modules/cart/services/shipping-calculator.service';
+import { ShippingService } from '../../src/modules/shipping/shipping.service';
 
 /**
  * `POST /shipping/calculate/:orderId` (administrateur) : le seuil de gratuité se

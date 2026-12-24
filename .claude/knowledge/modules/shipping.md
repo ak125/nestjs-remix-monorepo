@@ -2,11 +2,10 @@
 module: shipping
 sources:
 - backend/src/modules/shipping
-last_scan: '2026-12-23'
+last_scan: '2026-12-24'
 primary_files:
 - backend/src/modules/shipping/shipping.controller.ts
 - backend/src/modules/shipping/shipping.module.ts
-- backend/src/modules/shipping/shipping.service.test.ts
 - backend/src/modules/shipping/shipping.service.ts
 depends_on:
 - CartModule
@@ -29,7 +28,6 @@ _Section à rédiger._
 ### Fichiers primaires
 - [backend/src/modules/shipping/shipping.controller.ts](../../../backend/src/modules/shipping/shipping.controller.ts)
 - [backend/src/modules/shipping/shipping.module.ts](../../../backend/src/modules/shipping/shipping.module.ts)
-- [backend/src/modules/shipping/shipping.service.test.ts](../../../backend/src/modules/shipping/shipping.service.test.ts)
 - [backend/src/modules/shipping/shipping.service.ts](../../../backend/src/modules/shipping/shipping.service.ts)
 
 <!-- END AUTO-GENERATED -->

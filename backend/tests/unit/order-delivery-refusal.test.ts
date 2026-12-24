@@ -1,6 +1,9 @@
-import { ShippingCalculatorService } from '../../cart/services/shipping-calculator.service';
-import { OrdersController } from '../controllers/orders.controller';
-import { OrdersService, type CreateOrderData } from './orders.service';
+import { ShippingCalculatorService } from '../../src/modules/cart/services/shipping-calculator.service';
+import { OrdersController } from '../../src/modules/orders/controllers/orders.controller';
+import {
+  OrdersService,
+  type CreateOrderData,
+} from '../../src/modules/orders/services/orders.service';
 
 /**
  * Question 73 : une adresse non servie est refusée par le serveur avant la

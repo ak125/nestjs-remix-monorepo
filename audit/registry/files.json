@@ -13950,9 +13950,7 @@
         "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
         "backend/src/modules/cart/services/shipping-flat-rate.test.ts",
         "backend/src/modules/cart/services/shipping-weight-authority.test.ts",
-        "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
         "backend/src/modules/orders/services/orders.service.ts",
-        "backend/src/modules/shipping/shipping.service.test.ts",
         "backend/src/modules/shipping/shipping.service.ts"
       ],
       "imports": [
@@ -21937,8 +21935,7 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/orders/controllers/orders.controller.ts",
       "importedBy": [
-        "backend/src/modules/orders/orders.module.ts",
-        "backend/src/modules/orders/services/order-delivery-refusal.test.ts"
+        "backend/src/modules/orders/orders.module.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -22344,29 +22341,6 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
-      "importedBy": [],
-      "imports": [
-        "backend/src/modules/cart/services/shipping-calculator.service.ts",
-        "backend/src/modules/orders/controllers/orders.controller.ts",
-        "backend/src/modules/orders/services/orders.service.ts"
-      ],
-      "kind": "test",
-      "loc": 144,
-      "owner": "__unassigned__",
-      "path": "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "backend/src/modules/orders/services/order-line-supplier-proposal.test.ts",
       "importedBy": [],
       "imports": [
@@ -22478,8 +22452,7 @@
         "backend/src/modules/orders/controllers/orders.controller.ts",
         "backend/src/modules/orders/orders.module.ts",
         "backend/src/modules/orders/services/order-actions.line-supplier.test.ts",
-        "backend/src/modules/orders/services/order-actions.service.ts",
-        "backend/src/modules/orders/services/order-delivery-refusal.test.ts"
+        "backend/src/modules/orders/services/order-actions.service.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -36191,34 +36164,11 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "backend/src/modules/shipping/shipping.service.test.ts",
-      "importedBy": [],
-      "imports": [
-        "backend/src/modules/cart/services/shipping-calculator.service.ts",
-        "backend/src/modules/shipping/shipping.service.ts"
-      ],
-      "kind": "test",
-      "loc": 41,
-      "owner": "__unassigned__",
-      "path": "backend/src/modules/shipping/shipping.service.test.ts",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "backend/src/modules/shipping/shipping.service.ts",
       "importedBy": [
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/modules/shipping/shipping.controller.ts",
-        "backend/src/modules/shipping/shipping.module.ts",
-        "backend/src/modules/shipping/shipping.service.test.ts"
+        "backend/src/modules/shipping/shipping.module.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -44332,6 +44282,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/order-delivery-refusal.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 147,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/order-delivery-refusal.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/order-status.service.test.ts",
       "importedBy": [],
       "imports": [],
@@ -45840,6 +45809,25 @@
       "loc": 113,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/shipping-policy-single-source.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/shipping.service.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 41,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/shipping.service.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

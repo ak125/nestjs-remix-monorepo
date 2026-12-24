@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 55b3c058410c4059f348d6243f087e72cdb4f94635f18d03f85d623853d67e87
+source_sha256: 32c0ff09c26799b8ae36e473777dcae6b8ae1dee923f2339ad8b07019e47fce3
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -24,7 +24,7 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1023 |
 
-Source sotFingerprint: `64d6431576d8`.
+Source sotFingerprint: `dff5401e4829`.
 
 ## Comment l'utiliser
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `64d6431576d8`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 353 (service=213, test=96, controller=40, config=4)
+- **Files**: 352 (service=213, test=95, controller=40, config=4)
 - **Runtime entrypoints**: 135
-- **Top owners**: @ak125 (158), @ak125/payments-team (104), @ak125/auth-team (79)
+- **Top owners**: @ak125 (158), @ak125/payments-team (103), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=201, UNKNOWN=152
+- **Status**: LIVE=201, UNKNOWN=151
 
 ### D12 — Marketing & Video
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `64d6431576d8`.
 
 ### D15 — Security & Governance
 
-- **Files**: 387 (test=235, service=86, script=63, config=2, controller=1)
+- **Files**: 389 (test=237, service=86, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (387)
+- **Top owners**: @ak125 (389)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=328
+- **Status**: LIVE=59, UNKNOWN=330
 
 ### D16 — Maintenance
 
@@ -163,13 +163,13 @@ Source sotFingerprint: `64d6431576d8`.
 
 ### UNKNOWN — Unknown (overlay non résolu)
 
-- **Files**: 244 (service=149, config=57, controller=20, script=14, test=4)
+- **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
 - **DB tables**: 316
 - **DB RPC**: 272
 - **Runtime entrypoints**: 83
-- **Top owners**: __unassigned__ (244)
+- **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=140, UNKNOWN=104
+- **Status**: LIVE=140, UNKNOWN=103
 
 ## Voir aussi
 

@@ -504,8 +504,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 31,
-      "loc_total": 9017,
+      "files_count": 30,
+      "loc_total": 8873,
       "has_barrel": true
     },
     "payments": {
@@ -851,8 +851,8 @@
       "dirs": [
         "backend/src/modules/shipping"
       ],
-      "files_count": 4,
-      "loc_total": 564,
+      "files_count": 3,
+      "loc_total": 523,
       "has_barrel": false
     },
     "staff": {
@@ -971,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 486,
-      "loc_total": 100343,
+      "files_count": 488,
+      "loc_total": 100531,
       "has_barrel": true
     },
     "upload": {
@@ -1924,7 +1924,7 @@
     {
       "from": "orders",
       "to": "cart",
-      "count": 3
+      "count": 2
     },
     {
       "from": "orders",
@@ -2139,7 +2139,7 @@
     {
       "from": "shipping",
       "to": "cart",
-      "count": 4
+      "count": 3
     },
     {
       "from": "supplier-truth",
@@ -2739,11 +2739,6 @@
       "rule": "no-deep-module-access"
     },
     {
-      "from": "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
-      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
       "from": "backend/src/modules/orders/services/order-line-supplier.service.ts",
       "to": "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
       "rule": "no-deep-module-access"
@@ -2841,11 +2836,6 @@
     {
       "from": "backend/src/modules/seo/services/sitemap-vehicle-pieces-validator.service.ts",
       "to": "backend/src/modules/catalog/services/catalog-data-integrity.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/shipping/shipping.service.test.ts",
-      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "rule": "no-deep-module-access"
     },
     {
