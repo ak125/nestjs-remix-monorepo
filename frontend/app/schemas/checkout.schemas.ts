@@ -25,28 +25,15 @@ const trimmedString = (label: string, min = 1) =>
 // ---------------------------------------------------------------------------
 
 /**
- * Pays proposés dans l'adresse de livraison. Le serveur seul décide si l'adresse
- * est servie : cette liste ne sert qu'à la saisie. Tous ont un code postal à cinq
- * chiffres ; la France métropolitaine est le choix par défaut.
+ * Pays proposés dans l'adresse de livraison : ceux que le site livre. Le serveur
+ * seul décide si l'adresse est servie : cette liste ne sert qu'à la saisie. Tous
+ * ont un code postal à cinq chiffres ; la France métropolitaine est le choix par
+ * défaut. L'outre-mer n'est pas livré (24 décembre 2026, mandat IC-8) : un
+ * territoire enregistré reste affiché tel quel, et le serveur le refuse.
  */
 export const DEFAULT_COUNTRY = "France";
 export const OTHER_COUNTRY = "Autre pays";
-export const DELIVERY_COUNTRIES = [
-  DEFAULT_COUNTRY,
-  "Corse",
-  "Guadeloupe",
-  "Guyane",
-  "La Réunion",
-  "Martinique",
-  "Mayotte",
-  "Monaco",
-  "Nouvelle-Calédonie",
-  "Polynésie française",
-  "Saint-Barthélemy",
-  "Saint-Martin",
-  "Saint-Pierre-et-Miquelon",
-  "Wallis-et-Futuna",
-] as const;
+export const DELIVERY_COUNTRIES = [DEFAULT_COUNTRY, "Corse", "Monaco"] as const;
 
 const countryKey = (country: string) =>
   country

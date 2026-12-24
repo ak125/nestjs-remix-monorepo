@@ -74,6 +74,8 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
   const subtotal = rootCart?.summary?.subtotal || 0;
   const consigneTotal = rootCart?.summary?.consigne_total || 0;
   const total = subtotal + consigneTotal;
+  // Adresse non servie : sans livraison possible, le montant n'est pas un total.
+  const isRefused = !!rootCart?.summary?.delivery?.refusal;
   const freeShippingUnlocked =
     freeShippingThreshold !== null && subtotal >= freeShippingThreshold;
 
@@ -186,7 +188,9 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               </div>
 
               <div className="flex justify-between">
-                <span className="text-gray-600">Sous-total</span>
+                <span className="text-gray-600">
+                  {isRefused ? "Sous-total produits" : "Sous-total"}
+                </span>
                 <span className="font-semibold">{formatPrice(subtotal)}</span>
               </div>
 
@@ -213,7 +217,9 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
               )}
 
               <div className="border-t pt-3 flex justify-between items-center">
-                <span className="font-bold text-lg">Total TTC</span>
+                <span className="font-bold text-lg">
+                  {isRefused ? "Sous-total" : "Total TTC"}
+                </span>
                 <span className="font-bold text-2xl text-blue-600">
                   {formatPrice(total)}
                 </span>

@@ -123,7 +123,9 @@ export function CheckoutOrderSummary({
 
       <div className="space-y-3">
         <div className="flex justify-between text-sm">
-          <span className="text-slate-600">Sous-total</span>
+          <span className="text-slate-600">
+            {isRefused ? "Sous-total produits" : "Sous-total"}
+          </span>
           <span className="font-medium text-slate-900">
             {formatPrice(cart.summary.subtotal)}
           </span>
@@ -169,7 +171,11 @@ export function CheckoutOrderSummary({
         <div className="pt-3 border-t border-slate-200">
           <div className="flex justify-between">
             <span className="font-bold text-slate-900 text-lg">
-              {isAddressUnconfirmed ? "Total hors livraison" : "Total"}
+              {isAddressUnconfirmed
+                ? "Total hors livraison"
+                : isRefused
+                  ? "Sous-total"
+                  : "Total"}
             </span>
             <span className="font-bold text-cta text-2xl">
               {formatPrice(

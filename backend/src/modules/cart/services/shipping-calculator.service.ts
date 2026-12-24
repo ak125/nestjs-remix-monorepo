@@ -8,6 +8,8 @@
  * Corse et DOM-TOM : grilles tarifaires Colissimo 2026 au poids, stockées en DB,
  * sans aucun seuil de gratuité (amendement de Marwane du 22 décembre 2026,
  * mandat KP) : le port y est payant quel que soit le montant du panier.
+ * Depuis le 24 décembre 2026, l'outre-mer n'est plus livré (`deliveryRefusal`) :
+ * ses grilles ne servent qu'à l'administration des commandes passées.
  *   - ___xtr_delivery_ape_france (France métro + Monaco + Andorre) — ne fixe plus
  *     le port de la métropole ; reste chargée parce qu'elle sert de repli aux
  *     autres zones tant que leur propre grille n'est pas en mémoire
@@ -26,6 +28,7 @@ import {
   DELIVERY_REFUSED_MESSAGE,
   INVALID_POSTAL_CODE_MESSAGE,
   SHIPPING_POLICY,
+  UNSERVED_ZONES,
   metropolitanShippingFeeTTC,
   type ShippingZone,
   type WeightGridShippingRule,
@@ -75,13 +78,20 @@ function weightGridRule(zone: ShippingZone): WeightGridShippingRule {
 
 /**
  * Pays servis : la France sous toutes les écritures des adresses enregistrées (le
- * tunnel écrit `France`, l'inscription `FR` ; les fiches anciennes peuvent porter
- * le nom ou le code ISO d'un territoire), et Monaco, dont le code postal suit la
- * numérotation française. Comparaison sans casse ni accent.
+ * tunnel écrit `France`, l'inscription `FR`), et Monaco, dont le code postal suit
+ * la numérotation française. Comparaison sans casse ni accent.
  */
 const SERVED_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['FR', 'FRANCE', 'LA FRANCE', 'REPUBLIQUE FRANCAISE'],
   ...['FRANCE METROPOLITAINE', 'CORSE', 'MC', 'MONACO'],
+]);
+
+/**
+ * Territoires d'outre-mer déclarés comme pays (nom ou code ISO, sur des fiches
+ * anciennes). Numérotation postale française, mais aucune livraison : le pays
+ * déclaré suffit au refus, quel que soit le code postal.
+ */
+const OVERSEAS_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['ILE DE LA REUNION', 'TAHITI'],
   ...['GP', 'GUADELOUPE', 'MQ', 'MARTINIQUE', 'GF', 'GUYANE'],
   ...['GUYANE FRANCAISE', 'RE', 'REUNION', 'LA REUNION', 'YT', 'MAYOTTE'],
@@ -90,18 +100,30 @@ const SERVED_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['BL', 'SAINT BARTHELEMY', 'MF', 'SAINT MARTIN'],
 ]);
 
-/**
- * Pays absent = France, valeur par défaut du tunnel. Une valeur sans aucune lettre
- * (« 1 » sur des fiches anciennes) n'est pas un pays : le code postal décide.
- */
-function isServedCountry(country?: string | null): boolean {
-  const label = String(country ?? '')
+function countryLabel(country?: string | null): string {
+  return String(country ?? '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[\s-]+/g, ' ')
     .trim()
     .toUpperCase();
+}
+
+/**
+ * Pays absent = France, valeur par défaut du tunnel. Une valeur sans aucune lettre
+ * (« 1 » sur des fiches anciennes) n'est pas un pays : le code postal décide.
+ */
+function isServedCountry(country?: string | null): boolean {
+  const label = countryLabel(country);
   return !/\p{L}/u.test(label) || SERVED_COUNTRY_LABELS.has(label);
+}
+
+/** Le code postal de l'adresse se lit dans la table des territoires. */
+function hasFrenchPostalCode(country?: string | null): boolean {
+  return (
+    isServedCountry(country) ||
+    OVERSEAS_COUNTRY_LABELS.has(countryLabel(country))
+  );
 }
 
 /** Code postal sans espaces ; un appel direct peut l'envoyer en nombre. */
@@ -152,7 +174,7 @@ function findTerritory(
   country?: string | null,
 ): Territory | null {
   const code = compactPostalCode(postalCode);
-  if (!isServedCountry(country) || !/^\d{5}$/.test(code)) return null;
+  if (!hasFrenchPostalCode(country) || !/^\d{5}$/.test(code)) return null;
 
   const listed = [5, 3, 2]
     .map((length) => TERRITORIES[code.slice(0, length)])
@@ -310,7 +332,8 @@ export class ShippingCalculatorService
    * site : le panier l'affiche, la création de commande l'oppose.
    *
    * L'étranger se reconnaît au pays déclaré : 10115 est Berlin en Allemagne et une
-   * commune de l'Aube en France. Les secteurs postaux aux armées (00) restent
+   * commune de l'Aube en France. L'outre-mer se reconnaît au pays déclaré ou à la
+   * zone du code postal (`UNSERVED_ZONES`). Les secteurs postaux aux armées (00) restent
    * acceptés au tarif de la métropole.
    */
   deliveryRefusal(
@@ -322,7 +345,10 @@ export class ShippingCalculatorService
     const code = compactPostalCode(postalCode);
     if (!/^\d{5}$/.test(code)) return INVALID_POSTAL_CODE_MESSAGE;
 
-    return code.startsWith('00') || findTerritory(code, country)
+    if (code.startsWith('00')) return null;
+
+    const territory = findTerritory(code, country);
+    return territory && !UNSERVED_ZONES.has(territory.zone)
       ? null
       : DELIVERY_REFUSED_MESSAGE;
   }

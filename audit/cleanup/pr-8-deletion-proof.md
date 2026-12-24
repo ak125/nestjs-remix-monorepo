@@ -14,8 +14,8 @@
 ## Input Fingerprint (sha256)
 
 - `deadCodeCandidates`: `7b5a750cde17f3e5d039aa5cd3f4064fd06f9c09d9651685c888b1dc45029057`
-- `canonical`: `7a37169d56d32f0296d5a88e51119a04d704d2f0ffb7a6091d87537d2a90cce8`
-- `ownershipYaml`: `43a4ec0ae8a45b355f1035989c7a0041d2f4c1160afe3987d32ed1562445173d`
+- `canonical`: `eabdde24029593ad73fd554133a9dc4bd3412f8a9bb14c2df48cef831109ebcf`
+- `ownershipYaml`: `ab89256fd3dd1c8b1490ee4ae5e956aa37983c491f5b0ea3e2f5d5c8ecb5ae7d`
 - `contractHealth`: `<none>`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`
 - `unreachableModules`: `75f4f5946d480ab8244e853aa25ffedb5d198bb4e7aee837cdb80e04e9e75e94`
