@@ -290,19 +290,9 @@ describe("plus aucun délai de retour écrit en dur", () => {
     const lire = (path: string) =>
       sansCommentaires(readFileSync(resolve(ROOT, path), "utf-8"));
     const files = ["frontend/app", "backend/src"].flatMap(sources);
-    const REDUCER = "frontend/app/components/trust/FrictionReducer.tsx";
     expect(files.filter((path) => SATISFAIT.test(lire(path))).sort()).toEqual([
       // Liste des formules refusées dans les textes SEO.
       "backend/src/modules/seo/utils/seo-field-gate.ts",
-      // Titre du type « satisfaction », qu'aucune page ne demande (ci-dessous).
-      REDUCER,
     ]);
-    const appelants = files.filter(
-      (path) => path !== REDUCER && /\bFrictionReducer/.test(lire(path)),
-    );
-    expect(appelants).not.toEqual([]);
-    expect(
-      appelants.filter((path) => /["'`]satisfaction["'`]/.test(lire(path))),
-    ).toEqual([]);
   });
 });

@@ -4,11 +4,10 @@
  * Assurances:
  * - Retours (délai et frais lus dans la politique servie, `useReturnPolicy()`)
  * - Paiement sécurisé
- * - Satisfaction garantie
  * - Support : horaires du téléphone
  */
 
-import { RotateCcw, Lock, Shield, Headphones } from "lucide-react";
+import { RotateCcw, Lock, Headphones } from "lucide-react";
 import { memo } from "react";
 import { SITE_CONFIG } from "~/config/site";
 import { useReturnPolicy } from "~/hooks/useRootData";
@@ -18,7 +17,7 @@ import {
   returnWindowLabel,
 } from "~/utils/return-policy-wording";
 
-type AssuranceType = "return" | "secure-payment" | "satisfaction" | "support";
+type AssuranceType = "return" | "secure-payment" | "support";
 
 interface FrictionReducerProps {
   type: AssuranceType;
@@ -39,12 +38,6 @@ const ASSURANCE_CONFIG = {
     title: "Paiement sécurisé",
     description: "SSL + 3D Secure, vos données protégées",
     color: "text-green-600",
-  },
-  satisfaction: {
-    icon: Shield,
-    title: "Satisfait ou remboursé",
-    description: "Garantie qualité 100%",
-    color: "text-purple-600",
   },
   support: {
     icon: Headphones,
