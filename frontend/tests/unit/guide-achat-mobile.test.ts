@@ -23,6 +23,9 @@ const buttonClasses = (source: string) =>
 
 describe.each([
   "routes/blog-pieces-auto.guide-achat._index.tsx",
+  "routes/blog-pieces-auto.auto._index.tsx",
+  "routes/blog-pieces-auto.conseils._index.tsx",
+  "components/blog/NewsletterCTA.tsx",
 ])("%s", (path) => {
   it("aucun bouton blanc sur blanc", () => {
     const buttons = buttonClasses(read(path));
