@@ -137,6 +137,8 @@ describe("page constructeur V4.2", () => {
     expect(doc.querySelector("h1")?.textContent).toBe(
       "Catalogue pièces auto RENAULT",
     );
+    const logo = doc.querySelector('img[alt="Logo RENAULT"]');
+    expect(logo?.getAttribute("src")).toBe("logo.webp");
     const hrefs = [...doc.querySelectorAll("a")].map((a) =>
       a.getAttribute("href"),
     );

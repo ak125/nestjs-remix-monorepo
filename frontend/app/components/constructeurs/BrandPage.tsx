@@ -230,10 +230,24 @@ export function BrandPage({
               { label: name },
             ]}
           />
-          <h1 className="font-heading text-3xl font-bold leading-tight lg:text-4xl">
-            Catalogue pièces auto{" "}
-            <span className="text-cta-400">{brand.marque_name}</span>
-          </h1>
+          <div className="relative flex items-center gap-3">
+            {/* Téléphone : à droite du nom de la marque, sans ligne de plus. */}
+            {brand.marque_logo && (
+              <img
+                src={brand.marque_logo}
+                alt={`Logo ${brand.marque_name}`}
+                width={56}
+                height={36}
+                className="absolute bottom-0 right-0 h-9 w-14 rounded-md bg-white object-contain p-0.5 sm:static lg:h-11 lg:w-16"
+              />
+            )}
+            <h1 className="font-heading text-3xl font-bold leading-tight lg:text-4xl">
+              Catalogue pièces auto{" "}
+              <span className="text-cta-400 max-sm:block">
+                {brand.marque_name}
+              </span>
+            </h1>
+          </div>
           <div className="mt-3 grid gap-4 lg:mt-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
             <div
               id="votre-vehicule"
