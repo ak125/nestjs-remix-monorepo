@@ -20,10 +20,7 @@
  */
 
 import { type ReactNode, useState } from "react";
-import {
-  FREE_SHIPPING_SCOPE,
-  FREE_SHIPPING_THRESHOLD,
-} from "~/components/cart/cart-utils";
+import { useShippingPolicy } from "~/hooks/useRootData";
 import { type Vehicle } from "./SmartHeader";
 
 // ============================================================================
@@ -394,7 +391,11 @@ export function MobileCartSummary({
   savings = 0,
 }: MobileCartSummaryProps) {
   const grandTotal = total + shipping;
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - total);
+  // Seuil servi par le backend ; inconnu = aucune promesse affichée.
+  const shippingPolicy = useShippingPolicy();
+  const remainingForFreeShipping = shippingPolicy
+    ? Math.max(0, shippingPolicy.freeShippingThresholdTTC - total)
+    : 0;
 
   return (
     <div
@@ -412,7 +413,8 @@ export function MobileCartSummary({
               <span className="font-bold text-amber-500">
                 {remainingForFreeShipping.toFixed(2)} €
               </span>{" "}
-              pour la livraison gratuite {FREE_SHIPPING_SCOPE} ! 🚚
+              pour la livraison gratuite {shippingPolicy?.freeShippingScope} !
+              🚚
             </p>
           </div>
         )}

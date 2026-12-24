@@ -263,7 +263,7 @@ export const meta: MetaFunction<typeof loader> = ({
                 "@type": "HowToStep",
                 position: 2,
                 name: "Précisez la motorisation",
-                text: "Indiquez la cylindrée et la puissance (ex : 1.6 HDi 110ch). Cette info se trouve sur votre carte grise (champ D.2).",
+                text: "Indiquez la cylindrée et la puissance (ex : 1.6 HDi 110ch). Sur votre carte grise, le champ P.1 donne la cylindrée et le champ P.2 la puissance en kW.",
               },
               {
                 "@type": "HowToStep",
@@ -398,6 +398,9 @@ export default function BrandCatalogPage() {
   const brandColor = brandColorsService.getBrandGradient(
     manufacturer.marque_alias,
   );
+  const brandTitle = brandColorsService.getBrandTitleStyle(
+    manufacturer.marque_alias,
+  );
 
   // 🖼️ Mapping pour les logos qui ont un nom différent de l'alias DB
   const getLogoAlias = (dbAlias: string): string => {
@@ -473,13 +476,16 @@ export default function BrandCatalogPage() {
 
         <div className="relative z-10 container mx-auto px-4 max-w-7xl">
           {/* Titre H1 dynamique optimisé SEO - animation retirée pour LCP */}
-          <div className="text-center mb-6 md:mb-8">
+          <div
+            className="text-center mb-6 md:mb-8 w-fit mx-auto"
+            style={brandTitle}
+          >
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight">
-              <span className="text-foreground from-white via-white to-white/90 drop-shadow-2xl">
+              <span className="drop-shadow-2xl">
                 Catalogue pièces auto {manufacturer.marque_name}
               </span>
             </h1>
-            <p className="text-white/90 text-base md:text-lg mt-3 drop-shadow-lg">
+            <p className="text-base md:text-lg mt-3">
               Trouvez rapidement les pièces adaptées : entretien, freinage,
               suspension, moteur…
             </p>
@@ -490,7 +496,7 @@ export default function BrandCatalogPage() {
             <div className="bg-gradient-to-br from-white/[0.18] to-white/[0.10] rounded-3xl shadow-[0_20px_80px_rgba(0,0,0,0.4)] p-6 md:p-8 border border-white/30 hover:border-white/50 transition-all duration-500">
               {/* Sous-titre dynamique en haut du cadre */}
               <div className="text-center mb-6">
-                <p className="text-white/95 text-base md:text-lg font-semibold drop-shadow-lg">
+                <p className="mx-auto w-fit rounded-xl bg-white/90 px-4 py-2 text-slate-900 text-base md:text-lg font-semibold">
                   Sélectionnez votre véhicule {manufacturer.marque_name} pour
                   voir les pièces compatibles
                 </p>
@@ -557,27 +563,27 @@ export default function BrandCatalogPage() {
 
           {/* Trust badges premium - Grid responsive pour mobile */}
           <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-4 max-w-3xl mx-auto animate-in fade-in duration-700 delay-400">
-            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
-              <Car className="w-4 h-4 text-green-300 shrink-0 group-hover:scale-110 transition-transform" />
-              <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
+            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
+              <Car className="w-4 h-4 text-green-700 shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">
                 400 000+ pièces
               </span>
             </div>
-            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
-              <Settings className="w-4 h-4 text-blue-300 shrink-0 group-hover:scale-110 transition-transform" />
-              <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
+            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
+              <Settings className="w-4 h-4 text-blue-700 shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">
                 Expédié sous 24-48h
               </span>
             </div>
-            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
-              <Wrench className="w-4 h-4 text-foreground shrink-0 group-hover:scale-110 transition-transform" />
-              <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
+            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
+              <Wrench className="w-4 h-4 text-purple-700 shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">
                 Paiement sécurisé
               </span>
             </div>
-            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-gradient-to-br from-white/15 to-white/10 rounded-xl border border-white/30 hover:border-white/50 hover:from-white/20 hover:to-white/15 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
-              <Zap className="w-4 h-4 text-orange-300 shrink-0 group-hover:scale-110 transition-transform" />
-              <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
+            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
+              <Zap className="w-4 h-4 text-orange-700 shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">
                 Experts gratuits
               </span>
             </div>
@@ -598,14 +604,14 @@ export default function BrandCatalogPage() {
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_3s_ease-in-out_infinite]"></div>
                 <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3 md:gap-4">
-                    <div className="bg-white/10 backdrop-blur-xs p-2.5 md:p-3 rounded-xl border border-white/20">
-                      <Package className="w-6 h-6 md:w-8 md:h-8 text-white" />
+                    <div className="relative bg-white/90 p-2.5 md:p-3 rounded-xl border border-white">
+                      <Package className="w-6 h-6 md:w-8 md:h-8 text-slate-900" />
                     </div>
-                    <div>
-                      <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-0.5 md:mb-1">
+                    <div style={brandTitle}>
+                      <h2 className="text-xl md:text-2xl lg:text-3xl font-bold mb-0.5 md:mb-1">
                         Pièces {manufacturer.marque_name} populaires
                       </h2>
-                      <p className="text-white/80 text-xs md:text-sm">
+                      <p className="text-xs md:text-sm">
                         Les pièces les plus recherchées par nos clients
                       </p>
                     </div>
@@ -613,11 +619,11 @@ export default function BrandCatalogPage() {
 
                   {/* Badges compteurs */}
                   <div className="flex items-center gap-2">
-                    <div className="bg-white/10 backdrop-blur-md px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-white/20">
-                      <span className="text-white font-bold text-base md:text-lg">
+                    <div className="bg-white/90 px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-white">
+                      <span className="text-slate-900 font-bold text-base md:text-lg">
                         {apiParts.length}
                       </span>
-                      <span className="text-white/80 text-xs md:text-sm ml-1.5">
+                      <span className="text-slate-900 text-xs md:text-sm ml-1.5">
                         pièces
                       </span>
                     </div>
@@ -625,11 +631,11 @@ export default function BrandCatalogPage() {
                     {apiParts.filter((p) => p.seo_switch_content).length >
                       0 && (
                       <div
-                        className="hidden sm:flex items-center gap-1.5 bg-green-500/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-green-400/30"
+                        className="hidden sm:flex items-center gap-1.5 bg-white/90 px-3 py-1.5 rounded-full border border-green-600"
                         title="Descriptions SEO enrichies"
                       >
-                        <Zap className="w-3.5 h-3.5 text-green-300" />
-                        <span className="text-green-200 text-xs font-medium">
+                        <Zap className="w-3.5 h-3.5 text-green-700" />
+                        <span className="text-green-800 text-xs font-medium">
                           {apiParts.filter((p) => p.seo_switch_content).length}{" "}
                           SEO
                         </span>
@@ -664,39 +670,35 @@ export default function BrandCatalogPage() {
       {apiVehicles.length > 0 && (
         <div className="bg-gradient-to-b from-white to-gray-50 py-10 md:py-16 border-b border-gray-100">
           <div className="container mx-auto px-4">
-            {/* En-tête avec gradient de marque atténué */}
+            {/* En-tête avec gradient de marque */}
             <div className="relative mb-6 md:mb-12">
               <div
                 className="relative rounded-2xl p-4 md:p-8 shadow-xl overflow-hidden"
-                style={{
-                  backgroundImage: brandColor.backgroundImage
-                    .replace("to bottom right", "to bottom right")
-                    .replace(/\)/g, ", rgba(0,0,0,0.15))"),
-                }}
+                style={brandColor}
               >
                 {/* Effet shimmer */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_3s_ease-in-out_infinite]"></div>
                 <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 md:gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="bg-white/10 backdrop-blur-xs p-2.5 md:p-3 rounded-xl border border-white/20">
-                      <TrendingUp className="w-6 h-6 md:w-8 md:h-8 text-white" />
+                    <div className="relative bg-white/90 p-2.5 md:p-3 rounded-xl border border-white">
+                      <TrendingUp className="w-6 h-6 md:w-8 md:h-8 text-slate-900" />
                     </div>
-                    <div>
-                      <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-0.5 md:mb-1">
+                    <div style={brandTitle}>
+                      <h2 className="text-xl md:text-2xl lg:text-3xl font-bold mb-0.5 md:mb-1">
                         Véhicules {manufacturer.marque_name} les plus recherchés
                       </h2>
-                      <p className="text-white/80 text-xs md:text-sm">
+                      <p className="text-xs md:text-sm">
                         Découvrez les modèles préférés de nos clients
                       </p>
                     </div>
                   </div>
 
                   {/* Badge avec backdrop-blur */}
-                  <div className="bg-white/10 backdrop-blur-md px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-white/20">
-                    <span className="text-white font-bold text-base md:text-lg">
+                  <div className="bg-white/90 px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-white">
+                    <span className="text-slate-900 font-bold text-base md:text-lg">
                       {apiVehicles.length}
                     </span>
-                    <span className="text-white/80 text-xs md:text-sm ml-1.5 md:ml-2">
+                    <span className="text-slate-900 text-xs md:text-sm ml-1.5 md:ml-2">
                       véhicules
                     </span>
                   </div>

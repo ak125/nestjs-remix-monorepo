@@ -31,6 +31,7 @@ import {
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import { CheckoutPaiementSection } from "~/components/checkout/CheckoutPaiementSection";
 import { CheckoutStepper } from "~/components/checkout/CheckoutStepper";
+import { DeliveryRefusal } from "~/components/checkout/DeliveryRefusal";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
   MobileBottomBar,
@@ -45,12 +46,17 @@ import {
 import { Button } from "~/components/ui/button";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { Spinner } from "~/components/ui/spinner";
+import { useDeliveryShipping } from "~/hooks/useDeliveryShipping";
 import { useHydrated } from "~/hooks/useHydrated";
+import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
 import {
+  isUsableZipCode,
+  restoreLeadingZero,
+  toCountryChoice,
   type CheckoutActionError,
   type CheckoutFieldErrors,
   type CheckoutUserProfile,
@@ -69,6 +75,8 @@ import { serverObservabilityContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
 import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
+import { safeLocalStorage } from "~/utils/safe-storage";
 import {
   formatVehicleName,
   getVehicleFromCookie,
@@ -83,6 +91,9 @@ import {
 import { getAvailablePaymentMethods } from "../services/payment.server";
 
 export const headers = cartPageHeaders;
+
+const SHIPPING_ERROR_MESSAGE =
+  "Les frais de port n'ont pas pu être calculés pour cette adresse. Réessayez avant de payer.";
 
 export const handle = {
   hideGlobalFooter: true,
@@ -391,44 +402,13 @@ function formatPrice(price: number): string {
   }).format(price);
 }
 
-// -- localStorage helpers for guest persistence (point 7) --
-const STORAGE_KEY = "automecanik_checkout";
-
-function loadCheckoutState(): {
-  guestEmail?: string;
-  shippingAddress?: Partial<ShippingAddress>;
-} {
-  try {
-    const raw =
-      typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCheckoutState(guestEmail: string, addr: ShippingAddress) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ guestEmail, shippingAddress: addr }),
-    );
-  } catch {
-    // localStorage full or unavailable — ignore
-  }
-}
-
-function clearCheckoutState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
+/** Clé où l'ancien tunnel gardait la saisie de l'invité : effacée à l'ouverture. */
+const LEGACY_CHECKOUT_KEY = "automecanik_checkout";
 
 export default function CheckoutPage() {
   const ready = useHydrated();
   const data = useLoaderData<typeof loader>();
+  const returnPolicy = useReturnPolicy();
   const { cart, user, userProfile, paymentMethods, vehicle, googleClientId } =
     data as {
       cart: { items: CartItemType[]; summary: CartSummaryType } | null;
@@ -468,12 +448,11 @@ export default function CheckoutPage() {
     userProfile.address?.trim() &&
     userProfile.zipCode?.trim() &&
     userProfile.city?.trim() &&
-    userProfile.country?.trim()
+    userProfile.country?.trim() &&
+    // « 6000 » pour Nice : le client voit « 06000 » et le confirme avant de payer.
+    isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const shouldAutoSkip = !!user && hasCompleteAddress;
-
-  // (point 7) Restore guest state from localStorage
-  const savedState = useRef(loadCheckoutState());
 
   // Accordion state — start on paiement if auto-skip (point 1)
   const [activeSection, setActiveSection] = useState<string>(
@@ -481,36 +460,41 @@ export default function CheckoutPage() {
   );
   const [addressValidated, setAddressValidated] = useState(shouldAutoSkip);
 
-  // Guest email — restore from localStorage (point 7)
-  const [guestEmail, setGuestEmail] = useState(
-    !user ? savedState.current.guestEmail || "" : "",
-  );
+  // Saisie de l'invité : en mémoire tant que la page est ouverte, jamais stockée.
+  const [guestEmail, setGuestEmail] = useState("");
 
-  // Shipping address — restore from localStorage for guest (point 7)
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
     civility: "M.",
-    firstName:
-      userProfile?.firstName ||
-      user?.firstName ||
-      savedState.current.shippingAddress?.firstName ||
-      "",
-    lastName:
-      userProfile?.lastName ||
-      user?.lastName ||
-      savedState.current.shippingAddress?.lastName ||
-      "",
-    address:
-      userProfile?.address || savedState.current.shippingAddress?.address || "",
-    zipCode:
-      userProfile?.zipCode || savedState.current.shippingAddress?.zipCode || "",
-    city: userProfile?.city || savedState.current.shippingAddress?.city || "",
-    phone:
-      userProfile?.phone || savedState.current.shippingAddress?.phone || "",
-    country:
-      userProfile?.country ||
-      savedState.current.shippingAddress?.country ||
-      "France",
+    firstName: userProfile?.firstName || user?.firstName || "",
+    lastName: userProfile?.lastName || user?.lastName || "",
+    address: userProfile?.address || "",
+    zipCode: userProfile?.zipCode
+      ? restoreLeadingZero(userProfile.zipCode, userProfile.country)
+      : "",
+    city: userProfile?.city || "",
+    phone: userProfile?.phone || "",
+    country: toCountryChoice(userProfile?.country),
   });
+
+  // Code complété par le site (« 1000 » → « 01000 »), à confirmer par le client :
+  // une fiche belge enregistrée en France donnerait le port d'une autre commune.
+  const [proposedZipCode, setProposedZipCode] = useState(
+    shippingAddress.zipCode !== userProfile?.zipCode && userProfile?.zipCode
+      ? shippingAddress.zipCode
+      : null,
+  );
+  const deliveryShipping = useDeliveryShipping(
+    shippingAddress,
+    cart?.summary.delivery,
+    shippingAddress.zipCode === proposedZipCode,
+  );
+  const isAddressUnconfirmed = deliveryShipping.status === "unconfirmed";
+
+  const handleShippingAddressChange = (updated: ShippingAddress) => {
+    // Un code tapé par le client est le sien, même identique au code proposé.
+    if (updated.zipCode !== shippingAddress.zipCode) setProposedZipCode(null);
+    setShippingAddress(updated);
+  };
 
   // Payment
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -523,12 +507,9 @@ export default function CheckoutPage() {
       "cyberplus",
   );
 
-  // (point 7) Persist guest state to localStorage on change
   useEffect(() => {
-    if (!user) {
-      saveCheckoutState(guestEmail, shippingAddress);
-    }
-  }, [user, guestEmail, shippingAddress]);
+    safeLocalStorage.removeItem(LEGACY_CHECKOUT_KEY);
+  }, []);
 
   // Redirect state: idle → processing → slow → retry
   const [redirectPhase, setRedirectPhase] = useState<
@@ -545,7 +526,6 @@ export default function CheckoutPage() {
     ) {
       setIsRedirecting(true);
       setRedirectPhase("processing");
-      clearCheckoutState();
 
       // Store pending order for resume capability
       const orderId = (actionData as Record<string, unknown>).orderId as string;
@@ -657,6 +637,7 @@ export default function CheckoutPage() {
   // Livraison validated → open paiement + scroll (points 1, 2)
   // Note: trackAddPaymentInfo is called in a separate effect below (after total is computed)
   const handleLivraisonValidated = useCallback(() => {
+    setProposedZipCode(null);
     setAddressValidated(true);
     setActiveSection("paiement");
     scrollToPaiement();
@@ -720,6 +701,18 @@ export default function CheckoutPage() {
       return;
     }
 
+    // Jamais de paiement d'un port qui n'a pas été affiché pour cette adresse.
+    if (deliveryShipping.status !== "ready") {
+      toast.error(
+        deliveryShipping.status === "error"
+          ? SHIPPING_ERROR_MESSAGE
+          : (deliveryShipping.refusal ??
+              "Calcul des frais de port en cours, veuillez patienter un instant."),
+      );
+      submitGuardRef.current = false;
+      return;
+    }
+
     setClientErrors(null);
     const fd = new FormData();
     if (guestEmail) fd.set("guestEmail", guestEmail);
@@ -769,6 +762,7 @@ export default function CheckoutPage() {
 
   const canSubmitOrder =
     addressValidated &&
+    deliveryShipping.status === "ready" &&
     acceptedTerms &&
     (cart?.items?.length ?? 0) > 0 &&
     total > 0 &&
@@ -783,10 +777,10 @@ export default function CheckoutPage() {
 
   // Track payment info when paiement section opens
   useEffect(() => {
-    if (addressValidated && total > 0) {
+    if (addressValidated && deliveryShipping.status === "ready" && total > 0) {
       trackAddPaymentInfo(total, "card");
     }
-  }, [addressValidated, total]);
+  }, [addressValidated, deliveryShipping.status, total]);
 
   // Empty cart state
   if (!cart || loaderError) {
@@ -930,22 +924,24 @@ export default function CheckoutPage() {
               </svg>
               Paiement securise
             </span>
-            <span className="flex items-center gap-1.5">
-              <svg
-                className="h-4 w-4 text-orange-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-              Retours 30 jours
-            </span>
+            {returnPolicy && (
+              <span className="flex items-center gap-1.5">
+                <svg
+                  className="h-4 w-4 text-orange-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                {returnWindowLabel(returnPolicy)}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <svg
                 className="h-4 w-4 text-slate-500"
@@ -996,6 +992,37 @@ export default function CheckoutPage() {
           <div className="lg:col-span-2">
             {/* Vehicle context banner */}
             <CartVehicleBanner vehicle={vehicle || null} />
+
+            {deliveryShipping.status === "error" && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>{SHIPPING_ERROR_MESSAGE}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={deliveryShipping.retry}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            )}
+
+            {/* Section livraison ouverte : le motif s'affiche dans le formulaire. */}
+            {deliveryShipping.refusal && activeSection !== "livraison" && (
+              <div className="mb-4">
+                <DeliveryRefusal message={deliveryShipping.refusal}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("livraison")}
+                    className="min-h-11 font-medium underline underline-offset-2"
+                  >
+                    Changer d'adresse
+                  </button>
+                </DeliveryRefusal>
+              </div>
+            )}
 
             <Accordion
               type="single"
@@ -1119,12 +1146,14 @@ export default function CheckoutPage() {
                     user={user || null}
                     userProfile={userProfile || null}
                     shippingAddress={shippingAddress}
-                    onShippingAddressChange={setShippingAddress}
+                    onShippingAddressChange={handleShippingAddressChange}
+                    isZipCodeUnconfirmed={isAddressUnconfirmed}
                     guestEmail={guestEmail}
                     onGuestEmailChange={setGuestEmail}
                     onValidated={handleLivraisonValidated}
                     fieldErrors={fieldErrors}
                     emailConflict={actionError?.code === "EMAIL_CONFLICT"}
+                    deliveryRefusal={deliveryShipping.refusal}
                   />
                 </AccordionContent>
               </AccordionItem>
@@ -1180,7 +1209,18 @@ export default function CheckoutPage() {
 
           {/* Right column: Order summary sidebar */}
           <div className="lg:col-span-1">
-            <CheckoutOrderSummary cart={cart} total={total} vehicle={vehicle} />
+            <CheckoutOrderSummary
+              cart={cart}
+              total={total}
+              vehicle={vehicle}
+              isShippingPending={deliveryShipping.status === "pending"}
+              isAddressUnconfirmed={isAddressUnconfirmed}
+              deliveryZone={
+                deliveryShipping.status === "ready"
+                  ? cart.summary.delivery?.zone
+                  : undefined
+              }
+            />
           </div>
         </fieldset>
       </Form>
@@ -1266,7 +1306,12 @@ export default function CheckoutPage() {
           <Button
             type="submit"
             form="checkout-form"
-            disabled={!ready || isLocked}
+            disabled={
+              !ready ||
+              isLocked ||
+              isAddressUnconfirmed ||
+              !!deliveryShipping.refusal
+            }
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
           >
@@ -1277,6 +1322,10 @@ export default function CheckoutPage() {
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>
               </>
+            ) : deliveryShipping.refusal ? (
+              <span>Livraison indisponible</span>
+            ) : isAddressUnconfirmed ? (
+              <span>Adresse à confirmer</span>
             ) : (
               <span>Payer {formatPrice(total)}</span>
             )}

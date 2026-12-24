@@ -13,6 +13,7 @@ import {
 import { logger } from "~/utils/logger";
 import { type VehicleCookie } from "~/utils/vehicle-cookie";
 import {
+  cartSummarySchema,
   type CartItem,
   type CartSummary,
   type CartData,
@@ -508,6 +509,10 @@ class CartServerService {
           0,
         consigne_total: (totals?.consigne_total as number) || 0,
         currency: "EUR",
+        // Le backend envoie `null` tant qu'aucune adresse n'est connue.
+        delivery: cartSummarySchema.shape.delivery.parse(
+          backendData.delivery ?? undefined,
+        ),
       },
       metadata: {
         // L’API renvoie null pour un invité, le contrat frontend omet son identifiant.

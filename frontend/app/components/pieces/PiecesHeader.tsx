@@ -66,6 +66,9 @@ export const PiecesHeader = memo(function PiecesHeader({
   // Convertir le gradient CSS en classes Tailwind (approximation)
   // On garde la logique de gradient CSS inline pour plus de flexibilité
   const gradientStyle = brandGradient;
+  const titleStyle = brandColorsService.getBrandTitleStyle(
+    vehicle.marqueAlias || vehicle.marque,
+  );
 
   return (
     <>
@@ -91,13 +94,13 @@ export const PiecesHeader = memo(function PiecesHeader({
 
         <div className="relative z-10 container mx-auto px-4 max-w-7xl">
           {/* Hero Grid - Layout optimal */}
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
             {/* Zone de contenu principale */}
             <div className="space-y-5">
               {/* Header typographique optimisé - animations retirées pour LCP */}
-              <header>
+              <header className="w-fit" style={titleStyle}>
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-tight mb-3 tracking-tight">
-                  <span className="text-foreground from-white via-white to-white/90 drop-shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+                  <span className="drop-shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
                     {buildR2H1Emitted({
                       gammeName: gamme.name,
                       marque: vehicle.marque,

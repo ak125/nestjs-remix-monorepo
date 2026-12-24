@@ -17,6 +17,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import { SITE_ORIGIN } from '@config/site.constants';
+import { DomainValidationException, ErrorCodes } from '@common/exceptions';
 import { OrderCalculationService } from './order-calculation.service';
 import { OrderStatusService } from './order-status.service';
 import { ShippingService } from '../../shipping/shipping.service';
@@ -27,6 +28,17 @@ import {
   CustomerEmailData,
 } from '../../../services/mail.service';
 import { ORDER_EVENTS, type OrderCreatedEvent } from '../events/order.events';
+
+/** Adresse telle que la facture du client l'affiche */
+export interface InvoiceAddress {
+  civility: string | null;
+  lastName: string | null;
+  firstName: string | null;
+  address: string | null;
+  zipCode: string | null;
+  city: string | null;
+  country: string | null;
+}
 
 /** Postal address for billing or shipping */
 export interface OrderAddress {
@@ -248,7 +260,7 @@ const MONTANT_TEXTE = /^\d+(?:\.\d{1,2})?$/;
 
 /** Montant texte en centimes ; vide = 0 (même lecture que `coalesce(nullif(x,''),'0')`),
  * `null` si la valeur n'est pas un montant. */
-function centimesDuTexte(valeur: unknown): number | null {
+export function centimesDuTexte(valeur: unknown): number | null {
   const texte = valeur == null ? '' : String(valeur).trim();
   if (texte === '') return 0;
   if (!MONTANT_TEXTE.test(texte)) return null;
@@ -257,7 +269,7 @@ function centimesDuTexte(valeur: unknown): number | null {
 }
 
 /** Centimes → « 12.34 », sans passer par un flottant. */
-function texteDesCentimes(centimes: number): string {
+export function texteDesCentimes(centimes: number): string {
   return `${Math.floor(centimes / 100)}.${String(centimes % 100).padStart(2, '0')}`;
 }
 
@@ -298,6 +310,24 @@ export class OrdersService extends SupabaseBaseService {
   }
 
   /**
+   * Refuse une adresse non servie (étranger, Terres australes, code illisible).
+   * Rien n'est écrit : les routes l'appellent avant l'idempotence et le compte
+   * invité, `createOrder` avant toute lecture.
+   */
+  assertDeliverable(address?: OrderAddress | null): void {
+    const refusal = this.shippingCalculator.deliveryRefusal(
+      address?.zipCode,
+      address?.country,
+    );
+    if (!refusal) return;
+    this.logger.warn('order_refused reason=address_not_served');
+    throw new DomainValidationException({
+      code: ErrorCodes.SHIPPING.ADDRESS_NOT_SERVED,
+      message: refusal,
+    });
+  }
+
+  /**
    * Créer une commande complète.
    *
    * INVARIANT F2 (Vault #301, canon `commerce-runtime/authority-graph.yaml#authorities.cart`) :
@@ -333,6 +363,8 @@ export class OrdersService extends SupabaseBaseService {
         );
       }
 
+      this.assertDeliverable(orderData.shippingAddress);
+
       // Prix et consigne : ceux du tarif en vigueur, jamais ceux de la requête.
       const lignes = await this.lignesAuTarifEnVigueur(orderData.orderLines);
 
@@ -350,9 +382,14 @@ export class OrdersService extends SupabaseBaseService {
       }));
       const totalWeightG =
         await this.shippingCalculator.getCartItemsWeight(orderItems);
+      // Zone de l'adresse livrée : le forfait ne vaut que pour la métropole.
       const shippingCost = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         subtotalForShipping,
+        this.shippingCalculator.determineZone(
+          orderData.shippingAddress?.zipCode,
+          orderData.shippingAddress?.country,
+        ),
       );
 
       // Calculer totaux
@@ -715,6 +752,80 @@ export class OrdersService extends SupabaseBaseService {
       this.logger.error(`Erreur getOrderById(${orderId}):`, error);
       throw error;
     }
+  }
+
+  /**
+   * Adresses de facturation et de livraison affichées par la facture.
+   *
+   * La copie prise à la commande fait foi. Une commande sans copie désigne une
+   * fiche du carnet d'adresses : elle n'est lue que si elle appartient au
+   * client de la commande. Sinon `null` : l'adresse n'est pas devinée.
+   */
+  async getInvoiceAddresses(order: Record<string, unknown>): Promise<{
+    billing_address: InvoiceAddress | null;
+    delivery_address: InvoiceAddress | null;
+  }> {
+    const [billing_address, delivery_address] = await Promise.all([
+      this.getInvoiceAddress(
+        order,
+        order.ord_billing_snapshot,
+        TABLES.xtr_customer_billing_address,
+        'cba',
+        order.ord_cba_id,
+      ),
+      this.getInvoiceAddress(
+        order,
+        order.ord_shipping_snapshot,
+        TABLES.xtr_customer_delivery_address,
+        'cda',
+        order.ord_cda_id,
+      ),
+    ]);
+    return { billing_address, delivery_address };
+  }
+
+  private async getInvoiceAddress(
+    order: Record<string, unknown>,
+    copy: unknown,
+    table: string,
+    prefix: 'cba' | 'cda',
+    addressId: unknown,
+  ): Promise<InvoiceAddress | null> {
+    const text = (value: unknown) => (value ? String(value) : null);
+    const snapshot = copy as OrderAddress | null | undefined;
+
+    if (snapshot?.address) {
+      return {
+        civility: null,
+        lastName: text(snapshot.lastName),
+        firstName: text(snapshot.firstName),
+        address: text(snapshot.address),
+        zipCode: text(snapshot.zipCode),
+        city: text(snapshot.city),
+        country: text(snapshot.country),
+      };
+    }
+    if (!addressId) return null;
+
+    const { data, error } = await this.supabase
+      .from(table)
+      .select('*')
+      .eq(`${prefix}_id`, addressId)
+      .eq(`${prefix}_cst_id`, order.ord_cst_id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+
+    const row = data as Record<string, unknown>;
+    return {
+      civility: text(row[`${prefix}_civility`]),
+      lastName: text(row[`${prefix}_name`]),
+      firstName: text(row[`${prefix}_fname`]),
+      address: text(row[`${prefix}_address`]),
+      zipCode: text(row[`${prefix}_zip_code`]),
+      city: text(row[`${prefix}_city`]),
+      country: text(row[`${prefix}_country`]),
+    };
   }
 
   /**
@@ -1123,19 +1234,7 @@ export class OrdersService extends SupabaseBaseService {
     }
 
     // Un seul supplément vivant par commande ; un supplément annulé ne compte pas.
-    const { data: enfants, error: enfantsError } = await this.supabase
-      .from(TABLES.xtr_order)
-      .select('ord_id, ord_ords_id')
-      .eq('ord_parent', parentOrderId);
-    if (enfantsError) throw echecLecture('des suppléments', enfantsError);
-    const enCours = (enfants ?? []).find(
-      (e) => e.ord_ords_id !== OrderStatus.CANCELLED,
-    );
-    if (enCours) {
-      throw new ConflictException(
-        `La commande ${parentOrderId} a déjà un supplément non annulé (${enCours.ord_id}).`,
-      );
-    }
+    await this.verifierAucunSupplementVivant(parentOrderId);
 
     // Équivalent : affiché, autre que la pièce en rupture, avec sa marque.
     if (String(pieceId) === String(ligne.orl_pg_id)) {
@@ -1204,12 +1303,157 @@ export class OrdersService extends SupabaseBaseService {
     }
     const unitCentimes = totalCentimes / quantity;
 
+    const email = await this.emailClientPourLien(
+      String(parent.ord_cst_id),
+      parentOrderId,
+    );
+
+    // Création atomique : commande + ligne + ORDER_CREATED.
+    const enRupture =
+      `${ligne.orl_pm_name ?? ''} ${ligne.orl_art_ref ?? ''}`.trim();
+    const { orderId, paymentUrl } = await this.creerCommandeEnfant(
+      parent,
+      {
+        totalCentimes,
+        email,
+        info: `Supplément de la commande ${parentOrderId} : ${quantity} × ${marque.pm_name} ${piece.piece_ref} (${texteDesCentimes(venteTtcCentimes)} € TTC) au lieu de ${enRupture} en rupture fournisseur, moins ${texteDesCentimes(payeCentimes)} € déjà payés ; port déjà payé sur la commande d'origine.`,
+        line: {
+          orl_pg_id: String(pieceId),
+          orl_pg_name: `${piece.piece_name} — supplément échange (remplace ${enRupture})`,
+          orl_pm_name: marque.pm_name,
+          orl_art_ref: piece.piece_ref,
+          orl_art_quantity: String(quantity),
+          orl_art_price_sell_unit_ttc: texteDesCentimes(unitCentimes),
+        },
+        logDetail: `${quantity} × pièce ${pieceId}`,
+      },
+      ctx,
+    );
+
+    return {
+      orderId,
+      parentOrderId,
+      totalTtc: totalCentimes / 100,
+      unitTtc: unitCentimes / 100,
+      quantity,
+      paymentUrl,
+    };
+  }
+
+  /**
+   * Mandat BM : supplément motivé (pièce plus chère, port plus cher…).
+   * Commande ENFANT non payée d'une ligne « Supplément : <motif> », créée par
+   * `create_order_atomic` ; `paymentUrl` mène au paiement Paybox, qui relit le
+   * montant en base. Mêmes garde-fous que `createSupplementOrder` : commande
+   * d'origine payée et non annulée, un seul supplément vivant, client avec
+   * e-mail. En plus : commande pas encore expédiée (la facture part à
+   * l'expédition). N'envoie aucun mail : `OrderBillingService` s'en charge.
+   */
+  async createReasonedSupplementOrder(
+    parentOrderId: string,
+    input: { amountTtcCents: number; reason: string },
+    ctx: { userId?: string } = {},
+  ): Promise<{ orderId: string; totalTtc: number; paymentUrl: string }> {
+    const { amountTtcCents, reason } = input;
+    if (!Number.isInteger(amountTtcCents) || amountTtcCents <= 0) {
+      throw new BadRequestException('Montant du supplément invalide.');
+    }
+    const motif = typeof reason === 'string' ? reason.trim() : '';
+    if (motif.length < 3 || motif.length > 500) {
+      throw new BadRequestException('Motif du supplément requis (3 à 500).');
+    }
+    const { data: parent, error: parentError } = await this.supabase
+      .from(TABLES.xtr_order)
+      .select(
+        'ord_id, ord_cst_id, ord_is_pay, ord_date_pay, ord_ords_id, ord_date_ship, ord_cba_id, ord_cda_id, ord_billing_snapshot, ord_shipping_snapshot',
+      )
+      .eq('ord_id', parentOrderId)
+      .maybeSingle();
+    if (parentError) {
+      throw new Error(
+        `Lecture de la commande impossible : ${parentError.message}`,
+      );
+    }
+    if (!parent) {
+      throw new NotFoundException(`Commande ${parentOrderId} introuvable.`);
+    }
+    const payee =
+      String(parent.ord_is_pay) === '1' &&
+      parent.ord_date_pay != null &&
+      String(parent.ord_date_pay).trim() !== '';
+    if (!payee || parent.ord_ords_id === OrderStatus.CANCELLED) {
+      throw new ConflictException(
+        `La commande ${parentOrderId} n'est pas payée, ou est annulée : pas de supplément possible.`,
+      );
+    }
+    if (parent.ord_date_ship) {
+      throw new ConflictException(
+        `La commande ${parentOrderId} est déjà expédiée : supplément à traiter à la main.`,
+      );
+    }
+    await this.verifierAucunSupplementVivant(parentOrderId);
+    const email = await this.emailClientPourLien(
+      String(parent.ord_cst_id),
+      parentOrderId,
+    );
+    const total = texteDesCentimes(amountTtcCents);
+    const { orderId, paymentUrl } = await this.creerCommandeEnfant(
+      parent,
+      {
+        totalCentimes: amountTtcCents,
+        email,
+        info: `Supplément de la commande ${parentOrderId} : ${total} € TTC — ${motif}`,
+        line: {
+          orl_pg_id: null,
+          orl_pg_name: `Supplément : ${motif}`,
+          orl_pm_name: null,
+          orl_art_ref: null,
+          orl_art_quantity: '1',
+          orl_art_price_sell_unit_ttc: total,
+        },
+        logDetail: motif,
+      },
+      ctx,
+    );
+    return { orderId, totalTtc: amountTtcCents / 100, paymentUrl };
+  }
+
+  /** Un supplément non annulé existe déjà ⇒ 409. */
+  private async verifierAucunSupplementVivant(
+    parentOrderId: string,
+  ): Promise<void> {
+    const { data: enfants, error: enfantsError } = await this.supabase
+      .from(TABLES.xtr_order)
+      .select('ord_id, ord_ords_id')
+      .eq('ord_parent', parentOrderId);
+    if (enfantsError) {
+      throw new Error(
+        `Lecture des suppléments impossible : ${enfantsError.message}`,
+      );
+    }
+    const enCours = (enfants ?? []).find(
+      (e) => e.ord_ords_id !== OrderStatus.CANCELLED,
+    );
+    if (enCours) {
+      throw new ConflictException(
+        `La commande ${parentOrderId} a déjà un supplément non annulé (${enCours.ord_id}).`,
+      );
+    }
+  }
+
+  /** Adresse e-mail du client, sans laquelle le lien de paiement est refusé. */
+  private async emailClientPourLien(
+    customerId: string,
+    parentOrderId: string,
+  ): Promise<string> {
     const { data: client, error: clientError } = await this.supabase
       .from(TABLES.xtr_customer)
       .select('cst_mail')
-      .eq('cst_id', String(parent.ord_cst_id))
+      .eq('cst_id', customerId)
       .maybeSingle();
-    if (clientError) throw echecLecture('du client', clientError);
+    if (clientError) {
+      throw new Error(`Lecture du client impossible : ${clientError.message}`);
+    }
     const email =
       typeof client?.cst_mail === 'string' ? client.cst_mail.trim() : '';
     if (!email) {
@@ -1217,12 +1461,41 @@ export class OrdersService extends SupabaseBaseService {
         `Le client de la commande ${parentOrderId} n'a pas d'adresse e-mail : le lien de paiement serait refusé.`,
       );
     }
+    return email;
+  }
 
-    // Création atomique : commande + ligne + ORDER_CREATED.
+  /**
+   * Commande enfant (`ord_parent`) non payée d'une ligne, port et consigne à 0,
+   * par `create_order_atomic`, puis ORDER_CREATED. Rend le lien de paiement.
+   */
+  private async creerCommandeEnfant(
+    parent: {
+      ord_id: string;
+      ord_cst_id: unknown;
+      ord_cba_id?: unknown;
+      ord_cda_id?: unknown;
+      ord_billing_snapshot?: unknown;
+      ord_shipping_snapshot?: unknown;
+    },
+    spec: {
+      totalCentimes: number;
+      email: string;
+      info: string;
+      line: {
+        orl_pg_id: string | null;
+        orl_pg_name: string;
+        orl_pm_name: string | null;
+        orl_art_ref: string | null;
+        orl_art_quantity: string;
+        orl_art_price_sell_unit_ttc: string;
+      };
+      logDetail: string;
+    },
+    ctx: { userId?: string },
+  ): Promise<{ orderId: string; paymentUrl: string }> {
+    const parentOrderId = String(parent.ord_id);
     const orderId = await this.generateOrderNumber();
-    const total = texteDesCentimes(totalCentimes);
-    const enRupture =
-      `${ligne.orl_pm_name ?? ''} ${ligne.orl_art_ref ?? ''}`.trim();
+    const total = texteDesCentimes(spec.totalCentimes);
     const order = {
       ord_id: orderId,
       ord_cst_id: String(parent.ord_cst_id),
@@ -1234,7 +1507,7 @@ export class OrdersService extends SupabaseBaseService {
       ord_deposit_ttc: '0.00',
       ord_shipping_fee_ttc: '0.00',
       ord_total_ttc: total,
-      ord_info: `Supplément de la commande ${parentOrderId} : ${quantity} × ${marque.pm_name} ${piece.piece_ref} (${texteDesCentimes(venteTtcCentimes)} € TTC) au lieu de ${enRupture} en rupture fournisseur, moins ${texteDesCentimes(payeCentimes)} € déjà payés ; port déjà payé sur la commande d'origine.`,
+      ord_info: spec.info,
       ord_ords_id: OrderStatus.PROCESSING,
       ord_cba_id: parent.ord_cba_id ?? null,
       ord_cda_id: parent.ord_cda_id ?? null,
@@ -1244,12 +1517,7 @@ export class OrdersService extends SupabaseBaseService {
     const line = {
       orl_id: `${orderId}-L001`,
       orl_ord_id: orderId,
-      orl_pg_id: String(pieceId),
-      orl_pg_name: `${piece.piece_name} — supplément échange (remplace ${enRupture})`,
-      orl_pm_name: marque.pm_name,
-      orl_art_ref: piece.piece_ref,
-      orl_art_quantity: String(quantity),
-      orl_art_price_sell_unit_ttc: texteDesCentimes(unitCentimes),
+      ...spec.line,
       orl_art_price_sell_ttc: total,
       orl_art_deposit_unit_ttc: null,
       orl_art_deposit_ttc: null,
@@ -1273,7 +1541,7 @@ export class OrdersService extends SupabaseBaseService {
     this.eventEmitter.emit(ORDER_EVENTS.CREATED, {
       orderId,
       customerId: String(parent.ord_cst_id),
-      totalTtc: totalCentimes / 100,
+      totalTtc: spec.totalCentimes / 100,
       linesCount: 1,
       lines: [
         { lineId: line.orl_id, productId: line.orl_pg_id, websiteUrl: null },
@@ -1282,16 +1550,12 @@ export class OrdersService extends SupabaseBaseService {
       correlationId,
     } satisfies OrderCreatedEvent);
     this.logger.log(
-      `Supplément ${orderId} créé pour ${parentOrderId} : ${total} € TTC (${quantity} × pièce ${pieceId}), utilisateur ${ctx.userId ?? 'inconnu'}`,
+      `Supplément ${orderId} créé pour ${parentOrderId} : ${total} € TTC (${spec.logDetail}), utilisateur ${ctx.userId ?? 'inconnu'}`,
     );
 
     return {
       orderId,
-      parentOrderId,
-      totalTtc: totalCentimes / 100,
-      unitTtc: unitCentimes / 100,
-      quantity,
-      paymentUrl: `${SITE_ORIGIN}/api/paybox/redirect?${new URLSearchParams({ orderId, amount: total, email })}`,
+      paymentUrl: `${SITE_ORIGIN}/api/paybox/redirect?${new URLSearchParams({ orderId, amount: total, email: spec.email })}`,
     };
   }
 

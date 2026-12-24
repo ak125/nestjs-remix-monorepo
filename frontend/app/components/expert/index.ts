@@ -31,7 +31,6 @@ export {
   CompactTrustBadgesV2,
   FooterTrustRowV2,
 } from "./TrustRowV2";
-export type { TrustRowV2Props, TrustBadgeV2 } from "./TrustRowV2";
 
 // ============================================================================
 // Compatibility Badge + Resolver

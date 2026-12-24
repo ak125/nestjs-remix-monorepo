@@ -8,6 +8,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Link } from "react-router";
+import { DeliveryRefusal } from "~/components/checkout/DeliveryRefusal";
 import { Badge } from "~/components/ui/badge";
 import {
   Tooltip,
@@ -16,11 +17,13 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 import { useHydrated } from "~/hooks/useHydrated";
+import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import {
+  applicableFreeShippingScope,
+  applicableFreeShippingThreshold,
   formatPrice,
-  FREE_SHIPPING_SCOPE,
-  FREE_SHIPPING_THRESHOLD,
 } from "./cart-utils";
 
 export function CheckoutLink({
@@ -64,7 +67,22 @@ export function CartSummaryBlock({
       summary.tax_amount +
       summary.shipping_cost -
       (summary.discount_amount || 0);
-  const isEligibleFreeShipping = summary.subtotal >= FREE_SHIPPING_THRESHOLD;
+  const shippingPolicy = useShippingPolicy();
+  const returnPolicy = useReturnPolicy();
+  // Seuil de la zone livrée si elle est connue (`null` en Corse et en DOM-TOM :
+  // port jamais offert), sinon celui de la métropole.
+  const freeShippingThreshold = applicableFreeShippingThreshold(
+    summary.delivery?.free_from_subtotal,
+    shippingPolicy,
+  );
+  const freeShippingScope = applicableFreeShippingScope(
+    summary.delivery?.free_from_subtotal,
+    shippingPolicy,
+  );
+  const destination = summary.delivery?.destination;
+  const refusal = summary.delivery?.refusal;
+  const isEligibleFreeShipping =
+    freeShippingThreshold !== null && summary.subtotal >= freeShippingThreshold;
   const isLite =
     summary.total_items <= 3 &&
     !(summary.consigne_total > 0) &&
@@ -146,24 +164,44 @@ export function CartSummaryBlock({
 
         <div className="flex justify-between items-center py-3 border-b border-slate-100">
           <span className="text-slate-600 flex items-center gap-2">
-            <Truck className="h-4 w-4" />
-            Livraison
+            <Truck className="h-4 w-4 shrink-0" />
+            <span>
+              Livraison{destination && ` ${destination}`}
+              {destination && (
+                <Link
+                  to="/checkout"
+                  className="flex min-h-11 items-center text-xs text-slate-500 underline underline-offset-2 hover:text-slate-700 sm:min-h-0"
+                >
+                  Changer d'adresse
+                </Link>
+              )}
+            </span>
           </span>
-          {isEligibleFreeShipping ? (
+          {refusal ? (
+            <span className="text-sm font-medium text-slate-600">
+              Indisponible
+            </span>
+          ) : isEligibleFreeShipping ? (
             <span className="text-right">
               <span className="font-bold text-green-600">OFFERTE</span>
-              <span className="block text-xs text-slate-500">
-                {FREE_SHIPPING_SCOPE}
-              </span>
+              {freeShippingScope && (
+                <span className="block text-xs text-slate-500">
+                  {freeShippingScope}
+                </span>
+              )}
             </span>
           ) : summary.shipping_cost > 0 ? (
             <span className="font-medium">
               {formatPrice(summary.shipping_cost)}
             </span>
+          ) : freeShippingThreshold !== null ? (
+            <span className="text-right text-sm text-slate-400 italic">
+              Offerte d{"\u00e8"}s {formatPrice(freeShippingThreshold)}{" "}
+              {freeShippingScope}
+            </span>
           ) : (
             <span className="text-sm text-slate-400 italic">
-              Offerte d{"\u00e8"}s {formatPrice(FREE_SHIPPING_THRESHOLD)}{" "}
-              {FREE_SHIPPING_SCOPE}
+              Calcul{"\u00e9"}e avant le paiement
             </span>
           )}
         </div>
@@ -199,6 +237,16 @@ export function CartSummaryBlock({
         </div>
       </div>
       <div className="px-4 sm:px-6 pb-4 sm:pb-6 space-y-3">
+        {refusal && (
+          <DeliveryRefusal message={refusal}>
+            <Link
+              to="/checkout"
+              className="flex min-h-11 items-center font-medium underline underline-offset-2"
+            >
+              Changer d'adresse
+            </Link>
+          </DeliveryRefusal>
+        )}
         <CheckoutLink
           disabled={isUpdating}
           className="w-full py-4 px-6 bg-cta hover:bg-cta-hover rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3"
@@ -220,10 +268,12 @@ export function CartSummaryBlock({
             <Truck className="h-4 w-4" />
             <span>Exp{"\u00e9"}dition 24-48h</span>
           </div>
-          <div className="flex flex-col items-center gap-1">
-            <RotateCcw className="h-4 w-4" />
-            <span>Retours 30 jours</span>
-          </div>
+          {returnPolicy && (
+            <div className="flex flex-col items-center gap-1">
+              <RotateCcw className="h-4 w-4" />
+              <span>{returnWindowLabel(returnPolicy)}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import { Truck } from "lucide-react";
 import {
-  FREE_SHIPPING_SCOPE,
-  FREE_SHIPPING_THRESHOLD,
+  applicableFreeShippingScope,
+  applicableFreeShippingThreshold,
 } from "~/components/cart/cart-utils";
+import { useShippingPolicy } from "~/hooks/useRootData";
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -13,13 +14,25 @@ function formatPrice(price: number): string {
 
 interface Props {
   subtotal: number;
-  threshold?: number;
+  /**
+   * Seuil de la zone livrée ; `null` = zone sans port offert (Corse, DOM-TOM) ;
+   * absent = aucune adresse connue, règle de la métropole servie par le backend.
+   */
+  zoneThreshold?: number | null;
 }
 
-export function FreeShippingBar({
-  subtotal,
-  threshold = FREE_SHIPPING_THRESHOLD,
-}: Props) {
+export function FreeShippingBar({ subtotal, zoneThreshold }: Props) {
+  const shippingPolicy = useShippingPolicy();
+  // Seuil inconnu : aucune promesse affichée.
+  if (!shippingPolicy) return null;
+
+  const threshold = applicableFreeShippingThreshold(
+    zoneThreshold,
+    shippingPolicy,
+  );
+  // Corse et DOM-TOM : ni promesse de port offert ni progression.
+  if (threshold === null) return null;
+  const scope = applicableFreeShippingScope(zoneThreshold, shippingPolicy);
   const progress = Math.min((subtotal / threshold) * 100, 100);
   const remaining = Math.max(threshold - subtotal, 0);
   const isEligible = subtotal >= threshold;
@@ -31,7 +44,7 @@ export function FreeShippingBar({
           <Truck className="h-4 w-4 shrink-0" />
           <p className="font-bold text-sm flex-1">
             Livraison OFFERTE{" "}
-            <span className="font-normal">{FREE_SHIPPING_SCOPE}</span>
+            {scope && <span className="text-xs font-normal">{scope}</span>}
           </p>
           <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full">
             0,00&nbsp;&euro;
@@ -54,7 +67,7 @@ export function FreeShippingBar({
         <p className="text-xs text-slate-700 flex-1">
           Plus que{" "}
           <strong className="text-cta">{formatPrice(remaining)}</strong> pour la
-          livraison gratuite {FREE_SHIPPING_SCOPE}
+          livraison gratuite {scope}
         </p>
         {getMessage() && (
           <span className="text-xs text-slate-500">{getMessage()}</span>

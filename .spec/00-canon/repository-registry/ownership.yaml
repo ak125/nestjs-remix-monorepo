@@ -1799,6 +1799,17 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Logo et icônes de la marque (SVG sources et WebP servis), mandats LT-4 et LT-7.
+  - glob: frontend/public/logo-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  - glob: frontend/public/icon-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -2033,5 +2044,43 @@ entries:
   - glob: backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt*.sql
     domain: D5
     owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_marque (description Renault), __seo_r7_pages et
+  # __seo_r8_pages : champs de la carte grise et kilométrages sans source
+  # (mandat MG). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Textes de __seo_r1_gamme_slots (points à vérifier avant l'achat, page R1) :
+  # accents rétablis et budgets sans source retirés (mandat KD-44).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r1_points_a_verifier_accents_budgets_mandat_kd44*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+
+  # Textes de __seo_gamme_conseil (conseils, page R3) : mots collés, accents,
+  # apostrophes et caractères illisibles (mandat KD-49).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+
+  # Facturation du site : migration factures et avoirs, documents pour le comptable
+  # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261117_order_billing_capture_invoice*.sql
+    domain: D11
+    owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: high
+  - glob: docs/facturation/**
+    domain: D11
+    owner: '@ak125/payments-team'
     sourceConfidence: high
     risk: low
