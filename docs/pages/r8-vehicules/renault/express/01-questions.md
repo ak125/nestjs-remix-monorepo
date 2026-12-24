@@ -8,7 +8,7 @@ C = commune à toutes les pages véhicule, rendue par la PR #2224 ; les question
 |---|---|---|---|---|
 | Quel code moteur correspond à mon Express 1.6 D ? | P | absente | R8, question 1 | catalogue |
 | Pourquoi n'y a-t-il pas de filtre d'habitacle pour mon Express 1.6 D ? | P | absente | R8, question 2 | page filtre d'habitacle |
-| Mon certificat d'immatriculation est ancien et n'a pas de champ « E » : que faire ? | P | absente | R8, question 3 | directive 1999/37/CE |
+| Mon certificat d'immatriculation est ancien et n'a pas de champ « E » : que faire ? | P | absente | R8, question 3 | directive 1999/37/CE, Assemblée nationale |
 | Où trouver la périodicité des révisions ? | C | absente | R8, rendu de #2224 | carnet d'entretien |
 | Où trouver la référence de votre pièce actuelle ? | C | absente | R8, rendu de #2224 | aucune nécessaire |
 | Où lire le numéro d'identification ? | C | partielle, dans un conseil | R8, rendu de #2224 | directive 1999/37/CE |

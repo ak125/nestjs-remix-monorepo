@@ -12,4 +12,5 @@
 - Le bloc « Préparer mon entretien » de ce rendu est un choix d'intervention qui mène aux pièces. Le
   texte sur l'entretien et « Votre véhicule » de [04-contenu.md](04-contenu.md) n'y sont pas : ils
   restent des propositions.
+- Image du catalogue, regardée le 2026-12-24 : elle montre bien une Clio III.
 - Servie : non.

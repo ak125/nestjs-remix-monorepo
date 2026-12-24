@@ -37,8 +37,8 @@ de #2224. Sans questions relues, les communes restent.
 **Pourquoi n'y a-t-il pas de filtre d'habitacle pour mon Express 1.6 D ?** Notre catalogue n'en propose pas pour cette version. Cela ne dit pas si votre voiture a un emplacement prévu pour ce filtre : demandez à notre service client de vérifier.
 <!-- S3. -->
 
-**Ma carte grise est ancienne et n'a pas de champ « E » : que faire ?** Ces repères viennent d'une règle européenne que les États devaient appliquer avant le 1er juin 2004. Une carte grise plus ancienne peut ne pas les porter. Contactez notre service client avec le document en main.
-<!-- S4, article 8. L'absence du repère sur les anciennes cartes grises françaises est déduite de cette date : à confirmer par une source française. -->
+**Ma carte grise est ancienne et n'a pas de champ « E » : que faire ?** Les cartes grises portent ces repères depuis le 1er juin 2004 en France. Une carte plus ancienne peut ne pas les avoir. Contactez notre service client avec le document en main.
+<!-- S4, article 8, et S6. -->
 
 ## Écarté
 
@@ -55,4 +55,5 @@ de #2224. Sans questions relues, les communes restent.
 - S2. Catalogue AutoMecanik, API publique du site, lue le 2026-12-23. À confirmer chez le constructeur (décision 159).
 - S3. Pages de pièces servies pour ce véhicule, lues le 2026-12-23 : filtre d'habitacle (`/pieces/filtre-d-habitacle-424/…`). Une offre change : relire ces pages avant publication.
 - S4. Directive 1999/37/CE, version d'origine, [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:31999L0037), lue le 2026-12-23. Absente de RAW.
+- S6. Assemblée nationale, réponse du ministre à la question écrite n° 69474, 12e législature, [texte](https://questions.assemblee-nationale.fr/dyn/12/questions/QANR5L12QE69474.pdf), lue le 2026-12-24 (SHA-256 `7ac76dcc264f5c674c65103eca00ea094cbae195556c671f26f4cd56e9167590`) : nouveau modèle de carte grise délivré en France depuis le 1er juin 2004, avec de nouvelles rubriques précédées d'un code communautaire.
 - S5. Renault, [site des notices](https://www.user-manual.renault.com/fr/notices), consulté le 2026-12-23 : recherche par nom et liste des modèles. Aucune notice pour cette génération.

@@ -10,6 +10,9 @@ Renault en premier.
 | Rendu réel de #2449 | gardé par Marwane le 2026-12-23, avec le titre, la description et le H1 servis | les textes propres à Renault et les photos ne s'affichent qu'une fois les blocs de contenu en base |
 
 - Ce choix n'est pas un accord de fusion.
-- Maquette gardée hors dépôt. Photos de Clio III, Mégane IV, Captur II et Kangoo III annoncées comme venant
-  de Wikimedia Commons ; auteurs et licences à confirmer avant tout usage.
+- Maquette gardée hors dépôt. Quatre modèles retenus dans #2449, tête `69fb17cf2` : Clio III, Mégane IV,
+  Captur II et Kangoo III. Photos de Wikimedia Commons, regardées le 2026-12-24 : chacune montre le bon
+  modèle. Le site ne sert pas encore ces fichiers. Auteurs et licences à confirmer avant tout usage.
+- Sans ces photos : l'image de la Mégane IV au catalogue montre deux coupés Mégane III, et le catalogue n'a
+  pas d'image pour la Captur II ni pour la Kangoo III.
 - Servie : non. La page en PROD porte l'ancien texte (lue le 2026-12-23).
