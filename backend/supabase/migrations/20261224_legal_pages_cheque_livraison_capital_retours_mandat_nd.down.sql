@@ -15,7 +15,7 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE nd_empreintes (alias text, avant text, apres text, desc_avant text, desc_apres text) ON COMMIT DROP;
   INSERT INTO nd_empreintes (alias, avant, apres, desc_avant, desc_apres) VALUES
-    ('cgv', 'ff1f9e61de7691d3d955ec2cf0dd10b4', 'ff59043af9d2cbfdc10ed5316197039b',
+    ('cgv', '5e1dfa6c458230fe91cc3de8878625eb', 'ff59043af9d2cbfdc10ed5316197039b',
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('cpuc', 'dd58881346d818ec7fefc1235b8f5f44', '0da2d6e54ec0268766596f9b91fb19bf',
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
@@ -42,7 +42,7 @@ BEGIN
       'au capital de 8.000 Euros'),
     ('cgv', 'content', '<li>Virement bancaire</li>',
       E'<li>Chèque bancaire</li>\r\n<li>Virement bancaire</li>'),
-    ('cgv', 'content', '<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>',
+    ('cgv', 'content', E'<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>\r\n<p>Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part.</p>',
       '<p>Vous disposez de 14 jours ouvrés à compter de la réception pour exercer votre droit de rétractation.</p>'),
     ('gcrg', 'content', '<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>',
       '<p>Vous disposez de <strong>14 jours</strong> à compter de la réception de votre commande pour exercer votre droit de rétractation.</p>'),
