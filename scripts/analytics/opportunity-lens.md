@@ -53,6 +53,8 @@ Ce sont des hypothèses de pilotage : elles ne remplacent aucun seuil métier.
   entre deux fenêtres.
 - Une seule action par intention, entité et page responsable, même avec plusieurs signaux.
 - La page responsable est une URL **observée** dans l'export. Sinon le besoin est consigné, sans URL.
+- « 1.5 dCi » ne désigne pas une motorisation : deux `type_id` de même nom laissent la page à départager,
+  ou une alerte demande la puissance en ch.
 - La part de clics sans requête nommée reste non attribuée. GA4 est rapproché par page et par
   période ; une dimension absente ou `(not set)` est « inconnu », jamais « organic ».
 - Aucune note sur 100 : les barèmes ne sont pas documentés et `strategy.gamme-score` (département

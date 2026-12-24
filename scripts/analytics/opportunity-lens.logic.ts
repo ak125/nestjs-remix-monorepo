@@ -696,6 +696,12 @@ export interface LensReport {
   };
 }
 
+/** Même gamme, même modèle, même nom de motorisation, type_id différent. */
+const sisters = (a: PageEntity, b: PageEntity): boolean =>
+  a.type_id !== null &&
+  b.type_id !== null &&
+  a.type_id !== b.type_id &&
+  a.path.replace(/-\d+\.html$/, '') === b.path.replace(/-\d+\.html$/, '');
 const COMMERCIAL = new Set(['R1', 'R2', 'R6', 'R7', 'R8']);
 const unique = <T>(list: T[]): T[] => [...new Set(list)];
 
@@ -920,6 +926,13 @@ export function buildReport(
       }
     }
   }
+  const vehiclePages = unique(
+    merged.datasets.flatMap((s) =>
+      [...s.pageRows, ...s.queryRows].map((r) => pathOf(r.page)),
+    ),
+  )
+    .map(pageEntity)
+    .filter((p) => p.type_id !== null);
   const gammesOf = new Map<string, string[]>();
   for (const id of groups.keys()) {
     const [key, gamme] = id.split('|');
@@ -930,7 +943,12 @@ export function buildReport(
     const [key, gammeId] = id.split('|');
     const current = rows.filter((r) => r.window === 'current');
     const visible = dominantPage(current) as string;
-    const pages = unique(current.map((r) => pathOf(r.page))).map(pageEntity);
+    // Toutes les périodes lues : une variante vue ailleurs suffit à lever le doute.
+    const pages = unique(
+      [...current, ...older.flatMap(([, list]) => list)].map((r) =>
+        pathOf(r.page),
+      ),
+    ).map(pageEntity);
     const queries = unique(current.map((r) => r.query)).sort();
     const destination = resolveDestination(queries[0], pages);
     const onVisible = current.filter((r) => pathOf(r.page) === visible);
@@ -993,6 +1011,18 @@ export function buildReport(
     if (!offer || offer.margin_known !== true) alerts.push('marge inconnue');
     if (typeId !== null && offer?.fitment_proven !== true)
       alerts.push('montage non prouvé');
+    const siblings = vehiclePages.filter(
+      (p) => destination.path && sisters(p, target),
+    );
+    if (siblings.length) {
+      alerts.push(
+        'motorisation à confirmer, puissance en ch : même nom aussi pour type_id ' +
+          siblings
+            .map((p) => p.type_id)
+            .sort((a, b) => (a as number) - (b as number))
+            .join(', '),
+      );
+    }
     if (measures.some((m) => (m.impressions ?? 0) < MIN_IMPRESSIONS)) {
       alerts.push('échantillon insuffisant sur au moins un appareil');
     }
@@ -1174,7 +1204,9 @@ export function buildReport(
             !used.has(o.path) &&
             o.role === e.role &&
             o.gamme === e.gamme &&
-            r.impressions !== null
+            r.impressions !== null &&
+            r.impressions >= base / 2 &&
+            r.impressions <= base * 2
           );
         })
         .sort(
@@ -1240,6 +1272,12 @@ const cell = (v: unknown): string =>
     : String(v).replace(/\|/g, '\\|');
 const pct = (v: number | null) =>
   v === null ? 'indisponible' : round(v * 100, 2) + ' %';
+const volume = (
+  m: { impressions: number | null; clicks: number | null } | null,
+) =>
+  !m || (m.impressions === null && m.clicks === null)
+    ? 'indisponible'
+    : cell(m.impressions) + ' impressions, ' + cell(m.clicks) + ' clics';
 const lossText = (l: Loss) =>
   l.status.replace('_', ' ') +
   (l.change_pct === null ? '' : ' (' + l.change_pct + ' %)');
@@ -1328,23 +1366,23 @@ export function renderReport(r: LensReport): string {
       ),
       '| Évolution de la requête | ' + lossText(d.loss) + ' |',
       '| Totaux de la page | ' +
-        cell(d.page_totals.impressions) +
-        ' impressions, ' +
-        cell(d.page_totals.clicks) +
-        ' clics, ' +
+        volume(d.page_totals) +
+        ' ; évolution : ' +
         lossText(d.page_totals.loss) +
-        ' ; part nommée des clics : ' +
-        (d.page_totals.named_clicks_pct === null
-          ? 'indisponible'
-          : d.page_totals.named_clicks_pct + ' %, le reste non attribué') +
+        ' ; part des requêtes nommées : ' +
+        ([
+          [d.page_totals.named_impressions_pct, ' % des impressions'],
+          [d.page_totals.named_clicks_pct, ' % des clics'],
+        ]
+          .filter(([v]) => v !== null)
+          .map((p) => p.join('') + ', le reste non attribué')
+          .join(' ; ') || 'indisponible') +
         ' |',
       '| Un an plus tôt et 90 jours | ' +
         lossText(d.page_totals.yoy) +
         ' ; 90 jours : ' +
-        cell(d.page_totals.long?.impressions) +
-        ' impressions, ' +
-        cell(d.page_totals.long?.clicks) +
-        ' clics |',
+        volume(d.page_totals.long) +
+        ' |',
       '| GA4 de la page | ' +
         (typeof d.page_totals.ga4 === 'string'
           ? d.page_totals.ga4

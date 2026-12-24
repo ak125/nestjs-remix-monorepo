@@ -88,6 +88,9 @@ describe('fenêtres et mesures', () => {
   it('CTR 1 %, 10 clics potentiels à CTR de référence 2 %, jamais une vente', () => {
     const report = run(make());
     const [d] = report.decisions;
+    expect(renderReport(report)).toContain(
+      '| Totaux de la page | indisponible',
+    );
     expect(d.measures[0].ctr).toBe(0.01);
     expect(d.potential.clicks).toBe(10);
     expect(d.signals).toEqual(['RANG_4_15', 'CTR_FAIBLE']);
@@ -435,6 +438,77 @@ describe('offre, priorité, vidéo', () => {
       'mesurée',
       'absente des mesures',
     ]);
+  });
+
+  it('ne tranche pas entre deux motorisations de même nom', () => {
+    const sister = CLIO + '1-5-dci-19053.html';
+    const query = 'filtre à huile clio 3 1.5 dci';
+    const old = anchorWindows(['2025-12-31']);
+    const recent = make({ query_rows: [row({ query, page: sister })] });
+    const past = (rows: Partial<LensExport>) =>
+      make({
+        source: {
+          id: 'ancien',
+          kind: 'synthetique',
+          extracted_at: '2026-01-01T00:00:00Z',
+        },
+        windows: { current: { ...old.current, days_present: 28 } },
+        query_rows: [],
+        ...rows,
+      });
+    // Google montre deux variantes selon la période : la page responsable reste à départager.
+    const [split] = run([
+      recent,
+      past({ query_rows: [row({ query, page: CLIO_86 })] }),
+    ]).decisions;
+    expect(split.destination).toMatchObject({
+      role: 'R2',
+      path: null,
+      owner: '10',
+    });
+    expect(split.action.code).toBe('DEPARTAGER_DESTINATION');
+    // Une seule variante vue pour la requête, l'autre connue par ses totaux : alerte.
+    const [alone] = run([
+      recent,
+      past({
+        page_rows: [
+          {
+            page: CLIO_86,
+            window: 'current',
+            impressions: 5,
+            clicks: 0,
+            position: 9,
+          },
+        ],
+      }),
+    ]).decisions;
+    expect(alone.destination.path).toBe(pageEntity(sister).path);
+    expect(alone.alerts.join()).toContain(
+      'puissance en ch : même nom aussi pour type_id 19052',
+    );
+  });
+
+  it('ne propose qu’un témoin de même gamme, même rôle et volume proche', () => {
+    const page = (path: string, impressions: number) => ({
+      page: 'https://exemple.test/pieces/' + path,
+      window: 'current' as const,
+      impressions,
+      clicks: 0,
+      position: 9,
+    });
+    const rows = [row({ page: CLIO_86, query: 'filtre à huile clio 1.5 dci' })];
+    const control = (other: number) =>
+      run(
+        make({
+          query_rows: rows,
+          page_rows: [
+            { ...page('', 1000), page: CLIO_86 },
+            { ...page('', other), page: CLIO_16 },
+          ],
+        }),
+      ).experiment[0].control;
+    expect(control(1500)).toBe(pageEntity(CLIO_16).path);
+    expect(control(3000)).toBeNull();
   });
 
   it('se généralise à une autre gamme sans exception de code', () => {

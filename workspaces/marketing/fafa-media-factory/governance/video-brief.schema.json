@@ -100,12 +100,12 @@
           "additionalProperties": false,
           "required": ["type", "reference", "date", "mesuree"],
           "properties": {
-            "type": { "type": "string", "enum": ["gsc", "studio_recherche", "suggestion_youtube", "retours_anonymises"] },
+            "type": { "type": "string", "enum": ["gsc", "studio_recherche", "suggestion_youtube", "suggestion_google", "retours_anonymises"] },
             "reference": { "type": "string", "minLength": 1 },
             "date": { "type": "string", "format": "date" },
             "mesuree": { "type": "boolean", "description": "true seulement si la source donne une mesure. Une suggestion ne vaut jamais un volume." }
           },
-          "if": { "properties": { "type": { "enum": ["suggestion_youtube", "retours_anonymises"] } } },
+          "if": { "properties": { "type": { "enum": ["suggestion_youtube", "suggestion_google", "retours_anonymises"] } } },
           "then": { "properties": { "mesuree": { "const": false } } }
         },
         "public": { "type": "string", "minLength": 1 },
