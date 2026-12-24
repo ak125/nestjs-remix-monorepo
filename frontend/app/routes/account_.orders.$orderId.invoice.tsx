@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -7,7 +6,6 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
-import { toast } from "sonner";
 import {
   BillingDocumentSheet,
   type Seller,
@@ -326,9 +324,6 @@ function OrderSummary({
 export default function OrderInvoice() {
   const { invoice, seller, documents, document, unavailable } =
     useLoaderData<typeof loader>();
-  const [paymentMethod, setPaymentMethod] = useState<"PAYBOX" | "PAYPAL">(
-    "PAYBOX",
-  );
   const pdfHref =
     document &&
     `/api/orders/${encodeURIComponent(invoice.id)}/${
@@ -373,114 +368,6 @@ export default function OrderInvoice() {
               indisponibles. Réessayez dans quelques minutes.
             </p>
           </Alert>
-        )}
-
-        {/* Section paiement (uniquement pour suppléments non payés) */}
-        {invoice.isSupplementOrder && !invoice.isPaid && (
-          <div className="no-print space-y-6">
-            <fieldset className="grid gap-4 sm:grid-cols-2">
-              <legend className="mb-3 font-semibold">Moyen de paiement</legend>
-              {(
-                [
-                  ["PAYBOX", "Carte bancaire"],
-                  ["PAYPAL", "PayPal"],
-                ] as const
-              ).map(([value, label]) => (
-                <label
-                  key={value}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border p-4 has-[:checked]:border-primary"
-                >
-                  <input
-                    type="radio"
-                    name="paymethod"
-                    value={value}
-                    checked={paymentMethod === value}
-                    onChange={() => setPaymentMethod(value)}
-                    className="h-4 w-4"
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-
-            <div className="border border-primary bg-primary/10 rounded-lg p-4">
-              <p className="text-sm">
-                En cliquant sur le bouton « Payer maintenant », vous acceptez de
-                vous conformer aux{" "}
-                <a
-                  href="/conditions-generales-de-vente.html"
-                  target="_blank"
-                  className="text-blue-600 underline hover:text-blue-800"
-                >
-                  Conditions générales de vente
-                </a>{" "}
-                que vous reconnaissez avoir lues, comprises et acceptées dans
-                leur intégralité.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <form
-                method="post"
-                action="/api/payments/proceed-supplement"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-
-                  try {
-                    const response = await fetch(
-                      "/api/payments/proceed-supplement",
-                      {
-                        method: "POST",
-                        credentials: "include",
-                        headers: {
-                          "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                          orderId: invoice.id,
-                          paymentMethod: paymentMethod,
-                        }),
-                      },
-                    );
-
-                    if (response.ok) {
-                      const result = await response.json();
-                      // Rediriger vers la passerelle de paiement
-                      if (result.data?.redirectUrl) {
-                        toast.loading("Redirection vers le paiement...", {
-                          duration: 2000,
-                        });
-                        window.location.href = result.data.redirectUrl;
-                      }
-                    } else {
-                      toast.error("Erreur d'initialisation du paiement", {
-                        description: "Veuillez réessayer plus tard",
-                        duration: 4000,
-                      });
-                    }
-                  } catch (error) {
-                    // Propager les Response HTTP (404, etc.) telles quelles
-                    if (error instanceof Response) {
-                      throw error;
-                    }
-                    logger.error("Payment error:", error);
-                    toast.error("Erreur de paiement", {
-                      description:
-                        "Une erreur est survenue lors de l'initialisation",
-                      duration: 4000,
-                    });
-                  }
-                }}
-              >
-                <Button
-                  className="font-bold py-3 px-8 rounded-lg text-lg"
-                  variant="green"
-                  type="submit"
-                >
-                  Payer maintenant
-                </Button>
-              </form>
-            </div>
-          </div>
         )}
 
         {/* Message si déjà payé ; une facture porte déjà son règlement */}

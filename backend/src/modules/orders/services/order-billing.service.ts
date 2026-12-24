@@ -440,7 +440,8 @@ export class OrderBillingService extends SupabaseBaseService {
   /**
    * Plus cher : commande enfant avec lien de paiement, ajustement et motif
    * enregistrés, mail au client avec le motif et le lien. Sans accord du
-   * client, l'admin annule la commande avant encaissement (route existante).
+   * client, l'admin annule la commande avant encaissement (route existante) :
+   * possible seulement avant l'encaissement, vérifié avant toute écriture.
    */
   async requestSupplement(
     orderId: string,
@@ -448,6 +449,12 @@ export class OrderBillingService extends SupabaseBaseService {
     userId?: string,
   ) {
     this.assertEnabled();
+    const capture = await this.loadCapture(orderId);
+    if (capture && capture.ocs_state !== 'authorized') {
+      throw new ConflictException(
+        `Encaissement déjà « ${capture.ocs_state} » : supplément impossible, à traiter à la main`,
+      );
+    }
     const child = await this.ordersService.createReasonedSupplementOrder(
       orderId,
       input,

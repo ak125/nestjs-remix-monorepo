@@ -440,6 +440,60 @@ describe('OrderBillingService (mandat BM)', () => {
       ).rejects.toThrow(/aucun mail envoyé/);
       expect(mail.sendSupplementPaymentRequest).not.toHaveBeenCalled();
     });
+
+    // Le mail promet « rien ne vous sera prélevé » : faux dès que l'argent a
+    // été encaissé, annulé ou rendu.
+    it.each(['captured', 'cancelled', 'refunded'])(
+      'encaissement « %s » : refusé, ni écriture ni mail',
+      async (state) => {
+        const { service, db, mail, ordersService } = makeService(
+          world({ captures: [{ ...captured(10990), ocs_state: state }] }),
+        );
+        await expect(
+          service.requestSupplement(ORDER_ID, {
+            amountTtcCents: 1250,
+            reason: 'abc',
+          }),
+        ).rejects.toThrow(
+          new ConflictException(
+            `Encaissement déjà « ${state} » : supplément impossible, à traiter à la main`,
+          ),
+        );
+        expect(
+          ordersService.createReasonedSupplementOrder,
+        ).not.toHaveBeenCalled();
+        expect(db.writes).toHaveLength(0);
+        expect(mail.sendSupplementPaymentRequest).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      [
+        'authorized',
+        [
+          {
+            ocs_ord_id: ORDER_ID,
+            ocs_state: 'authorized',
+            ocs_captured_amount_cents: null,
+            ocs_source: 'manual',
+          },
+        ],
+      ],
+      ['non renseigné', []],
+    ])('encaissement « %s » : accepté', async (_l, captures) => {
+      const { service, db, mail, ordersService } = makeService(
+        world({ captures }),
+      );
+      await service.requestSupplement(ORDER_ID, {
+        amountTtcCents: 1250,
+        reason: 'abc',
+      });
+      expect(ordersService.createReasonedSupplementOrder).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(db.writes).toHaveLength(1);
+      expect(mail.sendSupplementPaymentRequest).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('encaissement saisi et facture', () => {
