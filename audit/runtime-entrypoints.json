@@ -2918,10 +2918,14 @@
       "backend/supabase/migrations/20261223_seo_r1_points_a_verifier_accents_budgets_mandat_kd44.sql",
       "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.down.sql",
       "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.sql",
+      "backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi.down.sql",
+      "backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi.sql",
       "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.down.sql",
       "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.sql",
       "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.down.sql",
       "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
+      "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.down.sql",
+      "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3121,7 +3125,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1699,
+  "runtime_files_count": 1703,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4473,10 +4477,14 @@
     "backend/supabase/migrations/20261223_seo_r1_points_a_verifier_accents_budgets_mandat_kd44.sql",
     "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.down.sql",
     "backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg.sql",
+    "backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi.down.sql",
+    "backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi.sql",
     "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.down.sql",
     "backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22.sql",
     "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.down.sql",
     "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
+    "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.down.sql",
+    "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.sql",
     "backend/supabase/migrations/README.md",
     "docker/lighthouse/Dockerfile",
     "docker/lighthouse/crontab",

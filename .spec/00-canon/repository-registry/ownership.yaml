@@ -2077,6 +2077,22 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+
+  # Photos de quatre modèles dans auto_modele.modele_pic (mandat MI).
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Pages en cache refaites après ces photos : 64 pages véhicule et la gamme 478 (mandat MI).
+  # Couvre .sql + .down.sql de ce fichier seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
