@@ -735,7 +735,7 @@
         "backend/src/modules/seo/validation/url-compatibility.service.ts"
       ],
       "kind": "controller",
-      "loc": 275,
+      "loc": 276,
       "owner": "__unassigned__",
       "path": "backend/src/api/errors-api.controller.ts",
       "risk": "low",
@@ -17762,6 +17762,30 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/errors/index.ts",
+      "importedBy": [
+        "backend/src/modules/messages/message-fields.util.ts"
+      ],
+      "imports": [
+        "backend/src/modules/errors/utils/redirect-rule.util.ts"
+      ],
+      "kind": "service",
+      "loc": 3,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/errors/index.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -17854,16 +17878,42 @@
         "backend/src/modules/errors/services/error.service.ts"
       ],
       "imports": [
+        "@common/exceptions",
         "@common/utils/error.utils",
+        "@config/site.constants",
         "@database/services/supabase-base.service",
-        "@repo/database-types"
+        "@repo/database-types",
+        "backend/src/modules/errors/utils/redirect-rule.util.ts"
       ],
       "kind": "service",
-      "loc": 582,
+      "loc": 660,
       "owner": "__unassigned__",
       "path": "backend/src/modules/errors/services/redirect.service.ts",
       "risk": "low",
       "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/errors/utils/redirect-rule.util.ts",
+      "importedBy": [
+        "backend/src/modules/errors/index.ts",
+        "backend/src/modules/errors/services/redirect.service.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 24,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/errors/utils/redirect-rule.util.ts",
+      "risk": "low",
+      "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
@@ -21116,6 +21166,31 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/messages/message-fields.util.ts",
+      "importedBy": [
+        "backend/src/modules/messages/messages.service.ts"
+      ],
+      "imports": [
+        "@common/exceptions",
+        "backend/src/modules/errors/index.ts"
+      ],
+      "kind": "service",
+      "loc": 50,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/messages/message-fields.util.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -21130,10 +21205,11 @@
         "@auth/session-privilege",
         "@common/exceptions",
         "backend/src/modules/messages/messages.service.ts",
-        "backend/src/modules/messages/repositories/message-data.service.ts"
+        "backend/src/modules/messages/repositories/message-data.service.ts",
+        "backend/src/modules/orders/index.ts"
       ],
       "kind": "controller",
-      "loc": 597,
+      "loc": 623,
       "owner": "__unassigned__",
       "path": "backend/src/modules/messages/messages.controller.ts",
       "risk": "low",
@@ -21152,7 +21228,6 @@
       "importedBy": [
         "backend/src/app.module.ts",
         "backend/src/modules/messages/index.ts",
-        "backend/src/modules/users/users.module.ts",
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
@@ -21160,10 +21235,11 @@
         "backend/src/modules/messages/messages.controller.ts",
         "backend/src/modules/messages/messages.service.ts",
         "backend/src/modules/messages/messaging.gateway.ts",
-        "backend/src/modules/messages/repositories/message-data.service.ts"
+        "backend/src/modules/messages/repositories/message-data.service.ts",
+        "backend/src/modules/orders/orders.module.ts"
       ],
       "kind": "service",
-      "loc": 70,
+      "loc": 72,
       "owner": "__unassigned__",
       "path": "backend/src/modules/messages/messages.module.ts",
       "risk": "low",
@@ -21185,10 +21261,11 @@
         "backend/src/modules/messages/messages.module.ts"
       ],
       "imports": [
+        "backend/src/modules/messages/message-fields.util.ts",
         "backend/src/modules/messages/repositories/message-data.service.ts"
       ],
       "kind": "service",
-      "loc": 233,
+      "loc": 242,
       "owner": "__unassigned__",
       "path": "backend/src/modules/messages/messages.service.ts",
       "risk": "low",
@@ -21239,7 +21316,7 @@
         "@repo/database-types"
       ],
       "kind": "service",
-      "loc": 397,
+      "loc": 398,
       "owner": "__unassigned__",
       "path": "backend/src/modules/messages/repositories/message-data.service.ts",
       "risk": "low",
@@ -21987,7 +22064,7 @@
         "crypto"
       ],
       "kind": "controller",
-      "loc": 1146,
+      "loc": 1145,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/controllers/orders.controller.ts",
       "risk": "low",
@@ -22131,6 +22208,31 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/orders/index.ts",
+      "importedBy": [
+        "backend/src/modules/messages/messages.controller.ts",
+        "backend/src/modules/support/controllers/claim.controller.ts"
+      ],
+      "imports": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ],
+      "kind": "service",
+      "loc": 3,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/orders/index.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -22189,6 +22291,8 @@
       "importedBy": [
         "backend/src/app.module.ts",
         "backend/src/modules/admin/admin.module.ts",
+        "backend/src/modules/messages/messages.module.ts",
+        "backend/src/modules/support/support.module.ts",
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
@@ -22628,6 +22732,7 @@
       "importedBy": [
         "backend/src/modules/orders/controllers/order-actions.controller.ts",
         "backend/src/modules/orders/controllers/orders.controller.ts",
+        "backend/src/modules/orders/index.ts",
         "backend/src/modules/orders/orders.module.ts",
         "backend/src/modules/orders/services/order-actions.line-supplier.test.ts",
         "backend/src/modules/orders/services/order-actions.service.ts",
@@ -22636,6 +22741,7 @@
       ],
       "imports": [
         "@common/exceptions",
+        "@common/utils/error.utils",
         "@config/site.constants",
         "@database/services/piece-price-data.service",
         "@database/services/supabase-base.service",
@@ -22650,7 +22756,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 1633,
+      "loc": 1708,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/orders.service.ts",
       "risk": "low",
@@ -38659,11 +38765,12 @@
         "@auth/is-admin.guard",
         "@auth/permissions.service",
         "@common/exceptions",
+        "backend/src/modules/orders/index.ts",
         "backend/src/modules/support/controllers/session-user.ts",
         "backend/src/modules/support/services/claim.service.ts"
       ],
       "kind": "controller",
-      "loc": 317,
+      "loc": 324,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/controllers/claim.controller.ts",
       "risk": "low",
@@ -39605,6 +39712,7 @@
       "imports": [
         "backend/src/auth/auth.module.ts",
         "backend/src/database/database.module.ts",
+        "backend/src/modules/orders/orders.module.ts",
         "backend/src/modules/support/controllers/ai-support.controller.ts",
         "backend/src/modules/support/controllers/claim.controller.ts",
         "backend/src/modules/support/controllers/contact.controller.ts",
@@ -39631,7 +39739,7 @@
         "backend/src/notifications/notifications.module.ts"
       ],
       "kind": "service",
-      "loc": 117,
+      "loc": 119,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/support.module.ts",
       "risk": "low",
@@ -40971,7 +41079,6 @@
       "imports": [
         "backend/src/auth/auth.module.ts",
         "backend/src/database/database.module.ts",
-        "backend/src/modules/messages/messages.module.ts",
         "backend/src/modules/users/controllers/addresses.controller.ts",
         "backend/src/modules/users/controllers/password.controller.ts",
         "backend/src/modules/users/controllers/user-shipment.controller.ts",
@@ -40985,7 +41092,7 @@
         "backend/src/modules/users/users-final.service.ts"
       ],
       "kind": "service",
-      "loc": 90,
+      "loc": 88,
       "owner": "__unassigned__",
       "path": "backend/src/modules/users/users.module.ts",
       "risk": "low",
@@ -43318,9 +43425,28 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 111,
+      "loc": 112,
       "owner": "__unassigned__",
       "path": "backend/tests/__mocks__/@repo/database-types.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/helpers/memory-table.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 72,
+      "owner": "__unassigned__",
+      "path": "backend/tests/helpers/memory-table.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -43606,6 +43732,25 @@
       "loc": 272,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/cart-recovery.unsubscribe.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/claim-order-number.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 450,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/claim-order-number.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -44454,11 +44599,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/message-fields.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 201,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/message-fields.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/messages-routes-authz.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 554,
+      "loc": 654,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/messages-routes-authz.test.ts",
       "risk": "low",
@@ -45335,6 +45499,25 @@
       "loc": 238,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/readonly-guards.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/redirect-rules.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 296,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/redirect-rules.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -46453,7 +46636,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 917,
+      "loc": 919,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/support-routes-authz.test.ts",
       "risk": "low",

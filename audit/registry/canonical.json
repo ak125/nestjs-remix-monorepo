@@ -30188,7 +30188,7 @@
         "backend/src/modules/seo/validation/url-compatibility.service.ts"
       ],
       "kind": "controller",
-      "loc": 275,
+      "loc": 276,
       "owner": "@ak125",
       "path": "backend/src/api/errors-api.controller.ts",
       "risk": "medium",
@@ -47808,6 +47808,31 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D10",
+      "id": "backend/src/modules/errors/index.ts",
+      "importedBy": [
+        "backend/src/modules/messages/message-fields.util.ts"
+      ],
+      "imports": [
+        "backend/src/modules/errors/utils/redirect-rule.util.ts"
+      ],
+      "kind": "service",
+      "loc": 3,
+      "owner": "@ak125",
+      "path": "backend/src/modules/errors/index.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D10",
@@ -47903,16 +47928,43 @@
         "backend/src/modules/errors/services/error.service.ts"
       ],
       "imports": [
+        "@common/exceptions",
         "@common/utils/error.utils",
+        "@config/site.constants",
         "@database/services/supabase-base.service",
-        "@repo/database-types"
+        "@repo/database-types",
+        "backend/src/modules/errors/utils/redirect-rule.util.ts"
       ],
       "kind": "service",
-      "loc": 582,
+      "loc": 660,
       "owner": "@ak125",
       "path": "backend/src/modules/errors/services/redirect.service.ts",
       "risk": "medium",
       "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D10",
+      "id": "backend/src/modules/errors/utils/redirect-rule.util.ts",
+      "importedBy": [
+        "backend/src/modules/errors/index.ts",
+        "backend/src/modules/errors/services/redirect.service.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 24,
+      "owner": "@ak125",
+      "path": "backend/src/modules/errors/utils/redirect-rule.util.ts",
+      "risk": "medium",
+      "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
@@ -51260,6 +51312,32 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D11",
+      "id": "backend/src/modules/messages/message-fields.util.ts",
+      "importedBy": [
+        "backend/src/modules/messages/messages.service.ts"
+      ],
+      "imports": [
+        "@common/exceptions",
+        "backend/src/modules/errors/index.ts"
+      ],
+      "kind": "service",
+      "loc": 50,
+      "owner": "@ak125",
+      "path": "backend/src/modules/messages/message-fields.util.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D11",
@@ -51274,10 +51352,11 @@
         "@auth/session-privilege",
         "@common/exceptions",
         "backend/src/modules/messages/messages.service.ts",
-        "backend/src/modules/messages/repositories/message-data.service.ts"
+        "backend/src/modules/messages/repositories/message-data.service.ts",
+        "backend/src/modules/orders/index.ts"
       ],
       "kind": "controller",
-      "loc": 597,
+      "loc": 623,
       "owner": "@ak125",
       "path": "backend/src/modules/messages/messages.controller.ts",
       "risk": "medium",
@@ -51297,7 +51376,6 @@
       "importedBy": [
         "backend/src/app.module.ts",
         "backend/src/modules/messages/index.ts",
-        "backend/src/modules/users/users.module.ts",
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
@@ -51305,10 +51383,11 @@
         "backend/src/modules/messages/messages.controller.ts",
         "backend/src/modules/messages/messages.service.ts",
         "backend/src/modules/messages/messaging.gateway.ts",
-        "backend/src/modules/messages/repositories/message-data.service.ts"
+        "backend/src/modules/messages/repositories/message-data.service.ts",
+        "backend/src/modules/orders/orders.module.ts"
       ],
       "kind": "service",
-      "loc": 70,
+      "loc": 72,
       "owner": "@ak125",
       "path": "backend/src/modules/messages/messages.module.ts",
       "risk": "medium",
@@ -51331,10 +51410,11 @@
         "backend/src/modules/messages/messages.module.ts"
       ],
       "imports": [
+        "backend/src/modules/messages/message-fields.util.ts",
         "backend/src/modules/messages/repositories/message-data.service.ts"
       ],
       "kind": "service",
-      "loc": 233,
+      "loc": 242,
       "owner": "@ak125",
       "path": "backend/src/modules/messages/messages.service.ts",
       "risk": "medium",
@@ -51387,7 +51467,7 @@
         "@repo/database-types"
       ],
       "kind": "service",
-      "loc": 397,
+      "loc": 398,
       "owner": "@ak125",
       "path": "backend/src/modules/messages/repositories/message-data.service.ts",
       "risk": "medium",
@@ -52152,7 +52232,7 @@
         "crypto"
       ],
       "kind": "controller",
-      "loc": 1146,
+      "loc": 1145,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/orders/controllers/orders.controller.ts",
       "risk": "high",
@@ -52303,6 +52383,32 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D11",
+      "id": "backend/src/modules/orders/index.ts",
+      "importedBy": [
+        "backend/src/modules/messages/messages.controller.ts",
+        "backend/src/modules/support/controllers/claim.controller.ts"
+      ],
+      "imports": [
+        "backend/src/modules/orders/services/orders.service.ts"
+      ],
+      "kind": "service",
+      "loc": 3,
+      "owner": "@ak125/payments-team",
+      "path": "backend/src/modules/orders/index.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D11",
@@ -52363,6 +52469,8 @@
       "importedBy": [
         "backend/src/app.module.ts",
         "backend/src/modules/admin/admin.module.ts",
+        "backend/src/modules/messages/messages.module.ts",
+        "backend/src/modules/support/support.module.ts",
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
@@ -52818,6 +52926,7 @@
       "importedBy": [
         "backend/src/modules/orders/controllers/order-actions.controller.ts",
         "backend/src/modules/orders/controllers/orders.controller.ts",
+        "backend/src/modules/orders/index.ts",
         "backend/src/modules/orders/orders.module.ts",
         "backend/src/modules/orders/services/order-actions.line-supplier.test.ts",
         "backend/src/modules/orders/services/order-actions.service.ts",
@@ -52826,6 +52935,7 @@
       ],
       "imports": [
         "@common/exceptions",
+        "@common/utils/error.utils",
         "@config/site.constants",
         "@database/services/piece-price-data.service",
         "@database/services/supabase-base.service",
@@ -52840,7 +52950,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 1633,
+      "loc": 1708,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/orders/services/orders.service.ts",
       "risk": "high",
@@ -69439,11 +69549,12 @@
         "@auth/is-admin.guard",
         "@auth/permissions.service",
         "@common/exceptions",
+        "backend/src/modules/orders/index.ts",
         "backend/src/modules/support/controllers/session-user.ts",
         "backend/src/modules/support/services/claim.service.ts"
       ],
       "kind": "controller",
-      "loc": 317,
+      "loc": 324,
       "owner": "@ak125",
       "path": "backend/src/modules/support/controllers/claim.controller.ts",
       "risk": "medium",
@@ -70420,6 +70531,7 @@
       "imports": [
         "backend/src/auth/auth.module.ts",
         "backend/src/database/database.module.ts",
+        "backend/src/modules/orders/orders.module.ts",
         "backend/src/modules/support/controllers/ai-support.controller.ts",
         "backend/src/modules/support/controllers/claim.controller.ts",
         "backend/src/modules/support/controllers/contact.controller.ts",
@@ -70446,7 +70558,7 @@
         "backend/src/notifications/notifications.module.ts"
       ],
       "kind": "service",
-      "loc": 117,
+      "loc": 119,
       "owner": "@ak125",
       "path": "backend/src/modules/support/support.module.ts",
       "risk": "medium",
@@ -71828,7 +71940,6 @@
       "imports": [
         "backend/src/auth/auth.module.ts",
         "backend/src/database/database.module.ts",
-        "backend/src/modules/messages/messages.module.ts",
         "backend/src/modules/users/controllers/addresses.controller.ts",
         "backend/src/modules/users/controllers/password.controller.ts",
         "backend/src/modules/users/controllers/user-shipment.controller.ts",
@@ -71842,7 +71953,7 @@
         "backend/src/modules/users/users-final.service.ts"
       ],
       "kind": "service",
-      "loc": 90,
+      "loc": 88,
       "owner": "@ak125/auth-team",
       "path": "backend/src/modules/users/users.module.ts",
       "risk": "high",
@@ -74244,9 +74355,29 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 111,
+      "loc": 112,
       "owner": "@ak125",
       "path": "backend/tests/__mocks__/@repo/database-types.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/helpers/memory-table.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 72,
+      "owner": "@ak125",
+      "path": "backend/tests/helpers/memory-table.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -74547,6 +74678,26 @@
       "loc": 272,
       "owner": "@ak125",
       "path": "backend/tests/unit/cart-recovery.unsubscribe.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/claim-order-number.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 450,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/claim-order-number.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -75440,11 +75591,31 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/message-fields.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 201,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/message-fields.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/messages-routes-authz.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 554,
+      "loc": 654,
       "owner": "@ak125",
       "path": "backend/tests/unit/messages-routes-authz.test.ts",
       "risk": "medium",
@@ -76367,6 +76538,26 @@
       "loc": 238,
       "owner": "@ak125",
       "path": "backend/tests/unit/readonly-guards.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/redirect-rules.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 296,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/redirect-rules.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -77544,7 +77735,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 917,
+      "loc": 919,
       "owner": "@ak125",
       "path": "backend/tests/unit/support-routes-authz.test.ts",
       "risk": "medium",
@@ -115066,11 +115257,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "d5802eaa2d35611d0bced65212c8cdfd63db04896218dc7381a2b063500ac27b",
+      "audit/registry/files.json": "32a72c95869e980cef9e2874732972438f302f0ec9cb78cdcde34a49ce3361bf",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
-      "audit/registry/runtime.json": "b7565c68ee90708f1d94ece416f94ced13fa98ec87b5e53c1a240a95c4873411"
+      "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "a9a194015be4"
+    "sotFingerprint": "dfc485320048"
   },
   "runtime": [
     {
@@ -119167,7 +119358,8 @@
         "runtime:backend/src/modules/messages/messages.controller.ts",
         "runtime:backend/src/modules/messages/messages.service.ts",
         "runtime:backend/src/modules/messages/messaging.gateway.ts",
-        "runtime:backend/src/modules/messages/repositories/message-data.service.ts"
+        "runtime:backend/src/modules/messages/repositories/message-data.service.ts",
+        "runtime:backend/src/modules/orders/orders.module.ts"
       ],
       "id": "runtime:backend/src/modules/messages/messages.module.ts",
       "kind": "nestjs-module",
@@ -123319,6 +123511,7 @@
       "dependsOn": [
         "runtime:backend/src/auth/auth.module.ts",
         "runtime:backend/src/database/database.module.ts",
+        "runtime:backend/src/modules/orders/orders.module.ts",
         "runtime:backend/src/modules/support/controllers/ai-support.controller.ts",
         "runtime:backend/src/modules/support/controllers/claim.controller.ts",
         "runtime:backend/src/modules/support/controllers/contact.controller.ts",
@@ -123608,7 +123801,6 @@
       "dependsOn": [
         "runtime:backend/src/auth/auth.module.ts",
         "runtime:backend/src/database/database.module.ts",
-        "runtime:backend/src/modules/messages/messages.module.ts",
         "runtime:backend/src/modules/users/controllers/addresses.controller.ts",
         "runtime:backend/src/modules/users/controllers/password.controller.ts",
         "runtime:backend/src/modules/users/controllers/user-shipment.controller.ts",
