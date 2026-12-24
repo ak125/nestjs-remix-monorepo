@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
+import { formatTaxRate } from "~/utils/format";
 import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
@@ -383,17 +384,19 @@ export default function OrderDetailPage() {
                 {/* Récapitulatif des totaux */}
                 <div className="mt-6 border-t pt-4 space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>Sous-total HT</span>
+                    <span>
+                      {order.subtotalHT ? "Sous-total HT" : "Sous-total"}
+                    </span>
                     <span>
                       {formatPrice(
                         order.subtotalHT || order.subtotalPrice || 0,
                       )}
                     </span>
                   </div>
-                  {!!order.tva && (
+                  {formatTaxRate(order.tva) && (
                     <div className="flex justify-between text-sm">
                       <span>TVA</span>
-                      <span>{formatPrice(order.tva)}</span>
+                      <span>{formatTaxRate(order.tva)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
