@@ -70148,7 +70148,7 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
-      "loc": 233,
+      "loc": 294,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/contact.form-robustness.test.ts",
       "risk": "medium",
@@ -70189,7 +70189,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 877,
+      "loc": 884,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/contact.service.ts",
       "risk": "medium",
@@ -74407,7 +74407,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 112,
+      "loc": 115,
       "owner": "@ak125",
       "path": "backend/tests/__mocks__/@repo/database-types.ts",
       "risk": "medium",
@@ -77767,7 +77767,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 158,
+      "loc": 208,
       "owner": "@ak125",
       "path": "backend/tests/unit/support-contact-form-robustness.test.ts",
       "risk": "medium",
@@ -96399,6 +96399,7 @@
       "id": "frontend/app/routes/contact.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "frontend/app/server/session.server.ts",
         "~/components/diagnostic-wizard/results/v1a-handoff-client",
         "~/components/errors/ErrorGeneric",
@@ -96412,7 +96413,7 @@
         "~/utils/proxy-headers.server"
       ],
       "kind": "route",
-      "loc": 1186,
+      "loc": 1200,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "medium",
@@ -102932,7 +102933,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 241,
+      "loc": 322,
       "owner": "@ak125",
       "path": "frontend/tests/unit/contact-form-robustness.test.tsx",
       "risk": "medium",
@@ -102952,7 +102953,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 241,
+      "loc": 247,
       "owner": "@ak125",
       "path": "frontend/tests/unit/contact-ticket-number.test.tsx",
       "risk": "medium",
@@ -106268,7 +106269,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 54,
+      "loc": 77,
       "owner": "@ak125",
       "path": "packages/database-types/src/leads.ts",
       "risk": "medium",
@@ -115329,11 +115330,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "835601077f9fad3b486ff5c62b8429057e3e69512ff948c645cd09561fa8cb23",
+      "audit/registry/files.json": "c6d6b4a392408c8c14d14fd2309db2c16704cdac5376d8fadb3d66798ed6d71c",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "75f1b3e326d0"
+    "sotFingerprint": "9ad2e2dd8e60"
   },
   "runtime": [
     {

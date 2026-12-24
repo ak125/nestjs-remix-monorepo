@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
-import { TABLES } from '@repo/database-types';
+import { TABLES, contactNameError } from '@repo/database-types';
 import {
   Injectable,
   Logger,
   BadRequestException,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
@@ -506,10 +507,15 @@ export class ContactService extends SupabaseBaseService {
   // Méthodes privées
 
   private validateContactData(data: ContactRequest): void {
-    if (!data.name || data.name.trim().length < 2) {
+    if (typeof data.name !== 'string' || data.name.trim().length < 2) {
       throw new BadRequestException(
         'Le nom doit contenir au moins 2 caractères',
       );
+    }
+
+    const nameError = contactNameError(data.name);
+    if (nameError) {
+      throw new BadRequestException(nameError);
     }
 
     if (!isValidEmail(data.email)) {
@@ -739,7 +745,8 @@ export class ContactService extends SupabaseBaseService {
 
       if (error) {
         this.logger.error('Erreur création ticket:', error);
-        throw new BadRequestException('Impossible de créer le ticket');
+        // Panne d'enregistrement, pas une erreur de saisie : 500, jamais 400.
+        throw new InternalServerErrorException('Impossible de créer le ticket');
       }
 
       this.logger.log(
