@@ -27,9 +27,9 @@ Notre catalogue propose les filtres à huile, à air, à carburant et d'habitacl
 
 ### Questions fréquentes
 
-Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage FAQ (contrat R8). Le
-rendu de #2224 affiche déjà trois questions communes ; celles-ci sont propres à ce véhicule. Les
-ajouter ou les substituer reste à décider avec le rendu.
+Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23. Sans balisage FAQ
+(contrat R8). Une fois relues, les questions ci-dessous remplacent les trois questions communes du rendu
+de #2224. Sans questions relues, les communes restent.
 
 **Quelles pièces de frein arrière trouver pour mon Master II 2.5 D ?** Notre catalogue propose à l'arrière des plaquettes et des disques, mais aussi des mâchoires et des cylindres de roue. Regardez le montage de votre Master avant de commander, ou faites-le vérifier par un garagiste.
 <!-- S3. -->

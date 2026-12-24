@@ -39,7 +39,7 @@ Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage 
 **Que signifie la clé qui s'allume au compteur de ma 207 ?** C'est l'indicateur d'entretien. Si la clé reste allumée après la mise du contact, une révision est à faire prochainement. Si elle clignote à la mise du contact, l'échéance est dépassée : faites réviser la voiture très rapidement.
 <!-- S2, p. 27-28 ; S3, p. 26-27. -->
 
-**Où trouver le numéro de série sur ma 207 ?** Il est gravé sur la carrosserie, sous le capot. Il figure aussi sur la planche de bord, visible à travers le pare-brise, et sur une étiquette près de la porte du conducteur. Vous pouvez également le lire au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
+**Où trouver le numéro de série sur ma 207 ?** Il est gravé sur la carrosserie, sous le capot. Il figure aussi sur la planche de bord, visible à travers le pare-brise, et sur une étiquette près de la porte du conducteur. Vous pouvez également le lire au champ E de la carte grise. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
 <!-- S2, p. 182 ; S3, p. 172 ; S4. -->
 
 ## Écarté

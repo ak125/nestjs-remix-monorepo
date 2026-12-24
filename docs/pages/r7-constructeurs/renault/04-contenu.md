@@ -42,7 +42,7 @@ Consultez le programme d'entretien de votre version. Les intervalles varient sel
 
 ## Questions fréquentes
 
-Textes de la page rendue dans la PR #2449 (brouillon, tête `ed7d860620`), recopiés sans changement. Les cinq premières viennent de la maquette V4.2 ; la sixième est l'ajout proposé dans ce dossier, repris par ce rendu.
+Textes de la page rendue dans la PR #2449 (brouillon, tête `ed7d860620`), recopiés sans changement, sauf la réponse sur les pièces Dacia, corrigée ici le 2026-12-24 et à reporter dans #2449. Les cinq premières viennent de la maquette V4.2 ; la sixième est l'ajout proposé dans ce dossier, repris par ce rendu.
 
 **Comment trouver une pièce pour ma Renault avec sa référence ?** Saisissez la référence complète dans la recherche, en conservant les zéros du début. Par exemple, W 75/3 permet de retrouver la famille des filtres à huile. Vérifiez ensuite les indications du catalogue pour votre véhicule.
 
@@ -50,10 +50,10 @@ Textes de la page rendue dans la PR #2449 (brouillon, tête `ed7d860620`), recop
 
 **Quelle version choisir si ma Renault ressemble à la photo ?** Utilisez la photo pour repérer le modèle. Comparez la génération, la carrosserie, l’année et la puissance avec les documents de votre véhicule. Pour un Kangoo, distinguez notamment la version particulière de la version Express.
 
-**Puis-je utiliser une pièce Dacia sur ma Renault ?** Certaines références sont communes aux deux marques. Vérifiez que le catalogue mentionne votre version exacte et comparez la référence d’origine. La ressemblance des deux pièces ne suffit pas.
+**Puis-je utiliser une pièce Dacia sur ma Renault ?** Seulement si le catalogue mentionne votre version exacte de Renault. Comparez aussi la référence d'origine. La ressemblance des deux pièces ne suffit pas.
 
 **Que faire si ma motorisation manque dans la liste ?** Ouvrez le catalogue complet de la gamme recherchée et reprenez la sélection de votre Renault. Si plusieurs versions restent possibles, faites confirmer la référence par un professionnel avant de commander.
-<!-- Réponses 1 à 5 : exemples et valeurs du catalogue (S2). « Certaines références sont communes aux deux marques » : à confirmer, sans source lue pour ce dossier. -->
+<!-- Réponses 1 à 5 : exemples et valeurs du catalogue (S2). Réponse Dacia : « Certaines références sont communes aux deux marques » est retiré, faute de source. -->
 
 **Où lire la puissance de ma Renault ?** Au champ P.2 de la carte grise, en kilowatts. Le catalogue l'affiche en chevaux. Pour une Clio III 1.5 dCi, notre catalogue donne par exemple 63 kW pour 86 ch.
 <!-- S1, S2. -->

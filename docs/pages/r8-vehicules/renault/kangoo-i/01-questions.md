@@ -2,7 +2,7 @@
 
 Relevé du 2026-12-23. Aucune mesure recopiée. Origine : E = suggestions Google dans RAW, commit
 `09e0d51`, `sources/seo-keywords/expressions/<pg_id>/` ; P = proposée pour ce dossier, sans relevé ;
-C = commune à toutes les pages véhicule, rendue par la PR #2224.
+C = commune à toutes les pages véhicule, rendue par la PR #2224 ; les questions P, une fois relues, la remplacent.
 
 | Question | Origine | Page servie | Où répondre | Source de la réponse |
 |---|---|---|---|---|

@@ -27,9 +27,9 @@ Notre catalogue propose les filtres à huile, à air et à carburant pour cette 
 
 ### Questions fréquentes
 
-Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage FAQ (contrat R8). Le
-rendu de #2224 affiche déjà trois questions communes ; celles-ci sont propres à ce véhicule. Les
-ajouter ou les substituer reste à décider avec le rendu.
+Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23. Sans balisage FAQ
+(contrat R8). Une fois relues, les questions ci-dessous remplacent les trois questions communes du rendu
+de #2224. Sans questions relues, les communes restent.
 
 **Quel code moteur correspond à mon Express 1.6 D ?** Notre catalogue associe quatre codes à cette version : F8M 720, F8M 730, F8M 736 et F8M 760. Relevez celui de votre voiture sur une facture d'entretien, et donnez-le à notre service client si une pièce limite son montage à un code.
 <!-- S2. -->

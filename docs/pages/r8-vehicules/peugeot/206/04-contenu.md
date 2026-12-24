@@ -36,7 +36,7 @@ Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage 
 **Où trouver le programme d'entretien de ma 206 1.1 ?** Dans le carnet d'entretien de la voiture, aux pages qui correspondent à votre moteur. La notice Peugeot de la 206 y renvoie.
 <!-- S2, p. 142. -->
 
-**Où trouver le numéro de série sur ma 206 ?** Peugeot l'a placé sur le tableau de bord et sur la carrosserie. Vous pouvez aussi le lire au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
+**Où trouver le numéro de série sur ma 206 ?** Peugeot l'a placé sur le tableau de bord et sur la carrosserie. Vous pouvez aussi le lire au champ E de la carte grise. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main. Donnez-le à notre service client si vous hésitez sur les restrictions d'une pièce.
 <!-- S2, p. 171 ; S3, p. 145 ; S4. L'emplacement sur la carrosserie change selon la version. -->
 
 **Où trouver la référence de ma pièce actuelle ?** Sur la pièce, sur sa boîte ou sur la facture de la dernière intervention. Saisissez-la dans la recherche, puis vérifiez que la pièce est bien proposée pour votre 206.

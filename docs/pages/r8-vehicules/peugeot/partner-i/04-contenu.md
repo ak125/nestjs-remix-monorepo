@@ -30,9 +30,9 @@ Notre catalogue propose les filtres à huile, à air, à carburant et d'habitacl
 
 ### Questions fréquentes
 
-Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage FAQ (contrat R8). Le
-rendu de #2224 affiche déjà trois questions communes ; celles-ci sont propres à ce véhicule. Les
-ajouter ou les substituer reste à décider avec le rendu.
+Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23. Sans balisage FAQ
+(contrat R8). Une fois relues, les questions ci-dessous remplacent les trois questions communes du rendu
+de #2224. Sans questions relues, les communes restent.
 
 **Où se trouve la plaque constructeur de mon Partner ?** Dans le compartiment moteur, sur l'aile avant droite. C'est l'emplacement donné par la notice Peugeot du Partner éditée pour juin 2001 à octobre 2002.
 <!-- S4, p. 116. Un seul groupe (Peugeot) ; pour une voiture antérieure à juin 2001, à confirmer. -->

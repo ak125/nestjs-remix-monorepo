@@ -27,6 +27,8 @@ ceux du [gabarit](../../.claude/skills/automecanik-digital-intelligence/referenc
   de Marwane, non prise.
 - Kangoo I, Express, Master II et Partner I, pages modèles : 410 sous `/constructeurs/`, mais leurs
   pages du blog sont servies et indexables. Sort de ces pages : décision de Marwane, non prise.
+- Questions en bas d'une page R8 : trois en tout. Les questions relues d'un véhicule remplacent les trois
+  questions communes de la PR #2224 ; sinon les communes restent.
 - R7 : `r7-constructeurs/<marque>/`. Un dossier par marque.
 - R8 : `r8-vehicules/<marque>/<modele>/`. Un dossier par modèle, une partie par motorisation, car
   chaque page R8 présente une seule motorisation.

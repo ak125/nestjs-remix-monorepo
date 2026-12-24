@@ -27,9 +27,9 @@ Notre catalogue propose les filtres à huile, à air, à carburant et d'habitacl
 
 ### Questions fréquentes
 
-Trois questions en bas de page : accord de Marwane du 2026-12-23. Sans balisage FAQ (contrat R8). Le
-rendu de #2224 affiche déjà trois questions communes ; celles-ci sont propres à ce véhicule. Les
-ajouter ou les substituer reste à décider avec le rendu.
+Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23. Sans balisage FAQ
+(contrat R8). Une fois relues, les questions ci-dessous remplacent les trois questions communes du rendu
+de #2224. Sans questions relues, les communes restent.
 
 **Quel code moteur correspond à mon Kangoo I 1.9 D ?** Notre catalogue indique F8Q 630 et F8Q 632. Si une facture d'entretien porte un autre code, contactez notre service client avant de commander.
 <!-- S2. -->

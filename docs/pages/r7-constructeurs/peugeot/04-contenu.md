@@ -35,7 +35,7 @@ Vous pouvez aussi commencer par votre véhicule. Sélectionnez le modèle, puis 
 
 1. **Repérez le modèle exact.** Regardez la carrosserie et l'année. « SW » désigne le break et « CC » la décapotable. Le tableau ci-dessous aide à classer votre 206 ou votre 207.
 2. **Précisez le moteur.** Sur la carte grise, le champ P.1 donne la cylindrée, P.2 la puissance en kilowatts et P.3 le carburant. Notre catalogue affiche la puissance en chevaux : 66 kW y correspondent par exemple à 90 ch.
-3. **Vérifiez la référence.** Dans la liste des pièces, lisez les restrictions propres à votre véhicule. En cas de doute, donnez au service client le numéro d'identification, au champ E de la carte grise, avant de commander.
+3. **Vérifiez la référence.** Dans la liste des pièces, lisez les restrictions propres à votre véhicule. En cas de doute, donnez au service client le numéro d'identification, au champ E de la carte grise, avant de commander. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main.
 <!-- Étape 1 : S2. Étapes 2 et 3 : S1. 66 kW et 90 ch : 207 1.6 HDi et 206 2.0 HDi, S2. -->
 
 ### Quelle 206 ou quelle 207 ? (ajout)
@@ -75,7 +75,7 @@ Consultez le carnet d'entretien de votre voiture. Les notices Peugeot de la 206 
 
 **Comment trouver une pièce pour ma Peugeot avec sa référence ?** Saisissez la référence complète dans la recherche, avec ses lettres et ses chiffres. Vérifiez ensuite que la pièce est proposée pour votre version.
 
-**Ma Peugeot est-elle une 206 ou une 206+ ?** Dans notre catalogue, la 206+ commence en 2009. Si votre voiture est plus ancienne, choisissez la 206. De 2009 à 2012, les deux modèles existent : faites confirmer le modèle par notre service client avec le numéro d'identification, au champ E de la carte grise.
+**Ma Peugeot est-elle une 206 ou une 206+ ?** Dans notre catalogue, la 206+ commence en 2009. Si votre voiture est plus ancienne, choisissez la 206. De 2009 à 2012, les deux modèles existent : faites confirmer le modèle par notre service client avec le numéro d'identification, au champ E de la carte grise. Si votre carte grise est ancienne et n'a pas ces lettres, contactez notre service client avec le document en main.
 <!-- S1, S2. -->
 
 **J'ai une 207 1.6 HDi « 110 ch » : laquelle choisir ?** Lisez la puissance au champ P.2 de la carte grise. Les notices Peugeot appellent « 110 ch » un moteur de 80 kW en 2009 et un moteur de 82 kW en 2010. Dans notre catalogue, 80 kW correspond à la version 109 ch et 82 kW à la version 112 ch.
