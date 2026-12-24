@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { SITE_CONFIG } from "~/config/site";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 import { requireAuth } from "../auth/unified.server";
@@ -131,7 +132,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     depositTTC: parseFloat(orderData.ord_deposit_ttc || 0),
     shippingFeeTTC: parseFloat(orderData.ord_shipping_fee_ttc || 0),
     totalTTC: parseFloat(orderData.ord_total_ttc || 0),
-    isPaid: orderData.ord_is_pay === 1 || orderData.ord_is_pay === true,
+    // `ord_is_pay` est une colonne texte ('1' / '0').
+    isPaid:
+      orderData.ord_is_pay === "1" ||
+      orderData.ord_is_pay === 1 ||
+      orderData.ord_is_pay === true,
     isSupplementOrder: orderData.ord_parent && orderData.ord_parent !== "0",
     parentOrderId:
       orderData.ord_parent && orderData.ord_parent !== "0"
@@ -437,7 +442,7 @@ export default function OrderInvoice() {
                   variant="green"
                   type="submit"
                 >
-                  \n Payer maintenant\n
+                  Payer maintenant
                 </Button>
               </form>
             </div>
@@ -462,7 +467,10 @@ export default function OrderInvoice() {
           <p className="mb-1">
             184 AVENUE ARISTIDE BRIAND 93320 LES PAVILLONS SOUS BOIS
           </p>
-          <p className="mb-1">TEL 0177695892 SASU au capital de 10000 euro</p>
+          <p className="mb-1">
+            TEL {SITE_CONFIG.contact.phone.display} SASU au capital de 10000
+            euro
+          </p>
           <p className="mb-1">
             RCS Bobigny siret 82049999400010 N° tva FR58820499994 CODE APE4531Z
           </p>

@@ -18,6 +18,7 @@
  * overwrites an existing `session.landing`); the once-per-session guard here
  * just avoids a redundant beacon across same-session full page loads.
  */
+import { reduceReferrer } from "~/utils/analytics-sanitize";
 import { postJsonBeacon } from "~/utils/beacon";
 import { safeSessionStorage } from "~/utils/safe-storage";
 
@@ -60,7 +61,9 @@ export function captureLandingAttribution(): LandingSnapshot | null {
     }
 
     const snapshot: LandingSnapshot = { path: window.location.pathname };
-    if (document.referrer) snapshot.referer = document.referrer;
+    // Schéma, hôte et chemin seulement : le classement serveur ne lit que l'hôte.
+    const referer = reduceReferrer(document.referrer);
+    if (referer) snapshot.referer = referer;
     if (Object.keys(query).length > 0) snapshot.query = query;
     return snapshot;
   } catch {

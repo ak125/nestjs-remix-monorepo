@@ -2,6 +2,10 @@
 "permissions": {
     "allow": []
   },
+  "enabledPlugins": {
+    "remember@claude-plugins-official": false,
+    "goodmem@claude-plugins-official": false
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -72,5 +76,8 @@
         ]
       }
     ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_SHIP": "1"
   }
 }

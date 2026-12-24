@@ -60,7 +60,7 @@ export interface CustomerEmailData {
   cst_name: string;
 }
 
-/** Échappement HTML des valeurs insérées dans les gabarits (mandat BM). */
+/** Échappe une valeur avant de l'insérer dans le HTML d'un mail. */
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -444,7 +444,7 @@ export class MailService {
         </a>
       </p>
       <p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:24px;">
-        Vous recevez cet e-mail car vous avez accepté de recevoir nos messages et un panier est enregistré sur votre compte Automecanik.<br/>
+        Vous recevez cet e-mail car un panier est enregistré sur votre compte Automecanik.<br/>
         <a href="${unsubscribeUrl}" style="color:#9ca3af;">Ne plus recevoir ces rappels</a>
       </p>
       <img src="${trackingPixelUrl}" width="1" height="1" alt="" style="display:none;" />`;
@@ -555,9 +555,17 @@ export class MailService {
     template: string,
     context: Record<string, unknown>,
   ): string {
-    const firstName = context.firstName || 'Client';
+    const firstName = escapeHtml(context.firstName || 'Client');
 
     switch (template) {
+      // Mail court : un titre et un paragraphe de texte, échappés.
+      case 'generic':
+        return this.wrapLayout(
+          escapeHtml(context.title),
+          '#6366f1',
+          `<p>${escapeHtml(context.body)}</p>`,
+        );
+
       case 'password-changed':
         return this.wrapLayout(
           'Mot de passe modifie',
@@ -601,7 +609,7 @@ export class MailService {
 
       default:
         this.logger.warn(`Unknown email template: ${template}`);
-        return `<p>${JSON.stringify(context)}</p>`;
+        return `<p>${escapeHtml(JSON.stringify(context))}</p>`;
     }
   }
 

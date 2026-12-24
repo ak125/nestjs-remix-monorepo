@@ -7,7 +7,7 @@
  */
 
 import { ArrowLeft, Tag, BookOpen, ExternalLink } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -58,7 +58,10 @@ import {
   type R3GuidePage,
 } from "~/types/r3-guide.types";
 import { trackArticleView, trackReadingTime } from "~/utils/analytics";
-import { resolveLegacyAdviceAlias } from "~/utils/blog-article-redirect.server";
+import {
+  resolveLegacyAdviceAlias,
+  resolveRenamedAdviceAlias,
+} from "~/utils/blog-article-redirect.server";
 import {
   buildCacheHeaders,
   NO_STORE_CACHE_CONTROL,
@@ -206,8 +209,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         const r4Controller = new AbortController();
         const r4Timeout = setTimeout(() => r4Controller.abort(), 2000);
 
+        // `from` : page où le lien est affiché (mandat ER, règle unique des liens R4).
         const byGammeUrl = getInternalApiUrlFromRequest(
-          `/api/seo/reference/by-gamme/${pgId}`,
+          `/api/seo/reference/by-gamme/${pgId}?from=${encodeURIComponent(`/blog-pieces-auto/conseils/${pg_alias}`)}`,
           request,
         );
         const byGammeRes = await fetch(byGammeUrl, {
@@ -218,7 +222,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
           return null;
         }
 
-        const { slug: r4Slug } = await byGammeRes.json();
+        const { slug: r4Slug, url: r4Url } = await byGammeRes.json();
         if (!r4Slug) {
           clearTimeout(r4Timeout);
           return null;
@@ -239,7 +243,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
           title: ref.title ?? "",
           definition: ref.definition ?? "",
           roleMecanique: ref.roleMecanique ?? ref.role_mecanique ?? null,
-          canonicalUrl: `/reference-auto/${r4Slug}`,
+          // null : page R4 redirigée vers cette page même (lien retiré, carte gardée).
+          canonicalUrl:
+            r4Url === undefined ? `/reference-auto/${r4Slug}` : (r4Url ?? null),
         };
       } catch {
         return null; // R4 reference is optional — fail silently
@@ -272,12 +278,17 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     clearTimeout(timeoutId);
     if (error instanceof Response) throw error;
 
-    // No guide under this alias. It may be a conseil's ba_alias (former links
-    // /conseils/{ba_alias}): the article itself decides its canonical address.
-    // A target equal to this URL is never followed (no redirect loop). A failed
-    // lookup is transient (503), never a 404.
+    // No guide under this alias. It may be a former spelling of a guide's alias
+    // (closed list, target read before redirecting), or a conseil's ba_alias
+    // (former links /conseils/{ba_alias}): the article itself decides its
+    // canonical address. A target equal to this URL is never followed (no
+    // redirect loop). A failed lookup is transient (503), never a 404.
     if (error instanceof R3GuideNotFoundError) {
-      const resolution = await resolveLegacyAdviceAlias(pg_alias, request);
+      const renamed = await resolveRenamedAdviceAlias(pg_alias, request);
+      const resolution =
+        renamed.status === "not_found"
+          ? await resolveLegacyAdviceAlias(pg_alias, request)
+          : renamed;
       if (
         resolution.status === "found" &&
         resolution.location !== `/blog-pieces-auto/conseils/${pg_alias}`
@@ -286,7 +297,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       }
       if (resolution.status === "unavailable") {
         logger.error(
-          `[R3 Guide] ba_alias lookup failed for: ${pg_alias}: ${resolution.reason}`,
+          `[R3 Guide] alias lookup failed for: ${pg_alias}: ${resolution.reason}`,
         );
         throw data(
           { message: `Erreur chargement guide R3: ${pg_alias}` },
@@ -427,6 +438,28 @@ export const meta: MetaFunction<typeof loader> = ({
 
   return result;
 };
+
+// ── Lien R4 de la carte : absent quand la page R4 est redirigée ici (mandat ER)
+export function MaybeLink({
+  to,
+  className,
+  children,
+}: {
+  to: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  if (!to) {
+    return (
+      <div className={className.replace(/\s*\bgroup\b/, "")}>{children}</div>
+    );
+  }
+  return (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 // ── R4 Fallback (glossaire générique) ──────────────────────
 function R4FallbackCard() {
@@ -791,8 +824,8 @@ export default function R3GuidePage() {
                       resolvedR4 ? (
                         <Card className="border-indigo-200 bg-muted/50">
                           <div className="p-4">
-                            <Link
-                              to={`/reference-auto/${resolvedR4.slug}`}
+                            <MaybeLink
+                              to={resolvedR4.canonicalUrl}
                               className="flex items-start gap-3 group"
                             >
                               <div className="p-2 bg-muted rounded-lg shrink-0">
@@ -807,11 +840,13 @@ export default function R3GuidePage() {
                                     {resolvedR4.roleMecanique}
                                   </p>
                                 )}
-                                <p className="text-xs text-foreground mt-1 font-medium">
-                                  Voir la fiche technique
-                                </p>
+                                {resolvedR4.canonicalUrl && (
+                                  <p className="text-xs text-foreground mt-1 font-medium">
+                                    Voir la fiche technique
+                                  </p>
+                                )}
                               </div>
-                            </Link>
+                            </MaybeLink>
                           </div>
                         </Card>
                       ) : (

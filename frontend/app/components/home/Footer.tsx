@@ -169,7 +169,7 @@ export default function Footer() {
                 </Link>
                 <span className="text-white/15">·</span>
                 <span className="text-white/30">
-                  Paiement sécurisé · Livraison 24-48h
+                  Paiement sécurisé · Expédié sous 24-48h
                 </span>
               </div>
             </div>
@@ -263,7 +263,7 @@ export default function Footer() {
         <div className="pt-4 border-t border-white/[0.06] text-center">
           <p className="text-[10px] text-white/20" suppressHydrationWarning>
             © {new Date().getFullYear()} AutoMecanik · Paiement sécurisé ·
-            Livraison 24-48h
+            Expédié sous 24-48h
           </p>
         </div>
       </div>

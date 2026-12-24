@@ -5,7 +5,7 @@
  * ajout au panier → panier → commande → section paiement, puis nettoyage.
  *
  * Lancement (config dédiée, hors de la suite tests/e2e) :
- *   PURCHASE_PROBE_BASE_URL=http://localhost:3000 \
+ *   PURCHASE_PROBE_BASE_URL=http://localhost:3000 PURCHASE_PROBE_BYPASS_TOKEN=<jeton> \
  *     npx playwright test -c frontend/tests/purchase-probe/playwright.config.ts
  *
  * Garanties, vérifiées à chaque passage :
@@ -19,16 +19,32 @@
  *   (POST /checkout → createCheckoutOrder) ne peut donc pas partir, et le bouton
  *   « Payer » n'est jamais cliqué. Les balises de mesure (funnel
  *   /api/seo/funnel/event, RUM, Sentry) sont refusées et comptées.
+ * - En-tête de passage Cloudflare (complément n° 2 du mandat EI) : X-AutoMecanik-Probe,
+ *   valeur PURCHASE_PROBE_BYPASS_TOKEN, envoyé à la seule origine sondée, jamais
+ *   écrit dans le résultat ni le journal (probe-network.ts). Sans la variable, la
+ *   sonde ne part pas.
  * - Nettoyage en fin de passage, même après un échec : DELETE /api/cart (supprime
  *   la clé Redis du panier) puis POST /auth/logout (détruit la session).
  *
  * Résultat : un fichier JSON (PURCHASE_PROBE_RESULT) avec la durée et l'issue de
  * chaque étape. Il ne contient que des chemins publics, des durées et des
  * messages d'erreur tronqués ; aucune donnée client (le robot n'en voit aucune).
+ * navigation_trace (mandat HL, probe-trace.ts) : navigations, requêtes échouées,
+ * console et vite:preloadError autour des étapes ajout_panier et panier, en
+ * chemins sans paramètres ; ni en-tête, ni cookie, ni corps.
+ *
+ * Rechargement de version (mandat IO, rapport IB § 3) : après une mise en
+ * production, une page de l'ancienne version encore en cache se recharge et coupe
+ * l'ouverture du panier. Dans ce seul cas, prouvé par la trace, /cart est rouvert
+ * une fois et version_reload le note (null sinon). Voir runCartStep.
+ * Mandat JB : la preuve exige les cinq événements liés (findVersionReload), et le
+ * panier rouvert doit contenir la pièce ajoutée, une fois, et elle seule.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { test, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page, type Response } from '@playwright/test';
+import { apiOptions, guardWrites, readBypassToken, redact, watchRedirectLeaks } from './probe-network';
+import { NavigationTrace, installPreloadErrorProbe, watchNavigation, type TraceEvent } from './probe-trace';
 
 export const PROBE_UA_TOKEN = 'AutoMecanik-PurchaseProbe-bot/1.0';
 
@@ -43,6 +59,7 @@ const STEPS = {
   commande: 'Page commande (livraison)',
   paiement: 'Section paiement (sans payer)',
   nettoyage: 'Nettoyage panier et session',
+  fuite_jeton: "Jeton de passage hors de l'origine (redirection)",
 } as const;
 type StepId = keyof typeof STEPS;
 
@@ -55,8 +72,9 @@ const VEHICLE = (process.env.PURCHASE_PROBE_VEHICLE ?? '44:2012:44088:57414').sp
 const GAMME_PREFIX = process.env.PURCHASE_PROBE_GAMME_PREFIX ?? '/pieces/plaquette-de-frein-402/';
 const RESULT_PATH = process.env.PURCHASE_PROBE_RESULT ?? 'test-results/purchase-path-probe.json';
 
-/** Écritures permises à la page : méthode + chemin exact. */
-const WRITE_ALLOWLIST = new Set(['POST /api/cart/items', 'POST /auth/check-email']);
+/** Jeton de l'en-tête de passage Cloudflare : absent ou mal formé, le chargement échoue ici. */
+const BYPASS_TOKEN = readBypassToken();
+const API = apiOptions(BYPASS_TOKEN);
 
 const PIECE_CARD = /^Voir .+ —/;
 const MAX_CARDS_TRIED = 5;
@@ -64,28 +82,12 @@ const MAX_CARDS_TRIED = 5;
 type StepResult = { step: StepId; label: string; ok: boolean; ms: number };
 
 function shortError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
+  // Jeton masqué d'abord : un journal d'appel Playwright liste les en-têtes envoyés.
+  const raw = redact(error instanceof Error ? error.message : String(error), BYPASS_TOKEN);
   // Codes couleur du terminal retirés, première ligne utile, longueur bornée.
   // eslint-disable-next-line no-control-regex
   const line = raw.replace(/\u001b\[[0-9;]*m/g, '').split('\n').find((l) => l.trim()) ?? raw;
   return line.trim().slice(0, 300);
-}
-
-/** Refuse toute écriture de la page hors liste blanche, et la compte. */
-async function guardWrites(context: BrowserContext, origin: string, blocked: Map<string, number>) {
-  await context.route('**/*', (route: Route) => {
-    const request = route.request();
-    const method = request.method();
-    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return route.continue();
-    const url = new URL(request.url());
-    const key = `${method} ${url.origin === origin ? url.pathname : `${url.origin}${url.pathname}`}`;
-    if (url.origin === origin && WRITE_ALLOWLIST.has(`${method} ${url.pathname}`)) return route.continue();
-    blocked.set(key, (blocked.get(key) ?? 0) + 1);
-    return route.abort('blockedbyclient');
-  });
-  // Les balises navigator.sendBeacon passent par ce routage (vérifié sous Chromium
-  // sur DEV : cwv/beacon et attribution/landing y sont refusées). Elles ne sont pas
-  // neutralisées dans la page, pour rester comptées dans blocked_writes.
 }
 
 /**
@@ -113,6 +115,133 @@ async function pick(page: Page, label: string, value: string, next: string | nul
   }
 }
 
+/**
+ * Console de React Router quand il recharge la page pour passer à la version en
+ * ligne (react-router, lib/dom/ssr/fog-of-war.js). L'autre message, « Detected a
+ * manifest version mismatch during eager route discovery », n'annonce aucun
+ * rechargement : il ne compte pas.
+ */
+export const VERSION_RELOAD_TEXT = 'Detected manifest version mismatch, reloading...';
+/** Le message suit la coupure de 1 ms environ (run 48881909249) : attente courte. */
+export const RELOAD_NOTICE_MS = 2_000;
+/** Rechargement annoncé : délai laissé à la page pour revenir. */
+export const RELOAD_COMMIT_MS = 10_000;
+
+export type VersionReload = { step: StepId; error: string; reloaded_path: string };
+
+/** Ligne de panier : identifiant de pièce du catalogue (public) et quantité. */
+export type CartLine = { productId: string; quantity: number };
+
+/** Ligne envoyée par l'ajout (corps du POST /api/cart/items) ; null si elle est illisible. */
+export function postedLine(body: string | null): CartLine | null {
+  try {
+    const { product_id: id, quantity } = JSON.parse(body ?? '') as { product_id?: unknown; quantity?: unknown };
+    const known = (typeof id === 'string' || typeof id === 'number') && String(id) !== '';
+    return known && typeof quantity === 'number' ? { productId: String(id), quantity } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lit un rechargement de version dans la trace. Cinq événements liés, dans l'ordre
+ * de réception (runs 49061175922 et 49070958181) :
+ * 1. /cart demandé dans le cadre principal pendant l'étape panier ;
+ * 2. cette demande coupée (net::ERR_ABORTED) ;
+ * 3. l'annonce de React Router, à moins de RELOAD_NOTICE_MS de la coupure ;
+ * 4. la page d'où partait l'ouverture (previousPath) redemandée et reçue (200) ;
+ * 5. cette page affichée dans le cadre principal, après la coupure et l'annonce.
+ * Un message, une coupure ou une navigation antérieurs à la demande de /cart, une
+ * autre page, une autre origine ou un cadre secondaire ne prouvent rien. announced
+ * vaut pour 1 à 3 ; reloadedPath reste null tant que 4 et 5 manquent. L'étape des
+ * événements 2 à 5 n'est pas lue : une trace d'avant le mandat IO les range déjà
+ * dans le nettoyage.
+ */
+export function findVersionReload(
+  events: readonly TraceEvent[],
+  previousPath: string,
+): { announced: boolean; reloadedPath: string | null } {
+  const unproven = { announced: false, reloadedPath: null };
+  if (!previousPath.startsWith('/') || previousPath === '/cart') return unproven;
+  const mainFrame = (e: TraceEvent, kind: TraceEvent['kind'], path: string) =>
+    e.kind === kind && e.frame === 'principal' && e.path === path;
+
+  const opened = events.findIndex((e) => e.step === 'panier' && mainFrame(e, 'navigation_request', '/cart'));
+  if (opened < 0) return unproven;
+  const after = events.slice(opened + 1);
+  const cut = after.findIndex(
+    (e) => e.kind === 'request_failed' && e.navigation === true && e.path === '/cart' && String(e.error).includes('net::ERR_ABORTED'),
+  );
+  if (cut < 0) return unproven;
+  const said = after.findIndex(
+    (e) => e.kind === 'console' && String(e.text).includes(VERSION_RELOAD_TEXT) && Math.abs(e.t - after[cut].t) <= RELOAD_NOTICE_MS,
+  );
+  if (said < 0) return unproven;
+
+  const asked = after.findIndex((e) => mainFrame(e, 'navigation_request', previousPath));
+  const got = asked < 0 ? -1 : after.findIndex((e, i) => i > asked && mainFrame(e, 'navigation_response', previousPath) && e.status === 200);
+  const back = got < 0 ? -1 : after.findIndex((e, i) => i > Math.max(got, cut, said) && mainFrame(e, 'frame_navigated', previousPath));
+  return { announced: true, reloadedPath: back < 0 ? null : previousPath };
+}
+
+/** Chemin de la page rechargée, ou null si la trace ne prouve pas un rechargement de version. */
+async function waitForVersionReload(trace: NavigationTrace, previousPath: string): Promise<string | null> {
+  const t0 = Date.now();
+  for (;;) {
+    const { announced, reloadedPath } = findVersionReload(trace.snapshot().events, previousPath);
+    if (reloadedPath !== null) return reloadedPath;
+    if (Date.now() - t0 >= (announced ? RELOAD_COMMIT_MS : RELOAD_NOTICE_MS)) return null;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/**
+ * Étape panier. Une seule reprise de l'ouverture, et seulement si elle a été coupée
+ * (net::ERR_ABORTED) par un rechargement de version prouvé par la trace ; toute
+ * autre erreur remonte telle quelle. L'ajout n'est jamais rejoué. Les contrôles du
+ * panier sont les mêmes après une reprise : un panier vide reste un échec. Après
+ * une reprise, le panier lu par l'API doit en plus tenir en une ligne, celle de
+ * l'ajout (added) : ni double ajout, ni autre pièce, ni panier perdu avec la session.
+ */
+export async function runCartStep(
+  page: Page,
+  trace: NavigationTrace,
+  onVersionReload: (reload: VersionReload) => void,
+  added: CartLine | null,
+  readCart: () => Promise<CartLine[]>,
+): Promise<void> {
+  const previousPath = trace.path(page.url());
+  let response: Response | null;
+  let reopened = false;
+  try {
+    response = await page.goto('/cart');
+  } catch (error) {
+    const message = shortError(error);
+    const reloadedPath = message.includes('net::ERR_ABORTED') ? await waitForVersionReload(trace, previousPath) : null;
+    if (reloadedPath === null) throw error;
+    // Noté avant la reprise : le cas reste visible si elle échoue.
+    onVersionReload({ step: 'panier', error: message, reloaded_path: reloadedPath });
+    response = await page.goto('/cart');
+    reopened = true;
+  }
+  expect(response?.status(), 'GET /cart').toBe(200);
+  await expect(page.locator('main')).not.toContainText(/panier est vide/i);
+  await expect(page.getByRole('link', { name: /Continuer vers la livraison/ })).toBeVisible();
+  if (reopened) {
+    const line = (l: CartLine | null) => (l ? `${l.productId} x ${l.quantity}` : 'ajout illisible');
+    const seen = (await readCart()).map(line).join(', ') || 'aucune';
+    expect(seen, `lignes du panier après la reprise : ${seen}, attendu ${line(added)}`).toBe(line(added));
+  }
+}
+
+/** Lignes du panier de la session du navigateur, lues par l'API (lecture seule). */
+async function readCartLines(context: BrowserContext): Promise<CartLine[]> {
+  const cart = await context.request.get('/api/cart', API);
+  expect(cart.status(), 'GET /api/cart').toBe(200);
+  const { items = [] } = (await cart.json()) as { items?: { product_id?: unknown; quantity?: unknown }[] };
+  return items.map((item) => ({ productId: String(item.product_id), quantity: Number(item.quantity) }));
+}
+
 test.describe("Sonde du parcours d'achat", () => {
   test('accueil → paiement, sans payer', async ({ browser, baseURL }) => {
     expect(baseURL, 'PURCHASE_PROBE_BASE_URL requis').toBeTruthy();
@@ -134,16 +263,26 @@ test.describe("Sonde du parcours d'achat", () => {
       extraHTTPHeaders: { 'Accept-Language': 'fr-FR,fr;q=0.9' },
     });
     const blocked = new Map<string, number>();
-    await guardWrites(context, origin, blocked);
+    const leaks = new Set<string>();
+    await guardWrites(context, origin, BYPASS_TOKEN, blocked);
+    watchRedirectLeaks(context, origin, leaks);
+    // Trace passive des navigations autour du panier (mandat HL, probe-trace.ts) :
+    // aucune attente, aucune action sur la page.
+    const trace = new NavigationTrace(origin, BYPASS_TOKEN);
+    await installPreloadErrorProbe(context, trace);
     const page = await context.newPage();
+    watchNavigation(page, trace);
 
     const startedAt = new Date();
     const steps: StepResult[] = [];
     let failedStep: StepId | null = null;
     let failure: string | null = null;
+    let versionReload: VersionReload | null = null;
+    let added: CartLine | null = null;
 
     async function run(step: StepId, body: () => Promise<void>) {
       if (failedStep) return;
+      trace.enterStep(step);
       const t0 = Date.now();
       try {
         await test.step(`${step} — ${STEPS[step]}`, body);
@@ -208,14 +347,13 @@ test.describe("Sonde du parcours d'achat", () => {
           addButton.click(),
         ]);
         expect(response.status(), 'POST /api/cart/items').toBeLessThan(300);
+        added = postedLine(response.request().postData());
       });
 
-      await run('panier', async () => {
-        const response = await page.goto('/cart');
-        expect(response?.status(), 'GET /cart').toBe(200);
-        await expect(page.locator('main')).not.toContainText(/panier est vide/i);
-        await expect(page.getByRole('link', { name: /Continuer vers la livraison/ })).toBeVisible();
-      });
+      const noteReload = (reload: VersionReload) => {
+        versionReload = reload;
+      };
+      await run('panier', () => runCartStep(page, trace, noteReload, added, () => readCartLines(context)));
 
       await run('commande', async () => {
         await expect(async () => {
@@ -251,14 +389,15 @@ test.describe("Sonde du parcours d'achat", () => {
       // chaque passage — une session est créée dès la première page servie.
       {
         const cleanupFailedBefore = failedStep;
+        trace.enterStep('nettoyage');
         const t0 = Date.now();
         try {
-          const cleared = await context.request.delete('/api/cart');
+          const cleared = await context.request.delete('/api/cart', API);
           expect(cleared.status(), 'DELETE /api/cart').toBeLessThan(300);
-          const cart = await context.request.get('/api/cart');
+          const cart = await context.request.get('/api/cart', API);
           const items = ((await cart.json()) as { items?: unknown[] }).items ?? [];
           expect(items.length, 'panier vide après nettoyage').toBe(0);
-          const logout = await context.request.post('/auth/logout', { maxRedirects: 0 });
+          const logout = await context.request.post('/auth/logout', API);
           expect(logout.status(), 'POST /auth/logout').toBeLessThan(400);
           steps.push({ step: 'nettoyage', label: STEPS.nettoyage, ok: true, ms: Date.now() - t0 });
         } catch (error) {
@@ -269,7 +408,17 @@ test.describe("Sonde du parcours d'achat", () => {
           }
         }
       }
+      trace.stop();
       await context.close();
+
+      // Jeton parti vers une autre origine par une redirection : passage en échec,
+      // le jeton est à renouveler (seules les origines sont écrites). Un échec
+      // antérieur garde son étape ; la fuite passe en tête du message.
+      if (leaks.size > 0) {
+        const leak = `jeton parti par redirection vers ${[...leaks].join(', ')} : à renouveler`;
+        failure = (failedStep ? `${leak} ; ${failure}` : leak).slice(0, 300);
+        failedStep ??= 'fuite_jeton';
+      }
 
       const result = {
         schema: 'purchase-path-probe/v1',
@@ -284,11 +433,14 @@ test.describe("Sonde du parcours d'achat", () => {
         steps,
         total_ms: steps.reduce((sum, s) => sum + s.ms, 0),
         blocked_writes: [...blocked.entries()].map(([request, count]) => ({ request, count })),
+        bypass_header_leaks: [...leaks],
+        version_reload: versionReload,
+        navigation_trace: trace.snapshot(),
       };
       mkdirSync(dirname(RESULT_PATH), { recursive: true });
-      writeFileSync(RESULT_PATH, `${JSON.stringify(result, null, 2)}\n`);
+      writeFileSync(RESULT_PATH, `${redact(JSON.stringify(result, null, 2), BYPASS_TOKEN)}\n`);
     }
 
-    expect(failedStep, `étape en échec : ${failedStep} — ${failure}`).toBeNull();
+    expect(failedStep, redact(`étape en échec : ${failedStep} — ${failure}`, BYPASS_TOKEN)).toBeNull();
   });
 });

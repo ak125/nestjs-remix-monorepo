@@ -1,4 +1,4 @@
-import { SITE_TRUST_CLAIMS } from './site-trust-claims';
+import { SITE_TRUST_CLAIMS } from "./site-trust-claims";
 
 /**
  * `PiecesHeroMetaStrip` — Tier 3 du `PiecesHeroTrustStrip`.
@@ -14,7 +14,7 @@ import { SITE_TRUST_CLAIMS } from './site-trust-claims';
  */
 export function PiecesHeroMetaStrip() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-body text-xs font-medium text-white/85">
+    <ul className="flex w-fit flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl bg-white/90 px-4 py-2 font-body text-xs font-medium text-slate-900">
       {SITE_TRUST_CLAIMS.map((claim, idx) => {
         const Icon = claim.icon;
         const isLast = idx === SITE_TRUST_CLAIMS.length - 1;
@@ -32,7 +32,7 @@ export function PiecesHeroMetaStrip() {
               {claim.label}
             </span>
             {!isLast && (
-              <span className="text-white/30" aria-hidden="true">
+              <span className="text-slate-400" aria-hidden="true">
                 •
               </span>
             )}

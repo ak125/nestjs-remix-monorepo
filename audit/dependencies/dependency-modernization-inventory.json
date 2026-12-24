@@ -1,5 +1,5 @@
 {
-  "artifact_immutability_hash": "sha256:39954720abe8a04ea45e6fab17e1a1d7d8f7d2b7829bfe214ef948e43b4bf916",
+  "artifact_immutability_hash": "sha256:42a6751e02cc4f74e2d4b7844c2f3006b21bb307259954b664ac1084e1baea4d",
   "divergences": [
     {
       "kind": "resolved",
@@ -342,7 +342,7 @@
         }
       ],
       "resolved_versions": [
-        "8.5.15"
+        "8.5.35"
       ]
     },
     {
@@ -530,18 +530,18 @@
       "occurrences": [
         {
           "declaredIn": "frontend/package.json",
-          "specifier": "8.1.0",
+          "specifier": "8.1.7",
           "workspace": "@fafa/frontend"
         },
         {
           "declaredIn": "package.json",
-          "specifier": "8.1.0",
+          "specifier": "8.1.7",
           "workspace": "nestjs-remix-monorepo"
         }
       ],
       "resolved_versions": [
         "5.4.21",
-        "8.1.0"
+        "8.1.7"
       ]
     },
     {
@@ -2634,18 +2634,18 @@
           "occurrences": [
             {
               "declaredIn": "frontend/package.json",
-              "specifier": "8.1.0",
+              "specifier": "8.1.7",
               "workspace": "@fafa/frontend"
             },
             {
               "declaredIn": "package.json",
-              "specifier": "8.1.0",
+              "specifier": "8.1.7",
               "workspace": "nestjs-remix-monorepo"
             }
           ],
           "resolved_versions": [
             "5.4.21",
-            "8.1.0"
+            "8.1.7"
           ]
         }
       ],
@@ -3733,9 +3733,9 @@
   ],
   "generatedFrom": {
     "deps_registry": "audit/registry/deps.json",
-    "deps_registry_sha": "sha256:48d776a34c3dc2f304126f3beb501cab154323e82064491e452c2c97eeb7d053",
+    "deps_registry_sha": "sha256:e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
     "lockfile": "package-lock.json",
-    "lockfile_sha": "sha256:7ff0839c55185ff1d9f3e3122b32571cf1b949d61fe737211e9502ce20a647d7",
+    "lockfile_sha": "sha256:e9628f4603efec35245eb6d5653f562e3de6790fd1446b197d85b49302df65e4",
     "overlay": "audit/dependencies/family-overlay.yaml",
     "overlay_sha": "sha256:f5b19e7c0c73a75b55e4c0a620e0d01c6665dfcfffe8b00a77d5c8928bb05117"
   },
@@ -5852,7 +5852,7 @@
         }
       ],
       "resolved_versions": [
-        "8.5.15"
+        "8.5.35"
       ]
     },
     {

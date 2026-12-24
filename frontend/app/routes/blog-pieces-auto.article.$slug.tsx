@@ -129,7 +129,7 @@ export const meta: MetaFunction<typeof loader> = ({
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar.webp",
+        url: "https://www.automecanik.com/logo-navbar-v2.webp",
       },
     },
     // Catégorie et mots-clés

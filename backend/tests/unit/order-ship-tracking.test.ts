@@ -94,12 +94,10 @@ function makeService(opts: {
   const emitted: unknown[] = [];
   emitter.on(ORDER_EVENTS.SHIPPED, (e) => emitted.push(e));
   const billing = {
-    paymentVoid: jest
-      .fn()
-      .mockResolvedValue({
-        enabled: true,
-        paymentVoid: opts.paymentVoid ?? null,
-      }),
+    paymentVoid: jest.fn().mockResolvedValue({
+      enabled: true,
+      paymentVoid: opts.paymentVoid ?? null,
+    }),
   };
   const service = new OrderActionsService(
     emitter,
@@ -142,6 +140,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
     function controllerWith(shipOrder: jest.Mock) {
       return new OrderActionsController(
         { shipOrder } as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -398,6 +397,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
       const ctrl = new OrderActionsController(
         service,
         mail,
+        {} as never,
         {} as never,
         {} as never,
       );

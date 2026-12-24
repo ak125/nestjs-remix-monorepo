@@ -18,7 +18,7 @@ argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low] [--hi
 
 1. **Lecture seule.** Aucun `INSERT`/`UPDATE`/`DELETE`/DDL, aucun appel API qui écrit, aucun
    flag basculé, aucun trigger sitemap. Le rapport recommande ; la production passe par la
-   boucle `seo-content-loop` et ses validations.
+   skill `automecanik-digital-intelligence` et ses validations.
 2. **RAG n'est pas une autorité éditoriale** (ADR-031/046/119). Il ne détecte pas le mode, ne
    source aucun rôle, n'entre dans aucun score ni statut. La chaîne évaluée est
    **admission WIKI → export → projection → rendu**.
@@ -288,7 +288,7 @@ Pas de donnée GSC inventée : sans accès, l'axe performance est `non mesuré`.
 5. Liens rendus par rôle (R1 → R3/R4/R5/R6/R2/R8) et liens invalides.
 6. Anti-duplicate (G6) : verdict de l'outil existant ou `non mesuré`.
 7. Incohérences à signaler (ex. doublons R8) — sans décision.
-8. Recommandations : chacune nomme l'axe, la preuve et le circuit (boucle `seo-content-loop`
+8. Recommandations : chacune nomme l'axe, la preuve et le circuit (skill `automecanik-digital-intelligence`
    pour le contenu ; owner pour URL/meta/H1/robots/canonical ou décision catalogue).
 9. Couverture : étapes mesurées / `non mesuré` avec la raison.
 

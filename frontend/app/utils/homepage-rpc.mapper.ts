@@ -22,6 +22,16 @@ import {
 /** Max gammes per family in initial SSR (rest loaded on expand) */
 const INITIAL_GAMMES_PER_FAMILY = 3;
 
+/** Marque telle que l'API l'envoie (`marque_*`) → marque affichée. */
+export function toBrandItem(b: HomepageBrand): BrandItem {
+  return {
+    id: b.marque_id,
+    name: b.marque_name,
+    slug: b.marque_alias,
+    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
+  };
+}
+
 // ─── Loader data shape ──────────────────────────────────
 export interface SlimFamily {
   mf_id: number;
@@ -35,6 +45,8 @@ export interface SlimFamily {
     pg_img?: string | null;
   }>;
   gammes_count: number;
+  /** Gammes left out of `gammes`, without image: the catalogue search needs them all */
+  more_gammes?: Array<{ pg_id: number; pg_alias: string; pg_name: string }>;
 }
 
 export interface HomepageLoaderData {
@@ -82,12 +94,7 @@ export function mapHomepageRpcToLoaderData(
     };
   });
 
-  const brands: BrandItem[] = (data.brands ?? []).map((b: HomepageBrand) => ({
-    id: b.marque_id,
-    name: b.marque_name,
-    slug: b.marque_alias,
-    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
-  }));
+  const brands: BrandItem[] = (data.brands ?? []).map(toBrandItem);
 
   const equipementiers = (data.equipementiers ?? []).map(
     (e: HomepageEquipementier) => ({
@@ -126,6 +133,11 @@ export function mapFamiliesFromSplit(raw: unknown): SlimFamily[] {
         pg_img: g.pg_img,
       })),
       gammes_count: f.gammes_count ?? allGammes.length,
+      more_gammes: allGammes.slice(INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+        pg_id: g.pg_id,
+        pg_alias: g.pg_alias,
+        pg_name: g.pg_name,
+      })),
     };
   });
 }
@@ -141,12 +153,7 @@ export function mapBelowFoldData(raw: unknown): {
   }
   const data = raw as Record<string, any>;
 
-  const brands: BrandItem[] = (data.brands ?? []).map((b: HomepageBrand) => ({
-    id: b.marque_id,
-    name: b.marque_name,
-    slug: b.marque_alias,
-    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
-  }));
+  const brands: BrandItem[] = (data.brands ?? []).map(toBrandItem);
 
   const equipementiers = (data.equipementiers ?? []).map(
     (e: HomepageEquipementier) => ({
@@ -165,6 +172,15 @@ export function mapBelowFoldData(raw: unknown): {
 }
 
 // ─── Families → CatalogFamily[] (with fallback) ─────────
+const toGammeLink = (g: {
+  pg_id: number;
+  pg_alias: string;
+  pg_name: string;
+}) => ({
+  name: g.pg_name,
+  link: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
+});
+
 export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
   if (families.length > 0) {
     return families.map((f) => ({
@@ -174,11 +190,11 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
       n: f.mf_name,
       desc: f.mf_description || "",
       color: getFamilyTheme(f.mf_name).gradient,
-      gammes: (f.gammes ?? []).map((g) => ({
-        name: g.pg_name,
-        link: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
-      })),
+      gammes: (f.gammes ?? []).map(toGammeLink),
       gammes_count: f.gammes_count,
+      searchGammes: [...(f.gammes ?? []), ...(f.more_gammes ?? [])].map(
+        toGammeLink,
+      ),
     }));
   }
 

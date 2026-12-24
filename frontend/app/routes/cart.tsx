@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -42,7 +42,10 @@ import {
   type CrossSellGamme,
 } from "~/components/cart/CartCrossSell";
 import { CartItemRow } from "~/components/cart/CartItemRow";
-import { CartSummaryBlock } from "~/components/cart/CartSummaryBlock";
+import {
+  CartSummaryBlock,
+  CheckoutLink,
+} from "~/components/cart/CartSummaryBlock";
 import { EmptyCart } from "~/components/cart/EmptyCart";
 import { FreeShippingProgress } from "~/components/cart/FreeShippingProgress";
 import { CheckoutStepper } from "~/components/checkout/CheckoutStepper";
@@ -53,6 +56,7 @@ import {
   MobileBottomBarSpacer,
 } from "~/components/layout/MobileBottomBar";
 import { Button } from "~/components/ui/button";
+import { useHydrated } from "~/hooks/useHydrated";
 import {
   cartActionSchema,
   type CartItem as CartItemType,
@@ -65,15 +69,20 @@ import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import {
   getVehicleFromCookie,
+  formatVehicleName,
   getVehicleBreadcrumbData,
   type VehicleCookie,
 } from "~/utils/vehicle-cookie";
 import {
+  cartPageHeaders,
   clearCart,
   getCart,
   removeFromCart,
+  resolveCartVehicle,
   updateQuantity,
 } from "../services/cart.server";
+
+export const headers = cartPageHeaders;
 
 export const handle = {
   hideGlobalFooter: true,
@@ -113,25 +122,10 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       );
     }
 
-    // Derive dominant type_id from cart items (priorite sur cookie)
-    const typeIdCounts = new Map<number, number>();
-    for (const item of cartData.items) {
-      if (item.type_id) {
-        typeIdCounts.set(
-          item.type_id,
-          (typeIdCounts.get(item.type_id) || 0) + (item.quantity || 1),
-        );
-      }
-    }
-    let cartTypeId: number | null = null;
-    let maxCount = 0;
-    for (const [tid, count] of typeIdCounts) {
-      if (count > maxCount) {
-        maxCount = count;
-        cartTypeId = tid;
-      }
-    }
-    const crossSellTypeId = cartTypeId || vehicle?.type_id;
+    const { vehicle: effectiveVehicle, crossSellTypeId } = resolveCartVehicle(
+      cartData,
+      vehicle,
+    );
 
     // Cross-sell : fetch non-bloquant (ne retarde pas le rendu si lent)
     let crossSellGammes: CrossSellGamme[] = [];
@@ -157,10 +151,6 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
       }
     }
 
-    // Vehicle display: use cookie if cart type_id matches, or if no cart type_id (backwards compat)
-    const effectiveVehicle =
-      cartTypeId && vehicle && cartTypeId !== vehicle.type_id ? null : vehicle;
-
     return {
       cart: cartData,
       vehicle: effectiveVehicle,
@@ -180,9 +170,6 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
         pathname: new URL(request.url).pathname,
       },
     );
-    const vehicle = await getVehicleFromCookie(
-      request.headers.get("Cookie"),
-    ).catch(() => null);
     return {
       cart: {
         items: [],
@@ -196,7 +183,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
           currency: "EUR",
         },
       },
-      vehicle,
+      vehicle: null,
       crossSellGammes: [] as CrossSellGamme[],
       success: false,
       error: "Erreur lors du chargement du panier",
@@ -240,6 +227,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function CartPage() {
+  const ready = useHydrated();
   const { cart, vehicle, crossSellGammes, success, error } =
     useLoaderData<typeof loader>();
   const clearFetcher = useFetcher();
@@ -248,9 +236,20 @@ export default function CartPage() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const isClearPending = clearFetcher.state !== "idle";
-  const isAnyMutating = fetchers.some(
-    (f) => f.state !== "idle" && f.formData?.get("intent"),
-  );
+  // Les fetchers ne sont visibles qu'après les 300 ms de regroupement des clics.
+  const [drafts, setDrafts] = useState<Record<string, number>>({});
+  const onDraftChange = useCallback((id: string, quantity?: number) => {
+    setDrafts((previous) => {
+      if (previous[id] === quantity) return previous;
+      const next = { ...previous };
+      if (quantity === undefined) delete next[id];
+      else next[id] = quantity;
+      return next;
+    });
+  }, []);
+  const isAnyMutating =
+    Object.keys(drafts).length > 0 ||
+    fetchers.some((f) => f.state !== "idle" && f.formData?.get("intent"));
 
   // GA4: track view_cart once on mount
   useEffect(() => {
@@ -265,15 +264,20 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // localStorage backup: save cart items whenever they change
+  // localStorage backup: save cart items whenever they change.
+  // La sauvegarde n'est effacée que si le panier a été vidé sur cette page :
+  // un panier vide à l'arrivée (session perdue) ou un chargement en erreur
+  // doit au contraire la conserver, pour que la restauration soit proposée.
+  const hadItemsRef = useRef(false);
   useEffect(() => {
     if (cart?.items?.length) {
+      hadItemsRef.current = true;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Remix Jsonify adds null to array type
       saveCartToLocalStorage(cart.items.filter(Boolean) as any);
-    } else {
+    } else if (hadItemsRef.current && success && !error) {
       clearCartLocalStorage();
     }
-  }, [cart?.items]);
+  }, [cart?.items, success, error]);
 
   // Sync navbar after clear cart completes
   useEffect(() => {
@@ -356,7 +360,7 @@ export default function CartPage() {
                 className="px-6 py-3 rounded-lg"
                 variant="blue"
                 onClick={() => revalidator.revalidate()}
-                disabled={isRetrying}
+                disabled={!ready || isRetrying}
               >
                 {isRetrying ? "Nouvelle tentative…" : "Réessayer"}
               </Button>
@@ -426,14 +430,22 @@ export default function CartPage() {
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                 Mon panier
               </h1>
-              <p className="text-slate-600">
-                {cart.items.length} référence
-                {cart.items.length > 1 ? "s" : ""} · {cart.summary.total_items}{" "}
-                unité
-                {cart.summary.total_items > 1 ? "s" : ""}{" "}
-                {cart.summary.total_items > 1
-                  ? "prêtes à être commandées"
-                  : "prête à être commandée"}
+              <p role="status" className="text-slate-600">
+                {!ready ? (
+                  "Chargement du panier…"
+                ) : isAnyMutating ? (
+                  "Mise à jour du panier…"
+                ) : (
+                  <>
+                    {cart.items.length} référence
+                    {cart.items.length > 1 ? "s" : ""} ·{" "}
+                    {cart.summary.total_items} unité
+                    {cart.summary.total_items > 1 ? "s" : ""}{" "}
+                    {cart.summary.total_items > 1
+                      ? "prêtes à être commandées"
+                      : "prête à être commandée"}
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -441,14 +453,22 @@ export default function CartPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
-            <FreeShippingProgress subtotal={cart.summary.subtotal} />
+            <div className={isAnyMutating ? "invisible" : undefined}>
+              <FreeShippingProgress subtotal={cart.summary.subtotal} />
+            </div>
 
             {cart.items.map((item) => (
-              <CartItemRow key={item.id} item={item as CartItemType} />
+              <CartItemRow
+                key={item.id}
+                item={item as CartItemType}
+                draft={drafts[item.id]}
+                onDraftChange={onDraftChange}
+                locked={!ready || isClearPending}
+              />
             ))}
 
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-6 pt-4 border-t border-slate-200">
-              <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 mt-6 pt-4 border-t border-slate-200">
+              <div className="flex min-w-0 flex-col sm:flex-row sm:flex-wrap gap-2">
                 <Button variant="outline" asChild className="gap-2">
                   <Link to="/">
                     <ChevronLeft className="h-4 w-4" />
@@ -459,7 +479,7 @@ export default function CartPage() {
                   <Button
                     variant="ghost"
                     asChild
-                    className="gap-2 text-slate-500"
+                    className="h-auto min-h-11 whitespace-normal gap-2 text-center text-slate-500"
                   >
                     <Link
                       to={
@@ -467,9 +487,10 @@ export default function CartPage() {
                       }
                     >
                       <Car className="h-4 w-4" />
-                      Voir d'autres pièces compatibles pour mon{" "}
-                      {(vehicle as VehicleCookie).marque_name}{" "}
-                      {(vehicle as VehicleCookie).modele_name}
+                      <span>
+                        Autres pièces pour{" "}
+                        {formatVehicleName(vehicle as VehicleCookie)}
+                      </span>
                     </Link>
                   </Button>
                 )}
@@ -479,7 +500,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(true)}
-                  disabled={isClearPending}
+                  disabled={!ready || isAnyMutating}
                   className="inline-flex items-center gap-1.5 min-h-[44px] text-slate-500 hover:text-red-600 text-sm transition-colors disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -488,21 +509,21 @@ export default function CartPage() {
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
+                <div className="flex flex-wrap items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
                   <span className="text-sm text-red-700">
                     Supprimer {cart.summary.total_items} article
                     {cart.summary.total_items > 1 ? "s" : ""} ?
                   </span>
                   <button
                     onClick={() => setShowClearConfirm(false)}
-                    disabled={isClearPending}
+                    disabled={isAnyMutating}
                     className="px-3 py-2 min-h-[44px] text-sm bg-white border border-slate-300 hover:bg-slate-50 rounded transition-colors"
                   >
                     Annuler
                   </button>
                   <button
                     onClick={handleClearCart}
-                    disabled={isClearPending}
+                    disabled={isAnyMutating}
                     className="px-3 py-2 min-h-[44px] text-sm bg-red-500 hover:bg-red-600 text-white rounded transition-colors disabled:opacity-50"
                   >
                     {isClearPending ? "Vidage..." : "Confirmer"}
@@ -522,7 +543,6 @@ export default function CartPage() {
               <CartSummaryBlock
                 summary={cart.summary as CartSummaryType}
                 isUpdating={isAnyMutating}
-                checkoutDisabled={isAnyMutating}
               />
             </div>
           </div>
@@ -532,10 +552,9 @@ export default function CartPage() {
       </Container>
 
       <MobileBottomBar>
-        <Link
-          to="/checkout"
-          aria-disabled={isAnyMutating}
-          className={`flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target ${isAnyMutating ? "pointer-events-none opacity-50" : ""}`}
+        <CheckoutLink
+          disabled={isAnyMutating}
+          className="flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target"
         >
           <span className="text-black font-bold">
             {cart.summary.total_items} article
@@ -543,7 +562,7 @@ export default function CartPage() {
             {formatPrice(cart.summary.total_price || cart.summary.subtotal)}
           </span>
           <ArrowRight className="h-5 w-5 text-black" />
-        </Link>
+        </CheckoutLink>
       </MobileBottomBar>
 
       {/* Mini footer transactionnel (le mega footer est masqué via hideGlobalFooter) */}
