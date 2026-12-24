@@ -2054,3 +2054,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+
+  # Textes de __seo_gamme_conseil (conseils, page R3) : mots collés, accents,
+  # apostrophes et caractères illisibles (mandat KD-49).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
