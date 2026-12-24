@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 30,
-      "loc_total": 5974,
+      "loc_total": 5995,
       "has_barrel": true
     },
     "catalog": {
@@ -262,7 +262,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116585,
+      "loc_total": 116621,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 599,
-      "loc_total": 115928,
+      "loc_total": 115985,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -973,7 +973,7 @@
         "tests/registry"
       ],
       "files_count": 512,
-      "loc_total": 106916,
+      "loc_total": 107098,
       "has_barrel": true
     },
     "upload": {
