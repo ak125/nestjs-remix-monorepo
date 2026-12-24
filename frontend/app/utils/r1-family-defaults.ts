@@ -3,6 +3,8 @@
  * Eliminates thin/duplicate content across 221 gammes.
  */
 
+import { elidePieceName, lowerPieceName } from "~/lib/seo-utils";
+
 export type FamilyKey =
   | "freinage"
   | "moteur"
@@ -182,8 +184,6 @@ export function getDefaultCompatErrors(
   gammeName: string,
   familyKey: FamilyKey,
 ): string[] {
-  const lower = gammeName.toLowerCase();
-
   const familySpecific: Record<Exclude<FamilyKey, "generic">, string> = {
     freinage: `Ignorer l'épaisseur minimale ou le diamètre du disque pour votre montage`,
     moteur: `Ne pas vérifier le code moteur exact gravé sur le bloc`,
@@ -202,7 +202,7 @@ export function getDefaultCompatErrors(
   return [
     `Confondre deux motorisations proches (vérifiez la motorisation exacte)`,
     ...familyAdvice,
-    `Se fier uniquement au modèle sans vérifier le type exact de ${lower}`,
+    `Se fier uniquement au modèle sans vérifier le type exact ${elidePieceName("de", lowerPieceName(gammeName))}`,
     `Commander sans comparer la référence OE du constructeur`,
   ];
 }
@@ -297,7 +297,23 @@ const FAMILY_ROWS: Record<FamilyKey, SafeRow[]> = {
   ],
 };
 
-/** 4 safe-table rows differentiated by family (2 common + 2 specific). */
-export function getDefaultSafeTableRows(familyKey: FamilyKey): SafeRow[] {
-  return [...COMMON_ROWS, ...FAMILY_ROWS[familyKey]];
+/** Ligne de famille sans rapport avec la pièce, par nom exact de la pièce. */
+const OFF_TOPIC_ROW: Record<string, string> = {
+  "serrure de capot-moteur": "Code moteur exact",
+  "cable de boite vitesse": "Type de volant moteur",
+  "rotule de direction": "Version sport ou confort",
+  "palier d'arbre de transmission": "Type de volant moteur",
+  "rotule de suspension": "Version sport ou confort",
+  "mecatronique boite automatique": "Type de volant moteur",
+};
+
+/** 2 common rows + the family ones, minus the row off topic for this part. */
+export function getDefaultSafeTableRows(
+  familyKey: FamilyKey,
+  gammeName: string,
+): SafeRow[] {
+  const offTopic = OFF_TOPIC_ROW[norm(gammeName).trim()];
+  return [...COMMON_ROWS, ...FAMILY_ROWS[familyKey]].filter(
+    (row) => row.element !== offTopic,
+  );
 }

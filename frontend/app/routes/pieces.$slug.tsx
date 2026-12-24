@@ -42,6 +42,7 @@ import MotorisationsSection from "~/components/pieces/MotorisationsSection";
 import { R1RelatedBlocks } from "~/components/pieces/R1RelatedBlocks";
 import { R1SlotImage } from "~/components/pieces/R1SlotImage";
 import { useReturnPolicy } from "~/hooks/useRootData";
+import { elidePieceName, lowerPieceName } from "~/lib/seo-utils";
 import { fetchGammePageData } from "~/services/api/gamme-api.service";
 import {
   type GammePageDataV1,
@@ -618,7 +619,7 @@ export default function PiecesDetailPage() {
   const [, startVehicleSelectTransition] = useTransition();
 
   // Nom de la gamme en minuscule pour les titres
-  const n = (data.content?.pg_name || "pièce").toLowerCase();
+  const n = lowerPieceName(data.content?.pg_name || "pièce");
 
   // Blocs éditoriaux par section narrative (6 H2), précalculés dans le loader
   // (SSR). DOMPurify.sanitize (~9,5KB) + regex ne s'exécutent donc plus une
@@ -839,7 +840,7 @@ export default function PiecesDetailPage() {
             {data.r1Images?.TYPES && (
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-3">
-                  Types de {n}
+                  Types {elidePieceName("de", n)}
                 </h3>
                 <R1SlotImage
                   path={data.r1Images.TYPES.path}
@@ -873,7 +874,7 @@ export default function PiecesDetailPage() {
           <GammeErrors
             errors={data.sectionPack?.sections.compatErrors.data}
             gammeName={data.content?.pg_name}
-            h2Override=" "
+            editorial={editorialBlocks.errorsSection}
           />
         </div>
       </section>
@@ -953,7 +954,7 @@ export default function PiecesDetailPage() {
       <section id="emplacement" className="py-10 px-4 sm:px-6 bg-white cv-auto">
         <div className="max-w-[1280px] mx-auto">
           <h2 className="text-2xl font-bold text-slate-900 mb-6">
-            Où se trouve le {n} et quand le remplacer
+            Où se trouve {elidePieceName("le", n)} et quand le remplacer
           </h2>
 
           {/* Image LOCATION + contenu éditorial — côte à côte si texte, sinon image seule */}

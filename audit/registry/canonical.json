@@ -83846,7 +83846,7 @@
         "~/components/layout"
       ],
       "kind": "config",
-      "loc": 59,
+      "loc": 66,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/gamme/GammeErrors.tsx",
       "risk": "low",
@@ -87258,7 +87258,7 @@
         "~/utils/r1-family-defaults"
       ],
       "kind": "config",
-      "loc": 83,
+      "loc": 86,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/SafeCompatTable.tsx",
       "risk": "low",
@@ -90883,7 +90883,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 66,
+      "loc": 82,
       "owner": "__unassigned__",
       "path": "frontend/app/lib/seo-utils.ts",
       "risk": "low",
@@ -96945,6 +96945,7 @@
         "~/components/pieces/R1RelatedBlocks",
         "~/components/pieces/R1SlotImage",
         "~/hooks/useRootData",
+        "~/lib/seo-utils",
         "~/services/api/gamme-api.service",
         "~/types/gamme-page-contract.types",
         "~/types/r1-images.types",
@@ -96963,7 +96964,7 @@
         "~/utils/seo/canonical"
       ],
       "kind": "route",
-      "loc": 1131,
+      "loc": 1132,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "medium",
@@ -99495,7 +99496,7 @@
         "frontend/app/utils/sanitize-editorial-html.ts"
       ],
       "kind": "service",
-      "loc": 188,
+      "loc": 198,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/editorial-parser.ts",
       "risk": "medium",
@@ -100294,9 +100295,11 @@
       "domain": "D8",
       "id": "frontend/app/utils/r1-family-defaults.ts",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "~/lib/seo-utils"
+      ],
       "kind": "service",
-      "loc": 304,
+      "loc": 320,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/r1-family-defaults.ts",
       "risk": "medium",
@@ -100365,7 +100368,7 @@
         "~/utils/r1-source-tracker"
       ],
       "kind": "service",
-      "loc": 208,
+      "loc": 211,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/r1-section-pack.ts",
       "risk": "medium",
@@ -103622,7 +103625,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 18,
+      "loc": 34,
       "owner": "@ak125",
       "path": "frontend/tests/unit/gamme-errors.test.tsx",
       "risk": "medium",
@@ -104902,7 +104905,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 56,
+      "loc": 86,
       "owner": "@ak125",
       "path": "frontend/tests/unit/r1-family-defaults.test.ts",
       "risk": "medium",
@@ -105262,7 +105265,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 136,
+      "loc": 148,
       "owner": "@ak125",
       "path": "frontend/tests/unit/sanitize-editorial-html.test.ts",
       "risk": "medium",
@@ -105305,6 +105308,26 @@
       "loc": 413,
       "owner": "@ak125",
       "path": "frontend/tests/unit/seo-hub-observability-sources.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/seo-utils.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 32,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/seo-utils.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -115359,11 +115382,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "54722c0a2fcaeafb31130af19dc0b27ca30c51ce64765c5a4e5906e0adc2705e",
+      "audit/registry/files.json": "5cc4b867fc69a1ce659e01eb76a826b616554187b17053009f1f8dadc69b42ab",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "1661531d5504"
+    "sotFingerprint": "64f2e2d9ebca"
   },
   "runtime": [
     {
