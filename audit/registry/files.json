@@ -5492,6 +5492,54 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/config/static-assets.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/static-assets.ts",
+        "child_process",
+        "fs",
+        "os",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 149,
+      "owner": "__unassigned__",
+      "path": "backend/src/config/static-assets.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/config/static-assets.ts",
+      "importedBy": [
+        "backend/src/config/static-assets.test.ts",
+        "backend/src/main.ts"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 36,
+      "owner": "__unassigned__",
+      "path": "backend/src/config/static-assets.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/config/throttler-skip.config.test.ts",
       "importedBy": [],
       "imports": [
@@ -6498,6 +6546,7 @@
         "backend/src/config/app.config.ts",
         "backend/src/config/csp.config.ts",
         "backend/src/config/env-validation.ts",
+        "backend/src/config/static-assets.ts",
         "backend/src/instrument.ts",
         "backend/src/modules/seo/middleware/sitemap-static.middleware.ts",
         "backend/src/modules/session/session-store.service.ts",
@@ -6505,7 +6554,7 @@
         "frontend/index.cjs"
       ],
       "kind": "service",
-      "loc": 307,
+      "loc": 304,
       "owner": "__unassigned__",
       "path": "backend/src/main.ts",
       "risk": "low",
@@ -79078,11 +79127,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/ci/prod-previous-assets.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 234,
+      "owner": "__unassigned__",
+      "path": "scripts/ci/prod-previous-assets.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/ci/prod-rollback.test.mjs",
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 191,
+      "loc": 192,
       "owner": "__unassigned__",
       "path": "scripts/ci/prod-rollback.test.mjs",
       "risk": "low",
