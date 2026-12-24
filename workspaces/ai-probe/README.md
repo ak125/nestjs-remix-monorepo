@@ -29,8 +29,29 @@ Cf. mémoires `[[project_a_b_c_surfaces_distinction]]`, `[[feedback_more_seo_eng
      - `source_vue` : URL de la source utilisée par le LLM si visible (Perplexity affiche les sources)
      - `gsc_present` : `O` / `N` (à comparer ensuite via GSC — workspace `seo-analytics`)
      - `notes` : observations libres
+     - `langue`, `marche` : `fr`, `FR` ; une autre valeur forme un autre panel
+     - `reponse_exploitable` : `N` si le moteur n'a pas répondu ; laisser alors `brand_mentioned` vide
+     - `qualite_factuelle` : `juste` / `erreur` / `non vérifiée`, l'erreur précisée dans `notes`
+   - Google IA (aperçus ou mode IA) se relève sous son propre `provider` (`google-ia`), jamais sous `gemini`
 3. Commit le CSV signé du mois dans `cycles/YYYY-MM.csv`
 4. Si signal AI-citation observable (≥1 url_cited automecanik.com sur le cycle), partager une note dans le digest hebdo.
+
+## Lire un cycle
+
+```bash
+npx tsx scripts/analytics/ai-probe-cycle.ts --cycle workspaces/ai-probe/cycles/AAAA-MM.csv \
+  --precedent workspaces/ai-probe/cycles/AAAA-MM.csv --ga4 /chemin/sources.csv
+```
+
+Lecture seule, hors ligne ; `--precedent` et `--ga4` (colonnes `source,sessions`) sont facultatifs.
+
+- Taux de mention et taux de citation, par moteur = observations ÷ réponses valides. Une réponse
+  manquante sort du dénominateur et reste comptée comme manquante.
+- Quatre faits distincts : mention sans lien, citation (URL exacte du site), visite référée, vente.
+  Aucune vente n'est attribuée à une citation.
+- Deux cycles se comparent sur les seuls couples prompt et moteur valides dans les deux.
+- Une cible nulle, R4, R5 ou R6 est exclue avec son motif ; l'observation est gardée. Les anciens cycles
+  à 12 colonnes restent lisibles et ne se réécrivent pas.
 
 ## Cadence
 

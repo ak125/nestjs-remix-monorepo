@@ -14,6 +14,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import { REPO, Refusal, localPath, parseArgs, runCli } from './local-files';
 import {
   anchorWindows,
   buildReport,
@@ -23,12 +24,11 @@ import {
   type LensExport,
 } from './opportunity-lens.logic';
 
-const REPO = path.resolve(__dirname, '..', '..');
 const DEFAULT_BRIEFS = path.join(
   REPO,
   'workspaces/marketing/fafa-media-factory/scripts',
 );
-const OPTIONS = new Set([
+const OPTIONS = [
   'export',
   'contexte',
   'briefs',
@@ -36,45 +36,7 @@ const OPTIONS = new Set([
   'verifier',
   'sortie',
   'fenetres',
-]);
-
-class Refusal extends Error {}
-
-function parseArgs(argv: string[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (let i = 0; i < argv.length; i += 2) {
-    const name = argv[i].replace(/^--/, '');
-    const value = argv[i + 1];
-    if (!argv[i].startsWith('--') || !OPTIONS.has(name)) {
-      throw new Refusal(
-        'option inconnue : ' +
-          argv[i] +
-          ' (aucune cible réseau ni base n’est acceptée)',
-      );
-    }
-    if (!value || value.startsWith('--'))
-      throw new Refusal('valeur manquante pour --' + name);
-    out.set(name, [...(out.get(name) ?? []), value]);
-  }
-  return out;
-}
-
-/** Seul un chemin local existant est accepté : une URL, un hôte ou un DSN est refusé. */
-function localPath(value: string, mustExist = true): string {
-  if (
-    /^[a-z][a-z0-9+.-]*:/i.test(value) ||
-    value.startsWith('//') ||
-    /\bhost=/i.test(value)
-  ) {
-    throw new Refusal(
-      'cible réseau refusée : un chemin de fichier local est attendu',
-    );
-  }
-  const resolved = path.resolve(value);
-  if (mustExist && !fs.existsSync(resolved))
-    throw new Refusal('fichier absent : ' + value);
-  return resolved;
-}
+];
 
 const readJson = <T>(file: string): T =>
   JSON.parse(fs.readFileSync(file, 'utf8')) as T;
@@ -94,7 +56,7 @@ function readBriefs(dir: string): ExistingVideo[] {
 }
 
 export function main(argv: string[]): string {
-  const args = parseArgs(argv);
+  const args = parseArgs(argv, OPTIONS);
   const windows = args.get('fenetres');
   if (windows)
     return JSON.stringify(anchorWindows(windows[0].split(',')), null, 2);
@@ -142,12 +104,4 @@ export function main(argv: string[]): string {
   );
 }
 
-if (require.main === module) {
-  try {
-    console.log(main(process.argv.slice(2)));
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    console.error('REFUS : ' + error.message);
-    process.exitCode = 2;
-  }
-}
+if (require.main === module) runCli(main);
