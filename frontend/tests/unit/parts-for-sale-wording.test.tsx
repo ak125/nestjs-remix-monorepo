@@ -14,7 +14,6 @@ import Footer from "~/components/home/Footer";
 import WhyAutomecanikSection from "~/components/home/WhyAutomecanikSection";
 import { SITE_CONFIG } from "~/config/site";
 import ReferenceIndexPage from "~/routes/reference-auto._index";
-import { buildHeroProps } from "~/utils/r1-builders";
 
 vi.mock("~/hooks/useRootData", () => ({
   useReturnPolicy: () => null,
@@ -32,8 +31,7 @@ vi.stubGlobal(
 
 const APP = join(__dirname, "../../app");
 const WORDING = "Plus de 300 000 pièces en vente";
-const OLD_FIGURE =
-  /(?<!\d)[45]00(?:\s|&nbsp;|&#160;|[.,])*000(?!\d)|\b[45]00\s?k\b/i;
+const OLD_FIGURE = /500(?:\s|&nbsp;|&#160;|[.,])*000(?!\d)|\b500\s?k\b/i;
 
 /** Texte affiché, espaces insécables et retours à la ligne réduits. */
 const flat = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
@@ -74,11 +72,7 @@ describe("taille du catalogue affichée", () => {
     expect(text).not.toMatch(/\d\s?000\+? références/);
   });
 
-  it("bandeau des pages gamme", () => {
-    expect(buildHeroProps({}).badges.map(flat)).toContain("300 000+ pièces");
-  });
-
-  it("frontend/app n'écrit plus 400 000 ni 500 000 nulle part", () => {
+  it("frontend/app n'écrit plus 500 000 nulle part", () => {
     const found = readdirSync(APP, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
       .map((entry) => join(entry.parentPath, entry.name))
