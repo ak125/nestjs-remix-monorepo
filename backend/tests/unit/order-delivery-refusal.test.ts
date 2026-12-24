@@ -1,3 +1,4 @@
+import { TABLES } from '@repo/database-types';
 import { ShippingCalculatorService } from '../../src/modules/cart/services/shipping-calculator.service';
 import { OrdersController } from '../../src/modules/orders/controllers/orders.controller';
 import {
@@ -6,12 +7,12 @@ import {
 } from '../../src/modules/orders/services/orders.service';
 
 /**
- * Question 73 : une adresse non servie est refusée par le serveur avant la
+ * Questions 73, 180 et 186 : une adresse non servie (étranger, outre-mer) est refusée par le serveur avant la
  * commande. Les services sont réels ; toute lecture ou écriture en base, tout
  * compte et tout mail passent par des doubles qui ne doivent pas être appelés.
  */
 const REFUS =
-  'Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.';
+  'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';
 
 function banc() {
   const interdit = () => jest.fn();
@@ -82,6 +83,20 @@ const NON_SERVIES: Array<[string, string, string]> = [
   ['Belgique', '1000', 'Belgique'],
   ['Allemagne', '10115', 'Allemagne'],
   ['Autre pays', '', 'Autre pays'],
+  // Outre-mer (questions 180 et 186) : chaque préfixe de la table des zones.
+  ['Guadeloupe', '97110', 'Guadeloupe'],
+  ['Saint-Barthélemy', '97133', 'France'],
+  ['Saint-Martin', '97150', 'France'],
+  ['Martinique', '97200', 'France'],
+  ['Guyane', '97300', 'France'],
+  ['La Réunion', '97400', 'France'],
+  ['Saint-Pierre-et-Miquelon', '97500', 'France'],
+  ['Mayotte', '97600', 'France'],
+  ['Saint-Barthélemy (977)', '97700', 'France'],
+  ['Saint-Martin (978)', '97800', 'France'],
+  ['Wallis-et-Futuna', '98600', 'France'],
+  ['Polynésie française', '98714', 'France'],
+  ['Nouvelle-Calédonie', '98800', 'France'],
 ];
 
 describe('Création de commande : adresse non servie', () => {
@@ -134,8 +149,9 @@ describe('Création de commande : adresse non servie', () => {
   it.each([
     ['75002', 'France'],
     ['20200', 'Corse'],
-    ['97110', 'Guadeloupe'],
+    ['20000', 'France'],
     ['98000', 'Monaco'],
+    ['98000', 'France'],
     ['00100', 'France'],
   ])('%s, %s : la commande suit son cours', async (code, pays) => {
     const { service, lignes } = banc();
@@ -143,5 +159,79 @@ describe('Création de commande : adresse non servie', () => {
       'adresse acceptée',
     );
     expect(lignes).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** Commandes passées avant le refus : elles restent lisibles partout. */
+describe('Commande ancienne livrée outre-mer', () => {
+  const ancienne = {
+    ord_id: '900001',
+    ord_cst_id: '1',
+    ord_ords_id: '6',
+    ord_is_pay: '1',
+    ord_shipping_fee_ttc: '28.60',
+    ord_total_ttc: '82.98',
+    ord_billing_snapshot: null,
+    ord_shipping_snapshot: {
+      firstName: 'Camille',
+      lastName: 'Essai',
+      address: '1 rue du Test',
+      zipCode: '97400',
+      city: 'Saint-Denis',
+      country: 'France',
+    },
+  };
+
+  function bancAncienne() {
+    const { service, controller } = banc();
+    const reponse = (table: string) =>
+      table === TABLES.xtr_order
+        ? { data: ancienne, error: null }
+        : { data: null, error: null };
+    const from = jest.fn((table: string) => {
+      const requete = {
+        select: () => requete,
+        eq: () => requete,
+        single: async () => reponse(table),
+        maybeSingle: async () => reponse(table),
+        then: (suite: (valeur: unknown) => unknown) =>
+          Promise.resolve({ data: [], error: null }).then(suite),
+      };
+      return requete;
+    });
+    Object.assign(service, { supabase: { from } });
+    return { service, controller };
+  }
+
+  it('page de compte : commande et port payé rendus', async () => {
+    const { controller } = bancAncienne();
+    const vue = await controller.getOrderById(
+      900001 as never,
+      {
+        user: { id: '1' },
+      } as never,
+    );
+    expect(vue).toMatchObject({
+      data: { ord_id: '900001', ord_shipping_fee_ttc: '28.60' },
+    });
+  });
+
+  it('page de compte, facture : adresse de livraison rendue', async () => {
+    const { controller } = bancAncienne();
+    const vue = await controller.getOrderById(
+      900001 as never,
+      { user: { id: '1' } } as never,
+      'invoice',
+    );
+    expect(JSON.stringify(vue)).toContain('97400');
+  });
+
+  it('administration : commande rendue avec son adresse', async () => {
+    const { controller } = bancAncienne();
+    const texte = JSON.stringify(
+      await controller.getOrderByIdAdmin(900001 as never),
+    );
+    expect(texte).toContain('900001');
+    expect(texte).toContain('97400');
   });
 });
