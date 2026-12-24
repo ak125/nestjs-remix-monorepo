@@ -14,8 +14,12 @@ describe("Pays de livraison", () => {
     ["FR", "France"],
     ["FRANCE", "France"],
     ["1", "France"],
-    ["LA REUNION", "La Réunion"],
-    ["Polynesie Francaise", "Polynésie française"],
+    ["corse", "Corse"],
+    ["MONACO", "Monaco"],
+    // Outre-mer : hors de la liste, la valeur enregistrée part telle quelle au
+    // serveur, qui la refuse.
+    ["LA REUNION", "LA REUNION"],
+    ["Polynésie française", "Polynésie française"],
     ["Autre pays", "Autre pays"],
     ["BELGIQUE", "BELGIQUE"],
   ])("fiche « %s » → %s", (stored, choice) => {
@@ -25,7 +29,8 @@ describe("Pays de livraison", () => {
   it.each([
     ["75002", "France", true],
     ["6000", "France", false],
-    ["971", "Guadeloupe", false],
+    ["2000", "Corse", false],
+    ["97110", "Guadeloupe", true],
     ["1000", "Belgique", true],
     ["SW1A 1AA", "Autre pays", true],
     ["", "Autre pays", false],
