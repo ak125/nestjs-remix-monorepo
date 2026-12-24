@@ -7,8 +7,7 @@
  *
  * Capital social : absent tant que `ORDER_BILLING_SELLER_CAPITAL` est vide
  * (demande du 24 déc. 2026). Rempli, il sort en petit en bas de page. Vide, il
- * ne bloque pas l'émission. Question ouverte pour le comptable :
- * docs/facturation/mentions-facture-a-valider.md.
+ * ne bloque pas l'émission.
  */
 export const SELLER_CAPITAL_KEY = 'ORDER_BILLING_SELLER_CAPITAL';
 

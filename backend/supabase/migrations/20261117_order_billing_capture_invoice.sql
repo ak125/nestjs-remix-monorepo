@@ -31,7 +31,7 @@
 -- émissions : le contrôle « une seule facture par commande » se fait sous verrou,
 -- sans index ajouté à la table legacy.
 -- Format proposé : F<année>-<6 chiffres>, ex. F2026-000001 — à valider par le
--- comptable (docs/facturation/mentions-facture-a-valider.md).
+-- comptable.
 --
 -- AVOIRS (mandat NB) : même suite de numéros que les factures, montants
 -- négatifs, lignes dans les mêmes tables. Le cumul des avoirs est vérifié sous

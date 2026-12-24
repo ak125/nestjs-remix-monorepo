@@ -7,8 +7,7 @@
  * Le taux est `DEFAULT_TVA_RATE`, l'autorité tarifaire existante. Le HT d'une
  * ligne est arrondi pour l'affichage et ne sert jamais à recalculer le total.
  * Le dernier avoir d'une facture solde exactement le HT et la TVA restants.
- * Règle à confirmer par le comptable
- * (docs/facturation/mentions-facture-a-valider.md).
+ * Règle à confirmer par le comptable.
  */
 import { DEFAULT_TVA_RATE } from '../../pricing';
 import { centimesDuTexte, texteDesCentimes } from './orders.service';
