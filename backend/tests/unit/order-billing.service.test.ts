@@ -555,6 +555,75 @@ describe('OrderBillingService (mandat BM)', () => {
         /consigne.*comptable/,
       ],
       [
+        'consigne portée par la commande seule',
+        (w) => {
+          w.captures.push(captured(10990));
+          w.orders[0].ord_deposit_ttc = '20.00';
+        },
+        /consigne.*comptable/,
+      ],
+      [
+        'consigne sur un supplément payé',
+        (w) => {
+          w.captures.push(captured(10990), captured(1250, CHILD_ID));
+          w.orders.push({
+            ...w.orders[0],
+            ord_id: CHILD_ID,
+            ord_parent: ORDER_ID,
+            ord_amount_ttc: '12.50',
+            ord_shipping_fee_ttc: '0.00',
+            ord_total_ttc: '12.50',
+          });
+          w.lines.push({
+            ...w.lines[0],
+            orl_id: 'ORD-2-L001',
+            orl_ord_id: CHILD_ID,
+            orl_art_price_sell_unit_ttc: '12.50',
+            orl_art_price_sell_ttc: '12.50',
+            orl_art_deposit_ttc: '5.00',
+          });
+        },
+        /Commande ORD-2 avec consigne.*comptable/,
+      ],
+      ...(
+        [
+          ['facturation outre-mer', 'facturation', '97400', 'France'],
+          ['livraison Nouvelle-Calédonie', 'livraison', '98800', 'France'],
+          ['livraison à Monaco', 'livraison', '98000', 'Monaco'],
+          ["livraison à l'étranger", 'livraison', '1000', 'Belgique'],
+          [
+            'livraison étrangère, code postal à cinq chiffres',
+            'livraison',
+            '10115',
+            'Allemagne',
+          ],
+          ['pays absent', 'livraison', '75001', ''],
+        ] as const
+      ).map(
+        ([name, kind, zipCode, country]): [
+          string,
+          (w: World) => void,
+          RegExp,
+        ] => [
+          name,
+          (w) => {
+            const key =
+              kind === 'livraison'
+                ? 'ord_shipping_snapshot'
+                : 'ord_billing_snapshot';
+            w.captures.push(captured(10990));
+            w.orders[0][key] = {
+              ...(w.orders[0][key] as Row),
+              zipCode,
+              country,
+            };
+          },
+          new RegExp(
+            `${kind} hors France métropolitaine \\(${zipCode}, .*comptable`,
+          ),
+        ],
+      ),
+      [
         'livraison outre-mer',
         (w) => {
           w.captures.push(captured(10990));
@@ -1078,6 +1147,79 @@ describe('OrderBillingService (mandat BM)', () => {
   });
 
   // ── Page du compte et PDF : un client ne voit que ses documents ───────────
+  it('facture et avoir émis restent figés : la commande modifiée ensuite ne change ni la page ni le PDF', async () => {
+    const w = world();
+    w.captures.push(captured(10990));
+    const before = makeService(w).service;
+    await before.tryIssueInvoice(ORDER_ID);
+    await before.issueCreditNote(
+      ORDER_ID,
+      creditInput({ lines: [{ lineId: 'F2026-000001-L001', quantity: 1 }] }),
+    );
+    const rendered = async (s: OrderBillingService) => ({
+      // `seller` hors document : vendeur du jour, pour le récapitulatif d'une
+      // commande sans facture. Chaque document porte le sien.
+      page: {
+        ...(await s.findCustomerDocuments(ORDER_ID, '81500')),
+        seller: 0,
+      },
+      invoice: (await s.renderPdf(ORDER_ID)).content.toString('latin1'),
+      credit: (
+        await s.renderPdf(ORDER_ID, { creditNumber: 'F2026-000002' })
+      ).content.toString('latin1'),
+    });
+    const issued = await rendered(before);
+    expect(issued.page.documents.map((d) => d.kind)).toEqual([
+      'invoice',
+      'credit_note',
+    ]);
+    const text = JSON.stringify(issued.page);
+    for (const value of ['Léa Dupont', '1 rue X', '2 rue Y', '17/11/2026'])
+      expect(text).toContain(value);
+
+    // Acheteur, adresses, dates, moyen, montants, lignes, client, encaissement.
+    const other = {
+      firstName: 'Autre',
+      lastName: 'Personne',
+      address: '9 rue Changée',
+      zipCode: '69001',
+      city: 'Lyon',
+      country: 'France',
+    };
+    Object.assign(w.orders[0], {
+      ord_billing_snapshot: other,
+      ord_shipping_snapshot: other,
+      ord_date: '2026-12-20T09:00:00Z',
+      ord_date_pay: '2026-12-21T09:00:00Z',
+      ord_date_ship: '2026-12-22T09:00:00Z',
+      ord_is_pay: '0',
+      ord_ords_id: '2',
+      ord_amount_ttc: '1.00',
+      ord_shipping_fee_ttc: '1.00',
+      ord_total_ttc: '2.00',
+    });
+    Object.assign(w.lines[0], {
+      orl_pg_name: 'Autre pièce',
+      orl_art_quantity: '9',
+      orl_art_price_sell_unit_ttc: '1.00',
+      orl_art_price_sell_ttc: '9.00',
+    });
+    Object.assign(w.customers[0], { cst_fname: 'Autre', cst_name: 'Personne' });
+    w.captures.length = 0;
+    w.adjustments.push({
+      opa_ord_id: ORDER_ID,
+      opa_kind: 'reduction',
+      opa_amount_ttc_cents: 500,
+      opa_reason: 'après coup',
+    });
+
+    // Service neuf, autre configuration : aucune mémoire de l'émission.
+    const after = makeService(w, true, {
+      ORDER_BILLING_SELLER_CAPITAL: '999 999 €',
+    }).service;
+    expect(await rendered(after)).toEqual(issued);
+  });
+
   describe('documents du client', () => {
     it('propriétaire : facture et avoir, PDF de chacun', async () => {
       const { service } = makeService(invoiced(true));

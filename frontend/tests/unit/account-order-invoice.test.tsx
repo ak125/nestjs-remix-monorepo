@@ -252,6 +252,47 @@ describe("facture du client", () => {
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
+  it.each([
+    ["facture", ""],
+    ["avoir", "?document=F2026-000002"],
+  ])(
+    "%s : la commande modifiée ensuite ne change pas la page",
+    async (_, recherche) => {
+      documents.corps = {
+        seller: VENDEUR,
+        documents: [documentEmis(), documentEmis(true)],
+      };
+      api(200, { success: true, data: COMMANDE });
+      await afficher(await charger(recherche));
+      const emis = document.body.textContent;
+      cleanup();
+
+      const ailleurs = {
+        ...ADRESSE,
+        lastName: "Autre",
+        address: "9 rue Changée",
+        city: "Lyon",
+      };
+      api(200, {
+        success: true,
+        data: {
+          ...COMMANDE,
+          ord_is_pay: "0",
+          ord_ords_id: "2",
+          ord_date: "2026-12-20T10:00:00Z",
+          ord_date_pay: "2026-12-21T10:00:00Z",
+          ord_date_ship: "2026-12-22T10:00:00Z",
+          ord_total_ttc: "2.00",
+          billing_address: ailleurs,
+          delivery_address: ailleurs,
+          lines: [{ ...COMMANDE.lines[0], orl_pg_name: "Autre pièce" }],
+        },
+      });
+      await afficher(await charger(recherche));
+      expect(document.body.textContent).toBe(emis);
+    },
+  );
+
   it("avoir : choisi par son numéro, un inconnu rend la facture", async () => {
     documents.corps = {
       seller: VENDEUR,
