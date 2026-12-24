@@ -75,7 +75,6 @@ VALUES (
 <p>Plusieurs modes de paiement sont offerts au client :</p>
 <ul>
 <li>Règlement en ligne par carte bancaire (Carte Bleue, VISA, Eurocard/Mastercard)</li>
-<li>Règlement par chèque bancaire</li>
 <li>Règlement par virement bancaire</li>
 <li>Règlement par PAYPAL</li>
 </ul>
