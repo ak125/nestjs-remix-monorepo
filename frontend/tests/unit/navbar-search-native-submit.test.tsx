@@ -104,3 +104,24 @@ describe("Navbar — texte saisi avant l'hydratation", () => {
     container.remove();
   });
 });
+
+/**
+ * L'en-tête de la page véhicule (`compact`) masquait sur téléphone la recherche
+ * et le bandeau livraison et retours. Il n'ajoute désormais que l'entrée du chat.
+ */
+describe("Navbar — en-tête de la page véhicule sur téléphone", () => {
+  it("ne cache ni la recherche, ni la livraison, ni les retours, ni le téléphone", () => {
+    const render = (compact: boolean) => {
+      const html = renderToString(
+        <MemoryRouter initialEntries={["/"]}>
+          <Navbar compact={compact} />
+        </MemoryRouter>,
+      );
+      return new DOMParser().parseFromString(html, "text/html").body;
+    };
+    const vehicle = render(true);
+    expect(vehicle.querySelector("#vehicle-chat-entry")).not.toBeNull();
+    vehicle.querySelector("#vehicle-chat-entry")?.remove();
+    expect(vehicle.innerHTML).toBe(render(false).innerHTML);
+  });
+});

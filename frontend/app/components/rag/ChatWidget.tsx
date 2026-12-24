@@ -277,7 +277,7 @@ const ChatWidget = memo(function ChatWidget({
             }
           : undefined
       }
-      style={docked ? { maxHeight: "calc(100dvh - 11rem)" } : undefined}
+      style={docked ? { maxHeight: "calc(100dvh - 13.5rem)" } : undefined}
       className={`fixed bottom-24 md:bottom-6 right-4 md:right-6 bg-white rounded-2xl shadow-2xl z-50 flex flex-col transition-all duration-300 ${
         isMinimized
           ? "w-[calc(100vw-2rem)] sm:w-80 h-14"

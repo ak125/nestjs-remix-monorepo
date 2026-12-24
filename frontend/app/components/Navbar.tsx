@@ -213,11 +213,7 @@ export const Navbar = memo(function Navbar({
             action="/search"
             method="get"
             onSubmit={handleSearch}
-            className={
-              compact
-                ? "hidden md:block lg:hidden w-full pb-2 relative"
-                : "lg:hidden w-full pb-2 relative"
-            }
+            className="lg:hidden w-full pb-2 relative"
           >
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
             <input
@@ -514,9 +510,7 @@ export const Navbar = memo(function Navbar({
       <CartSidebarSimple isOpen={isCartOpen} onClose={closeCart} />
 
       {/* ===== TRUST STRIP (all viewports) ===== */}
-      <div
-        className={`${compact ? "hidden md:block " : ""}bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]`}
-      >
+      <div className="bg-gradient-to-b from-navy to-navy-light border-b border-white/[0.06]">
         <div className="flex items-center justify-center gap-3 lg:gap-6 py-2.5 lg:py-2 px-4 lg:px-8 text-xs font-semibold overflow-x-auto scrollbar-hide">
           <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap">
             <Truck className="w-3 h-3" />
