@@ -39340,11 +39340,34 @@
         "manual"
       ],
       "domain": "D8",
+      "id": "backend/src/modules/admin/services/r7-brand-enricher.reviewed-blocks.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/admin/services/r7-brand-enricher.service.ts"
+      ],
+      "kind": "test",
+      "loc": 106,
+      "owner": "@ak125/admin-team",
+      "path": "backend/src/modules/admin/services/r7-brand-enricher.reviewed-blocks.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
       "id": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
         "backend/src/modules/admin/controllers/admin-r7-brand.controller.ts",
-        "backend/src/modules/admin/services/execution-router.service.ts"
+        "backend/src/modules/admin/services/execution-router.service.ts",
+        "backend/src/modules/admin/services/r7-brand-enricher.reviewed-blocks.test.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
@@ -39356,7 +39379,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 969,
+      "loc": 1010,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "risk": "medium",
@@ -113185,11 +113208,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "a1cdcb88f34e6d06486111481b3579f5c2ea6596846f10e9d691a5bd8810351e",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "6ae76f8bfb44959aeccf167c5b96bd7d9a124e90a8852274a1291c728d901abd",
+      "audit/registry/files.json": "c88db8f4e0c5a92af45eeb9370cb4740a42020dba083626dacecd084caf62c3f",
       "audit/registry/rpc.json": "666d7fd6956d7624a8d836ad4d0be81967b4f24c42a30a0e52c5b9870844f922",
       "audit/registry/runtime.json": "f885ee577e260240889ed4fa1201e75328427713278fb135643e96a4e17b299f"
     },
-    "sotFingerprint": "e2b2d5a0b912"
+    "sotFingerprint": "87a72ee30ccd"
   },
   "runtime": [
     {
