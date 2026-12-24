@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6438,
+      "loc_total": 6451,
       "has_barrel": true
     },
     "blog": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116608,
+      "loc_total": 116627,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 596,
-      "loc_total": 114837,
+      "loc_total": 114847,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -504,7 +504,7 @@
         "backend/src/modules/orders/types"
       ],
       "files_count": 37,
-      "loc_total": 11935,
+      "loc_total": 12101,
       "has_barrel": true
     },
     "payments": {
@@ -971,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 491,
-      "loc_total": 102897,
+      "files_count": 493,
+      "loc_total": 103609,
       "has_barrel": true
     },
     "upload": {
