@@ -31,14 +31,14 @@ Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23.
 (contrat R8). Une fois relues, elles remplacent les trois questions communes du rendu de #2224. Sans
 questions relues, les communes restent.
 
-**Ma 307 1.6 HDi 90 ch a-t-elle un filtre à particules ?** Non, si le type inscrit au champ D.2 de la carte grise est 3A9HXC ou 3C9HXC. Pour un autre type, ou si notre catalogue vous en propose un, contactez notre service client avant de commander.
-<!-- S4 à S7 : « Filtre à particules : Non » pour 9HXC. S12 : confirmation indirecte, voir la réserve ci-dessous. Champ D.2 : S13 et S14. La page « FAP » affiche 25 produits pour cette version : écart à traiter par le 10. -->
-
 **Quels freins arrière commander pour ma 307 1.6 HDi 90 ch ?** Notre catalogue propose des disques et des plaquettes pour l'avant et pour l'arrière, et pas de mâchoires pour cette version. Vérifiez l'essieu indiqué sur le produit avant de commander.
 <!-- S1, S3. Constat sur l'offre lue le 2026-12-24 : à relire avant publication. -->
 
 **Où trouver le refroidisseur EGR de ma 307 1.6 HDi 90 ch ?** Dans la famille « Vanne EGR » de notre catalogue. La vanne et son refroidisseur y sont présentés séparément : regardez laquelle des deux pièces est à remplacer.
 <!-- S3. Offre lue le 2026-12-24. -->
+
+**Quel support moteur choisir pour ma 307 1.6 HDi 90 ch ?** Notre catalogue en propose pour cinq positions : avant, arrière, gauche, droite et inférieure. Repérez la position du support à remplacer, puis comparez la référence avec celle de la pièce en place.
+<!-- S3. Offre lue le 2026-12-24 : à relire avant publication. -->
 
 ## Hors du texte, à confirmer
 
@@ -48,14 +48,17 @@ et reste ici, « à confirmer ». Les sites d'un même groupe comptent pour une 
 | Fait | Source | Deuxième source cherchée |
 |---|---|---|
 | Réamorçage du gazole : au moins cinq litres, pompe manuelle, tuyau transparent, connecteur vert | S8, S9 | aucune source admise lue ; seulement des forums, des vendeurs et un blog |
-| Absence de filtre à particules pour le type 9HVC | S7 | aucune ; un site de fiches moteur, non admis, dit au contraire que 9HV en a un et 9HX non |
+| Absence de filtre à particules, types 3A9HXC et 3C9HXC | S4 à S7 | S12, confirmation indirecte ; le catalogue dit le contraire |
+| Absence de filtre à particules, type 9HVC | S7 | aucune ; un site de fiches moteur, non admis, dit au contraire que 9HV en a un et 9HX non |
 | Référence de peinture sur le montant de la porte du conducteur | S10 | aucune source admise lue ; un site spécialisé refuse l'accès |
 | Filtres à air et d'habitacle deux fois plus souvent si l'environnement l'impose | S11 | non cherchée |
 
-Réserve sur le filtre à particules : l'ADEME n'écrit pas « sans filtre ». Elle ajoute « FAP » au nom des
-versions qui en ont un, dont des 307 1.6 HDi 110 ch, et ne l'écrit pour aucune 307 1.6 HDi 90 ch dans
-ses éditions 2005 à 2008 lues ici. Le 11 dira si cette confirmation indirecte suffit. Sinon, la question
-sort et les trois questions communes restent affichées.
+Désaccord sur le filtre à particules : les notices Peugeot disent « non », notre catalogue propose 25
+pièces pour cette version (page `/pieces/fap-1256/…`), et l'ADEME ne le confirme qu'indirectement. Elle
+ajoute « FAP » au nom des versions qui en ont un, dont des 307 1.6 HDi 110 ch, et ne l'écrit pour
+aucune 307 1.6 HDi 90 ch dans ses éditions 2005 à 2008 lues ici. Rien n'est donc affiché. À contrôler
+par le 10 dans TecDoc : les 25 pièces et le moteur exact, 9HV ou 9HX. Le type de la voiture se lit au
+champ D.2 de la carte grise (S13, S14).
 
 ## Écarté
 
@@ -70,7 +73,7 @@ sort et les trois questions communes restent affichées.
 
 - S1. Page servie, lue le 2026-12-24 : `/constructeurs/peugeot-128/307-128035/1-6-hdi-19341.html`.
 - S2. Catalogue AutoMecanik, API publique du site, lue le 2026-12-24. À confirmer chez le constructeur (décision 159).
-- S3. Pages de pièces servies pour ce véhicule, lues le 2026-12-24 : filtre à particules (`/pieces/fap-1256/…`), disques (`/pieces/disque-de-frein-82/…`), plaquettes (`/pieces/plaquette-de-frein-402/…`), vanne EGR (`/pieces/vanne-egr-1145/…`), kit de distribution (`/pieces/kit-de-distribution-307/…`). Une offre change : relire ces pages avant publication.
+- S3. Pages de pièces servies pour ce véhicule, lues le 2026-12-24 : filtre à particules (`/pieces/fap-1256/…`), disques (`/pieces/disque-de-frein-82/…`), plaquettes (`/pieces/plaquette-de-frein-402/…`), vanne EGR (`/pieces/vanne-egr-1145/…`), support moteur (`/pieces/support-moteur-247/…`), kit de distribution (`/pieces/kit-de-distribution-307/…`). Une offre change : relire ces pages avant publication.
 - S4. Peugeot, notice de la 307, juin à septembre 2005 : [p. 142](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed02-05/fr_fr/142_143_307-fr-ed02-2005.pdf) (SHA-256 `6f44d4c3f26735889e8de888d8857ef4430809650e6875c3caecc8c5bcc538ab`).
 - S5. Octobre 2005 à mai 2006 : [p. 142](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed03-05/fr_fr/142_143_307-fr-ed03-2005.pdf) (SHA-256 `4778fc84b08e3cc6c591d9099a121d4a2b317421604b4550f537e0d26e310b4f`).
 - S6. Mars à septembre 2007 : [p. 139](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed01-07/fr_fr/139_140_307-fr-ed01-2007.pdf) (SHA-256 `ecef7ec9e6b193fd81c1a1e5b756b42b6449e59c8b65a9cb035793b5a85303ac`).

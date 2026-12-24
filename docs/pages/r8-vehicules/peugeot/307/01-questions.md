@@ -5,9 +5,10 @@ C = commune à toutes les pages véhicule, rendue par la PR #2224 ; les question
 
 | Question | Origine | Page servie | Où répondre | Source de la réponse |
 |---|---|---|---|---|
-| Ma 307 1.6 HDi 90 ch a-t-elle un filtre à particules ? | P | absente | R8, question 1 | notices Peugeot, ADEME (confirmation indirecte) |
-| Quels freins arrière commander pour ma 307 1.6 HDi 90 ch ? | P | absente | R8, question 2 | pages de freinage |
-| Où trouver le refroidisseur EGR de ma 307 1.6 HDi 90 ch ? | P | absente | R8, question 3 | page vanne EGR |
+| Quels freins arrière commander pour ma 307 1.6 HDi 90 ch ? | P | absente | R8, question 1 | pages de freinage |
+| Où trouver le refroidisseur EGR de ma 307 1.6 HDi 90 ch ? | P | absente | R8, question 2 | page vanne EGR |
+| Quel support moteur choisir pour ma 307 1.6 HDi 90 ch ? | P | absente | R8, question 3 | page support moteur |
+| Ma 307 1.6 HDi 90 ch a-t-elle un filtre à particules ? | P | absente | aucune pour l'instant | désaccord entre les notices Peugeot et le catalogue : à contrôler par le 10 |
 | Comment réamorcer le gazole après une panne sèche ? | P | absente | aucune pour l'instant | une seule source (notices Peugeot) |
 | Où trouver la référence de peinture de ma 307 ? | P | absente | aucune pour l'instant | une seule source (notices Peugeot) |
 | Où trouver la périodicité des révisions ? | C | absente | R8, rendu de #2224 | carnet d'entretien |
