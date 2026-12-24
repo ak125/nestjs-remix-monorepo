@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 115537,
+      "loc_total": 115538,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,7 +343,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 593,
-      "loc_total": 114083,
+      "loc_total": 114131,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -971,7 +971,7 @@
         "tests/registry"
       ],
       "files_count": 475,
-      "loc_total": 98093,
+      "loc_total": 98149,
       "has_barrel": true
     },
     "upload": {
@@ -1019,8 +1019,8 @@
         "backend/src/modules/vehicles/types",
         "backend/src/modules/vehicles/utils"
       ],
-      "files_count": 32,
-      "loc_total": 9879,
+      "files_count": 33,
+      "loc_total": 10051,
       "has_barrel": false
     },
     "wiki": {
