@@ -38,7 +38,7 @@ VALUES (
   'CGV',
   '<h2>1. Introduction</h2>
 <p>La société AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 10 000 € dont le siège social est situé 184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois, France – Tél : 01 77 69 58 92 et immatriculée au registre du commerce sous le numéro RCS 820 499 994.</p>
-<p>Les présentes conditions générales de vente s''appliquent à tous les Produits vendus par la Société AUTO PIÈCES EQUIPEMENTS sur le Site Internet et livrés en France métropolitaine et en Corse.</p>
+<p>Les présentes conditions générales de vente s''appliquent à tous les Produits vendus par la Société AUTO PIÈCES EQUIPEMENTS sur le Site Internet et livrés en France métropolitaine, en Corse et à Monaco.</p>
 
 <h2>2. Produits</h2>
 <h3>2.1. Informations sur les produits</h3>
@@ -223,7 +223,7 @@ VALUES (
 <p>Récupérez votre colis dans le relais le plus proche. Délai de livraison : 24 à 48H après le départ de nos entrepôts.</p>
 
 <h2>Zones de livraison</h2>
-<p>Nous livrons en France métropolitaine. Pour la Corse et les DOM-TOM, des frais supplémentaires s''appliquent.</p>',
+<p>Nous livrons en France métropolitaine, en Corse et à Monaco.</p>',
   true
 ) ON CONFLICT (alias) DO UPDATE SET
   title = EXCLUDED.title,

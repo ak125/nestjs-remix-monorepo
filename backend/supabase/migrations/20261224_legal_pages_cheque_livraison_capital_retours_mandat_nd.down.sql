@@ -15,13 +15,13 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE nd_empreintes (alias text, avant text, apres text, desc_avant text, desc_apres text) ON COMMIT DROP;
   INSERT INTO nd_empreintes (alias, avant, apres, desc_avant, desc_apres) VALUES
-    ('cgv', 'eabe2ca5ca732484899c0371ac6a9eb0', 'ff59043af9d2cbfdc10ed5316197039b',
+    ('cgv', 'd4f663eb95d6dca12b02e7b7d71c5827', 'ff59043af9d2cbfdc10ed5316197039b',
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('cpuc', 'dd58881346d818ec7fefc1235b8f5f44', '0da2d6e54ec0268766596f9b91fb19bf',
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
     ('gcrg', '57b9545c6ff36d8e5354529ffcde1af2', '2ed399e26ede2e72449bbd075bf88524',
       '42383f016cc3d9c3e9b3821729861b3c', '42383f016cc3d9c3e9b3821729861b3c'),
-    ('liv', '83517407048fdb6b840282f3b5df0683', '9acce49018be085820db8d664ab3fee1',
+    ('liv', '0d8175b86c8ea9663ee1595d26e3d50b', '9acce49018be085820db8d664ab3fee1',
       '4ea3cd1683158e76c38612158de10e02', 'dc4859723cc9ce1d2454de0da4184500'),
     ('ml', '6158bf4399ad7c155300abfc0db06e61', 'f0d8354abaceb394d3e5b65a2015ca89',
       '8d4eac475606b539104882339ca9ae05', '8d4eac475606b539104882339ca9ae05'),
@@ -32,6 +32,14 @@ BEGIN
 
   CREATE TEMP TABLE nd_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
   INSERT INTO nd_phrases (alias, champ, avant, apres) VALUES
+    ('cgv', 'content', 'livrés en France métropolitaine, en Corse et à Monaco',
+      'livrés en France métropolitaine et en Corse'),
+    ('cgv', 'content', 'Livraison en France métropolitaine, Corse et Monaco.',
+      'Livraison en France métropolitaine et Corse.'),
+    ('liv', 'content', 'France métropolitaine, Corse et Monaco</li>',
+      'France métropolitaine et Corse</li>'),
+    ('liv', 'content', 'dès 150€ d''achat en France métropolitaine et à Monaco, hors Corse',
+      'dès 150€ d''achat en France métropolitaine, hors Corse'),
     ('cgv', 'content', 'au capital de 10 000 €',
       'au capital de 8.000 Euros'),
     ('cpuc', 'content', 'au capital de 10 000 €',
