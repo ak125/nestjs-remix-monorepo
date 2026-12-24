@@ -31689,6 +31689,7 @@
         "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.test.ts",
         "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-indexability.test.ts",
         "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
@@ -35407,6 +35408,7 @@
       "importedBy": [
         "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.test.ts",
         "backend/src/modules/seo/seo.module.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs.service.ts"
       ],
       "imports": [
@@ -35420,7 +35422,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 765,
+      "loc": 769,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
       "risk": "low",
@@ -35428,6 +35430,30 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs.types.ts",
+        "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts"
+      ],
+      "kind": "test",
+      "loc": 188,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -35540,6 +35566,7 @@
       "id": "backend/src/modules/seo/services/sitemap-v10-hubs.types.ts",
       "importedBy": [
         "backend/src/modules/seo/services/sitemap-v10-hubs-cluster.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-priority.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs-vehicle.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-hubs.service.ts",
@@ -35547,7 +35574,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 579,
+      "loc": 560,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/services/sitemap-v10-hubs.types.ts",
       "risk": "low",
@@ -35594,6 +35621,7 @@
       "importedBy": [
         "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.test.ts",
         "backend/src/modules/seo/seo.module.ts",
+        "backend/src/modules/seo/services/sitemap-v10-hubs-gamme-key.test.ts",
         "backend/src/modules/seo/services/sitemap-v10.service.ts"
       ],
       "imports": [
