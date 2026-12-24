@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRoutesStub } from "react-router";
 import { vi } from "vitest";
 
 import ChatWidget from "~/components/rag/ChatWidget";
@@ -52,7 +53,11 @@ describe("ChatWidget SSE metadata", () => {
       ]),
     } as never);
 
-    render(<ChatWidget />);
+    // Le widget lit le `handle` de la route : il lui faut un routeur de données.
+    const Stub = createRoutesStub([
+      { path: "/", Component: () => <ChatWidget /> },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
 
     fireEvent.click(screen.getByLabelText("Ouvrir le chat"));
     fireEvent.change(screen.getByPlaceholderText("Posez votre question..."), {
