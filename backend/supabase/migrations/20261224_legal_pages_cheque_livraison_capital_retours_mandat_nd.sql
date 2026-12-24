@@ -6,17 +6,17 @@
 -- =============================================================================
 -- POURQUOI, décisions de Marwane du 24 déc. 2026 :
 -- * chèque retiré de cgv et de paiement : le site n'en reçoit jamais ;
--- * liv : après l'expédition, 1 à 3 jours ouvrés en France continentale, 3 à 5
---   jours ouvrés en Corse (questions 175 et 176). Port offert hors Corse inchangé ;
+-- * liv : après l'expédition, 1 à 3 jours ouvrés en France continentale et à Monaco,
+--   3 à 5 jours ouvrés en Corse (questions 175 et 176). Port offert hors Corse inchangé ;
 -- * capital social 10 000 € dans cgv, cpuc, ml et us ;
 -- * retours sous 14 jours calendaires, boîte ouverte acceptée, déduction de la
 --   valeur perdue (question 174), dans cgv et gcrg. Cette déduction ne vise ni une
 --   pièce défectueuse ni une erreur de notre part ;
 -- * délais de renvoi et de remboursement de la loi, absents des anciens textes ; le
---   bon de retour est demandé, sans être une condition du remboursement.
--- PROPOSÉ, en attente de l'accord de Marwane (ND-5) : Monaco ajouté à la zone livrée
--- (cgv deux fois, liv une fois) et au port offert dès 150 € (liv). Aucun délai
--- propre à Monaco : il n'a pas été donné.
+--   bon de retour est demandé, sans être une condition du remboursement ;
+-- * Monaco, décision du 24 déc. 2026, 17:21 UTC : nommé dans la zone livrée (cgv deux
+--   fois, liv une fois) et au port offert dès 150 € (liv) ; 1 à 3 jours ouvrés (liv,
+--   deux fois). La description de liv ne le cite pas : elle serait trop longue.
 -- description (balise lue par Google) : paiement perd « chèque, » ; celle de liv est
 -- réécrite avec les délais de la page et le port offert dès 150 €, hors Corse.
 -- Fins de ligne \r\n en base, reprises telles quelles.
@@ -38,7 +38,7 @@ BEGIN
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
     ('gcrg', '2ed399e26ede2e72449bbd075bf88524', '57b9545c6ff36d8e5354529ffcde1af2',
       '42383f016cc3d9c3e9b3821729861b3c', '42383f016cc3d9c3e9b3821729861b3c'),
-    ('liv', '9acce49018be085820db8d664ab3fee1', '0d8175b86c8ea9663ee1595d26e3d50b',
+    ('liv', '9acce49018be085820db8d664ab3fee1', '2cd719b2cba8fb27231fdf18798fce11',
       'dc4859723cc9ce1d2454de0da4184500', '4ea3cd1683158e76c38612158de10e02'),
     ('ml', 'f0d8354abaceb394d3e5b65a2015ca89', '6158bf4399ad7c155300abfc0db06e61',
       '8d4eac475606b539104882339ca9ae05', '8d4eac475606b539104882339ca9ae05'),
@@ -80,9 +80,9 @@ BEGIN
     ('paiement', 'description', '(3D Secure), chèque, virement',
       '(3D Secure), virement'),
     ('liv', 'content', E'24-48h (1 à 2 jours ouvrables) après départ de nos entrepôts</li>\r\n  <li><strong>Traçabilité',
-      E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Traçabilité'),
+      E'1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Traçabilité'),
     ('liv', 'content', E'24-48h après départ de nos entrepôts</li>\r\n  <li><strong>Pratique',
-      E'1 à 3 jours ouvrés en France continentale, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Pratique'),
+      E'1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition</li>\r\n  <li><strong>Pratique'),
     ('liv', 'description', 'Livraison Automecanik en 24-48h à domicile ou en point relais. Frais de port offerts dès 150€ d''achat en France métropolitaine, hors Corse.',
       'Livraison à domicile ou en point relais : 1 à 3 jours ouvrés en France continentale, 3 à 5 en Corse, après l''expédition. Port offert dès 150 €, hors Corse.');
 
