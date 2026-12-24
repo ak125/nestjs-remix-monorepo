@@ -6,6 +6,7 @@
 // Intention : Hub marque constructeur
 
 import {
+  Car,
   Wrench,
   Zap,
   Settings,
@@ -28,7 +29,6 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import brandColorsStyles from "~/styles/brand-colors.css?url";
 import { buildCacheHeaders } from "~/utils/cache-control";
 import { logger } from "~/utils/logger";
-import { getOgImageUrl } from "~/utils/og-image.utils";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { PopularGammesSection } from "../components/constructeurs/PopularGammesSection";
 import { RelatedBrandsSection as _RelatedBrandsSection } from "../components/constructeurs/RelatedBrandsSection";
@@ -283,9 +283,6 @@ export const meta: MetaFunction<typeof loader> = ({
     { name: "robots", content: data.seo.robots },
     { property: "og:title", content: data.seo.og_title },
     { property: "og:description", content: data.seo.og_description },
-    { property: "og:image", content: getOgImageUrl(null, "selection") },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
 
     // ✅ Migration /img/* : Preload via proxy Caddy
@@ -566,6 +563,12 @@ export default function BrandCatalogPage() {
 
           {/* Trust badges premium - Grid responsive pour mobile */}
           <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-4 max-w-3xl mx-auto animate-in fade-in duration-700 delay-400">
+            <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
+              <Car className="w-4 h-4 text-green-700 shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">
+                400 000+ pièces
+              </span>
+            </div>
             <div className="group flex items-center gap-2 px-3 md:px-4 py-2.5 bg-white/90 rounded-xl border border-white hover:bg-white transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-default justify-center">
               <Settings className="w-4 h-4 text-blue-700 shrink-0 group-hover:scale-110 transition-transform" />
               <span className="text-slate-900 text-sm md:text-base font-semibold whitespace-nowrap">

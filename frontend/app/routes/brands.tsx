@@ -45,10 +45,9 @@ export default function BrandsLayout() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-center py-4">
             <div className="text-center">
-              {/* Chaque page brands.* porte son propre H1. */}
-              <p className="font-heading text-2xl font-bold tracking-tight text-gray-900">
+              <h1 className="text-2xl font-bold text-gray-900">
                 Catalogue Marques Automobiles
-              </p>
+              </h1>
               <p className="text-gray-600 text-sm">
                 Explorez nos marques, modèles et motorisations
               </p>

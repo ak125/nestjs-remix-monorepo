@@ -241,7 +241,7 @@ export function buildGammeJsonLd(params: {
         "@id": "https://www.automecanik.com/#organization",
         name: "Automecanik",
         url: "https://www.automecanik.com",
-        logo: SITE_CONFIG.logo.url,
+        logo: "https://www.automecanik.com/logo.png",
         contactPoint: {
           "@type": "ContactPoint",
           telephone: SITE_CONFIG.contact.phone.raw,
@@ -268,7 +268,7 @@ export function buildHeroProps(params: {
 }) {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
-    "300 000+ pièces",
+    "400 000+ pièces",
     "Expédié sous 24-48h",
     "Paiement sécurisé",
     "Experts gratuits",
