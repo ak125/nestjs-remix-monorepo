@@ -5419,11 +5419,14 @@
       "importedBy": [
         "backend/src/config/app.config.ts",
         "backend/src/config/generate-json-schemas.ts",
+        "backend/src/modules/catalog/utils/image-urls.utils.ts",
+        "backend/src/modules/layout/services/header.service.ts",
+        "backend/src/modules/layout/services/meta-tags.service.ts",
         "backend/src/modules/seo/validation/diagnostic.service.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 16,
+      "loc": 22,
       "owner": "__unassigned__",
       "path": "backend/src/config/site.constants.ts",
       "risk": "low",
@@ -15141,10 +15144,11 @@
         "backend/src/modules/vehicles/vehicles.service.ts"
       ],
       "imports": [
-        "backend/src/config/app.config.ts"
+        "backend/src/config/app.config.ts",
+        "backend/src/config/site.constants.ts"
       ],
       "kind": "service",
-      "loc": 514,
+      "loc": 515,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/utils/image-urls.utils.ts",
       "risk": "low",
@@ -18832,10 +18836,11 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "@repo/database-types"
+        "@repo/database-types",
+        "backend/src/config/site.constants.ts"
       ],
       "kind": "service",
-      "loc": 283,
+      "loc": 284,
       "owner": "__unassigned__",
       "path": "backend/src/modules/layout/services/header.service.ts",
       "risk": "low",
@@ -18915,10 +18920,11 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "backend/src/config/app.config.ts"
+        "backend/src/config/app.config.ts",
+        "backend/src/config/site.constants.ts"
       ],
       "kind": "service",
-      "loc": 387,
+      "loc": 389,
       "owner": "__unassigned__",
       "path": "backend/src/modules/layout/services/meta-tags.service.ts",
       "risk": "low",
@@ -43878,6 +43884,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/default-og-image.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 41,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/default-og-image.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/diagnostic-content.service.test.ts",
       "importedBy": [],
       "imports": [],
@@ -51696,10 +51721,11 @@
         "frontend/app/hooks/useVehiclePersistence.tsx"
       ],
       "imports": [
-        "~/components/ui/ResponsiveImage"
+        "~/components/ui/ResponsiveImage",
+        "~/config/site"
       ],
       "kind": "config",
-      "loc": 563,
+      "loc": 564,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ecommerce/SmartHeader.tsx",
       "risk": "low",
@@ -52761,10 +52787,11 @@
         "frontend/app/components/guide/index.ts"
       ],
       "imports": [
-        "~/components/blog/conseil/section-config"
+        "~/components/blog/conseil/section-config",
+        "~/config/site"
       ],
       "kind": "config",
-      "loc": 244,
+      "loc": 245,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/guide-schemas.ts",
       "risk": "low",
@@ -52820,10 +52847,11 @@
         "frontend/app/components/guide/index.ts"
       ],
       "imports": [
+        "~/config/site",
         "~/types/r6-guide.types"
       ],
       "kind": "config",
-      "loc": 114,
+      "loc": 115,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/r6-guide-schemas.ts",
       "risk": "low",
@@ -53230,10 +53258,11 @@
       ],
       "imports": [
         "frontend/app/components/home/constants.ts",
+        "~/config/site",
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 72,
+      "loc": 73,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/HomepageJsonLd.tsx",
       "risk": "low",
@@ -56529,9 +56558,11 @@
       "importedBy": [
         "frontend/app/components/ui/index.ts"
       ],
-      "imports": [],
+      "imports": [
+        "~/config/site"
+      ],
       "kind": "config",
-      "loc": 324,
+      "loc": 326,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ui/SEOHelmet.tsx",
       "risk": "low",
@@ -58190,7 +58221,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 43,
+      "loc": 52,
       "owner": "__unassigned__",
       "path": "frontend/app/config/site.ts",
       "risk": "low",
@@ -63186,7 +63217,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 980,
+      "loc": 979,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/blog-pieces-auto.conseils._index.tsx",
       "risk": "low",
@@ -63287,7 +63318,7 @@
         "~/utils/seo-clean.utils"
       ],
       "kind": "route",
-      "loc": 1749,
+      "loc": 1733,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/blog-pieces-auto.guide-achat._index.tsx",
       "risk": "low",
@@ -65218,6 +65249,7 @@
         "~/components/seo/HtmlContent",
         "~/components/ui/badge",
         "~/components/ui/card",
+        "~/config/site",
         "~/config/visual-intent",
         "~/utils/cache-control",
         "~/utils/internal-api.server",
@@ -65225,7 +65257,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 1372,
+      "loc": 1373,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/reference-auto.$slug.tsx",
       "risk": "low",
@@ -72773,6 +72805,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/share-images.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 117,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/share-images.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/shipping-policy-display.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -79199,7 +79250,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 122,
+      "loc": 153,
       "owner": "__unassigned__",
       "path": "scripts/convert-logos.js",
       "risk": "low",
