@@ -489,25 +489,46 @@ describe("Livraison refusée : le montant n'est qu'un sous-total", () => {
 });
 
 describe("Délai annoncé (commande)", () => {
-  const recapitulatif = (deliveryZone?: string) =>
+  type Estimate = { from: string; to: string } | null;
+  const recapitulatif = (estimate?: Estimate, refusal: string | null = null) =>
     texte(
       <CheckoutOrderSummary
-        cart={{ items: [], summary: summary(54.38, 9.9) }}
+        cart={{
+          items: [],
+          summary: summary(54.38, 9.9, {
+            zone: "france",
+            destination: null,
+            free_from_subtotal: null,
+            refusal,
+          }),
+        }}
         total={64.28}
-        deliveryZone={deliveryZone}
+        deliveryEstimate={estimate}
       />,
     );
 
-  it.each(["corse", "domtom1", "domtom2", undefined])(
-    "zone %s : aucune date, « Expédié sous 24-48h »",
-    (zone) => {
-      const html = recapitulatif(zone);
-      expect(html).toContain("Expédié sous 24-48h");
-      expect(html).not.toMatch(/Livraison estim/);
-    },
-  );
+  it.each([null, undefined])("%s : aucune date, « Expédié sous 24-48h »", (e) => {
+    const html = recapitulatif(e);
+    expect(html).toContain("Expédié sous 24-48h");
+    expect(html).not.toMatch(/Livraison estim|sous 24h/);
+  });
 
-  it("métropole : la date estimée reste affichée", () => {
-    expect(recapitulatif("france")).toMatch(/Livraison estimee \S+ \d+/);
+  it("dates du serveur, écrites sans décalage de fuseau", () => {
+    const html = recapitulatif({ from: "2026-12-29", to: "2027-01-04" });
+    expect(html).toContain(
+      "Livraison estimée du mardi 29 décembre au lundi 4 janvier",
+    );
+    expect(html).toContain("Expédié sous 24-48h");
+    expect(recapitulatif({ from: "2027-02-01", to: "2027-02-03" })).toContain(
+      "du lundi 1er février au mercredi 3 février",
+    );
+  });
+
+  it("livraison refusée : aucune date, même si le serveur en envoyait une", () => {
+    const html = recapitulatif(
+      { from: "2026-12-29", to: "2027-01-04" },
+      "Nous ne livrons pas à cette adresse.",
+    );
+    expect(html).not.toMatch(/Livraison estim/);
   });
 });

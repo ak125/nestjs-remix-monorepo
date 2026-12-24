@@ -773,7 +773,7 @@ export default function PiecesDetailPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-              Compatibilité vérifiée
+              Sélection par véhicule
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />

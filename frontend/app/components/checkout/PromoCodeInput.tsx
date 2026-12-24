@@ -45,12 +45,12 @@ export function PromoCodeInput({ onPromoApplied }: Props) {
       setAppliedPromo({
         code: code.trim().toUpperCase(),
         discount: data.data?.discount || data.discount || 0,
-        message: data.data?.message || data.message || "Code applique",
+        message: data.data?.message || data.message || "Code appliqué",
       });
       setCode("");
       onPromoApplied?.();
     } catch {
-      setError("Erreur de connexion. Reessayez.");
+      setError("Erreur de connexion. Réessayez.");
     } finally {
       setIsLoading(false);
     }

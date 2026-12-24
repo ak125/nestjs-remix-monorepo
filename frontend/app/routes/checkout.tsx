@@ -168,7 +168,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
     );
     return {
       cart: null,
-      error: "Erreur lors du chargement du panier. Veuillez reessayer.",
+      error: "Erreur lors du chargement du panier. Veuillez réessayer.",
     };
   }
 };
@@ -185,17 +185,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
     if (!parsed.success) {
       const labelMap: Record<string, string> = {
-        civility: "Civilite",
-        firstName: "Prenom",
+        civility: "Civilité",
+        firstName: "Prénom",
         lastName: "Nom",
         address: "Adresse",
         zipCode: "Code postal",
         city: "Ville",
         country: "Pays",
-        phone: "Telephone",
+        phone: "Téléphone",
         guestEmail: "Email",
-        paymentMethod: "Methode de paiement",
-        acceptTerms: "Conditions generales",
+        paymentMethod: "Méthode de paiement",
+        acceptTerms: "Conditions générales",
       };
       const errors = parsed.fieldErrors ?? {};
       const details = Object.entries(errors)
@@ -900,7 +900,7 @@ export default function CheckoutPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                Compatibilité vérifiée
+                Sélection par véhicule
               </span>
             </p>
           )}
@@ -926,7 +926,7 @@ export default function CheckoutPage() {
                   d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"
                 />
               </svg>
-              Expedition 24-48h
+              Expédié sous 24-48h
             </span>
             <span className="flex items-center gap-1.5">
               <svg
@@ -942,7 +942,7 @@ export default function CheckoutPage() {
                   d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                 />
               </svg>
-              Paiement securise
+              Paiement sécurisé
             </span>
             {returnPolicy && (
               <span className="flex items-center gap-1.5">
@@ -1069,7 +1069,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="text-left">
                       <h2 className="text-lg font-semibold text-slate-900">
-                        Coordonnees et livraison
+                        Coordonnées et livraison
                       </h2>
                       {isAddressAccepted && openSection !== "livraison" ? (
                         <p className="text-sm text-slate-500 animate-fadeIn">
@@ -1097,7 +1097,7 @@ export default function CheckoutPage() {
                                   d="M5 13l4 4L19 7"
                                 />
                               </svg>
-                              Adresse enregistree
+                              Adresse enregistrée
                             </span>
                           ) : (
                             <span className="text-amber-600 flex items-center gap-1">
@@ -1114,7 +1114,7 @@ export default function CheckoutPage() {
                                   d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
                                 />
                               </svg>
-                              Coordonnees a completer
+                              Coordonnées à compléter
                             </span>
                           )}
                         </p>
@@ -1188,7 +1188,7 @@ export default function CheckoutPage() {
                         2
                       </div>
                       <h2 className="text-lg font-semibold text-slate-900">
-                        Paiement securise
+                        Paiement sécurisé
                       </h2>
                     </div>
                   </AccordionTrigger>
@@ -1222,10 +1222,10 @@ export default function CheckoutPage() {
               vehicle={vehicle}
               isShippingPending={deliveryShipping.status === "pending"}
               isAddressUnconfirmed={isAddressUnconfirmed}
-              deliveryZone={
+              deliveryEstimate={
                 deliveryShipping.status === "ready"
-                  ? cart.summary.delivery?.zone
-                  : undefined
+                  ? cart.summary.delivery?.estimate
+                  : null
               }
             />
           </div>
@@ -1259,9 +1259,9 @@ export default function CheckoutPage() {
             )}
             <p className="text-lg font-semibold text-slate-900">
               {redirectPhase === "processing" &&
-                "Votre commande est creee. Redirection vers le paiement securise..."}
+                "Votre commande est créée. Redirection vers le paiement sécurisé..."}
               {redirectPhase === "slow" &&
-                "La redirection prend plus de temps que prevu. Merci de patienter..."}
+                "La redirection prend plus de temps que prévu. Merci de patienter..."}
               {redirectPhase === "retry" && "La redirection n'a pas abouti."}
             </p>
             {redirectPhase === "retry" && pendingOrderInfo?.resumeToken && (
@@ -1276,7 +1276,7 @@ export default function CheckoutPage() {
                   href={`/checkout/resume?token=${pendingOrderInfo.resumeToken}&check=1`}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-white text-slate-700 border rounded-lg font-medium hover:bg-slate-50 transition-colors"
                 >
-                  Verifier l&apos;etat de la commande
+                  Vérifier l&apos;état de la commande
                 </a>
               </div>
             )}
@@ -1348,14 +1348,14 @@ export default function CheckoutPage() {
             to="/legal/privacy"
             className="hover:text-gray-700 hover:underline"
           >
-            Confidentialite
+            Confidentialité
           </Link>
           <span>&middot;</span>
           <Link
             to="/mentions-legales"
             className="hover:text-gray-700 hover:underline"
           >
-            Mentions legales
+            Mentions légales
           </Link>
           <span>&middot;</span>
           <Link to="/contact" className="hover:text-gray-700 hover:underline">
@@ -1381,7 +1381,7 @@ export function ErrorBoundary() {
     return (
       <ErrorGeneric
         status={error.status}
-        message="Erreur lors du traitement de votre commande. Votre panier est conserve."
+        message="Erreur lors du traitement de votre commande. Votre panier est conservé."
         details={error.data?.message || error.statusText}
       />
     );
@@ -1390,7 +1390,7 @@ export function ErrorBoundary() {
   return (
     <ErrorGeneric
       status={500}
-      message="Erreur lors du traitement de votre commande. Votre panier est conserve."
+      message="Erreur lors du traitement de votre commande. Votre panier est conservé."
       details={error instanceof Error ? error.message : String(error)}
       showStackTrace={process.env.NODE_ENV !== "production"}
       stack={error instanceof Error ? error.stack : undefined}

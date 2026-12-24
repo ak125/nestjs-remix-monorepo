@@ -21,11 +21,6 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatShippingAmount } from "~/components/cart/cart-utils";
 import { useShippingPolicy } from "~/hooks/useRootData";
-import {
-  calculateDeliveryETA,
-  formatDeliveryText,
-  type DeliveryMode,
-} from "../../utils/delivery-eta";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎯 TYPES
@@ -161,17 +156,6 @@ export function QuickCartDrawer({
 
   const hasIncompatibleItems = items.some((item) => !item.isCompatible);
   const incompatibleCount = items.filter((item) => !item.isCompatible).length;
-
-  // 📦 ETA Livraison calculée
-  const stockStatuses = items.map((item) => item.stockStatus);
-  const eta = calculateDeliveryETA(
-    stockStatuses,
-    selectedDeliveryId as DeliveryMode,
-  );
-  const deliveryText = formatDeliveryText(
-    eta.estimatedDays,
-    selectedDeliveryId as DeliveryMode,
-  );
 
   // ───────────────────────────────────────────────────────────────────────────
   // 🎬 HANDLERS
@@ -473,18 +457,7 @@ export function QuickCartDrawer({
                           {option.name}
                         </p>
                         <p className="font-sans text-xs text-neutral-600">
-                          {selectedDeliveryId === option.id ? (
-                            <>
-                              📦 {deliveryText}
-                              {eta.estimatedDays > 0 && (
-                                <span className="block text-success-600 font-semibold mt-0.5">
-                                  Livraison prévue: {eta.formattedDate}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            option.estimatedDays
-                          )}
+                          {option.estimatedDays}
                         </p>
                       </div>
                     </div>

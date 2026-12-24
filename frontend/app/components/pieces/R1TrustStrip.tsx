@@ -12,12 +12,12 @@ export const R1TrustStrip = memo(function R1TrustStrip() {
   const returnPolicy = useReturnPolicy();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {/* 1. Compatibilité vérifiée */}
+      {/* 1. Sélection par véhicule */}
       <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-green-50 p-3 sm:p-4">
         <ShieldCheck className="w-6 h-6 text-green-600 shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900 leading-tight">
-            Compatibilité vérifiée
+            Sélection par véhicule
           </p>
           <p className="text-xs text-gray-500 leading-tight mt-0.5">
             Par code moteur et Type Mine

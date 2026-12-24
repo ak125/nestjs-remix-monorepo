@@ -33,6 +33,12 @@ import {
   type ShippingZone,
   type WeightGridShippingRule,
 } from '../config/shipping-policy.config';
+import {
+  estimateDelivery,
+  TRANSIT_BUSINESS_DAYS,
+  type BusinessDays,
+  type DeliveryEstimate,
+} from '../config/delivery-delay.config';
 
 interface ShippingTier {
   minWeightG: number;
@@ -76,6 +82,8 @@ function weightGridRule(zone: ShippingZone): WeightGridShippingRule {
   return rule.mode === 'weight_grid' ? rule : SHIPPING_POLICY.corse;
 }
 
+const MONACO_LABELS: ReadonlySet<string> = new Set(['MC', 'MONACO']);
+
 /**
  * Pays servis : la France sous toutes les écritures des adresses enregistrées (le
  * tunnel écrit `France`, l'inscription `FR`), et Monaco, dont le code postal suit
@@ -83,7 +91,7 @@ function weightGridRule(zone: ShippingZone): WeightGridShippingRule {
  */
 const SERVED_COUNTRY_LABELS: ReadonlySet<string> = new Set([
   ...['FR', 'FRANCE', 'LA FRANCE', 'REPUBLIQUE FRANCAISE'],
-  ...['FRANCE METROPOLITAINE', 'CORSE', 'MC', 'MONACO'],
+  ...['FRANCE METROPOLITAINE', 'CORSE', ...MONACO_LABELS],
 ]);
 
 /**
@@ -135,6 +143,8 @@ interface Territory {
   zone: ShippingZone;
   /** Suite de « Livraison … », préposition comprise. */
   destination: string;
+  /** Jours ouvrés de transport ; absent : aucun délai donné, aucune date. */
+  transit?: BusinessDays;
 }
 
 /**
@@ -146,7 +156,11 @@ interface Territory {
  * avec leur code de collectivité, 977 et 978.
  */
 const TERRITORIES: Readonly<Record<string, Territory>> = {
-  '20': { zone: 'corse', destination: 'en Corse' },
+  '20': {
+    zone: 'corse',
+    destination: 'en Corse',
+    transit: TRANSIT_BUSINESS_DAYS.corse,
+  },
   '971': { zone: 'domtom1', destination: 'en Guadeloupe' },
   '97133': { zone: 'domtom1', destination: 'à Saint-Barthélemy' },
   '97150': { zone: 'domtom1', destination: 'à Saint-Martin' },
@@ -167,6 +181,7 @@ const TERRITORIES: Readonly<Record<string, Territory>> = {
 const METROPOLE: Territory = {
   zone: 'france',
   destination: 'en France métropolitaine',
+  transit: TRANSIT_BUSINESS_DAYS.metropole,
 };
 
 function findTerritory(
@@ -325,6 +340,22 @@ export class ShippingCalculatorService
     country?: string | null,
   ): string | null {
     return findTerritory(postalCode, country)?.destination ?? null;
+  }
+
+  /**
+   * Dates de livraison à annoncer, ou `null` : adresse refusée, ou destination
+   * sans délai donné (Monaco, armées). Monaco se reconnaît au code postal ou au
+   * pays déclaré.
+   */
+  estimateDelivery(
+    postalCode?: string | null,
+    country?: string | null,
+    now?: Date,
+  ): DeliveryEstimate | null {
+    if (this.deliveryRefusal(postalCode, country)) return null;
+    if (MONACO_LABELS.has(countryLabel(country))) return null;
+    const transit = findTerritory(postalCode, country)?.transit;
+    return transit ? estimateDelivery(transit, now) : null;
   }
 
   /**
