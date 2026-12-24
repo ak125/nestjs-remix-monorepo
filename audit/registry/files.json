@@ -53347,11 +53347,12 @@
       ],
       "imports": [
         "~/components/layout",
+        "~/config/site",
         "~/hooks/useRootData",
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 90,
+      "loc": 91,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/WhyAutomecanikSection.tsx",
       "risk": "low",
@@ -58227,7 +58228,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 52,
+      "loc": 58,
       "owner": "__unassigned__",
       "path": "frontend/app/config/site.ts",
       "risk": "low",
@@ -65291,6 +65292,7 @@
         "~/components/ui/card",
         "~/components/ui/input",
         "~/components/ui/scroll-area",
+        "~/config/site",
         "~/utils/family-theme",
         "~/utils/internal-api.server",
         "~/utils/logger"
@@ -71824,6 +71826,25 @@
       "loc": 84,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/panier-recover-redirect.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/parts-for-sale-wording.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 83,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/parts-for-sale-wording.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

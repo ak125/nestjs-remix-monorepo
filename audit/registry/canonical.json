@@ -84733,11 +84733,12 @@
       ],
       "imports": [
         "~/components/layout",
+        "~/config/site",
         "~/hooks/useRootData",
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 90,
+      "loc": 91,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/WhyAutomecanikSection.tsx",
       "risk": "low",
@@ -89804,7 +89805,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 52,
+      "loc": 58,
       "owner": "__unassigned__",
       "path": "frontend/app/config/site.ts",
       "risk": "low",
@@ -97126,6 +97127,7 @@
         "~/components/ui/card",
         "~/components/ui/input",
         "~/components/ui/scroll-area",
+        "~/config/site",
         "~/utils/family-theme",
         "~/utils/internal-api.server",
         "~/utils/logger"
@@ -103910,6 +103912,26 @@
       "loc": 84,
       "owner": "@ak125",
       "path": "frontend/tests/unit/panier-recover-redirect.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/parts-for-sale-wording.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 83,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/parts-for-sale-wording.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -115004,11 +115026,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "8ea2de1e1c14cc3040063e6aad4589b89659e281a758e9a3a3fe037940737273",
+      "audit/registry/files.json": "709f13b9b71b1281034b18d3f1347c7e2e6d3e8abdf72482c4754c3c7837da87",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "b7565c68ee90708f1d94ece416f94ced13fa98ec87b5e53c1a240a95c4873411"
     },
-    "sotFingerprint": "a368f82a10d9"
+    "sotFingerprint": "77de2f551724"
   },
   "runtime": [
     {

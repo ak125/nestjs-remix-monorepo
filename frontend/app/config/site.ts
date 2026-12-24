@@ -33,6 +33,12 @@ export const SITE_CONFIG = {
     youtube: "https://www.youtube.com/@automecanik8508",
   },
 
+  catalog: {
+    // Pièces distinctes vendables au sens de
+    // backend/src/database/services/vendable.ts.
+    partsForSale: "Plus de 300\u{a0}000 pièces en vente",
+  },
+
   features: {
     blog: {
       enabled: true,
