@@ -123,10 +123,8 @@ export const UNSERVED_ZONES: ReadonlySet<ShippingZone> = new Set<ShippingZone>([
 ]);
 
 /**
- * Refus d'une adresse non servie (outre-mer, étranger). Texte unique, validé mot
- * pour mot par Marwane (24 décembre 2026, mandat IC-8 ; il remplace celui de la
- * question 73) : ne pas le reformuler. Le frontend l'affiche tel que le serveur
- * le renvoie.
+ * Refus d'une adresse non servie (outre-mer, étranger). Texte unique, affiché tel
+ * que le serveur le renvoie, il remplace celui de la question 73.
  */
 export const DELIVERY_REFUSED_MESSAGE =
   'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';

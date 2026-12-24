@@ -53,22 +53,21 @@ export class CartCoreController {
   }
 
   /**
-   * Adresse enregistrée du client connecté, seulement si elle n'est pas servie :
-   * le panier prévient avant l'étape de livraison. Une adresse servie ou à
-   * corriger ne change rien au panier, le tunnel la fait confirmer.
+   * Adresse enregistrée du client connecté, seulement si elle change le panier :
+   * port d'une autre zone que la métropole (Corse), ou adresse non servie. Une
+   * adresse de métropole ou à corriger n'y change rien, le tunnel la confirme.
    */
-  private async refusedSavedAddress(user: RequestWithUser['user']) {
+  private async decisiveSavedAddress(user: RequestWithUser['user']) {
     // Personnel : son identifiant n'est pas celui d'une fiche client.
     if (!user?.id || user.authSource === 'admin') return null;
     const saved = await this.cartDataService.getSavedAddress(user.id);
     if (!saved) return null;
-    const refusal = this.shippingCalculator.deliveryRefusal(
-      saved.zipCode,
-      saved.country,
-    );
-    return refusal === DELIVERY_REFUSED_MESSAGE
-      ? { postal_code: saved.zipCode, country: saved.country }
-      : null;
+    const { zipCode, country } = saved;
+    const refusal = this.shippingCalculator.deliveryRefusal(zipCode, country);
+    const isDecisive = refusal
+      ? refusal === DELIVERY_REFUSED_MESSAGE
+      : this.shippingCalculator.determineZone(zipCode, country) !== 'france';
+    return isDecisive ? { postal_code: zipCode, country } : null;
   }
 
   @Get()
@@ -97,10 +96,10 @@ export class CartCoreController {
         this.cartDataService.getAppliedShipping(userIdForCart),
       ]);
       const appliedShipping =
-        enteredAddress ?? (await this.refusedSavedAddress(req.user));
+        enteredAddress ?? (await this.decisiveSavedAddress(req.user));
 
-      // Zone de l'adresse transmise par le tunnel (POST /api/cart/shipping). Le
-      // port est recalculé à chaque lecture : le montant enregistré avec
+      // Zone de l'adresse transmise par le tunnel (POST /api/cart/shipping), à
+      // défaut de l'adresse enregistrée. Le port est recalculé à chaque lecture : le montant enregistré avec
       // l'adresse ne suit pas les quantités. Sans adresse connue : métropole.
       const zone = this.shippingCalculator.determineZone(
         appliedShipping?.postal_code,
