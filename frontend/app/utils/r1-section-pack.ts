@@ -136,7 +136,10 @@ export function buildR1SectionPack(opts: {
   const safeTableHasPipeline = hasArr(pgd?.safeTableRows);
   const safeTable: R1SectionPack["sections"]["safeTable"] = safeTableHasPipeline
     ? { data: pgd!.safeTableRows!, source: "prompt" }
-    : { data: getDefaultSafeTableRows(familyKey), source: "fallback" };
+    : {
+        data: getDefaultSafeTableRows(familyKey, gammeName),
+        source: "fallback",
+      };
 
   // ── Compat Errors ──
   const compatErrorsHasPipeline = hasArr(pgd?.compatErrors);

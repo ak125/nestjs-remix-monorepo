@@ -4,7 +4,8 @@ import { Reveal, Section } from "~/components/layout";
 interface GammeErrorsProps {
   errors?: string[];
   gammeName?: string;
-  h2Override?: string | null;
+  /** Texte éditorial de la gamme, déjà assaini par extractEditorialBlocks */
+  editorial?: string[];
 }
 
 const DEFAULT_ERRORS = [
@@ -17,7 +18,7 @@ const DEFAULT_ERRORS = [
 export default function GammeErrors({
   errors,
   gammeName: _gammeName,
-  h2Override,
+  editorial = [],
 }: GammeErrorsProps) {
   const items = errors || DEFAULT_ERRORS;
   // Trois conseils tiennent sur une ligne, sans case vide.
@@ -29,12 +30,18 @@ export default function GammeErrors({
         <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-lg bg-red-50 flex items-center justify-center">
           <AlertTriangle size={17} className="text-red-500" />
         </div>
-        {(!h2Override || h2Override.trim()) && (
-          <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight font-heading">
-            {h2Override || "Erreurs à éviter"}
-          </h2>
-        )}
+        <h3 className="text-lg font-semibold text-slate-800">
+          Erreurs à éviter
+        </h3>
       </div>
+
+      {editorial.length > 0 && (
+        <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 mb-5">
+          {editorial.map((block, i) => (
+            <div key={i} dangerouslySetInnerHTML={{ __html: block }} />
+          ))}
+        </div>
+      )}
 
       <div className={`flex flex-col gap-2.5 lg:grid ${columns} lg:gap-3`}>
         {items.map((e, i) => (

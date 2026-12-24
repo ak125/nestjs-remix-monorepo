@@ -45,11 +45,41 @@ describe("« Erreurs à éviter » : conseils par défaut d'une page gamme", () 
     expect(liste[1]).toContain(extrait);
   });
 
-  it("le tableau de repli garde ses lignes de famille", () => {
-    const lignes = getDefaultSafeTableRows(
-      inferFamilyKey("Rotule de direction"),
+  it.each([
+    ["Attelage", "d'attelage"],
+    ["Amortisseur de direction", "d'amortisseur de direction"],
+    ["Étrier de frein", "d'étrier de frein"],
+    ["Capteur ABS", "de capteur ABS"],
+    ["vanne egr", "de vanne EGR"],
+  ])("%s : « type exact %s »", (nom, attendu) => {
+    expect(conseils(nom, "")).toContain(
+      `Se fier uniquement au modèle sans vérifier le type exact ${attendu}`,
     );
-    expect(lignes).toHaveLength(4);
-    expect(lignes[3].element).toBe("Version sport ou confort");
+  });
+});
+
+describe("« Points à vérifier » : tableau de repli", () => {
+  const lignes = (nom: string) =>
+    getDefaultSafeTableRows(inferFamilyKey(nom), nom).map((l) => l.element);
+  const communes = ["Montage / version véhicule", "Référence OE constructeur"];
+
+  it.each([
+    ["Serrure de capot-moteur", "Version Euro / norme antipollution"],
+    ["Câble de boîte vitesse", "Kit complet ou pièce seule"],
+    ["Rotule de direction", "Hauteur et course d'amortissement"],
+    ["Palier d'arbre de transmission", "Kit complet ou pièce seule"],
+    ["Rotule de suspension", "Hauteur et course d'amortissement"],
+    ["Mécatronique boîte automatique", "Kit complet ou pièce seule"],
+  ])("%s : sans sa ligne hors sujet", (nom, gardee) => {
+    expect(lignes(nom)).toEqual([...communes, gardee]);
+  });
+
+  it.each([
+    ["Sphère de suspension", "Version sport ou confort"],
+    ["Guide d'embrayage", "Type de volant moteur"],
+    ["Joint de turbo", "Code moteur exact"],
+  ])("%s : garde ses quatre lignes", (nom, gardee) => {
+    expect(lignes(nom)).toHaveLength(4);
+    expect(lignes(nom)).toContain(gardee);
   });
 });
