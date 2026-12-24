@@ -12385,7 +12385,7 @@
     },
     {
       "file": "backend/src/modules/layout/services/header.service.ts",
-      "line": 183,
+      "line": 184,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
