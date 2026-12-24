@@ -37,7 +37,7 @@ VALUES (
   'CGV, conditions générales de vente, automecanik, pièces auto',
   'CGV',
   '<h2>1. Introduction</h2>
-<p>La société AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 8.000 Euros dont le siège social est situé 184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois, France – Tél : 01 77 69 58 92 et immatriculée au registre du commerce sous le numéro RCS 820 499 994.</p>
+<p>La société AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 10 000 € dont le siège social est situé 184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois, France – Tél : 01 77 69 58 92 et immatriculée au registre du commerce sous le numéro RCS 820 499 994.</p>
 <p>Les présentes conditions générales de vente s''appliquent à tous les Produits vendus par la Société AUTO PIÈCES EQUIPEMENTS sur le Site Internet et livrés en France métropolitaine et en Corse.</p>
 
 <h2>2. Produits</h2>
@@ -324,7 +324,7 @@ VALUES (
   'à propos, automecanik, pièces auto, engagements',
   'À Propos',
   '<h2>Qui sommes-nous ?</h2>
-<p>AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 8.000 Euros dont le siège social est situé au 184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois, France et immatriculée au registre du commerce sous le numéro RCS 820 499 994.</p>
+<p>AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 10 000 € dont le siège social est situé au 184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois, France et immatriculée au registre du commerce sous le numéro RCS 820 499 994.</p>
 
 <p>La société AUTO PIÈCES EQUIPEMENTS est spécialisée dans la vente en ligne de pièces et accessoires neuves et d''origine pour le secteur automobile.</p>
 
@@ -360,7 +360,7 @@ VALUES (
   'mentions légales, éditeur, automecanik',
   'Mentions Légales',
   '<h2>Éditeur du site</h2>
-<p>La société AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 8.000 Euros dont le siège social est situé au :</p>
+<p>La société AUTO PIÈCES EQUIPEMENTS est une société SASU de droit français au capital de 10 000 € dont le siège social est situé au :</p>
 <p><strong>184 avenue Aristide Briand<br>93320 Les Pavillons-sous-Bois<br>France</strong></p>
 <p>Immatriculée au registre du commerce sous le numéro <strong>RCS 820 499 994</strong></p>
 
