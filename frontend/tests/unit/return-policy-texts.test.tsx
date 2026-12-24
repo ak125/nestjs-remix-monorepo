@@ -79,6 +79,9 @@ const ANCIENNES_CONDITIONS =
 
 const RETOUR_GRATUIT = /retours?\s+gratuits?|retours?[^.]{0,40}gratuit/i;
 
+const SATISFAIT = /satisfaite?s? ou rembours/i;
+const SANS_MOTIF = "Sans donner de motif";
+
 describe("formulations de la politique de retour", () => {
   it("écrivent le délai et les frais servis", () => {
     expect(returnWindowLabel(SERVED)).toBe("Retours 14 jours");
@@ -161,6 +164,24 @@ describe("composants de réassurance", () => {
     policy.current = null;
     rerender(<ProductTrustRowV2 className="sans-politique" />);
     expect(container.textContent).not.toMatch(/Retour \d+j/);
+  });
+
+  // « Sans donner de motif » remplace « Satisfait ou remboursé » (décision du
+  // 24/12/2026) : juste sous le délai de retour, et jamais sans lui.
+  it.each<[string, () => ReactElement, string]>([
+    ["R1TrustStrip", () => <R1TrustStrip />, "Retours 14 jours"],
+    ["TrustSection", () => <TrustSection />, "Retours 14 jours"],
+    ["ProductTrustRowV2", () => <ProductTrustRowV2 />, "Retour 14j"],
+  ])("%s : « Sans donner de motif » suit le délai", (_name, ui, delai) => {
+    policy.current = SERVED;
+    const servi = render(ui()).container.textContent;
+    expect(servi).toContain(`${delai}${SANS_MOTIF}`);
+    expect(servi).not.toMatch(SATISFAIT);
+    cleanup();
+    policy.current = null;
+    const sansPolitique = render(ui()).container.textContent;
+    expect(sansPolitique).not.toContain(SANS_MOTIF);
+    expect(sansPolitique).not.toMatch(SATISFAIT);
   });
 
   it("WhyAutomecanikSection : délai servi, plus de condition « non montée »", () => {
@@ -263,5 +284,25 @@ describe("plus aucun délai de retour écrit en dur", () => {
       ),
     );
     expect(trouves).toEqual([]);
+  });
+
+  it("« Satisfait ou remboursé » n'est plus rendu par aucune page", () => {
+    const lire = (path: string) =>
+      sansCommentaires(readFileSync(resolve(ROOT, path), "utf-8"));
+    const files = ["frontend/app", "backend/src"].flatMap(sources);
+    const REDUCER = "frontend/app/components/trust/FrictionReducer.tsx";
+    expect(files.filter((path) => SATISFAIT.test(lire(path))).sort()).toEqual([
+      // Liste des formules refusées dans les textes SEO.
+      "backend/src/modules/seo/utils/seo-field-gate.ts",
+      // Titre du type « satisfaction », qu'aucune page ne demande (ci-dessous).
+      REDUCER,
+    ]);
+    const appelants = files.filter(
+      (path) => path !== REDUCER && /\bFrictionReducer/.test(lire(path)),
+    );
+    expect(appelants).not.toEqual([]);
+    expect(
+      appelants.filter((path) => /["'`]satisfaction["'`]/.test(lire(path))),
+    ).toEqual([]);
   });
 });

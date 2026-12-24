@@ -416,7 +416,7 @@ const TrustRowV2 = memo(
           computedBadges.push({
             type: "returns",
             label: `Retour ${returnDays}j`,
-            sublabel: "Satisfait ou remboursé",
+            sublabel: "Sans donner de motif",
           });
         }
 
