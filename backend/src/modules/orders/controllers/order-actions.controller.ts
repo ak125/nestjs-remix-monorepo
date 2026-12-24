@@ -23,6 +23,7 @@ import {
 } from '../services/orders.service';
 import { MailService } from '../../../services/mail.service';
 import { z } from 'zod';
+import { OrderBillingService } from '../services/order-billing.service';
 import { OrderLineSupplierService } from '../services/order-line-supplier.service';
 import { SupplierOrderPreparationService } from '../services/supplier-order-preparation.service';
 
@@ -101,6 +102,7 @@ export class OrderActionsController {
     private readonly ordersService: OrdersService,
     private readonly lineSupplierService: OrderLineSupplierService,
     private readonly supplierOrderPreparation: SupplierOrderPreparationService,
+    private readonly billing: OrderBillingService,
   ) {}
 
   /**
@@ -331,7 +333,7 @@ export class OrderActionsController {
    * Mandat BM : l'admin ne saisit que le numéro de suivi. Le service pose le
    * statut, la date, le lien de suivi et l'historique ; le mail client part
    * une seule fois, du listener `ORDER_EVENTS.SHIPPED` (plus d'envoi ici, il
-   * doublait le mail).
+   * doublait le mail). Facturation éteinte : `shipOrderBillingOff`.
    */
   @Post(':orderId/ship')
   @RequirePermission('canShip')
@@ -340,6 +342,11 @@ export class OrderActionsController {
     @Body() body: unknown,
     @Req() req: Request,
   ) {
+    if (!this.billing.isEnabled())
+      return this.shipOrderBillingOff(
+        orderId,
+        body as { trackingNumber: string },
+      );
     const { trackingNumber } = valider(ShipOrderSchema, body);
     const userId = (req.user as { id?: unknown } | undefined)?.id;
     const result = await this.orderActionsService.shipOrder(
@@ -347,13 +354,59 @@ export class OrderActionsController {
       trackingNumber,
       userId != null ? String(userId) : undefined,
     );
-    this.logger.log(`✅ Commande ${orderId} expédiée (suivi ${trackingNumber})`);
+    this.logger.log(
+      `✅ Commande ${orderId} expédiée (suivi ${trackingNumber})`,
+    );
     return {
       success: true,
       message: 'Commande expédiée ; le client est notifié par mail',
       trackingNumber: result.trackingNumber,
       trackingUrl: result.trackingUrl,
     };
+  }
+
+  /** Expédier, facturation éteinte : comme avant le mandat BM, mail compris. */
+  private async shipOrderBillingOff(
+    orderId: string,
+    body: { trackingNumber: string },
+  ) {
+    try {
+      if (!body.trackingNumber) {
+        throw new BadRequestException('Numéro de suivi requis');
+      }
+
+      this.logger.log(
+        `📦 Expédition commande ${orderId} - Suivi: ${body.trackingNumber}`,
+      );
+
+      // 1. Expédier commande
+      await this.orderActionsService.shipOrder(orderId, body.trackingNumber);
+
+      // 2. Récupérer données pour email
+      const order = await this.orderActionsService.getOrder(orderId);
+      const customer = await this.orderActionsService.getCustomer(
+        order.ord_cst_id,
+      );
+
+      // 3. Envoyer email avec suivi
+      await this.mailService.sendShippingNotification(
+        order,
+        customer,
+        body.trackingNumber,
+      );
+
+      this.logger.log(`✅ Commande ${orderId} expédiée avec succès`);
+
+      return {
+        success: true,
+        message: 'Commande expédiée et client notifié',
+        trackingNumber: body.trackingNumber,
+      };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`❌ Échec expédition ${orderId}:`, message);
+      throw error;
+    }
   }
 
   /**

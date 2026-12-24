@@ -11,6 +11,9 @@
  *   mail, avec le numéro, le lien de suivi et le lien du compte client ;
  * - l'écouteur lit `cst_fname` / `cst_name` (les colonnes `cst_prenom` /
  *   `cst_nom` n'existent pas : la requête échouait et aucun mail ne partait).
+ *
+ * Drapeau ORDER_BILLING_ENABLED allumé partout ici. Éteint :
+ * order-billing-flag-off.test.ts.
  */
 import 'reflect-metadata';
 import { BadRequestException, ConflictException } from '@nestjs/common';
@@ -27,6 +30,7 @@ import { TABLES } from '@repo/database-types';
 
 const ORDER_ID = 'ORD-1763000000000-001';
 const TRACKING = '6A12345678901';
+const BILLING_ON = { isEnabled: () => true };
 
 type Op = { method: string; args: unknown[] };
 type Resolver = (
@@ -94,6 +98,7 @@ function makeService(opts: {
   const emitted: unknown[] = [];
   emitter.on(ORDER_EVENTS.SHIPPED, (e) => emitted.push(e));
   const billing = {
+    ...BILLING_ON,
     paymentVoid: jest.fn().mockResolvedValue({
       enabled: true,
       paymentVoid: opts.paymentVoid ?? null,
@@ -144,6 +149,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
         {} as never,
         {} as never,
         {} as never,
+        BILLING_ON as never,
       );
     }
 
@@ -162,7 +168,10 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
       );
       expect(shipOrder).toHaveBeenCalledWith(ORDER_ID, TRACKING, '7');
       expect(res.trackingNumber).toBe(TRACKING);
-      expect(res.trackingUrl).toMatch(/^https:\/\//);
+      expect(res).toHaveProperty(
+        'trackingUrl',
+        expect.stringMatching(/^https:\/\//),
+      );
     });
 
     it.each([
@@ -361,7 +370,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
     it('un seul mail, avec numéro, lien de suivi et lien du compte ; rien ne part', async () => {
       const { service, emitter } = makeService({});
       const { mail, sent } = mailServiceInTestMode();
-      const listener = new OrderEmailListener(mail);
+      const listener = new OrderEmailListener(mail, BILLING_ON as never);
       const customerSelects: unknown[] = [];
       inject(
         listener,
@@ -400,6 +409,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
         {} as never,
         {} as never,
         {} as never,
+        BILLING_ON as never,
       );
       const res = await ctrl.shipOrder(
         ORDER_ID,
@@ -429,7 +439,7 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
 
     it("sans mail client : l'écouteur n'envoie rien et ne jette pas", async () => {
       const { mail, sent } = mailServiceInTestMode();
-      const listener = new OrderEmailListener(mail);
+      const listener = new OrderEmailListener(mail, BILLING_ON as never);
       inject(
         listener,
         fakeSupabase((table) =>

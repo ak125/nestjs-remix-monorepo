@@ -8,8 +8,11 @@
  * viennent du backend (`PAYMENT_VOID_LABEL`) et sont rendus tels quels.
  *
  * États lus : `ok` (marque ou rien), `off` (drapeau ORDER_BILLING_ENABLED
- * absent : rien n'est lu côté serveur), `unavailable` (réponse en erreur ou
- * illisible). Une indisponibilité n'est jamais rendue comme « aucune marque ».
+ * absent : rien n'est lu côté serveur, ou lecture non permise à ce compte, HTTP
+ * 403), `unavailable` (réponse en erreur ou illisible). Une indisponibilité
+ * n'est jamais rendue comme « aucune marque ». Le 403 n'en est pas une : ce
+ * compte (niveau 5) n'a pas non plus le droit d'expédier, et l'avertissement
+ * s'afficherait même drapeau éteint.
  */
 import { useEffect, useState } from "react";
 
@@ -33,6 +36,7 @@ type PaymentVoidsRead =
 
 /** Taille maximale d'une demande, alignée sur la route backend. */
 const MAX_IDS = 100;
+const FORBIDDEN = 403;
 
 function markOf(v: unknown): PaymentVoidMark | null {
   if (!v || typeof v !== "object") return null;
@@ -53,6 +57,7 @@ async function bodyOf(res: Response): Promise<Record<string, unknown> | null> {
 }
 
 export async function readPaymentVoid(res: Response): Promise<PaymentVoidRead> {
+  if (res.status === FORBIDDEN) return { status: "off" };
   const body = await bodyOf(res);
   if (!body) return { status: "unavailable", httpStatus: res.status };
   if (!body.enabled) return { status: "off" };
@@ -60,6 +65,7 @@ export async function readPaymentVoid(res: Response): Promise<PaymentVoidRead> {
 }
 
 async function readPaymentVoids(res: Response): Promise<PaymentVoidsRead> {
+  if (res.status === FORBIDDEN) return { status: "off" };
   const body = await bodyOf(res);
   if (!body || (body.enabled && !Array.isArray(body.voids))) {
     return { status: "unavailable", httpStatus: res.status };

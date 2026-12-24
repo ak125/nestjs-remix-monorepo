@@ -60,6 +60,7 @@ import {
   computeOrderFingerprint,
   getCustomerCancelRefusal,
 } from '../services/orders.service';
+import { OrderBillingService } from '../services/order-billing.service';
 import { orderFulfilment, type OrderStatusCode } from '@repo/domain-commerce';
 
 /** Query parameters for order listing */
@@ -180,6 +181,7 @@ export class OrdersController {
     private readonly authService: AuthService,
     private readonly mailService: MailService,
     private readonly cacheService: CacheService,
+    private readonly billing: OrderBillingService,
   ) {}
 
   /**
@@ -342,6 +344,8 @@ export class OrdersController {
       };
 
       const { data, pagination } = await this.ordersService.listOrders(filters);
+      if (!this.billing.isEnabled())
+        return { data: data.map(toCustomerOrderView), pagination };
       return {
         data: data.map((o) => ({
           ...toCustomerOrderView(o),
@@ -351,6 +355,8 @@ export class OrdersController {
           ),
         })),
         pagination,
+        // La page du compte filtre et compte alors sur les statuts 7 et 8.
+        fulfilmentStatuses: true,
       };
     } catch (error) {
       this.logger.error('Error listing user orders:', error);
@@ -410,7 +416,9 @@ export class OrdersController {
         ...toCustomerOrderView(order),
         customer_can_cancel: getCustomerCancelRefusal(order) === null,
         // Mandat BM : « Expédiée » / « Livrée » lus par ORDER_FULFILMENT_STATUS.
-        fulfilment: orderFulfilment(order),
+        ...(this.billing.isEnabled()
+          ? { fulfilment: orderFulfilment(order) }
+          : {}),
       };
       if (view === 'invoice') {
         Object.assign(

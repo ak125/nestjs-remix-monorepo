@@ -4,7 +4,8 @@
  *
  * Verrouille :
  * - fiche : lecture `enabled` / marque / drapeau éteint / erreur, une erreur
- *   n'étant jamais rendue comme « aucune marque » ;
+ *   n'étant jamais rendue comme « aucune marque », sauf le 403 : lecture non
+ *   permise au compte, qui n'a pas non plus le droit d'expédier ;
  * - liste : badge du libellé backend sur la ligne concernée seulement,
  *   avertissement « État d'encaissement indisponible » sur une erreur, rien
  *   quand le drapeau est éteint, une seule demande pour la page.
@@ -53,8 +54,13 @@ describe("readPaymentVoid (fiche)", () => {
     ).resolves.toEqual({ status: "off" });
   });
 
+  it("lecture non permise au compte (403) : rien, drapeau éteint ou non", async () => {
+    await expect(
+      readPaymentVoid(json({ message: "Forbidden" }, 403)),
+    ).resolves.toEqual({ status: "off" });
+  });
+
   it.each([
-    [json({ message: "Forbidden" }, 403), 403],
     [json({ message: "Lecture impossible" }, 500), 500],
     [new Response("<html>", { status: 200 }), 200],
   ])(
@@ -139,6 +145,14 @@ describe("OrdersTable : paiement annulé ou remboursé", () => {
       "État d'encaissement indisponible (HTTP 500)",
     );
     expect(screen.queryByTestId("payment-void-badge")).toBeNull();
+  });
+
+  it("compte sans droit de lecture (403) : ni badge ni avertissement", async () => {
+    fetchMock.mockResolvedValueOnce(json({ message: "Forbidden" }, 403));
+    renderTable(["ORD-ESSAI-1"]);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("drapeau éteint : ni badge ni avertissement", async () => {

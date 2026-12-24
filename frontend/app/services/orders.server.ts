@@ -32,6 +32,7 @@ export async function getUserOrders(params: {
     totalPages: number;
     totalCount: number;
   };
+  fulfilmentStatuses: boolean;
 }> {
   const { page = 1, status = "all", year, request } = params;
 
@@ -126,6 +127,8 @@ export async function getUserOrders(params: {
       pagination,
       total: pagination.totalCount,
       page: pagination.currentPage,
+      // Vrai seulement si le backend lit les statuts 7 et 8 (facturation active).
+      fulfilmentStatuses: data.fulfilmentStatuses === true,
     };
   } catch (error) {
     logger.error("Error fetching user orders:", error);
@@ -140,6 +143,7 @@ export async function getUserOrders(params: {
       },
       total: 0,
       page: 1,
+      fulfilmentStatuses: false,
     };
   }
 }

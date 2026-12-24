@@ -164,12 +164,28 @@ export class MailService {
     trackingNumber: string,
     trackingUrl?: string,
   ): Promise<void> {
-    const html = this.getShippingTemplate(
-      order,
-      customer,
-      trackingNumber,
-      trackingUrl,
-    );
+    // Sans lien de suivi enregistré (facturation éteinte), le mail d'origine.
+    const html = trackingUrl
+      ? this.getShippingTemplate(
+          { ...order, ord_id: escapeHtml(order.ord_id) },
+          {
+            ...customer,
+            cst_fname: escapeHtml(customer.cst_fname),
+            cst_name: escapeHtml(customer.cst_name),
+          },
+          escapeHtml(trackingNumber),
+          {
+            follow: escapeHtml(
+              /^https:\/\//.test(trackingUrl)
+                ? trackingUrl
+                : `https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(trackingNumber)}`,
+            ),
+            account: escapeHtml(
+              `${this.appUrl}/account/orders/${encodeURIComponent(String(order.ord_id))}`,
+            ),
+          },
+        )
+      : this.getShippingTemplate(order, customer, trackingNumber);
     await this.doSend(
       customer.cst_mail,
       `Commande ${order.ord_id} expediee - Automecanik`,
@@ -786,17 +802,15 @@ export class MailService {
     order: OrderEmailData,
     customer: CustomerEmailData,
     trackingNumber: string,
-    trackingUrl?: string,
+    links?: { follow: string; account: string },
   ): string {
-    const number = escapeHtml(trackingNumber);
-    const followUrl = escapeHtml(
-      trackingUrl && /^https:\/\//.test(trackingUrl)
-        ? trackingUrl
-        : `https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(trackingNumber)}`,
-    );
-    const accountUrl = escapeHtml(
-      `${this.appUrl}/account/orders/${encodeURIComponent(String(order.ord_id))}`,
-    );
+    const followUrl =
+      links?.follow ??
+      `https://www.laposte.fr/outils/suivre-vos-envois?code=${trackingNumber}`;
+    const accountLine = links
+      ? `
+      <p>Le suivi est aussi dans votre espace client : <a href="${links.account}">${links.account}</a></p>`
+      : '';
     return `
 <!DOCTYPE html>
 <html>
@@ -878,17 +892,16 @@ export class MailService {
     </div>
 
     <div class="content">
-      <p>Bonjour <strong>${escapeHtml(customer.cst_fname)} ${escapeHtml(customer.cst_name)}</strong>,</p>
-      <p>Bonne nouvelle ! Votre commande <strong>#${escapeHtml(String(order.ord_id))}</strong> a été expédiée. 🚚</p>
+      <p>Bonjour <strong>${customer.cst_fname} ${customer.cst_name}</strong>,</p>
+      <p>Bonne nouvelle ! Votre commande <strong>#${order.ord_id}</strong> a été expédiée. 🚚</p>
 
       <div class="tracking-box">
         <p style="margin: 0 0 8px 0; font-weight: 600; color: #059669;">Numéro de suivi</p>
-        <div class="tracking-number">${number}</div>
+        <div class="tracking-number">${trackingNumber}</div>
         <a href="${followUrl}" class="button">
           Suivre mon colis
         </a>
-      </div>
-      <p>Le suivi est aussi dans votre espace client : <a href="${accountUrl}">${accountUrl}</a></p>
+      </div>${accountLine}
 
       <p>💡 <strong>Délai de livraison estimé :</strong> 2 à 5 jours ouvrés</p>
       <p>📱 Vous pouvez suivre votre colis en temps réel avec le numéro ci-dessus.</p>

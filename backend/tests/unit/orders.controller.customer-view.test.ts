@@ -122,7 +122,7 @@ function fullOrder() {
   };
 }
 
-function makeController() {
+function makeController(billingOn = false) {
   const supabase = {
     from: () => {
       const builder: Record<string, unknown> = {};
@@ -159,6 +159,7 @@ function makeController() {
     {} as never, // authService — unused on these paths
     {} as never, // mailService — unused on these paths
     {} as never, // cacheService — unused on these paths
+    { isEnabled: () => billingOn } as never,
   );
   return { controller, ordersService };
 }
@@ -215,7 +216,7 @@ describe('routes du client — vue limitée de la commande', () => {
     const res = await controller.getOrderById(ORDER_ID, req(OWNER));
     const view: Record<string, unknown> = res.data;
 
-    expectCustomerView(view, ['customer_can_cancel', 'fulfilment']);
+    expectCustomerView(view, ['customer_can_cancel']);
     // Ce que l'écran « Ma commande » lit reste servi.
     expect(view).toMatchObject({
       ord_id: ORDER_ID,
@@ -248,7 +249,6 @@ describe('routes du client — vue limitée de la commande', () => {
 
     expectCustomerView(res.data, [
       'customer_can_cancel',
-      'fulfilment',
       'ord_parent',
       'ord_date_pay',
       'ord_deposit_ttc',
@@ -271,7 +271,7 @@ describe('routes du client — vue limitée de la commande', () => {
 
       const res = await controller.getOrderById(ORDER_ID, req(OWNER), view);
 
-      expectCustomerView(res.data, ['customer_can_cancel', 'fulfilment']);
+      expectCustomerView(res.data, ['customer_can_cancel']);
       expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
     },
   );
@@ -338,13 +338,26 @@ describe('routes du client — vue limitée de la commande', () => {
 
     expect(res.pagination).toMatchObject({ page: 1, total: 1 });
     expect(res.data).toHaveLength(1);
-    expectCustomerView(res.data[0] as Record<string, unknown>, ['fulfilment']);
+    expectCustomerView(res.data[0] as Record<string, unknown>);
     expect(res.data[0]).toMatchObject({
       ord_id: ORDER_ID,
       ord_ords_id: '1',
       ord_total_ttc: '42.43',
       ord_date: '2026-11-18T10:00:00.000Z',
     });
+  });
+
+  it('facturation active : la liste et la fiche ajoutent l’étape d’expédition', async () => {
+    const { controller } = makeController(true);
+
+    const list = await controller.listMyOrders({}, req(OWNER));
+    expect(list).toMatchObject({ fulfilmentStatuses: true });
+    expectCustomerView(list.data[0] as Record<string, unknown>, ['fulfilment']);
+    expect(list.data[0]).toMatchObject({ fulfilment: null });
+
+    const one = await controller.getOrderById(ORDER_ID, req(OWNER));
+    expectCustomerView(one.data, ['customer_can_cancel', 'fulfilment']);
+    expect(one.data).toMatchObject({ fulfilment: null });
   });
 
   it('la lecture de l’administration garde toutes les colonnes', async () => {

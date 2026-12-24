@@ -136,6 +136,7 @@ describe('OrderActionsController.cancelOrder', () => {
       {} as never, // ordersService — hors du chemin de l'annulation
       {} as never, // lineSupplier — hors du chemin de l'annulation
       {} as never, // supplierOrderPreparation — hors du chemin de l'annulation
+      { isEnabled: () => false } as never, // facturation éteinte
     );
 
     await expect(

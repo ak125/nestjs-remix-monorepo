@@ -553,6 +553,9 @@ export class OrderActionsService extends SupabaseBaseService {
    * La mise à jour est conditionnelle (`ord_date_ship IS NULL`) : deux
    * expéditions concurrentes ne produisent qu'un seul envoi.
    * Le mail client part du listener `ORDER_EVENTS.SHIPPED`, une seule fois.
+   *
+   * Tout ceci demande `ORDER_BILLING_ENABLED` ; sinon
+   * `shipOrderBillingOff`, le comportement d'avant le mandat.
    */
   async shipOrder(
     orderId: string,
@@ -564,6 +567,8 @@ export class OrderActionsService extends SupabaseBaseService {
     trackingNumber: string;
     trackingUrl: string;
   }> {
+    if (!this.billing.isEnabled())
+      return this.shipOrderBillingOff(orderId, trackingNumber, userId);
     try {
       this.logger.log(
         `📦 Expédition commande ${orderId} - Suivi: ${trackingNumber}`,
@@ -656,8 +661,79 @@ export class OrderActionsService extends SupabaseBaseService {
   }
 
   /**
+   * 📦 Expédier commande (statut 3 → 4), facturation éteinte.
+   *
+   * Comportement d'avant le mandat BM, gardé tel quel : les statuts 7 et 8
+   * n'existent en base qu'après la migration de #2147. Verrouillé par
+   * `order-billing-flag-off.test.ts`.
+   */
+  private async shipOrderBillingOff(
+    orderId: string,
+    trackingNumber: string,
+    userId?: string | number,
+  ): Promise<{
+    success: boolean;
+    newStatus: string;
+    trackingNumber: string;
+    trackingUrl: string;
+  }> {
+    try {
+      this.logger.log(
+        `📦 Expédition commande ${orderId} - Suivi: ${trackingNumber}`,
+      );
+
+      const order = await this.getOrder(orderId);
+
+      // Vérifier statut actuel = 3 (En cours)
+      if (order.ord_ords_id !== '3') {
+        throw new BadRequestException(
+          `Statut invalide: ${order.ord_ords_id}, attendu: 3 (En cours)`,
+        );
+      }
+
+      const trackingUrl = this.buildTrackingUrl(trackingNumber);
+
+      const { error } = await this.supabase
+        .from(TABLES.xtr_order)
+        .update({
+          ord_ords_id: '4',
+          ord_date_ship: new Date().toISOString(),
+          ord_tracking: trackingNumber,
+          ord_tracking_url: trackingUrl,
+          ord_updated_at: new Date().toISOString(),
+        })
+        .eq('ord_id', orderId);
+
+      if (error) throw error;
+
+      await this.createOrderStatusHistory(
+        orderId,
+        '4',
+        `Commande expédiée - Suivi: ${trackingNumber}`,
+        userId,
+      );
+
+      this.eventEmitter.emit(ORDER_EVENTS.SHIPPED, {
+        orderId,
+        customerId: order.ord_cst_id,
+        trackingNumber,
+        changedBy: userId ? String(userId) : undefined,
+        timestamp: new Date().toISOString(),
+      } satisfies OrderShippedEvent);
+
+      this.logger.log(`✅ Commande ${orderId} expédiée`);
+      return { success: true, newStatus: '4', trackingNumber, trackingUrl };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`❌ Erreur expédition commande:`, message);
+      throw error;
+    }
+  }
+
+  /**
    * 🚚 Marquer comme livrée : commande expédiée → statut « Livrée »
    * (ORDER_FULFILMENT_STATUS ; code antérieur 5 tant que BN ne l'a pas donné).
+   * Facturation éteinte : statut 4 → 5, comme avant le mandat BM.
    */
   async markAsDelivered(
     orderId: string,
@@ -668,13 +744,21 @@ export class OrderActionsService extends SupabaseBaseService {
 
       const order = await this.getOrder(orderId);
 
+      const billingOn = this.billing.isEnabled();
+      if (!billingOn && order.ord_ords_id !== '4') {
+        throw new BadRequestException(
+          `Statut invalide: ${order.ord_ords_id}, attendu: 4 (Expédiée)`,
+        );
+      }
       // Livrable seulement si expédiée et pas encore livrée.
-      if (orderFulfilment(order) !== 'shipped') {
+      if (billingOn && orderFulfilment(order) !== 'shipped') {
         throw new BadRequestException(
           `Statut invalide: ${order.ord_ords_id}, attendu: commande expédiée non livrée`,
         );
       }
-      const delivered = fulfilmentStatusToWrite('DELIVERED');
+      const delivered = billingOn
+        ? fulfilmentStatusToWrite('DELIVERED')
+        : { code: '5', legacy: false };
       if (delivered.legacy)
         this.logger.warn(
           `Statut « Livrée » pas encore créé (mandat BN) : code ${delivered.code} écrit pour ${orderId}`,

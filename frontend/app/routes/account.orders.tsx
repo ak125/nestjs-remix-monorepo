@@ -68,7 +68,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     logger.log("Fetching orders for user:", userId);
 
-    const { orders, pagination } = await getUserOrders({
+    const { orders, pagination, fulfilmentStatuses } = await getUserOrders({
       userId: userId,
       page,
       status,
@@ -84,14 +84,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
           order.fulfilment !== "delivered" &&
           [1, 2, 3, 4, 5].includes(order.status),
       ).length,
-      // Mandat BM : « Livrée » lue par le backend (statut nouveau ou date).
-      completedOrders: orders.filter(
-        (order) => order.fulfilment === "delivered",
+      // Mandat BM : « Livrée » lue par le backend (statut nouveau ou date),
+      // si la facturation est active ; sinon le code 6 d'avant.
+      completedOrders: orders.filter((order) =>
+        fulfilmentStatuses
+          ? order.fulfilment === "delivered"
+          : order.status === 6,
       ).length,
       totalSpent: orders.reduce((sum, order) => sum + order.totalTTC, 0),
     };
 
-    return { orders, pagination, user, stats };
+    return { orders, pagination, user, stats, fulfilmentStatuses };
   } catch (error) {
     logger.error("Error in loader:", error);
 
@@ -110,13 +113,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
         completedOrders: 0,
         totalSpent: 0,
       },
+      fulfilmentStatuses: false,
       error: "Impossible de charger les commandes",
     };
   }
 }
 
 export default function OrdersListPage() {
-  const { orders, pagination, stats, user } = useLoaderData<typeof loader>();
+  const { orders, pagination, stats, user, fulfilmentStatuses } =
+    useLoaderData<typeof loader>();
   const [searchParams] = useSearchParams();
 
   if (!user) {
@@ -230,13 +235,27 @@ export default function OrdersListPage() {
                 >
                   <option value="all">Tous les statuts</option>
                   <option value="1">En attente</option>
-                  <option value="3">En préparation</option>
-                  <option value="5">En livraison</option>
                   {/* Mandat BM : « Expédiée » = 7, « Livrée » = 8, annulée = 2
-                      (___xtr_order_status) ; le filtre lit ord_ords_id. */}
-                  <option value="7">Expédiée</option>
-                  <option value="8">Livrée</option>
-                  <option value="2">Annulée</option>
+                      (___xtr_order_status) ; le filtre lit ord_ords_id. Avant
+                      l'activation de la facturation, la liste d'origine. */}
+                  {fulfilmentStatuses ? (
+                    <>
+                      <option value="3">En préparation</option>
+                      <option value="5">En livraison</option>
+                      <option value="7">Expédiée</option>
+                      <option value="8">Livrée</option>
+                      <option value="2">Annulée</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="2">Confirmée</option>
+                      <option value="3">En préparation</option>
+                      <option value="4">Expédiée</option>
+                      <option value="5">En livraison</option>
+                      <option value="6">Livrée</option>
+                      <option value="7">Annulée</option>
+                    </>
+                  )}
                 </select>
               </div>
 

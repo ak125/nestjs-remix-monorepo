@@ -9,17 +9,36 @@ import {
   type OrderRefundedEvent,
 } from '../events/order.events';
 import { TABLES } from '@repo/database-types';
+import { OrderBillingService } from '../services/order-billing.service';
 
 @Injectable()
 export class OrderEmailListener extends SupabaseBaseService {
   protected readonly logger = new Logger(OrderEmailListener.name);
 
-  constructor(private readonly mailService: MailService) {
+  constructor(
+    private readonly mailService: MailService,
+    private readonly billing: OrderBillingService,
+  ) {
     super();
+  }
+
+  /**
+   * Facturation éteinte : cet écouteur n'envoie rien, comme avant le mandat BM
+   * (il lisait des colonnes absentes de ___xtr_customer). Le mail d'expédition
+   * part alors du contrôleur ; ceux d'annulation et de remboursement ne partent
+   * pas, et le journal le dit.
+   */
+  private isSilent(what: string, orderId: string): boolean {
+    if (this.billing.isEnabled()) return false;
+    this.logger.warn(
+      `${what} email NOT sent by listener for order ${orderId}: ORDER_BILLING_ENABLED éteint`,
+    );
+    return true;
   }
 
   @OnEvent(ORDER_EVENTS.SHIPPED)
   async onOrderShipped(event: OrderShippedEvent) {
+    if (this.isSilent('Shipping', event.orderId)) return;
     try {
       const { order, customer } = await this.loadOrderAndCustomer(
         event.orderId,
@@ -53,6 +72,7 @@ export class OrderEmailListener extends SupabaseBaseService {
 
   @OnEvent(ORDER_EVENTS.CANCELLED)
   async onOrderCancelled(event: OrderCancelledEvent) {
+    if (this.isSilent('Cancellation', event.orderId)) return;
     try {
       const { order, customer } = await this.loadOrderAndCustomer(
         event.orderId,
@@ -80,6 +100,7 @@ export class OrderEmailListener extends SupabaseBaseService {
 
   @OnEvent(ORDER_EVENTS.REFUNDED)
   async onOrderRefunded(event: OrderRefundedEvent) {
+    if (this.isSilent('Refund', event.orderId)) return;
     try {
       const { order, customer } = await this.loadOrderAndCustomer(
         event.orderId,
