@@ -47,10 +47,8 @@ if echo "$FILE_PATH" | grep -qE '(^|/)turbo\.json$|(^|/)tsconfig[^/]*\.json$|(^|
   exit 2
 fi
 
-# Guard 5: Block editing module rm/ (production-banned, incident 2026-01-11)
-if echo "$FILE_PATH" | grep -qE 'backend/src/modules/rm/'; then
-  echo "BLOCKED: Module rm/ est BANNI de production (incident 2026-01-11). Docker build echoue sur import @monorepo/shared-types." >&2
-  exit 2
-fi
+# Guard 5 (module rm/) retiree par la PR #2410, mandat JW : RmModule est charge par
+# backend/src/app.module.ts (decision 120, Q11 : permis en PROD) ; build et imports sont
+# controles par la CI. Les gardes 1 a 4 s'appliquent toujours sous backend/src/modules/rm/.
 
 exit 0
