@@ -2,7 +2,7 @@
 
 Outil propriétaire des **opportunités Search Console** (« lampe torche »). Deux entrées :
 
-- `opportunity-lens.ts` : analyse **hors ligne** d'un export, une fiche de décision par opportunité ;
+- `opportunity-lens.ts` : analyse **hors ligne** d'un export, une fiche de décision par page responsable ;
 - `opportunity-lens.sql` : requête d'origine, limitée aux cibles de la sonde IA (seconde partie).
 
 ## Analyse hors ligne
@@ -16,7 +16,7 @@ npx tsx scripts/analytics/opportunity-lens.ts \
 
 | Paramètre | Rôle |
 |---|---|
-| `--export` | un ou plusieurs exports au type `LensExport` ; deux exports identiques comptent une fois |
+| `--export` | un ou plusieurs exports au type `LensExport` ; deux exports identiques comptent une fois, leur ordre est sans effet |
 | `--contexte` | facultatif, type `LensContext` : courbe CTR, offre, analyses de résultats datées |
 | `--briefs` | dossier des briefs vidéo ; par défaut ceux de `fafa-media-factory` |
 | `--gamme` | limite les fiches à une gamme ; sans lui, toutes les entités de l'export |
@@ -51,8 +51,20 @@ Ce sont des hypothèses de pilotage : elles ne remplacent aucun seuil métier.
 - Potentiel = max(0, impressions × CTR de référence − clics), seulement avec une courbe du même
   appareil et un effectif suffisant. C'est un écart de clics, jamais une vente. Il ne s'additionne pas
   entre deux fenêtres.
-- Une seule action par intention, entité et page responsable, même avec plusieurs signaux.
+- Une fiche, donc une action, par gamme, rôle d'intention et page responsable. Elle liste chaque requête
+  avec ses mesures et ses signaux ; sans page établie, chaque besoin garde sa fiche. L'identifiant ne
+  dépend pas des requêtes présentes. Les potentiels d'une fiche s'ajoutent sur la fenêtre la plus récente seulement.
+- Jeu le plus récent, dans l'ordre : date de fin, fenêtre la plus courte, identifiant de la source.
 - La page responsable est une URL **observée** dans l'export. Sinon le besoin est consigné, sans URL.
+- Carburant : sigles de `FUEL_IMPLYING_TYPE_TOKENS` (`packages/seo-types`), plus « essence », « diesel »,
+  « gasoil », « gazole » et le « d » de « 1.9 d ». Essence contre diesel écarte la page ; un carburant que l'URL
+  ne dit pas est « non vérifié » ; un mot de motorisation absent de la requête laisse « motorisation incomplète ».
+- Génération : « clio 3 » vaut « clio-iii » (`modelMatchKey`). Une génération contraire écarte la page ; une
+  génération que la requête ne donne pas (« corsa » pour « corsa-d ») est « à confirmer ». La carrosserie
+  (« 206 » et « 206-sw ») n'est pas comparée.
+- Disparue des mesures : requête ou page présente dans la fenêtre précédente, absente de la courante, les deux
+  complètes, 30 clics au départ ou plus ; en dessous, seulement comptée. Google masque les requêtes rares :
+  à vérifier, jamais « 0 clic ». Fenêtre incomplète : non évaluée.
 - « 1.5 dCi » ne désigne pas une motorisation : deux `type_id` de même nom laissent la page à départager,
   ou une alerte demande la puissance en ch.
 - La part de clics sans requête nommée reste non attribuée. GA4 est rapproché par page et par

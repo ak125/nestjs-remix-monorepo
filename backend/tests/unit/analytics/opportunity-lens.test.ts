@@ -91,7 +91,7 @@ describe('fenêtres et mesures', () => {
     expect(renderReport(report)).toContain(
       '| Totaux de la page | indisponible',
     );
-    expect(d.measures[0].ctr).toBe(0.01);
+    expect(d.needs[0].measures[0].ctr).toBe(0.01);
     expect(d.potential.clicks).toBe(10);
     expect(d.signals).toEqual(['RANG_4_15', 'CTR_FAIBLE']);
     expect(renderReport(report)).toContain('jamais une vente');
@@ -166,7 +166,7 @@ describe('déduplication et rejeu', () => {
     });
     const report = run([make(), newer]);
     expect(report.conflicts).toHaveLength(1);
-    expect(report.decisions[0].measures[0].clicks).toBe(12);
+    expect(report.decisions[0].needs[0].measures[0].clicks).toBe(12);
   });
 
   it('une fenêtre plus ancienne devient un historique, sans s’ajouter', () => {
@@ -183,7 +183,7 @@ describe('déduplication et rejeu', () => {
       }),
     ]);
     expect(report.decisions).toHaveLength(1);
-    expect(report.decisions[0].history).toHaveLength(1);
+    expect(report.decisions[0].needs[0].history).toHaveLength(1);
     expect(report.decisions[0].potential.clicks).toBe(10);
   });
 
@@ -536,11 +536,379 @@ describe('offre, priorité, vidéo', () => {
   });
 });
 
+describe('page responsable : carburant et génération', () => {
+  const at = (path: string) =>
+    pageEntity('https://exemple.test/pieces/filtre-a-huile-7/' + path);
+  const TIPO_D = at('fiat-58/tipo-ii-berline-58182/1-6-d-66224.html');
+  const TIPO = at('fiat-58/tipo-ii-58181/1-4-66200.html');
+  const CORSA = at('opel-123/corsa-d-123048/1-3-cdti-19726.html');
+  const III = pageEntity(CLIO_86);
+  const go = (q: string, ...pages: ReturnType<typeof at>[]) =>
+    resolveDestination('filtre à huile ' + q, pages);
+  const SURE = 'véhicule et motorisation nommés';
+
+  it('un diesel n’est jamais responsable d’une requête essence, ni l’inverse', () => {
+    const d = go('fiat tipo 1.6 essence', TIPO_D);
+    expect(d).toMatchObject({ role: 'R2', path: null, owner: '10' });
+    expect(d.reason).toContain('carburant');
+    const vti = at('peugeot-128/301-128023/1-2-vti-58768.html');
+    expect(go('301 1.2 diesel', vti).path).toBeNull();
+    expect(go('301 1.2 hdi', vti).path).toBeNull();
+    const hybrid = at(
+      'hyundai-76/tucson-ii-76108/1-6-crdi-hybrid-48v-68882.html',
+    );
+    expect(go('tucson 2 1.6 essence', hybrid).path).toBeNull();
+    // La variante compatible reste choisie quand elle est observée.
+    const petrol = at('fiat-58/tipo-ii-berline-58182/1-6-66225.html');
+    expect(go('tipo 1.6 essence', TIPO_D, petrol).path).toBe(petrol.path);
+  });
+
+  it('garde le « d » de la motorisation, collé ou non, sans le confondre avec une élision', () => {
+    expect(TIPO_D.engine).toEqual(['1.6', 'd']);
+    expect(go('tipo 2 1.6', TIPO_D).reason).toContain(
+      'motorisation incomplète',
+    );
+    for (const q of ['1.6 d', '1.6d', '1,6 d', '1.6 diesel', '1.6 gasoil'])
+      expect(go('tipo 2 ' + q, TIPO_D)).toMatchObject({
+        path: TIPO_D.path,
+        reason: SURE,
+      });
+    expect(intentKey('courroie 206 1.9d avec clim')).toBe(
+      intentKey('courroie 206 1.9 d avec clim'),
+    );
+    expect(intentKey('courroie 206 1.9 d')).not.toBe(
+      intentKey('courroie 206 1.9'),
+    );
+    expect(intentKey('courroie d accessoire')).toBe(
+      intentKey("courroie d'accessoire"),
+    );
+    expect(intentKey('courroie d accessoire')).toBe(
+      intentKey('courroie accessoire'),
+    );
+  });
+
+  it('un carburant que l’URL ne dit pas reste non vérifié', () => {
+    for (const fuel of ['essence', 'gpl']) {
+      const d = go('tipo 2 1.4 ' + fuel, TIPO);
+      expect(d.path).toBe(TIPO.path);
+      expect(d.reason).not.toContain(SURE);
+      expect(d.alerts.join()).toContain('carburant non vérifié');
+    }
+    // Un sigle absent de l’URL n’est pas confirmé par son seul carburant.
+    expect(go('tipo 2 1.6 multijet', TIPO_D).reason).toContain(
+      'motorisation incomplète',
+    );
+  });
+
+  it('compare chiffres arabes et romains, une génération contraire écarte la page', () => {
+    for (const q of ['clio 3 1.5 dci', 'clio iii 1.5 dci'])
+      expect(go(q, III)).toMatchObject({ path: III.path, reason: SURE });
+    for (const q of ['clio 4 1.5 dci', 'clio iv 1.5 dci']) {
+      const d = go(q, III);
+      expect(d).toMatchObject({ role: 'R2', path: null, owner: '10' });
+      expect(d.reason).toContain('génération');
+    }
+    const IV = at('renault-140/clio-iv-140005/1-5-dci-55555.html');
+    expect(go('clio 4 1.5 dci', III, IV).path).toBe(IV.path);
+    expect(go('corsa c 1.3 cdti', CORSA).path).toBeNull();
+    expect(go('corsa d 1.3 cdti', CORSA).reason).toBe(SURE);
+  });
+
+  it('une génération absente de la requête est à confirmer', () => {
+    for (const [q, page] of [
+      ['opel corsa 1.3 cdti', CORSA],
+      ['clio 1.5 dci', III],
+      [
+        'mercedes classe c 220 cdi',
+        at('mercedes-benz-108/classe-c-w203-108038/c-220-cdi-54930.html'),
+      ],
+    ] as const) {
+      const d = go(q, page);
+      expect(d.path).toBe(page.path);
+      expect(d.reason).not.toContain(SURE);
+      expect(d.alerts.join()).toContain('génération à confirmer');
+    }
+  });
+
+  it('un nombre qui n’est pas une génération n’écarte aucune page', () => {
+    for (const q of [
+      'clio 1.5 dci 5 portes',
+      'clio 5 portes 1.5 dci',
+      'clio 15 dci',
+      'clio 1,5 dci',
+      'clio 1.5 dci phase 2',
+    ])
+      expect(go(q, III).path).toBe(III.path);
+    // Modèle sans génération dans l’URL : rien à confirmer.
+    const p206 = at('peugeot-128/206-128014/1-4-hdi-30091.html');
+    expect(go('206 1.4 hdi', p206)).toMatchObject({ reason: SURE, alerts: [] });
+  });
+
+  it('porte la réserve jusque dans la fiche', () => {
+    const page = 'https://exemple.test' + CORSA.path;
+    const report = run(
+      make({
+        query_rows: [row({ page, query: 'filtre à huile corsa 1.3 cdti' })],
+      }),
+    );
+    expect(report.decisions[0].alerts.join()).toContain(
+      'génération à confirmer',
+    );
+    expect(renderReport(report)).toContain('génération à confirmer');
+  });
+});
+
+describe('disparitions des mesures', () => {
+  const before = (over: Partial<QueryRow> = {}) =>
+    row({ window: 'previous', clicks: 40, ...over });
+  const total = (
+    page: string,
+    window: 'current' | 'previous',
+    clicks = 50,
+  ) => ({
+    page,
+    window,
+    impressions: 900,
+    clicks,
+    position: 5,
+  });
+  const gone = before({ query: 'filtre à huile 207' });
+
+  it('montre la requête et la page disparues, avec les clics de départ', () => {
+    const report = run(
+      make({
+        query_rows: [row(), before(), gone],
+        page_rows: [total(R1, 'current'), total(R3, 'previous', 60)],
+      }),
+    );
+    expect(report.disappeared).toMatchObject([
+      { kind: 'page', page: pageEntity(R3).path, previous_clicks: 60 },
+      { kind: 'requête', query: gone.query, previous_clicks: 40 },
+    ]);
+    const text = renderReport(report);
+    const lines = text.split('\n').filter((l) => l.includes('207'));
+    expect(lines.join()).toContain('40 clics');
+    expect(text).toContain('Google masque les requêtes rares');
+    expect(text).not.toMatch(/-100 %|−100 %|: 0 clic/);
+  });
+
+  it('ne dit rien si une fenêtre est incomplète ou inconnue', () => {
+    for (const days of [27, null]) {
+      for (const name of ['current', 'previous'] as const) {
+        const report = run(
+          make({
+            windows: {
+              ...windows,
+              [name]: { ...windows[name], days_present: days },
+            },
+            query_rows: [row(), gone],
+            page_rows: [total(R3, 'previous', 60)],
+          }),
+        );
+        expect(report.disappeared).toEqual([]);
+        expect(report.small_disappearances).toBe(0);
+      }
+    }
+  });
+
+  it('compte sans détailler sous le plancher de petite base', () => {
+    const at = (clicks: number) =>
+      run(make({ query_rows: [row(), { ...gone, clicks }] }));
+    expect(at(29).disappeared).toEqual([]);
+    expect(at(29).small_disappearances).toBe(1);
+    expect(at(30).disappeared).toHaveLength(1);
+  });
+
+  it('se tait si un export plus récent montre encore la requête, et suit --gamme', () => {
+    const later = anchorWindows(['2026-04-27']);
+    const newer = make({
+      source: { ...make().source, id: 'suivant' },
+      windows: { current: { ...later.current, days_present: 28 } },
+      query_rows: [row({ query: gone.query })],
+    });
+    const base = make({ query_rows: [row(), gone] });
+    expect(run([base]).disappeared).toHaveLength(1);
+    expect(run([base, newer]).disappeared).toEqual([]);
+    expect(run(base, { gamme: 'autre' }).disappeared).toEqual([]);
+  });
+});
+
+describe('une fiche par gamme, rôle d’intention et page responsable', () => {
+  const q = (query: string, over: Partial<QueryRow> = {}) =>
+    row({ page: CLIO_86, query: 'filtre à huile ' + query, ...over });
+
+  it('réunit les requêtes d’une même page, chacune avec ses mesures et signaux', () => {
+    const rows = [
+      q('clio 3 1.5 dci', { impressions: 1000, clicks: 10 }),
+      q('clio 1.5 dci', { impressions: 500, clicks: 4, position: 18 }),
+    ];
+    const report = run(make({ query_rows: rows }));
+    expect(report.decisions).toHaveLength(1);
+    const [d] = report.decisions;
+    expect(d.queries).toEqual([
+      'filtre à huile clio 1.5 dci',
+      'filtre à huile clio 3 1.5 dci',
+    ]);
+    expect(
+      d.needs.map((n) => [n.measures[0].impressions, n.measures[0].clicks]),
+    ).toEqual([
+      [1000, 10],
+      [500, 4],
+    ]);
+    expect(d.needs[0].signals).toEqual(['RANG_4_15', 'CTR_FAIBLE']);
+    expect(d.needs[1].signals).toContain('RANG_16_30');
+    // 10 et 6 clics : la somme des besoins, chacun compté une fois.
+    expect(d.potential.clicks).toBe(16);
+    const text = renderReport(report);
+    expect(text.match(/^## opp-/gm)).toHaveLength(1);
+    for (const r of rows) expect(text).toContain('« ' + r.query + ' »');
+  });
+
+  it('garde les mesures de chaque formulation d’un même besoin', () => {
+    const [d] = run(
+      make({
+        query_rows: [row(), row({ query: 'filtre a huile', clicks: 3 })],
+      }),
+    ).decisions;
+    expect(d.needs).toHaveLength(1);
+    expect(d.needs[0].formulations).toMatchObject([
+      { query: 'filtre a huile', clicks: 3 },
+      { query: 'filtre à huile', clicks: 10 },
+    ]);
+  });
+
+  it('ne perd pas une formulation vue seulement sur un autre jeu', () => {
+    const [d] = run([
+      make({ query_rows: [q('206 1.9 d')] }),
+      make({
+        source: { ...make().source, id: '90 jours' },
+        windows: { current: full('long', 90) },
+        query_rows: [q('206 1.9d', { clicks: 7 })],
+      }),
+    ]).decisions;
+    expect(d.queries).toEqual([
+      'filtre à huile 206 1.9 d',
+      'filtre à huile 206 1.9d',
+    ]);
+    expect(d.needs[0].formulations).toMatchObject([
+      { clicks: 10, source: 'fixture' },
+      { clicks: 7, source: '90 jours' },
+    ]);
+  });
+
+  it('laisse séparés les besoins sans page établie', () => {
+    const report = run(make({ query_rows: [q('1.5 dci'), q('1.2 puretech')] }));
+    expect(report.decisions.map((d) => d.destination.path)).toEqual([
+      null,
+      null,
+    ]);
+    expect(new Set(report.decisions.map((d) => d.id)).size).toBe(2);
+  });
+
+  it('garde le même identifiant quand une requête s’ajoute à la page', () => {
+    const one = run(make({ query_rows: [q('clio 3 1.5 dci')] }));
+    const two = run(
+      make({ query_rows: [q('clio 3 1.5 dci'), q('clio 1.5 dci')] }),
+    );
+    expect(two.decisions[0].id).toBe(one.decisions[0].id);
+  });
+
+  it('n’additionne pas les potentiels de deux fenêtres', () => {
+    const old = anchorWindows(['2025-12-31']);
+    const [d] = run([
+      make({ query_rows: [q('clio 3 1.5 dci')] }),
+      make({
+        source: { ...make().source, id: 'ancien' },
+        windows: { current: { ...old.current, days_present: 28 } },
+        query_rows: [q('clio 1.5 dci')],
+      }),
+    ]).decisions;
+    expect(d.needs).toHaveLength(2);
+    expect(d.potential.clicks).toBe(10);
+    expect(d.potential.reason).toContain('autre fenêtre');
+  });
+
+  it('une perte de la page seule ne marque aucune requête', () => {
+    const [d] = run(
+      make({
+        query_rows: [q('clio 3 1.5 dci', { position: 2 })],
+        page_rows: (['current', 'previous'] as const).map((window) => ({
+          page: CLIO_86,
+          window,
+          impressions: 5000,
+          clicks: window === 'current' ? 40 : 100,
+          position: 3,
+        })),
+      }),
+      { curves: [] },
+    ).decisions;
+    expect(d.signals).toEqual(['PERTE_CLICS']);
+    expect(d.needs[0].signals).toEqual([]);
+  });
+});
+
+describe('ordre des exports', () => {
+  it('à date de fin égale, la fenêtre courte passe devant, quel que soit l’ordre', () => {
+    const e = (id: string, window: 'current' | 'long', clicks: number) =>
+      make({
+        source: { ...make().source, id },
+        windows: { current: full(window, window === 'long' ? 90 : 28) },
+        query_rows: [row({ clicks })],
+      });
+    const list = [
+      e('28 jours', 'current', 10),
+      e('90 jours', 'long', 30),
+      // Même fenêtre, autre marché : l’identifiant départage.
+      {
+        ...e('autre', 'current', 12),
+        scope: { ...make().scope, country: null },
+      },
+      make({ source: { ...make().source, id: 'z', status: 'refusee' } }),
+      make({ source: { ...make().source, id: 'a', status: 'refusee' } }),
+      // Même identifiant, même extraction, valeur différente.
+      e('28 jours', 'current', 11),
+    ];
+    const both = [list, [...list].reverse()].map((l) => {
+      const report = run(l);
+      return JSON.stringify(report) + renderReport(report);
+    });
+    expect(both[1]).toBe(both[0]);
+    const [short] = run(list.slice(0, 2)).decisions;
+    expect(short.needs[0].measures[0].source).toBe('28 jours');
+    expect(short.needs[0].history[0].source).toBe('90 jours');
+  });
+});
+
 describe('CLI hors ligne', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lens-'));
   const file = path.join(dir, 'export.json');
   beforeAll(() => fs.writeFileSync(file, JSON.stringify(make())));
   afterAll(() => fs.rmSync(dir, { recursive: true }));
+
+  it('rend les mêmes octets quand les --export changent d’ordre', () => {
+    const long = path.join(dir, 'long.json');
+    fs.writeFileSync(
+      long,
+      JSON.stringify(
+        make({
+          source: { ...make().source, id: 'fixture 90 jours' },
+          windows: { current: full('long', 90) },
+          query_rows: [row({ clicks: 30 })],
+        }),
+      ),
+    );
+    const bytes = [
+      [file, long],
+      [long, file],
+    ].map((files, i) => {
+      const out = path.join(dir, 'ordre-' + i);
+      main([...files.flatMap((f) => ['--export', f]), '--sortie', out]);
+      return ['decisions.json', 'decisions.md']
+        .map((f) => fs.readFileSync(path.join(out, f), 'utf8'))
+        .join();
+    });
+    expect(bytes[1]).toBe(bytes[0]);
+  });
 
   it('écrit deux fichiers et rend les mêmes octets au second passage', () => {
     const out = path.join(dir, 'sortie');

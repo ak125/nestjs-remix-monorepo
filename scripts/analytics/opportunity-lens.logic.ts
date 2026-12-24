@@ -7,9 +7,13 @@
  */
 import { createHash } from 'node:crypto';
 
-import { classifyKeywordToRole } from '@repo/seo-roles';
+import { classifyKeywordToRole, modelMatchKey } from '@repo/seo-roles';
 
 import { getPageRoleFromUrl } from '../../backend/src/modules/seo/types/page-role.types';
+import {
+  FUEL_IMPLYING_TYPE_TOKENS,
+  isFuelImpliedByTypeName,
+} from '../../packages/seo-types/src/vehicle-aware-label';
 
 // ── Seuils : hypothèses de pilotage, comparées aux règles en vigueur ──────────
 export const RANK_NEAR = [4, 15] as const;
@@ -125,6 +129,8 @@ const ms = (d: string): number => {
 const iso = (t: number): string => new Date(t).toISOString().slice(0, 10);
 export const windowDays = (w: { from: string; to: string }): number =>
   (ms(w.to) - ms(w.from)) / DAY + 1;
+const compare = <T extends string | number>(a: T, b: T): number =>
+  a < b ? -1 : a > b ? 1 : 0;
 const round = (n: number, d = 2): number => Number(n.toFixed(d));
 
 /** Fenêtres ancrées sur la dernière journée complète COMMUNE aux sources. */
@@ -151,14 +157,36 @@ export const pathOf = (page: string): string =>
   page.replace(/^https?:\/\/[^/]+/i, '').replace(/[?#].*$/, '') || '/';
 
 const fold = (s: string): string =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '')
+    .replace(/\b[dl][’']/g, ' ')
+    .replace(/[’']/g, ' ');
 const LINK_WORDS = new Set(
   'a au aux d de des du en et l la le les ma mon pour sur un une'.split(' '),
 );
+const DISPLACEMENT = /^\d+\.\d+$/;
+/**
+ * Mots utiles, dans l'ordre. « d » est gardé après une cylindrée (« 1.9 d », « 1.9d », « 320d ») ;
+ * « a » et « d » le sont devant un nombre ou en fin de requête (« classe a 180 », « corsa d »).
+ * Ailleurs ce sont des mots de liaison (« pièce d origine »).
+ */
 const tokens = (s: string): string[] =>
   fold(s)
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/(\d\.\d+)(?=\p{L})/gu, '$1 ')
     .split(/[^\p{L}\p{N}.]+/u)
-    .filter((t) => t && !LINK_WORDS.has(t));
+    .filter(Boolean)
+    .filter(
+      (t, i, all) =>
+        !LINK_WORDS.has(t) ||
+        (t === 'd' && DISPLACEMENT.test(all[i - 1] ?? '')) ||
+        ((t === 'a' || t === 'd') &&
+          i > 0 &&
+          (all[i + 1] === undefined || /^\d/.test(all[i + 1]))),
+    )
+    .flatMap((t) => (/^\d{3}d$/.test(t) ? [t.slice(0, 3), 'd'] : [t]));
 
 /** Même intention = mêmes mots, sans ordre, accents ni mots de liaison. Garde les mots du véhicule. */
 export const intentKey = (query: string): string =>
@@ -170,7 +198,7 @@ export interface PageEntity {
   gamme: string | null;
   pg_id: number | null;
   type_id: number | null;
-  /** Mots du modèle et de la motorisation présents dans l'URL. */
+  /** Mots du modèle (génération en chiffres arabes) et de la motorisation présents dans l'URL. */
   model: string[];
   engine: string[];
 }
@@ -207,9 +235,12 @@ export function pageEntity(page: string): PageEntity {
     (seg[0] === 'pieces' || seg[0] === 'constructeurs') &&
     vehicle.length === 3
   ) {
-    base.model = tokens(split(vehicle[1])[0]);
+    base.model = modelMatchKey(split(vehicle[1])[0]).split(' ');
     const [engine, typeId] = split(vehicle[2]);
-    base.engine = tokens(engine.replace(/(\d)-(\d)/g, '$1.$2'));
+    base.engine = engine
+      .replace(/(\d)-(\d)/g, '$1.$2')
+      .split('-')
+      .filter((t) => t === 'd' || !LINK_WORDS.has(t));
     base.type_id = typeId;
   }
   return base;
@@ -304,6 +335,13 @@ export interface Loss {
   change_pct: number | null;
   notes: string[];
 }
+/** Deux fenêtres complètes et de même longueur : seule base d'une perte ou d'une disparition. */
+const comparable = (c?: LensWindow, p?: LensWindow): boolean =>
+  !!c &&
+  !!p &&
+  [c, p].every((w) => w.days_present === windowDays(w)) &&
+  windowDays(c) === windowDays(p);
+
 export function clickLoss(
   current: { clicks: number | null; window?: LensWindow },
   previous: { clicks: number | null; window?: LensWindow },
@@ -321,8 +359,7 @@ export function clickLoss(
   if (!c || !p || current.clicks === null || previous.clicks === null) {
     return out('indisponible', null);
   }
-  const full = (w: LensWindow) => w.days_present === windowDays(w);
-  if (!full(c) || !full(p) || windowDays(c) !== windowDays(p)) {
+  if (!comparable(c, p)) {
     return out('periode_incomplete', null, [
       'fenêtres incomplètes ou de longueur différente',
     ]);
@@ -385,12 +422,36 @@ export function mergeExports(sources: LensExport[]): Merged {
     ]);
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
-  const datasets = [...groups.values()].map((list) => {
+  // Ordre total, indépendant de l'ordre des --export : fin la plus récente, fenêtre la plus
+  // courte, identifiant, puis marché et dates.
+  const rank = ([key, list]: [string, LensExport[]]) => {
+    const w = list[0].windows.current;
+    return {
+      end: w ? -ms(w.to) : Infinity,
+      days: w ? windowDays(w) : Infinity,
+      id: list
+        .map((e) => e.source.id)
+        .sort()
+        .join(' + '),
+      key,
+    };
+  };
+  const sorted = [...groups].sort((x, y) => {
+    const [a, b] = [rank(x), rank(y)];
+    return (
+      compare(a.end, b.end) ||
+      compare(a.days, b.days) ||
+      compare(a.id, b.id) ||
+      compare(a.key, b.key)
+    );
+  });
+  const datasets = sorted.map(([, list]) => {
     // À clé égale, l'extraction la plus récente gagne ; l'écart est signalé.
-    const ordered = [...list].sort((a, b) =>
-      (b.source.extracted_at + b.source.id).localeCompare(
-        a.source.extracted_at + a.source.id,
-      ),
+    const ordered = [...list].sort(
+      (a, b) =>
+        compare(b.source.extracted_at, a.source.extracted_at) ||
+        compare(b.source.id, a.source.id) ||
+        compare(JSON.stringify(b), JSON.stringify(a)),
     );
     const collect = <T extends object>(
       pick: (e: LensExport) => T[],
@@ -438,12 +499,11 @@ export function mergeExports(sources: LensExport[]): Merged {
       ),
     };
   });
-  datasets.sort((a, b) =>
-    (b.windows.current?.to ?? '').localeCompare(a.windows.current?.to ?? ''),
-  );
   return {
     datasets,
-    refused,
+    refused: refused.sort(
+      (a, b) => compare(a.id, b.id) || compare(a.reason, b.reason),
+    ),
     duplicates,
     conflicts: [...new Set(conflicts)].sort(),
   };
@@ -461,10 +521,104 @@ export interface Destination {
   path: string | null;
   owner: string;
   reason: string;
+  /** Ce que la requête et l'URL ne prouvent pas ensemble. */
+  alerts: string[];
 }
-const ROMAN = /^[ivx]+$/;
-const named = (words: string[], query: string[]): string[] =>
-  words.filter((w) => w.length > 1 && !ROMAN.test(w) && query.includes(w));
+
+/** Mots explicites ; les sigles viennent de FUEL_IMPLYING_TYPE_TOKENS. « autre » n'est jamais contredit. */
+const FUEL_WORDS = new Map(
+  Object.entries({
+    essence: 'Essence',
+    diesel: 'Diesel',
+    gasoil: 'Diesel',
+    gazole: 'Diesel',
+    gpl: 'autre',
+    gnv: 'autre',
+    e85: 'autre',
+    ethanol: 'autre',
+    hybride: 'autre',
+    hybrid: 'autre',
+    electrique: 'autre',
+  }),
+);
+const fuelsOf = (words: string[]): Set<string> =>
+  new Set([
+    ...words.flatMap((w) => FUEL_WORDS.get(w) ?? []),
+    ...['Diesel', 'Essence'].filter((f) =>
+      isFuelImpliedByTypeName(words.join('-'), f),
+    ),
+  ]);
+/** Sigles de carburant présents, « d » seul exclu. */
+const fuelSigns = (words: string[]): string[] =>
+  FUEL_IMPLYING_TYPE_TOKENS.map((t) => t.token.toLowerCase()).filter(
+    (t) => t !== 'd' && ('-' + words.join('-') + '-').includes('-' + t + '-'),
+  );
+
+type Match = 'nommé' | 'à confirmer' | 'contredit';
+function matchEngine(
+  page: PageEntity,
+  words: string[],
+): { score: number; complete: boolean; fuel: Match } {
+  // Le « d » d'une génération (« corsa d ») ne dit pas le carburant.
+  const query = words.filter(
+    (w, i) => w !== 'd' || /^\d/.test(words[i - 1] ?? ''),
+  );
+  const [asked, shown] = [fuelsOf(query), fuelsOf(page.engine)];
+  const has = (w: string) =>
+    query.includes(w) || (w === 'd' && asked.has('Diesel'));
+  // Seuls essence et diesel se contredisent ; un autre carburant reste à vérifier.
+  const [a, b] = [asked, shown].map((set) =>
+    [...set].filter((f) => f !== 'autre'),
+  );
+  const opposed = a.length === 1 && b.length === 1 && a[0] !== b[0];
+  return {
+    score: page.engine.filter(has).length,
+    complete:
+      page.engine.every(has) &&
+      fuelSigns(query).every((t) => fuelSigns(page.engine).includes(t)),
+    fuel: opposed
+      ? 'contredit'
+      : [...asked].every((f) => shown.has(f))
+        ? 'nommé'
+        : 'à confirmer',
+  };
+}
+
+/** Numéro de génération (I à X), lettre seule, ou code châssis (« w203 », « 8p », « 244 »). */
+const NUMBER = /^([1-9]|10)$/;
+const LETTER = /^[a-z]$/;
+const CHASSIS = /^([a-z]{1,2}\d{1,3}|\d[a-z]|\d{3})$/;
+/** Un nombre suivi de ces mots compte autre chose qu'une génération. */
+const COUNTED = new Set(
+  'portes places vitesses cylindres cv ch chevaux'.split(' '),
+);
+function matchGeneration(page: PageEntity, words: string[]): Match {
+  const marks = page.model
+    .slice(1)
+    .filter((w) => NUMBER.test(w) || LETTER.test(w) || CHASSIS.test(w));
+  const query = words.map((w) => (/^[ivx]+$/.test(w) ? modelMatchKey(w) : w));
+  // Une génération suit le nom du modèle ; « 1 5 dci » est une cylindrée, « 5 portes » un compte.
+  const after = query.filter((w, i) => {
+    if (!page.model.includes(query[i - 1])) return false;
+    if (LETTER.test(w)) return true;
+    const [next = '', then = ''] = query.slice(i + 1);
+    const displacement =
+      /^\d$/.test(next) && !/^\d/.test(then) && !COUNTED.has(then);
+    return NUMBER.test(w) && !COUNTED.has(next) && !displacement;
+  });
+  const codes = query.filter((w) => CHASSIS.test(w) && !FUEL_WORDS.has(w));
+  const clash = (asked: string[], shown: string[], re: RegExp) => {
+    const [a, b] = [asked, shown].map((l) => l.filter((w) => re.test(w)));
+    return a.length > 0 && b.length > 0 && !a.some((w) => b.includes(w));
+  };
+  if (clash(after, marks, NUMBER) || clash(after, marks, LETTER))
+    return 'contredit';
+  const last = marks[marks.length - 1];
+  if (last === undefined) return after.length ? 'à confirmer' : 'nommé';
+  return after.includes(last) || codes.includes(last) ? 'nommé' : 'à confirmer';
+}
+const namedModel = (page: PageEntity, words: string[]): boolean =>
+  page.model.some((w) => w.length > 1 && !NUMBER.test(w) && words.includes(w));
 
 /**
  * Page responsable : intention (classifyKeywordToRole) puis entité observée. Une URL absente
@@ -482,11 +636,13 @@ export function resolveDestination(
     path: string | null,
     owner: string,
     reason: string,
+    alerts: string[] = [],
   ) => ({
     role,
     path,
     owner,
     reason,
+    alerts,
   });
   const only = (role: string, owner: string, reason: string): Destination => {
     const paths = [...new Set(byRole(role).map((p) => p.path))];
@@ -520,29 +676,69 @@ export function resolveDestination(
     return only('R3', '06', 'conseil ou définition : guide R3 de la gamme');
   }
   const vehiclePages = pages.filter((p) => p.type_id !== null);
-  const matching = vehiclePages.filter((p) => named(p.model, words).length > 0);
+  const matching = vehiclePages.filter((p) => namedModel(p, words));
   const isGamme = pages.some((p) => p.gamme !== null);
   if (matching.length) {
     const role = isGamme ? 'R2' : 'R8';
-    const candidates = matching.filter((p) => p.role === role);
-    const score = (p: PageEntity) => named(p.engine, words).length;
-    const best = Math.max(0, ...candidates.map(score));
-    const kept = [
-      ...new Set(
-        candidates.filter((p) => score(p) === best).map((p) => p.path),
-      ),
-    ];
-    if (kept.length === 1) {
-      const full = candidates.some(
-        (p) => p.path === kept[0] && p.engine.every((t) => words.includes(t)),
-      );
+    const observed = matching
+      .filter((p) => p.role === role)
+      .map((page) => ({
+        page,
+        engine: matchEngine(page, words),
+        generation: matchGeneration(page, words),
+      }));
+    const candidates = observed.filter(
+      (c) => c.engine.fuel !== 'contredit' && c.generation !== 'contredit',
+    );
+    if (observed.length && !candidates.length) {
+      const why = [
+        observed.some((c) => c.generation === 'contredit') && 'génération',
+        observed.some((c) => c.engine.fuel === 'contredit') && 'carburant',
+      ].filter(Boolean);
       return dest(
         role,
-        kept[0],
+        null,
+        '10',
+        'véhicule nommé, mais la requête contredit les pages observées (' +
+          why.join(', ') +
+          ')',
+      );
+    }
+    const best = Math.max(0, ...candidates.map((c) => c.engine.score));
+    const kept = [
+      ...new Map(
+        candidates
+          .filter((c) => c.engine.score === best)
+          .map((c) => [c.page.path, c]),
+      ).values(),
+    ];
+    if (kept.length === 1) {
+      const [{ page, engine, generation }] = kept;
+      const reserves: [boolean, string][] = [
+        [
+          generation !== 'nommé',
+          'génération à confirmer : l’URL dit « ' +
+            page.path.split('/').slice(-2)[0].replace(/-\d+$/, '') +
+            ' »',
+        ],
+        [
+          engine.fuel !== 'nommé',
+          'carburant non vérifié : l’URL ne le dit pas',
+        ],
+        [
+          !engine.complete,
+          'motorisation incomplète : variantes sœurs à vérifier par le 10',
+        ],
+      ];
+      const alerts = reserves.filter(([on]) => on).map(([, text]) => text);
+      return dest(
+        role,
+        page.path,
         '07',
-        full
-          ? 'véhicule et motorisation nommés'
-          : 'véhicule nommé, motorisation incomplète : variantes sœurs à vérifier par le 10',
+        alerts.length
+          ? 'véhicule nommé, ' + alerts.join(' ; ')
+          : 'véhicule et motorisation nommés',
+        alerts,
       );
     }
     return dest(
@@ -638,20 +834,40 @@ export interface Measure extends Metrics {
   ctr: number | null;
   potential: Potential;
 }
+/** Un besoin = les formulations de mêmes mots, jugées sur leurs propres mesures. */
+export interface Need {
+  intention: string;
+  queries: string[];
+  /** Mesures de chaque formulation, toutes pages et tous appareils, sur le jeu le plus récent où elle figure. */
+  formulations: (Metrics & {
+    query: string;
+    source: string;
+    from: string | null;
+    to: string | null;
+  })[];
+  verification: boolean;
+  reason: string;
+  visible_page: string;
+  pages: { path: string; role: string | null; impressions: number | null }[];
+  measures: Measure[];
+  history: Measure[];
+  loss: Loss;
+  signals: SignalCode[];
+  multi_url: MultiUrl | null;
+  potential: Potential;
+  alerts: string[];
+}
+/** Une fiche par gamme, rôle d'intention et page responsable ; sans page établie, une par besoin. */
 export interface Decision {
   id: string;
-  intention: string;
+  intent_role: string;
   queries: string[];
   gamme: string | null;
   pg_id: number | null;
   type_id: number | null;
   verification: boolean;
   destination: Destination;
-  visible_page: string;
-  pages: { path: string; role: string | null; impressions: number | null }[];
-  measures: Measure[];
-  history: Measure[];
-  loss: Loss;
+  needs: Need[];
   page_totals: {
     impressions: number | null;
     clicks: number | null;
@@ -679,6 +895,19 @@ export interface Decision {
   video: { useful: boolean; reason: string; existing: string[] };
   kpi: string;
 }
+/** Présente dans la fenêtre précédente, absente de la courante : à vérifier, pas un zéro mesuré. */
+export interface Disappearance {
+  kind: 'requête' | 'page';
+  query: string | null;
+  gamme: string | null;
+  page: string;
+  previous_clicks: number;
+  previous_impressions: number | null;
+  from: string;
+  to: string;
+  source: string;
+  check: string;
+}
 export interface LensReport {
   scope: LensExport['scope'];
   sources: Merged['datasets'][number]['sources'];
@@ -686,6 +915,12 @@ export interface LensReport {
   duplicates: number;
   conflicts: string[];
   decisions: Decision[];
+  /** Fiches au-delà de MAX_DECISIONS, non affichées. */
+  omitted: number;
+  /** Faux quand aucun export ne porte deux fenêtres complètes : rien n'est alors conclu. */
+  disappearances_checked: boolean;
+  disappeared: Disappearance[];
+  small_disappearances: number;
   verifications: { query: string; status: 'mesurée' | 'absente des mesures' }[];
   small_page_losses: number;
   experiment: { page: string; control: string | null }[];
@@ -702,8 +937,29 @@ const sisters = (a: PageEntity, b: PageEntity): boolean =>
   b.type_id !== null &&
   a.type_id !== b.type_id &&
   a.path.replace(/-\d+\.html$/, '') === b.path.replace(/-\d+\.html$/, '');
+const SIGNAL_ORDER: SignalCode[] = [
+  'RANG_4_15',
+  'RANG_16_30',
+  'CTR_FAIBLE',
+  'PERTE_CLICS',
+  'MULTI_URL',
+  'OFFRE_INSUFFISANTE',
+];
 const COMMERCIAL = new Set(['R1', 'R2', 'R6', 'R7', 'R8']);
 const unique = <T>(list: T[]): T[] => [...new Set(list)];
+
+/** Une recherche d'opérateur (site:, cache:) n'est pas une demande de client. */
+const isOperator = (query: string): boolean =>
+  /(^|\s)(site|inurl|cache):/i.test(query);
+/** Une même demande vue sur plusieurs gammes se lit gamme par gamme. */
+const byGamme = (rows: QueryRow[]): [string | null, QueryRow[]][] => {
+  const gammes = unique(
+    rows.map((r) => pageEntity(r.page).gamme).filter((g) => g !== null),
+  );
+  return gammes.length > 1
+    ? gammes.map((g) => [g, rows.filter((r) => pageEntity(r.page).gamme === g)])
+    : [[gammes[0] ?? null, rows]];
+};
 
 /** Un export qui donne le détail par appareil remplace la ligne « tous appareils ». */
 const preferSplit = (rows: QueryRow[]): QueryRow[] => {
@@ -792,6 +1048,116 @@ function pageTotals(set: Dataset, path: string): Decision['page_totals'] {
     ),
     ga4: ga4.length ? ga4 : 'indisponible',
   };
+}
+
+/** Requêtes et pages perdues entre deux fenêtres complètes, sans jamais écrire un zéro mesuré. */
+function disappearances(
+  datasets: Dataset[],
+  only?: string,
+): { list: Disappearance[]; small: number; checked: boolean } {
+  const list: Disappearance[] = [];
+  let small = 0;
+  let checked = false;
+  datasets.forEach((set, index) => {
+    const { current, previous } = set.windows;
+    if (!current || !previous || !comparable(current, previous)) return;
+    checked = true;
+    // Un jeu plus récent, qui commence après la fenêtre de départ, peut montrer un retour.
+    const newer = datasets
+      .slice(0, index)
+      .filter((o) => o.windows.current && o.windows.current.from > previous.to);
+    const add = (
+      lost: Pick<Disappearance, 'kind' | 'query' | 'gamme' | 'page' | 'check'>,
+      rows: Metrics[],
+    ) => {
+      const { clicks, impressions } = aggregate(rows);
+      const same = (d: Disappearance) =>
+        d.kind === lost.kind &&
+        d.gamme === lost.gamme &&
+        (lost.kind === 'page' ? d.page === lost.page : d.query === lost.query);
+      if (list.some(same)) return;
+      if (clicks === null || clicks < MIN_BASE_CLICKS) {
+        small += 1;
+        return;
+      }
+      list.push({
+        ...lost,
+        previous_clicks: clicks,
+        previous_impressions: impressions,
+        from: previous.from,
+        to: previous.to,
+        source: set.sources.map((s) => s.id).join(' + '),
+      });
+    };
+    const seenOn = (o: Dataset, query: string, gamme: string | null) =>
+      o.queryRows.some(
+        (r) =>
+          r.window === 'current' &&
+          r.query === query &&
+          (gamme === null || pageEntity(r.page).gamme === gamme),
+      );
+
+    const rows = preferSplit(set.queryRows).filter((r) => !isOperator(r.query));
+    const byQuery = new Map<string, QueryRow[]>();
+    for (const r of rows)
+      byQuery.set(r.query, [...(byQuery.get(r.query) ?? []), r]);
+    const measured = new Set(
+      rows
+        .filter((r) => r.window === 'current')
+        .map((r) => intentKey(r.query) + '|' + pageEntity(r.page).gamme),
+    );
+    for (const [query, all] of byQuery) {
+      for (const [gamme, own] of byGamme(all)) {
+        const before = own.filter((r) => r.window === 'previous');
+        const page = dominantPage(before);
+        if (page === null || own.some((r) => r.window === 'current')) continue;
+        if (only && gamme !== only) continue;
+        if (newer.some((o) => seenOn(o, query, gamme))) continue;
+        add(
+          {
+            kind: 'requête',
+            query,
+            gamme,
+            page,
+            check: measured.has(intentKey(query) + '|' + gamme)
+              ? 'une autre formulation du même besoin reste mesurée'
+              : 'relire la requête et sa page à la prochaine fenêtre',
+          },
+          before,
+        );
+      }
+    }
+
+    const visible = (o: Dataset) =>
+      new Set(
+        [...o.pageRows, ...o.queryRows]
+          .filter((r) => r.window === 'current')
+          .map((r) => pathOf(r.page)),
+      );
+    const still = new Set([set, ...newer].flatMap((o) => [...visible(o)]));
+    for (const r of set.pageRows.filter((x) => x.window === 'previous')) {
+      const { path, gamme } = pageEntity(r.page);
+      if (still.has(path) || (only && gamme !== only)) continue;
+      add(
+        {
+          kind: 'page',
+          query: null,
+          gamme,
+          page: path,
+          check: 'contrôler que la page répond et reste indexée',
+        },
+        [r],
+      );
+    }
+  });
+  list.sort(
+    (a, b) =>
+      b.previous_clicks - a.previous_clicks ||
+      compare(a.kind, b.kind) ||
+      compare(a.query ?? a.page, b.query ?? b.page) ||
+      compare(a.gamme ?? '', b.gamme ?? ''),
+  );
+  return { list, small, checked };
 }
 
 function offerFor(
@@ -886,6 +1252,36 @@ const KPI: Record<string, string> = {
   SURVEILLER: 'page dominante par période',
 };
 
+interface Draft {
+  /** Rang du jeu de mesures : 0 = le plus récent. */
+  rank: number;
+  set: Dataset;
+  role: string;
+  gamme: string | null;
+  typeId: number | null;
+  destination: Destination;
+  pgId: number | null | undefined;
+  need: Need;
+}
+const byWeight = (a: Need, b: Need): number =>
+  (b.potential.clicks ?? -1) - (a.potential.clicks ?? -1) ||
+  (aggregate(b.measures).impressions ?? 0) -
+    (aggregate(a.measures).impressions ?? 0);
+const sumPotentials = (
+  known: Potential[],
+  reason: string,
+  complete: boolean,
+): Potential => ({
+  clicks: known.length
+    ? round(
+        known.reduce((a, p) => a + (p.clicks as number), 0),
+        1,
+      )
+    : null,
+  reference: unique(known.map((p) => p.reference)).join(' ; ') || null,
+  reason: complete && known.length ? null : reason,
+});
+
 export function buildReport(
   sources: LensExport[],
   ctx: LensContext = {},
@@ -893,7 +1289,7 @@ export function buildReport(
   const merged = mergeExports(sources);
   const verify = new Map((ctx.verify ?? []).map((q) => [intentKey(q), q]));
   const seen = new Set<string>();
-  const decisions: Decision[] = [];
+  const drafts = new Map<string, Draft[]>();
   const reported = new Set<string>();
 
   // Une intention est jugée sur le jeu le plus récent où elle apparaît ; les autres = historique.
@@ -904,20 +1300,13 @@ export function buildReport(
   for (const set of merged.datasets) {
     const byIntent = new Map<string, QueryRow[]>();
     for (const r of preferSplit(set.queryRows)) {
-      if (/(^|\s)(site|inurl|cache):/i.test(r.query)) continue;
+      if (isOperator(r.query)) continue;
       const key = intentKey(r.query);
       if (key) byIntent.set(key, [...(byIntent.get(key) ?? []), r]);
     }
     for (const [key, rows] of byIntent) {
-      const gammes = unique(
-        rows.map((r) => pageEntity(r.page).gamme).filter((g) => g !== null),
-      );
-      const parts = gammes.length > 1 ? gammes : [gammes[0] ?? null];
-      for (const gamme of parts) {
-        const own =
-          parts.length > 1
-            ? rows.filter((r) => pageEntity(r.page).gamme === gamme)
-            : rows;
+      for (const [gamme, own] of byGamme(rows)) {
+        // Présente avant, absente maintenant : lue par disappearances().
         if (!own.some((r) => r.window === 'current')) continue;
         const id = key + '|' + (gamme ?? '');
         const known = groups.get(id);
@@ -965,12 +1354,13 @@ export function buildReport(
       current: visible,
       previous: dominantPage(previousRows),
     });
-    const target = pageEntity(destination.path ?? visible);
     const gamme = gammeId || null;
-    const typeId = destination.path ? target.type_id : null;
-    const offer = offerFor(ctx, gamme, typeId);
+    const typeId = destination.path
+      ? pageEntity(destination.path).type_id
+      : null;
     const totals = pageTotals(set, destination.path ?? visible);
 
+    // Signaux de la requête ; ceux de la page et de l'offre s'ajoutent sur la fiche.
     const signals: SignalCode[] = [];
     const intentRole = classifyKeywordToRole(queries[0]).role.split('_')[0];
     const inBand = ([low, high]: readonly [number, number], open = false) =>
@@ -997,32 +1387,14 @@ export function buildReport(
     ) {
       signals.push('CTR_FAIBLE');
     }
-    if (loss.status === 'perte' || totals.loss.status === 'perte')
-      signals.push('PERTE_CLICS');
+    if (loss.status === 'perte') signals.push('PERTE_CLICS');
     if (multi) signals.push('MULTI_URL');
-    if (offer?.sellable === false) signals.push('OFFRE_INSUFFISANTE');
 
     const alerts: string[] = [];
     if (destination.path && destination.path !== visible) {
       alerts.push('la page visible n’est pas la page responsable');
     }
-    if (!offer || offer.sellable === null)
-      alerts.push('offre inconnue : aucune recommandation d’achat');
-    if (!offer || offer.margin_known !== true) alerts.push('marge inconnue');
-    if (typeId !== null && offer?.fitment_proven !== true)
-      alerts.push('montage non prouvé');
-    const siblings = vehiclePages.filter(
-      (p) => destination.path && sisters(p, target),
-    );
-    if (siblings.length) {
-      alerts.push(
-        'motorisation à confirmer, puissance en ch : même nom aussi pour type_id ' +
-          siblings
-            .map((p) => p.type_id)
-            .sort((a, b) => (a as number) - (b as number))
-            .join(', '),
-      );
-    }
+    alerts.push(...destination.alerts);
     if (measures.some((m) => (m.impressions ?? 0) < MIN_IMPRESSIONS)) {
       alerts.push('échantillon insuffisant sur au moins un appareil');
     }
@@ -1033,28 +1405,37 @@ export function buildReport(
     const others = (gammesOf.get(key) ?? []).filter((g) => g !== gammeId);
     if (others.length)
       alerts.push('même intention visible aussi pour : ' + others.join(', '));
-    alerts.push(...loss.notes, ...totals.loss.notes);
+    alerts.push(...loss.notes);
 
     const known = measures.filter((m) => m.potential.clicks !== null);
-    const video = (ctx.videos ?? [])
-      .filter((v) => v.gamme === gamme)
-      .map((v) => v.video_id + ' (' + v.mode + ', ' + v.status + ')');
-    const asks =
-      /^(comment|quand|pourquoi|quel|quelle|quels|quelles|ou)\b/.test(
-        fold(queries[0]),
-      );
-    const teaches =
-      asks || intentRole === 'R3' || intentRole === 'R4' || intentRole === 'R6';
-    const partial = {
-      id: 'opp-' + createHash('sha256').update(id).digest('hex').slice(0, 12),
+    // Une formulation vue seulement sur un jeu plus ancien reste listée, avec sa fenêtre.
+    const formulations = new Map<string, Need['formulations'][number]>();
+    for (const [from, list] of [[set, current] as const, ...older]) {
+      const lines = list.filter((r) => r.window === 'current');
+      for (const query of unique(lines.map((r) => r.query))) {
+        if (formulations.has(query)) continue;
+        const { impressions, clicks, position } = aggregate(
+          lines.filter((r) => r.query === query),
+        );
+        formulations.set(query, {
+          query,
+          source: from.sources.map((x) => x.id).join(' + '),
+          from: from.windows.current?.from ?? null,
+          to: from.windows.current?.to ?? null,
+          impressions,
+          clicks,
+          position,
+        });
+      }
+    }
+    const need: Need = {
       intention: key,
-      queries,
-      gamme,
-      pg_id:
-        pages.find((p) => p.gamme === gamme && p.pg_id !== null)?.pg_id ?? null,
-      type_id: typeId,
+      queries: [...formulations.keys()].sort(),
+      formulations: [...formulations.values()].sort((a, b) =>
+        compare(a.query, b.query),
+      ),
       verification: verify.has(key),
-      destination,
+      reason: destination.reason,
       visible_page: visible,
       pages: pages.map((p) => ({
         path: p.path,
@@ -1074,9 +1455,140 @@ export function buildReport(
         );
       }),
       loss,
-      page_totals: totals,
       signals,
       multi_url: multi,
+      potential: sumPotentials(
+        known.map((m) => m.potential),
+        known.length < measures.length && known.length
+          ? 'un appareil au moins n’est pas chiffré'
+          : (measures[0]?.potential.reason ?? 'non mesuré'),
+        known.length === measures.length,
+      ),
+      alerts: unique(alerts),
+    };
+    if (verify.has(key)) seen.add(key);
+    if (ctx.gamme && gamme !== ctx.gamme) continue;
+    if (
+      signals.length ||
+      need.verification ||
+      totals.loss.status === 'perte' ||
+      offerFor(ctx, gamme, typeId)?.sellable === false
+    ) {
+      // Sans page établie, deux besoins différents gardent chacun leur fiche.
+      const card = JSON.stringify([
+        gamme,
+        intentRole,
+        destination.path,
+        destination.path ? null : key,
+      ]);
+      const draft: Draft = {
+        rank: merged.datasets.indexOf(set),
+        set,
+        role: intentRole,
+        gamme,
+        typeId,
+        destination,
+        pgId: pages.find((p) => p.gamme === gamme && p.pg_id !== null)?.pg_id,
+        need,
+      };
+      drafts.set(card, [...(drafts.get(card) ?? []), draft]);
+      reported.add(destination.path ?? visible);
+      reported.add(visible);
+    }
+  }
+
+  const decisions = [...drafts].map(([id, list]) => {
+    // Le jeu le plus récent mène la fiche, puis le potentiel et les impressions.
+    const ordered = [...list].sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        byWeight(a.need, b.need) ||
+        compare(a.need.intention, b.need.intention),
+    );
+    const [lead] = ordered;
+    const { set, role, gamme, typeId } = lead;
+    const needs = ordered.map((d) => d.need);
+    const path = lead.destination.path;
+    const totals = pageTotals(set, path ?? lead.need.visible_page);
+    const offer = offerFor(ctx, gamme, typeId);
+    const found = new Set<SignalCode>(needs.flatMap((n) => n.signals));
+    if (totals.loss.status === 'perte') found.add('PERTE_CLICS');
+    if (offer?.sellable === false) found.add('OFFRE_INSUFFISANTE');
+
+    const alerts = needs.flatMap((n) => n.alerts);
+    if (!offer || offer.sellable === null)
+      alerts.push('offre inconnue : aucune recommandation d’achat');
+    if (!offer || offer.margin_known !== true) alerts.push('marge inconnue');
+    if (typeId !== null && offer?.fitment_proven !== true)
+      alerts.push('montage non prouvé');
+    const siblings = vehiclePages.filter(
+      (p) => path !== null && sisters(p, pageEntity(path)),
+    );
+    if (siblings.length) {
+      alerts.push(
+        'motorisation à confirmer, puissance en ch : même nom aussi pour type_id ' +
+          siblings
+            .map((p) => p.type_id)
+            .sort((a, b) => (a as number) - (b as number))
+            .join(', '),
+      );
+    }
+    alerts.push(...totals.loss.notes);
+
+    // Les potentiels de deux fenêtres ne s'additionnent pas : seule la plus récente compte.
+    const recent = ordered.filter((d) => d.rank === lead.rank);
+    const counted = recent
+      .map((d) => d.need.potential)
+      .filter((p) => p.clicks !== null);
+    const elsewhere = ordered.filter(
+      (d) => d.rank !== lead.rank && d.need.potential.clicks !== null,
+    ).length;
+    const reasons = unique(
+      recent.map((d) => d.need.potential.reason).filter((r) => r !== null),
+    );
+    if (elsewhere) {
+      reasons.push(
+        elsewhere +
+          ' besoin(s) chiffré(s) sur une autre fenêtre, non ajouté(s)',
+      );
+    }
+
+    const video = (ctx.videos ?? [])
+      .filter((v) => v.gamme === gamme)
+      .map((v) => v.video_id + ' (' + v.mode + ', ' + v.status + ')');
+    const asks = needs.some((n) =>
+      /^(comment|quand|pourquoi|quel|quelle|quels|quelles|ou)\b/.test(
+        fold(n.queries[0]),
+      ),
+    );
+    const teaches = asks || role === 'R3' || role === 'R4' || role === 'R6';
+    const analyses = needs.flatMap((n) => {
+      const a = (ctx.serp ?? []).find(
+        (x) => intentKey(x.query) === n.intention,
+      );
+      return a ? [a.reference + ', ' + a.date] : [];
+    });
+    const multi = needs.map((n) => n.multi_url).filter((m) => m !== null);
+    const partial = {
+      id: 'opp-' + createHash('sha256').update(id).digest('hex').slice(0, 12),
+      intent_role: role,
+      queries: needs.flatMap((n) => n.queries).sort(),
+      gamme,
+      pg_id: ordered.find((d) => d.pgId !== undefined)?.pgId ?? null,
+      type_id: typeId,
+      verification: needs.some((n) => n.verification),
+      destination: {
+        ...lead.destination,
+        reason: unique(needs.map((n) => n.reason)).join(' / '),
+        alerts: unique(ordered.flatMap((d) => d.destination.alerts)),
+      },
+      needs,
+      page_totals: totals,
+      signals: SIGNAL_ORDER.filter((x) => found.has(x)),
+      multi_url:
+        multi.find((m) => m.verdict === 'concurrence_probable') ??
+        multi[0] ??
+        null,
       offer: {
         status:
           offer?.sellable === true
@@ -1086,34 +1598,13 @@ export function buildReport(
               : ('inconnue' as const),
         source: offer?.source ?? null,
       },
-      serp: (() => {
-        const s = (ctx.serp ?? []).find((x) => intentKey(x.query) === key);
-        return s
-          ? s.reference + ', ' + s.date
-          : 'aucune analyse datée : concurrence non jugée';
-      })(),
-      potential: known.length
-        ? {
-            clicks: round(
-              known.reduce((a, m) => a + (m.potential.clicks as number), 0),
-              1,
-            ),
-            reference: unique(known.map((m) => m.potential.reference)).join(
-              ' ; ',
-            ),
-            reason:
-              known.length < measures.length
-                ? 'un appareil au moins n’est pas chiffré'
-                : null,
-          }
-        : {
-            clicks: null,
-            reference: null,
-            reason: measures[0]?.potential.reason ?? 'non mesuré',
-          },
+      serp:
+        unique(analyses).join(' ; ') ||
+        'aucune analyse datée : concurrence non jugée',
+      potential: sumPotentials(counted, reasons.join(' ; '), !reasons.length),
       alerts: unique(alerts),
       geo:
-        intentRole === 'R5'
+        role === 'R5'
           ? {
               useful: false,
               reason:
@@ -1147,21 +1638,14 @@ export function buildReport(
           },
     };
     const action = chooseAction(partial);
-    if (verify.has(key)) seen.add(key);
-    if (ctx.gamme && gamme !== ctx.gamme) continue;
-    if (signals.length || verify.has(key)) {
-      decisions.push({ ...partial, action, kpi: KPI[action.code] });
-      reported.add(destination.path ?? visible);
-      reported.add(visible);
-    }
-  }
+    return { ...partial, action, kpi: KPI[action.code] };
+  });
 
   decisions.sort(
     (a, b) =>
       (b.potential.clicks ?? -1) - (a.potential.clicks ?? -1) ||
-      (aggregate(b.measures).impressions ?? 0) -
-        (aggregate(a.measures).impressions ?? 0) ||
-      (a.id < b.id ? -1 : 1),
+      byWeight(a.needs[0], b.needs[0]) ||
+      compare(a.id, b.id),
   );
   const kept = decisions.filter((d, i) => i < MAX_DECISIONS || d.verification);
 
@@ -1223,6 +1707,8 @@ export function buildReport(
     return { page, control: null };
   });
 
+  const lostRows = disappearances(merged.datasets, ctx.gamme);
+
   return {
     scope: merged.datasets[0]?.scope ?? {
       country: null,
@@ -1234,6 +1720,10 @@ export function buildReport(
     duplicates: merged.duplicates,
     conflicts: merged.conflicts,
     decisions: kept,
+    omitted: decisions.length - kept.length,
+    disappearances_checked: lostRows.checked,
+    disappeared: lostRows.list,
+    small_disappearances: lostRows.small,
     verifications: [...verify].map(([k, query]) => ({
       query,
       status: seen.has(k)
@@ -1282,6 +1772,70 @@ const lossText = (l: Loss) =>
   l.status.replace('_', ' ') +
   (l.change_pct === null ? '' : ' (' + l.change_pct + ' %)');
 
+function renderNeed(n: Need): string[] {
+  const line = (label: string, m: Measure) =>
+    '| — ' +
+    label +
+    ' ' +
+    m.device +
+    ' | ' +
+    m.from +
+    ' au ' +
+    m.to +
+    ' : ' +
+    cell(m.impressions) +
+    ' impressions, ' +
+    cell(m.clicks) +
+    ' clics, CTR ' +
+    pct(m.ctr) +
+    ', position ' +
+    cell(m.position) +
+    ' — ' +
+    cell(m.source) +
+    ' |';
+  return [
+    '| **Requête** | ' +
+      n.queries.map((q) => '« ' + cell(q) + ' »').join(' ; ') +
+      (n.verification ? ' (cas de vérification)' : '') +
+      ' |',
+    '| — signaux | ' +
+      (n.signals.join(', ') || 'aucun') +
+      ' ; évolution : ' +
+      lossText(n.loss) +
+      (n.potential.clicks === null
+        ? ''
+        : ' ; potentiel ' + n.potential.clicks + ' clics') +
+      ' |',
+    '| — rattachement | ' + cell(n.reason) + ' |',
+    ...(n.formulations.length > 1
+      ? [
+          '| — formulations | ' +
+            n.formulations
+              .map(
+                (f) =>
+                  '« ' +
+                  cell(f.query) +
+                  ' » : ' +
+                  volume(f) +
+                  ' du ' +
+                  f.from +
+                  ' au ' +
+                  f.to,
+              )
+              .join(' ; ') +
+            ' |',
+        ]
+      : []),
+    ...n.measures.map((m) => line('mesure', m)),
+    ...n.history.map((m) => line('historique', m)),
+    '| — pages observées | ' +
+      n.pages
+        .map((p) => p.path + ' (' + (p.role ?? 'sans rôle') + ')')
+        .join(' ; ') +
+      ' |',
+  ];
+}
+
 export function renderReport(r: LensReport): string {
   const out = [
     '# Opportunités Search Console',
@@ -1310,17 +1864,22 @@ export function renderReport(r: LensReport): string {
     'Aucun gain n’est acquis : un potentiel est un écart de clics, jamais une vente.',
     '',
   ];
+  if (r.omitted)
+    out.push('Fiches au-delà de ' + MAX_DECISIONS + ' : ' + r.omitted, '');
   for (const d of r.decisions) {
     out.push(
       '## ' +
         d.id +
         ' — ' +
-        d.queries[0] +
+        d.needs[0].queries[0] +
+        (d.needs.length > 1
+          ? ' et ' + (d.needs.length - 1) + ' autre(s)'
+          : '') +
         (d.verification ? ' (cas de vérification)' : ''),
       '',
       '| Élément | Valeur |',
       '|---|---|',
-      '| Requêtes | ' + cell(d.queries.join(' ; ')) + ' |',
+      '| Rôle d’intention | ' + d.intent_role + ' |',
       '| Entité | gamme ' +
         cell(d.gamme) +
         ', pg_id ' +
@@ -1328,43 +1887,7 @@ export function renderReport(r: LensReport): string {
         ', type_id ' +
         cell(d.type_id) +
         ' |',
-      ...d.measures.map(
-        (m) =>
-          '| Mesure ' +
-          m.device +
-          ' | ' +
-          m.from +
-          ' au ' +
-          m.to +
-          ' : ' +
-          cell(m.impressions) +
-          ' impressions, ' +
-          cell(m.clicks) +
-          ' clics, CTR ' +
-          pct(m.ctr) +
-          ', position ' +
-          cell(m.position) +
-          ' — ' +
-          cell(m.source) +
-          ' |',
-      ),
-      ...d.history.map(
-        (m) =>
-          '| Historique ' +
-          m.device +
-          ' | ' +
-          m.from +
-          ' au ' +
-          m.to +
-          ' : ' +
-          cell(m.impressions) +
-          ' impressions, ' +
-          cell(m.clicks) +
-          ' clics, position ' +
-          cell(m.position) +
-          ' |',
-      ),
-      '| Évolution de la requête | ' + lossText(d.loss) + ' |',
+      ...d.needs.flatMap(renderNeed),
       '| Totaux de la page | ' +
         volume(d.page_totals) +
         ' ; évolution : ' +
@@ -1396,11 +1919,6 @@ export function renderReport(r: LensReport): string {
         cell(d.destination.role) +
         ') — ' +
         cell(d.destination.reason) +
-        ' |',
-      '| Pages observées | ' +
-        d.pages
-          .map((p) => p.path + ' (' + (p.role ?? 'sans rôle') + ')')
-          .join(' ; ') +
         ' |',
       '| Signaux | ' +
         (d.signals.join(', ') || 'aucun') +
@@ -1444,6 +1962,36 @@ export function renderReport(r: LensReport): string {
     );
   }
   out.push(
+    '## Disparues des mesures',
+    '',
+    ...(r.disappearances_checked
+      ? [
+          'Présentes dans la fenêtre précédente, absentes de la courante, deux fenêtres complètes. À vérifier : Google masque les requêtes rares, une absence n’est pas un zéro mesuré. Les clics d’une page et de ses requêtes se recouvrent, ils ne s’additionnent pas.',
+          '',
+          ...r.disappeared.map(
+            (x) =>
+              '- ' +
+              (x.kind === 'page'
+                ? 'page ' + x.page
+                : 'requête « ' + x.query + ' » (' + x.page + ')') +
+              ' : ' +
+              x.previous_clicks +
+              ' clics du ' +
+              x.from +
+              ' au ' +
+              x.to +
+              ', aucune mesure ensuite — ' +
+              x.check +
+              ' ; source ' +
+              x.source,
+          ),
+          'Sous ' +
+            MIN_BASE_CLICKS +
+            ' clics au départ, non détaillées : ' +
+            r.small_disappearances,
+        ]
+      : ['Non évaluées : aucun export ne porte deux fenêtres complètes.']),
+    '',
     'Pages en perte sur petite base, non détaillées : ' + r.small_page_losses,
     '',
     '## Pages candidates à une future expérimentation (aucune modification)',
