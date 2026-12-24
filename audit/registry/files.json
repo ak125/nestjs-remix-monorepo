@@ -72744,7 +72744,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 268,
+      "loc": 309,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/return-policy-texts.test.tsx",
       "risk": "low",
