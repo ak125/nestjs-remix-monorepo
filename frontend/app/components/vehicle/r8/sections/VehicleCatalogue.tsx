@@ -8,7 +8,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import {
   type CatalogFamily,
   type CatalogGamme,
@@ -46,6 +46,10 @@ const themes = [
   },
 ];
 
+/** Liste d'une famille : deux colonnes serrées sur téléphone, une ensuite. */
+const FAMILY_LINKS =
+  "grid grid-cols-2 gap-x-3 md:grid-cols-1 [&>a]:px-1 md:[&>a]:px-2 [&>a]:min-w-0";
+
 function clean(value: string) {
   return value
     .normalize("NFD")
@@ -61,23 +65,25 @@ function destination(v: VehicleData, g: CatalogGamme) {
 }
 
 function PartImage({
-  item,
+  file,
+  folder = "gammes-produits/catalogue",
   fallback,
 }: {
-  item: CatalogGamme;
-  fallback: React.ReactNode;
+  file?: string;
+  folder?: "gammes-produits/catalogue" | "familles-produits";
+  fallback: ReactNode;
 }) {
   const [failed, setFailed] = useState("");
-  const file = item.pg_img;
   return file &&
     file !== failed &&
     /^[a-z0-9_-]+\.(webp|png|jpe?g)$/i.test(file) ? (
     <img
-      className="object-contain w-20 h-14"
+      className="object-contain w-20 h-14 shrink-0"
       width={80}
       height={56}
       alt=""
-      src={"/img/uploads/articles/gammes-produits/catalogue/" + file}
+      loading="lazy"
+      src={`/img/uploads/articles/${folder}/${file}`}
       onError={() => setFailed(file)}
     />
   ) : (
@@ -93,18 +99,29 @@ export function VehicleCatalogue({
 }) {
   const [query, setQuery] = useState("");
   const [task, setTask] = useState<string>();
-  const catalog = useRef<HTMLElement>(null);
-  const [expanded, setExpanded] = useState(false);
+  // Familles dont les gammes au-delà des premières sont dépliées.
+  const [opened, setOpened] = useState<number[]>([]);
   const field = useRef<HTMLInputElement>(null);
   const categories = families
-    .map((f) => ({
-      ...f,
-      items: [
+    .map((f) => {
+      const items = [
         ...new Map(f.gammes.map((g) => [destination(vehicle, g), g])).entries(),
-      ],
-    }))
+      ];
+      return {
+        ...f,
+        items,
+        first: items.filter(([, g]) => g.shown !== false),
+        rest: items.filter(([, g]) => g.shown === false),
+      };
+    })
     .filter((f) => f.items.length);
   const all = Array.from(new Map(categories.flatMap((f) => f.items)));
+  const foldable = categories.filter((f) => f.rest.length);
+  const expanded = foldable.every((f) => opened.includes(f.mf_id));
+  // Une gamme à l'offre inconnue n'a de lien qu'une fois sa famille dépliée,
+  // comme sur la page d'avant : elle reste trouvable sans lien ajouté au HTML.
+  const linkable = ([, g]: [string, CatalogGamme]) =>
+    g.shown !== false || g.hasOffer === true;
   const words = clean(query);
   const matches = words
     ? all.filter(([, g]) => {
@@ -116,7 +133,7 @@ export function VehicleCatalogue({
     .map((t) => ({
       ...t,
       items: t.order.flatMap((alias) =>
-        all.filter(([, g]) => g.pg_alias === alias),
+        all.filter((item) => item[1].pg_alias === alias && linkable(item)),
       ),
     }))
     .filter((t) => t.items.length);
@@ -247,7 +264,7 @@ export function VehicleCatalogue({
                 >
                   <h3 className="flex gap-3 items-center py-3 text-lg font-bold text-blue-950">
                     <PartImage
-                      item={items[0][1]}
+                      file={items[0][1].pg_img}
                       fallback={
                         <Icon
                           size={32}
@@ -318,45 +335,70 @@ export function VehicleCatalogue({
             </div>
           </section>
         )}
-        <section id="catalogue" ref={catalog} className="scroll-mt-28">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <section id="catalogue" className="scroll-mt-28">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 mb-3">
             <h2 className="font-bold text-2xl">Catalogue complet</h2>
             <span>
               {categories.length} familles · {all.length} gammes
             </span>
-            {categories.length > 0 && (
+            {foldable.length > 0 && (
               <button
                 type="button"
                 className="text-blue-900 font-bold underline min-h-11"
-                onClick={() => {
-                  catalog.current?.querySelectorAll("details").forEach((e) => {
-                    e.open = !expanded;
-                  });
-                  setExpanded(!expanded);
-                }}
+                onClick={() =>
+                  setOpened(expanded ? [] : foldable.map((f) => f.mf_id))
+                }
               >
                 {expanded ? "Tout replier" : "Tout déplier"}
               </button>
             )}
           </div>
           {!all.length && <p>Catalogue indisponible pour ce véhicule.</p>}
-          <div className="grid items-start md:grid-cols-2 gap-3">
+          <div className="grid items-start md:grid-cols-2 lg:grid-cols-3 gap-3">
             {categories.map((f) => (
-              <details
-                onToggle={() =>
-                  setExpanded(
-                    Boolean(catalog.current) &&
-                      !catalog.current?.querySelector("details:not([open])"),
-                  )
-                }
+              <div
                 key={f.mf_id}
-                className="rounded-xl border bg-white"
+                data-family={f.mf_id}
+                className="rounded-xl border bg-white px-3 pb-2"
               >
-                <summary className="p-4 cursor-pointer font-semibold">
+                <h3 className="flex items-center gap-3 min-h-14 py-2 text-base font-semibold text-blue-950">
+                  <PartImage
+                    file={f.mf_pic}
+                    folder="familles-produits"
+                    fallback={null}
+                  />
                   {f.mf_name} ({f.items.length})
-                </summary>
-                {links(f.items)}
-              </details>
+                </h3>
+                <div className={FAMILY_LINKS}>{links(f.first)}</div>
+                {f.rest.length > 0 && (
+                  <details
+                    open={opened.includes(f.mf_id)}
+                    onToggle={(e) => {
+                      const isOpen = e.currentTarget.open;
+                      setOpened((ids) =>
+                        isOpen === ids.includes(f.mf_id)
+                          ? ids
+                          : isOpen
+                            ? [...ids, f.mf_id]
+                            : ids.filter((id) => id !== f.mf_id),
+                      );
+                    }}
+                  >
+                    <summary className="flex items-center min-h-11 border-t border-slate-200 pl-2 cursor-pointer text-sm font-bold text-blue-900 underline">
+                      {opened.includes(f.mf_id)
+                        ? "Voir moins"
+                        : `+${f.rest.length} ${f.rest.length > 1 ? "pièces" : "pièce"}`}
+                    </summary>
+                    <div className={FAMILY_LINKS}>
+                      {links(
+                        opened.includes(f.mf_id)
+                          ? f.rest
+                          : f.rest.filter(linkable),
+                      )}
+                    </div>
+                  </details>
+                )}
+              </div>
             ))}
           </div>
           <a

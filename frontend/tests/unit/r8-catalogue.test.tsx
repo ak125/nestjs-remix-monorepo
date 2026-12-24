@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import {
   type VehicleData,
@@ -53,7 +54,7 @@ describe("R8 catalogue du type courant", () => {
     }
     fireEvent.keyDown(search, { key: "Escape" });
     expect(results.queryAllByRole("link")).toHaveLength(0);
-    expect(container.querySelectorAll("details a")).toHaveLength(12);
+    expect(container.querySelectorAll("[data-family] a")).toHaveLength(12);
     rerender(
       <VehicleCatalogue
         key={2}
@@ -63,7 +64,7 @@ describe("R8 catalogue du type courant", () => {
     );
     expect(container.querySelectorAll('a[href*="19052"]')).toHaveLength(0);
     expect(
-      container.querySelectorAll('details a[href$="19051.html"]'),
+      container.querySelectorAll('[data-family] a[href$="19051.html"]'),
     ).toHaveLength(12);
   });
   it("distingue catalogue absent et terme introuvable", () => {
@@ -74,5 +75,55 @@ describe("R8 catalogue du type courant", () => {
       /indisponible/,
     );
     expect(container.querySelectorAll('a[href^="/pieces/"]')).toHaveLength(0);
+  });
+
+  const row = (id: number, extra: object) => ({
+    pg_alias: `gamme-${id}`,
+    pg_id: id,
+    pg_name: `Gamme ${id}`,
+    ...extra,
+  });
+  const family = {
+    mf_id: 1,
+    mf_name: "Freinage",
+    mf_description: "",
+    mf_pic: "Freinage.webp",
+    gammes: [
+      row(1, { shown: true }),
+      row(2, { shown: true }),
+      row(3, { shown: false, hasOffer: true }),
+      row(4, { shown: false }),
+    ],
+  } satisfies CatalogFamily;
+  const visible = (root: HTMLElement) =>
+    [...root.querySelectorAll("[data-family] a")]
+      .filter((a) => !a.closest("details:not([open])"))
+      .map((a) => a.textContent);
+
+  it("montre les premières gammes sans clic dès le rendu serveur, avec la photo de famille", () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(
+      <VehicleCatalogue vehicle={v} families={[family]} />,
+    );
+    expect(visible(root)).toEqual(["Gamme 1", "Gamme 2"]);
+    expect(root.querySelector("[data-family] img")?.getAttribute("src")).toBe(
+      "/img/uploads/articles/familles-produits/Freinage.webp",
+    );
+    // L'offre inconnue n'ajoute aucun lien au HTML servi.
+    expect(root.querySelectorAll("[data-family] a")).toHaveLength(3);
+  });
+
+  it("déplie et replie toutes les familles, et trouve une gamme repliée", () => {
+    const { container } = render(
+      <VehicleCatalogue vehicle={v} families={[family]} />,
+    );
+    fireEvent.change(screen.getByLabelText("Quelle pièce cherchez-vous ?"), {
+      target: { value: "gamme 4" },
+    });
+    expect(container.querySelectorAll("#r8-results a")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Tout déplier" }));
+    expect(visible(container)).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Tout replier" }));
+    expect(visible(container)).toEqual(["Gamme 1", "Gamme 2"]);
   });
 });

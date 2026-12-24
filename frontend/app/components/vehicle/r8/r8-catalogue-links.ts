@@ -88,3 +88,21 @@ export function selectLinkedFamilies(
     },
   ];
 }
+
+/** Gammes que la page montre sans clic : cinq par famille et les populaires. */
+export function markShown(
+  families: CatalogFamily[],
+  popularParts: PopularPart[],
+): CatalogFamily[] {
+  const popularIds = new Set(popularParts.map((p) => Number(p.cgc_pg_id)));
+  return families.map((family) => ({
+    ...family,
+    gammes: family.gammes.map((g, index) => ({
+      ...g,
+      shown:
+        family.mf_id === 0 ||
+        index < HISTORICAL_LINKS_PER_FAMILY ||
+        popularIds.has(Number(g.pg_id)),
+    })),
+  }));
+}

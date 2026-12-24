@@ -61,6 +61,8 @@ export interface CatalogGamme {
   pg_name: string;
   /** Pièce vendable et page de pièces indexée ; absent si le payload ne le dit pas. */
   hasOffer?: boolean;
+  /** Visible sans clic dans sa famille ; `false` = derrière « +N pièces ». */
+  shown?: boolean;
 }
 
 export interface PopularPart {

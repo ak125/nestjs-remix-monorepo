@@ -89,4 +89,28 @@ describe("gammes liées par le catalogue de la page véhicule", () => {
       ["Moteur", [1, 2, 3, 4, 5, 6]],
     ]);
   });
+
+  it("montre sans clic les gammes de la page servie : cinq par famille et les populaires", () => {
+    const { catalogFamilies } = transformRpcToLoaderData(
+      {
+        vehicle: { type_id: 3, marque_id: 1, modele_id: 2 },
+        catalog: {
+          families: [
+            {
+              mf_id: 1,
+              mf_name: "Moteur",
+              gammes: [1, 2, 3, 4, 5, 6, 7, 8].map((id) => gamme(id)),
+            },
+          ],
+        },
+        popular_parts: [gamme(7), gamme(20)],
+      },
+      PARAMS,
+    );
+    expect(
+      catalogFamilies.map((f) =>
+        f.gammes.filter((g) => g.shown).map((g) => g.pg_id),
+      ),
+    ).toEqual([[1, 2, 3, 4, 5, 7], [20]]);
+  });
 });

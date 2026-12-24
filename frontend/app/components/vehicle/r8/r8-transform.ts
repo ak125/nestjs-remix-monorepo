@@ -8,7 +8,11 @@
 import { stripHtmlForMeta } from "../../../utils/seo-clean.utils";
 import { normalizeTypeAlias } from "../../../utils/url-builder.utils";
 import { type ModelContentV1Data } from "../../model";
-import { readOffer, selectLinkedFamilies } from "./r8-catalogue-links";
+import {
+  markShown,
+  readOffer,
+  selectLinkedFamilies,
+} from "./r8-catalogue-links";
 import {
   type CatalogFamily,
   type LoaderData,
@@ -221,7 +225,10 @@ export function transformRpcToLoaderData(
 
   return {
     vehicle: vehicleData,
-    catalogFamilies: selectLinkedFamilies(catalogFamilies, popularParts),
+    catalogFamilies: markShown(
+      selectLinkedFamilies(catalogFamilies, popularParts),
+      popularParts,
+    ),
     popularParts,
     seo: {
       title: seoTitle,
