@@ -279,13 +279,13 @@ class CartServerService {
         success: true,
         message:
           (result as Record<string, string>).message ||
-          `Quantite mise a jour pour l'article ${itemId}`,
+          `Quantité mise à jour pour l'article ${itemId}`,
       };
     } catch (error) {
       logger.error("[CartServer] Erreur updateQuantity:", error);
       return {
         success: false,
-        error: "Erreur lors de la mise a jour",
+        error: "Erreur lors de la mise à jour",
       };
     }
   }
@@ -327,7 +327,7 @@ class CartServerService {
         success: true,
         message:
           (result as Record<string, string>).message ||
-          `Article ${itemId} supprime`,
+          `Article ${itemId} supprimé`,
       };
     } catch (error) {
       logger.error("[CartServer] Erreur removeFromCart:", error);

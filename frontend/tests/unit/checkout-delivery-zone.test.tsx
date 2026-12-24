@@ -41,6 +41,7 @@ beforeEach(() => {
       zone: "corse",
       destination: "en Corse",
       free_from_subtotal: null,
+      estimate: { from: "2026-12-31", to: "2027-01-06" },
     };
     return new Response(JSON.stringify({ shipping: { zone: "corse" } }));
   });
@@ -112,7 +113,7 @@ function renderCheckout(
 /** Étapes cochées en vert, en haut de page et sur la section de livraison. */
 const etapesVertes = () =>
   document.querySelectorAll(
-    'nav[aria-label="Etapes de la commande"] .bg-emerald-500, h3 .bg-emerald-500',
+    'nav[aria-label="Étapes de la commande"] .bg-emerald-500, h3 .bg-emerald-500',
   ).length;
 
 const pay = async () => {
@@ -134,9 +135,11 @@ describe("Commande livrée en Corse", () => {
     );
     expect(etapesVertes()).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/64,28/);
-    // Aucun délai sourcé pour la Corse : pas de date de métropole.
+    // Dates de la Corse, calculées par le serveur.
     expect(document.body.textContent).toContain("Expédié sous 24-48h");
-    expect(document.body.textContent).not.toMatch(/Livraison estim/);
+    expect(document.body.textContent).toContain(
+      "Livraison estimée du jeudi 31 décembre au mercredi 6 janvier",
+    );
     fireEvent.submit(document.querySelector("#checkout-form")!);
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });
@@ -170,6 +173,7 @@ describe("Adresse non servie (questions 73 et 186)", () => {
         destination: null,
         free_from_subtotal: null,
         refusal,
+        estimate: refusal ? null : { from: "2026-12-29", to: "2027-01-04" },
       };
       return new Response(
         JSON.stringify({ shipping: { zone: "france", refusal } }),

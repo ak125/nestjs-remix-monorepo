@@ -17,7 +17,7 @@ import {
 const VALUE_PROPS = [
   {
     icon: CheckCircle,
-    title: "Compatibilité vérifiée",
+    title: "Sélection par véhicule",
     desc: "Recherche par véhicule, référence ou Type Mine.",
   },
   {

@@ -22,7 +22,7 @@
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
     "migrations_scanned": 490,
-    "backend_files_scanned": 1621
+    "backend_files_scanned": 1623
   },
   "tables": {
     "___config": {
@@ -11645,7 +11645,7 @@
     },
     {
       "file": "backend/src/modules/cart/services/shipping-calculator.service.ts",
-      "line": 266,
+      "line": 281,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"

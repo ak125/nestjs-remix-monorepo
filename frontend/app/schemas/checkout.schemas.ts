@@ -103,9 +103,9 @@ const phoneCharsRegex = /^[0-9+\s().-]+$/;
 const shippingAddressFields = z.object({
   civility: z.enum(["M.", "Mme", "Societe"], {
     error: (iss) =>
-      iss.input === undefined ? "Civilite requise." : "Civilite invalide.",
+      iss.input === undefined ? "Civilité requise." : "Civilité invalide.",
   }),
-  firstName: trimmedString("Prenom", 2).max(100, "Prenom trop long."),
+  firstName: trimmedString("Prénom", 2).max(100, "Prénom trop long."),
   lastName: trimmedString("Nom", 2).max(100, "Nom trop long."),
   address: trimmedString("Adresse", 5).max(255, "Adresse trop longue."),
   zipCode: z
@@ -115,9 +115,9 @@ const shippingAddressFields = z.object({
     .max(10, "Code postal invalide."),
   city: trimmedString("Ville", 2).max(120, "Ville trop longue."),
   country: trimmedString("Pays", 2).max(120, "Pays trop long."),
-  phone: trimmedString("Telephone", 6)
-    .max(20, "Telephone trop long.")
-    .regex(phoneCharsRegex, "Telephone invalide."),
+  phone: trimmedString("Téléphone", 6)
+    .max(20, "Téléphone trop long.")
+    .regex(phoneCharsRegex, "Téléphone invalide."),
 });
 
 export const shippingAddressSchema = shippingAddressFields.refine(
@@ -134,8 +134,8 @@ export const paymentMethodSchema = z.enum(
   {
     error: (iss) =>
       iss.input === undefined
-        ? "Methode de paiement requise."
-        : "Methode de paiement invalide.",
+        ? "Méthode de paiement requise."
+        : "Méthode de paiement invalide.",
   },
 );
 
@@ -153,7 +153,7 @@ export const checkoutSubmitSchema = shippingAddressFields
       .or(z.literal("")),
     paymentMethod: paymentMethodSchema,
     acceptTerms: z.literal("on", {
-      error: "Vous devez accepter les conditions generales de vente.",
+      error: "Vous devez accepter les conditions générales de vente.",
     }),
   })
   .refine(zipCodeMatchesCountry, zipCodeRule);

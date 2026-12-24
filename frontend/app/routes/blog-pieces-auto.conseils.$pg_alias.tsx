@@ -35,7 +35,6 @@ import {
 import { SourcesDisclaimer } from "~/components/blog/conseil/SourcesDisclaimer";
 import { SummarySnippet } from "~/components/blog/conseil/SummarySnippet";
 import CTAButton from "~/components/blog/CTAButton";
-import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import { TableOfContents } from "~/components/blog/TableOfContents";
 import { type CompatibleVehicle } from "~/components/blog/VehicleCarousel";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
@@ -884,7 +883,6 @@ export default function R3GuidePage() {
       </div>
 
       {/* Bouton retour en haut */}
-      <ScrollToTop />
     </div>
   );
 }

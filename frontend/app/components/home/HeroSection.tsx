@@ -16,7 +16,7 @@ import { Input } from "~/components/ui/input";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
 
 const HERO_TRUST = [
-  { icon: CheckCircle, label: "Compatibilité vérifiée" },
+  { icon: CheckCircle, label: "Sélection par véhicule" },
   { icon: Award, label: "Pièces neuves de grandes marques" },
   { icon: Truck, label: "Expédié sous 24\u201348h" },
 ];

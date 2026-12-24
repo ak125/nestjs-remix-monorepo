@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { Await, Link, useLoaderData, useLocation } from "react-router";
-import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import {
   MobileBottomBar,
   MobileBottomBarSpacer,
@@ -562,7 +561,6 @@ export function PiecesVehicleContent() {
         </div>
       </div>
       {/* Bouton retour en haut */}
-      <ScrollToTop />
       {/* Mobile bottom bar : Panier + Filtrer */}
       <MobileBottomBarSpacer />
       <MobileBottomBar>

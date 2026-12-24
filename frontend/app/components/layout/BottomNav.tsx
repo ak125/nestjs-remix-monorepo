@@ -44,19 +44,19 @@ export default function BottomNav() {
   const isCartActive = location.pathname.startsWith("/cart");
 
   // Expose la hauteur réelle via CSS variable (même pattern que --navbar-height dans Navbar)
+  // Hauteur entière, marge et bordure comprises : sans elles, le menu recouvrait
+  // le bas des boutons de MobileBottomBar.
   // Avant cette mesure : valeur par défaut de global.css, liée à data-bottom-nav.
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        document.documentElement.style.setProperty(
-          "--bottom-nav-height",
-          `${Math.round(entry.contentRect.height)}px`,
-        );
-      }
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty(
+        "--bottom-nav-height",
+        `${nav.offsetHeight}px`,
+      );
     });
-    observer.observe(nav);
+    observer.observe(nav, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
 

@@ -112,6 +112,8 @@ export const cartSummarySchema = z.object({
       free_from_subtotal: moneySchema.nullable(),
       // Adresse non servie : motif à afficher tel quel, aucun port à annoncer.
       refusal: z.string().nullish(),
+      // Dates de livraison (AAAA-MM-JJ) ; `null` : aucune date à annoncer.
+      estimate: z.object({ from: z.string(), to: z.string() }).nullish(),
     })
     .optional(),
 });
