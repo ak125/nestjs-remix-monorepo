@@ -114908,7 +114908,7 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "6e9e9c4968fde28419063bbc7f1416899c279388c040e51e0a7dcfb98d6e5449",
+      ".spec/00-canon/repository-registry/ownership.yaml": "a093da5c8c72200aa19d74553526abfbb5001edd1b2af098c3cd53ce9ebd582c",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
@@ -114916,7 +114916,7 @@
       "audit/registry/rpc.json": "41497fe7dc8f24f7e1cf3d763e03c7d97cb9660fa3033c5ed2191c0a6d081669",
       "audit/registry/runtime.json": "b7565c68ee90708f1d94ece416f94ced13fa98ec87b5e53c1a240a95c4873411"
     },
-    "sotFingerprint": "729563cdcb3c"
+    "sotFingerprint": "d844cb06c582"
   },
   "runtime": [
     {
