@@ -2,12 +2,13 @@
  * Gammes liées par le catalogue de la page véhicule.
  *
  * Le payload du véhicule porte l'état de l'offre de chaque gamme (champs
- * `sellable_count_max1` et `r2_indexable`). Une gamme sans pièce vendable ou hors
- * index n'est pas ajoutée. Les liens historiques de la page restent : cinq
- * premières gammes de chaque famille et pièces populaires du catalogue.
+ * `sellable_count_max1` et `r2_indexable`). Une gamme connue comme sans pièce
+ * vendable ou hors index sort de la liste. Les liens historiques de la page
+ * restent : cinq premières gammes de chaque famille et pièces populaires.
  *
  * Payload sans ces champs (migration non passée, ou page mise en cache avant) :
- * l'offre est inconnue, seuls les liens historiques sont rendus.
+ * l'offre est inconnue et la gamme est gardée, sans `hasOffer`. Une information
+ * absente ne retire jamais une pièce au client.
  */
 import {
   type CatalogFamily,
@@ -34,11 +35,12 @@ export function readOffer(raw: GammeOfferFields): boolean | undefined {
   return raw.sellable_count_max1 > 0 && raw.r2_indexable;
 }
 
-const toLink = ({ pg_id, pg_alias, pg_img, pg_name }: CatalogGamme) => ({
-  pg_id,
-  pg_alias,
-  pg_img,
-  pg_name,
+const toLink = (g: CatalogGamme): CatalogGamme => ({
+  pg_id: g.pg_id,
+  pg_alias: g.pg_alias,
+  pg_img: g.pg_img,
+  pg_name: g.pg_name,
+  hasOffer: g.hasOffer,
 });
 
 export function selectLinkedFamilies(
@@ -57,7 +59,7 @@ export function selectLinkedFamilies(
         (g, index) =>
           index < HISTORICAL_LINKS_PER_FAMILY ||
           popularIds.has(Number(g.pg_id)) ||
-          g.hasOffer === true,
+          g.hasOffer !== false,
       )
       .map(toLink),
   }));

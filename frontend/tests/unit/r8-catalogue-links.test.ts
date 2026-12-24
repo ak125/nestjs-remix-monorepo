@@ -63,10 +63,10 @@ describe("gammes liées par le catalogue de la page véhicule", () => {
     ).toEqual([["Moteur", [1, 2, 3, 4, 5, 6]]]);
   });
 
-  it("sans les champs : cinq gammes par famille et les pièces populaires", () => {
+  it("sans les champs : aucune gamme de la page servie ne disparaît", () => {
     const eight = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => gamme(id));
     expect(linked(eight, [gamme(7), gamme(20)])).toEqual([
-      ["Moteur", [1, 2, 3, 4, 5, 7]],
+      ["Moteur", [1, 2, 3, 4, 5, 6, 7, 8]],
       ["Autres pièces", [20]],
     ]);
   });
@@ -83,10 +83,10 @@ describe("gammes liées par le catalogue de la page véhicule", () => {
     ]);
   });
 
-  it("un champ incomplet vaut offre inconnue, pas offre", () => {
+  it("un champ incomplet vaut offre inconnue : la gamme est gardée", () => {
     const first = [1, 2, 3, 4, 5].map((id) => gamme(id, OFFERED));
     expect(linked([...first, gamme(6, { sellable_count_max1: 1 })])).toEqual([
-      ["Moteur", [1, 2, 3, 4, 5]],
+      ["Moteur", [1, 2, 3, 4, 5, 6]],
     ]);
   });
 });
