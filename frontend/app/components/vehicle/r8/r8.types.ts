@@ -104,6 +104,9 @@ export interface R8Block {
   title: string;
   renderedText: string;
   specificityWeight: number;
+  /** Marque de relecture humaine ; jamais écrite par le générateur. */
+  reviewed_by?: string;
+  reviewed_at?: string;
 }
 
 export interface R8Content {

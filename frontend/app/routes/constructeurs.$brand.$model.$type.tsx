@@ -35,6 +35,7 @@ import {
   VehicleFaq,
   type LoaderData,
 } from "../components/vehicle/r8";
+import { readReviewedFaq } from "../components/vehicle/r8/r8-reviewed-faq";
 import { VehicleCatalogue } from "../components/vehicle/r8/sections/VehicleCatalogue";
 
 import { buildCacheHeaders } from "../utils/cache-control";
@@ -450,29 +451,6 @@ function VehicleContent({ data }: { data: LoaderData }) {
     modelContentV1,
     r8Content,
   } = data;
-  // Le producteur R8 fournit une introduction puis des paires "**question**\nréponse".
-  // Une introduction ou une FAQ absente ne doit pas créer de contenu de secours.
-  const r8FaqBlock = r8Content?.blocks.find((b) => b.type === "dedicated_faq");
-  const r8FaqParsed: Array<{ question: string; answer: string }> = [];
-  if (r8FaqBlock?.renderedText) {
-    const paragraphs = r8FaqBlock.renderedText
-      .replace(/\r\n/g, "\n")
-      .split(/\n\s*\n/);
-    for (const pair of paragraphs) {
-      const lines = pair.trim().split("\n");
-      const question = lines[0]
-        ?.trim()
-        .match(/^\*\*(.+?)\*\*$/)?.[1]
-        .trim();
-      const answer = lines
-        .slice(1)
-        .map((line) => line.trim())
-        .join(" ")
-        .trim();
-      if (question && answer) r8FaqParsed.push({ question, answer });
-    }
-  }
-  const faqItems = r8FaqParsed.length >= 2 ? r8FaqParsed : [];
   const hasR8Block = (type: string) =>
     r8Content?.blocks.some((b) => b.type === type) ?? false;
 
@@ -645,7 +623,10 @@ function VehicleContent({ data }: { data: LoaderData }) {
           />
         )}
         {/* Même bloc pour toutes les pages R8, sans balisage FAQPage (contrat R8). */}
-        <VehicleFaq vehicle={vehicle} dedicatedItems={faqItems} />
+        <VehicleFaq
+          vehicle={vehicle}
+          reviewedItems={readReviewedFaq(r8Content?.blocks)}
+        />
         {/* 📚 Contenu V1 - Guide encyclopédique du modèle (APRÈS catalogue et FAQ) */}
         {modelContentV1 && (
           <div className="mb-12">

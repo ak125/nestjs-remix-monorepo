@@ -55,25 +55,25 @@ function commonItems(vehicle: LoaderData["vehicle"]): VehicleFaqItem[] {
     {
       question: <>Où lire le numéro d’identification de votre {label} ?</>,
       answer:
-        "Au champ E de la carte grise. Donnez-le à notre service client si vous hésitez sur les restrictions d’une pièce.",
+        "Au champ E de la carte grise. Si votre carte grise est ancienne et n’a pas ces lettres, contactez notre service client avec le document en main. Donnez ce numéro si vous hésitez sur les restrictions d’une pièce.",
     },
   ];
 }
 
 /**
- * Bloc FAQ unique de la page R8 : questions éditoriales du véhicule s'il y en a,
- * puis questions communes. Volets natifs : les réponses sont dans le HTML servi et
+ * Bloc FAQ unique de la page R8, trois questions en tout : celles du véhicule quand
+ * elles sont relues (`readReviewedFaq`), sinon les questions communes. Volets natifs : les réponses sont dans le HTML servi et
  * s'ouvrent sans JavaScript. Aucun balisage FAQPage : le contrat R8 n'admet que
  * Vehicle et BreadcrumbList (packages/seo-role-contracts/src/contracts/r8.ts).
  */
 export function VehicleFaq({
   vehicle,
-  dedicatedItems = [],
+  reviewedItems,
 }: {
   vehicle: LoaderData["vehicle"];
-  dedicatedItems?: VehicleFaqItem[];
+  reviewedItems?: VehicleFaqItem[] | null;
 }) {
-  const items = [...dedicatedItems, ...commonItems(vehicle)];
+  const items = reviewedItems ?? commonItems(vehicle);
   return (
     <section
       className="mb-12 max-w-[1088px] mx-auto"

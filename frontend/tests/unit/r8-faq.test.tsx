@@ -55,6 +55,12 @@ describe("R8 — questions fréquentes communes", () => {
     ).not.toContain("notice");
   });
 
+  it("prévoit le cas d'une ancienne carte grise sans lettres", () => {
+    expect(serve(p206).text).toContain(
+      "Au champ E de la carte grise. Si votre carte grise est ancienne et n’a pas ces lettres, contactez notre service client avec le document en main. Donnez ce numéro si vous hésitez sur les restrictions d’une pièce.",
+    );
+  });
+
   it("reste correct sans nom de véhicule", () => {
     const { text, root } = serve({} as VehicleData);
     expect(root.querySelectorAll("details")).toHaveLength(3);

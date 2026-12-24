@@ -231,8 +231,13 @@ describe("R8 route seule — un LoaderData qui porterait encore `mine_codes_form
   });
 });
 
+const REVIEWED = { reviewed_by: "relecteur", reviewed_at: "2026-12-24" };
+
 /** Format produit par R8VehicleEnricherService : introduction, puis **question** et réponse. */
-function dedicatedFaq(renderedText: string): R8Content {
+function dedicatedFaq(
+  renderedText: string,
+  review: { reviewed_by?: string; reviewed_at?: string } = REVIEWED,
+): R8Content {
   return {
     h1: "Pièces pour Renault Clio III 1.5 dCi",
     metaTitle: "Pièces Renault Clio III",
@@ -246,6 +251,7 @@ function dedicatedFaq(renderedText: string): R8Content {
         title: "Questions fréquentes",
         renderedText,
         specificityWeight: 1,
+        ...review,
       },
     ],
   };
@@ -268,6 +274,10 @@ const EDITORIAL_PAIRS = [
     answer:
       "Les références sont M10RENVP000A123 et 3333161. Elles proviennent du catalogue véhicule.",
   },
+  {
+    question: "Où se trouve la plaque constructeur ?",
+    answer: "Dans le compartiment moteur.",
+  },
 ];
 
 const EDITORIAL_TEXT = `Introduction éditoriale de cette motorisation.
@@ -278,9 +288,24 @@ ${EDITORIAL_PAIRS[0].answer}
 
 **${EDITORIAL_PAIRS[1].question}**
 Les références sont M10RENVP000A123 et 3333161.
-Elles proviennent du catalogue véhicule.`;
+Elles proviennent du catalogue véhicule.
 
-describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", () => {
+**${EDITORIAL_PAIRS[2].question}**
+${EDITORIAL_PAIRS[2].answer}`;
+
+/** Texte du générateur d'un ancien contenu R8, avec trois paires bien formées. */
+const OLD_TEXT = `FAQ dédiée à la motorisation.
+
+**Quelle est la différence entre la 86 ch et la 106 ch ?**
+Même code moteur mais turbo différent.
+
+**Quand changer la courroie de distribution ?**
+90 000 km ou 5 ans.
+
+**Quels délais de livraison ?**
+Livraison standard 24-48h.`;
+
+describe("R8 FAQ — trois questions relues du véhicule, sinon les communes", () => {
   it.each<[string, R8Content | null | undefined]>([
     ["contenu absent", undefined],
     ["contenu null", null],
@@ -297,6 +322,30 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
       },
     ],
     ["FAQ vide", dedicatedFaq("")],
+    ["ancien texte non relu", dedicatedFaq(OLD_TEXT, {})],
+    ["relecteur sans date", dedicatedFaq(OLD_TEXT, { reviewed_by: "x" })],
+    [
+      "date de relecture invalide",
+      dedicatedFaq(OLD_TEXT, { reviewed_by: "x", reviewed_at: "oui" }),
+    ],
+    [
+      "relecteur vide",
+      dedicatedFaq(OLD_TEXT, { ...REVIEWED, reviewed_by: " " }),
+    ],
+    [
+      "deux paires relues",
+      dedicatedFaq(
+        "**Question un ?**\nRéponse.\n\n**Question deux ?**\nRéponse.",
+      ),
+    ],
+    [
+      "quatre paires relues",
+      dedicatedFaq(`${EDITORIAL_TEXT}\n\n**Question quatre ?**\nRéponse.`),
+    ],
+    [
+      "réponse coupée par un paragraphe libre",
+      dedicatedFaq(`${EDITORIAL_TEXT}\n\nSuite de la réponse.`),
+    ],
     [
       "texte non structuré",
       dedicatedFaq("Introduction\nSuite\n\nContexte\nSuite du contexte"),
@@ -325,7 +374,10 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
       expect(section?.querySelectorAll("details")).toHaveLength(3);
       for (const { question } of EDITORIAL_PAIRS)
         expect(section?.textContent).not.toContain(question);
-      expect(section?.textContent).not.toContain("Question unique");
+      expect(section?.textContent).not.toMatch(
+        /Question unique|Question un|106 ch|courroie|24-48h/,
+      );
+      expect(section?.textContent).toContain("numéro d’identification");
       expect(faqJsonLd(container)).toBeUndefined();
       expect(identificationCell()?.textContent).toBe(
         "M10RENVP000A123, 3333161",
@@ -334,7 +386,7 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
   );
 
   it.each(["LF", "CRLF"])(
-    "%s : les paires éditoriales précèdent les questions communes, sans FAQPage",
+    "%s : trois questions relues remplacent les communes, sans FAQPage",
     async (lineEnding) => {
       const text =
         lineEnding === "CRLF"
@@ -348,7 +400,7 @@ describe("R8 FAQ — seules les paires éditoriales dédiées sont publiées", (
       expect(section).not.toBeNull();
       expect(faqJsonLd(container)).toBeUndefined();
       const volets = [...section!.querySelectorAll("details")];
-      expect(volets).toHaveLength(EDITORIAL_PAIRS.length + 3);
+      expect(volets).toHaveLength(3);
       EDITORIAL_PAIRS.forEach(({ question, answer }, i) => {
         expect(volets[i].querySelector("summary")?.textContent).toBe(question);
         expect(volets[i].querySelector("p")?.textContent).toBe(answer);
