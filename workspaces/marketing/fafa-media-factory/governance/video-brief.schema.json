@@ -45,8 +45,9 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["tiktok", "instagram_reels", "youtube_shorts", "facebook_reels"]
+        "enum": ["tiktok", "instagram_reels", "youtube_shorts", "facebook_reels", "youtube"]
       },
+      "description": "youtube = vidéo longue ; youtube_shorts = Short. Jamais les deux dans un même brief.",
       "minItems": 1,
       "uniqueItems": true
     },
@@ -57,9 +58,9 @@
       "description": "Cible. Tolérance ±10% via G4 Platform gate."
     },
     "template": {
-      "type": "string",
-      "enum": ["NeChangePasTropVite", "SymptomeTroisCauses", "PieceExpliquee", "SequencesCourtes"],
-      "description": "Composition Remotion mappée au format"
+      "type": ["string", "null"],
+      "enum": ["NeChangePasTropVite", "SymptomeTroisCauses", "PieceExpliquee", "SequencesCourtes", null],
+      "description": "Composition Remotion mappée au format. null = vidéo longue sans composition existante."
     },
     "url_cible": {
       "type": "string",
@@ -86,6 +87,94 @@
         "PUBLISHED",
         "MEASURED"
       ]
+    },
+    "youtube": {
+      "type": "object",
+      "description": "Brief SEO YouTube (privé, facultatif). La page cible reste url_cible. Méthode : skill automecanik-digital-intelligence, references/medias.md.",
+      "additionalProperties": false,
+      "required": ["question", "provenance", "public", "promesse", "titre", "miniature", "demonstration", "preuves_a_filmer", "plan", "sous_titres", "description", "cta", "reutilisation"],
+      "properties": {
+        "question": { "type": "string", "minLength": 1 },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "reference", "date", "mesuree"],
+          "properties": {
+            "type": { "type": "string", "enum": ["gsc", "studio_recherche", "suggestion_youtube", "retours_anonymises"] },
+            "reference": { "type": "string", "minLength": 1 },
+            "date": { "type": "string", "format": "date" },
+            "mesuree": { "type": "boolean", "description": "true seulement si la source donne une mesure. Une suggestion ne vaut jamais un volume." }
+          },
+          "if": { "properties": { "type": { "enum": ["suggestion_youtube", "retours_anonymises"] } } },
+          "then": { "properties": { "mesuree": { "const": false } } }
+        },
+        "public": { "type": "string", "minLength": 1 },
+        "promesse": { "type": "string", "minLength": 1, "description": "Vérifiable à l'image" },
+        "titre": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "miniature": { "type": "string", "minLength": 1 },
+        "demonstration": { "type": "string", "minLength": 1, "description": "Geste ou comparaison réels à filmer" },
+        "preuves_a_filmer": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "plan": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "chapitres": {
+          "type": "array",
+          "description": "Prévisionnels, vidéo longue seulement",
+          "minItems": 3,
+          "prefixItems": [{ "properties": { "debut": { "const": "0:00" } } }],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["debut", "titre"],
+            "properties": {
+              "debut": { "type": "string", "pattern": "^[0-9]{1,2}:[0-5][0-9]$" },
+              "titre": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "sous_titres": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "cta": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "texte"],
+          "properties": {
+            "type": { "type": "string", "enum": ["lien_description", "video_associee", "profil", "aucun"] },
+            "texte": { "type": "string" }
+          }
+        },
+        "reutilisation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["video_id", "motif"],
+          "properties": {
+            "video_id": { "type": ["string", "null"], "description": "Vidéo existante à mettre à jour ou réutiliser ; null après recherche" },
+            "motif": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "platforms": { "contains": { "const": "youtube" } } } },
+      "then": {
+        "required": ["youtube", "url_cible"],
+        "properties": {
+          "mode": { "enum": ["SOCLE", "GAMME"] },
+          "platforms": { "not": { "contains": { "const": "youtube_shorts" } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "SHORT" } } },
+      "then": {
+        "properties": {
+          "template": { "type": "string" },
+          "youtube": {
+            "not": { "required": ["chapitres"] },
+            "properties": { "cta": { "properties": { "type": { "enum": ["video_associee", "profil", "aucun"] } } } }
+          }
+        }
+      }
+    }
+  ]
 }
