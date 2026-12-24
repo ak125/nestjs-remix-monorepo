@@ -52,9 +52,18 @@ interface R7Block {
   specificityWeight: number;
   boilerplateRisk: number;
   semanticPayload: string[];
+  /** Texte relu : gardé tel quel à la régénération. */
+  reviewed?: boolean;
 }
 
+/** Bloc tel qu'enregistré, avec ses clés propres (content_blocks, faq, media). */
+type StoredR7Block = Omit<R7Block, 'semanticPayload'> & Record<string, unknown>;
+
 // ── Helpers module-level ──
+
+/** Rang du bloc dans la page, lu dans son identifiant (R7_S9_FAQ → 9). */
+const blockRank = (block: { id: string }) =>
+  Number(/^R7_S(\d+)_/.exec(block.id)?.[1] ?? Infinity);
 
 /**
  * Mappe le nom de pays (Wikidata) vers l'adjectif de nationalité masculin singulier.
@@ -162,15 +171,18 @@ export class R7BrandEnricherService extends SupabaseBaseService {
       }
 
       // ── 2. COMPOSE BLOCKS ──
-      const blocks = this.composeBlocks(
-        brandName,
-        brandAlias,
-        popularVehicles,
-        popularParts,
-        popularGammes,
-        relatedBrands,
-        blogContent,
-        brandRag,
+      const blocks = this.keepReviewedBlocks(
+        this.composeBlocks(
+          brandName,
+          brandAlias,
+          popularVehicles,
+          popularParts,
+          popularGammes,
+          relatedBrands,
+          blogContent,
+          brandRag,
+        ),
+        await this.fetchReviewedBlocks(pageKey),
       );
 
       // Build H1 + meta
@@ -222,14 +234,12 @@ export class R7BrandEnricherService extends SupabaseBaseService {
         boilerplateRisk: bl.boilerplateRisk,
       }));
 
-      const renderedBlocks = blocks.map((bl) => ({
-        id: bl.id,
-        type: bl.type,
-        title: bl.title,
-        renderedText: bl.renderedText || '',
-        specificityWeight: bl.specificityWeight,
-        boilerplateRisk: bl.boilerplateRisk,
-      }));
+      const renderedBlocks = blocks.map(
+        ({ semanticPayload: _semanticPayload, ...stored }) => ({
+          ...stored,
+          renderedText: stored.renderedText || '',
+        }),
+      );
 
       // Section scores
       const sectionScores: Record<string, number> = {};
@@ -329,6 +339,37 @@ export class R7BrandEnricherService extends SupabaseBaseService {
 
   // ── RAG Loader retiré (ADR-031/046) — RAG = retrieval chatbot only.
   //    L'éditorial marque vient de BrandEditorialService (DB) ; voir enrichSingle.
+
+  // ── Blocs relus ──
+
+  /** Une lecture en échec arrête la régénération : sans elle, les textes relus seraient perdus. */
+  private async fetchReviewedBlocks(pageKey: string): Promise<StoredR7Block[]> {
+    const { data, error } = await this.client
+      .from(R7_TABLES.pages)
+      .select('rendered_json')
+      .eq('page_key', pageKey)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`lecture des blocs relus impossible : ${error.message}`);
+    }
+    const stored: StoredR7Block[] = data?.rendered_json?.blocks ?? [];
+    return stored.filter((bl) => bl.reviewed === true);
+  }
+
+  /** Un bloc relu remplace le bloc composé ; il reste même si rien n'est composé pour lui. */
+  private keepReviewedBlocks(
+    composed: R7Block[],
+    reviewed: StoredR7Block[],
+  ): R7Block[] {
+    const byId = new Map(composed.map((bl) => [bl.id, bl]));
+    for (const bl of reviewed) {
+      byId.set(bl.id, {
+        ...bl,
+        semanticPayload: byId.get(bl.id)?.semanticPayload ?? [],
+      });
+    }
+    return [...byId.values()].sort((a, b) => blockRank(a) - blockRank(b));
+  }
 
   // ── Compose Blocks ──
 
