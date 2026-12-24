@@ -890,7 +890,7 @@ export default function BlogPiecesAutoIndex() {
       </section>
 
       {/* CTA */}
-      <section className="relative py-24 bg-gradient-to-br from-blue-600 text-white overflow-hidden">
+      <section className="relative py-24 bg-gradient-to-br from-blue-600 to-blue-800 text-white overflow-hidden">
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:32px_32px]" />
         <div className="absolute top-0 left-0 w-96 h-96 bg-primary/60/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
@@ -927,7 +927,7 @@ export default function BlogPiecesAutoIndex() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="w-full sm:w-auto border-2 border-white text-white hover:bg-white hover:text-blue-600 transition-all px-8 py-6 text-lg font-semibold rounded-xl"
+                  className="w-full sm:w-auto border-2 border-white bg-blue-800 text-white hover:bg-white hover:text-blue-600 transition-all px-8 py-6 text-lg font-semibold rounded-xl"
                 >
                   Voir nos conseils
                 </Button>
@@ -941,7 +941,7 @@ export default function BlogPiecesAutoIndex() {
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />
-                <span>Livraison rapide 24-48h</span>
+                <span>Expédié sous 24-48h</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success/60 animate-pulse" />

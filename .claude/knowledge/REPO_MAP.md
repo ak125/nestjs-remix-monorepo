@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: cc287aefc2737f9b3f413643ce14fb8f8861542f63582ca0dde9566beb80dd95
+source_sha256: 8f6e4b0f6c22f2e0031ab53156fbde337e52ac2f1a8cddc51992470a30d187b4
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3365 |
-| DB tables (Layer 1) | 316 |
-| DB RPC (Layer 1) | 272 |
+| Files (Layer 1) | 3446 |
+| DB tables (Layer 1) | 320 |
+| DB RPC (Layer 1) | 276 |
 | Dependencies (Layer 1) | 237 |
-| Runtime entrypoints (Layer 1) | 1023 |
+| Runtime entrypoints (Layer 1) | 1025 |
 
-Source sotFingerprint: `a5ed2d31fc81`.
+Source sotFingerprint: `5cee5fd77a20`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 205 (test=187, service=13, config=4, controller=1)
+- **Files**: 240 (test=222, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (189), __unassigned__ (16)
+- **Top owners**: @ak125 (224), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=189
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=224
 
 ### D3 — SEO & Sitemap
 
@@ -61,19 +61,19 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D4 — Vehicle / Compatibility
 
-- **Files**: 119 (service=68, test=33, config=12, controller=6)
+- **Files**: 120 (service=68, test=34, config=12, controller=6)
 - **Runtime entrypoints**: 47
-- **Top owners**: @ak125/vehicle-team (78), @ak125 (41)
+- **Top owners**: @ak125/vehicle-team (79), @ak125 (41)
 - **Knowledge prose**: [`diagnostic-engine`](modules/diagnostic-engine.md), [`mcp-validation`](modules/mcp-validation.md), [`vehicle-context`](modules/vehicle-context.md), [`vehicles`](modules/vehicles.md)
-- **Status**: LIVE=72, UNKNOWN=47
+- **Status**: LIVE=72, UNKNOWN=48
 
 ### D5 — Blog / Content
 
-- **Files**: 47 (service=31, test=10, controller=6)
+- **Files**: 48 (service=31, test=11, controller=6)
 - **Runtime entrypoints**: 26
-- **Top owners**: @ak125/content-team (47)
+- **Top owners**: @ak125/content-team (48)
 - **Knowledge prose**: [`blog`](modules/blog.md)
-- **Status**: LIVE=33, UNKNOWN=14
+- **Status**: LIVE=33, UNKNOWN=15
 
 ### D6 — RAG & AI Engine
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 952 (config=462, route=248, service=179, controller=39, test=24)
+- **Files**: 959 (config=467, route=248, service=180, controller=39, test=25)
 - **Runtime entrypoints**: 347
-- **Top owners**: @ak125/frontend-team (683), @ak125/admin-team (269)
+- **Top owners**: @ak125/frontend-team (689), @ak125/admin-team (270)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=516, UNKNOWN=436
+- **Status**: LIVE=518, UNKNOWN=441
 
 ### D9 — Import / ETL / Normalisation
 
@@ -116,11 +116,11 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D11 — Commerce & Users
 
-- **Files**: 341 (service=212, test=87, controller=40, config=2)
-- **Runtime entrypoints**: 135
-- **Top owners**: @ak125 (155), @ak125/payments-team (95), @ak125/auth-team (79)
+- **Files**: 361 (service=220, test=96, controller=41, config=4)
+- **Runtime entrypoints**: 137
+- **Top owners**: @ak125 (159), @ak125/payments-team (111), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=198, UNKNOWN=143
+- **Status**: LIVE=209, UNKNOWN=152
 
 ### D12 — Marketing & Video
 
@@ -132,10 +132,10 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D13 — Config & System
 
-- **Files**: 267 (script=99, service=75, config=54, test=39)
+- **Files**: 268 (script=100, service=75, config=54, test=39)
 - **Runtime entrypoints**: 16
-- **Top owners**: @ak125 (267)
-- **Status**: LIVE=93, UNKNOWN=174
+- **Top owners**: @ak125 (268)
+- **Status**: LIVE=93, UNKNOWN=175
 
 ### D14 — Gamme Aggregates & V-Level
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `a5ed2d31fc81`.
 
 ### D15 — Security & Governance
 
-- **Files**: 382 (test=230, service=86, script=63, config=2, controller=1)
+- **Files**: 398 (test=245, service=87, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (382)
+- **Top owners**: @ak125 (398)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=323
+- **Status**: LIVE=59, UNKNOWN=339
 
 ### D16 — Maintenance
 
@@ -164,12 +164,12 @@ Source sotFingerprint: `a5ed2d31fc81`.
 ### UNKNOWN — Unknown (overlay non résolu)
 
 - **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
-- **DB tables**: 316
-- **DB RPC**: 272
+- **DB tables**: 320
+- **DB RPC**: 276
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
-- **Status**: LIVE=139, UNKNOWN=104
+- **Status**: LIVE=140, UNKNOWN=103
 
 ## Voir aussi
 

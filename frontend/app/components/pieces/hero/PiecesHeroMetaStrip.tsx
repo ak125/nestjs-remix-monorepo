@@ -1,23 +1,27 @@
-import { SITE_TRUST_CLAIMS } from './site-trust-claims';
+import { useReturnPolicy } from "~/hooks/useRootData";
+
+import { siteTrustClaims } from "./site-trust-claims";
 
 /**
  * `PiecesHeroMetaStrip` — Tier 3 du `PiecesHeroTrustStrip`.
  *
  * Ligne de garanties commerciales/légales : Expédition / Retour / Paiement.
  *
- * **Source unique** : `SITE_TRUST_CLAIMS` (3 entrées canon). Le composant
- * ne hardcode jamais ces labels — un test anti-drift le vérifie.
+ * **Source unique** : `siteTrustClaims()` (3 entrées canon, la garantie
+ * « retours » lue dans la politique servie). Le composant ne hardcode jamais
+ * ces labels — un test anti-drift le vérifie.
  *
  * Bullets séparateurs : `<span aria-hidden="true">•</span>` (markup minimal,
  * pas le `Separator` Shadcn qui ajouterait inutilement du DOM pour un point
  * purement décoratif).
  */
 export function PiecesHeroMetaStrip() {
+  const claims = siteTrustClaims(useReturnPolicy());
   return (
-    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-body text-xs font-medium text-white/85">
-      {SITE_TRUST_CLAIMS.map((claim, idx) => {
+    <ul className="flex w-fit flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl bg-white/90 px-4 py-2 font-body text-xs font-medium text-slate-900">
+      {claims.map((claim, idx) => {
         const Icon = claim.icon;
-        const isLast = idx === SITE_TRUST_CLAIMS.length - 1;
+        const isLast = idx === claims.length - 1;
         return (
           <li
             key={claim.id}
@@ -32,7 +36,7 @@ export function PiecesHeroMetaStrip() {
               {claim.label}
             </span>
             {!isLast && (
-              <span className="text-white/30" aria-hidden="true">
+              <span className="text-slate-400" aria-hidden="true">
                 •
               </span>
             )}

@@ -2,6 +2,7 @@
  * R1 ROUTER — Fonctions pures pour construire les données de la page gamme.
  * Extraits de pieces.$slug.tsx pour testabilité et lisibilité.
  */
+import { SITE_CONFIG } from "~/config/site";
 import { type GammePagePurchaseGuideData } from "~/types/gamme-page-contract.types";
 import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
@@ -243,7 +244,7 @@ export function buildGammeJsonLd(params: {
         logo: "https://www.automecanik.com/logo.png",
         contactPoint: {
           "@type": "ContactPoint",
-          telephone: "+33-1-48-47-96-27",
+          telephone: SITE_CONFIG.contact.phone.raw,
           email: "contact@automecanik.com",
           contactType: "Service Client",
           areaServed: "FR",
@@ -268,7 +269,7 @@ export function buildHeroProps(params: {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
     "400 000+ pièces",
-    "Livraison 24-48h",
+    "Expédié sous 24-48h",
     "Paiement sécurisé",
     "Experts gratuits",
   ];

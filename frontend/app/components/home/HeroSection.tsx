@@ -18,7 +18,7 @@ import VehicleSelector from "~/components/vehicle/VehicleSelector";
 const HERO_TRUST = [
   { icon: CheckCircle, label: "Compatibilité vérifiée" },
   { icon: Award, label: "Pièces neuves de grandes marques" },
-  { icon: Truck, label: "Livraison 24\u201348h" },
+  { icon: Truck, label: "Expédié sous 24\u201348h" },
 ];
 
 const TAB_ITEMS = [

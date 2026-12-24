@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub, MemoryRouter } from "react-router";
+import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import CartPage from "~/routes/cart";
@@ -141,15 +141,20 @@ describe("Du panier à la commande", () => {
   it("affiche les exemplaires et conserve la motorisation sans inventer de puissance", () => {
     expect(formatVehicleName(vehicle)).toBe("RENAULT CLIO III 1.5 dCi");
     const data = cart(2);
-    render(
-      <MemoryRouter>
-        <CheckoutOrderSummary
-          cart={data}
-          total={20}
-          vehicle={{ ...vehicle, type_power_ps: 86 }}
-        />
-      </MemoryRouter>,
-    );
+    // Routeur de données : le récapitulatif lit les politiques du root loader.
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: () => (
+          <CheckoutOrderSummary
+            cart={data}
+            total={20}
+            vehicle={{ ...vehicle, type_power_ps: 86 }}
+          />
+        ),
+      },
+    ]);
+    render(<Stub />);
     expect(screen.getAllByText(/2 articles/)).toHaveLength(2);
     expect(screen.queryByText(/1 article/)).toBeNull();
     expect(screen.getByText(/1.5 dCi · 86 ch/)).toBeTruthy();

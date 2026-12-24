@@ -18,20 +18,9 @@ import {
 import { isValidImagePath } from "../utils/image-optimizer";
 import {
   convertStarsToNote,
+  getPriceRange,
   sortPiecesInPlace,
 } from "../utils/pieces-filters.utils";
-
-// ⚡ Helper functions pré-définies (évite recréation à chaque render)
-const getPriceCategory = (price: number): "low" | "medium" | "high" => {
-  if (price < 50) return "low";
-  if (price < 150) return "medium";
-  return "high";
-};
-
-const matchesPriceFilter = (price: number, priceRange: string): boolean => {
-  if (priceRange === "all") return true;
-  return getPriceCategory(price) === priceRange;
-};
 
 export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
   // ✅ Protection: S'assurer que pieces est toujours un tableau (stabilisé avec useMemo)
@@ -101,7 +90,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
     // ⚡ UNE SEULE BOUCLE pour tout calculer
     for (let i = 0; i < pieces.length; i++) {
       const piece = pieces[i];
-      const price = piece.price || 0;
+      const priceRange = getPriceRange(piece);
       const brand = piece.brand || "";
       const quality = piece.quality || "";
       const note = convertStarsToNote(piece.stars);
@@ -143,7 +132,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
       const matchesQuality =
         !hasQualityFilter || quality === activeFilters.quality;
       const matchesPrice =
-        !hasPriceFilter || matchesPriceFilter(price, activeFilters.priceRange);
+        !hasPriceFilter || priceRange === activeFilters.priceRange;
       const matchesAvail = !hasAvailFilter || piece.stock === "En stock";
       const matchesPosition =
         !hasPositionFilter || piece.side === activeFilters.position;
@@ -182,8 +171,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
         matchesPosition &&
         matchesNote
       ) {
-        const category = getPriceCategory(price);
-        priceCounts[category]++;
+        if (priceRange) priceCounts[priceRange]++;
       }
 
       // ⚡ Ajouter au résultat final si tous les filtres passent

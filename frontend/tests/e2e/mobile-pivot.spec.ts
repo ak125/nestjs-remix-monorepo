@@ -105,7 +105,7 @@ test.describe('PLP - Stock & Delivery Badges (Gaps 2+6)', () => {
     if (await skipIf404(page)) return;
 
     // Chercher texte livraison
-    const deliveryInfo = page.locator('text=Livré 24-48h').first();
+    const deliveryInfo = page.locator('text=Expédié sous 24-48h').first();
 
     // Si au moins un produit en stock, l'info livraison doit être présente
     const hasStockBadge = await page.locator('span:has-text("En stock")').first().isVisible().catch(() => false);

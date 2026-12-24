@@ -2,16 +2,16 @@
 module: orders
 sources:
 - backend/src/modules/orders
-last_scan: '2026-11-18'
+last_scan: '2026-12-24'
 primary_files:
 - backend/src/modules/orders/config/supplier-order-preparation.config.ts
 - backend/src/modules/orders/controllers/order-actions.controller.ts
 - backend/src/modules/orders/controllers/order-archive.controller.ts
+- backend/src/modules/orders/controllers/order-billing.controller.ts
 - backend/src/modules/orders/controllers/orders.controller.ts
 - backend/src/modules/orders/controllers/tickets.controller.ts
 - backend/src/modules/orders/dto/automotive-orders.dto.ts
 - backend/src/modules/orders/dto/index.ts
-- backend/src/modules/orders/dto/orders-enhanced.dto.ts
 depends_on:
 - DatabaseModule
 - ShippingModule
@@ -49,16 +49,17 @@ _Section à rédiger._
 - `SupplierOrderPreparationService`
 - `SupplierLiveQuoteService`
 - `OrderCleanupService`
+- `OrderBillingService`
 
 ### Fichiers primaires
 - [backend/src/modules/orders/config/supplier-order-preparation.config.ts](../../../backend/src/modules/orders/config/supplier-order-preparation.config.ts)
 - [backend/src/modules/orders/controllers/order-actions.controller.ts](../../../backend/src/modules/orders/controllers/order-actions.controller.ts)
 - [backend/src/modules/orders/controllers/order-archive.controller.ts](../../../backend/src/modules/orders/controllers/order-archive.controller.ts)
+- [backend/src/modules/orders/controllers/order-billing.controller.ts](../../../backend/src/modules/orders/controllers/order-billing.controller.ts)
 - [backend/src/modules/orders/controllers/orders.controller.ts](../../../backend/src/modules/orders/controllers/orders.controller.ts)
 - [backend/src/modules/orders/controllers/tickets.controller.ts](../../../backend/src/modules/orders/controllers/tickets.controller.ts)
 - [backend/src/modules/orders/dto/automotive-orders.dto.ts](../../../backend/src/modules/orders/dto/automotive-orders.dto.ts)
 - [backend/src/modules/orders/dto/index.ts](../../../backend/src/modules/orders/dto/index.ts)
-- [backend/src/modules/orders/dto/orders-enhanced.dto.ts](../../../backend/src/modules/orders/dto/orders-enhanced.dto.ts)
 
 <!-- END AUTO-GENERATED -->
 

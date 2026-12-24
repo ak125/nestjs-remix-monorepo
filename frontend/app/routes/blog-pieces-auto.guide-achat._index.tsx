@@ -728,16 +728,6 @@ export default function BlogGuidesIndex() {
 
       {/* ========== HERO INTENTION ========== */}
       <section className="relative py-12 md:py-16 bg-gradient-to-br from-green-600 via-emerald-600 to-green-700 text-white overflow-hidden">
-        {/* Hero background image */}
-        <div className="absolute inset-0 opacity-[0.15]">
-          <img
-            src="/images/og/guide-achat.webp"
-            alt=""
-            className="w-full h-full object-cover"
-            loading="eager"
-          />
-        </div>
-        {/* Gradient overlay for readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-green-700/40 to-emerald-800/60" />
 
         <div className="container mx-auto px-4 relative">
@@ -773,7 +763,7 @@ export default function BlogGuidesIndex() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-2 border-white/80 text-white hover:bg-white/10 font-semibold px-6"
+                className="border-2 border-white/80 bg-green-800 text-white hover:bg-green-900 hover:text-white font-semibold px-6"
               >
                 <a href="#familles">
                   <BookOpen className="w-4 h-4 mr-2" />
@@ -1696,13 +1686,7 @@ export default function BlogGuidesIndex() {
 
       {/* ========== CTA FINAL ========== */}
       <section className="relative py-14 text-white overflow-hidden">
-        <img
-          src="/images/og/transaction.webp"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-          loading="lazy"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-green-700/90 to-emerald-700/85" />
+        <div className="absolute inset-0 bg-gradient-to-r from-green-700 to-emerald-700" />
         <div className="container mx-auto px-4 text-center relative">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">
             Besoin de conseils personnalises ?
@@ -1715,7 +1699,7 @@ export default function BlogGuidesIndex() {
             <Button
               asChild
               size="lg"
-              className="bg-white text-green-600 hover:bg-green-50 font-semibold px-6"
+              className="bg-white text-green-700 hover:bg-green-50 font-semibold px-6"
             >
               <Link to="/blog-pieces-auto/conseils">Explorer les conseils</Link>
             </Button>
@@ -1723,7 +1707,7 @@ export default function BlogGuidesIndex() {
               asChild
               size="lg"
               variant="outline"
-              className="border-2 border-white text-white hover:bg-white/10 font-semibold px-6"
+              className="border-2 border-white bg-green-800 text-white hover:bg-green-900 hover:text-white font-semibold px-6"
             >
               <Link to="/blog-pieces-auto/auto">Pieces par constructeur</Link>
             </Button>

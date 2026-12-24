@@ -1,6 +1,6 @@
 /**
  * ContactService — adresse électronique du formulaire de contact
- * (POST /api/support/contact → submitContactForm, et createContact).
+ * (POST /api/support/contact → submitContactForm).
  *
  * L'adresse passe par le validateur commun : une adresse plus longue que la
  * borne, ou qui n'est pas une chaîne, reçoit la même réponse qu'une adresse
@@ -44,7 +44,6 @@ const TOO_LONG = `${'a'.repeat(EMAIL_MAX_LENGTH)}@example.test`;
 
 describe.each([
   ['submitContactForm (route publique)', 'submitContactForm'],
-  ['createContact', 'createContact'],
 ] as const)('ContactService.%s — adresse électronique', (_label, method) => {
   it.each([
     ['plus longue que la borne', TOO_LONG],
