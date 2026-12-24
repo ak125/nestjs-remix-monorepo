@@ -603,7 +603,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 20,
-      "loc_total": 4254,
+      "loc_total": 4255,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
