@@ -447,6 +447,47 @@ describe("Destination à côté du port (panier)", () => {
   });
 });
 
+describe("Livraison refusée : le montant n'est qu'un sous-total", () => {
+  const refus = {
+    zone: "domtom1",
+    destination: "à La Réunion",
+    free_from_subtotal: null,
+    refusal: "Nous ne livrons pas à cette adresse.",
+  };
+  const ecrans = (delivery?: CartSummary["delivery"]) => {
+    const s = { ...summary(54.38, 0, delivery), total_items: 1 };
+    policy.current = SERVED;
+    policy.cart = { items: [], summary: s };
+    return {
+      panier: texte(<CartSummaryBlock summary={s} isUpdating={false} />),
+      tunnel: texte(
+        <CheckoutOrderSummary cart={{ items: [], summary: s }} total={54.38} />,
+      ),
+      tiroir: texte(<CartSidebarSimple isOpen={false} onClose={() => {}} />),
+    };
+  };
+
+  it.each(["panier", "tunnel", "tiroir"] as const)(
+    "%s : « Sous-total », jamais « Total »",
+    (ecran) => {
+      const html = ecrans(refus)[ecran];
+      expect(html).toMatch(/Sous-total 54,38/);
+      expect(html).not.toMatch(/\bTotal\b/);
+    },
+  );
+
+  it.each([
+    ["panier", /Total TTC 54,38/],
+    ["tunnel", / Total 54,38/],
+    ["tiroir", /Total TTC 54,38/],
+  ] as const)("%s, adresse servie : « Total » inchangé", (ecran, total) => {
+    expect(ecrans()[ecran]).toMatch(total);
+    expect(ecrans({ ...refus, zone: "corse", refusal: null })[ecran]).toMatch(
+      total,
+    );
+  });
+});
+
 describe("Délai annoncé (commande)", () => {
   const recapitulatif = (deliveryZone?: string) =>
     texte(

@@ -109,6 +109,12 @@ function renderCheckout(
   return render(<Stub initialEntries={["/checkout"]} />);
 }
 
+/** Étapes cochées en vert, en haut de page et sur la section de livraison. */
+const etapesVertes = () =>
+  document.querySelectorAll(
+    'nav[aria-label="Etapes de la commande"] .bg-emerald-500, h3 .bg-emerald-500',
+  ).length;
+
 const pay = async () => {
   fireEvent.click(await screen.findByRole("checkbox"));
   fireEvent.submit(document.querySelector("#checkout-form")!);
@@ -126,6 +132,7 @@ describe("Commande livrée en Corse", () => {
     await waitFor(() =>
       expect(document.body.textContent).toMatch(/Payer 66,68/),
     );
+    expect(etapesVertes()).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/64,28/);
     // Aucun délai sourcé pour la Corse : pas de date de métropole.
     expect(document.body.textContent).toContain("Expédié sous 24-48h");
@@ -170,37 +177,86 @@ describe("Adresse non servie (questions 73 et 186)", () => {
     });
   });
 
-  it("adresse belge enregistrée → motif affiché, aucun paiement possible", async () => {
-    renderCheckout({ zipCode: "1000", country: "BELGIQUE" });
-    expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
-    expect(document.body.textContent).toContain("Indisponible");
-    expect(document.body.textContent).not.toMatch(/Offerte|Livraison estim/);
+  /** Sous le refus : adresse ouverte, rien de validé, rien à payer. */
+  const expectAdresseOuverteSansPaiement = () => {
+    expect(etapesVertes()).toBe(0);
+    expect(document.querySelectorAll("[name=paymentMethod]")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /Payer/ })).toBeNull();
+    expect(screen.getByLabelText(/^Code postal/)).toHaveProperty(
+      "disabled",
+      false,
+    );
+    expect(
+      screen.getByRole("button", { name: "Continuer vers le paiement" }),
+    ).toHaveProperty("disabled", true);
     // Barre du bas (mobile) : plus de montant à payer.
     expect(
       screen.getByRole("button", { name: "Livraison indisponible" }),
     ).toHaveProperty("disabled", true);
-
-    await pay();
-    expect(toastError).toHaveBeenLastCalledWith(REFUS);
-    expect(action).not.toHaveBeenCalled();
-  });
+  };
 
   it.each([
+    ["BELGIQUE", "1000"],
     ["France", "97400"],
     ["LA REUNION", "97400"],
     ["Guadeloupe", "97110"],
   ])(
-    "compte, adresse enregistrée %s %s → motif affiché, aucun paiement",
+    "compte, adresse enregistrée %s %s → étape de livraison ouverte, aucun paiement",
     async (country, zipCode) => {
       renderCheckout({ zipCode, city: "Saint-Denis", country });
       expect((await screen.findByRole("alert")).textContent).toContain(REFUS);
       expect(document.body.textContent).toContain("Indisponible");
+      expect(document.body.textContent).not.toMatch(/Offerte|Livraison estim/);
+      expectAdresseOuverteSansPaiement();
 
-      await pay();
+      // Écran contourné (formulaire envoyé quand même) : rien ne part.
+      fireEvent.submit(document.querySelector("#checkout-form")!);
       expect(toastError).toHaveBeenLastCalledWith(REFUS);
       expect(action).not.toHaveBeenCalled();
+
+      // Le client choisit la métropole : il n'est bloqué nulle part.
+      const code = screen.getByLabelText(/^Code postal/);
+      fireEvent.change(screen.getByLabelText(/^Pays/), {
+        target: { value: "France" },
+      });
+      fireEvent.change(code, { target: { value: "7" } });
+      expect(document.body.contains(code)).toBe(true);
+      expect(screen.queryByRole("button", { name: /Payer/ })).toBeNull();
+      fireEvent.change(code, { target: { value: "75002" } });
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      const suite = screen.getByRole("button", {
+        name: "Continuer vers le paiement",
+      });
+      expect(suite).toHaveProperty("disabled", false);
+      fireEvent.click(suite);
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("button", { name: /Payer/ }).length,
+        ).toBeGreaterThan(0),
+      );
+      expect(etapesVertes()).toBeGreaterThan(0);
+      await pay();
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
     },
   );
+
+  it("panier déjà refusé → l'étape de paiement ne s'ouvre à aucun moment", async () => {
+    delivery = {
+      zone: "domtom1",
+      destination: "à La Réunion",
+      free_from_subtotal: null,
+      refusal: REFUS,
+    };
+    renderCheckout({ zipCode: "97400", city: "Saint-Denis" });
+    await screen.findByText("Finalisez votre commande");
+    // Avant même la réponse du serveur pour cette adresse.
+    expect(postShipping).not.toHaveBeenCalled();
+    expect(etapesVertes()).toBe(0);
+    expect(document.querySelectorAll("[name=paymentMethod]")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /Payer/ })).toBeNull();
+    await screen.findByRole("alert");
+    expectAdresseOuverteSansPaiement();
+  });
 
   it("liste des pays : aucun territoire d'outre-mer proposé", async () => {
     renderCheckout({ zipCode: "600", country: "France" });
