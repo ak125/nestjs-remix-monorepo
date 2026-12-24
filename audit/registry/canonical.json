@@ -3364,7 +3364,7 @@
           }
         ],
         "definedInMigrations": [
-          "20261118_r2_images_bmp_extension.sql"
+          "20261224_listing_prix_exact_centimes_mandat_lt22.sql"
         ],
         "domain": "UNKNOWN",
         "id": "public.get_listing_products_extended_filtered",
@@ -3373,7 +3373,7 @@
         "owner": "__unassigned__",
         "parseMode": "parsed",
         "parseWarnings": [],
-        "returnType": "TABLE(id integer, nom text, reference text, reference_clean text, description text, quantite_vente numeric, has_image boolean, has_oem boolean, filtre_gamme text, is_accessory boolean, filtre_side text, marque text, marque_id integer, marque_logo text, nb_stars integer, prix_unitaire integer, prix_ttc numeric, prix_consigne integer, stock_status text, dispo boolean, quality text, score integer, image text)",
+        "returnType": "TABLE(id integer, nom text, reference text, reference_clean text, description text, quantite_vente numeric, has_image boolean, has_oem boolean, filtre_gamme text, is_accessory boolean, filtre_side text, marque text, marque_id integer, marque_logo text, nb_stars integer, prix_unitaire numeric, prix_ttc numeric, prix_consigne numeric, stock_status text, dispo boolean, quality text, score integer, image text)",
         "schema": "public",
         "schemaVersion": "1.0.0",
         "searchPath": [],
@@ -86217,10 +86217,13 @@
       "importedBy": [],
       "imports": [
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/format.ts",
+        "frontend/app/utils/pieces-route.utils.ts",
+        "frontend/app/utils/stock.utils.ts",
         "~/components/ui/badge"
       ],
       "kind": "config",
-      "loc": 309,
+      "loc": 312,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesComparisonView.tsx",
       "risk": "low",
@@ -86380,7 +86383,7 @@
         "~/services/api/rm-api.service"
       ],
       "kind": "config",
-      "loc": 302,
+      "loc": 304,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
       "risk": "low",
@@ -86497,10 +86500,11 @@
       "id": "frontend/app/components/pieces/PiecesRecommendedSection.tsx",
       "importedBy": [],
       "imports": [
-        "frontend/app/types/pieces-route.types.ts"
+        "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/stock.utils.ts"
       ],
       "kind": "config",
-      "loc": 112,
+      "loc": 115,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesRecommendedSection.tsx",
       "risk": "low",
@@ -86568,10 +86572,13 @@
       "id": "frontend/app/components/pieces/PiecesStatistics.tsx",
       "importedBy": [],
       "imports": [
-        "frontend/app/types/pieces-route.types.ts"
+        "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/format.ts",
+        "frontend/app/utils/pieces-route.utils.ts",
+        "frontend/app/utils/stock.utils.ts"
       ],
       "kind": "config",
-      "loc": 285,
+      "loc": 299,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/PiecesStatistics.tsx",
       "risk": "low",
@@ -89957,7 +89964,7 @@
         "frontend/app/utils/pieces-filters.utils.ts"
       ],
       "kind": "config",
-      "loc": 397,
+      "loc": 385,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/use-pieces-filters.ts",
       "risk": "low",
@@ -99294,6 +99301,8 @@
       "domain": "D8",
       "id": "frontend/app/utils/format.ts",
       "importedBy": [
+        "frontend/app/components/pieces/PiecesComparisonView.tsx",
+        "frontend/app/components/pieces/PiecesStatistics.tsx",
         "frontend/app/utils/orders.ts",
         "frontend/app/utils/orders.utils.ts"
       ],
@@ -99774,10 +99783,11 @@
         "frontend/app/hooks/use-pieces-filters.ts"
       ],
       "imports": [
-        "frontend/app/types/pieces-route.types.ts"
+        "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/stock.utils.ts"
       ],
       "kind": "service",
-      "loc": 83,
+      "loc": 104,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-filters.utils.ts",
       "risk": "medium",
@@ -99846,7 +99856,9 @@
       "domain": "D8",
       "id": "frontend/app/utils/pieces-route.utils.ts",
       "importedBy": [
+        "frontend/app/components/pieces/PiecesComparisonView.tsx",
         "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
+        "frontend/app/components/pieces/PiecesStatistics.tsx",
         "frontend/app/routes/constructeurs.$brand.$model.$type.tsx",
         "frontend/app/services/pieces/pieces-route.service.ts",
         "frontend/app/utils/pieces-loader.utils.ts"
@@ -99854,10 +99866,11 @@
       "imports": [
         "@repo/seo-url-contract",
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/stock.utils.ts",
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 345,
+      "loc": 359,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/pieces-route.utils.ts",
       "risk": "medium",
@@ -100210,10 +100223,11 @@
         "@repo/seo-types",
         "~/services/api/rm-api.service",
         "~/types/pieces-route.types",
-        "~/utils/image-optimizer"
+        "~/utils/image-optimizer",
+        "~/utils/pieces-route.utils"
       ],
       "kind": "service",
-      "loc": 344,
+      "loc": 346,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/rm-mapper.ts",
       "risk": "medium",
@@ -100530,8 +100544,13 @@
       "domain": "D8",
       "id": "frontend/app/utils/stock.utils.ts",
       "importedBy": [
+        "frontend/app/components/pieces/PiecesComparisonView.tsx",
         "frontend/app/components/pieces/PiecesGridView.tsx",
         "frontend/app/components/pieces/PiecesListView.tsx",
+        "frontend/app/components/pieces/PiecesRecommendedSection.tsx",
+        "frontend/app/components/pieces/PiecesStatistics.tsx",
+        "frontend/app/utils/pieces-filters.utils.ts",
+        "frontend/app/utils/pieces-route.utils.ts",
         "frontend/app/utils/seo/pieces-schema.utils.ts"
       ],
       "imports": [],
@@ -104191,6 +104210,26 @@
       "loc": 151,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-oem-section.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/pieces-price-stats.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 151,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/pieces-price-stats.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -114961,15 +115000,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "4a13cfb04cbeea931c8cb1c65e9034ebd1cdcfaef38bcd3659326d20c644e803",
+      ".spec/00-canon/repository-registry/ownership.yaml": "3ab58251b40cf77ae813d6bf8d2c67d7906d38affa519252709f1c58ef9da302",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "a43846cd60b93a6d36145db3f34a807d279a28054d92c8c393abe5f1d85ace43",
-      "audit/registry/rpc.json": "41497fe7dc8f24f7e1cf3d763e03c7d97cb9660fa3033c5ed2191c0a6d081669",
+      "audit/registry/files.json": "8ea2de1e1c14cc3040063e6aad4589b89659e281a758e9a3a3fe037940737273",
+      "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "b7565c68ee90708f1d94ece416f94ced13fa98ec87b5e53c1a240a95c4873411"
     },
-    "sotFingerprint": "3b9db708cea9"
+    "sotFingerprint": "a368f82a10d9"
   },
   "runtime": [
     {
