@@ -52372,7 +52372,7 @@
         "backend/src/modules/pricing/index.ts"
       ],
       "kind": "service",
-      "loc": 550,
+      "loc": 549,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/orders/services/order-billing.calc.ts",
       "risk": "high",
@@ -52630,7 +52630,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 40,
+      "loc": 39,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/orders/services/seller-identity.ts",
       "risk": "high",
@@ -114247,15 +114247,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "260c3245c073b889ad7169a6c9fd7c1c30ab5012830d0b14129c0b21b58db3a0",
+      ".spec/00-canon/repository-registry/ownership.yaml": "634ddebe25bb6a810fb457b1a8d3c0b98806ab2a860cfe5794df7cdc8f1376a1",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "38b62ec1ad1f9d9185be60feebff0c2b48d66d518a8831db3f11d62af68d3f28",
+      "audit/registry/files.json": "df8c45316799b2d356bf417687f9ea64e9bb2873e3c8e714893c46673869afea",
       "audit/registry/rpc.json": "41497fe7dc8f24f7e1cf3d763e03c7d97cb9660fa3033c5ed2191c0a6d081669",
       "audit/registry/runtime.json": "df52e9bce3a9799b5c395ac91ada2d8c48ec0450bde3d5e6ae05f91998dec5c1"
     },
-    "sotFingerprint": "54bc5c3615ca"
+    "sotFingerprint": "0a84af9f3102"
   },
   "runtime": [
     {

@@ -22198,7 +22198,7 @@
         "backend/src/modules/pricing/index.ts"
       ],
       "kind": "service",
-      "loc": 550,
+      "loc": 549,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/order-billing.calc.ts",
       "risk": "low",
@@ -22447,7 +22447,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 40,
+      "loc": 39,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/seller-identity.ts",
       "risk": "low",
