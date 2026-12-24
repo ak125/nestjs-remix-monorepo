@@ -18,6 +18,7 @@ import {
   type CtrCurve,
   type LensContext,
   type LensExport,
+  type PageRow,
   type QueryRow,
 } from '../../../../scripts/analytics/opportunity-lens.logic';
 
@@ -51,6 +52,14 @@ const row = (over: Partial<QueryRow> = {}): QueryRow => ({
   page: R1,
   query: 'filtre à huile',
   device: 'mobile',
+  window: 'current',
+  impressions: 1000,
+  clicks: 10,
+  position: 8,
+  ...over,
+});
+const pageRow = (over: Partial<PageRow> = {}): PageRow => ({
+  page: R1,
   window: 'current',
   impressions: 1000,
   clicks: 10,
@@ -876,6 +885,312 @@ describe('ordre des exports', () => {
     const [short] = run(list.slice(0, 2)).decisions;
     expect(short.needs[0].measures[0].source).toBe('28 jours');
     expect(short.needs[0].history[0].source).toBe('90 jours');
+  });
+});
+
+describe('coût du calcul', () => {
+  it('croît comme la taille de l’export, pas comme son carré', () => {
+    const calls = (n: number) => {
+      const pages = Array.from(
+        { length: n },
+        (_, i) =>
+          'https://exemple.test/pieces/filtre-a-huile-7/renault-140/clio-iii-140004/1-5-dci-' +
+          (20000 + i) +
+          '.html',
+      );
+      const e = make({
+        query_rows: pages.map((page, i) =>
+          row({ page, query: 'filtre à huile clio 1.5 dci v' + i }),
+        ),
+        page_rows: pages.map((page) => pageRow({ page })),
+      });
+      const spy = jest.spyOn(String.prototype, 'replace');
+      try {
+        run(e);
+        return spy.mock.calls.length;
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    expect(calls(120) / calls(60)).toBeLessThan(2.5);
+  });
+});
+
+describe('petite base', () => {
+  const lost = (previous: number, current: number) =>
+    run(
+      make({
+        query_rows: [
+          row({ clicks: current, position: 2 }),
+          row({ window: 'previous', clicks: previous, position: 2 }),
+        ],
+        page_rows: [
+          pageRow({ clicks: current }),
+          pageRow({ window: 'previous', clicks: previous }),
+        ],
+      }),
+      { curves: [], verify: ['filtre à huile'] },
+    );
+
+  it('sous 30 clics au départ, la baisse est écrite, sans signal ni action', () => {
+    for (const [previous, current] of [
+      [1, 0],
+      [4, 0],
+      [29, 5],
+    ]) {
+      const report = lost(previous, current);
+      const [d] = report.decisions;
+      expect(d.signals).toEqual([]);
+      expect(d.action.code).toBe('AUCUNE');
+      expect(d.needs[0].loss.status).toBe('petite_base');
+      expect(d.page_totals.loss.status).toBe('petite_base');
+      expect(renderReport(report)).toContain(
+        'évolution : petite base (' + d.page_totals.loss.change_pct + ' %)',
+      );
+    }
+  });
+
+  it('à 30 clics, la perte garde son signal et son action', () => {
+    const [d] = lost(30, 20).decisions;
+    expect(d.signals).toEqual(['PERTE_CLICS']);
+    expect(d.action.code).toBe('EXPLIQUER_PERTE');
+  });
+});
+
+describe('perte d’une page dite une seule fois', () => {
+  const lostPage = (page: string) => [
+    pageRow({ page, clicks: 40 }),
+    pageRow({ page, window: 'previous', clicks: 100 }),
+  ];
+  const needs = [
+    'filtre à huile moteur',
+    'filtre à huile auto',
+    'filtre huile',
+  ];
+  const spoken = (r: ReturnType<typeof run>) =>
+    r.decisions.filter((d) => d.page_totals.loss.status === 'perte').length +
+    r.page_losses.length;
+
+  it('va sur une ligne quand aucune fiche ne porte la page', () => {
+    const report = run(
+      make({
+        query_rows: needs.map((query) => row({ page: R3, query })),
+        page_rows: lostPage(R3),
+      }),
+    );
+    expect(report.decisions.length).toBeGreaterThan(0);
+    for (const d of report.decisions)
+      expect(d.signals).not.toContain('PERTE_CLICS');
+    expect(report.page_losses).toEqual([
+      expect.objectContaining({
+        page: '/blog-pieces-auto/conseils/filtre-a-huile',
+        previous_clicks: 100,
+        clicks: 40,
+        change_pct: -60,
+      }),
+    ]);
+    expect(spoken(report)).toBe(1);
+    expect(renderReport(report).match(/-60 %/g)).toHaveLength(1);
+  });
+
+  it('une petite base est écrite une fois aussi, sans signal', () => {
+    const page_rows = [
+      pageRow({ page: R3, clicks: 1 }),
+      pageRow({ page: R3, window: 'previous', clicks: 4 }),
+      pageRow(),
+    ];
+    const report = run(
+      make({
+        query_rows: needs.map((query) => row({ page: R3, query })),
+        page_rows,
+      }),
+    );
+    expect(report.page_losses).toHaveLength(1);
+    expect(report.page_losses[0]).toMatchObject({ small_base: true });
+    expect(report.small_page_losses).toBe(1);
+    expect(renderReport(report).match(/-75 %/g)).toHaveLength(1);
+    for (const d of report.decisions)
+      expect(d.signals).not.toContain('PERTE_CLICS');
+  });
+
+  it('va sur une seule fiche quand deux rôles visent la même page', () => {
+    const report = run(
+      make({
+        query_rows: ['filtre à huile', 'prix filtre à huile'].map((query) =>
+          row({ query }),
+        ),
+        page_rows: lostPage(R1),
+      }),
+    );
+    expect(report.decisions).toHaveLength(2);
+    expect(
+      report.decisions.filter((d) => d.signals.includes('PERTE_CLICS')),
+    ).toHaveLength(1);
+    expect(spoken(report)).toBe(1);
+    expect(renderReport(report).match(/-60 %/g)).toHaveLength(1);
+  });
+});
+
+describe('page R1 vue ailleurs dans l’export', () => {
+  const onAdvice = (query: string, page_rows = [pageRow()]) =>
+    run(make({ query_rows: [row({ page: R3, query })], page_rows }), {
+      verify: [query],
+    });
+
+  it('propose la page R1, dit qu’elle n’est pas vue sur la requête et garde la page visible', () => {
+    const report = onAdvice('filtre à huile moteur');
+    const [d] = report.decisions;
+    expect(d.destination).toMatchObject({
+      role: 'R1',
+      path: '/pieces/filtre-a-huile-7.html',
+    });
+    expect(d.pg_id).toBe(7);
+    expect(d.destination.reason).toContain('pas vue sur cette requête');
+    expect(d.needs[0].visible_page).toBe(
+      '/blog-pieces-auto/conseils/filtre-a-huile',
+    );
+    expect(renderReport(report)).toContain(
+      '/blog-pieces-auto/conseils/filtre-a-huile (R3, visible)',
+    );
+  });
+
+  it('compte sur la fiche les besoins où la page R1 n’est pas vue', () => {
+    const [d] = run(
+      make({
+        query_rows: [
+          row(),
+          row({ page: R3, query: 'filtre à huile moteur' }),
+          row({ page: R3, query: 'filtre à huile voiture' }),
+        ],
+        page_rows: [pageRow()],
+      }),
+    ).decisions;
+    expect(d.needs).toHaveLength(3);
+    expect(d.destination.reason).toBe(
+      'gamme sans véhicule : choix en R1 ; page R1 de la gamme présente dans l’export, pas vue sur 2 besoins sur 3',
+    );
+  });
+
+  it('ne prend jamais la page R1 d’une autre gamme', () => {
+    const other = pageRow({
+      page: 'https://exemple.test/pieces/filtre-a-air-8.html',
+    });
+    const [d] = onAdvice('filtre à huile moteur', [other]).decisions;
+    expect(d.destination.path).toBeNull();
+    expect(d.destination.reason).toContain('aucune URL R1 observée');
+  });
+
+  it('ne prend pas un nom de véhicule pour un geste', () => {
+    const [d] = onAdvice('filtre à huile passat').decisions;
+    expect(d.intent_role).toBe('R1');
+  });
+
+  it('laisse sur le conseil R3 une question ou un geste', () => {
+    for (const query of [
+      'changer filtre à huile',
+      'démontage filtre à huile',
+      'où se trouve le filtre à huile',
+    ]) {
+      const [d] = onAdvice(query).decisions;
+      expect(d.intent_role).toBe('R3');
+      expect(d.destination).toMatchObject({
+        role: 'R3',
+        path: '/blog-pieces-auto/conseils/filtre-a-huile',
+      });
+    }
+  });
+});
+
+describe('requêtes sans rapport établi', () => {
+  const report = (query: string, page = R1) =>
+    run(
+      make({
+        query_rows: [row({ page, query })],
+        page_rows: [pageRow({ page: CLIO_86 })],
+      }),
+    );
+
+  it.each(['857187 euros', '2012', 'auto cash', 'concurrent-pieces.example'])(
+    '« %s » est listée à part, sans signal ni potentiel',
+    (query) => {
+      const r = report(query);
+      expect(r.decisions).toEqual([]);
+      expect(r.unrelated).toEqual([
+        {
+          query,
+          gamme: 'filtre-a-huile',
+          page: '/pieces/filtre-a-huile-7.html',
+          impressions: 1000,
+          clicks: 10,
+        },
+      ]);
+      expect(renderReport(r)).toContain('« ' + query + ' »');
+    },
+  );
+
+  it.each([
+    '7701476589',
+    '7701 476 589',
+    'purflux ls946',
+    '857187',
+    'valeo 857187',
+    'clio 3',
+    'renault 1.5 dci',
+    'filtres huiles',
+    'filtrre moteur',
+  ])('« %s » reste une demande de la gamme', (query) => {
+    const r = report(query);
+    expect(r.unrelated).toEqual([]);
+    expect(r.decisions).toHaveLength(1);
+  });
+
+  it('ne juge pas une requête vue sur une page sans gamme', () => {
+    expect(report('auto cash', 'https://exemple.test/').unrelated).toEqual([]);
+  });
+
+  it('donne un sort à chaque requête de l’export, une seule fois', () => {
+    const r = run(
+      make({
+        query_rows: [
+          row(),
+          row({ query: '2012' }),
+          row({ query: 'filtre à huile rare', position: 60 }),
+          row({ query: 'filtre huile ancien', window: 'previous' }),
+          row({ query: 'site:exemple.test filtre' }),
+        ],
+      }),
+      { curves: [] },
+    );
+    const fate = Object.fromEntries(r.queries.map((q) => [q.query, q.state]));
+    expect(r.queries).toHaveLength(5);
+    expect(fate).toEqual({
+      'filtre à huile': 'fiche',
+      '2012': 'sans_rapport',
+      'filtre à huile rare': 'sans_signal',
+      'filtre huile ancien': 'hors_fenetre',
+      'site:exemple.test filtre': 'operateur',
+    });
+    expect(r.queries.find((q) => q.state === 'fiche')?.card).toBe(
+      r.decisions[0].id,
+    );
+  });
+
+  it('garde la trace d’une intention vue sur deux gammes et sur une page sans gamme', () => {
+    const { queries } = run(
+      make({
+        query_rows: [
+          row({ query: 'filtre' }),
+          row({ query: 'filtre', page: '/pieces/filtre-a-air-8.html' }),
+          row({ query: 'filtré', page: '/blog-pieces-auto/auto' }),
+        ],
+      }),
+    );
+    expect(queries).toContainEqual({
+      query: 'filtré',
+      gamme: null,
+      state: 'page_sans_gamme',
+      card: null,
+    });
   });
 });
 

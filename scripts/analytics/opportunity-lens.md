@@ -42,7 +42,7 @@ couverture est inconnue, ne déclenche aucune perte.
 | `RANG_4_15` | position 4 à 15 sur un appareil, intention commerciale | mandat du 24 décembre 2026 |
 | `RANG_16_30` | au-delà de 15, jusqu'à 30 ; concurrence à étudier avant toute conclusion | même mandat |
 | `CTR_FAIBLE` | borne haute de Wilson sous le CTR de référence, au moins 100 impressions | `rpc_seo_low_ctr_v4` pour le plancher |
-| `PERTE_CLICS` | baisse strictement supérieure à 30 % ; petite base signalée sous 30 clics | même mandat ; `experimentReport` pour la base |
+| `PERTE_CLICS` | baisse strictement supérieure à 30 %, 30 clics au départ ou plus ; en dessous, « petite base » écrite, sans signal ni action | même mandat ; `experimentReport` pour la base |
 | `MULTI_URL` | rôles distincts : complémentaires ; véhicules distincts : variantes ; même entité ou alternance : concurrence probable | `role-matrix.md` |
 | `OFFRE_INSUFFISANTE` | offre déclarée non vendable dans le contexte | contexte fourni |
 
@@ -55,7 +55,16 @@ Ce sont des hypothèses de pilotage : elles ne remplacent aucun seuil métier.
   avec ses mesures et ses signaux ; sans page établie, chaque besoin garde sa fiche. L'identifiant ne
   dépend pas des requêtes présentes. Les potentiels d'une fiche s'ajoutent sur la fenêtre la plus récente seulement.
 - Jeu le plus récent, dans l'ordre : date de fin, fenêtre la plus courte, identifiant de la source.
-- La page responsable est une URL **observée** dans l'export. Sinon le besoin est consigné, sans URL.
+- La page responsable est une URL **observée** dans l'export. La page R1 ou R3 de la gamme absente du besoin est
+  cherchée dans tout l'export et proposée avec la mention « pas vue sur cette requête » ; la page visible reste
+  écrite. Rien d'observé : le besoin est consigné, sans URL.
+- Une question ou un geste (« comment », « changer ») vu sur un conseil R3 reste en R3 (`role-matrix.md`).
+- Une baisse de page est dite une fois : sur la première fiche de cette page, sinon dans « Pages en perte ».
+- Sans rapport établi : la requête ne partage aucun mot avec la gamme ni avec un véhicule vu dans l'export (une
+  lettre d'écart admise dès six lettres) et ne porte aucune référence de pièce (sept chiffres, code mêlant lettres
+  et trois chiffres, ou code de cinq ou six chiffres seul ou avec une marque de pièces). Elle est listée, sans
+  signal ni potentiel. Un synonyme (« calorstat ») y tombe aussi : la liste se relit.
+- `queries` donne le sort de chaque requête lue, par gamme : aucune n'est écartée en silence.
 - Carburant : sigles de `FUEL_IMPLYING_TYPE_TOKENS` (`packages/seo-types`), plus « essence », « diesel »,
   « gasoil », « gazole » et le « d » de « 1.9 d ». Essence contre diesel écarte la page ; un carburant que l'URL
   ne dit pas est « non vérifié » ; un mot de motorisation absent de la requête laisse « motorisation incomplète ».
