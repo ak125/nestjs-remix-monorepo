@@ -2,7 +2,7 @@
   "_generated_by": "scripts/audit/build-db-usage-map.js",
   "note": "Candidates only — never a \"dead\" verdict. A real DROP table/function goes through the RPC Gate + a vault ADR, never from this map.",
   "important_caveats": [
-    "784 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
+    "785 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
     "8 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
@@ -17,12 +17,12 @@
     "rpc_with_callsites": 118,
     "trigger_functions": 30,
     "candidate_orphan_rpc": 138,
-    "dynamic_from_callsites": 784,
+    "dynamic_from_callsites": 785,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
     "migrations_scanned": 472,
-    "backend_files_scanned": 1597
+    "backend_files_scanned": 1598
   },
   "tables": {
     "___config": {
@@ -10518,42 +10518,49 @@
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 882,
+      "line": 347,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 905,
+      "line": 923,
+      "form": "OBJ.KEY",
+      "resolved_table": "__seo_r7_pages",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
+      "line": 946,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 913,
+      "line": 954,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 933,
+      "line": 974,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_fingerprints",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 951,
+      "line": 992,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_regeneration_queue",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
-      "line": 962,
+      "line": 1003,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r7_qa_reviews",
       "refusal": null
