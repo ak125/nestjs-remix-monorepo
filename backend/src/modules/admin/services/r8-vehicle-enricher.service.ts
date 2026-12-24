@@ -8,7 +8,7 @@ import type { ResourceGroup } from '../../../config/execution-registry.types';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
 import { SupabaseRpcError } from '../../../security/rpc-gate/rpc-gate.errors';
-import { RETURN_POLICY } from '../../cart/config/return-policy.config';
+import { RETURN_POLICY } from '../../cart';
 import { EnricherTextUtils } from './enricher-text-utils.service';
 import {
   R8_TABLES,

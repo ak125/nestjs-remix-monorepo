@@ -16,7 +16,7 @@
  * No personal data: catalogue identifiers only.
  */
 
-import { RETURN_POLICY } from '../../cart/config/return-policy.config';
+import { RETURN_POLICY } from '../../cart';
 import { R8VehicleEnricherService } from './r8-vehicle-enricher.service';
 import {
   extractCatalogFamiliesFromRpc,
