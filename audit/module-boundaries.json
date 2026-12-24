@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6489,
+      "loc_total": 6490,
       "has_barrel": true
     },
     "blog": {
@@ -250,11 +250,12 @@
         "backend/src/modules/errors/controllers",
         "backend/src/modules/errors/entities",
         "backend/src/modules/errors/filters",
-        "backend/src/modules/errors/services"
+        "backend/src/modules/errors/services",
+        "backend/src/modules/errors/utils"
       ],
-      "files_count": 9,
-      "loc_total": 3040,
-      "has_barrel": false
+      "files_count": 11,
+      "loc_total": 3145,
+      "has_barrel": true
     },
     "frontend-routes": {
       "dirs": [
@@ -461,8 +462,8 @@
         "backend/src/modules/messages/dto",
         "backend/src/modules/messages/repositories"
       ],
-      "files_count": 8,
-      "loc_total": 1737,
+      "files_count": 9,
+      "loc_total": 1825,
       "has_barrel": true
     },
     "metadata": {
@@ -504,8 +505,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 37,
-      "loc_total": 12138,
+      "files_count": 38,
+      "loc_total": 12215,
       "has_barrel": true
     },
     "payments": {
@@ -905,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 38,
-      "loc_total": 11540,
+      "loc_total": 11549,
       "has_barrel": true
     },
     "system": {
@@ -937,6 +938,7 @@
         "backend",
         "backend/tests",
         "backend/tests/__mocks__/@repo",
+        "backend/tests/helpers",
         "backend/tests/unit",
         "backend/tests/unit/ai-probe",
         "backend/tests/unit/helpers",
@@ -972,8 +974,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 512,
-      "loc_total": 106729,
+      "files_count": 516,
+      "loc_total": 107851,
       "has_barrel": true
     },
     "upload": {
@@ -995,7 +997,7 @@
         "backend/src/modules/users/services"
       ],
       "files_count": 27,
-      "loc_total": 5420,
+      "loc_total": 5418,
       "has_barrel": true
     },
     "vehicle-context": {
@@ -1888,6 +1890,16 @@
       "count": 1
     },
     {
+      "from": "messages",
+      "to": "errors",
+      "count": 1
+    },
+    {
+      "from": "messages",
+      "to": "orders",
+      "count": 2
+    },
+    {
       "from": "metadata",
       "to": "config",
       "count": 2
@@ -2188,6 +2200,11 @@
       "count": 1
     },
     {
+      "from": "support",
+      "to": "orders",
+      "count": 2
+    },
+    {
       "from": "system",
       "to": "database",
       "count": 2
@@ -2215,11 +2232,6 @@
     {
       "from": "users",
       "to": "database",
-      "count": 1
-    },
-    {
-      "from": "users",
-      "to": "messages",
       "count": 1
     },
     {
