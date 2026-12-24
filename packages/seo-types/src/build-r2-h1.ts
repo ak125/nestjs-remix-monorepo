@@ -1,73 +1,72 @@
 /**
- * buildR2H1Emitted — reproduction BYTE-IDENTIQUE du H1 R2 (pièces) réellement émis.
+ * H1 des pages R2 (pièces d'une gamme pour un véhicule).
  *
- * Source de vérité = le `<h1>` rendu par `PiecesHeader.tsx:115-121` (route
- * `pieces.$gamme.$marque.$modele.$type`). Aujourd'hui ce H1 est composé inline dans le
- * JSX à partir des helpers déjà partagés de ce package (`pickH1Suffix`,
- * `enrichTypeNameForHeadings`, `SEO_PRICE_VARIATIONS`). On centralise l'assemblage ici
- * pour que le frontend rende ce builder ET que le fingerprint hashe la même fonction
- * (plan rév.9, Track A, PR-D).
+ * Le H1 est le titre servi à Google, suivi des années du véhicule :
+ *   « Filtre à huile Renault Clio III 1.5 dCi 86 ch (2005-2012) »
  *
- * ⚠️ NE PAS confondre avec `buildR2H1` (backend `r2-heading-policy.utils.ts:11`,
- * format « {rangeLabel} pour {label} ») : contrat de planning R2 **distinct**, autre page,
- * autre string — n'a jamais été ce que `PiecesHeader` émet. Ne pas fusionner.
+ * Le titre arrive déjà composé et départagé (gabarit `sgc_title`,
+ * `SeoTemplateService`, `R2TitleCollisionService`) : il est repris tel quel.
+ * Sans gabarit, la page n'a pas de titre composé : `buildR2VehicleLabel`
+ * assemble alors les mêmes éléments avec les mêmes fonctions que ce gabarit.
  *
- * Règle d'assemblage BYTE-CRITIQUE : le JSX rend ses enfants `{a} {b}{" "}{c}…` comme
- * `[a, b, c, …].map(p => p ?? "").join(" ")` — un champ `undefined` (ex. `marque?.toUpperCase()`)
- * rend une chaîne VIDE (et un double-espace), JAMAIS le texte littéral "undefined". On reproduit
- * donc `.map(p => p ?? "").join(" ")`, surtout PAS un template `${}`.
- *
- * Pur : compose les helpers partagés (inchangés) + un join déterministe. Aucune I/O.
+ * ⚠️ NE PAS confondre avec `buildR2H1` (backend `r2-page-plan.service.ts`,
+ * format « {gamme} pour {label} ») : contrat de planning, jamais affiché.
  */
-
 import {
-  pickH1Suffix,
-  SEO_PRICE_VARIATIONS,
-  type ContextKeys,
-} from "./seo-variations.js";
-import { enrichTypeNameForHeadings } from "./vehicle-aware-label.js";
+  buildR2TitleTypeLabel,
+  normalizeVehicleNameCase,
+} from "./vehicle-aware-label.js";
 
-export interface R2H1EmittedInput {
-  /** `gamme.name` (jamais uppercase). */
+export interface R2VehicleLabelInput {
   gammeName: string;
-  /** `vehicle.marque` brut — le builder applique `.toUpperCase()` (peut être absent). */
-  marque?: string;
-  /** `vehicle.modele` brut — le builder applique `.toUpperCase()` (peut être absent). */
-  modele?: string;
-  /** `type_name` DÉJÀ résolu au call site (`vehicle.typeName || vehicle.type`, cf. PiecesHeader:72). */
-  typeName?: string;
-  typePowerPs?: string | number;
-  typeFuel?: string;
-  /** `{ typeId, pgId }` — clé de rotation déterministe (typeId du véhicule, pgId = gamme.id). */
-  ctx: ContextKeys;
-  /** Pool technique per-gamme (`__seo_gamme_car_switch.sgcs_alias=2`). Vide → rotation prix. */
-  compSwitch2?: readonly string[];
-  /** Override legacy `prixPasCherText` (brut, peut être absent → "au meilleur prix"). */
-  literalFallback?: string;
+  marque: string;
+  modele: string;
+  typeName: string;
+  powerPs?: string | number | null;
+  fuel?: string | null;
 }
 
-/** Reproduit `PiecesHeader.tsx:115-121` au byte près (visible H1 R2). */
-export function buildR2H1Emitted(input: R2H1EmittedInput): string {
-  const finalText = pickH1Suffix({
-    compSwitch2: input.compSwitch2,
-    priceVariations: SEO_PRICE_VARIATIONS,
-    ctx: input.ctx,
-    literalFallback: input.literalFallback ?? "au meilleur prix",
-  });
+export interface R2H1Input {
+  /** Titre servi, sans suffixe de site. */
+  title: string;
+  yearFrom?: string | number | null;
+  yearTo?: string | number | null;
+}
 
-  const enrichedTypeLabel = enrichTypeNameForHeadings({
-    typeName: input.typeName,
-    powerPs: input.typePowerPs?.toString(),
-    fuel: input.typeFuel,
-  }).value;
-
+/** « <gamme> <marque> <modèle> <type> [carburant] <puissance> ch ». */
+export function buildR2VehicleLabel(input: R2VehicleLabelInput): string {
   return [
-    input.gammeName,
-    input.marque?.toUpperCase(),
-    input.modele?.toUpperCase(),
-    enrichedTypeLabel,
-    finalText,
+    input.gammeName.trim(),
+    normalizeVehicleNameCase(input.marque),
+    normalizeVehicleNameCase(input.modele),
+    buildR2TitleTypeLabel({
+      typeName: input.typeName,
+      powerPs: String(input.powerPs ?? ""),
+      fuel: input.fuel ?? "",
+    }),
   ]
-    .map((part) => part ?? "")
+    .filter(Boolean)
     .join(" ");
+}
+
+function toYear(value: string | number | null | undefined): string {
+  const year = String(value ?? "").trim();
+  return /^(19|20)\d{2}$/.test(year) ? year : "";
+}
+
+/**
+ * Années de production : « (2005-2012) », « (2012) » pour une seule année,
+ * « depuis 2012 » sans fin connue, chaîne vide sans début connu.
+ */
+function formatYears(input: Omit<R2H1Input, "title">): string {
+  const from = toYear(input.yearFrom);
+  if (!from) return "";
+  const to = toYear(input.yearTo);
+  if (!to) return `depuis ${from}`;
+  return from === to ? `(${from})` : `(${from}-${to})`;
+}
+
+/** H1 R2 affiché : titre servi + années du véhicule. */
+export function buildR2H1Emitted(input: R2H1Input): string {
+  return [input.title.trim(), formatYears(input)].filter(Boolean).join(" ");
 }
