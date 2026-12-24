@@ -22,8 +22,8 @@ Vous consultez les pièces de la Peugeot 307 1.6 HDi 90 ch, un diesel de 66 kW, 
 
 ### Préparer mon entretien
 
-Suivez le carnet d'entretien pour la vidange, le filtre à huile et le liquide de frein. Peugeot demande de remplacer régulièrement les filtres à air et d'habitacle, et deux fois plus souvent si l'environnement l'impose.
-<!-- S11, p. 115-116. Un seul groupe (Peugeot) : à confirmer avant publication. -->
+Notre catalogue propose les filtres à huile, à air, à carburant et d'habitacle pour cette version. Il propose aussi le kit de distribution, seul ou avec la pompe à eau. Consultez le carnet d'entretien pour les fréquences de remplacement.
+<!-- S1, S3. Constat sur le catalogue ; renvoi au carnet, sans fréquence affirmée. -->
 
 ### Questions fréquentes
 
@@ -31,14 +31,31 @@ Trois questions en bas de page, trois en tout : accord de Marwane du 2026-12-23.
 (contrat R8). Une fois relues, elles remplacent les trois questions communes du rendu de #2224. Sans
 questions relues, les communes restent.
 
-**Ma 307 1.6 HDi 90 ch a-t-elle un filtre à particules ?** Non, selon les notices Peugeot de la 307 éditées entre juin 2005 et décembre 2008. Si notre catalogue vous en propose un, contactez notre service client avant de commander.
-<!-- S4 à S7. Un seul groupe (Peugeot). La page « FAP » affiche 25 produits pour cette version : écart à traiter par le 10. -->
+**Ma 307 1.6 HDi 90 ch a-t-elle un filtre à particules ?** Non, si le type inscrit au champ D.2 de la carte grise est 3A9HXC ou 3C9HXC. Pour un autre type, ou si notre catalogue vous en propose un, contactez notre service client avant de commander.
+<!-- S4 à S7 : « Filtre à particules : Non » pour 9HXC. S12 : confirmation indirecte, voir la réserve ci-dessous. Champ D.2 : S13 et S14. La page « FAP » affiche 25 produits pour cette version : écart à traiter par le 10. -->
 
-**Comment réamorcer le gazole après une panne sèche sur ma 307 1.6 HDi ?** Remettez au moins cinq litres de gazole. Déclipsez le cache du moteur, puis actionnez la pompe manuelle jusqu'à voir le carburant dans le tuyau transparent au connecteur vert. Actionnez ensuite le démarreur jusqu'au démarrage du moteur.
-<!-- S8, S9 : même méthode dans les quatre éditions pour le 1,6 litre HDi 16V. Un seul groupe (Peugeot) : à qualifier par le 11. -->
+**Quels freins arrière commander pour ma 307 1.6 HDi 90 ch ?** Notre catalogue propose des disques et des plaquettes pour l'avant et pour l'arrière, et pas de mâchoires pour cette version. Vérifiez l'essieu indiqué sur le produit avant de commander.
+<!-- S1, S3. Constat sur l'offre lue le 2026-12-24 : à relire avant publication. -->
 
-**Où trouver la référence de peinture de ma 307 ?** Sur l'étiquette collée sur le montant de la porte du conducteur, près des charnières. Elle indique aussi les dimensions et la pression des pneus. Relevez-la avant de faire peindre une pièce de carrosserie.
-<!-- S10. -->
+**Où trouver le refroidisseur EGR de ma 307 1.6 HDi 90 ch ?** Dans la famille « Vanne EGR » de notre catalogue. La vanne et son refroidisseur y sont présentés séparément : regardez laquelle des deux pièces est à remplacer.
+<!-- S3. Offre lue le 2026-12-24. -->
+
+## Hors du texte, à confirmer
+
+Règle P52 du journal des principes, appliquée le 2026-12-24 : un fait qui n'a qu'une source sort du texte
+et reste ici, « à confirmer ». Les sites d'un même groupe comptent pour une seule source.
+
+| Fait | Source | Deuxième source cherchée |
+|---|---|---|
+| Réamorçage du gazole : au moins cinq litres, pompe manuelle, tuyau transparent, connecteur vert | S8, S9 | aucune source admise lue ; seulement des forums, des vendeurs et un blog |
+| Absence de filtre à particules pour le type 9HVC | S7 | aucune ; un site de fiches moteur, non admis, dit au contraire que 9HV en a un et 9HX non |
+| Référence de peinture sur le montant de la porte du conducteur | S10 | aucune source admise lue ; un site spécialisé refuse l'accès |
+| Filtres à air et d'habitacle deux fois plus souvent si l'environnement l'impose | S11 | non cherchée |
+
+Réserve sur le filtre à particules : l'ADEME n'écrit pas « sans filtre ». Elle ajoute « FAP » au nom des
+versions qui en ont un, dont des 307 1.6 HDi 110 ch, et ne l'écrit pour aucune 307 1.6 HDi 90 ch dans
+ses éditions 2005 à 2008 lues ici. Le 11 dira si cette confirmation indirecte suffit. Sinon, la question
+sort et les trois questions communes restent affichées.
 
 ## Écarté
 
@@ -53,7 +70,7 @@ questions relues, les communes restent.
 
 - S1. Page servie, lue le 2026-12-24 : `/constructeurs/peugeot-128/307-128035/1-6-hdi-19341.html`.
 - S2. Catalogue AutoMecanik, API publique du site, lue le 2026-12-24. À confirmer chez le constructeur (décision 159).
-- S3. Pages de pièces servies pour ce véhicule, lues le 2026-12-24 : filtre à particules (`/pieces/fap-1256/…`), kit de distribution (`/pieces/kit-de-distribution-307/…`). Une offre change : relire ces pages avant publication.
+- S3. Pages de pièces servies pour ce véhicule, lues le 2026-12-24 : filtre à particules (`/pieces/fap-1256/…`), disques (`/pieces/disque-de-frein-82/…`), plaquettes (`/pieces/plaquette-de-frein-402/…`), vanne EGR (`/pieces/vanne-egr-1145/…`), kit de distribution (`/pieces/kit-de-distribution-307/…`). Une offre change : relire ces pages avant publication.
 - S4. Peugeot, notice de la 307, juin à septembre 2005 : [p. 142](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed02-05/fr_fr/142_143_307-fr-ed02-2005.pdf) (SHA-256 `6f44d4c3f26735889e8de888d8857ef4430809650e6875c3caecc8c5bcc538ab`).
 - S5. Octobre 2005 à mai 2006 : [p. 142](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed03-05/fr_fr/142_143_307-fr-ed03-2005.pdf) (SHA-256 `4778fc84b08e3cc6c591d9099a121d4a2b317421604b4550f537e0d26e310b4f`).
 - S6. Mars à septembre 2007 : [p. 139](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed01-07/fr_fr/139_140_307-fr-ed01-2007.pdf) (SHA-256 `ecef7ec9e6b193fd81c1a1e5b756b42b6449e59c8b65a9cb035793b5a85303ac`).
@@ -63,3 +80,6 @@ questions relues, les communes restent.
 - S10. Identification : [p. 153, 2005](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed02-05/fr_fr/153_307-fr-ed02-2005.pdf) (SHA-256 `e6311edff70c639eaf61fc41ce26cde22d9e3604b3e25aa824664dca8e5aa1f8`), [p. 154, 2007](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed02-07/fr_fr/154_307-fr-ed02-2007.pdf) (SHA-256 `2f22c4c1898f9de229fef4bb27bd80b21084d3d91c1d87b14c7ed857efe1c010`).
 - S11. Vérifications, 2007 : [p. 115-116](https://public.servicebox.peugeot.com/APddb/modeles/307/307_307/ed02-07/fr_fr/115_116_307-fr-ed02-2007.pdf) (SHA-256 `6c752a0577c79c28ad4ca0ec1699aebc79d2a8d76ae9320ccbb2fbc5e0eb330f`).
 - S4 à S11 : lues le 2026-12-24, absentes de RAW.
+- S12. ADEME, organisme public, [émissions des véhicules commercialisés en France, édition 2006](https://static.data.gouv.fr/resources/emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france/2c204db4-f992-4bae-aa3f-bb76315f745c/20140708-001121/carlab-mars-2006-complete.zip) (SHA-256 du fichier `420b2f4efe87515cb84aadd42938d104a312aaeeb8c2f343db54c258cfa9f666`), lue le 2026-12-24 : « 307 3P 1.6HDi (90ch) », type 3A9HXC, et « 307 5P 1.6HDi (90ch) », type 3C9HXC, sans mention FAP ; « 307 BREAK 1.6HDi (110ch) FAP », type 3E9HZC. Absente de RAW.
+- S13. Directive 1999/37/CE, annexe I, champ D.2, version d'origine, [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:31999L0037), lue le 2026-12-23. Absente de RAW.
+- S14. Codes Rousseau, éditeur de manuels de conduite, « Comment lire une carte grise » : [page](https://public.codesrousseau.fr/conseils-pratiques/1155-comment-lire-une-carte-grise-comprendre-chaque-champ-du-certificat-dimmatriculation.html) (SHA-256 `07457db9c5e23fe31f63f3c2a65bf6e287e59d746981f4882b5b99c7013d38e1`), lue le 2026-12-24. Le champ D.2 donne le type, la variante et la version. Absente de RAW.

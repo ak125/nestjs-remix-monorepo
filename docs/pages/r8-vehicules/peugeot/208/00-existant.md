@@ -67,7 +67,7 @@ Code moteur du catalogue pour le type 58650 : 5FU (EP6CDTX). La notice Peugeot d
 Matière pour la [R7](../../../r7-constructeurs/peugeot/00-existant.md), relevée seulement. Rien n'en est dit sur la page R8.
 
 - Le catalogue porte aussi une 208 II (128135, à partir de 2019) et deux autres entrées nommées 208 (36228, 39520). La 208 I n'a pas de fin de production : la page dit « à aujourd'hui », à vérifier par le 10.
-- La notice donne la GTi en trois portes ; le catalogue affiche « 3/5 portes ».
+- La notice et l'ADEME (édition 2013) donnent la GTi en trois portes ; le catalogue affiche « 3/5 portes ».
 
 ## Recherche et preuves déjà disponibles
 
