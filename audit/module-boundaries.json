@@ -17,8 +17,8 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders",
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
-      "files_count": 157,
-      "loc_total": 45337,
+      "files_count": 158,
+      "loc_total": 45463,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -43,7 +43,7 @@
         "backend/src/modules/ai-content/templates"
       ],
       "files_count": 12,
-      "loc_total": 3274,
+      "loc_total": 3273,
       "has_barrel": false
     },
     "analytics": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6363,
+      "loc_total": 6325,
       "has_barrel": true
     },
     "blog": {
@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 43,
-      "loc_total": 15451,
+      "files_count": 44,
+      "loc_total": 15516,
       "has_barrel": false
     },
     "bot-guard": {
@@ -126,15 +126,14 @@
     "cart": {
       "dirs": [
         "backend/src/modules/cart",
-        "backend/src/modules/cart/config",
         "backend/src/modules/cart/controllers",
         "backend/src/modules/cart/dto",
         "backend/src/modules/cart/dto/__tests__",
         "backend/src/modules/cart/services"
       ],
-      "files_count": 30,
-      "loc_total": 5738,
-      "has_barrel": true
+      "files_count": 22,
+      "loc_total": 4282,
+      "has_barrel": false
     },
     "catalog": {
       "dirs": [
@@ -173,7 +172,7 @@
         "backend/src/common/utils"
       ],
       "files_count": 45,
-      "loc_total": 2045,
+      "loc_total": 2044,
       "has_barrel": true
     },
     "config": {
@@ -188,7 +187,7 @@
         "backend/src/modules/config/validators"
       ],
       "files_count": 105,
-      "loc_total": 25259,
+      "loc_total": 25261,
       "has_barrel": true
     },
     "customers": {
@@ -214,7 +213,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21614,
+      "loc_total": 21607,
       "has_barrel": true
     },
     "dev-only": {
@@ -240,8 +239,8 @@
         "backend/src/modules/diagnostic-engine/services",
         "backend/src/modules/diagnostic-engine/types"
       ],
-      "files_count": 76,
-      "loc_total": 16662,
+      "files_count": 77,
+      "loc_total": 16857,
       "has_barrel": false
     },
     "errors": {
@@ -262,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116600,
+      "loc_total": 116439,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 596,
-      "loc_total": 114410,
+      "files_count": 593,
+      "loc_total": 113583,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -413,7 +412,7 @@
         "backend/src/modules/marketing/templates"
       ],
       "files_count": 30,
-      "loc_total": 7358,
+      "loc_total": 7356,
       "has_barrel": false
     },
     "mcp-validation": {
@@ -504,8 +503,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 31,
-      "loc_total": 9017,
+      "files_count": 30,
+      "loc_total": 8843,
       "has_barrel": true
     },
     "payments": {
@@ -707,7 +706,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 239,
-      "loc_total": 64964,
+      "loc_total": 64936,
       "has_barrel": true
     },
     "search": {
@@ -774,7 +773,7 @@
         "scripts/seo/lib"
       ],
       "files_count": 301,
-      "loc_total": 65365,
+      "loc_total": 65360,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -851,8 +850,8 @@
       "dirs": [
         "backend/src/modules/shipping"
       ],
-      "files_count": 4,
-      "loc_total": 564,
+      "files_count": 3,
+      "loc_total": 517,
       "has_barrel": false
     },
     "staff": {
@@ -905,7 +904,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 38,
-      "loc_total": 11543,
+      "loc_total": 11539,
       "has_barrel": true
     },
     "system": {
@@ -971,8 +970,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 479,
-      "loc_total": 99573,
+      "files_count": 476,
+      "loc_total": 98098,
       "has_barrel": true
     },
     "upload": {
@@ -1079,7 +1078,7 @@
     {
       "from": "admin",
       "to": "config",
-      "count": 60
+      "count": 61
     },
     {
       "from": "admin",
@@ -1144,11 +1143,6 @@
     {
       "from": "agentic-engine",
       "to": "database",
-      "count": 1
-    },
-    {
-      "from": "ai-content",
-      "to": "cart",
       "count": 1
     },
     {
@@ -1274,7 +1268,7 @@
     {
       "from": "backend-core",
       "to": "cart",
-      "count": 7
+      "count": 2
     },
     {
       "from": "backend-core",
@@ -1589,7 +1583,7 @@
     {
       "from": "cart",
       "to": "database",
-      "count": 15
+      "count": 14
     },
     {
       "from": "cart",
@@ -1708,11 +1702,6 @@
     },
     {
       "from": "database",
-      "to": "cart",
-      "count": 1
-    },
-    {
-      "from": "database",
       "to": "catalog",
       "count": 1
     },
@@ -1828,11 +1817,6 @@
     },
     {
       "from": "marketing",
-      "to": "cart",
-      "count": 3
-    },
-    {
-      "from": "marketing",
       "to": "config",
       "count": 4
     },
@@ -1924,7 +1908,7 @@
     {
       "from": "orders",
       "to": "cart",
-      "count": 3
+      "count": 2
     },
     {
       "from": "orders",
@@ -2139,7 +2123,7 @@
     {
       "from": "shipping",
       "to": "cart",
-      "count": 4
+      "count": 2
     },
     {
       "from": "supplier-truth",
@@ -2170,11 +2154,6 @@
       "from": "support",
       "to": "backend-core",
       "count": 2
-    },
-    {
-      "from": "support",
-      "to": "cart",
-      "count": 1
     },
     {
       "from": "support",
@@ -2739,11 +2718,6 @@
       "rule": "no-deep-module-access"
     },
     {
-      "from": "backend/src/modules/orders/services/order-delivery-refusal.test.ts",
-      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
       "from": "backend/src/modules/orders/services/order-line-supplier.service.ts",
       "to": "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
       "rule": "no-deep-module-access"
@@ -2841,11 +2815,6 @@
     {
       "from": "backend/src/modules/seo/services/sitemap-vehicle-pieces-validator.service.ts",
       "to": "backend/src/modules/catalog/services/catalog-data-integrity.service.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/shipping/shipping.service.test.ts",
-      "to": "backend/src/modules/cart/services/shipping-calculator.service.ts",
       "rule": "no-deep-module-access"
     },
     {

@@ -1098,7 +1098,7 @@ export default function OrdersRoute() {
                 onClick={handleShipOrder}
                 disabled={!trackingNumber.trim() || isLoading}
               >
-                \n {isLoading ? "Expédition..." : "Confirmer l'expédition"}\n
+                {isLoading ? "Expédition..." : "Confirmer l'expédition"}
               </Button>
               <button
                 onClick={() => {
@@ -1148,7 +1148,7 @@ export default function OrdersRoute() {
                 onClick={handleCancelOrder}
                 disabled={!cancelReason.trim() || isLoading}
               >
-                \n {isLoading ? "Annulation..." : "Confirmer l'annulation"}\n
+                {isLoading ? "Annulation..." : "Confirmer l'annulation"}
               </Button>
               <button
                 onClick={() => {

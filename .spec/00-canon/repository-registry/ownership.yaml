@@ -1122,6 +1122,33 @@ entries:
     owner: '@ak125/admin-team'
     sourceConfidence: medium
     risk: medium
+  # Écrans de zone STOP (facture, commande, paiement, stock) : circuit élevé.
+  # Globs exacts, plus longs que les globs généraux : ils l'emportent sur eux.
+  - glob: frontend/app/routes/account_.orders.$orderId.invoice.tsx
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.invoices._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.orders._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.payments.$paymentId.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.stock.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
   - glob: packages/database-types/**
     domain: D13
     owner: '@ak125'
@@ -1772,6 +1799,17 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Logo et icônes de la marque (SVG sources et WebP servis), mandats LT-4 et LT-7.
+  - glob: frontend/public/logo-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  - glob: frontend/public/icon-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -1991,3 +2029,28 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Textes des pages légales, téléphone de ___config et règle de marque
+  # delivery_claims (mandat LR). Couvre .sql + .down.sql. Lot transverse
+  # support / config / marketing : D15 / @ak125, comme #1619.
+  - glob: backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
+  # Textes de __seo_gamme_conseil (filtre à carburant, filtre à huile), de
+  # __seo_gamme (page R1 du filtre à huile) et de __blog_advice (carter d'huile,
+  # pulseur d'air) : serrages sans source et phrases fautives (mandat LT).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_marque (description Renault), __seo_r7_pages et
+  # __seo_r8_pages : champs de la carte grise et kilométrages sans source
+  # (mandat MG). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low

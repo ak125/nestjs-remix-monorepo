@@ -22,6 +22,16 @@ import {
 /** Max gammes per family in initial SSR (rest loaded on expand) */
 const INITIAL_GAMMES_PER_FAMILY = 3;
 
+/** Marque telle que l'API l'envoie (`marque_*`) → marque affichée. */
+export function toBrandItem(b: HomepageBrand): BrandItem {
+  return {
+    id: b.marque_id,
+    name: b.marque_name,
+    slug: b.marque_alias,
+    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
+  };
+}
+
 // ─── Loader data shape ──────────────────────────────────
 export interface SlimFamily {
   mf_id: number;
@@ -84,12 +94,7 @@ export function mapHomepageRpcToLoaderData(
     };
   });
 
-  const brands: BrandItem[] = (data.brands ?? []).map((b: HomepageBrand) => ({
-    id: b.marque_id,
-    name: b.marque_name,
-    slug: b.marque_alias,
-    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
-  }));
+  const brands: BrandItem[] = (data.brands ?? []).map(toBrandItem);
 
   const equipementiers = (data.equipementiers ?? []).map(
     (e: HomepageEquipementier) => ({
@@ -148,12 +153,7 @@ export function mapBelowFoldData(raw: unknown): {
   }
   const data = raw as Record<string, any>;
 
-  const brands: BrandItem[] = (data.brands ?? []).map((b: HomepageBrand) => ({
-    id: b.marque_id,
-    name: b.marque_name,
-    slug: b.marque_alias,
-    logo: b.marque_logo ? `${IMG_PROXY_LOGOS}/${b.marque_logo}` : undefined,
-  }));
+  const brands: BrandItem[] = (data.brands ?? []).map(toBrandItem);
 
   const equipementiers = (data.equipementiers ?? []).map(
     (e: HomepageEquipementier) => ({

@@ -5,11 +5,12 @@
  * - Retours (délai et frais lus dans la politique servie, `useReturnPolicy()`)
  * - Paiement sécurisé
  * - Satisfaction garantie
- * - Support 7j/7
+ * - Support : horaires du téléphone
  */
 
 import { RotateCcw, Lock, Shield, Headphones } from "lucide-react";
 import { memo } from "react";
+import { SITE_CONFIG } from "~/config/site";
 import { useReturnPolicy } from "~/hooks/useRootData";
 import { cn } from "~/lib/utils";
 import {
@@ -47,8 +48,8 @@ const ASSURANCE_CONFIG = {
   },
   support: {
     icon: Headphones,
-    title: "Support 7j/7",
-    description: "Réponse en moins de 2h",
+    title: `Support ${SITE_CONFIG.contact.phone.hours}`,
+    description: SITE_CONFIG.contact.phone.display,
     color: "text-orange-600",
   },
 } as const;
