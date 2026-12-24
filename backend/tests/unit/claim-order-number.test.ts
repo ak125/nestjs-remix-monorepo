@@ -1,8 +1,9 @@
 /**
  * Contrôle du numéro de commande saisi.
  *
- * Requêtes HTTP réelles sur `api/support/claims`, avec les vrais services et le
- * vrai filtre d'erreurs. Base en mémoire, clients et commandes fictifs.
+ * Requêtes HTTP réelles sur `api/support/claims` et `api/messages`, avec les
+ * vrais services et le vrai filtre d'erreurs. Base en mémoire, clients et
+ * commandes fictifs.
  */
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -11,6 +12,9 @@ import request from 'supertest';
 
 import { PermissionsService } from '../../src/auth/permissions.service';
 import { GlobalErrorFilter } from '../../src/modules/errors/filters/global-error.filter';
+import { MessagesController } from '../../src/modules/messages/messages.controller';
+import { MessagesService } from '../../src/modules/messages/messages.service';
+import { MessageDataService } from '../../src/modules/messages/repositories/message-data.service';
 import { OrdersService } from '../../src/modules/orders/services/orders.service';
 import { normalizeOrderId } from '../../src/modules/payments/utils/normalize-order-id';
 import { ClaimController } from '../../src/modules/support/controllers/claim.controller';
@@ -20,6 +24,17 @@ type Row = Record<string, unknown>;
 
 const CLAIMS = '__claims';
 const URL = '/api/support/claims';
+const MESSAGES = '/api/messages';
+/** Nom écrit en dur par `MessageDataService`. */
+const MESSAGE_TABLE = '___xtr_msg';
+
+const messageRow = (id: string, customerId: string, staffId: string): Row => ({
+  msg_id: id,
+  msg_cst_id: customerId,
+  msg_cnfa_id: staffId,
+  msg_subject: `Sujet ${id}`,
+  msg_date: '2026-12-01T00:00:00.000Z',
+});
 
 const claimRow = (id: string, customerId: string): Row => ({
   clm_id: id,
@@ -46,6 +61,10 @@ function fakeDatabase() {
         { ord_id: 'ORD-1700000000000-4', ord_cst_id: '' },
       ] as Row[],
       [CLAIMS]: [claimRow('CLM-A', 'client-a'), claimRow('CLM-B', 'client-b')],
+      [MESSAGE_TABLE]: [
+        messageRow('MSG-A', 'client-a', 'client-b'),
+        messageRow('MSG-B', 'client-b', '1'),
+      ],
     } as Record<string, Row[]>,
   };
   const from = (table: string) => {
@@ -72,9 +91,10 @@ function fakeDatabase() {
         rows = rows.filter((row) => row[column] === value);
         return builder;
       },
-      insert: async (row: Row) => {
+      insert: (row: Row) => {
         state.inserted.push(row);
-        return { error: null };
+        rows = [row];
+        return builder;
       },
       update: (row: Row) => {
         patch = row;
@@ -104,13 +124,15 @@ describe('contrôle du numéro de commande saisi', () => {
   let app: INestApplication;
   let db: ReturnType<typeof fakeDatabase>;
   let notifyClaimOpened: jest.Mock;
+  let emit: jest.Mock;
 
   beforeEach(async () => {
     db = fakeDatabase();
     notifyClaimOpened = jest.fn(async () => undefined);
+    emit = jest.fn();
     const { supabase } = db;
     const moduleRef = await Test.createTestingModule({
-      controllers: [ClaimController],
+      controllers: [ClaimController, MessagesController],
       providers: [
         PermissionsService,
         { provide: OrdersService, useValue: bare(OrdersService, { supabase }) },
@@ -122,14 +144,32 @@ describe('contrôle du numéro de commande saisi', () => {
             notificationService: { notifyClaimOpened },
           }),
         },
+        {
+          provide: MessagesService,
+          useValue: bare(MessagesService, {
+            messageDataService: bare(MessageDataService, {
+              supabase,
+              tableName: MESSAGE_TABLE,
+            }),
+            eventEmitter: { emit },
+          }),
+        },
       ],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.use((req: any, _res: unknown, next: () => void) => {
       const id = req.headers['x-test-client'];
       req.isAuthenticated = () => Boolean(id);
+      const equipe = id === 'equipe';
       req.user = id
-        ? { id, email: `${id}@example.test`, firstName: 'Essai', level: 1 }
+        ? {
+            id,
+            email: `${id}@example.test`,
+            firstName: 'Essai',
+            level: equipe ? 7 : 1,
+            isAdmin: equipe,
+            authSource: equipe ? 'admin' : 'customer',
+          }
         : undefined;
       next();
     });
@@ -165,6 +205,7 @@ describe('contrôle du numéro de commande saisi', () => {
   const expectNothingDone = () => {
     expect(db.state.inserted).toEqual([]);
     expect(notifyClaimOpened).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
   };
 
   it.each([
@@ -278,4 +319,131 @@ describe('contrôle du numéro de commande saisi', () => {
       expect(db.state.updated).toEqual([]);
     },
   );
+
+  describe('messages', () => {
+    const send = (fields: object, client = 'client-a') =>
+      request(app.getHttpServer())
+        .post(MESSAGES)
+        .set('x-test-client', client)
+        .send({ subject: 'Sujet fictif', content: 'Texte fictif', ...fields });
+
+    const act = (verb: 'put' | 'post', path: string, client: string) =>
+      request(app.getHttpServer())
+        [verb](`${MESSAGES}/${path}`)
+        .set('x-test-client', client)
+        .send({ content: 'Texte fictif', userId: 'client-a' });
+
+    /** Expéditeur et destinataire de l'événement « message créé ». */
+    const created = () =>
+      emit.mock.calls
+        .filter(([name]) => name === 'message.created')
+        .map(([, { senderId, recipientId }]) => ({ senderId, recipientId }));
+
+    it('marquer lu : réponse unique', async () => {
+      const reference = await act('put', 'MSG-X/read', 'client-a');
+      const res = await act('put', 'MSG-B/read', 'client-a');
+      expect(reference.status).toBe(404);
+      expect(reference.body.message).toBe('Message non trouvé');
+      expect(answerFor(res, 'MSG-B')).toEqual(answerFor(reference, 'MSG-X'));
+      expect(db.state.updated).toEqual([]);
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('marquer lu : accepté', async () => {
+      expect((await act('put', 'MSG-A/read', 'client-a')).status).toBe(200);
+      expect(db.state.updated).toEqual([{ msg_open: 1 }]);
+    });
+
+    it.each([
+      ['absent', {}],
+      ['cas 1', { staffId: 'client-b' }],
+      ['cas 2', { staffId: 'client-b', senderId: 'client-b' }],
+    ])('expéditeur tiré de la session : %s', async (_label, fields) => {
+      expect((await send(fields)).status).toBe(201);
+      expect(db.state.inserted).toHaveLength(1);
+      expect(db.state.inserted[0]).toMatchObject({
+        msg_cst_id: 'client-a',
+        msg_cnfa_id: null,
+      });
+      expect(created()).toEqual([
+        { senderId: 'client-a', recipientId: 'client-a' },
+      ]);
+    });
+
+    it('réponse : expéditeur tiré de la session', async () => {
+      expect((await act('post', 'MSG-A/reply', 'client-a')).status).toBe(201);
+      expect(created()).toEqual([
+        { senderId: 'client-a', recipientId: 'client-a' },
+      ]);
+    });
+
+    it.each([
+      [undefined, null],
+      ['', null],
+      ['   ', null],
+      ['ORD-1700000000000-1', 'ORD-1700000000000-1'],
+      [278383, '278383'],
+      ['  278383 ', '278383'],
+    ])('envoi accepté : numéro « %s »', async (orderId, stored) => {
+      expect((await send({ orderId })).status).toBe(201);
+      expect(db.state.inserted).toHaveLength(1);
+      expect(db.state.inserted[0].msg_ord_id).toBe(stored);
+    });
+
+    /** Réponse complète, moins l'adresse demandée. */
+    const sameRule = (res: request.Response, url: string) =>
+      JSON.parse(JSON.stringify(answer(res)).split(url).join('<url>'));
+
+    it.each([
+      ['absent', 'ORD-1700000000000-999'],
+      ['cas 1', 'ORD-1700000000000-2'],
+      ['cas 2', 'ORD-1700000000000-3'],
+      ['cas 3', 'ORD-1700000000000-4'],
+      ['cas 4', ['ORD-1700000000000-2']],
+      ['cas 5', { eq: 'ORD-1700000000000-2' }],
+      ['cas 6', true],
+    ])('même refus que les réclamations : %s', async (_label, orderId) => {
+      const reference = await submit({ orderId: 'ORD-1700000000000-999' });
+      const res = await send({ orderId });
+      expect(res.status).toBe(404);
+      expect(sameRule(res, MESSAGES)).toEqual(sameRule(reference, URL));
+      expectNothingDone();
+    });
+
+    it('même panne que les réclamations, rien de fait', async () => {
+      db.state.panne = TABLES.xtr_order;
+      const orderId = 'ORD-1700000000000-1';
+      const reference = await submit({ orderId });
+      const res = await send({ orderId });
+      expect(res.status).toBe(503);
+      expect(sameRule(res, MESSAGES)).toEqual(sameRule(reference, URL));
+      expectNothingDone();
+    });
+
+    it('équipe : envoi inchangé', async () => {
+      const res = await send(
+        {
+          customerId: 'client-a',
+          staffId: '7',
+          senderId: 'client-b',
+          orderId: 'ORD-1700000000000-2',
+        },
+        'equipe',
+      );
+      expect(res.status).toBe(201);
+      expect(db.state.inserted[0]).toMatchObject({
+        msg_cst_id: 'client-a',
+        msg_cnfa_id: '7',
+        msg_ord_id: 'ORD-1700000000000-2',
+      });
+      expect(created()).toEqual([{ senderId: '7', recipientId: 'client-a' }]);
+    });
+
+    it('équipe : réponse inchangée', async () => {
+      expect((await act('post', 'MSG-A/reply', 'equipe')).status).toBe(201);
+      expect(created()).toEqual([
+        { senderId: 'client-b', recipientId: 'client-a' },
+      ]);
+    });
+  });
 });

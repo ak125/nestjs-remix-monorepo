@@ -163,7 +163,11 @@ function build() {
     deleteMessage: jest.fn().mockResolvedValue(true),
     replyToMessage: jest.fn().mockResolvedValue({ id: 'm3' }),
   };
-  return { service, ctrl: new MessagesController(service as never) };
+  const orders = { checkOrderNumber: jest.fn().mockResolvedValue(undefined) };
+  return {
+    service,
+    ctrl: new MessagesController(service as never, orders as never),
+  };
 }
 
 /** HTTP status a handler call ends with (200 when it resolves). */
@@ -577,7 +581,7 @@ describe('contrôle du numéro de commande saisi — messages', () => {
     };
     const events = { emit: jest.fn() };
     const service = new MessagesService(data as never, events as never);
-    return { data, events, ctrl: new MessagesController(service) };
+    return { data, events, ctrl: new MessagesController(service, {} as never) };
   }
 
   const answer = async (run: Promise<unknown>) => {
@@ -599,6 +603,7 @@ describe('contrôle du numéro de commande saisi — messages', () => {
     [string, (c: MessagesController, id: string) => Promise<unknown>]
   > = [
     ['lecture', (c, id) => c.getMessageById(customer('42') as never, id)],
+    ['marquer lu', (c, id) => c.markAsRead(customer('42') as never, id)],
     [
       'réponse',
       (c, id) =>

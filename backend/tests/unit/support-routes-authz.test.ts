@@ -552,7 +552,7 @@ function claimsHarness() {
   const controller = new ClaimController(
     service as unknown as ClaimService,
     new PermissionsService(),
-    { isCustomerOrder: jest.fn() } as unknown as OrdersService,
+    { checkOrderNumber: jest.fn() } as unknown as OrdersService,
   );
   return { service, controller };
 }

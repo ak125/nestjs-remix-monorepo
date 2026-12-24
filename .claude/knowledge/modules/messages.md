@@ -2,7 +2,7 @@
 module: messages
 sources:
 - backend/src/modules/messages
-last_scan: '2026-07-02'
+last_scan: '2026-12-24'
 primary_files:
 - backend/src/modules/messages/dto/index.ts
 - backend/src/modules/messages/dto/message.schemas.ts
@@ -14,6 +14,7 @@ primary_files:
 - backend/src/modules/messages/repositories/message-data.service.ts
 depends_on:
 - DatabaseModule
+- OrdersModule
 - JwtModule
 ---
 
