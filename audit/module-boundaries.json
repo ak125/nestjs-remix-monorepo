@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6325,
+      "loc_total": 6438,
       "has_barrel": true
     },
     "blog": {
@@ -261,7 +261,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116441,
+      "loc_total": 116608,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -342,8 +342,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 593,
-      "loc_total": 113836,
+      "files_count": 596,
+      "loc_total": 114837,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -503,8 +503,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 30,
-      "loc_total": 8843,
+      "files_count": 37,
+      "loc_total": 11937,
       "has_barrel": true
     },
     "payments": {
@@ -559,8 +559,8 @@
       "dirs": [
         "packages/domain-commerce/src"
       ],
-      "files_count": 6,
-      "loc_total": 330,
+      "files_count": 7,
+      "loc_total": 489,
       "has_barrel": true
     },
     "pkg-eslint-config": {
@@ -624,9 +624,9 @@
         "backend/src/modules/pricing/utils",
         "backend/src/modules/pricing/utils/__tests__"
       ],
-      "files_count": 44,
-      "loc_total": 12051,
-      "has_barrel": false
+      "files_count": 45,
+      "loc_total": 12056,
+      "has_barrel": true
     },
     "products": {
       "dirs": [
@@ -705,8 +705,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 239,
-      "loc_total": 64936,
+      "files_count": 240,
+      "loc_total": 65005,
       "has_barrel": true
     },
     "search": {
@@ -938,6 +938,7 @@
         "backend/tests/__mocks__/@repo",
         "backend/tests/unit",
         "backend/tests/unit/ai-probe",
+        "backend/tests/unit/helpers",
         "backend/tests/unit/rm",
         "backend/tests/unit/seo",
         "backend/tests/unit/seo-control",
@@ -970,8 +971,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 478,
-      "loc_total": 98273,
+      "files_count": 491,
+      "loc_total": 102897,
       "has_barrel": true
     },
     "upload": {
@@ -1903,7 +1904,7 @@
     {
       "from": "orders",
       "to": "backend-core",
-      "count": 4
+      "count": 5
     },
     {
       "from": "orders",
@@ -1913,6 +1914,11 @@
     {
       "from": "orders",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "orders",
+      "to": "pricing",
       "count": 1
     },
     {
