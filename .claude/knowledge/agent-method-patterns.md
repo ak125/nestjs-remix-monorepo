@@ -41,8 +41,8 @@ Niveaux : **BLOCK** (refusé, guard local) · **WARN** (averti, autorisé) · **
 
 > #879 = durcissement owner-gated — **renforcer, jamais affaiblir** un guard.
 >
-> File-guard G5 (`backend/src/modules/rm/`, BLOCK) retirée le 2026-12-19 par PR approuvée par
-> l'owner (mandat JW) : `RmModule` est chargé par `backend/src/app.module.ts` et permis en PROD
+> File-guard G5 (`backend/src/modules/rm/`, BLOCK) retirée par la PR #2410
+> (mandat JW) : `RmModule` est chargé par `backend/src/app.module.ts` et permis en PROD
 > (décision 120, Q11). Build et imports restent contrôlés par la CI ; G1-G4 valent sous ce chemin.
 
 ## 3. Périmètre autorisé
