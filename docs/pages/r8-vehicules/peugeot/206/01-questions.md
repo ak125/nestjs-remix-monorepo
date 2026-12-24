@@ -5,8 +5,9 @@ Relevé du 2026-12-23. Aucune mesure recopiée. Origine : E = suggestions Google
 
 | Question | Origine | Page servie | Où répondre | Source de la réponse |
 |---|---|---|---|---|
-| Où trouver le programme d'entretien de ma 206 1.1 ? | P | absente | R8, question 1 | notice Peugeot |
-| Où trouver le numéro de série sur ma 206 ? | P | absente | R8, question 2 | notice Peugeot, directive 1999/37/CE |
+| Où trouver le programme d'entretien de ma 206 1.1 ? | P | absente | R8, question 1 | simple renvoi au carnet |
+| Quelle sonde de température commander pour ma 206 1.1 ? | P | absente | R8, question 2 | page sonde de refroidissement |
+| Où trouver le numéro de série sur ma 206 ? | P | absente | aucune pour l'instant | une seule source pour les emplacements, notice Peugeot |
 | Où trouver la référence de ma pièce actuelle ? | P | absente | R8, question 3 | aucune nécessaire |
 | Comment changer le filtre à huile d'une Peugeot 206 ? | E (7) | absente | R3 filtre à huile ; lien depuis R8 | dossier de la gamme |
 | Comment changer la courroie d'accessoire sur une 206 essence ? | E (10) | absente | R3 courroie d'accessoire ; lien depuis R8 | à trouver |
