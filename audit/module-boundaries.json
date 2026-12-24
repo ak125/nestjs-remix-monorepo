@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 599,
-      "loc_total": 115839,
+      "loc_total": 115941,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -972,8 +972,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 510,
-      "loc_total": 106655,
+      "files_count": 512,
+      "loc_total": 106729,
       "has_barrel": true
     },
     "upload": {

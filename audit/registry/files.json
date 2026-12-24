@@ -52232,7 +52232,7 @@
         "~/components/layout"
       ],
       "kind": "config",
-      "loc": 57,
+      "loc": 59,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeErrors.tsx",
       "risk": "low",
@@ -68121,7 +68121,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 204,
+      "loc": 304,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-family-defaults.ts",
       "risk": "low",
@@ -71287,6 +71287,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/gamme-errors.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 18,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/gamme-errors.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/guide-achat-loader-status.test.ts",
       "importedBy": [],
       "imports": [],
@@ -72472,6 +72491,25 @@
       "loc": 245,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-builders.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-family-defaults.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 56,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-family-defaults.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
