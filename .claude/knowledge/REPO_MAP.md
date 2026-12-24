@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: eabdde24029593ad73fd554133a9dc4bd3412f8a9bb14c2df48cef831109ebcf
+source_sha256: 8aab584fc5ab42171f620d80c47ad8713d02a01c23434a8f8b0cc9b520308c7a
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3449 |
+| Files (Layer 1) | 3457 |
 | DB tables (Layer 1) | 320 |
 | DB RPC (Layer 1) | 276 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1025 |
 
-Source sotFingerprint: `7b239bf346db`.
+Source sotFingerprint: `75f1b3e326d0`.
 
 ## Comment l'utiliser
 
@@ -108,19 +108,19 @@ Source sotFingerprint: `7b239bf346db`.
 
 ### D10 — Quality, Monitoring & Observabilité
 
-- **Files**: 43 (service=24, test=11, controller=7, config=1)
+- **Files**: 45 (service=26, test=11, controller=7, config=1)
 - **Runtime entrypoints**: 24
-- **Top owners**: @ak125 (43)
+- **Top owners**: @ak125 (45)
 - **Knowledge prose**: [`analytics`](modules/analytics.md), [`dashboard`](modules/dashboard.md), [`errors`](modules/errors.md), [`health`](modules/health.md), [`observability`](modules/observability.md)
-- **Status**: LIVE=32, UNKNOWN=11
+- **Status**: LIVE=34, UNKNOWN=11
 
 ### D11 — Commerce & Users
 
-- **Files**: 361 (service=220, test=96, controller=41, config=4)
+- **Files**: 363 (service=222, test=96, controller=41, config=4)
 - **Runtime entrypoints**: 137
-- **Top owners**: @ak125 (159), @ak125/payments-team (111), @ak125/auth-team (79)
+- **Top owners**: @ak125 (160), @ak125/payments-team (112), @ak125/auth-team (79)
 - **Knowledge prose**: [`cart`](modules/cart.md), [`invoices`](modules/invoices.md), [`messages`](modules/messages.md), [`orders`](modules/orders.md), [`payments`](modules/payments.md), [`suppliers`](modules/suppliers.md), [`support`](modules/support.md), [`users`](modules/users.md)
-- **Status**: LIVE=209, UNKNOWN=152
+- **Status**: LIVE=211, UNKNOWN=152
 
 ### D12 — Marketing & Video
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `7b239bf346db`.
 
 ### D15 — Security & Governance
 
-- **Files**: 398 (test=245, service=87, script=63, config=2, controller=1)
+- **Files**: 402 (test=248, service=88, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (398)
+- **Top owners**: @ak125 (402)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=339
+- **Status**: LIVE=59, UNKNOWN=343
 
 ### D16 — Maintenance
 

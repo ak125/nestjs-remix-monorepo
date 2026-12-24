@@ -12,12 +12,19 @@ import {
   NotFoundException,
   Logger,
   ConflictException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import { SITE_ORIGIN } from '@config/site.constants';
-import { DomainValidationException, ErrorCodes } from '@common/exceptions';
+import {
+  DatabaseException,
+  DomainNotFoundException,
+  DomainValidationException,
+  ErrorCodes,
+} from '@common/exceptions';
+import { getErrorMessage } from '@common/utils/error.utils';
 import { OrderCalculationService } from './order-calculation.service';
 import { OrderStatusService } from './order-status.service';
 import { ShippingService } from '../../shipping/shipping.service';
@@ -271,6 +278,17 @@ export function centimesDuTexte(valeur: unknown): number | null {
 /** Centimes → « 12.34 », sans passer par un flottant. */
 export function texteDesCentimes(centimes: number): string {
   return `${Math.floor(centimes / 100)}.${String(centimes % 100).padStart(2, '0')}`;
+}
+
+/** Contrôle du numéro de commande saisi. */
+export function isOrderOwnedBy(
+  order: { ord_cst_id?: unknown } | null | undefined,
+  customerId: string,
+): boolean {
+  return (
+    Boolean(order?.ord_cst_id) &&
+    String(order?.ord_cst_id) === String(customerId)
+  );
 }
 
 /**
@@ -752,6 +770,63 @@ export class OrdersService extends SupabaseBaseService {
       this.logger.error(`Erreur getOrderById(${orderId}):`, error);
       throw error;
     }
+  }
+
+  /** Contrôle du numéro de commande saisi. */
+  async isCustomerOrder(orderId: string, customerId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_order)
+      .select('ord_id, ord_cst_id')
+      .eq('ord_id', orderId)
+      .maybeSingle();
+    if (error) {
+      throw new DatabaseException({
+        code: ErrorCodes.DATABASE.OPERATION_FAILED,
+        message: `Lecture de la commande impossible : ${error.message}`,
+      });
+    }
+    return isOrderOwnedBy(data, customerId);
+  }
+
+  /**
+   * Contrôle du numéro de commande saisi, commun aux réclamations et aux
+   * messages. Rend le numéro à enregistrer, `undefined` si le champ est vide.
+   */
+  async checkOrderNumber(
+    entered: unknown,
+    customerId: string,
+  ): Promise<string | undefined> {
+    if (entered === undefined || entered === null) return undefined;
+    if (typeof entered !== 'string' && typeof entered !== 'number') {
+      throw this.orderNumberRefused();
+    }
+    const orderId = String(entered).trim();
+    if (orderId === '') return undefined;
+
+    let accepted: boolean;
+    try {
+      accepted = await this.isCustomerOrder(orderId, customerId);
+    } catch (error) {
+      this.logger.error(
+        `Numéro de commande non vérifié : ${getErrorMessage(error)}`,
+      );
+      throw new ServiceUnavailableException(
+        "Votre numéro de commande n'a pas pu être vérifié. " +
+          'Réessayez dans quelques minutes.',
+      );
+    }
+    if (!accepted) throw this.orderNumberRefused();
+    return orderId;
+  }
+
+  private orderNumberRefused(): DomainNotFoundException {
+    return new DomainNotFoundException({
+      message:
+        'Nous ne pouvons pas associer ce numéro de commande à votre compte. ' +
+        'Vérifiez-le ou laissez le champ vide.',
+      code: ErrorCodes.ORDER.NOT_FOUND,
+      field: 'orderId',
+    });
   }
 
   /**

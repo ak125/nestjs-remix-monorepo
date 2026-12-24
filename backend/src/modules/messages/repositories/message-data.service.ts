@@ -8,7 +8,8 @@ import { ilikeContains } from '@common/utils/postgrest-filter.util';
 export interface ModernMessage {
   id: string;
   customerId: string;
-  staffId: string;
+  /** Absent d'un message écrit par le client lui-même. */
+  staffId: string | null;
   orderId?: string;
   subject: string;
   content: string;
@@ -42,7 +43,7 @@ export interface MessageFilters {
 interface LegacyMessageRow {
   msg_id: string;
   msg_cst_id: string;
-  msg_cnfa_id: string;
+  msg_cnfa_id: string | null;
   msg_ord_id: string | null;
   msg_subject: string | null;
   msg_content: string | null;
@@ -192,7 +193,7 @@ export class MessageDataService extends SupabaseBaseService {
    */
   async createMessage(messageData: {
     customerId: string;
-    staffId: string;
+    staffId?: string | null;
     orderId?: string;
     subject: string;
     content: string;
@@ -205,7 +206,7 @@ export class MessageDataService extends SupabaseBaseService {
       const legacyData = {
         msg_id: msgId,
         msg_cst_id: messageData.customerId,
-        msg_cnfa_id: messageData.staffId,
+        msg_cnfa_id: messageData.staffId ?? null,
         msg_ord_id: messageData.orderId || null,
         msg_date: now,
         msg_subject: messageData.subject,

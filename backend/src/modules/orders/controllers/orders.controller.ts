@@ -59,6 +59,7 @@ import {
   OrderFilters,
   computeOrderFingerprint,
   getCustomerCancelRefusal,
+  isOrderOwnedBy,
 } from '../services/orders.service';
 import { OrderBillingService } from '../services/order-billing.service';
 import { orderFulfilment, type OrderStatusCode } from '@repo/domain-commerce';
@@ -399,11 +400,9 @@ export class OrdersController {
 
       // Ownership check: user must own the order
       if (userId) {
-        const orderCustomerId = String(order.ord_cst_id);
-        const requestUserId = String(userId);
-        if (orderCustomerId !== requestUserId) {
+        if (!isOrderOwnedBy(order, userId)) {
           this.logger.warn(
-            `Access denied: user ${requestUserId} tried to access order ${orderId} owned by ${orderCustomerId}`,
+            `Access denied: user ${userId} tried to access order ${orderId} owned by ${order.ord_cst_id}`,
           );
           throw new NotFoundException('Commande non trouvée');
         }
@@ -775,7 +774,7 @@ export class OrdersController {
 
       // Propriétaire seulement — même réponse que GET et DELETE /api/orders/:id.
       const order = await this.ordersService.getOrderById(String(orderId));
-      if (!order.ord_cst_id || String(order.ord_cst_id) !== String(userId)) {
+      if (!isOrderOwnedBy(order, userId)) {
         this.logger.warn(
           `Update denied: user ${userId} tried to update order ${orderId} owned by ${order.ord_cst_id}`,
         );
@@ -840,7 +839,7 @@ export class OrdersController {
 
       // Ownership check (même règle que GET :id) — une commande sans client
       // rattaché n'appartient à personne.
-      if (!order.ord_cst_id || String(order.ord_cst_id) !== String(userId)) {
+      if (!isOrderOwnedBy(order, userId)) {
         this.logger.warn(
           `Cancel denied: user ${userId} tried to cancel order ${orderId} owned by ${order.ord_cst_id}`,
         );
