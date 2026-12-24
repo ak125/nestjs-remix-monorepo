@@ -199,7 +199,7 @@ export default function OrdersListPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Mes commandes</h1>
             <p className="text-muted-foreground">
-              Suivez l'état de vos commandes et téléchargez vos factures
+              Suivez l'état de vos commandes et retrouvez leurs documents
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -369,7 +369,7 @@ export default function OrdersListPage() {
                           <Link
                             to={`/account/orders/${order.ord_id || order.id}/invoice`}
                           >
-                            Facture
+                            Récapitulatif
                           </Link>
                         </Button>
                       )}

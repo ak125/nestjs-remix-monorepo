@@ -271,13 +271,17 @@ export default function OrderDetailPage() {
             </Button>
           )}
 
-          {/* Afficher le lien facture/bon de commande pour toutes les commandes */}
+          {/* Facture, récapitulatif ou bon de commande : même page */}
           <Button asChild variant="outline">
             <Link to={`/account/orders/${order.id}/invoice`} className="gap-2">
               <FileText className="h-4 w-4" />
-              {order.paymentStatus === "paid" || order.paymentStatus === "Payé"
+              {/* « Facture » seulement si elle existe, avec son numéro */}
+              {invoice
                 ? "Voir la facture"
-                : "Voir le bon de commande"}
+                : order.paymentStatus === "paid" ||
+                    order.paymentStatus === "Payé"
+                  ? "Voir le récapitulatif"
+                  : "Voir le bon de commande"}
             </Link>
           </Button>
 

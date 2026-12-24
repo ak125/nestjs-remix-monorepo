@@ -12,6 +12,8 @@
  * - POST /api/admin/orders/:id/billing/capture-state   saisie Verifone (canMarkPaid)
  * - POST /api/admin/orders/:id/billing/issue-invoice   nouvelle tentative (canShip)
  * - GET  /api/admin/orders/:id/billing/invoice.pdf     PDF
+ * - POST /api/admin/orders/:id/billing/credit-notes    avoir (canRefund)
+ * - GET  /api/admin/orders/:id/billing/credit-notes/F….pdf   PDF de l'avoir
  *
  * Toutes les règles sont dans OrderBillingService ; le panneau n'en recopie
  * aucune et affiche les refus du backend tels quels. Drapeau
@@ -49,7 +51,25 @@ export interface OrderBilling {
     paid: boolean;
     cancelled: boolean;
   }>;
-  invoice: { number: string; date: string | null; totalTtc: string } | null;
+  invoice: {
+    number: string;
+    date: string | null;
+    totalTtc: string;
+    /** Ce qu'aucun avoir ne couvre encore. */
+    remainingTtc: string;
+    lines: Array<{
+      id: string;
+      label: string;
+      unitTtc: string;
+      remainingQuantity: number;
+    }>;
+  } | null;
+  creditNotes: Array<{
+    number: string;
+    date: string | null;
+    totalTtc: string;
+    reason: string;
+  }>;
 }
 
 const STATES: Array<[string, string]> = [
@@ -57,6 +77,18 @@ const STATES: Array<[string, string]> = [
   ["captured", "Encaissée"],
   ["cancelled", "Annulée chez Verifone"],
   ["refunded", "Remboursée"],
+];
+
+/** Moyen lu dans Verifone : le site ne distingue pas carte et PayPal. */
+const MEANS: Array<[string, string]> = [
+  ["", "Non relevé (la facture ne le dira pas)"],
+  ["card", "Carte bancaire"],
+  ["paypal", "PayPal"],
+];
+const REFUND_MEANS: Array<[string, string]> = [
+  ["card", "Sur la carte bancaire"],
+  ["paypal", "Sur le compte PayPal"],
+  ["transfer", "Par virement"],
 ];
 
 const euros = (text: string | number) =>
@@ -86,6 +118,9 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Une clé par avoir demandé, gardée tant qu'il n'est pas confirmé : renvoyer
+  // le formulaire après une coupure rend le même avoir, jamais un second.
+  const [creditKey, setCreditKey] = useState(() => crypto.randomUUID());
 
   const load = useCallback(async () => {
     const res = await fetch(base, { credentials: "same-origin" });
@@ -116,6 +151,7 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
         return;
       }
       setNotice(done(await res.json()));
+      if (path === "credit-notes") setCreditKey(crypto.randomUUID());
       await load();
     } finally {
       setBusy(false);
@@ -331,6 +367,9 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                       ? {
                           state: f.state,
                           capturedAmountTtc: f.capturedAmountTtc,
+                          ...(f.paymentMeans
+                            ? { paymentMeans: f.paymentMeans }
+                            : {}),
                         }
                       : { state: f.state },
                     invoiceIssue,
@@ -355,11 +394,135 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                   aria-label="Montant encaissé TTC (€)"
                   className="w-full rounded border px-2 py-1"
                 />
+                <select
+                  name="paymentMeans"
+                  aria-label="Moyen de paiement"
+                  className="w-full rounded border px-2 py-1"
+                  defaultValue=""
+                >
+                  {MEANS.map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
                 <Button type="submit" size="sm" disabled={busy}>
                   Enregistrer l'état
                 </Button>
               </form>
             </div>
+          )}
+
+          {billing.creditNotes.length > 0 && (
+            <ul aria-label="Avoirs" className="text-sm">
+              {billing.creditNotes.map((c) => (
+                <li key={c.number}>
+                  Avoir <strong>{c.number}</strong> ({euros(c.totalTtc)}) —{" "}
+                  {c.reason} —{" "}
+                  <a
+                    className="underline"
+                    href={`${base}/credit-notes/${c.number}.pdf`}
+                    download
+                  >
+                    PDF
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {billing.invoice && Number(billing.invoice.remainingTtc) > 0 && (
+            <form
+              aria-label="Avoir"
+              className="space-y-2"
+              onSubmit={(e) => {
+                const f = fields(e);
+                const lines = billing
+                  .invoice!.lines.map((l) => ({
+                    lineId: l.id,
+                    quantity: Number(f[l.id] || 0),
+                  }))
+                  .filter((l) => l.quantity > 0);
+                void post(
+                  "credit-notes",
+                  {
+                    idempotencyKey: creditKey,
+                    lines: f.scope === "all" ? "all" : lines,
+                    reason: f.reason,
+                    refundedOn: f.refundedOn,
+                    refundMeans: f.refundMeans,
+                  },
+                  (r) => `Avoir ${r.number} émis : ${euros(r.totalTtc)}.`,
+                );
+              }}
+            >
+              <h3 className="font-medium">Émettre un avoir</h3>
+              <p className="text-sm text-muted-foreground">
+                Reste sur la facture : {euros(billing.invoice.remainingTtc)}. Le
+                remboursement se fait à part, avant l'avoir. Un avoir émis ne se
+                modifie pas.
+              </p>
+              <select
+                name="scope"
+                aria-label="Étendue de l'avoir"
+                className="w-full rounded border px-2 py-1"
+                defaultValue="lines"
+              >
+                <option value="lines">Partiel : quantités ci-dessous</option>
+                <option value="all">Total : tout ce qui reste</option>
+              </select>
+              {billing.invoice.lines
+                .filter((l) => l.remainingQuantity > 0)
+                .map((l) => (
+                  <label
+                    key={l.id}
+                    className="flex items-center justify-between gap-4 text-sm"
+                  >
+                    <span>
+                      {l.label} ({euros(l.unitTtc)})
+                    </span>
+                    <input
+                      type="number"
+                      name={l.id}
+                      min={0}
+                      max={l.remainingQuantity}
+                      defaultValue={0}
+                      className="w-20 rounded border px-2 py-1"
+                    />
+                  </label>
+                ))}
+              <input
+                name="reason"
+                aria-label="Motif de l'avoir"
+                placeholder="Motif, écrit sur l'avoir"
+                required
+                minLength={3}
+                maxLength={200}
+                className="w-full rounded border px-2 py-1"
+              />
+              <input
+                type="date"
+                name="refundedOn"
+                aria-label="Date du remboursement"
+                required
+                className="w-full rounded border px-2 py-1"
+              />
+              <select
+                name="refundMeans"
+                aria-label="Moyen du remboursement"
+                className="w-full rounded border px-2 py-1"
+                defaultValue="card"
+              >
+                {REFUND_MEANS.map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" size="sm" disabled={busy}>
+                Émettre l'avoir
+              </Button>
+            </form>
           )}
 
           {!billing.invoice && billing.shippedAt && (

@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as commande from "~/routes/account_.orders.$orderId";
 import * as facture from "~/routes/account_.orders.$orderId.invoice";
+import { logger } from "~/utils/logger";
 
 // Valeurs fictives : ni nom, ni adresse, ni commande réels.
 const CLIENT = {
@@ -43,6 +44,59 @@ const COMMANDE = {
   ],
 };
 
+const VENDEUR = {
+  name: "AUTO PIÈCES EQUIPEMENTS",
+  lines: ["SASU", "184 avenue Aristide Briand"],
+  capital: null,
+};
+
+/** Document tel que le rend `buildDocumentView` (backend). */
+const documentEmis = (avoir = false) => ({
+  kind: avoir ? "credit_note" : "invoice",
+  title: avoir ? "Avoir" : "Facture",
+  number: avoir ? "F2026-000002" : "F2026-000001",
+  meta: [{ label: "Numéro", value: avoir ? "F2026-000002" : "F2026-000001" }],
+  seller: VENDEUR,
+  parties: [
+    { title: "Facturé à", lines: ["Camille Essai", "1 rue du Test"] },
+    { title: "Livré à", lines: ["Camille Essai", "2 rue du Colis"] },
+  ],
+  lines: [
+    {
+      label: "Plaquettes de frein",
+      detail: "Marque Exemple, réf. PF-0002",
+      tax: "Prix unitaire HT 33,25 €, TVA 20 %",
+      quantity: avoir ? "-1" : "1",
+      unitTtc: "39,90 €",
+      totalTtc: avoir ? "-39,90 €" : "39,90 €",
+    },
+  ],
+  totals: avoir
+    ? {
+        ttc: "-39,90 €",
+        tvaLabel: "dont TVA 20 %",
+        tva: "-6,65 €",
+        ht: "-33,25 €",
+      }
+    : {
+        ttc: "39,90 €",
+        tvaLabel: "dont TVA 20 %",
+        tva: "6,65 €",
+        ht: "33,25 €",
+      },
+  settlement: { strong: avoir ? "39,90 € remboursés." : "Payée.", text: null },
+  notes: ["Escompte : néant."],
+});
+
+/** Réponse de GET /api/orders/:id/invoice, sans facture par défaut. */
+let documents: { status: number; corps: unknown };
+beforeEach(() => {
+  documents = {
+    status: 200,
+    corps: { seller: VENDEUR, invoice: null, documents: [] },
+  };
+});
+
 function api(status: number, corps: unknown, connecte = true) {
   const appel = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.endsWith("/auth/validate-session"))
@@ -50,17 +104,20 @@ function api(status: number, corps: unknown, connecte = true) {
         valid: connecte,
         user: connecte ? CLIENT : null,
       });
+    if (url.endsWith("/invoice"))
+      return Response.json(documents.corps, { status: documents.status });
     return Response.json(corps, { status });
   });
   vi.stubGlobal("fetch", appel);
   return appel;
 }
 
-const charger = () =>
+const charger = (recherche = "") =>
   facture.loader({
-    request: new Request("http://localhost/account/orders/1001/invoice", {
-      headers: { Cookie: "connect.sid=session-a" },
-    }),
+    request: new Request(
+      `http://localhost/account/orders/1001/invoice${recherche}`,
+      { headers: { Cookie: "connect.sid=session-a" } },
+    ),
     params: { orderId: "1001" },
     context: {},
   } as never);
@@ -75,18 +132,36 @@ const lectures = (appel: ReturnType<typeof api>) =>
     ([url]) => !/\/(auth\/validate-session|api\/users\/profile)$/.test(url),
   );
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function afficher(donnees: Awaited<ReturnType<typeof charger>>) {
+  const Stub = createRoutesStub([
+    { path: "/", Component: facture.default, loader: () => donnees },
+  ]);
+  render(<Stub initialEntries={["/"]} />);
+  await screen.findByRole("table");
+}
+const titre = () => screen.getByRole("heading", { level: 1 }).textContent;
+const titreOnglet = (loaderData: unknown) =>
+  (facture.meta({ loaderData } as never) as Array<{ title?: string }>)[0].title;
 
 describe("facture du client", () => {
   it("lit la commande par l'API, avec la session du client", async () => {
     const appel = api(200, { success: true, data: COMMANDE });
     const { invoice } = await charger();
 
-    expect(lectures(appel)).toHaveLength(1);
-    const [url, init] = lectures(appel)[0];
-    expect(url).toMatch(/\/api\/orders\/1001\?view=invoice$/);
-    expect(init?.headers).toMatchObject({ Cookie: "connect.sid=session-a" });
-    expect(init?.headers).not.toHaveProperty("apikey");
+    expect(lectures(appel).map(([url]) => url)).toEqual([
+      expect.stringMatching(/\/api\/orders\/1001\?view=invoice$/),
+      expect.stringMatching(/\/api\/orders\/1001\/invoice$/),
+    ]);
+    for (const [, init] of lectures(appel)) {
+      expect(init?.headers).toMatchObject({ Cookie: "connect.sid=session-a" });
+      expect(init?.headers).not.toHaveProperty("apikey");
+    }
     expect(invoice).toMatchObject({
       totalTTC: 61.19,
       isPaid: true,
@@ -127,7 +202,86 @@ describe("facture du client", () => {
     render(<Stub initialEntries={["/account/orders/1001/invoice"]} />);
     expect(await screen.findByText("1 rue du Test")).toBeTruthy();
     expect(screen.getByText("Adresse non enregistrée")).toBeTruthy();
-    expect(screen.getByText("Facture n°")).toBeTruthy();
+    expect(titre()).toBe("Commande payée");
+  });
+
+  it("commande payée sans facture : le mot n'apparaît nulle part", async () => {
+    api(200, { success: true, data: COMMANDE });
+    const donnees = await charger();
+    await afficher(donnees);
+    expect(titre()).toBe("Commande payée");
+    expect(document.body.textContent).not.toMatch(/factures?\b/i);
+    expect(document.body.textContent).not.toMatch(/SIRET|capital|TEL/i);
+    expect(document.body.textContent).toContain("AUTO PIÈCES EQUIPEMENTS");
+    expect(screen.queryByRole("link", { name: /PDF/ })).toBeNull();
+    expect(titreOnglet(donnees)).toMatch(/^Récapitulatif de commande/);
+    // Pas de deux-points après les titres d'adresse.
+    expect(document.body.textContent).not.toMatch(/livraison\s*:/);
+  });
+
+  it("commande impayée : bon de commande", async () => {
+    api(200, { success: true, data: { ...COMMANDE, ord_is_pay: "0" } });
+    await afficher(await charger());
+    expect(titre()).toBe("Bon de commande");
+    expect(document.body.textContent).not.toMatch(/factures?\b/i);
+  });
+
+  it("facture émise : numéro, prix HT unitaire, totaux et PDF", async () => {
+    documents.corps = { seller: VENDEUR, documents: [documentEmis()] };
+    api(200, { success: true, data: COMMANDE });
+    const donnees = await charger();
+    await afficher(donnees);
+    expect(titre()).toBe("Facture");
+    expect(titreOnglet(donnees)).toMatch(/^Facture F2026-000001/);
+    const texte = document.body.textContent ?? "";
+    for (const attendu of [
+      "F2026-000001",
+      "Prix unitaire HT 33,25 €",
+      "Total TTC39,90 €",
+      "dont TVA 20 %6,65 €",
+      "Total HT33,25 €",
+      "Escompte : néant.",
+      "2 rue du Colis",
+    ])
+      expect(texte).toContain(attendu);
+    expect(
+      screen
+        .getByRole("link", { name: /facture \(PDF\)/ })
+        .getAttribute("href"),
+    ).toBe("/api/orders/1001/invoice.pdf");
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("avoir : choisi par son numéro, un inconnu rend la facture", async () => {
+    documents.corps = {
+      seller: VENDEUR,
+      documents: [documentEmis(), documentEmis(true)],
+    };
+    api(200, { success: true, data: COMMANDE });
+    expect((await charger()).document?.number).toBe("F2026-000001");
+    expect((await charger("?document=F2099-000009")).document?.number).toBe(
+      "F2026-000001",
+    );
+    await afficher(await charger("?document=F2026-000002"));
+    expect(titre()).toBe("Avoir");
+    expect(document.body.textContent).toContain("-39,90 €");
+    expect(
+      screen.getByRole("link", { name: /avoir \(PDF\)/ }).getAttribute("href"),
+    ).toBe("/api/orders/1001/credit-notes/F2026-000002.pdf");
+    expect(
+      screen
+        .getByRole("link", { name: "Avoir F2026-000002" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("documents en erreur : la commande s'affiche, l'indisponibilité aussi", async () => {
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    documents = { status: 500, corps: {} };
+    api(200, { success: true, data: COMMANDE });
+    await afficher(await charger());
+    expect(titre()).toBe("Commande payée");
+    expect(document.body.textContent).toMatch(/momentanément indisponibles/);
   });
 
   it("s'affiche à la place du détail de la commande", async () => {
@@ -151,7 +305,7 @@ describe("facture du client", () => {
       },
     ]);
     render(<Stub initialEntries={["/account/orders/1001/invoice"]} />);
-    expect(await screen.findByText("Facture n°")).toBeTruthy();
+    expect(await screen.findByText("Commande payée")).toBeTruthy();
     expect(screen.queryByText(/Passée le/)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Facture client : un seul « Total TTC », en bas, celui que la commande a
+ * Récapitulatif de commande : un seul « Total TTC », en bas, celui que la commande a
  * enregistré et que le paiement utilise. Au-dessus, le détail qui y mène.
  * Valeurs fictives uniquement.
  */
@@ -66,14 +66,14 @@ async function afficher(champs: Partial<typeof COMMANDE>) {
     { path: "/", Component: OrderInvoice, loader: () => donnees },
   ]);
   render(<Stub initialEntries={["/"]} />);
-  await screen.findByText("Désignation");
+  await screen.findByRole("table");
   return { appel, alerte };
 }
 
 /** Montants affichés à côté d'un libellé, à chaque endroit où il figure. */
 function montants(libelle: string) {
   return screen
-    .queryAllByText(libelle)
+    .queryAllByText(libelle, { selector: "dt" })
     .map((element) =>
       element.nextElementSibling?.textContent?.replace(/\s/g, " "),
     );
@@ -89,7 +89,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("facture client — total", () => {
+describe("récapitulatif de commande — total", () => {
   it.each([
     ["sans port ni consigne", "0.00", "0.00", "96.00", "96,00 €"],
     ["avec port", "10.00", "0.00", "106.00", "106,00 €"],
@@ -147,7 +147,14 @@ describe("facture client — total", () => {
         },
       ],
     });
-    expect(montants("Supplément n°")).toEqual(["1001/A"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Supplément à payer",
+    );
+    expect(montants("Commande")).toEqual(["1001"]);
+    expect(montants("Commande d'origine")).toEqual(["1000"]);
+    // Aucune image : le dépôt n'a jamais porté celles des moyens de paiement.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(montants("Sous-total articles")).toEqual(["18,40 €"]);
     expect(montants("Frais de port")).toEqual(["0,00 €"]);
     expect(montants("Total TTC")).toEqual(["18,40 €"]);

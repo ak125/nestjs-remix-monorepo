@@ -35,8 +35,30 @@ const state = (over: Partial<OrderBilling> = {}): OrderBilling => ({
   adjustments: [],
   supplements: [],
   invoice: null,
+  creditNotes: [],
   ...over,
 });
+
+const INVOICE: OrderBilling["invoice"] = {
+  number: "F2026-000001",
+  date: null,
+  totalTtc: "109.90",
+  remainingTtc: "109.90",
+  lines: [
+    {
+      id: "F2026-000001-L001",
+      label: "Plaquettes de frein",
+      unitTtc: "50.00",
+      remainingQuantity: 2,
+    },
+    {
+      id: "F2026-000001-L002",
+      label: "Frais de port",
+      unitTtc: "9.90",
+      remainingQuantity: 1,
+    },
+  ],
+};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -184,7 +206,7 @@ describe("OrderBillingPanel", () => {
         json(
           state({
             shippedAt: "2026-11-17T17:00:00Z",
-            invoice: { number: "F2026-000001", date: null, totalTtc: "109.90" },
+            invoice: INVOICE,
           }),
         ),
       );
@@ -286,6 +308,88 @@ describe("OrderBillingPanel", () => {
       ).toBe(false);
     },
   );
+
+  const CREDIT_FIELDS = {
+    "Plaquettes de frein (50,00 €)": "1",
+    "Motif de l'avoir": "pièce retournée",
+    "Date du remboursement": "2026-12-30",
+  };
+
+  it("avoir partiel : quantités, motif et remboursement envoyés", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(state({ invoice: INVOICE })))
+      .mockResolvedValueOnce(
+        json({ number: "F2026-000002", totalTtc: "-50.00", replayed: false }),
+      )
+      .mockResolvedValueOnce(
+        json(
+          state({
+            invoice: { ...INVOICE!, remainingTtc: "59.90" },
+            creditNotes: [
+              {
+                number: "F2026-000002",
+                date: null,
+                totalTtc: "-50.00",
+                reason: "pièce retournée",
+              },
+            ],
+          }),
+        ),
+      );
+    render(<OrderBillingPanel orderId={ID} />);
+    await screen.findByTestId("expected-capture");
+    submit("Avoir", CREDIT_FIELDS);
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "Avoir F2026-000002 émis : -50,00 €",
+    );
+    const { url, body } = postBody(1);
+    expect(url).toBe(`${BASE}/credit-notes`);
+    expect(body).toEqual({
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      lines: [{ lineId: "F2026-000001-L001", quantity: 1 }],
+      reason: "pièce retournée",
+      refundedOn: "2026-12-30",
+      refundMeans: "card",
+    });
+    const list = await screen.findByRole("list", { name: "Avoirs" });
+    expect(list.querySelector("a")?.getAttribute("href")).toBe(
+      `${BASE}/credit-notes/F2026-000002.pdf`,
+    );
+  });
+
+  it("avoir renvoyé après un échec : même clé, puis nouvelle clé", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(state({ invoice: INVOICE })))
+      .mockResolvedValueOnce(json({ message: "coupure" }, 502))
+      .mockResolvedValueOnce(json({ number: "F2026-000002", totalTtc: "-1" }))
+      .mockResolvedValueOnce(json(state({ invoice: INVOICE })))
+      .mockResolvedValueOnce(json({ number: "F2026-000003", totalTtc: "-1" }))
+      .mockResolvedValueOnce(json(state({ invoice: INVOICE })));
+    render(<OrderBillingPanel orderId={ID} />);
+    await screen.findByTestId("expected-capture");
+    const all = { ...CREDIT_FIELDS, "Étendue de l'avoir": "all" };
+    submit("Avoir", all);
+    await screen.findByRole("alert");
+    submit("Avoir", all);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await screen.findByRole("status");
+    submit("Avoir", all);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    const keys = [1, 2, 4].map((i) => postBody(i).body.idempotencyKey);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(postBody(1).body.lines).toBe("all");
+  });
+
+  it("pas d'avoir sans facture, ni sur une facture soldée", async () => {
+    for (const invoice of [null, { ...INVOICE!, remainingTtc: "0.00" }]) {
+      fetchMock.mockResolvedValueOnce(json(state({ invoice })));
+      render(<OrderBillingPanel orderId={ID} />);
+      await screen.findByTestId("expected-capture");
+      expect(screen.queryByRole("form", { name: "Avoir" })).toBeNull();
+      cleanup();
+    }
+  });
 
   it("drapeau éteint (403) : « facturation non activée »", async () => {
     fetchMock.mockResolvedValueOnce(json({ message: "Forbidden" }, 403));
