@@ -250,12 +250,12 @@ export function PiecesVehicleContent() {
       {/* Header moderne */}
       <div className="relative z-10">
         <PiecesHeader
+          h1={data.seo.h1}
           vehicle={data.vehicle}
           gamme={data.gamme}
           count={data.count}
           minPrice={data.minPrice}
           performance={data.performance}
-          compSwitch2={data.seo?.compSwitch2}
         />
       </div>
       {/* Fil d'ariane SEO optimise - Reutilisation composant Breadcrumbs */}
