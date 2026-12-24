@@ -26,6 +26,8 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Badge } from "~/components/ui/badge";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { buildCacheHeaders } from "~/utils/cache-control";
+import { toBrandItem } from "~/utils/homepage-rpc.mapper";
+import { type HomepageBrand } from "~/utils/homepage-rpc.schema";
 import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
@@ -300,8 +302,18 @@ interface ConstructeurArticle {
   };
 }
 
+/** Carte de la grille. L'API des marques ne donne ni modèles, ni vues. */
+interface ConstructeurCard {
+  id: string | number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  modelsCount?: number;
+  viewsCount?: number;
+}
+
 interface LoaderData {
-  constructeurs: ConstructeurArticle[];
+  constructeurs: ConstructeurCard[];
   total: number;
   page: number;
   totalPages: number;
@@ -361,18 +373,26 @@ export async function loader({ request }: LoaderFunctionArgs) {
       const apiData = await response.json();
 
       // Convertir les données manufacturers en format constructeurs
-      const manufacturers = apiData.data || [];
+      const manufacturers = ((apiData.data ?? []) as HomepageBrand[])
+        .filter((b) => {
+          if (b.marque_name?.trim() && b.marque_alias?.trim()) return true;
+          logger.warn(
+            `[API] Marque sans nom ou sans alias, non affichée (id ${b.marque_id})`,
+          );
+          return false;
+        })
+        .map(toBrandItem);
       logger.log("[API] Success:", manufacturers.length, "constructeurs");
 
       // Filtrer localement
       let filtered = manufacturers;
       if (letter) {
         filtered = filtered.filter(
-          (m: any) => m.name.charAt(0).toUpperCase() === letter,
+          (m) => m.name.charAt(0).toUpperCase() === letter,
         );
       }
       if (brand) {
-        filtered = filtered.filter((m: any) =>
+        filtered = filtered.filter((m) =>
           m.name.toLowerCase().includes(brand.toLowerCase()),
         );
       }
@@ -383,14 +403,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
       // Enrichir avec les données manquantes
       return {
-        constructeurs: paginatedItems.map((m: any) => ({
+        constructeurs: paginatedItems.map((m) => ({
           id: m.id,
           title: m.name,
           slug: m.slug,
-          brand: m.name,
-          logo: m.logo,
           excerpt: `Pièces auto ${m.name} - Catalogue complet`,
-          is_active: m.is_active,
         })),
         total: filtered.length,
         page,
@@ -686,7 +703,7 @@ const CalendarIcon = () => (
 );
 
 // Composant BrandGrid optimisé
-const BrandGrid: React.FC<{ constructeurs: ConstructeurArticle[] }> = ({
+const BrandGrid: React.FC<{ constructeurs: ConstructeurCard[] }> = ({
   constructeurs,
 }) => {
   if (constructeurs.length === 0) {
@@ -710,28 +727,32 @@ const BrandGrid: React.FC<{ constructeurs: ConstructeurArticle[] }> = ({
       {constructeurs.map((constructeur) => (
         <Link
           key={constructeur.id}
-          to={`/blog-pieces-auto/constructeurs/${constructeur.slug}`}
+          to={`/blog-pieces-auto/auto/${constructeur.slug}`}
           className="group bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden border border-gray-200 hover:border-blue-300"
         >
           <div className="aspect-w-16 aspect-h-9 bg-gradient-to-br from-gray-100 to-gray-200 h-32 flex items-center justify-center">
             <BrandIcon />
           </div>
           <div className="p-4">
-            <h3 className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors mb-1">
+            <h3 className="font-semibold text-lg text-gray-900 group-hover:text-blue-600 transition-colors mb-1">
               {constructeur.title}
             </h3>
             <p className="text-sm text-gray-600 line-clamp-2 mb-3">
               {constructeur.excerpt}
             </p>
             <div className="flex items-center justify-between text-xs text-gray-500">
-              <span className="flex items-center gap-1">
-                <ModelIcon />
-                {constructeur.modelsCount || 0} modèles
-              </span>
-              <span className="flex items-center gap-1">
-                <ViewIcon />
-                {(constructeur.viewsCount || 0).toLocaleString()}
-              </span>
+              {constructeur.modelsCount !== undefined && (
+                <span className="flex items-center gap-1">
+                  <ModelIcon />
+                  {constructeur.modelsCount} modèles
+                </span>
+              )}
+              {constructeur.viewsCount !== undefined && (
+                <span className="flex items-center gap-1">
+                  <ViewIcon />
+                  {constructeur.viewsCount.toLocaleString()}
+                </span>
+              )}
             </div>
           </div>
         </Link>
