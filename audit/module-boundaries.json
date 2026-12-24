@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 599,
-      "loc_total": 115785,
+      "loc_total": 115797,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -604,7 +604,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 20,
-      "loc_total": 4255,
+      "loc_total": 4292,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -973,7 +973,7 @@
         "tests/registry"
       ],
       "files_count": 508,
-      "loc_total": 106421,
+      "loc_total": 106452,
       "has_barrel": true
     },
     "upload": {
