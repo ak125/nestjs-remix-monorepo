@@ -19,16 +19,16 @@ WITH probe_targets AS (
 ),
 gsc_signals AS (
   -- __seo_gsc_daily : (date, page, query, device, clicks, impressions, ctr, position)
-  -- Agréger 30j sur device='all' pour signaux haut-niveau
+  -- Le collecteur écrit mobile, desktop et tablet, jamais 'all', et des URL absolues :
+  -- tous les appareils sont sommés, la page est ramenée au chemin de target_url.
   SELECT
-    page,
+    regexp_replace(page, '^https?://[^/]+', '') AS page,
     SUM(impressions) AS total_impressions,
     SUM(clicks)      AS total_clicks,
-    AVG(position)    AS avg_position
+    SUM(position * impressions) / NULLIF(SUM(impressions), 0) AS avg_position
   FROM __seo_gsc_daily
   WHERE date >= CURRENT_DATE - INTERVAL '30 days'
-    AND device = 'all'
-  GROUP BY page
+  GROUP BY 1
 ),
 quality_signals AS (
   -- __seo_quality_history (EAV, pg_id stocke le slug) — extraire ai_has_* récents
