@@ -11,6 +11,7 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
@@ -29,6 +30,8 @@ import {
   DomainValidationException,
   ErrorCodes,
 } from '@common/exceptions';
+import { getErrorMessage } from '@common/utils/error.utils';
+import { OrdersService } from '../../orders';
 import { requireSessionUserId } from './session-user';
 
 interface RequestWithUser {
@@ -76,6 +79,7 @@ export class ClaimController {
   constructor(
     private readonly claimService: ClaimService,
     private readonly permissionsService: PermissionsService,
+    private readonly ordersService: OrdersService,
   ) {}
 
   @Post()
@@ -87,12 +91,14 @@ export class ClaimController {
   ): Promise<Claim> {
     const user = req.user;
     this.logger.log('Submitting claim');
+    const customerId = requireSessionUserId(req);
+    const orderId = await this.checkOrderNumber(body?.orderId, customerId);
     return this.claimService.submitClaim({
-      customerId: requireSessionUserId(req),
+      customerId,
       customerName: `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim(),
       customerEmail: user?.email ?? '',
       customerPhone: body?.customerPhone,
-      orderId: body?.orderId,
+      orderId,
       productId: body?.productId,
       type: body?.type as Claim['type'],
       priority: 'normal',
@@ -270,6 +276,44 @@ export class ClaimController {
     return this.toCustomerView(
       await this.claimService.addSatisfactionRating(claimId, rating, feedback),
     );
+  }
+
+  /** Contrôle du numéro de commande saisi. */
+  private async checkOrderNumber(
+    entered: unknown,
+    customerId: string,
+  ): Promise<string | undefined> {
+    if (entered === undefined || entered === null) return undefined;
+    if (typeof entered !== 'string' && typeof entered !== 'number') {
+      throw this.orderNumberRefused();
+    }
+    const orderId = String(entered).trim();
+    if (orderId === '') return undefined;
+
+    let accepted: boolean;
+    try {
+      accepted = await this.ordersService.isCustomerOrder(orderId, customerId);
+    } catch (error) {
+      this.logger.error(
+        `Numéro de commande non vérifié : ${getErrorMessage(error)}`,
+      );
+      throw new ServiceUnavailableException(
+        "Votre numéro de commande n'a pas pu être vérifié. " +
+          'Réessayez dans quelques minutes.',
+      );
+    }
+    if (!accepted) throw this.orderNumberRefused();
+    return orderId;
+  }
+
+  private orderNumberRefused(): DomainNotFoundException {
+    return new DomainNotFoundException({
+      message:
+        'Nous ne pouvons pas associer ce numéro de commande à votre compte. ' +
+        'Vérifiez-le ou laissez le champ vide.',
+      code: ErrorCodes.ORDER.NOT_FOUND,
+      field: 'orderId',
+    });
   }
 
   private isStaff(req: RequestWithUser): boolean {

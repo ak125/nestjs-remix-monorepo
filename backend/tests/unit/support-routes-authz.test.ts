@@ -55,6 +55,7 @@ import { LegalController } from '../../src/modules/support/controllers/legal.con
 import { QuoteController } from '../../src/modules/support/controllers/quote.controller';
 import { ReviewController } from '../../src/modules/support/controllers/review.controller';
 import { SupportAnalyticsController } from '../../src/modules/support/controllers/support-analytics.controller';
+import type { OrdersService } from '../../src/modules/orders/services/orders.service';
 import type {
   Claim,
   ClaimService,
@@ -551,6 +552,7 @@ function claimsHarness() {
   const controller = new ClaimController(
     service as unknown as ClaimService,
     new PermissionsService(),
+    { isCustomerOrder: jest.fn() } as unknown as OrdersService,
   );
   return { service, controller };
 }

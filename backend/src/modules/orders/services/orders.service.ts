@@ -17,7 +17,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { PiecePriceDataService } from '@database/services/piece-price-data.service';
 import { SITE_ORIGIN } from '@config/site.constants';
-import { DomainValidationException, ErrorCodes } from '@common/exceptions';
+import {
+  DatabaseException,
+  DomainValidationException,
+  ErrorCodes,
+} from '@common/exceptions';
 import { OrderCalculationService } from './order-calculation.service';
 import { OrderStatusService } from './order-status.service';
 import { ShippingService } from '../../shipping/shipping.service';
@@ -271,6 +275,17 @@ export function centimesDuTexte(valeur: unknown): number | null {
 /** Centimes → « 12.34 », sans passer par un flottant. */
 export function texteDesCentimes(centimes: number): string {
   return `${Math.floor(centimes / 100)}.${String(centimes % 100).padStart(2, '0')}`;
+}
+
+/** Contrôle du numéro de commande saisi. */
+export function isOrderOwnedBy(
+  order: { ord_cst_id?: unknown } | null | undefined,
+  customerId: string,
+): boolean {
+  return (
+    Boolean(order?.ord_cst_id) &&
+    String(order?.ord_cst_id) === String(customerId)
+  );
 }
 
 /**
@@ -752,6 +767,22 @@ export class OrdersService extends SupabaseBaseService {
       this.logger.error(`Erreur getOrderById(${orderId}):`, error);
       throw error;
     }
+  }
+
+  /** Contrôle du numéro de commande saisi. */
+  async isCustomerOrder(orderId: string, customerId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_order)
+      .select('ord_id, ord_cst_id')
+      .eq('ord_id', orderId)
+      .maybeSingle();
+    if (error) {
+      throw new DatabaseException({
+        code: ErrorCodes.DATABASE.OPERATION_FAILED,
+        message: `Lecture de la commande impossible : ${error.message}`,
+      });
+    }
+    return isOrderOwnedBy(data, customerId);
   }
 
   /**
