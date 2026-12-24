@@ -295,7 +295,8 @@ export function BrandPage({
                 action="/search"
                 method="get"
                 role="search"
-                className="flex items-center gap-2 rounded-xl bg-white p-1.5"
+                // Téléphone : la colonne de droite reste libre pour la bulle de discussion.
+                className="flex items-center gap-2 rounded-xl bg-white p-1.5 max-sm:mr-16"
               >
                 <Search
                   className="ml-3 hidden h-5 w-5 shrink-0 text-slate-500 sm:block"
