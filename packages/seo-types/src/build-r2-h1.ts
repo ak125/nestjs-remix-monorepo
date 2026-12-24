@@ -56,13 +56,14 @@ function toYear(value: string | number | null | undefined): string {
 
 /**
  * Années de production : « (2005-2012) », « (2012) » pour une seule année,
- * « depuis 2012 » sans fin connue, chaîne vide sans début connu.
+ * « à partir de 2012 » sans fin connue (la base ne dit pas si le modèle est
+ * encore fabriqué), chaîne vide sans début connu.
  */
 function formatYears(input: Omit<R2H1Input, "title">): string {
   const from = toYear(input.yearFrom);
   if (!from) return "";
   const to = toYear(input.yearTo);
-  if (!to) return `depuis ${from}`;
+  if (!to) return `à partir de ${from}`;
   return from === to ? `(${from})` : `(${from}-${to})`;
 }
 

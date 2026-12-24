@@ -11,8 +11,8 @@ describe("buildR2H1Emitted — titre servi + années", () => {
   const cases: Array<[string, Year, Year, string]> = [
     ["début et fin", "2005", "2012", `${title} (2005-2012)`],
     ["années numériques", 2005, 2012, `${title} (2005-2012)`],
-    ["fin absente (null)", "2012", null, `${title} depuis 2012`],
-    ["fin absente (vide)", "2012", "", `${title} depuis 2012`],
+    ["fin absente (null)", "2012", null, `${title} à partir de 2012`],
+    ["fin absente (vide)", "2012", "", `${title} à partir de 2012`],
     ["une seule année", "2012", "2012", `${title} (2012)`],
     ["début absent", null, "2012", title],
     ["aucune date", undefined, undefined, title],
