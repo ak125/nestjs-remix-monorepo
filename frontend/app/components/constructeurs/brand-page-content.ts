@@ -29,6 +29,13 @@ export interface R7Photo {
   licence_url?: string;
 }
 
+/** Modèle retenu par les données, avec son image du catalogue. */
+export interface FeaturedModel {
+  modele_id: number;
+  modele_name: string;
+  image_url: string;
+}
+
 export interface R7Block {
   id: string;
   title?: string;
@@ -44,8 +51,26 @@ export interface BrandPageContent {
   steps: { title: string; text: string }[];
   maintenance: { intro: string; rows: [string, string][] };
   faq: { q: string; a: string }[];
+  featuredModels: FeaturedModel[];
   vehiclePhotos: R7Photo[];
   partPhotos: R7Photo[];
+}
+
+/**
+ * Espace insécable avant « ? », « : », « ; », « ! » et dans les guillemets.
+ * Affichage seulement : les textes enregistrés gardent leurs espaces ordinaires.
+ */
+export function frenchSpaces<T>(value: T): T {
+  if (typeof value === "string")
+    return value
+      .replace(/ (?=[?:;!»])/g, "\u{a0}")
+      .replace(/« /g, "«\u{a0}") as T;
+  if (Array.isArray(value)) return value.map(frenchSpaces) as T;
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, v]) => [key, frenchSpaces(v)]),
+    ) as T;
+  return value;
 }
 
 /** « RENAULT » → « Renault ». Les sigles restent en capitales. */
@@ -79,6 +104,7 @@ function parseLegacyFaq(text = "") {
 export function buildBrandPageContent(
   rawName: string,
   blocks: R7Block[] = [],
+  featuredModels: FeaturedModel[] = [],
 ): BrandPageContent {
   const name = brandDisplayName(rawName);
   const block = (id: string) => blocks.find((b) => b.id === id);
@@ -95,8 +121,10 @@ export function buildBrandPageContent(
   );
   const faqBlock = block("R7_S9_FAQ");
 
-  return {
-    name,
+  const texts: Pick<
+    BrandPageContent,
+    "intro" | "steps" | "maintenance" | "faq"
+  > = {
     intro: ownIntro.length
       ? ownIntro
       : [
@@ -146,6 +174,12 @@ export function buildBrandPageContent(
           },
           ...parseLegacyFaq(faqBlock?.renderedText),
         ],
+  };
+
+  return {
+    name,
+    ...frenchSpaces(texts),
+    featuredModels,
     vehiclePhotos: block("R7_S6_VEHICLES")?.media ?? [],
     partPhotos: block("R7_S5_PARTS")?.media ?? [],
   };

@@ -49,6 +49,7 @@
     },
     {
       "id": "R7_S6_VEHICLES",
+      "models": [140004, 140159, 140172, 140180],
       "media": [
         {
           "ref_id": 140004,
@@ -144,7 +145,7 @@
         },
         {
           "q": "Puis-je utiliser une pièce Dacia sur ma Renault ?",
-          "a": "Certaines références sont communes aux deux marques. Vérifiez que le catalogue mentionne votre version exacte et comparez la référence d’origine. La ressemblance des deux pièces ne suffit pas."
+          "a": "Seulement si le catalogue mentionne votre version exacte de Renault. Comparez aussi la référence d'origine. La ressemblance des deux pièces ne suffit pas."
         },
         {
           "q": "Que faire si ma motorisation manque dans la liste ?",

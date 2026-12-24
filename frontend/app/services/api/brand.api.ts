@@ -886,6 +886,12 @@ class BrandApiService {
     section_scores: Record<string, number>;
     diversity_score: number;
     seo_decision: string;
+    /** Absent d'une réponse servie par un backend plus ancien. */
+    featured_models?: {
+      modele_id: number;
+      modele_name: string;
+      image_url: string;
+    }[];
   } | null> {
     try {
       const response = await fetch(

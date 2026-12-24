@@ -25,6 +25,7 @@ import { formatVehicleName, getVehicleClient } from "~/utils/vehicle-cookie";
 import {
   type BrandPageContent,
   buildBrandGammes,
+  type FeaturedModel,
   PART_FAMILIES,
   type PartFamily,
   type R7Photo,
@@ -46,9 +47,10 @@ interface ModelCard {
   alt: string;
 }
 
-/** Photos fournies par les données, sinon modèles déjà servis pour la marque. */
+/** Photos créditées, sinon modèles retenus, sinon modèles déjà servis pour la marque. */
 function modelCards(
   photos: R7Photo[],
+  featured: FeaturedModel[],
   vehicles: PopularVehicle[],
   brand: string,
 ): ModelCard[] {
@@ -58,6 +60,13 @@ function modelCards(
       label: p.label,
       src: resolveImageSourceUrl(p.src),
       alt: p.alt,
+    }));
+  if (featured.length)
+    return featured.map((m) => ({
+      id: m.modele_id,
+      label: m.modele_name,
+      src: resolveImageSourceUrl(m.image_url),
+      alt: `${brand} ${m.modele_name}`,
     }));
   const byModel = new Map<number, ModelCard>();
   for (const v of vehicles) {
@@ -126,12 +135,12 @@ export function BrandPage({
   vehicles,
   relatedBrands,
 }: BrandPageProps) {
-  const { name, vehiclePhotos, partPhotos } = content;
+  const { name, featuredModels, vehiclePhotos, partPhotos } = content;
   const allGammes = buildBrandGammes(gammes, parts);
   const families = PART_FAMILIES.filter((f) =>
     allGammes.some((g) => g.family === f),
   );
-  const cards = modelCards(vehiclePhotos, vehicles, name);
+  const cards = modelCards(vehiclePhotos, featuredModels, vehicles, name);
 
   const [family, setFamily] = useState<PartFamily | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -190,7 +199,7 @@ export function BrandPage({
         <p className="text-sm text-slate-700">
           {model ? (
             <>
-              <strong className="text-navy">{model}</strong> : choisissez
+              <strong className="text-navy">{model}</strong>&nbsp;: choisissez
               l&apos;année, puis ce modèle et sa motorisation.
             </>
           ) : (
@@ -475,7 +484,7 @@ export function BrandPage({
       <div className={`${WRAP} divide-y divide-slate-200`}>
         <section className="py-9" aria-labelledby="r7-intro">
           <h2 id="r7-intro" className={`${H2} mb-4`}>
-            Où trouver les pièces de votre {name} ?
+            Où trouver les pièces de votre {name}&nbsp;?
           </h2>
           <div className="gap-14 space-y-3 leading-relaxed text-slate-700 lg:columns-2">
             {content.intro.map((p) => (
@@ -486,7 +495,7 @@ export function BrandPage({
 
         <section className="py-9" aria-labelledby="r7-version">
           <h2 id="r7-version" className={`${H2} mb-5`}>
-            Comment reconnaître votre version {name} ?
+            Comment reconnaître votre version {name}&nbsp;?
           </h2>
           <ol className="grid gap-6 lg:grid-cols-3 lg:gap-10">
             {content.steps.map((step, i) => (
@@ -523,7 +532,7 @@ export function BrandPage({
 
         <section className="py-9" aria-labelledby="r7-entretien">
           <h2 id="r7-entretien" className={`${H2} mb-3`}>
-            Quand remplacer les pièces d&apos;entretien de votre {name} ?
+            Quand remplacer les pièces d&apos;entretien de votre {name}&nbsp;?
           </h2>
           <p className="mb-4 text-slate-700">{content.maintenance.intro}</p>
           <div className="lg:overflow-hidden lg:rounded-xl lg:border lg:border-slate-200">
@@ -570,7 +579,7 @@ export function BrandPage({
         <div className={`${WRAP} grid gap-4 py-7 md:grid-cols-2 lg:gap-5`}>
           <div className="rounded-xl bg-navy-500 p-5 text-white lg:p-6">
             <h2 className="font-heading text-xl font-semibold">
-              Vous hésitez sur la pièce ?
+              Vous hésitez sur la pièce&nbsp;?
             </h2>
             <p className="mb-4 mt-2">
               Décrivez ce que vous observez pour savoir par où commencer.
@@ -584,7 +593,7 @@ export function BrandPage({
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-5 lg:p-6">
             <h2 className="font-heading text-xl font-semibold text-navy">
-              Vous préparez une vidange ?
+              Vous préparez une vidange&nbsp;?
             </h2>
             <p className="mb-4 mt-2 text-slate-700">
               Repérez le type de filtre monté et comparez sa référence avec
@@ -637,8 +646,8 @@ export function BrandPage({
         {vehicles.length > 0 && (
           <Fold title={`Pièces par motorisation ${name}`}>
             <p className="mb-2">
-              Vous ne trouvez pas votre version ? Choisissez la gamme souhaitée
-              et recherchez votre véhicule dans le catalogue complet.
+              Vous ne trouvez pas votre version&nbsp;? Choisissez la gamme
+              souhaitée et recherchez votre véhicule dans le catalogue complet.
             </p>
             <LinkList
               items={vehicles.flatMap((v) =>
@@ -691,8 +700,7 @@ export function BrandPage({
                   <a href={c.source_url} className={LINK}>
                     {c.label}
                   </a>
-                  {" : "}
-                  {c.author},{" "}
+                  &nbsp;: {c.author},{" "}
                   {c.licence_url ? (
                     <a href={c.licence_url} className={LINK}>
                       {c.licence}

@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import {
   brandDisplayName,
   buildBrandPageContent,
+  type FeaturedModel,
+  frenchSpaces,
   partFamily,
   type R7Block,
 } from "~/components/constructeurs/brand-page-content";
@@ -81,7 +83,11 @@ const page = (blocks: R7Block[], vehicles = true) => ({
   r7Content: { rendered_json: { blocks } },
 });
 
-function render(blocks: R7Block[], vehicles = true) {
+function render(
+  blocks: R7Block[],
+  vehicles = true,
+  featured: FeaturedModel[] = [],
+) {
   const data = page(blocks, vehicles) as any;
   const router = createMemoryRouter([
     {
@@ -89,7 +95,11 @@ function render(blocks: R7Block[], vehicles = true) {
       element: (
         <BrandPage
           brand={data.brand}
-          content={buildBrandPageContent(data.brand.marque_name, blocks)}
+          content={buildBrandPageContent(
+            data.brand.marque_name,
+            blocks,
+            featured,
+          )}
           gammes={data.popular_gammes}
           parts={data.popular_parts}
           vehicles={data.popular_vehicles}
@@ -100,7 +110,9 @@ function render(blocks: R7Block[], vehicles = true) {
   ]);
   const html = renderToStaticMarkup(<RouterProvider router={router} />);
   const doc = new DOMParser().parseFromString(html, "text/html");
-  return { doc, text: doc.body.textContent ?? "" };
+  const raw = doc.body.textContent ?? "";
+  // `text` compare les mots ; `raw` garde les espaces insécables.
+  return { doc, raw, text: raw.replace(/\u{a0}/gu, " ") };
 }
 
 const graph = (blocks: R7Block[]) => {
@@ -190,6 +202,50 @@ describe("page constructeur V4.2", () => {
       "FAQPage",
       "HowTo",
     ]);
+  });
+
+  it("affiche les modèles retenus avec leur image du catalogue, sans crédit", () => {
+    const featured = [
+      [128014, "206"],
+      [128018, "207"],
+      [128035, "307"],
+      [128040, "308 I"],
+    ].map(([id, name]) => ({
+      modele_id: Number(id),
+      modele_name: String(name),
+      image_url: `/img/uploads/constructeurs-automobiles/marques-modeles/peugeot/${name}.webp`,
+    }));
+    const cards = (list: FeaturedModel[]) =>
+      [
+        ...render([], true, list).doc.querySelectorAll(
+          'section[aria-labelledby="r7-modeles"] li',
+        ),
+      ].map((li) => li.textContent?.trim());
+    expect(cards(featured)).toEqual(["206", "207", "307", "308 I"]);
+    expect(cards([])).toEqual(["CLIO II"]);
+    const { doc, text } = render([], true, featured);
+    expect(doc.querySelector('img[alt="Renault 206"]')).not.toBeNull();
+    expect(text).not.toContain("Crédits photographiques");
+  });
+
+  it("préfère les photos créditées aux modèles retenus", () => {
+    const { doc } = render(renault.blocks as R7Block[], true, [
+      { modele_id: 1, modele_name: "Autre", image_url: "/img/uploads/a.webp" },
+    ]);
+    expect(doc.querySelector('img[alt="Renault Autre"]')).toBeNull();
+  });
+
+  it("met les espaces insécables à l'affichage seulement", () => {
+    expect(frenchSpaces("Qui ? « SW » : oui ; non !")).toBe(
+      "Qui\u{a0}? «\u{a0}SW\u{a0}»\u{a0}: oui\u{a0}; non\u{a0}!",
+    );
+    expect(frenchSpaces("https://a.test/b?c=1 à 10:30")).toBe(
+      "https://a.test/b?c=1 à 10:30",
+    );
+    const before = JSON.stringify(renault.blocks);
+    for (const blocks of [[], OLD_BLOCKS, renault.blocks as R7Block[]])
+      expect(render(blocks).raw).not.toMatch(/ [?:;!»]|« /);
+    expect(JSON.stringify(renault.blocks)).toBe(before);
   });
 
   it("écrit la marque et range les gammes par famille", () => {

@@ -294,6 +294,7 @@ export default function BrandCatalogPage() {
       content={buildBrandPageContent(
         brand.marque_name,
         r7Content?.rendered_json?.blocks,
+        r7Content?.featured_models,
       )}
       gammes={popular_gammes ?? []}
       parts={popular_parts ?? []}

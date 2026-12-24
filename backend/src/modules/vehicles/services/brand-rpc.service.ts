@@ -3,8 +3,20 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
+import { TABLES } from '@repo/database-types';
+import { buildModelImageUrl } from '@modules/catalog/utils/image-urls.utils';
 
 import { SeoShadowObservatory } from '@modules/seo-shadow-observatory/seo-shadow-observatory.service';
+
+/** Modèle retenu pour la page constructeur, avec son image du catalogue. */
+export interface FeaturedModel {
+  modele_id: number;
+  modele_name: string;
+  image_url: string;
+}
+
+/** Nombre de modèles d'une liste retenue (bloc R7_S6_VEHICLES, clé `models`). */
+const FEATURED_MODELS_COUNT = 4;
 
 /**
  * 🚀 Service RPC optimisé pour les pages marques constructeurs
@@ -242,17 +254,81 @@ export class BrandRpcService extends SupabaseBaseService {
     section_scores: Record<string, number>;
     diversity_score: number;
     seo_decision: string;
+    featured_models: FeaturedModel[];
   } | null> {
     const { data, error } = await this.client
       .from('__seo_r7_pages')
       .select(
-        'h1, meta_title, meta_description, rendered_json, section_scores, diversity_score, seo_decision',
+        'marque_id, marque_alias, h1, meta_title, meta_description, rendered_json, section_scores, diversity_score, seo_decision',
       )
       .eq('page_key', pageKey)
       .eq('seo_decision', 'PUBLISH')
       .maybeSingle();
 
     if (error || !data) return null;
-    return data;
+    const { marque_id, marque_alias, ...content } = data;
+    return {
+      ...content,
+      featured_models: await this.getFeaturedModels(
+        marque_id,
+        marque_alias,
+        data.rendered_json,
+      ),
+    };
+  }
+
+  /**
+   * Modèles choisis pour la page : `models`, quatre modele_id dans le bloc
+   * R7_S6_VEHICLES. Nom et image viennent du catalogue. Si un seul modèle n'est
+   * pas affiché ou n'a pas d'image, la liste entière est écartée et la page
+   * revient à son choix automatique ; l'écart est journalisé.
+   */
+  private async getFeaturedModels(
+    marqueId: number,
+    marqueAlias: string,
+    renderedJson: { blocks?: { id: string; models?: unknown }[] } | null,
+  ): Promise<FeaturedModel[]> {
+    const ids = renderedJson?.blocks?.find(
+      (b) => b.id === 'R7_S6_VEHICLES',
+    )?.models;
+    if (ids === undefined) return [];
+
+    const discard = (reason: string): FeaturedModel[] => {
+      this.logger.warn(
+        `Modèles retenus écartés pour la marque ${marqueId} : ${reason}`,
+      );
+      return [];
+    };
+    if (
+      !Array.isArray(ids) ||
+      new Set(ids).size !== FEATURED_MODELS_COUNT ||
+      ids.length !== FEATURED_MODELS_COUNT ||
+      !ids.every((id) => Number.isInteger(id))
+    )
+      return discard('liste invalide');
+
+    const { data, error } = await this.client
+      .from(TABLES.auto_modele)
+      .select('modele_id, modele_name, modele_pic')
+      .in('modele_id', ids)
+      .eq('modele_marque_id', marqueId)
+      .eq('modele_display', 1);
+    if (error) return discard(error.message);
+
+    const models = ids.flatMap((id) => {
+      const model = data.find((m) => Number(m.modele_id) === id);
+      return model?.modele_pic && model.modele_pic !== 'no.webp'
+        ? [
+            {
+              modele_id: id,
+              modele_name: model.modele_name,
+              image_url: buildModelImageUrl(marqueAlias, model.modele_pic),
+            },
+          ]
+        : [];
+    });
+    return models.length === ids.length
+      ? models
+      : discard('modèle non affiché ou sans image');
   }
 }
