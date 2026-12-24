@@ -16,6 +16,7 @@
  * No personal data: catalogue identifiers only.
  */
 
+import { RETURN_POLICY } from '../../cart/config/return-policy.config';
 import { R8VehicleEnricherService } from './r8-vehicle-enricher.service';
 import {
   extractCatalogFamiliesFromRpc,
@@ -274,12 +275,12 @@ describe('R8VehicleEnricherService.fetchVehicleData — codes', () => {
 });
 
 describe('R8VehicleEnricherService.composeBlocks — real families and codes', () => {
-  async function blocksFor(payload: unknown) {
+  async function blocksFor(payload: unknown, typeId = 19053) {
     const svc = makeEnricher(clone(payload));
     const data = await svc.fetchVehicleData(19053);
     const families = extractCatalogFamiliesFromRpc(data)!;
     const blocks = svc.composeBlocks(
-      { ...data!.vehicle, type_id: 19053 },
+      { ...data!.vehicle, type_id: typeId },
       families,
       [],
       [],
@@ -311,6 +312,16 @@ describe('R8VehicleEnricherService.composeBlocks — real families and codes', (
     const compat = byId.get('S_COMPAT_SCOPE')!.renderedText;
     expect(compat).toContain('Codes moteur : K9K 764, K9K 774');
     expect(compat).toContain('Codes CNIT : 3333161, 3333AAL, 3333AKL, BR1H06');
+  });
+
+  it('S_TRUST écrit le délai de la politique de retour, sans jeton restant', async () => {
+    // type_id 19052 : tirage de la variante « retours » (pool de 5, décalage 400).
+    const byId = await blocksFor(REBUILT_PAYLOAD_19053, 19052);
+    const trust = byId.get('S_TRUST')!.renderedText;
+    expect(trust).toContain(
+      `retours sous ${RETURN_POLICY.returnWindowDays} jours.`,
+    );
+    expect(trust).not.toMatch(/[{}]/);
   });
 });
 
