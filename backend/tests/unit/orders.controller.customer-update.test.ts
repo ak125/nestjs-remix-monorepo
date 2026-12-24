@@ -48,6 +48,7 @@ function makeController(found: Record<string, unknown> = order()) {
     {} as never, // authService — unused on this path
     {} as never, // mailService — unused on this path
     {} as never, // cacheService — unused on this path
+    { isEnabled: () => false } as never, // facturation éteinte
   );
   return { controller, ordersService };
 }

@@ -1810,6 +1810,12 @@ entries:
     owner: '@ak125/frontend-team'
     sourceConfidence: high
     risk: low
+  # Images de partage : SVG sources et WebP servis (mandat LT-12).
+  - glob: frontend/public/images/og/**
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -2087,3 +2093,22 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
+  - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Facturation du site : migration factures et avoirs, documents pour le comptable
+  # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261117_order_billing_capture_invoice*.sql
+    domain: D11
+    owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: high
+  - glob: docs/facturation/**
+    domain: D11
+    owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: low

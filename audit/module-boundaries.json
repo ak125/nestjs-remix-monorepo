@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6363,
+      "loc_total": 6489,
       "has_barrel": true
     },
     "blog": {
@@ -147,7 +147,7 @@
         "backend/src/modules/catalog/utils"
       ],
       "files_count": 43,
-      "loc_total": 11348,
+      "loc_total": 11349,
       "has_barrel": false
     },
     "commercial": {
@@ -188,7 +188,7 @@
         "backend/src/modules/config/validators"
       ],
       "files_count": 105,
-      "loc_total": 25261,
+      "loc_total": 25267,
       "has_barrel": true
     },
     "customers": {
@@ -262,7 +262,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116528,
+      "loc_total": 116585,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,8 +343,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 596,
-      "loc_total": 114771,
+      "files_count": 599,
+      "loc_total": 115941,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -392,7 +392,7 @@
         "backend/src/modules/layout/services"
       ],
       "files_count": 10,
-      "loc_total": 2697,
+      "loc_total": 2700,
       "has_barrel": true
     },
     "maintenance": {
@@ -504,8 +504,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 30,
-      "loc_total": 8873,
+      "files_count": 37,
+      "loc_total": 12138,
       "has_barrel": true
     },
     "payments": {
@@ -560,8 +560,8 @@
       "dirs": [
         "packages/domain-commerce/src"
       ],
-      "files_count": 6,
-      "loc_total": 330,
+      "files_count": 7,
+      "loc_total": 489,
       "has_barrel": true
     },
     "pkg-eslint-config": {
@@ -604,7 +604,7 @@
         "packages/seo-types/src"
       ],
       "files_count": 20,
-      "loc_total": 4292,
+      "loc_total": 4255,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -625,9 +625,9 @@
         "backend/src/modules/pricing/utils",
         "backend/src/modules/pricing/utils/__tests__"
       ],
-      "files_count": 44,
-      "loc_total": 12051,
-      "has_barrel": false
+      "files_count": 45,
+      "loc_total": 12056,
+      "has_barrel": true
     },
     "products": {
       "dirs": [
@@ -706,8 +706,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 239,
-      "loc_total": 64936,
+      "files_count": 240,
+      "loc_total": 65036,
       "has_barrel": true
     },
     "search": {
@@ -939,6 +939,7 @@
         "backend/tests/__mocks__/@repo",
         "backend/tests/unit",
         "backend/tests/unit/ai-probe",
+        "backend/tests/unit/helpers",
         "backend/tests/unit/rm",
         "backend/tests/unit/seo",
         "backend/tests/unit/seo-control",
@@ -971,8 +972,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 491,
-      "loc_total": 100867,
+      "files_count": 512,
+      "loc_total": 106729,
       "has_barrel": true
     },
     "upload": {
@@ -1614,7 +1615,7 @@
     {
       "from": "catalog",
       "to": "config",
-      "count": 5
+      "count": 6
     },
     {
       "from": "catalog",
@@ -1819,7 +1820,7 @@
     {
       "from": "layout",
       "to": "config",
-      "count": 1
+      "count": 3
     },
     {
       "from": "marketing",
@@ -1919,7 +1920,7 @@
     {
       "from": "orders",
       "to": "backend-core",
-      "count": 4
+      "count": 5
     },
     {
       "from": "orders",
@@ -1929,6 +1930,11 @@
     {
       "from": "orders",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "orders",
+      "to": "pricing",
       "count": 1
     },
     {

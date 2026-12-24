@@ -35,6 +35,7 @@ function banc() {
     auth as never,
     mail as never,
     cache as never,
+    { isEnabled: () => false } as never, // facturation éteinte
   );
   Object.assign(controller, {
     logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },

@@ -13,6 +13,7 @@
  */
 
 import { SITE_ORIGIN } from '../../../config/app.config';
+import { SITE_OG_IMAGE_PATH } from '../../../config/site.constants';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎯 CONFIGURATION CENTRALISÉE - À UTILISER PARTOUT
@@ -501,7 +502,7 @@ export function buildProxyImageUrl(bucket: string, path: string): string {
  */
 export function buildOgImageUrl(sourcePath?: string | null): string {
   if (!sourcePath || sourcePath === 'no.webp') {
-    return `${IMAGE_CONFIG.DOMAIN}/logo-og-v2.webp`;
+    return `${IMAGE_CONFIG.DOMAIN}${SITE_OG_IMAGE_PATH}`;
   }
 
   // Si deja une URL absolue, l'utiliser directement comme source

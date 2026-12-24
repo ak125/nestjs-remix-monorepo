@@ -49,6 +49,7 @@ import { HeroReference, HeroRole } from "~/components/heroes";
 import { HtmlContent } from "~/components/seo/HtmlContent";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { SITE_CONFIG } from "~/config/site";
 import {
   resolveSlogan,
   getSectionImageConfig,
@@ -541,7 +542,7 @@ function SchemaJsonLd({ reference }: { reference: Reference }) {
       name: "Automecanik",
       logo: {
         "@type": "ImageObject",
-        url: absUrl("/logo.png"),
+        url: absUrl(SITE_CONFIG.logo.path),
       },
     },
     dateModified: reference.updatedAt,

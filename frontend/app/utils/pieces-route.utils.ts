@@ -12,6 +12,7 @@ import {
   type BlogArticle,
   type PieceData,
 } from "../types/pieces-route.types";
+import { isSellable } from "./stock.utils";
 
 /**
  * Convertit un slug en titre formaté
@@ -299,16 +300,29 @@ export function mapBatchPiecesToData(batchPieces: any[]): PieceData[] {
 }
 
 /**
- * Calcule les statistiques de prix (min, max) depuis un tableau de pièces
+ * Seul calcul du prix minimum, maximum et moyen d'une liste de pièces.
+ * Une pièce sans prix (`isSellable` faux : prix à 0 ou indisponible) ne compte
+ * dans aucun des trois. Sans aucun prix, les trois valent `null`.
  */
-export function calculatePriceStats(pieces: PieceData[]): {
-  minPrice: number;
-  maxPrice: number;
+export function calculatePriceStats(
+  pieces: ReadonlyArray<Pick<PieceData, "price" | "stockStatus">>,
+): {
+  pricedCount: number;
+  minPrice: number | null;
+  maxPrice: number | null;
+  avgPrice: number | null;
 } {
-  const prices = pieces.map((p) => p.price).filter((p) => p > 0);
+  const prices = pieces
+    .filter((p) => isSellable(p.price, p.stockStatus))
+    .map((p) => p.price);
+  if (prices.length === 0) {
+    return { pricedCount: 0, minPrice: null, maxPrice: null, avgPrice: null };
+  }
   return {
-    minPrice: prices.length > 0 ? Math.min(...prices) : 0,
-    maxPrice: prices.length > 0 ? Math.max(...prices) : 0,
+    pricedCount: prices.length,
+    minPrice: Math.min(...prices),
+    maxPrice: Math.max(...prices),
+    avgPrice: prices.reduce((a, b) => a + b, 0) / prices.length,
   };
 }
 
