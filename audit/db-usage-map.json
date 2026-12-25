@@ -21,8 +21,8 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 558,
-    "backend_files_scanned": 1629
+    "migrations_scanned": 560,
+    "backend_files_scanned": 1630
   },
   "tables": {
     "___config": {
