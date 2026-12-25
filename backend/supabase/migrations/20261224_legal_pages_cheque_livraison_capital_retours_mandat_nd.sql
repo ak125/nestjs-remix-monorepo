@@ -15,9 +15,11 @@
 -- * délais de renvoi et de remboursement de la loi, absents des anciens textes ; le
 --   bon de retour est demandé, sans être une condition du remboursement ;
 -- * Monaco, décision du 24 déc. 2026, 17:21 UTC : nommé dans la zone livrée (cgv et
---   liv, deux fois chacune) et au port offert dès 150 € (liv) ; 1 à 3 jours ouvrés (liv,
---   deux fois). La description de liv ne le cite pas : elle serait trop longue.
--- PROPOSÉ, en attente de l'accord de Marwane sur les deux textes (ND-7, 25 déc. 2026) :
+--   liv) ; 1 à 3 jours ouvrés (liv, deux fois). La description de liv ne le cite pas :
+--   elle serait trop longue.
+-- PROPOSÉ, en attente de l'accord de Marwane (ND-7, 25 déc. 2026) :
+-- * port offert à Monaco dès 150 € (liv) : le site l'applique déjà, mais aucune
+--   décision écrite ne le nomme ;
 -- * consigne : même paragraphe dans cgv (3.1) et gcrg, ancienne pièce à renvoyer dans
 --   les 30 jours après la réception, consigne remboursée en entier ;
 -- * zones livrées : cgv (article 5) et liv disent aussi que nous ne livrons pas en
