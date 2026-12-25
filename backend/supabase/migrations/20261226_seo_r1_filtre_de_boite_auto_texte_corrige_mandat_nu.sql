@@ -6,9 +6,9 @@
 -- =============================================================================
 -- POURQUOI : prix écrits à la main, intervalles en km, durée de main-d'œuvre, classement des marques.
 -- TEXTE : rôle, compatibilité, types, prix, marques, précautions, commande, questions fréquentes.
---    Prix : ce qui le fait varier, aucun montant figé. Marques : celles en vente au 25 déc. 2026,
+--    Prix : ce qui le fait varier, aucun montant figé. Marques : affichées sur la page et en vente au 25 déc. 2026,
 --    par ordre alphabétique. Livraison et retours : renvoi aux pages qui font foi.
---    Sources : rapport du mandat NU.
+--    Sources : rapports des mandats NU et NV.
 -- GARDE : la ligne est tenue par ses clés et le md5 de ses cinq textes. État d'origine : écrite ;
 --    déjà corrigée : rien à faire ; tout autre état : arrêt, rien n'est écrit.
 -- RETOUR : 20261226_seo_r1_filtre_de_boite_auto_texte_corrige_mandat_nu.down.sql, à la main.
@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_de_boite_auto_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_de_boite_auto_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('seo_416', '416', '433d8d21130de6ea1517532f847136bb', '9fee1c28984094e470e70e319cb1820e',
+    ('seo_416', '416', '433d8d21130de6ea1517532f847136bb', '10ece3c1a84a0548393075a3ff9df27b',
      $nu_txt$<h2>Filtre de boîte auto : son rôle</h2>
 <p>Le <strong>filtre de boîte automatique</strong> retient les impuretés de l'huile de la boîte de vitesses. On l'appelle aussi filtre à huile de boîte auto. Il se change en même temps que l'huile de la boîte.</p>
 
@@ -49,7 +49,7 @@ BEGIN
 <p>Pour un remplacement en garage, l'huile de boîte, les joints et la main-d'œuvre s'ajoutent au prix du filtre. Demandez un devis qui sépare ces montants.</p>
 
 <h2>Marques de filtre de boîte auto en vente</h2>
-<p>Selon votre véhicule, vous trouverez des filtres Blue Print, Elring, Febi, Mann-Filter ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
+<p>Selon votre véhicule, vous trouverez notamment des filtres Blue Print, Mann-Filter ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
 
 <h2>Avant de commander : les précautions</h2>
 <ul>
