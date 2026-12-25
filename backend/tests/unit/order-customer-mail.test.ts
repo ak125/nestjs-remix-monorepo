@@ -192,6 +192,7 @@ const TEST_TRANSPORT = {
 
 const ORDER = {
   ord_id: ORDER_ID,
+  ord_ords_id: '2',
   ord_cst_id: '900001',
   ord_date: '2026-11-17T10:30:00Z',
 };
@@ -279,10 +280,11 @@ describe('modèles « Écrire au client »', () => {
   const bodyOf = (t: (typeof CUSTOMER_MAIL_TEMPLATES)[number]) =>
     buildCustomerMail(t, CTX).body;
 
-  it('cinq modèles, tous avec un passage à compléter sauf la demande de précision', () => {
+  it('six modèles, tous avec un passage à compléter sauf la demande de précision', () => {
     expect(all.map((t) => t.template)).toEqual([
       'cancel-payment-voided',
       'cancel-refunded',
+      'cancel-payment-to-specify',
       'stock-out-equivalent',
       'ask-vehicle-or-reference',
       'free',
@@ -343,7 +345,11 @@ describe('preuve de paiement', () => {
   const REFUNDED = { ...TEXT, template: 'cancel-refunded' as const };
 
   it.each([
-    [null, 'free', ['cancel-payment-voided', 'cancel-refunded']],
+    [
+      null,
+      'cancel-payment-to-specify',
+      ['cancel-payment-voided', 'cancel-refunded'],
+    ],
     ['cancelled', 'cancel-payment-voided', ['cancel-refunded']],
     ['refunded', 'cancel-refunded', ['cancel-payment-voided']],
   ] as const)(
@@ -383,10 +389,63 @@ describe('preuve de paiement', () => {
     s.billing.paymentVoid.mockRejectedValue(new Error('lecture impossible'));
     const { templates, cancellationTemplate } =
       await s.service.getComposer(ORDER_ID);
-    expect(cancellationTemplate).toBe('free');
+    expect(cancellationTemplate).toBe('cancel-payment-to-specify');
     expect(templates[0].blockedReason).toContain('lecture impossible');
     expect(templates[3].blockedReason).toBeNull();
     await expect(tokenFor(s)).resolves.toEqual(expect.any(String));
+  });
+});
+
+describe('modèle d’annulation, commande non annulée', () => {
+  const PENDING = { order: { ...ORDER, ord_ords_id: '3' } };
+  const CANCELLATION = [
+    'cancel-payment-voided',
+    'cancel-refunded',
+    'cancel-payment-to-specify',
+  ] as const;
+  const refused = {
+    status: 409,
+    message: expect.stringContaining("Cette commande n'est pas annulée"),
+  };
+
+  it('sans état de paiement : les trois refusés à l’aperçu, les autres restent', async () => {
+    const s = setup(TEST_TRANSPORT, PENDING);
+    for (const template of CANCELLATION) {
+      await expect(
+        s.service.preview(ORDER_ID, { ...TEXT, template }, '42'),
+      ).rejects.toMatchObject(refused);
+    }
+    const { templates } = await s.service.getComposer(ORDER_ID);
+    expect(
+      templates.filter((t) => t.blockedReason).map((t) => t.template),
+    ).toEqual([...CANCELLATION]);
+    await expect(tokenFor(s)).resolves.toEqual(expect.any(String));
+    nothingLeft(s);
+  });
+
+  it.each([
+    ['cancelled', 'cancel-payment-voided'],
+    ['refunded', 'cancel-refunded'],
+  ] as const)(
+    'payée, statut non annulé, état « %s » enregistré : %s permis',
+    async (state, template) => {
+      const s = setup(TEST_TRANSPORT, PENDING);
+      s.proven(state);
+      await expect(tokenFor(s, { ...TEXT, template })).resolves.toEqual(
+        expect.any(String),
+      );
+    },
+  );
+
+  it('annulation levée entre l’aperçu et l’envoi : envoi refusé', async () => {
+    const s = setup();
+    const text = { ...TEXT, template: 'cancel-payment-to-specify' as const };
+    const previewToken = await tokenFor(s, text);
+    s.state.order = PENDING.order;
+    await expect(
+      s.service.send(ORDER_ID, { ...text, previewToken }, '42'),
+    ).rejects.toMatchObject(refused);
+    nothingLeft(s);
   });
 });
 
@@ -901,7 +960,7 @@ describe('routes /api/admin/orders/:id/customer-mail', () => {
   });
 });
 
-describe('annulation et remboursement : aucun mail automatique', () => {
+describe('abonnés aux événements de commande', () => {
   const eventsOf = (target: { prototype: object }) => {
     const proto = target.prototype as Record<string, object>;
     return Object.getOwnPropertyNames(proto)
@@ -914,9 +973,17 @@ describe('annulation et remboursement : aucun mail automatique', () => {
       .map((m) => m.event);
   };
 
-  it('le mail automatique n’écoute que l’expédition ; le journal garde les deux événements', () => {
-    expect(eventsOf(OrderEmailListener)).toEqual([ORDER_EVENTS.SHIPPED]);
-    for (const event of [ORDER_EVENTS.CANCELLED, ORDER_EVENTS.REFUNDED]) {
+  it('un seul abonné par mail automatique, aucun à REFUNDED ; le journal garde les trois événements', () => {
+    expect(eventsOf(OrderEmailListener)).toEqual([
+      ORDER_EVENTS.SHIPPED,
+      ORDER_EVENTS.CANCELLED,
+      ORDER_EVENTS.CAPTURE_STATE_RECORDED,
+    ]);
+    for (const event of [
+      ORDER_EVENTS.CANCELLED,
+      ORDER_EVENTS.REFUNDED,
+      ORDER_EVENTS.CAPTURE_STATE_RECORDED,
+    ]) {
       expect(
         eventsOf(OrderAuditListener).filter((e) => e === event),
       ).toHaveLength(1);

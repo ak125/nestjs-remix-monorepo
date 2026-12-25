@@ -72,13 +72,23 @@ async function readError(res: Response): Promise<string> {
   return `Erreur ${res.status}`;
 }
 
+/** Mails partis seuls (OrderEmailListener) : ils n'ont pas de modèle ici. */
+const AUTOMATIC_LABELS: Record<string, string> = {
+  "auto-cancelled-unpaid": "Automatique — commande annulée, jamais payée",
+  "auto-payment-voided": "Automatique — paiement annulé, jamais débité",
+  "auto-payment-refunded": "Automatique — remboursement",
+};
+
 export function OrderCustomerMailPanel({
   orderId,
   cancelledAt,
+  openAfterCancel = true,
 }: {
   orderId: string;
-  /** Change après chaque « Annuler la commande » réussi : ouvre le bloc. */
+  /** Change après chaque « Annuler la commande » réussi : relit le bloc. */
   cancelledAt?: number | null;
+  /** Vrai si aucun mail n'est parti : ouvre aussi le modèle d'annulation. */
+  openAfterCancel?: boolean;
 }) {
   const base = `/api/admin/orders/${encodeURIComponent(orderId)}/customer-mail`;
   const sectionRef = useRef<HTMLElement>(null);
@@ -148,16 +158,16 @@ export function OrderCustomerMailPanel({
   }, [base, refresh]);
 
   // Après « Annuler la commande » : le backend relit l'état du paiement et dit
-  // quel modèle ouvrir ; sans preuve enregistrée, c'est le message libre.
+  // quel modèle ouvrir ; sans preuve, le sort du paiement reste à préciser.
   useEffect(() => {
     if (!cancelledAt || openedFor.current === cancelledAt) return;
     openedFor.current = cancelledAt;
     void refresh().then((data) => {
-      if (!data) return;
+      if (!data || !openAfterCancel) return;
       fill(data.cancellationTemplate, data);
       sectionRef.current?.scrollIntoView?.({ behavior: "smooth" });
     });
-  }, [cancelledAt, refresh, fill]);
+  }, [cancelledAt, openAfterCancel, refresh, fill]);
 
   function choose(key: string) {
     if (composer) fill(key, composer);
@@ -257,7 +267,10 @@ export function OrderCustomerMailPanel({
   const hasPlaceholder =
     subject.includes(PLACEHOLDER_MARK) || body.includes(PLACEHOLDER_MARK);
   const labelOf = (key: string | null) =>
-    composer?.templates.find((t) => t.template === key)?.label ?? key ?? "—";
+    composer?.templates.find((t) => t.template === key)?.label ??
+    AUTOMATIC_LABELS[key ?? ""] ??
+    key ??
+    "—";
 
   return (
     <section

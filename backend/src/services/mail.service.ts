@@ -200,9 +200,9 @@ export class MailService {
   async sendOrderConfirmation(
     order: OrderEmailData,
     customer: CustomerEmailData,
-  ): Promise<void> {
+  ): Promise<MailDelivery> {
     const html = this.getOrderConfirmationTemplate(order, customer);
-    await this.doSend(
+    return this.doSend(
       customer.cst_mail,
       `Commande ${order.ord_id} confirmee - Automecanik`,
       html,
@@ -214,7 +214,7 @@ export class MailService {
     customer: CustomerEmailData,
     trackingNumber: string,
     trackingUrl?: string,
-  ): Promise<void> {
+  ): Promise<MailDelivery> {
     // Sans lien de suivi enregistré (facturation éteinte), le mail d'origine.
     const html = trackingUrl
       ? this.getShippingTemplate(
@@ -237,7 +237,7 @@ export class MailService {
           },
         )
       : this.getShippingTemplate(order, customer, trackingNumber);
-    await this.doSend(
+    return this.doSend(
       customer.cst_mail,
       `Commande ${order.ord_id} expediee - Automecanik`,
       html,

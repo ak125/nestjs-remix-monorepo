@@ -1,6 +1,7 @@
 /**
- * Mandat CG — annuler une commande n'envoie aucun mail : la fiche commerciale
- * et la liste admin le disent, et la fiche ouvre « Écrire au client ».
+ * Annuler une commande : la fiche commerciale et la liste admin répètent ce que
+ * le serveur dit du mail, n'en annoncent un que facturation allumée, et la fiche
+ * n'ouvre « Écrire au client » que si aucun mail n'est parti (CG, NQ-2).
  * Données inventées.
  */
 import {
@@ -34,7 +35,7 @@ vi.mock("~/components/orders/OrdersTable", () => ({
   ),
 }));
 const ID = "ORD-TEST-CG";
-const SERVER_MESSAGE = "Commande annulée. Aucun mail n'est parti.";
+const SERVER_MESSAGE = "Commande annulée. Aucun mail envoyé au client.";
 const fetchMock = vi.fn();
 
 function json(body: unknown, status = 200) {
@@ -65,10 +66,10 @@ describe("fiche commerciale", () => {
     lines: [],
   };
 
-  it("annuler : message du serveur, puis « Écrire au client » ouvert, aucun envoi", async () => {
+  async function open(reply: object, paymentVoid: object = { status: "off" }) {
     fetchMock.mockImplementation(async (url: string) =>
       String(url).endsWith("/cancel")
-        ? json({ success: true, message: SERVER_MESSAGE })
+        ? json({ success: true, ...reply })
         : json({
             orderId: ID,
             recipient: "client@example.test",
@@ -90,36 +91,78 @@ describe("fiche commerciale", () => {
       {
         path: "/commercial/orders/:orderId",
         Component: CommercialOrderDetailPage,
-        loader: () => ({ order, paymentVoid: { status: "off" } }),
+        loader: () => ({ order, paymentVoid }),
         action: action as never,
       },
     ]);
     render(<Stub initialEntries={[`/commercial/orders/${ID}`]} />);
-
     fireEvent.click(await screen.findByRole("button", { name: /^Annuler/ }));
     fireEvent.change(screen.getByPlaceholderText(/raison|motif/i), {
       target: { value: "essai" },
     });
+  }
+  const confirm = () =>
     fireEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+  const template = () =>
+    (screen.getByRole("combobox", { name: "Modèle" }) as HTMLSelectElement)
+      .value;
+  const posts = () =>
+    fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
 
+  it("annuler : message du serveur, puis « Écrire au client » ouvert, aucun envoi", async () => {
+    await open({
+      message: SERVER_MESSAGE,
+      customerMail: { status: "not-sent", text: "" },
+    });
+    expect(screen.getByText(/^Aucun mail ne part/)).toBeTruthy();
+    expect(screen.queryByText(/partira au client/)).toBeNull();
+    confirm();
     expect(await screen.findByText(SERVER_MESSAGE)).toBeTruthy();
-    await waitFor(() =>
-      expect(
-        (screen.getByRole("combobox", { name: "Modèle" }) as HTMLSelectElement)
-          .value,
-      ).toBe("free"),
-    );
-    expect(
-      fetchMock.mock.calls
-        .filter(([, init]) => init?.method === "POST")
-        .map(([url]) => url),
-    ).toEqual([`http://127.0.0.1:3000/api/admin/orders/${ID}/cancel`]);
+    await waitFor(() => expect(template()).toBe("free"));
+    expect(posts().map(([url]) => url)).toEqual([
+      `http://127.0.0.1:3000/api/admin/orders/${ID}/cancel`,
+    ]);
+    // Origine non choisie : transmise comme absente, jamais déduite.
+    expect(JSON.parse(posts()[0][1].body)).toEqual({ reason: "essai" });
   });
+
+  it.each([
+    ["sent", "Commande annulée. Mail envoyé au client."],
+    ["unconfirmed", "Commande annulée. Envoi du mail non confirmé."],
+  ])(
+    "facturation allumée, mail « %s » : origine transmise, panneau non ouvert",
+    async (status, message) => {
+      await open(
+        { message, customerMail: { status, text: "" } },
+        { status: "ok", voids: {} },
+      );
+      expect(
+        screen.getByText("Sans ce choix, aucun mail ne partira au client."),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByLabelText("De notre fait"));
+      expect(
+        screen.getByText("Un mail d'annulation partira au client."),
+      ).toBeTruthy();
+      confirm();
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(JSON.parse(posts()[0][1].body)).toEqual({
+        reason: "essai",
+        origin: "shop",
+      });
+      const reads = () =>
+        fetchMock.mock.calls.filter(([u]) => /customer-mail/.test(String(u)));
+      await waitFor(() => expect(reads().length).toBeGreaterThan(1));
+      expect(template()).toBe("");
+    },
+  );
 });
 
 describe("liste admin", () => {
-  it("annuler : la fenêtre et la confirmation disent qu'aucun mail ne part", async () => {
-    fetchMock.mockResolvedValue(json({ success: true }));
+  /** `billing` : réponse de la lecture « payment-void » du backend. */
+  async function openWindow(reply: object, billing: () => Response) {
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).endsWith("/payment-void") ? billing() : json(reply),
+    );
     const Stub = createRoutesStub([
       {
         path: "/admin/orders",
@@ -140,15 +183,69 @@ describe("liste admin", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Annuler la ligne" }),
     );
-    expect(screen.getByText(/Aucun mail ne part/)).toBeTruthy();
-    expect(screen.queryByText(/recevra un email avec cette raison/)).toBeNull();
     fireEvent.change(screen.getByPlaceholderText(/Rupture de stock/), {
       target: { value: "essai" },
     });
+  }
+  /** Confirme, puis rend le message affiché pour la vraie réponse. */
+  async function confirmed(): Promise<string> {
     fireEvent.click(
       screen.getByRole("button", { name: "Confirmer l'annulation" }),
     );
-    const [, messages] = toast.promise.mock.calls[0];
-    expect(messages.success()).toMatch(/^Commande annulée\. Aucun mail envoyé/);
+    const [work, messages] = toast.promise.mock.calls[0];
+    return messages.success(await (typeof work === "function" ? work() : work));
+  }
+  const cancelBody = () =>
+    JSON.parse(
+      fetchMock.mock.calls.find(([u]) => String(u).endsWith("/cancel"))?.[1]
+        .body,
+    );
+
+  it.each([
+    ["éteinte", () => json({ enabled: false, paymentVoid: null })],
+    ["refusée (403)", () => json({}, 403)],
+    ["illisible (500)", () => json({}, 500)],
+  ])(
+    "facturation %s : ni la fenêtre ni la confirmation n'annoncent un mail",
+    async (_label, billing) => {
+      await openWindow({ success: true, message: SERVER_MESSAGE }, billing);
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(([u]) => /payment-void$/.test(String(u))),
+        ).toBe(true),
+      );
+      expect(screen.getByText(/^Aucun mail ne part/)).toBeTruthy();
+      expect(screen.queryByText(/partira au client/)).toBeNull();
+      expect(
+        screen.queryByText(/recevra un email avec cette raison/),
+      ).toBeNull();
+      expect(await confirmed()).toBe(SERVER_MESSAGE);
+      expect(cancelBody()).toEqual({ reason: "essai" });
+    },
+  );
+
+  it("facturation allumée : mail annoncé une fois l'origine choisie", async () => {
+    const message = "Commande annulée. Mail envoyé au client.";
+    await openWindow({ success: true, message }, () =>
+      json({ enabled: true, paymentVoid: null }),
+    );
+    expect(
+      await screen.findByText(
+        "Sans ce choix, aucun mail ne partira au client.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Demandée par le client"));
+    expect(
+      screen.getByText("Un mail d'annulation partira au client."),
+    ).toBeTruthy();
+    expect(await confirmed()).toBe(message);
+    expect(cancelBody()).toEqual({ reason: "essai", origin: "customer" });
+  });
+
+  it("réponse sans message : l'envoi n'est pas affirmé", async () => {
+    await openWindow({ success: true }, () => json({ enabled: false }));
+    expect(await confirmed()).toBe(
+      "Commande annulée. Envoi du mail non confirmé.",
+    );
   });
 });

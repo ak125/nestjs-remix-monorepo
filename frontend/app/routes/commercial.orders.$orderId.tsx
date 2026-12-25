@@ -32,6 +32,10 @@ import { OrderCustomerMailPanel } from "~/components/admin/OrderCustomerMailPane
 import { OrderLineSupplierPanel } from "~/components/admin/OrderLineSupplierPanel";
 import { SupplierOrderPreparationPanel } from "~/components/admin/SupplierOrderPreparationPanel";
 import {
+  OrderCancelOriginField,
+  type CancelOrigin,
+} from "~/components/orders/OrderCancelOriginField";
+import {
   paymentVoidUnavailableText,
   readPaymentVoid,
   type PaymentVoidRead,
@@ -153,7 +157,10 @@ export const action = async ({
         break;
       case "cancel":
         apiUrl = `http://127.0.0.1:3000/api/admin/orders/${orderId}/cancel`;
-        body = JSON.stringify({ reason: formData.get("reason") });
+        body = JSON.stringify({
+          reason: formData.get("reason"),
+          origin: formData.get("origin") || undefined,
+        });
         break;
       case "deliver":
         apiUrl = `http://127.0.0.1:3000/api/admin/orders/${orderId}/deliver`;
@@ -175,6 +182,7 @@ export const action = async ({
     return {
       success: true,
       cancelledOrderId: intent === "cancel" ? orderId : null,
+      noMailSent: payload?.customerMail?.status === "not-sent",
       message:
         typeof payload?.message === "string"
           ? payload.message
@@ -223,6 +231,7 @@ export default function CommercialOrderDetailPage() {
   const fetcher = useFetcher<{
     success?: boolean;
     cancelledOrderId?: string | null;
+    noMailSent?: boolean;
     message?: string;
     error?: string;
   }>();
@@ -231,15 +240,22 @@ export default function CommercialOrderDetailPage() {
   const [showShipForm, setShowShipForm] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
 
-  // Mandat CG : l'annulation n'envoie aucun mail ; la fiche ouvre « Écrire au
-  // client » sur un texte à relire.
+  const [cancelOrigin, setCancelOrigin] = useState<CancelOrigin>("");
+
+  // Après une annulation, la fiche ouvre « Écrire au client » sur un texte à
+  // relire, sauf si un mail est parti ou a pu partir.
   const [cancelled, setCancelled] = useState<{
     orderId: string;
     at: number;
+    noMailSent: boolean;
   } | null>(null);
   useEffect(() => {
     if (fetcher.data?.success && fetcher.data.cancelledOrderId) {
-      setCancelled({ orderId: fetcher.data.cancelledOrderId, at: Date.now() });
+      setCancelled({
+        orderId: fetcher.data.cancelledOrderId,
+        at: Date.now(),
+        noMailSent: fetcher.data.noMailSent === true,
+      });
     }
   }, [fetcher.data]);
 
@@ -454,6 +470,7 @@ export default function CommercialOrderDetailPage() {
                   ? cancelled.at
                   : null
               }
+              openAfterCancel={cancelled?.noMailSent === true}
             />
 
             {/* Adresses */}
@@ -601,6 +618,11 @@ export default function CommercialOrderDetailPage() {
                       rows={3}
                       className="w-full px-3 py-2 border rounded-md text-sm resize-none"
                     />
+                    <OrderCancelOriginField
+                      value={cancelOrigin}
+                      onChange={setCancelOrigin}
+                      mailActive={paymentVoid.status === "ok"}
+                    />
                     <div className="flex gap-2">
                       <Button
                         size="sm"
@@ -612,9 +634,11 @@ export default function CommercialOrderDetailPage() {
                           }
                           handleAction("cancel", {
                             reason: cancelReason.trim(),
+                            origin: cancelOrigin,
                           });
                           setShowCancelForm(false);
                           setCancelReason("");
+                          setCancelOrigin("");
                         }}
                         disabled={isSubmitting}
                       >
@@ -626,6 +650,7 @@ export default function CommercialOrderDetailPage() {
                         onClick={() => {
                           setShowCancelForm(false);
                           setCancelReason("");
+                          setCancelOrigin("");
                         }}
                       >
                         Annuler

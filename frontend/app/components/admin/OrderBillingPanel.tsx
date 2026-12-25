@@ -23,6 +23,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { CANCEL_ORIGINS } from "~/components/orders/OrderCancelOriginField";
 import { Button } from "~/components/ui/button";
 
 export interface OrderBilling {
@@ -375,8 +376,20 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                             ? { paymentMeans: f.paymentMeans }
                             : {}),
                         }
-                      : { state: f.state },
-                    invoiceIssue,
+                      : {
+                          state: f.state,
+                          ...(f.state === "refunded" && f.refundedAmountTtc
+                            ? { refundedAmountTtc: f.refundedAmountTtc }
+                            : {}),
+                          ...(f.origin && f.state !== "authorized"
+                            ? { origin: f.origin }
+                            : {}),
+                        },
+                    // Le backend dit ce qu'est devenu le mail au client.
+                    (r) =>
+                      r.customerMail
+                        ? `État enregistré. ${r.customerMail.text}`
+                        : invoiceIssue(r),
                   );
                 }}
               >
@@ -405,6 +418,27 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                   defaultValue=""
                 >
                   {MEANS.map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="refundedAmountTtc"
+                  aria-label="Montant remboursé TTC (€)"
+                  placeholder="Montant remboursé, si « Remboursée »"
+                  className="w-full rounded border px-2 py-1"
+                />
+                <select
+                  name="origin"
+                  aria-label="Origine de l'annulation"
+                  className="w-full rounded border px-2 py-1"
+                  defaultValue=""
+                >
+                  <option value="">
+                    Origine de l'annulation (sans choix, aucun mail au client)
+                  </option>
+                  {CANCEL_ORIGINS.map(([k, l]) => (
                     <option key={k} value={k}>
                       {l}
                     </option>

@@ -339,6 +339,26 @@ describe("OrderCustomerMailPanel (mandat CG)", () => {
     expect(screen.queryByTitle("Aperçu du mail")).toBeNull();
   });
 
+  it("après annulation, mail parti ou envoi incertain : rien ne s'ouvre", async () => {
+    fetchMock.mockImplementation(async () =>
+      json(composer({ cancellationTemplate: "cancel-payment-voided" })),
+    );
+    const { rerender } = render(<OrderCustomerMailPanel orderId={ID} />);
+    await screen.findByText(/Destinataire/);
+    rerender(
+      <OrderCustomerMailPanel
+        orderId={ID}
+        cancelledAt={1}
+        openAfterCancel={false}
+      />,
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(
+      (screen.getByRole("combobox", { name: "Modèle" }) as HTMLSelectElement)
+        .value,
+    ).toBe("");
+  });
+
   it("après annulation : modèle choisi par le backend, relu, ouvert une fois", async () => {
     fetchMock.mockImplementation(async () =>
       json(composer({ cancellationTemplate: "cancel-payment-voided" })),

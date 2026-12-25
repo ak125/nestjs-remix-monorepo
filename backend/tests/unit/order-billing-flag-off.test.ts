@@ -6,7 +6,8 @@
  * Les valeurs attendues sont celles de main a39037e2a3 : ce fichier y passe tel
  * quel (il n'importe que des classes présentes sur main, d'où les
  * constructeurs lus sans type : main a un paramètre de moins). Exception :
- * l'annulation, dont la réponse ne dit plus « client notifié » (mandat CG).
+ * l'annulation, dont la réponse ne dit plus « client notifié » (mandat CG) et
+ * dit ce qu'est devenu le mail (mandat NQ-2).
  *
  * La base est factice, avec deux faits de la vraie base : ___xtr_order_status
  * ne contient que 1 à 5 (clé étrangère), et ___xtr_customer n'a ni
@@ -25,6 +26,7 @@ import { ORDER_EVENTS } from '../../src/modules/orders/events/order.events';
 import { OrderAuditListener } from '../../src/modules/orders/listeners/order-audit.listener';
 import { OrderEmailListener } from '../../src/modules/orders/listeners/order-email.listener';
 import { OrderActionsService } from '../../src/modules/orders/services/order-actions.service';
+import { OrderCustomerMailService } from '../../src/modules/orders/services/order-customer-mail.service';
 import { MailService } from '../../src/services/mail.service';
 
 jest.mock('nodemailer');
@@ -129,15 +131,21 @@ function site(
       {},
       BILLING_OFF,
     );
+  const customerMail = new OrderCustomerMailService(
+    mail,
+    billing as never,
+    { get: () => undefined } as never,
+  );
   const listener =
     new (OrderEmailListener as unknown as AnyClass<OrderEmailListener>)(
       mail,
       billing,
+      customerMail,
     );
   const auditListener = new OrderAuditListener();
-  for (const target of [service, listener, auditListener])
+  for (const target of [service, listener, auditListener, customerMail])
     Object.defineProperty(target, 'supabase', { value: { from } });
-  const heard: Array<Promise<void>> = [];
+  const heard: Array<Promise<unknown>> = [];
   // Abonnements lus dans les décorateurs, comme Nest : une méthode ajoutée ou
   // retirée est prise en compte sans toucher à ce fichier.
   for (const target of [listener, auditListener]) {
@@ -153,7 +161,11 @@ function site(
         methods[name],
       ) ?? []) as Array<{ event: string }>;
       for (const { event } of subscriptions)
-        emitter.on(event, (e: Row) => heard.push(methods[name](e)));
+        emitter.on(event, (e: Row) => {
+          const done = methods[name](e);
+          heard.push(done);
+          return done;
+        });
     }
   }
 
@@ -347,21 +359,30 @@ describe('facturation éteinte : comme sur main', () => {
     );
   });
 
-  // Mandat CG : seule différence avec main. Facturation simulée active, main
-  // envoyait ici deux mails automatiques ; la réponse de la route le dit.
+  // Seule différence avec main, où la réponse disait « client notifié ».
+  // Facturation simulée active : sans origine choisie, l'annulation n'envoie
+  // rien ; REFUNDED n'envoie jamais rien (il ne prouve pas un remboursement).
+  // Avec une origine : order-automatic-mail.test.ts.
   it.each([
-    ['éteinte', BILLING_OFF],
-    ['simulée active', { ...BILLING_OFF, isEnabled: () => true }],
+    ['éteinte', BILLING_OFF, ''],
+    [
+      'simulée active',
+      { ...BILLING_OFF, isEnabled: () => true },
+      ' Raison : origine non choisie (demandée par le client ou de notre fait).',
+    ],
   ])(
     'Annuler et rembourser, facturation %s : événements et journal, aucun mail',
-    async (_state, billing) => {
+    async (_state, billing, why) => {
       const s = site({ ord_ords_id: '1' }, {}, billing);
       await expect(
         s.admin.cancelOrder(ORDER_ID, { reason: 'essai' }),
       ).resolves.toEqual({
         success: true,
-        message:
-          "Commande annulée. Aucun mail n'est parti : prévenez le client depuis « Écrire au client ».",
+        message: `Commande annulée. Aucun mail envoyé au client.${why}`,
+        customerMail: {
+          status: 'not-sent',
+          text: `Aucun mail envoyé au client.${why}`,
+        },
       });
       s.emitter.emit(ORDER_EVENTS.REFUNDED, {
         orderId: ORDER_ID,

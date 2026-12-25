@@ -1,9 +1,14 @@
 /**
  * Mandat CG — « Écrire au client » depuis la fiche commande.
  *
- * Aucun mail ne part sans un clic explicite après l'aperçu : la fiche lit les
- * modèles préremplis (`getComposer`), affiche l'aperçu rendu ici même
- * (`preview`), puis envoie (`send`).
+ * Aucun message écrit à la main ne part sans un clic explicite après l'aperçu :
+ * la fiche lit les modèles préremplis (`getComposer`), affiche l'aperçu rendu
+ * ici même (`preview`), puis envoie (`send`).
+ *
+ * Mandat NQ-2 : `sendAutomatic` envoie les mails d'annulation et de
+ * remboursement, appelé par OrderEmailListener seul, facturation allumée. Même
+ * réservation, même transport, mêmes traces ; la clé est la nature du mail, donc
+ * un seul mail par commande et par nature.
  *
  * Aperçu obligatoire : `preview` rend un jeton signé par le serveur (HMAC,
  * SESSION_SECRET) qui lie l'auteur, la commande, le destinataire, le modèle,
@@ -40,6 +45,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { TABLES } from '@repo/database-types';
+import { OrderStatus, orderFulfilment } from '@repo/domain-commerce';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import {
   MailService,
@@ -50,18 +56,50 @@ import {
 // Import direct : l'index de messages charge MessagesModule, qui importe OrdersModule.
 import { assertMessageFields } from '../../messages/message-fields.util';
 import {
+  customerMailOutcome,
+  type CancellationOrigin,
+  type CustomerMailOutcome,
+} from '../events/order.events';
+import {
   PLACEHOLDER_MARK,
   buildAllCustomerMails,
+  buildAutomaticMail,
   templateAfterCancellation,
   templateBlockedReason,
+  type AutomaticMailFact,
+  type CustomerMailContext,
   type CustomerMailTemplate,
   type PaymentProof,
 } from './customer-mail-templates';
+import { textFromCents } from './order-billing.calc';
 import { OrderBillingService } from './order-billing.service';
+import { centimesDuTexte } from './orders.service';
 
 const AUDIT_SENT = 'customer_mail_sent';
 const AUDIT_UNCONFIRMED = 'customer_mail_unconfirmed';
 const AUDIT_TABLE = '__admin_audit_log';
+
+const ORDER_COLUMNS =
+  'ord_id, ord_cst_id, ord_date, ord_ords_id, ord_is_pay, ord_date_pay, ord_total_ttc, ord_parent, ord_date_ship, ord_date_deliv';
+
+interface MailOrder {
+  ord_id: string;
+  ord_cst_id: string | number;
+  ord_date: string | null;
+  ord_ords_id: string | null;
+  ord_is_pay: string | null;
+  ord_date_pay: string | null;
+  ord_total_ttc: string | null;
+  ord_parent: string | null;
+  ord_date_ship: string | null;
+  ord_date_deliv: string | null;
+}
+
+interface MailCustomer {
+  cst_mail: string | null;
+  cst_fname: string | null;
+  cst_name: string | null;
+}
 
 const PREVIEW_TTL_MS = 30 * 60 * 1000;
 
@@ -91,6 +129,29 @@ type CustomerMailSendResult =
   /** Envoi en cours ailleurs, ou résultat inconnu : à vérifier, pas à refaire. */
   | { status: 'unconfirmed'; msgId: string };
 
+/** Fait déclencheur d'un mail automatique, avant contrôle du montant. */
+export type AutomaticMailRequest =
+  | Exclude<AutomaticMailFact, { nature: 'payment-refunded' }>
+  | {
+      nature: 'payment-refunded';
+      refundedAmountCents: number | undefined;
+      /** Montant encaissé enregistré avant la saisie, s'il existait. */
+      capturedAmountCents: number | null;
+    };
+
+/** Un envoi à réserver puis à remettre au transport. */
+interface Delivery {
+  orderId: string;
+  customerId: string;
+  actorId: string | null;
+  /** Clé de l'envoi : même commande + même clé ⇒ un seul mail. */
+  requestId: string;
+  recipient: string;
+  template: string;
+  subject: string;
+  body: string;
+}
+
 /** Ce que l'aperçu fige ; l'envoi doit présenter exactement la même chose. */
 interface PreviewBinding extends CustomerMailInput {
   actorId: string;
@@ -107,7 +168,9 @@ function customerMailMessageId(orderId: string, requestId: string): string {
     .slice(0, 32)}`;
 }
 
-function missingPlaceholders(input: CustomerMailInput): boolean {
+function missingPlaceholders(
+  input: Pick<CustomerMailInput, 'subject' | 'body'>,
+): boolean {
   return (
     input.subject.includes(PLACEHOLDER_MARK) ||
     input.body.includes(PLACEHOLDER_MARK)
@@ -115,9 +178,33 @@ function missingPlaceholders(input: CustomerMailInput): boolean {
 }
 
 /** Une adresse et une seule, sinon null. */
-function recipientOf(customer: { cst_mail: string | null } | null) {
+function recipientOf(customer: MailCustomer | null) {
   const mail = customer?.cst_mail?.trim() ?? '';
   return /^[^\s,;<>"]+@[^\s,;<>"@]+$/.test(mail) ? mail : null;
+}
+
+/**
+ * Montant remboursé, s'il est exactement le montant de référence : l'encaissé
+ * enregistré, sinon le total de la commande. Sinon refus : un remboursement
+ * partiel ou incertain s'écrit à la main.
+ */
+function fullRefundCents(
+  request: Extract<AutomaticMailRequest, { nature: 'payment-refunded' }>,
+  order: MailOrder,
+): number {
+  const refunded = request.refundedAmountCents;
+  if (!refunded) throw new ConflictException('montant remboursé absent ou nul');
+  const reference =
+    request.capturedAmountCents ?? centimesDuTexte(order.ord_total_ttc);
+  if (!reference) {
+    throw new ConflictException('montant de référence illisible');
+  }
+  if (refunded !== reference) {
+    throw new ConflictException(
+      `montant remboursé (${textFromCents(refunded)} €) différent du montant de référence (${textFromCents(reference)} €)`,
+    );
+  }
+  return refunded;
 }
 
 @Injectable()
@@ -134,22 +221,11 @@ export class OrderCustomerMailService extends SupabaseBaseService {
 
   async getComposer(orderId: string) {
     const { order, customer } = await this.loadOrder(orderId);
-    const lines = await this.loadLines(orderId);
+    const context = await this.mailContext(order, customer);
     const proof = await this.readPaymentProof(orderId);
-    const templates = buildAllCustomerMails({
-      orderId: order.ord_id,
-      orderDate: order.ord_date ?? null,
-      customerFirstName: customer?.cst_fname ?? null,
-      customerLastName: customer?.cst_name ?? null,
-      lines: lines.map((l) => ({
-        name: l.orl_pg_name ?? null,
-        brand: l.orl_pm_name ?? null,
-        reference: l.orl_art_ref ?? null,
-        quantity: l.orl_art_quantity ?? null,
-      })),
-    }).map((t) => ({
+    const templates = buildAllCustomerMails(context).map((t) => ({
       ...t,
-      blockedReason: this.blockedReason(t.template, proof),
+      blockedReason: this.blockedReason(t.template, proof, order),
     }));
     let history: CustomerMailHistoryEntry[] | null = null;
     let historyError: string | null = null;
@@ -175,8 +251,8 @@ export class OrderCustomerMailService extends SupabaseBaseService {
    */
   async preview(orderId: string, input: CustomerMailInput, actorId: string) {
     assertMessageFields({ subject: input.subject, content: input.body });
-    const { customer } = await this.loadOrder(orderId);
-    await this.assertTemplateAllowed(orderId, input.template);
+    const { order, customer } = await this.loadOrder(orderId);
+    await this.assertTemplateAllowed(order, input.template);
     const recipient = recipientOf(customer);
     const html = this.mailService.renderCustomerMessage(
       input.subject,
@@ -224,7 +300,151 @@ export class OrderCustomerMailService extends SupabaseBaseService {
       recipient,
       html: this.mailService.renderCustomerMessage(input.subject, input.body),
     });
-    await this.assertTemplateAllowed(orderId, input.template);
+    await this.assertTemplateAllowed(order, input.template);
+    return this.deliver({
+      ...input,
+      orderId,
+      customerId: String(order.ord_cst_id),
+      actorId,
+      requestId,
+      recipient,
+    });
+  }
+
+  /**
+   * Mail automatique d'annulation ou de remboursement. Ne lève jamais : la
+   * saisie de l'admin est déjà écrite, et la réponse dit ce qu'est devenu le
+   * mail. Tout doute avant l'envoi ⇒ aucun mail, avec sa raison.
+   */
+  async sendAutomatic(
+    orderId: string,
+    request: AutomaticMailRequest,
+    origin: CancellationOrigin | undefined,
+    changedBy?: string,
+  ): Promise<CustomerMailOutcome> {
+    let delivery: Delivery;
+    try {
+      delivery = await this.prepareAutomatic(orderId, request, origin);
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : String(e);
+      this.logger.warn(
+        `Mail automatique ${request.nature} non envoyé pour ${orderId} : ${reason}`,
+      );
+      return customerMailOutcome('not-sent', reason);
+    }
+    try {
+      const { status } = await this.deliver({
+        ...delivery,
+        actorId: changedBy ?? null,
+      });
+      this.logger.log(
+        `Mail automatique ${request.nature} pour ${orderId} : ${status}`,
+      );
+      switch (status) {
+        case 'sent':
+        case 'unconfirmed':
+          return customerMailOutcome(status);
+        case 'already-processed':
+          return customerMailOutcome('already-sent');
+        case 'test-transport':
+          return customerMailOutcome('not-sent', "transport d'essai");
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      this.logger.error(
+        `Mail automatique ${request.nature} en échec pour ${orderId} : ${message}`,
+      );
+      // `deliver` ne lève cette erreur que si rien n'est parti.
+      return e instanceof ServiceUnavailableException
+        ? customerMailOutcome('not-sent', message)
+        : customerMailOutcome('unconfirmed');
+    }
+  }
+
+  /** Relit la commande et refuse, par une erreur, tout envoi douteux. */
+  private async prepareAutomatic(
+    orderId: string,
+    request: AutomaticMailRequest,
+    origin: CancellationOrigin | undefined,
+  ): Promise<Delivery> {
+    if (!origin) {
+      throw new ConflictException(
+        'origine non choisie (demandée par le client ou de notre fait)',
+      );
+    }
+    const { order, customer } = await this.loadOrder(orderId);
+    let fact: AutomaticMailFact;
+    if (request.nature === 'cancelled-unpaid') {
+      if (order.ord_ords_id !== OrderStatus.CANCELLED) {
+        throw new ConflictException("la commande n'est pas annulée");
+      }
+      // Même règle que cancel_order_atomic : drapeau ou date de paiement.
+      if (order.ord_is_pay !== '0' || order.ord_date_pay) {
+        throw new ConflictException(
+          order.ord_is_pay === '1' || order.ord_date_pay
+            ? 'la commande est payée'
+            : 'état de paiement illisible',
+        );
+      }
+      fact = request;
+    } else {
+      await this.assertNotFulfilled(order);
+      fact =
+        request.nature === 'payment-refunded'
+          ? {
+              nature: request.nature,
+              refundedAmountCents: fullRefundCents(request, order),
+            }
+          : request;
+    }
+    const recipient = recipientOf(customer);
+    if (!recipient) {
+      throw new ConflictException('client sans adresse mail utilisable');
+    }
+    const mail = buildAutomaticMail(
+      fact,
+      origin,
+      await this.mailContext(order, customer),
+    );
+    if (missingPlaceholders(mail)) {
+      throw new ConflictException('date ou pièces de la commande illisibles');
+    }
+    assertMessageFields({ subject: mail.subject, content: mail.body });
+    return {
+      ...mail,
+      orderId,
+      customerId: String(order.ord_cst_id),
+      actorId: null,
+      requestId: `auto:${fact.nature}`,
+      recipient,
+      template: `auto-${fact.nature}`,
+    };
+  }
+
+  /**
+   * Expédiée, livrée ou facturée ⇒ refus : un retour n'est pas une pièce
+   * indisponible. Un supplément suit sa commande d'origine, qui porte
+   * l'expédition et la facture.
+   */
+  private async assertNotFulfilled(order: MailOrder): Promise<void> {
+    const parentId =
+      order.ord_parent && order.ord_parent !== '0' ? order.ord_parent : null;
+    const parent = parentId ? (await this.loadOrder(parentId)).order : null;
+    for (const o of parent ? [order, parent] : [order]) {
+      if (orderFulfilment(o) || o.ord_date_ship || o.ord_date_deliv) {
+        throw new ConflictException('commande déjà expédiée ou livrée');
+      }
+    }
+    const { invoice } = await this.billing.getBilling(parentId ?? order.ord_id);
+    if (invoice) throw new ConflictException('commande déjà facturée');
+  }
+
+  /**
+   * Réserve la ligne `___xtr_msg`, envoie, journalise. Lève
+   * ServiceUnavailableException si, et seulement si, rien n'est parti.
+   */
+  private async deliver(d: Delivery): Promise<CustomerMailSendResult> {
+    const { orderId, actorId, requestId } = d;
     if (!this.mailService.isCustomerServiceMailbox()) {
       throw new ServiceUnavailableException(
         "Mail non envoyé : la boîte d'envoi configurée n'est pas celle du service client",
@@ -236,12 +456,12 @@ export class OrderCustomerMailService extends SupabaseBaseService {
       .from(TABLES.xtr_msg)
       .insert({
         msg_id: msgId,
-        msg_cst_id: String(order.ord_cst_id),
+        msg_cst_id: d.customerId,
         msg_ord_id: orderId,
         msg_cnfa_id: actorId,
         msg_date: new Date().toISOString(),
-        msg_subject: input.subject,
-        msg_content: customerMessageFragment(input.body),
+        msg_subject: d.subject,
+        msg_content: customerMessageFragment(d.body),
         msg_open: '0',
         msg_close: '0',
       });
@@ -254,13 +474,13 @@ export class OrderCustomerMailService extends SupabaseBaseService {
       );
     }
 
-    const trace = { msgId, template: input.template, subject: input.subject };
+    const trace = { msgId, template: d.template, subject: d.subject };
     let delivery: MailDelivery;
     try {
       delivery = await this.mailService.sendCustomerMessage(
-        recipient,
-        input.subject,
-        input.body,
+        d.recipient,
+        d.subject,
+        d.body,
       );
     } catch (e) {
       if (isMailProvenUnsent(e)) {
@@ -374,7 +594,7 @@ export class OrderCustomerMailService extends SupabaseBaseService {
   /** Journal admin. Son échec est signalé, jamais caché ni propagé. */
   private async audit(
     orderId: string,
-    actorId: string,
+    actorId: string | null,
     requestId: string,
     action: string,
     value: Record<string, unknown>,
@@ -475,20 +695,26 @@ export class OrderCustomerMailService extends SupabaseBaseService {
   private blockedReason(
     template: CustomerMailTemplate,
     proof: { state: PaymentProof; error: string | null },
+    order: MailOrder,
   ): string | null {
-    const reason = templateBlockedReason(template, proof.state);
+    const reason = templateBlockedReason(
+      template,
+      proof.state,
+      order.ord_ords_id === OrderStatus.CANCELLED,
+    );
     return reason && proof.error
       ? `État d'encaissement illisible : ${proof.error}`
       : reason;
   }
 
   private async assertTemplateAllowed(
-    orderId: string,
+    order: MailOrder,
     template: CustomerMailTemplate,
   ): Promise<void> {
     const reason = this.blockedReason(
       template,
-      await this.readPaymentProof(orderId),
+      await this.readPaymentProof(order.ord_id),
+      order,
     );
     if (reason) throw new ConflictException(`Modèle bloqué. ${reason}`);
   }
@@ -498,7 +724,7 @@ export class OrderCustomerMailService extends SupabaseBaseService {
   private async loadOrder(orderId: string) {
     const { data: order, error } = await this.supabase
       .from(TABLES.xtr_order)
-      .select('ord_id, ord_cst_id, ord_date')
+      .select(ORDER_COLUMNS)
       .eq('ord_id', orderId)
       .maybeSingle();
     if (error) {
@@ -520,16 +746,27 @@ export class OrderCustomerMailService extends SupabaseBaseService {
       );
     }
     return {
-      order: order as {
-        ord_id: string;
-        ord_cst_id: string | number;
-        ord_date: string | null;
-      },
-      customer: customer as {
-        cst_mail: string | null;
-        cst_fname: string | null;
-        cst_name: string | null;
-      } | null,
+      order: order as unknown as MailOrder,
+      customer: customer as MailCustomer | null,
+    };
+  }
+
+  private async mailContext(
+    order: MailOrder,
+    customer: MailCustomer | null,
+  ): Promise<CustomerMailContext> {
+    const lines = await this.loadLines(order.ord_id);
+    return {
+      orderId: order.ord_id,
+      orderDate: order.ord_date ?? null,
+      customerFirstName: customer?.cst_fname ?? null,
+      customerLastName: customer?.cst_name ?? null,
+      lines: lines.map((l) => ({
+        name: l.orl_pg_name ?? null,
+        brand: l.orl_pm_name ?? null,
+        reference: l.orl_art_ref ?? null,
+        quantity: l.orl_art_quantity ?? null,
+      })),
     };
   }
 

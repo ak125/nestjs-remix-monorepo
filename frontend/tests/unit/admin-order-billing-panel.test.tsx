@@ -229,6 +229,57 @@ describe("OrderBillingPanel", () => {
     expect(screen.queryByRole("form", { name: "Moins cher" })).toBeNull();
   });
 
+  it.each([
+    [
+      "refunded",
+      {
+        "Montant remboursé TTC (€)": "49,90",
+        "Origine de l'annulation": "shop",
+      },
+      { state: "refunded", refundedAmountTtc: "49,90", origin: "shop" },
+    ],
+    [
+      "cancelled",
+      {
+        "Montant remboursé TTC (€)": "49,90",
+        "Origine de l'annulation": "customer",
+      },
+      { state: "cancelled", origin: "customer" },
+    ],
+    ["refunded", {}, { state: "refunded" }],
+  ] as Array<[string, Record<string, string>, object]>)(
+    "état « %s » : montant remboursé et origine envoyés, sort du mail affiché",
+    async (stateValue, fields, body) => {
+      const mailText = "Aucun mail envoyé au client. Raison : essai.";
+      fetchMock
+        .mockResolvedValueOnce(json(state({})))
+        .mockResolvedValueOnce(
+          json({
+            invoice: { issued: false, reason: "encaissement non confirmé" },
+            customerMail: { status: "not-sent", text: mailText },
+          }),
+        )
+        .mockResolvedValueOnce(json(state({})));
+      render(<OrderBillingPanel orderId={ID} />);
+      await screen.findByTestId("expected-capture");
+      fireEvent.change(
+        screen.getByRole("combobox", { name: "État Verifone" }),
+        {
+          target: { value: stateValue },
+        },
+      );
+      submit("État Verifone", fields);
+      expect((await screen.findByRole("status")).textContent).toContain(
+        `État enregistré. ${mailText}`,
+      );
+      expect(postBody(1)).toEqual({
+        url: `${BASE}/capture-state`,
+        method: "POST",
+        body,
+      });
+    },
+  );
+
   it("facture en attente : raison du backend affichée", async () => {
     fetchMock
       .mockResolvedValueOnce(json(state({ shippedAt: "2026-11-17T17:00:00Z" })))

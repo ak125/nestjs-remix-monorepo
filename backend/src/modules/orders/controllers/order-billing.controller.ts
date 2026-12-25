@@ -32,13 +32,15 @@ import { RequirePermission } from '@auth/decorators/require-permission.decorator
 import { OrderBillingService } from '../services/order-billing.service';
 import { identifiant, valider } from './order-actions.controller';
 
-/** Montant en euros saisi par l'admin (« 12,50 » ou 12.5) → centimes > 0. */
-const MontantEuros = z
+/** Montant en euros saisi par l'admin (« 12,50 » ou 12.5) → centimes. */
+const MontantOuZero = z
   .union([z.number(), z.string()])
   .transform((v) => String(v).trim().replace(',', '.'))
   .pipe(z.string().regex(/^\d{1,6}(?:\.\d{1,2})?$/, 'Montant invalide'))
-  .transform((v) => Math.round(Number(v) * 100))
-  .pipe(z.number().int().positive('Montant nul'));
+  .transform((v) => Math.round(Number(v) * 100));
+const MontantEuros = MontantOuZero.pipe(
+  z.number().int().positive('Montant nul'),
+);
 
 const AdjustmentSchema = z
   .object({
@@ -53,6 +55,10 @@ const CaptureStateSchema = z
     capturedAmountTtc: MontantEuros.optional(),
     /** Moyen lu dans Verifone ; omis, la facture ne le mentionne pas. */
     paymentMeans: z.enum(['card', 'paypal']).optional(),
+    /** Jamais enregistré comme montant encaissé. Absent ou nul : aucun mail. */
+    refundedAmountTtc: MontantOuZero.optional(),
+    /** Qui a voulu l'annulation. Absente : aucun mail automatique. */
+    origin: z.enum(['customer', 'shop']).optional(),
   })
   .strict()
   .refine((v) => v.state !== 'captured' || v.capturedAmountTtc !== undefined, {
@@ -193,6 +199,8 @@ export class OrderBillingAdminController {
         state: input.state,
         capturedAmountCents: input.capturedAmountTtc,
         paymentMeans: input.paymentMeans,
+        refundedAmountCents: input.refundedAmountTtc,
+        origin: input.origin,
       },
       userIdOf(req),
     );

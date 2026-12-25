@@ -1,19 +1,41 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
-import { MailService } from '../../../services/mail.service';
-import { ORDER_EVENTS, type OrderShippedEvent } from '../events/order.events';
+import {
+  MailService,
+  isMailProvenUnsent,
+} from '../../../services/mail.service';
+import {
+  ORDER_EVENTS,
+  customerMailOutcome,
+  type CustomerMailAnswer,
+  type CustomerMailOutcome,
+  type OrderCancelledEvent,
+  type OrderCaptureStateRecordedEvent,
+  type OrderShippedEvent,
+} from '../events/order.events';
 import { TABLES } from '@repo/database-types';
 import { OrderBillingService } from '../services/order-billing.service';
+import {
+  OrderCustomerMailService,
+  type AutomaticMailRequest,
+} from '../services/order-customer-mail.service';
+
+const answer = (customerMail: CustomerMailOutcome): CustomerMailAnswer => ({
+  customerMail,
+});
 
 /**
- * Mail automatique des événements de commande : l'expédition seule.
+ * Mails automatiques des événements de commande, facturation allumée
+ * seulement : expédition, annulation d'une commande jamais payée, paiement
+ * annulé ou remboursé (état saisi par l'admin).
  *
- * Mandat CG : l'annulation (ORDER_EVENTS.CANCELLED) et le remboursement
- * (ORDER_EVENTS.REFUNDED) n'envoient aucun mail automatique, facturation
- * allumée ou éteinte. La boutique écrit depuis la fiche commande (« Écrire au
- * client », OrderCustomerMailService). Les événements restent émis et
- * journalisés par OrderAuditListener.
+ * ORDER_EVENTS.REFUNDED n'envoie rien : il suit une écriture en base, sans
+ * appel à la banque, et ne prouve pas un remboursement. OrderAuditListener le
+ * journalise.
+ *
+ * Chaque méthode rend ce qu'est devenu le mail ; l'émetteur, par `emitAsync`,
+ * le dit à l'écran.
  */
 @Injectable()
 export class OrderEmailListener extends SupabaseBaseService {
@@ -22,6 +44,7 @@ export class OrderEmailListener extends SupabaseBaseService {
   constructor(
     private readonly mailService: MailService,
     private readonly billing: OrderBillingService,
+    private readonly customerMail: OrderCustomerMailService,
   ) {
     super();
   }
@@ -40,8 +63,10 @@ export class OrderEmailListener extends SupabaseBaseService {
   }
 
   @OnEvent(ORDER_EVENTS.SHIPPED)
-  async onOrderShipped(event: OrderShippedEvent) {
-    if (this.isSilent('Shipping', event.orderId)) return;
+  async onOrderShipped(event: OrderShippedEvent): Promise<CustomerMailAnswer> {
+    if (this.isSilent('Shipping', event.orderId)) {
+      return answer(customerMailOutcome('not-sent'));
+    }
     try {
       const { order, customer } = await this.loadOrderAndCustomer(
         event.orderId,
@@ -50,10 +75,15 @@ export class OrderEmailListener extends SupabaseBaseService {
         this.logger.warn(
           `Shipping email NOT sent for order ${event.orderId}: commande ou mail client introuvable`,
         );
-        return;
+        return answer(
+          customerMailOutcome(
+            'not-sent',
+            'commande ou adresse mail introuvable',
+          ),
+        );
       }
 
-      await this.mailService.sendShippingNotification(
+      const delivery = await this.mailService.sendShippingNotification(
         {
           ord_id: order.ord_id,
           ord_total_ttc: order.ord_total_ttc,
@@ -67,10 +97,85 @@ export class OrderEmailListener extends SupabaseBaseService {
         event.trackingNumber,
         event.trackingUrl || order.ord_tracking_url || undefined,
       );
-      this.logger.log(`Shipping email sent for order ${event.orderId}`);
+      this.logger.log(`Shipping email ${delivery} for order ${event.orderId}`);
+      return answer(
+        customerMailOutcome(delivery === 'sent' ? 'sent' : 'not-sent'),
+      );
     } catch (error) {
       this.logger.warn(`Shipping email failed (non-blocking): ${error}`);
+      return answer(
+        customerMailOutcome(
+          isMailProvenUnsent(error) ? 'not-sent' : 'unconfirmed',
+        ),
+      );
     }
+  }
+
+  @OnEvent(ORDER_EVENTS.CANCELLED)
+  async onOrderCancelled(
+    event: OrderCancelledEvent,
+  ): Promise<CustomerMailAnswer> {
+    if (this.isSilent('Cancellation', event.orderId)) {
+      return answer(customerMailOutcome('not-sent'));
+    }
+    return answer(
+      await this.customerMail.sendAutomatic(
+        event.orderId,
+        { nature: 'cancelled-unpaid', reason: event.reason },
+        event.origin,
+        event.changedBy,
+      ),
+    );
+  }
+
+  /** Mail seulement sur un vrai passage à « annulé » ou « remboursé ». */
+  @OnEvent(ORDER_EVENTS.CAPTURE_STATE_RECORDED)
+  async onCaptureStateRecorded(
+    event: OrderCaptureStateRecordedEvent,
+  ): Promise<CustomerMailAnswer | undefined> {
+    const { orderId, state, previous } = event;
+    if (state !== 'cancelled' && state !== 'refunded') return undefined;
+    if (this.isSilent('Payment state', orderId)) {
+      return answer(customerMailOutcome('not-sent'));
+    }
+    if (previous === 'unreadable') {
+      return answer(
+        customerMailOutcome('not-sent', 'ancien état du paiement illisible'),
+      );
+    }
+    if (previous?.state === state) {
+      return answer(
+        customerMailOutcome('not-sent', 'cet état était déjà enregistré'),
+      );
+    }
+    // « Aucun montant ne sera prélevé » serait faux après un encaissement.
+    if (
+      state === 'cancelled' &&
+      (previous?.state === 'captured' || previous?.state === 'refunded')
+    ) {
+      return answer(
+        customerMailOutcome(
+          'not-sent',
+          'un encaissement ou un remboursement était enregistré',
+        ),
+      );
+    }
+    const request: AutomaticMailRequest =
+      state === 'cancelled'
+        ? { nature: 'payment-voided' }
+        : {
+            nature: 'payment-refunded',
+            refundedAmountCents: event.refundedAmountCents,
+            capturedAmountCents: previous?.capturedAmountCents ?? null,
+          };
+    return answer(
+      await this.customerMail.sendAutomatic(
+        orderId,
+        request,
+        event.origin,
+        event.changedBy,
+      ),
+    );
   }
 
   private async loadOrderAndCustomer(orderId: string) {
