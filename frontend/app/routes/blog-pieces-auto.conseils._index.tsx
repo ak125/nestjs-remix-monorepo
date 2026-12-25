@@ -884,7 +884,7 @@ export default function BlogConseilsIndex() {
                   Contacter un expert
                 </Button>
               </Link>
-              <Link to="/pieces">
+              <Link to="/#catalogue">
                 <Button
                   size="lg"
                   className="bg-white text-orange-700 hover:bg-gray-100 px-8 py-4 text-lg rounded-xl font-semibold"

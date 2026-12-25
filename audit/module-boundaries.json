@@ -103,8 +103,8 @@
         "backend/src/modules/blog/services",
         "backend/src/modules/blog/utils"
       ],
-      "files_count": 44,
-      "loc_total": 16719,
+      "files_count": 45,
+      "loc_total": 16769,
       "has_barrel": false
     },
     "bot-guard": {
@@ -979,7 +979,7 @@
         "tests/registry"
       ],
       "files_count": 570,
-      "loc_total": 121313,
+      "loc_total": 121317,
       "has_barrel": true
     },
     "upload": {

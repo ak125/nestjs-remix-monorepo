@@ -163,7 +163,7 @@ export const PiecesCrossSelling = memo(function PiecesCrossSelling({
               Et bien d'autres pièces disponibles pour votre véhicule
             </p>
             <Link
-              to={`/pieces`}
+              to="/#catalogue"
               className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white px-6 py-3 rounded-lg font-medium transition-all shadow-sm hover:shadow-md"
             >
               <svg

@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 9d62c999e53ba3a3e3959dd0f0511518789598e989f2198d60637239147cfb8d
+source_sha256: f5592217eed76e096e40119724f86cfdd45847b19d270a9c1c2143625dd110c8
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3544 |
+| Files (Layer 1) | 3545 |
 | DB tables (Layer 1) | 321 |
 | DB RPC (Layer 1) | 278 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `c3dda0e2b683`.
+Source sotFingerprint: `b42bce3dd50f`.
 
 ## Comment l'utiliser
 
@@ -69,11 +69,11 @@ Source sotFingerprint: `c3dda0e2b683`.
 
 ### D5 — Blog / Content
 
-- **Files**: 51 (service=34, test=11, controller=6)
+- **Files**: 52 (service=34, test=12, controller=6)
 - **Runtime entrypoints**: 26
-- **Top owners**: @ak125/content-team (51)
+- **Top owners**: @ak125/content-team (52)
 - **Knowledge prose**: [`blog`](modules/blog.md)
-- **Status**: LIVE=33, UNKNOWN=18
+- **Status**: LIVE=33, UNKNOWN=19
 
 ### D6 — RAG & AI Engine
 

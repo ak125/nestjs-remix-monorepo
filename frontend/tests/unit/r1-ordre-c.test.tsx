@@ -110,6 +110,10 @@ describe("Textes écrits dans la page R1", () => {
     expect(route).not.toMatch(/\|\| "piece"/i);
     expect(buildR1Breadcrumbs("")[2].label).toBe("Pièce");
   });
+
+  it("ne renvoie plus le fil d'Ariane vers /pieces, qui répond 404", () => {
+    expect(buildR1Breadcrumbs("Turbo")[1].href).toBe("/#catalogue");
+  });
 });
 
 describe("Diagnostic près du sélecteur", () => {
