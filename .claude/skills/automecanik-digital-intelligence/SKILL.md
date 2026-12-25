@@ -17,14 +17,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-24'
+last_verified: '2026-12-25'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.10"
+  version: "2.12"
   spec: agentskills.io/specification v1
 ---
 
@@ -165,7 +165,7 @@ ses protections, ni ses critères de réussite (§3, scénarios) : c'est une dé
 
 | Fichier | Quand |
 |---|---|
-| [references/pages-r.md](references/pages-r.md) | en premier pour toute page R, gamme, constructeur, modèle ou motorisation : dossier à lire et à tenir, méthode, département porteur ; méthode R7 et R8 |
+| [references/pages-r.md](references/pages-r.md) | en premier pour toute page R, gamme, constructeur, modèle ou motorisation : dossier à lire et à tenir, méthode, département porteur ; règles communes, langue, ordre et mise en ligne ; contrôles selon la page ; méthode R7 et R8 |
 | [references/gamme.md](references/gamme.md) | dossier de gamme : arbre de décision, existant à optimiser d'abord, recherche, preuves, table, rédaction, relecture, présentation |
 | [references/gabarit-dossier.md](references/gabarit-dossier.md) | structure des fichiers du dossier |
 | [references/collecte.md](references/collecte.md) | toute collecte : choix de la méthode, capacités existantes et leur état, acquisition, Google France |
@@ -181,6 +181,12 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.12 (2026-12-25) — Règles communes à toutes les pages R et à tous les dossiers, français obligatoire,
+ordre et mise en ligne, contrôles par plusieurs outils et selon la page (references/pages-r.md).
+
+2.11 (2026-12-24) — Images de bloc (references/medias.md §7) : neuf selon le cas, image liée au texte du
+bloc, licences et page de crédits.
 
 2.10 (2026-12-24) — Lampe torche Search Console et GEO (references/seo-pages.md), SEO YouTube
 (references/medias.md §4) ; les calculs restent dans leurs outils.

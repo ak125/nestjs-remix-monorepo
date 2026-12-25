@@ -150,8 +150,9 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
 ## 7. L’image d’un bloc R1 ou R3
 
 Règle unique pour les images de bloc. Elle reprend le brief images du filtre à huile (Space, 2 novembre au
-10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane du 23 décembre
-2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
+10 décembre 2026), les cadrages utiles des prompts R1 et R3 et les demandes de Marwane des 23
+et 24 décembre 2026. Demander d’abord si un média sert (§6). Une prise sert à la page et à la vidéo.
+Chaque image montre ce que le texte du bloc explique ; hors sujet, elle se retire.
 
 ### Aucun véhicule
 
@@ -173,11 +174,11 @@ Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne 
 
 | Emplacement | L’image montre |
 |---|---|
-| R1 HERO | pièce neuve, trois quarts, contour entier, fond uni |
+| R1 HERO | la pièce, neuve de préférence, trois quarts, contour entier, fond uni |
 | R1 TYPES | chaque type établi, même angle, même échelle, même fond, contours entiers sur mobile |
 | R1 PRICE | rien : prix et qualité restent du texte |
 | R1 LOCATION | rien : l’emplacement dépend du moteur, garder le texte |
-| R1 OG | nom de la gamme et pièce neuve, sans prix ni délai ; hors du corps de la page |
+| R1 OG | nom de la gamme et pièce, neuve de préférence, sans prix ni délai ; hors du corps de la page |
 | R3 HERO | la pièce ou le geste du guide |
 | R3 S2 | un signe d’usure nommé, en gros plan, pièce reconnaissable, fond neutre |
 | R3 S3 | ce qui se compare avant montage : fixation, joint, mesures |
@@ -195,15 +196,21 @@ Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne 
 | erreur à éviter | bon et mauvais état côte à côte | que l’erreur explique le symptôme |
 | intervalle | sans image : donnée de la page | — |
 
-Une image par question, sans quota. Pas deux fois la même vue sur une page. Pièces neuves dans « types » et
-« choisir » (Marwane, 23 décembre 2026, 20:58 UTC) ; une pièce usée seulement pour panne, usure,
-démontage ou comparaison.
+Une image par question, sans quota. Pas deux fois la même vue sur une page.
+
+**Neuf ou non, selon le cas.** « neuf et pour certain cas uniquement soyez intelligent au lieu appliquer a la
+lettre » (Marwane, 24 décembre 2026, 12:40 UTC ; précise sa demande du 23 décembre, 20:58 UTC). Là où le client
+compare la pièce à acheter (« types », « choisir »), prendre une photo neuve quand elle existe. Sinon, une
+photo claire de la pièce déposée ou en place, jamais dite neuve, ni en légende ni en texte alternatif. Ne pas
+laisser un emplacement vide pour ce seul motif. Une pièce usée ou abîmée sert à la panne, à l’usure, au
+démontage ou à la comparaison. Une photo trop sombre pour lire la pièce ne se pose pas.
 
 ### Où chercher, dans cet ordre
 
 1. **L’existant** : dossier de la gamme, emplacement en base, brief déjà écrit, refus antérieurs.
 2. **Nos prises**, photo et vidéo pendant la même séance, en large et en vertical.
-3. **Une photo sous licence libre**, auteur, licence et adresse notés et cités si la licence l’exige.
+3. **Une photo sous licence libre**, sauf CC BY-SA. Noter auteur, licence, adresse et date du relevé. Les
+   auteurs se citent sur une page « Crédits photos », liée en bas de page, pas sur l’image ni dans la légende.
 4. **Un schéma ou un symbole**, quand une photo ne montre pas le détail.
 5. **Une illustration IA signalée** (§6, étape 5). Jamais pour une pièce vendue, un geste ou une panne.
 
@@ -213,9 +220,9 @@ la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime
 catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
 
 Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
-commercial et si la chaîne est l’auteur des images. Noter adresse, moment, licence et date, citer l’auteur, ne
-garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre 2026, 21:03 UTC). Pour
-toute autre vidéo, reprendre l’idée du plan, jamais l’image.
+commercial et si la chaîne a filmé elle-même les images. Noter adresse, moment, licence et date du relevé, citer
+l’auteur dans les crédits, ne garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre
+2026, 21:03 UTC). Pour toute autre vidéo, reprendre l’idée du plan, jamais l’image.
 
 **Bonne pièce prouvée.** Écrire à côté du fichier ce qui prouve la gamme : titre ou référence qui nomme la
 pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit pas. Refusés le 23 décembre
