@@ -1365,7 +1365,6 @@
       "RagFingerprintService",
       "RagFoundationGateService",
       "RagGammeDetectionService",
-      "RagGammeReaderService",
       "RagImageManagementService",
       "RagKnowledgeBootstrapGuardService",
       "RagKnowledgeBootstrapModule",
@@ -1774,7 +1773,6 @@
       "backend/src/modules/admin/services/r4-lint-gates.service.ts",
       "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
       "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
       "backend/src/modules/admin/services/rag-proposal.service.ts",
       "backend/src/modules/admin/services/registry-reader.service.ts",
       "backend/src/modules/admin/services/reporting.service.ts",
@@ -3163,7 +3161,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1741,
+  "runtime_files_count": 1740,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -3394,7 +3392,6 @@
     "backend/src/modules/admin/services/r4-lint-gates.service.ts",
     "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
     "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-    "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
     "backend/src/modules/admin/services/rag-proposal.service.ts",
     "backend/src/modules/admin/services/registry-reader.service.ts",
     "backend/src/modules/admin/services/reporting.service.ts",
