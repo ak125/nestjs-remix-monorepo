@@ -11,6 +11,12 @@ export const CANCEL_ORIGINS: Array<[Exclude<CancelOrigin, "">, string]> = [
   ["shop", "De notre fait"],
 ];
 
+/** Ce que le client lira du motif, si un mail automatique part. */
+export const REASON_NOTICE: Record<Exclude<CancelOrigin, "">, string> = {
+  customer: "Le motif reste interne : le client ne le lira pas.",
+  shop: "Dans le mail, le client lira le motif.",
+};
+
 export function OrderCancelOriginField({
   value,
   onChange,
@@ -41,7 +47,7 @@ export function OrderCancelOriginField({
         {!mailActive
           ? "Aucun mail ne part : prévenez le client depuis la fiche commande (Écrire au client)."
           : value
-            ? "Un mail d'annulation partira au client."
+            ? `Un mail d'annulation partira au client. ${REASON_NOTICE[value]}`
             : "Sans ce choix, aucun mail ne partira au client."}
       </p>
     </fieldset>

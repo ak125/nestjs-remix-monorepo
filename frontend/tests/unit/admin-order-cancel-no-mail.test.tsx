@@ -115,7 +115,9 @@ describe("fiche commerciale", () => {
       customerMail: { status: "not-sent", text: "" },
     });
     expect(screen.getByText(/^Aucun mail ne part/)).toBeTruthy();
-    expect(screen.queryByText(/partira au client/)).toBeNull();
+    expect(
+      screen.queryByText(/partira au client|le client (ne le )?lira/),
+    ).toBeNull();
     confirm();
     expect(await screen.findByText(SERVER_MESSAGE)).toBeTruthy();
     await waitFor(() => expect(template()).toBe("free"));
@@ -141,7 +143,9 @@ describe("fiche commerciale", () => {
       ).toBeTruthy();
       fireEvent.click(screen.getByLabelText("De notre fait"));
       expect(
-        screen.getByText("Un mail d'annulation partira au client."),
+        screen.getByText(
+          "Un mail d'annulation partira au client. Dans le mail, le client lira le motif.",
+        ),
       ).toBeTruthy();
       confirm();
       expect(await screen.findByText(message)).toBeTruthy();
@@ -215,7 +219,9 @@ describe("liste admin", () => {
         ).toBe(true),
       );
       expect(screen.getByText(/^Aucun mail ne part/)).toBeTruthy();
-      expect(screen.queryByText(/partira au client/)).toBeNull();
+      expect(
+        screen.queryByText(/partira au client|le client (ne le )?lira/),
+      ).toBeNull();
       expect(
         screen.queryByText(/recevra un email avec cette raison/),
       ).toBeNull();
@@ -236,7 +242,9 @@ describe("liste admin", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Demandée par le client"));
     expect(
-      screen.getByText("Un mail d'annulation partira au client."),
+      screen.getByText(
+        "Un mail d'annulation partira au client. Le motif reste interne : le client ne le lira pas.",
+      ),
     ).toBeTruthy();
     expect(await confirmed()).toBe(message);
     expect(cancelBody()).toEqual({ reason: "essai", origin: "customer" });

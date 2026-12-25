@@ -535,7 +535,8 @@ export class OrderBillingService extends SupabaseBaseService {
    * facture (message explicite).
    *
    * Mandat NQ-2 : l'événement émis après l'écriture porte l'ancienne ligne, que
-   * l'upsert écrase, et le montant remboursé, qu'aucune colonne ne garde.
+   * l'upsert écrase, le montant remboursé et le motif, qu'aucune colonne ne
+   * garde.
    * `customerMail` : réponse de l'abonné aux mails, null si l'état n'en appelle
    * aucun.
    */
@@ -547,6 +548,7 @@ export class OrderBillingService extends SupabaseBaseService {
       paymentMeans?: PaymentMeans;
       refundedAmountCents?: number;
       origin?: CancellationOrigin;
+      reason?: string;
     },
     userId?: string,
   ) {
@@ -596,6 +598,7 @@ export class OrderBillingService extends SupabaseBaseService {
         previous,
         refundedAmountCents: input.refundedAmountCents,
         origin: input.origin,
+        reason: input.reason,
         changedBy: userId,
         timestamp: row.ocs_checked_at,
       } satisfies OrderCaptureStateRecordedEvent,

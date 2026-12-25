@@ -59,6 +59,8 @@ const CaptureStateSchema = z
     refundedAmountTtc: MontantOuZero.optional(),
     /** Qui a voulu l'annulation. Absente : aucun mail automatique. */
     origin: z.enum(['customer', 'shop']).optional(),
+    /** Lu par le client si l'annulation est de notre fait. Jamais en base. */
+    reason: z.string().trim().max(200).optional(),
   })
   .strict()
   .refine((v) => v.state !== 'captured' || v.capturedAmountTtc !== undefined, {
@@ -201,6 +203,7 @@ export class OrderBillingAdminController {
         paymentMeans: input.paymentMeans,
         refundedAmountCents: input.refundedAmountTtc,
         origin: input.origin,
+        reason: input.reason,
       },
       userIdOf(req),
     );

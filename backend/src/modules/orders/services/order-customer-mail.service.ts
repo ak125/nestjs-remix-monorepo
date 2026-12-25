@@ -134,6 +134,7 @@ export type AutomaticMailRequest =
   | Exclude<AutomaticMailFact, { nature: 'payment-refunded' }>
   | {
       nature: 'payment-refunded';
+      reason: string;
       refundedAmountCents: number | undefined;
       /** Montant encaissé enregistré avant la saisie, s'il existait. */
       capturedAmountCents: number | null;
@@ -393,6 +394,7 @@ export class OrderCustomerMailService extends SupabaseBaseService {
         request.nature === 'payment-refunded'
           ? {
               nature: request.nature,
+              reason: request.reason,
               refundedAmountCents: fullRefundCents(request, order),
             }
           : request;

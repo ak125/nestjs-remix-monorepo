@@ -263,8 +263,12 @@ export function buildAllCustomerMails(
 /** Fait qui déclenche le mail ; un seul mail par commande et par nature. */
 export type AutomaticMailFact =
   | { nature: 'cancelled-unpaid'; reason: string }
-  | { nature: 'payment-voided' }
-  | { nature: 'payment-refunded'; refundedAmountCents: number };
+  | { nature: 'payment-voided'; reason: string }
+  | {
+      nature: 'payment-refunded';
+      reason: string;
+      refundedAmountCents: number;
+    };
 
 /** « Motif : … . », ou rien si le motif est vide. */
 function reasonLine(reason: string): string[] {
@@ -312,13 +316,12 @@ export function buildAutomaticMail(
       break;
     }
   }
-  const reason = fact.nature === 'cancelled-unpaid' ? fact.reason : '';
   return {
     subject,
     body: paragraphs(
       greeting(ctx),
       orderRecap(ctx, intro),
-      ...(asked ? [] : reasonLine(reason)),
+      ...(asked ? [] : reasonLine(fact.reason)),
       payment,
       ...(asked ? [] : [APOLOGY]),
       SIGNATURE,

@@ -235,8 +235,14 @@ describe("OrderBillingPanel", () => {
       {
         "Montant remboursé TTC (€)": "49,90",
         "Origine de l'annulation": "shop",
+        "Motif de l'annulation": "Rupture",
       },
-      { state: "refunded", refundedAmountTtc: "49,90", origin: "shop" },
+      {
+        state: "refunded",
+        refundedAmountTtc: "49,90",
+        origin: "shop",
+        reason: "Rupture",
+      },
     ],
     [
       "cancelled",
@@ -248,7 +254,7 @@ describe("OrderBillingPanel", () => {
     ],
     ["refunded", {}, { state: "refunded" }],
   ] as Array<[string, Record<string, string>, object]>)(
-    "état « %s » : montant remboursé et origine envoyés, sort du mail affiché",
+    "état « %s » : montant, origine et motif envoyés, sort du mail affiché",
     async (stateValue, fields, body) => {
       const mailText = "Aucun mail envoyé au client. Raison : essai.";
       fetchMock
@@ -279,6 +285,34 @@ describe("OrderBillingPanel", () => {
       });
     },
   );
+
+  it("motif : dit s'il sera lu par le client, seulement si un mail peut partir", async () => {
+    fetchMock.mockResolvedValueOnce(json(state({})));
+    render(<OrderBillingPanel orderId={ID} />);
+    await screen.findByTestId("expected-capture");
+    const choose = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole("combobox", { name }), {
+        target: { value },
+      });
+    const read = "Dans le mail, le client lira le motif.";
+    const internal = "Le motif reste interne : le client ne le lira pas.";
+
+    expect(
+      screen.getByLabelText("Motif de l'annulation").getAttribute("maxlength"),
+    ).toBe("200");
+    choose("Origine de l'annulation", "shop");
+    expect(screen.queryByText(read)).toBeNull(); // état « encaissée »
+    for (const captureState of ["cancelled", "refunded"]) {
+      choose("État Verifone", captureState);
+      choose("Origine de l'annulation", "shop");
+      expect(screen.getByText(read)).toBeTruthy();
+      choose("Origine de l'annulation", "customer");
+      expect(screen.getByText(internal)).toBeTruthy();
+      expect(screen.queryByText(read)).toBeNull();
+      choose("Origine de l'annulation", "");
+      expect(screen.queryByText(internal)).toBeNull();
+    }
+  });
 
   it("facture en attente : raison du backend affichée", async () => {
     fetchMock

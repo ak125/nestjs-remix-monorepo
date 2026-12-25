@@ -97,6 +97,8 @@ export interface OrderCaptureStateRecordedEvent extends OrderEventBase {
   /** Montant remboursé saisi ; aucune colonne ne le garde. */
   refundedAmountCents?: number;
   origin?: CancellationOrigin;
+  /** Motif saisi ; aucune colonne ne le garde. */
+  reason?: string;
   changedBy?: string;
 }
 

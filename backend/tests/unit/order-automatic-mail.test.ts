@@ -307,12 +307,13 @@ describe('texte de chaque mail', () => {
     [
       'jamais débitée',
       'shop',
-      (s) => s.capture({ state: 'cancelled', origin: 'shop' }),
+      (s) => s.capture({ state: 'cancelled', origin: 'shop', reason: REASON }),
       PAID,
       `Votre commande ${ORDER_ID} est annulée, vous n'êtes pas débité`,
       text(
         HELLO,
         `Nous ne pouvons pas honorer votre commande ${RECAP}`,
+        `Motif : ${REASON}.`,
         VOIDED,
         SORRY,
         BYE,
@@ -321,7 +322,8 @@ describe('texte de chaque mail', () => {
     [
       'jamais débitée',
       'customer',
-      (s) => s.capture({ state: 'cancelled', origin: 'customer' }),
+      (s) =>
+        s.capture({ state: 'cancelled', origin: 'customer', reason: REASON }),
       PAID,
       `Votre commande ${ORDER_ID} est annulée, vous n'êtes pas débité`,
       text(
@@ -339,12 +341,14 @@ describe('texte de chaque mail', () => {
           state: 'refunded',
           refundedAmountTtc: '49,90',
           origin: 'shop',
+          reason: REASON,
         }),
       PAID,
       `Votre commande ${ORDER_ID} : remboursement de 49,90 €`,
       text(
         HELLO,
         `Nous avons remboursé 49,90 € pour votre commande ${RECAP}`,
+        `Motif : ${REASON}.`,
         REFUNDED,
         SORRY,
         BYE,
@@ -358,6 +362,7 @@ describe('texte de chaque mail', () => {
           state: 'refunded',
           refundedAmountTtc: '49,90',
           origin: 'customer',
+          reason: REASON,
         }),
       PAID,
       `Votre commande ${ORDER_ID} : remboursement de 49,90 €`,
@@ -398,6 +403,55 @@ describe('texte de chaque mail', () => {
     const blank = site();
     await blank.cancel('shop', '   ');
     expect(sentMail(blank).text).not.toContain('Motif');
+  });
+});
+
+describe('motif facultatif de l’état de paiement', () => {
+  const states: Row[] = [
+    { state: 'cancelled' },
+    { state: 'refunded', refundedAmountTtc: '49,90' },
+  ];
+
+  it.each(states)(
+    'absent ou vide, %j : mail sans ligne « Motif »',
+    async (st) => {
+      for (const reason of [undefined, '', '   ']) {
+        const s = site({ order: PAID });
+        await s.capture({ ...st, origin: 'shop', reason });
+        expect(sentMail(s).text).not.toContain('Motif');
+      }
+    },
+  );
+
+  it.each(states)('%j : échappé, au journal, jamais en base', async (st) => {
+    const s = site({ order: PAID });
+    await s.capture({ ...st, origin: 'shop', reason: ' <b>rupture</b> ' });
+    expect(sentMail(s).html).toContain('Motif : &lt;b&gt;rupture&lt;/b&gt;.');
+    expect(s.audits('capture_state_recorded')[0].aal_new_value).toMatchObject({
+      origin: 'shop',
+      reason: '<b>rupture</b>',
+    });
+    expect(JSON.stringify(s.captureRow())).not.toContain('rupture');
+  });
+
+  it('demande du client : motif au journal, absent du mail', async () => {
+    const s = site({ order: PAID });
+    await s.capture({ state: 'cancelled', origin: 'customer', reason: REASON });
+    expect(sentMail(s).html).not.toContain(REASON);
+    expect(s.audits('capture_state_recorded')[0].aal_new_value).toMatchObject({
+      reason: REASON,
+    });
+  });
+
+  it('200 caractères acceptés, 201 refusés sans écriture', async () => {
+    const s = site({ order: PAID });
+    const st = { state: 'cancelled', origin: 'shop' };
+    await expect(
+      s.capture({ ...st, reason: 'a'.repeat(201) }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(s.captureRow()).toBeUndefined();
+    await s.capture({ ...st, reason: 'a'.repeat(200) });
+    expect(sentMail(s).text).toContain(`Motif : ${'a'.repeat(200)}.`);
   });
 });
 
@@ -620,7 +674,7 @@ describe('commande déjà expédiée, livrée ou facturée', () => {
     s.db.fail('__invoice_document');
     const outcome = await s.customerMail.sendAutomatic(
       ORDER_ID,
-      { nature: 'payment-voided' },
+      { nature: 'payment-voided', reason: '' },
       'shop',
     );
     expect(outcome.status).toBe('not-sent');

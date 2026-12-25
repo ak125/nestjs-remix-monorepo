@@ -160,11 +160,13 @@ export class OrderEmailListener extends SupabaseBaseService {
         ),
       );
     }
+    const reason = event.reason ?? '';
     const request: AutomaticMailRequest =
       state === 'cancelled'
-        ? { nature: 'payment-voided' }
+        ? { nature: 'payment-voided', reason }
         : {
             nature: 'payment-refunded',
+            reason,
             refundedAmountCents: event.refundedAmountCents,
             capturedAmountCents: previous?.capturedAmountCents ?? null,
           };

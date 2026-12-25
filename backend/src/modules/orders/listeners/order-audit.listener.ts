@@ -137,6 +137,7 @@ export class OrderAuditListener extends SupabaseBaseService {
         state: event.state,
         refundedAmountCents: event.refundedAmountCents,
         origin: event.origin,
+        reason: event.reason,
       },
       undefined,
       event.correlationId,

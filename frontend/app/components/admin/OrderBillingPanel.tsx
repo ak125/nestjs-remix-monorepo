@@ -23,7 +23,11 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { CANCEL_ORIGINS } from "~/components/orders/OrderCancelOriginField";
+import {
+  CANCEL_ORIGINS,
+  REASON_NOTICE,
+  type CancelOrigin,
+} from "~/components/orders/OrderCancelOriginField";
 import { Button } from "~/components/ui/button";
 
 export interface OrderBilling {
@@ -119,6 +123,8 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [captureState, setCaptureState] = useState("captured");
+  const [cancelOrigin, setCancelOrigin] = useState<CancelOrigin>("");
   // Une clé par avoir demandé, gardée tant qu'il n'est pas confirmé : renvoyer
   // le formulaire après une coupure rend le même avoir, jamais un second.
   const [creditKey, setCreditKey] = useState(() => crypto.randomUUID());
@@ -384,6 +390,9 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                           ...(f.origin && f.state !== "authorized"
                             ? { origin: f.origin }
                             : {}),
+                          ...(f.reason && f.state !== "authorized"
+                            ? { reason: f.reason }
+                            : {}),
                         },
                     // Le backend dit ce qu'est devenu le mail au client.
                     (r) =>
@@ -398,7 +407,8 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                   name="state"
                   aria-label="État Verifone"
                   className="w-full rounded border px-2 py-1"
-                  defaultValue="captured"
+                  value={captureState}
+                  onChange={(e) => setCaptureState(e.target.value)}
                 >
                   {STATES.map(([k, l]) => (
                     <option key={k} value={k}>
@@ -433,7 +443,10 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                   name="origin"
                   aria-label="Origine de l'annulation"
                   className="w-full rounded border px-2 py-1"
-                  defaultValue=""
+                  value={cancelOrigin}
+                  onChange={(e) =>
+                    setCancelOrigin(e.target.value as CancelOrigin)
+                  }
                 >
                   <option value="">
                     Origine de l'annulation (sans choix, aucun mail au client)
@@ -444,6 +457,20 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
                     </option>
                   ))}
                 </select>
+                <input
+                  name="reason"
+                  aria-label="Motif de l'annulation"
+                  placeholder="Motif (facultatif)"
+                  maxLength={200}
+                  className="w-full rounded border px-2 py-1"
+                />
+                {cancelOrigin &&
+                  (captureState === "cancelled" ||
+                    captureState === "refunded") && (
+                    <p className="text-sm text-muted-foreground">
+                      {REASON_NOTICE[cancelOrigin]}
+                    </p>
+                  )}
                 <Button type="submit" size="sm" disabled={busy}>
                   Enregistrer l'état
                 </Button>
