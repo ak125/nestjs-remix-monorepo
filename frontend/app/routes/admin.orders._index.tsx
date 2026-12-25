@@ -17,7 +17,7 @@
  * - UI Components: components/orders/* (10 composants)
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -33,6 +33,10 @@ import { Alert } from "~/components/ui/alert";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { logger } from "~/utils/logger";
 import { requireUser } from "../auth/unified.server";
+import {
+  OrderCancelOriginField,
+  type CancelOrigin,
+} from "../components/orders/OrderCancelOriginField";
 import { OrderDetailsModal } from "../components/orders/OrderDetailsModal";
 import { OrderEditForm } from "../components/orders/OrderEditForm";
 import { OrderExportButtons } from "../components/orders/OrderExportButtons";
@@ -41,6 +45,7 @@ import { OrdersHeader } from "../components/orders/OrdersHeader";
 import { OrdersStats } from "../components/orders/OrdersStats";
 import { OrdersTable } from "../components/orders/OrdersTable";
 import { OrderWorkflowButtons } from "../components/orders/OrderWorkflowButtons";
+import { readPaymentVoid } from "../components/orders/payment-void";
 import { Button } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 
@@ -508,6 +513,12 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
   }
 };
 
+/** Le backend dit si un mail est parti ; sans réponse lisible, rien n'est affirmé. */
+function serverMessage(reply: unknown, fallback: string): string {
+  const message = (reply as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message ? message : fallback;
+}
+
 // ========================================
 // 🎨 COMPOSANT PRINCIPAL
 // ========================================
@@ -561,6 +572,8 @@ export default function OrdersRoute() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [trackingNumber, setTrackingNumber] = useState("");
   const [cancelReason, setCancelReason] = useState("");
+  const [cancelOrigin, setCancelOrigin] = useState<CancelOrigin>("");
+  const [cancelMailActive, setCancelMailActive] = useState(false);
   const [actionOrderId, setActionOrderId] = useState<string | null>(null);
 
   // ========================================
@@ -676,9 +689,12 @@ export default function OrdersRoute() {
 
             toast.promise(promise, {
               loading: "Validation en cours...",
-              success: () => {
+              success: (r) => {
                 setTimeout(() => window.location.reload(), 1500);
-                return "✅ Commande validée et client notifié par email !";
+                return serverMessage(
+                  r,
+                  "Commande validée. Envoi du mail non confirmé.",
+                );
               },
               error: (err) => `❌ Erreur: ${err.message}`,
             });
@@ -723,11 +739,14 @@ export default function OrdersRoute() {
 
     toast.promise(promise, {
       loading: "Expédition en cours...",
-      success: () => {
+      success: (r) => {
         setShipModalOpen(false);
         setTrackingNumber("");
         setTimeout(() => window.location.reload(), 1500);
-        return "📦 Commande expédiée et client notifié par email !";
+        return serverMessage(
+          r,
+          "Commande expédiée. Envoi du mail non confirmé.",
+        );
       },
       error: (err) => `❌ Erreur: ${err.message}`,
     });
@@ -753,7 +772,10 @@ export default function OrdersRoute() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ reason: cancelReason.trim() }),
+      body: JSON.stringify({
+        reason: cancelReason.trim(),
+        ...(cancelOrigin ? { origin: cancelOrigin } : {}),
+      }),
     }).then(async (response) => {
       if (!response.ok) {
         const error = await response.json();
@@ -764,11 +786,15 @@ export default function OrdersRoute() {
 
     toast.promise(promise, {
       loading: "Annulation en cours...",
-      success: () => {
+      success: (r) => {
         setCancelModalOpen(false);
         setCancelReason("");
+        setCancelOrigin("");
         setTimeout(() => window.location.reload(), 1500);
-        return "❌ Commande annulée et client notifié par email";
+        return serverMessage(
+          r,
+          "Commande annulée. Envoi du mail non confirmé.",
+        );
       },
       error: (err) => `❌ Erreur: ${err.message}`,
     });
@@ -784,8 +810,28 @@ export default function OrdersRoute() {
 
   const handleCancel = (orderId: string) => {
     setActionOrderId(orderId);
+    setCancelOrigin("");
     setCancelModalOpen(true);
   };
+
+  // La fenêtre n'annonce un mail que si le backend dit la facturation allumée.
+  useEffect(() => {
+    setCancelMailActive(false);
+    if (!cancelModalOpen || !actionOrderId) return;
+    const ctrl = new AbortController();
+    fetch(
+      `/api/admin/orders/${encodeURIComponent(actionOrderId)}/billing/payment-void`,
+      { credentials: "same-origin", signal: ctrl.signal },
+    )
+      .then(readPaymentVoid)
+      .then((read) => {
+        if (!ctrl.signal.aborted) setCancelMailActive(read.status === "ok");
+      })
+      .catch(() => {
+        /* état inconnu : aucun mail annoncé */
+      });
+    return () => ctrl.abort();
+  }, [cancelModalOpen, actionOrderId]);
 
   const handleShip = (orderId: string) => {
     setActionOrderId(orderId);
@@ -907,7 +953,7 @@ export default function OrdersRoute() {
             loading: "Mise à jour en cours...",
             success: () => {
               setTimeout(() => window.location.reload(), 1500);
-              return "✅ Commande livrée et client notifié !";
+              return "✅ Commande marquée comme livrée. Aucun mail envoyé au client.";
             },
             error: (err) => `❌ Erreur: ${err.message}`,
           });
@@ -1137,9 +1183,11 @@ export default function OrdersRoute() {
                 placeholder="Ex: Rupture de stock, demande client, erreur de commande..."
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               />
-              <p className="mt-2 text-sm text-gray-500">
-                Le client recevra un email avec cette raison.
-              </p>
+              <OrderCancelOriginField
+                value={cancelOrigin}
+                onChange={setCancelOrigin}
+                mailActive={cancelMailActive}
+              />
             </div>
             <div className="flex gap-3">
               <Button
@@ -1154,6 +1202,7 @@ export default function OrdersRoute() {
                 onClick={() => {
                   setCancelModalOpen(false);
                   setCancelReason("");
+                  setCancelOrigin("");
                 }}
                 disabled={isLoading}
                 className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-muted/50 disabled:opacity-50 font-medium"
