@@ -358,7 +358,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7031,
+      "loc_total": 7033,
       "has_barrel": true
     },
     "health": {
@@ -774,8 +774,8 @@
         "scripts/seo/__tests__/fixtures/r-seo-09/positive/05-loader-non-canonical",
         "scripts/seo/lib"
       ],
-      "files_count": 302,
-      "loc_total": 65533,
+      "files_count": 303,
+      "loc_total": 65544,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 121946,
+      "loc_total": 121966,
       "has_barrel": true
     },
     "upload": {
@@ -1820,7 +1820,7 @@
     {
       "from": "gamme-rest",
       "to": "seo",
-      "count": 15
+      "count": 16
     },
     {
       "from": "health",
@@ -2722,6 +2722,11 @@
     {
       "from": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "to": "backend/src/modules/seo/services/chain/seo-chain-orchestrator.service.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
+      "to": "backend/src/modules/seo/services/r1-noindex.config.ts",
       "rule": "no-deep-module-access"
     },
     {

@@ -8,6 +8,7 @@ import {
 } from './gamme-data-transformer.service';
 import { GammeRpcService } from './gamme-rpc.service';
 import { BuyingGuideDataService } from './buying-guide-data.service';
+import { isR1NoindexFollow } from '../../seo/services/r1-noindex.config';
 import { ReferenceService } from '../../seo/services/reference.service';
 import { SeoTitleEngineService } from '../../seo/services/seo-title-engine.service';
 import { ResolvedPageSeo } from '../../seo/types/resolved-seo-field';
@@ -416,16 +417,17 @@ export class GammeResponseBuilderService {
       );
     }
 
-    // 🎯 RÈGLE SEO: G1/G2 (pg_level='1') = INDEX, G3 = NOINDEX
-    // pg_level='1' = gammes prioritaires (G1) ou importantes (G2)
-    // pg_level≠'1' = gammes secondaires (G3)
     const seoValidation = (aggregatedData?.seo_validation || {
       family_count: 0,
       gamme_count: 0,
     }) as { family_count: number; gamme_count: number };
-    // pg_level est TEXT en BDD ('1' ou '2'), '1' = INDEX
-    const isG1orG2 = String(pgLevel) === '1';
-    const pageRobots = isG1orG2 ? 'index, follow' : 'noindex, nofollow';
+    const noindexFollow = isR1NoindexFollow(pgIdNum);
+    const isIndexable = !noindexFollow && String(pgLevel) === '1';
+    const pageRobots = noindexFollow
+      ? 'noindex, follow'
+      : isIndexable
+        ? 'index, follow'
+        : 'noindex, nofollow';
     const canonicalLink = `pieces/${pgAlias}-${pgIdNum}.html`;
 
     // Traitement données
@@ -1080,7 +1082,7 @@ export class GammeResponseBuilderService {
         familyCount: seoValidation.family_count,
         gammeCount: seoValidation.gamme_count,
         relfollow: String(pgRelfollow) === '1' ? 1 : 0,
-        isIndexable: isG1orG2,
+        isIndexable,
         robots: pageRobots,
         pgLevel: pageData.pg_level,
         pgRelfollow: pageData.pg_relfollow,

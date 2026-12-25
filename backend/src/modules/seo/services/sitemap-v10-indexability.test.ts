@@ -210,12 +210,15 @@ describe('SitemapV10StaticService — génération isolée', () => {
     },
   };
 
-  it('categories : filtre pg_level = 1 en plus des filtres existants', async () => {
+  it('categories : exclut la R1 1182 même au niveau 1 et conserve les filtres', async () => {
     const calls: Record<string, string[]> = {};
     const svc = buildService(
       {
         pieces_gamme: {
-          data: [{ pg_alias: 'filtre-a-huile', pg_id: 7 }],
+          data: [
+            { pg_alias: 'butee-elastique-d-amortisseur', pg_id: 1182 },
+            { pg_alias: 'filtre-a-huile', pg_id: 7 },
+          ],
           error: null,
         },
       },
