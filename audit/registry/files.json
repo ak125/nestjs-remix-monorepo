@@ -6586,7 +6586,6 @@
       "id": "backend/src/main.ts",
       "importedBy": [],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/app.module.ts",
         "backend/src/config/app.config.ts",
         "backend/src/config/csp.config.ts",
@@ -6595,7 +6594,8 @@
         "backend/src/instrument.ts",
         "backend/src/modules/seo/middleware/sitemap-static.middleware.ts",
         "backend/src/modules/session/session-store.service.ts",
-        "crypto"
+        "crypto",
+        "frontend/index.cjs"
       ],
       "kind": "service",
       "loc": 304,
@@ -42443,12 +42443,12 @@
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/database/services/orders.service.ts",
         "backend/src/modules/cart/config/return-policy.config.ts",
         "backend/src/modules/cart/config/shipping-policy.config.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
-        "backend/src/modules/staff/staff.service.ts"
+        "backend/src/modules/staff/staff.service.ts",
+        "frontend/index.cjs"
       ],
       "kind": "service",
       "loc": 218,
@@ -42469,8 +42469,8 @@
       "id": "backend/src/remix/remix.controller.test.ts",
       "importedBy": [],
       "imports": [
-        "../m2/frontend/index.cjs",
-        "backend/src/remix/remix.controller.ts"
+        "backend/src/remix/remix.controller.ts",
+        "frontend/index.cjs"
       ],
       "kind": "test",
       "loc": 107,
@@ -42495,9 +42495,9 @@
         "backend/src/remix/session-data-cache-privacy.test.ts"
       ],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/remix/remix-api.service.ts",
-        "backend/src/remix/remix.service.ts"
+        "backend/src/remix/remix.service.ts",
+        "frontend/index.cjs"
       ],
       "kind": "controller",
       "loc": 235,
@@ -53471,7 +53471,7 @@
         "~/utils/og-image.utils"
       ],
       "kind": "config",
-      "loc": 257,
+      "loc": 259,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/guide-schemas.ts",
       "risk": "low",
@@ -69643,12 +69643,20 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise"
+        "depcruise",
+        "reachability"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/index.cjs",
-      "importedBy": [],
-      "imports": [],
+      "importedBy": [
+        "backend/src/main.ts",
+        "backend/src/remix/remix-api.service.ts",
+        "backend/src/remix/remix.controller.test.ts",
+        "backend/src/remix/remix.controller.ts"
+      ],
+      "imports": [
+        "path"
+      ],
       "kind": "service",
       "loc": 91,
       "owner": "__unassigned__",
@@ -69657,7 +69665,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "UNKNOWN"
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -72294,7 +72302,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 46,
+      "loc": 57,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-schemas-article.test.ts",
       "risk": "low",

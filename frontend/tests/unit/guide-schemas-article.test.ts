@@ -26,6 +26,17 @@ describe("buildGuideSchemas — Article", () => {
     expect(schema.dateModified).toBe("2026-02-17T22:27:42.373Z");
   });
 
+  it.each([null, "", "inconnue"])(
+    "omet une date vide ou illisible au lieu d'annoncer 1970 (%j)",
+    (vide) => {
+      const json = JSON.stringify(
+        article({ publishedAt: vide, updatedAt: vide }),
+      );
+      expect(json).not.toContain("datePublished");
+      expect(json).not.toContain("dateModified");
+    },
+  );
+
   it("donne une image absolue, hors de /img/ que robots.txt interdit", () => {
     const { image } = article({
       featuredImage:

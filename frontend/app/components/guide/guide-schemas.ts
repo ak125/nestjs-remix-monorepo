@@ -25,10 +25,12 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-/** La base rend « 2026-02-17 22:27:42.373644+00 », que Google refuse : ISO 8601 attendu. */
-function toIsoDate(value: string): string {
+/** La base rend « 2026-02-17 22:27:42.373644+00 », que Google refuse : ISO 8601 attendu.
+ *  Date vide ou illisible : omise, jamais remplacée (`new Date(null)` donne 1970). */
+function toIsoDate(value?: string | null): string | undefined {
+  if (!value) return undefined;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 // --- HowTo from S4_DEPOSE ---

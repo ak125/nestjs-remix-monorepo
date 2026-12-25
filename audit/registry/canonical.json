@@ -36226,7 +36226,6 @@
       "id": "backend/src/main.ts",
       "importedBy": [],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/app.module.ts",
         "backend/src/config/app.config.ts",
         "backend/src/config/csp.config.ts",
@@ -36235,7 +36234,8 @@
         "backend/src/instrument.ts",
         "backend/src/modules/seo/middleware/sitemap-static.middleware.ts",
         "backend/src/modules/session/session-store.service.ts",
-        "crypto"
+        "crypto",
+        "frontend/index.cjs"
       ],
       "kind": "service",
       "loc": 304,
@@ -73350,12 +73350,12 @@
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/database/services/orders.service.ts",
         "backend/src/modules/cart/config/return-policy.config.ts",
         "backend/src/modules/cart/config/shipping-policy.config.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
-        "backend/src/modules/staff/staff.service.ts"
+        "backend/src/modules/staff/staff.service.ts",
+        "frontend/index.cjs"
       ],
       "kind": "service",
       "loc": 218,
@@ -73377,8 +73377,8 @@
       "id": "backend/src/remix/remix.controller.test.ts",
       "importedBy": [],
       "imports": [
-        "../m2/frontend/index.cjs",
-        "backend/src/remix/remix.controller.ts"
+        "backend/src/remix/remix.controller.ts",
+        "frontend/index.cjs"
       ],
       "kind": "test",
       "loc": 107,
@@ -73404,9 +73404,9 @@
         "backend/src/remix/session-data-cache-privacy.test.ts"
       ],
       "imports": [
-        "../m2/frontend/index.cjs",
         "backend/src/remix/remix-api.service.ts",
-        "backend/src/remix/remix.service.ts"
+        "backend/src/remix/remix.service.ts",
+        "frontend/index.cjs"
       ],
       "kind": "controller",
       "loc": 235,
@@ -84862,7 +84862,7 @@
         "~/utils/og-image.utils"
       ],
       "kind": "config",
-      "loc": 257,
+      "loc": 259,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/guide-schemas.ts",
       "risk": "low",
@@ -101608,12 +101608,20 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise"
+        "depcruise",
+        "reachability"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/index.cjs",
-      "importedBy": [],
-      "imports": [],
+      "importedBy": [
+        "backend/src/main.ts",
+        "backend/src/remix/remix-api.service.ts",
+        "backend/src/remix/remix.controller.test.ts",
+        "backend/src/remix/remix.controller.ts"
+      ],
+      "imports": [
+        "path"
+      ],
       "kind": "service",
       "loc": 91,
       "owner": "__unassigned__",
@@ -101622,7 +101630,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "UNKNOWN"
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -104396,7 +104404,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 46,
+      "loc": 57,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-schemas-article.test.ts",
       "risk": "medium",
@@ -116273,11 +116281,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "e1e67117e7623c8ddf95a08a1f59141a177ae986339e0d5981c54185084eb374",
+      "audit/registry/files.json": "9388935d863e8d754c81676441484e553c6e298a9f17b88a8b9050af0fb29dbb",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "cc64adea7c3e"
+    "sotFingerprint": "e42cd607c914"
   },
   "runtime": [
     {
