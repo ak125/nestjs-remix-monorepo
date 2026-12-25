@@ -13,8 +13,8 @@
 
 ## Input Fingerprint (sha256)
 
-- `deadCodeCandidates`: `78cb79b98cf4f229cf76975d119f55d669724bc1dd69af60e828fedf1e99f567`
-- `canonical`: `ae0650855c8ab49b256eac685d9cb58270312e3c68fe88aee95a413167c73f22`
+- `deadCodeCandidates`: `e482aef30e4900119d367ceceba9afa969b53e569e5d9b95957adfb0db23a689`
+- `canonical`: `266679176eec2b8e4ac9e9a3f9bfd1b64cb742e2c3affda7693f766e22419af1`
 - `ownershipYaml`: `8e3a0bae07e9a0baea2e0dd51b0053b1ed9219fbda7dc552a7089fc140adff33`
 - `contractHealth`: `<none>`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`
@@ -23,10 +23,10 @@
 ## Counts
 
 - Total: **251**
-- By confidence: high=12 · medium=164 · low=75
-- By decision: candidate=176 · blocked=75 · excluded=0
+- By confidence: high=12 · medium=163 · low=76
+- By decision: candidate=175 · blocked=76 · excluded=0
 
-## candidate (176)
+## candidate (175)
 
 ### candidate · high (12)
 
@@ -45,7 +45,7 @@
 | `frontend/app/utils/storage.ts` | frontend-shared | other | high | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/utils/supabase-storage.ts` | frontend-shared | other | high | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 
-### candidate · medium (164)
+### candidate · medium (163)
 
 | Path | Domain | Kind | Confidence | Status | importedBy | Rationale |
 |---|---|---|---|---|---:|---|
@@ -165,7 +165,6 @@
 | `frontend/app/components/pieces/index.ts` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/components/products/ProductHoverCard.tsx` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/components/profile/ActivityTimeline.tsx` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
-| `frontend/app/components/rag/index.ts` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/components/search/ProductSearch.tsx` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/components/seo/LazySection.tsx` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/components/shipping/UserShipments.tsx` | frontend-shared | component | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
@@ -218,7 +217,7 @@
 
 _(empty)_
 
-## blocked (75)
+## blocked (76)
 
 ### blocked · high (0)
 
@@ -228,7 +227,7 @@ _(empty)_
 
 _(empty)_
 
-### blocked · low (75)
+### blocked · low (76)
 
 | Path | Domain | Kind | Confidence | Status | importedBy | Rationale |
 |---|---|---|---|---|---:|---|
@@ -278,6 +277,7 @@ _(empty)_
 | `backend/src/modules/users/dto/user-sessions.dto.ts` | users | dto | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `backend/src/modules/vehicles/services/vehicles-performance.service.ts` | vehicles | service | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `frontend/app/components/cart/CartIcon.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
+| `frontend/app/components/ecommerce/SmartHeader.tsx` | frontend-shared | component | low | UNKNOWN | 2 | snapshot c1 failed (static import); canonical.importedBy=2 |
 | `frontend/app/components/expert/CompatibilityBadgeV2.tsx` | frontend-shared | component | low | UNKNOWN | 2 | snapshot c1 failed (static import); canonical.importedBy=2 |
 | `frontend/app/components/expert/CompatibilityResolverModal.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `frontend/app/components/expert/CompatibilitySheetV2.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |

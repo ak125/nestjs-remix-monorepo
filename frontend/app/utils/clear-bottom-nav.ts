@@ -1,5 +1,5 @@
 /**
- * Le menu du bas (et ses boutons « Haut » et « Chat ») s'efface tant que le
+ * Le menu du bas (avec « Haut » et « Contact ») s'efface tant que le
  * sélecteur de véhicule passe à sa hauteur : il ne le recouvre ni à l'ouverture,
  * ni au défilement. À poser en `ref` sur le cadre du sélecteur ; le style est
  * dans global.css. Sans IntersectionObserver, le menu reste affiché.

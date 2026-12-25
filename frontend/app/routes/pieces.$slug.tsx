@@ -897,7 +897,7 @@ export default function PiecesDetailPage() {
           </div>
 
           {/* Liens utiles — compact inline. Sous 1456 px, la marge ne suffit pas aux
-              boutons flottants (Haut, Chat) : leur place est réservée à droite. */}
+              boutons flottants (Haut, Contact) : leur place est réservée à droite. */}
           <div className="flex items-center gap-4 text-xs font-medium lg:max-[1455px]:pr-16">
             {data.content?.buyingGuideHref && (
               <a

@@ -4,8 +4,8 @@
   "count": 251,
   "by_confidence": {
     "high": 12,
-    "medium": 164,
-    "low": 75
+    "medium": 163,
+    "low": 76
   },
   "candidates": [
     {
@@ -2317,6 +2317,22 @@
       "reason": "knip unused"
     },
     {
+      "path": "frontend/app/components/ecommerce/SmartHeader.tsx",
+      "domain": "frontend-shared",
+      "kind": "component",
+      "confidence": "low",
+      "derived_from": [
+        "knip"
+      ],
+      "precheck_verdict": {
+        "c0_not_never_auto_delete": true,
+        "c1_zero_static_import": false,
+        "c2_zero_dynamic_import": true,
+        "c3_zero_runtime_use": true
+      },
+      "reason": "knip unused"
+    },
+    {
       "path": "frontend/app/components/ecommerce/TechnicalReference.tsx",
       "domain": "frontend-shared",
       "kind": "component",
@@ -3101,23 +3117,6 @@
     },
     {
       "path": "frontend/app/components/profile/ActivityTimeline.tsx",
-      "domain": "frontend-shared",
-      "kind": "component",
-      "confidence": "medium",
-      "derived_from": [
-        "knip",
-        "depcruise-no-dependents"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": true,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
-      "path": "frontend/app/components/rag/index.ts",
       "domain": "frontend-shared",
       "kind": "component",
       "confidence": "medium",

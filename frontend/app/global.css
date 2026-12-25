@@ -146,8 +146,8 @@
     }
   }
 
-  /* Position des boutons flottants sur mobile (bulle de discussion, retour en
-     haut) : au-dessus des deux barres du bas, 6rem au moins. */
+  /* Position des boutons flottants sur mobile (retour en haut) : au-dessus des
+     deux barres du bas, 6rem au moins. */
   :root {
     --floating-bottom: max(
       6rem,
