@@ -64,6 +64,7 @@ export default function GammeMotorizations({
               setShowAll(true);
             }}
             className="pl-9 bg-white border-slate-200 rounded-xl text-[13px] focus-visible:border-blue-400 focus-visible:ring-blue-400/10"
+            aria-label="Rechercher une marque ou un modèle"
             placeholder="Rechercher marque, modèle..."
           />
         </div>
@@ -81,7 +82,7 @@ export default function GammeMotorizations({
             >
               <div className="flex items-start justify-between mb-2.5">
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                     {m.marque_name}
                   </div>
                   <div className="text-[14px] font-semibold text-slate-800 mt-0.5 font-heading group-hover:text-blue-700 transition-colors">
@@ -117,7 +118,7 @@ export default function GammeMotorizations({
       {filtered.length === 0 && search && (
         <div className="py-8 text-center animate-subtle-fade-in">
           <Search size={24} className="text-slate-300 mx-auto mb-2" />
-          <div className="text-[13px] text-slate-400">
+          <div className="text-[13px] text-slate-500">
             Aucune motorisation trouvée pour &ldquo;{search}&rdquo;
           </div>
         </div>

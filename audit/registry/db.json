@@ -13172,6 +13172,7 @@
         "backend/src/modules/admin/services/admin-gammes-seo.service.ts",
         "backend/src/modules/admin/services/gamme-detail-enricher.service.ts",
         "backend/src/modules/catalog/controllers/pieces-diagnostic.controller.ts",
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/modules/pricing/services/pricing.repository.ts",
         "backend/src/modules/products/controllers/products-admin.controller.ts",
         "backend/src/modules/search/controllers/search-debug.controller.ts",

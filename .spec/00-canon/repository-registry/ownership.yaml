@@ -1087,11 +1087,6 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
-  - glob: docker/**
-    domain: D13
-    owner: '@ak125'
-    sourceConfidence: medium
-    risk: high
   - glob: frontend/app/components/**
     domain: D8
     owner: '@ak125/frontend-team'
@@ -2167,6 +2162,66 @@ entries:
   # Données de __seo_gamme_conseil et description Google du filtre de boîte auto : page conseils corrigée
   # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
   - glob: backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à huile : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_huile_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à air : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_air_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à carburant : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_carburant_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre d'habitacle : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_d_habitacle_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre de boîte auto : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_de_boite_auto_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Trente pages gammes : délais et livraison reformulés (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du disque de frein : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_disque_de_frein_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Guide affiché des cinq filtres et du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_affiche_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Grand titre du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_disque_de_frein_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Photos de la page gamme du filtre à huile, images de partage huile et air. Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high

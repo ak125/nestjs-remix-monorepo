@@ -21,7 +21,7 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 506,
+    "migrations_scanned": 526,
     "backend_files_scanned": 1626
   },
   "tables": {
@@ -2973,13 +2973,14 @@
         "backend/src/modules/admin/services/admin-gammes-seo.service.ts",
         "backend/src/modules/admin/services/gamme-detail-enricher.service.ts",
         "backend/src/modules/catalog/controllers/pieces-diagnostic.controller.ts",
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/modules/pricing/services/pricing.repository.ts",
         "backend/src/modules/products/controllers/products-admin.controller.ts",
         "backend/src/modules/search/controllers/search-debug.controller.ts",
         "backend/src/modules/search/controllers/search-enhanced-existing.controller.ts",
         "backend/src/modules/seo/services/reference.service.ts"
       ],
-      "used_by_count": 8,
+      "used_by_count": 9,
       "in_migrations": [],
       "rls_present": false,
       "in_knowledge_db": true,

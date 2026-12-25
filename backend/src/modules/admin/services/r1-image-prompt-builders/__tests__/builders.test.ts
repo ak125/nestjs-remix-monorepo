@@ -138,21 +138,26 @@ describe('R1 Image Prompt Builders', () => {
   });
 
   describe('buildPricePrompt', () => {
-    it('uses quality_tiers with price labels for visual progression', () => {
+    it('uses quality_tiers for visual progression', () => {
       const result = buildPricePrompt('Filtre à huile', RICH_RAG);
-      expect(result.prompt).toContain('OEM');
-      expect(result.prompt).toContain('Premium');
-      expect(result.prompt).toContain('15-40€');
-      expect(result.prompt).toContain('TEXTE DANS');
+      expect(result.prompt).toContain('oem');
+      expect(result.prompt).toContain('premium');
       expect(result.ragFieldsUsed).toContain('selection.quality_tiers');
       expect(result.richnessScore).toBeGreaterThanOrEqual(2);
     });
 
-    it('uses default tiers with generic labels without RAG', () => {
+    it.each([
+      ['with RAG prices', RICH_RAG],
+      ['without RAG', null],
+    ])('never asks for text or prices in the image (%s)', (_label, rag) => {
+      const result = buildPricePrompt('Filtre à huile', rag);
+      expect(result.prompt).not.toMatch(/€|texte|label|police|prix|"/i);
+      expect(result.neg).toContain('text, numbers, prices');
+    });
+
+    it('falls back to default tiers without RAG', () => {
       const result = buildPricePrompt('Filtre à huile', null);
       expect(result.prompt).toContain('budget, standard, premium');
-      expect(result.prompt).toContain('TEXTE DANS');
-      expect(result.prompt).toContain('"Éco"');
     });
   });
 
@@ -179,19 +184,26 @@ describe('R1 Image Prompt Builders', () => {
   });
 
   describe('buildOgPrompt', () => {
-    it('uses ambiance, role and text accroche for social preview', () => {
+    it('uses ambiance, role and gamme name for social preview', () => {
       const result = buildOgPrompt('Filtre à huile', RICH_RAG);
       // Family ambiance
       expect(result.prompt).toContain('doré ambré');
       // Role
       expect(result.prompt).toContain('filtre les impuretés');
-      // Text with price accroche
+      // Only text allowed in the image: the gamme name
       expect(result.prompt).toContain('FILTRE À HUILE');
-      expect(result.prompt).toContain('Dès 5€');
       expect(result.prompt).toContain('TEXTE DANS');
       expect(result.ragFieldsUsed).toContain('completeness_profile');
       expect(result.ragFieldsUsed).toContain('domain.role');
-      expect(result.ragFieldsUsed).toContain('selection.cost_range');
+    });
+
+    it.each([
+      ['with RAG prices', RICH_RAG],
+      ['without RAG', null],
+    ])('never claims a price, a delay or stock (%s)', (_label, rag) => {
+      const result = buildOgPrompt('Filtre à huile', rag);
+      expect(result.prompt).not.toMatch(/€|dès \d|livraison|24\s?h|en stock/i);
+      expect(result.ragFieldsUsed).not.toContain('selection.cost_range');
     });
 
     it('OG prompt differs from HERO prompt', () => {

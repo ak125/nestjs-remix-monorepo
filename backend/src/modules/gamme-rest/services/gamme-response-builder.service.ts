@@ -21,7 +21,6 @@ import {
   buildGammeImageUrl,
   buildModelImageUrl,
   buildProxyImageUrl,
-  buildEquipementierLogoUrl,
   IMAGE_CONFIG,
 } from '../../catalog/utils/image-urls.utils';
 import {
@@ -441,30 +440,29 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
-    let equipementiers =
-      this.transformer.processEquipementiers(equipementiersRaw);
-
-    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
-    const topBrands = gammeStats.top_brands || [];
-    if (topBrands.length > equipementiers.length) {
-      const selectedBrands = topBrands
-        .filter((b) => b.name && b.count > 0)
-        .slice(0, 6);
-      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
-      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
-      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
-      const logoMap = await this.rpcService.getEquipementierLogos(
-        selectedBrands.map((b) => b.name),
-      );
-      equipementiers = selectedBrands.map((b) => ({
-        title: b.name,
-        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
-        image: buildEquipementierLogoUrl(
-          logoMap.get(b.name.toUpperCase()) ?? null,
-        ),
-      }));
-    }
+    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
+    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
+    // monte : ils ne servent pas de repli.
+    const offeredBrands = await this.rpcService.getPageBrands(
+      pgIdNum,
+      aggregatedData?.offered_brands,
+    );
+    // Textes par marque : gardés là où la page les servait déjà, c'est-à-dire
+    // quand cette liste n'était pas remplacée par les agrégats.
+    const brandTexts = new Map(
+      (gammeStats.top_brands?.length ?? 0) > equipementiersRaw.length
+        ? []
+        : equipementiersRaw.map((row) => [
+            String(row.seg_pm_id || row.pm_id),
+            row.seg_content || row.content,
+          ]),
+    );
+    const equipementiers = this.transformer.processEquipementiers(
+      (offeredBrands ?? []).map((brand) => ({
+        ...brand,
+        seg_content: brandTexts.get(String(brand.pm_id)),
+      })),
+    );
 
     // ✅ Utilise fonctions centralisées depuis image-urls.utils.ts
 
@@ -1116,6 +1114,7 @@ export class GammeResponseBuilderService {
         motorisations_blog_count: motorisationsBlog.length,
         catalogue_famille_count: catalogueFiltres.length,
         equipementiers_count: equipementiers.length,
+        equipementiers_degraded: offeredBrands === null ? 1 : 0,
         conseils_count: conseils.length,
         informations_count: informations.length,
         guide_available: guideAchat ? 1 : 0,
