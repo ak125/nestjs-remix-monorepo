@@ -12,7 +12,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_carburant_retour (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_carburant_retour (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('6', '9', '6920f7a54066c26fb0ee925971d8453f', '59aa5df4d5b9a2161f1fa1ede21b90c3',
+    ('6', '9', '0426be063be61e3a340e5fedcef1e024', '59aa5df4d5b9a2161f1fa1ede21b90c3',
      $nu_txt$<h2>Filtre à carburant : protéger le circuit d'injection</h2>
 <p>Le filtre à carburant retient les impuretés (particules, eau, résidus) présentes dans l'essence ou le diesel avant qu'elles n'atteignent les injecteurs et la pompe haute pression. Sur les moteurs diesel common rail, la filtration est encore plus critique : les injecteurs fonctionnent à <strong>2000 bars</strong> avec des tolérances de l'ordre du micron. Un filtre encrassé ou saturé provoque une perte de puissance, des à-coups et peut endommager irréversiblement les injecteurs.</p>
 
