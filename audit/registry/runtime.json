@@ -4348,6 +4348,18 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/orders/controllers/order-actions.controller.ts",
+        "runtime:backend/src/modules/orders/services/order-customer-mail.service.ts"
+      ],
+      "id": "runtime:backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
+      "kind": "nestjs-controller",
+      "path": "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "dependsOn": [
         "runtime:backend/src/auth/auth.service.ts",
         "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/orders.service.ts",
@@ -4383,6 +4395,7 @@
     {
       "dependsOn": [
         "runtime:backend/src/modules/orders/services/order-billing.service.ts",
+        "runtime:backend/src/modules/orders/services/order-customer-mail.service.ts",
         "runtime:backend/src/services/mail.service.ts"
       ],
       "id": "runtime:backend/src/modules/orders/listeners/order-email.listener.ts",
@@ -4401,6 +4414,7 @@
         "runtime:backend/src/modules/orders/controllers/order-actions.controller.ts",
         "runtime:backend/src/modules/orders/controllers/order-archive.controller.ts",
         "runtime:backend/src/modules/orders/controllers/order-billing.controller.ts",
+        "runtime:backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
         "runtime:backend/src/modules/orders/controllers/orders.controller.ts",
         "runtime:backend/src/modules/orders/controllers/tickets.controller.ts",
         "runtime:backend/src/modules/orders/listeners/order-audit.listener.ts",
@@ -4410,6 +4424,7 @@
         "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/order-calculation.service.ts",
         "runtime:backend/src/modules/orders/services/order-cleanup.service.ts",
+        "runtime:backend/src/modules/orders/services/order-customer-mail.service.ts",
         "runtime:backend/src/modules/orders/services/order-line-supplier.service.ts",
         "runtime:backend/src/modules/orders/services/order-status.service.ts",
         "runtime:backend/src/modules/orders/services/orders.service.ts",
@@ -4473,6 +4488,19 @@
       "id": "runtime:backend/src/modules/orders/services/order-cleanup.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/orders/services/order-cleanup.service.ts",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "dependsOn": [
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
+        "runtime:backend/src/modules/orders/services/orders.service.ts",
+        "runtime:backend/src/services/mail.service.ts"
+      ],
+      "id": "runtime:backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "kind": "nestjs-service",
+      "path": "backend/src/modules/orders/services/order-customer-mail.service.ts",
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"

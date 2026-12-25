@@ -21361,7 +21361,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/messages/message-fields.util.ts",
       "importedBy": [
-        "backend/src/modules/messages/messages.service.ts"
+        "backend/src/modules/messages/messages.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -22153,12 +22154,14 @@
       "id": "backend/src/modules/orders/controllers/order-actions.controller.ts",
       "importedBy": [
         "backend/src/modules/orders/controllers/order-billing.controller.ts",
+        "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
         "backend/src/modules/orders/orders.module.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
         "@auth/decorators/require-permission.decorator",
         "@auth/guards/permissions.guard",
+        "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/order-actions.service.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
         "backend/src/modules/orders/services/order-line-supplier.service.ts",
@@ -22167,7 +22170,7 @@
         "backend/src/services/mail.service.ts"
       ],
       "kind": "controller",
-      "loc": 563,
+      "loc": 613,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/controllers/order-actions.controller.ts",
       "risk": "low",
@@ -22219,9 +22222,37 @@
         "backend/src/modules/orders/services/order-billing.service.ts"
       ],
       "kind": "controller",
-      "loc": 323,
+      "loc": 334,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/controllers/order-billing.controller.ts",
+      "risk": "low",
+      "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
+      "importedBy": [
+        "backend/src/modules/orders/orders.module.ts"
+      ],
+      "imports": [
+        "@auth/authenticated.guard",
+        "@auth/decorators/require-permission.decorator",
+        "@auth/guards/permissions.guard",
+        "backend/src/modules/orders/controllers/order-actions.controller.ts",
+        "backend/src/modules/orders/services/customer-mail-templates.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
+      ],
+      "kind": "controller",
+      "loc": 102,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
       "risk": "low",
       "runtime": true,
       "schemaVersion": "1.0.0",
@@ -22372,11 +22403,14 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/orders/events/order.events.ts",
       "importedBy": [
+        "backend/src/modules/orders/controllers/order-actions.controller.ts",
         "backend/src/modules/orders/listeners/order-audit.listener.ts",
         "backend/src/modules/orders/listeners/order-email.listener.ts",
+        "backend/src/modules/orders/services/customer-mail-templates.ts",
         "backend/src/modules/orders/services/order-actions.line-supplier.test.ts",
         "backend/src/modules/orders/services/order-actions.service.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts",
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/modules/payments/controllers/paybox-callback.controller.ts",
         "backend/src/modules/payments/services/payment.service.ts",
@@ -22385,7 +22419,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 108,
+      "loc": 174,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/events/order.events.ts",
       "risk": "low",
@@ -22434,7 +22468,7 @@
         "backend/src/modules/orders/events/order.events.ts"
       ],
       "kind": "service",
-      "loc": 175,
+      "loc": 196,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/listeners/order-audit.listener.ts",
       "risk": "low",
@@ -22458,10 +22492,11 @@
         "@repo/database-types",
         "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts",
         "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
-      "loc": 156,
+      "loc": 209,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/listeners/order-email.listener.ts",
       "risk": "low",
@@ -22492,6 +22527,7 @@
         "backend/src/modules/orders/controllers/order-actions.controller.ts",
         "backend/src/modules/orders/controllers/order-archive.controller.ts",
         "backend/src/modules/orders/controllers/order-billing.controller.ts",
+        "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
         "backend/src/modules/orders/controllers/orders.controller.ts",
         "backend/src/modules/orders/controllers/tickets.controller.ts",
         "backend/src/modules/orders/listeners/order-audit.listener.ts",
@@ -22501,6 +22537,7 @@
         "backend/src/modules/orders/services/order-billing.service.ts",
         "backend/src/modules/orders/services/order-calculation.service.ts",
         "backend/src/modules/orders/services/order-cleanup.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts",
         "backend/src/modules/orders/services/order-line-supplier.service.ts",
         "backend/src/modules/orders/services/order-status.service.ts",
         "backend/src/modules/orders/services/orders.service.ts",
@@ -22511,7 +22548,7 @@
         "backend/src/modules/supplier-truth/supplier-truth-read.module.ts"
       ],
       "kind": "service",
-      "loc": 118,
+      "loc": 122,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/orders.module.ts",
       "risk": "low",
@@ -22559,6 +22596,32 @@
       "loc": 231,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/billing-document.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/orders/services/customer-mail-templates.ts",
+      "importedBy": [
+        "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
+      ],
+      "imports": [
+        "backend/src/modules/orders/events/order.events.ts",
+        "backend/src/modules/orders/services/order-billing.calc.ts"
+      ],
+      "kind": "service",
+      "loc": 331,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/orders/services/customer-mail-templates.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -22661,7 +22724,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 915,
+      "loc": 937,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/order-actions.service.ts",
       "risk": "low",
@@ -22706,7 +22769,9 @@
       "id": "backend/src/modules/orders/services/order-billing.calc.ts",
       "importedBy": [
         "backend/src/modules/orders/services/billing-document.ts",
-        "backend/src/modules/orders/services/order-billing.service.ts"
+        "backend/src/modules/orders/services/customer-mail-templates.ts",
+        "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
       ],
       "imports": [
         "backend/src/modules/orders/services/orders.service.ts",
@@ -22735,7 +22800,8 @@
         "backend/src/modules/orders/controllers/orders.controller.ts",
         "backend/src/modules/orders/listeners/order-email.listener.ts",
         "backend/src/modules/orders/orders.module.ts",
-        "backend/src/modules/orders/services/order-actions.service.ts"
+        "backend/src/modules/orders/services/order-actions.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
       ],
       "imports": [
         "@database/services/supabase-base.service",
@@ -22750,7 +22816,7 @@
         "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
-      "loc": 989,
+      "loc": 1035,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/order-billing.service.ts",
       "risk": "low",
@@ -22800,6 +22866,41 @@
       "loc": 90,
       "owner": "__unassigned__",
       "path": "backend/src/modules/orders/services/order-cleanup.service.ts",
+      "risk": "low",
+      "runtime": true,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "importedBy": [
+        "backend/src/modules/orders/controllers/order-customer-mail.controller.ts",
+        "backend/src/modules/orders/listeners/order-email.listener.ts",
+        "backend/src/modules/orders/orders.module.ts"
+      ],
+      "imports": [
+        "@database/services/supabase-base.service",
+        "@repo/database-types",
+        "@repo/domain-commerce",
+        "backend/src/modules/messages/message-fields.util.ts",
+        "backend/src/modules/orders/events/order.events.ts",
+        "backend/src/modules/orders/services/customer-mail-templates.ts",
+        "backend/src/modules/orders/services/order-billing.calc.ts",
+        "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/orders.service.ts",
+        "backend/src/services/mail.service.ts",
+        "crypto"
+      ],
+      "kind": "service",
+      "loc": 877,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/orders/services/order-customer-mail.service.ts",
       "risk": "low",
       "runtime": true,
       "schemaVersion": "1.0.0",
@@ -22926,7 +23027,8 @@
         "backend/src/modules/orders/services/order-actions.line-supplier.test.ts",
         "backend/src/modules/orders/services/order-actions.service.ts",
         "backend/src/modules/orders/services/order-billing.calc.ts",
-        "backend/src/modules/orders/services/order-billing.service.ts"
+        "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts"
       ],
       "imports": [
         "@common/exceptions",
@@ -42854,6 +42956,7 @@
         "backend/src/modules/orders/controllers/orders.controller.ts",
         "backend/src/modules/orders/listeners/order-email.listener.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts",
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/modules/payments/controllers/paybox-callback.controller.ts",
         "backend/src/modules/support/services/contact.service.ts",
@@ -42866,7 +42969,7 @@
         "backend/src/modules/cart/index.ts"
       ],
       "kind": "service",
-      "loc": 1338,
+      "loc": 1280,
       "owner": "__unassigned__",
       "path": "backend/src/services/mail.service.ts",
       "risk": "low",
@@ -45000,7 +45103,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 153,
+      "loc": 167,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-actions.cancel-order.test.ts",
       "risk": "low",
@@ -45019,9 +45122,28 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 117,
+      "loc": 116,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-actions.create-supplement.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/order-automatic-mail.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 1006,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/order-automatic-mail.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -45057,7 +45179,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 386,
+      "loc": 451,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-billing-flag-off.test.ts",
       "risk": "low",
@@ -45114,7 +45236,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1369,
+      "loc": 1372,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-billing.service.test.ts",
       "risk": "low",
@@ -45136,6 +45258,25 @@
       "loc": 115,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-calculation.service.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/order-customer-mail.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 993,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/order-customer-mail.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -45171,7 +45312,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 466,
+      "loc": 484,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/order-ship-tracking.test.ts",
       "risk": "low",
@@ -48803,12 +48944,34 @@
       "id": "frontend/app/components/admin/OrderBillingPanel.tsx",
       "importedBy": [],
       "imports": [
+        "~/components/orders/OrderCancelOriginField",
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 549,
+      "loc": 623,
       "owner": "__unassigned__",
       "path": "frontend/app/components/admin/OrderBillingPanel.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/admin/OrderCustomerMailPanel.tsx",
+      "importedBy": [],
+      "imports": [
+        "~/components/ui/button"
+      ],
+      "kind": "config",
+      "loc": 435,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/admin/OrderCustomerMailPanel.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -54951,6 +55114,28 @@
         "reachability"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/components/orders/OrderCancelOriginField.tsx",
+      "importedBy": [
+        "frontend/app/routes/admin.orders._index.tsx"
+      ],
+      "imports": [],
+      "kind": "config",
+      "loc": 56,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/orders/OrderCancelOriginField.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/components/orders/OrderDetailsModal.tsx",
       "importedBy": [
         "frontend/app/routes/admin.orders._index.tsx"
@@ -55192,7 +55377,8 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/components/orders/payment-void.ts",
       "importedBy": [
-        "frontend/app/components/orders/OrdersTable.tsx"
+        "frontend/app/components/orders/OrdersTable.tsx",
+        "frontend/app/routes/admin.orders._index.tsx"
       ],
       "imports": [],
       "kind": "config",
@@ -61749,6 +61935,7 @@
       "importedBy": [],
       "imports": [
         "frontend/app/auth/unified.server.ts",
+        "frontend/app/components/orders/OrderCancelOriginField.tsx",
         "frontend/app/components/orders/OrderDetailsModal.tsx",
         "frontend/app/components/orders/OrderEditForm.tsx",
         "frontend/app/components/orders/OrderExportButtons.tsx",
@@ -61757,6 +61944,7 @@
         "frontend/app/components/orders/OrdersHeader.tsx",
         "frontend/app/components/orders/OrdersStats.tsx",
         "frontend/app/components/orders/OrdersTable.tsx",
+        "frontend/app/components/orders/payment-void.ts",
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/separator.tsx",
         "frontend/app/types/orders.types.ts",
@@ -61766,7 +61954,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 1170,
+      "loc": 1219,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.orders._index.tsx",
       "risk": "low",
@@ -64668,8 +64856,10 @@
       "imports": [
         "frontend/app/auth/unified.server.ts",
         "frontend/app/utils/orders.utils.ts",
+        "~/components/admin/OrderCustomerMailPanel",
         "~/components/admin/OrderLineSupplierPanel",
         "~/components/admin/SupplierOrderPreparationPanel",
+        "~/components/orders/OrderCancelOriginField",
         "~/components/orders/payment-void",
         "~/components/ui/badge",
         "~/components/ui/button",
@@ -64678,7 +64868,7 @@
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 739,
+      "loc": 801,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/commercial.orders.$orderId.tsx",
       "risk": "low",
@@ -67437,7 +67627,7 @@
         "frontend/app/types/orders.types.ts"
       ],
       "kind": "service",
-      "loc": 284,
+      "loc": 261,
       "owner": "__unassigned__",
       "path": "frontend/app/services/orders/orders.service.ts",
       "risk": "low",
@@ -70638,9 +70828,47 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 416,
+      "loc": 507,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/admin-order-billing-panel.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/admin-order-cancel-no-mail.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 264,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/admin-order-cancel-no-mail.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/admin-order-customer-mail-panel.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 384,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/admin-order-customer-mail-panel.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
