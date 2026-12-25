@@ -286,6 +286,69 @@ describe("plus aucun délai de retour écrit en dur", () => {
     expect(trouves).toEqual([]);
   });
 
+  // Ancien délai de 30 jours : le texte est lu comme le client le lit, balises et
+  // espaces insécables compris, même quand la phrase est coupée sur deux lignes.
+  const RETOUR = String.raw`(?:retour(?:s|n\w+)?|renvo(?:i|y)\w*|rétract\w+|satisfait ou remboursé|returns?)`;
+  const TRENTE = String.raw`(?<![\w.,])(?:30|trente|thirty)[\s-]*(?:jours?|j|days?)(?!\w)`;
+  const ANCIEN_DELAI = new RegExp(
+    String.raw`(?<!\w)${RETOUR}(?!\w)[^.;{}]{0,60}?${TRENTE}|${TRENTE}[^.;{}]{0,60}?(?<!\w)${RETOUR}(?!\w)`,
+    "gi",
+  );
+  // Autre règle : la consigne se rend dans les 30 jours, et elle seule.
+  const CONSIGNE = /ancienne pièce|consigne/i;
+  const anciensDelais = (code: string) =>
+    [
+      ...sansCommentaires(code)
+        .replace(/^\s*--.*$/gm, "")
+        .replace(/<\/?[a-z][^<>]*>/gi, " ")
+        .replace(/&nbsp;|&#160;|&#8239;|\\u(?:00a0|202f)|\{" "\}/gi, " ")
+        .replace(/\s+/g, " ")
+        .matchAll(ANCIEN_DELAI),
+    ]
+      .map(([texte]) => texte)
+      .filter((texte) => !CONSIGNE.test(texte));
+
+  it("l'ancien délai est reconnu, même coupé par une balise ou une espace", () => {
+    const insecable = String.fromCharCode(160);
+    for (const ancien of [
+      "une politique de retour flexible de 30 jours.",
+      "Retours sous 30 jours pour toute pièce non montée.",
+      "Vous bénéficiez de 30 jours pour retourner une pièce non montée.",
+      "Retours 30 jours.",
+      "<p>Retours sous <strong>30</strong>\n jours</p>",
+      "Retours 30&nbsp;jours",
+      `Retours sous 30${insecable}jours`,
+      "trente jours pour nous renvoyer la pièce",
+      "30-day returns",
+    ]) {
+      expect(anciensDelais(ancien), ancien).toHaveLength(1);
+    }
+    for (const permis of [
+      "Retours sous 14 jours.",
+      "Consigne remboursée en entier si l'ancienne pièce nous revient dans les 30 jours après la réception.",
+      "un remboursement dans un délai de 30 jours",
+    ]) {
+      expect(anciensDelais(permis), permis).toEqual([]);
+    }
+  });
+
+  it("aucun texte affiché ne promet encore 30 jours de retour", () => {
+    const files = [
+      ...["frontend/app", "frontend/public", "backend/src"].flatMap(sources),
+      ...sources("packages").filter(
+        (path) => !/(?:^|\/)(?:node_modules|dist)\//.test(path),
+      ),
+      "backend/scripts/create_legal_pages_table.sql",
+    ];
+    expect(files).toContain("frontend/public/index.html");
+    const trouves = files.flatMap((path) =>
+      anciensDelais(readFileSync(resolve(ROOT, path), "utf-8")).map(
+        (texte) => `${path} : ${texte}`,
+      ),
+    );
+    expect(trouves).toEqual([]);
+  });
+
   it("« Satisfait ou remboursé » n'est plus rendu par aucune page", () => {
     const lire = (path: string) =>
       sansCommentaires(readFileSync(resolve(ROOT, path), "utf-8"));
