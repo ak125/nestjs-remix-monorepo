@@ -92,6 +92,7 @@ export function OrderCustomerMailPanel({
 }) {
   const base = `/api/admin/orders/${encodeURIComponent(orderId)}/customer-mail`;
   const sectionRef = useRef<HTMLElement>(null);
+  const previewRef = useRef<HTMLButtonElement>(null);
   const [composer, setComposer] = useState<CustomerMailComposer | null>(null);
   const [template, setTemplate] = useState<string>("");
   const [subject, setSubject] = useState("");
@@ -159,6 +160,14 @@ export function OrderCustomerMailPanel({
 
   // Après « Annuler la commande » : le backend relit l'état du paiement et dit
   // quel modèle ouvrir ; sans preuve, le sort du paiement reste à préciser.
+  // Le bouton, désactivé le temps de la requête, a perdu le focus : il lui est
+  // rendu, « Envoyer au client » est à la tabulation suivante.
+  useEffect(() => {
+    if (preview && !busy && document.activeElement === document.body) {
+      previewRef.current?.focus({ preventScroll: true });
+    }
+  }, [preview, busy]);
+
   useEffect(() => {
     if (!cancelledAt || openedFor.current === cancelledAt) return;
     openedFor.current = cancelledAt;
@@ -352,6 +361,7 @@ export function OrderCustomerMailPanel({
               )}
               <div className="flex flex-wrap gap-2">
                 <Button
+                  ref={previewRef}
                   type="button"
                   variant="outline"
                   onClick={() => void showPreview()}

@@ -91,7 +91,12 @@ export interface OrderCaptureStateRecordedEvent extends OrderEventBase {
   state: 'authorized' | 'captured' | 'cancelled' | 'refunded';
   /** Ligne lue avant l'écriture, qui l'écrase ; null = première saisie. */
   previous:
-    | { state: string; capturedAmountCents: number | null }
+    | {
+        state: string;
+        capturedAmountCents: number | null;
+        /** `timestamp` de la saisie remplacée : il la désigne au journal. */
+        checkedAt: string;
+      }
     | null
     | 'unreadable';
   /** Montant remboursé saisi ; aucune colonne ne le garde. */

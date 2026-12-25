@@ -256,6 +256,12 @@ export default function CommercialOrderDetailPage() {
         at: Date.now(),
         noMailSent: fetcher.data.noMailSent === true,
       });
+      // Le message en haut de fiche est hors écran : la page descend jusqu'à
+      // « Écrire au client », et sur mobile les actions sont en bas.
+      toast.info(fetcher.data.message, {
+        id: `annulation-${fetcher.data.cancelledOrderId}`,
+        duration: 15_000,
+      });
     }
   }, [fetcher.data]);
 

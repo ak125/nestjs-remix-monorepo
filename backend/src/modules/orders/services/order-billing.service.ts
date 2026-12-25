@@ -565,6 +565,7 @@ export class OrderBillingService extends SupabaseBaseService {
         r && {
           state: r.ocs_state,
           capturedAmountCents: r.ocs_captured_amount_cents,
+          checkedAt: r.ocs_checked_at,
         },
       (e: unknown) => {
         this.logger.warn(`Ancien état d'encaissement de ${orderId} : ${e}`);

@@ -17,6 +17,7 @@ import {
 import { TABLES } from '@repo/database-types';
 import { OrderBillingService } from '../services/order-billing.service';
 import {
+  CAPTURE_WAS_RECORDED,
   OrderCustomerMailService,
   type AutomaticMailRequest,
 } from '../services/order-customer-mail.service';
@@ -153,17 +154,16 @@ export class OrderEmailListener extends SupabaseBaseService {
       state === 'cancelled' &&
       (previous?.state === 'captured' || previous?.state === 'refunded')
     ) {
-      return answer(
-        customerMailOutcome(
-          'not-sent',
-          'un encaissement ou un remboursement était enregistré',
-        ),
-      );
+      return answer(customerMailOutcome('not-sent', CAPTURE_WAS_RECORDED));
     }
     const reason = event.reason ?? '';
     const request: AutomaticMailRequest =
       state === 'cancelled'
-        ? { nature: 'payment-voided', reason }
+        ? {
+            nature: 'payment-voided',
+            reason,
+            previous,
+          }
         : {
             nature: 'payment-refunded',
             reason,

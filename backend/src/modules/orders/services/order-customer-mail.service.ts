@@ -78,6 +78,13 @@ import { centimesDuTexte } from './orders.service';
 const AUDIT_SENT = 'customer_mail_sent';
 const AUDIT_UNCONFIRMED = 'customer_mail_unconfirmed';
 const AUDIT_TABLE = '__admin_audit_log';
+const AUDIT_CAPTURE_STATE = 'capture_state_recorded';
+/** Au-delà, la liste est dite incomplète plutôt que tronquée en silence. */
+const MAX_CAPTURE_ENTRIES = 200;
+
+/** Refus du mail « jamais débitée », affichés à l'admin. */
+const WRITE_BY_HAND = 'écrivez au client à la main';
+export const CAPTURE_WAS_RECORDED = `un encaissement ou un remboursement a déjà été saisi pour cette commande ; ${WRITE_BY_HAND}`;
 
 const ORDER_COLUMNS =
   'ord_id, ord_cst_id, ord_date, ord_ords_id, ord_is_pay, ord_date_pay, ord_total_ttc, ord_parent, ord_date_ship, ord_date_deliv';
@@ -131,7 +138,13 @@ type CustomerMailSendResult =
 
 /** Fait déclencheur d'un mail automatique, avant contrôle du montant. */
 export type AutomaticMailRequest =
-  | Exclude<AutomaticMailFact, { nature: 'payment-refunded' }>
+  | Extract<AutomaticMailFact, { nature: 'cancelled-unpaid' }>
+  | {
+      nature: 'payment-voided';
+      reason: string;
+      /** Saisie remplacée par celle-ci ; null = première saisie. */
+      previous: { checkedAt: string } | null;
+    }
   | {
       nature: 'payment-refunded';
       reason: string;
@@ -176,6 +189,17 @@ function missingPlaceholders(
     input.subject.includes(PLACEHOLDER_MARK) ||
     input.body.includes(PLACEHOLDER_MARK)
   );
+}
+
+/**
+ * Saisie d'état lue au journal ; null si elle est illisible. L'heure est
+ * comparée en nombre : la base ne la rend pas dans le format écrit.
+ */
+function captureEntryOf(value: unknown): { state: string; at: number } | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { state, checkedAt } = value as Record<string, unknown>;
+  const at = typeof checkedAt === 'string' ? Date.parse(checkedAt) : NaN;
+  return typeof state === 'string' && !Number.isNaN(at) ? { state, at } : null;
 }
 
 /** Une adresse et une seule, sinon null. */
@@ -390,14 +414,17 @@ export class OrderCustomerMailService extends SupabaseBaseService {
       fact = request;
     } else {
       await this.assertNotFulfilled(order);
-      fact =
-        request.nature === 'payment-refunded'
-          ? {
-              nature: request.nature,
-              reason: request.reason,
-              refundedAmountCents: fullRefundCents(request, order),
-            }
-          : request;
+      const { reason } = request;
+      if (request.nature === 'payment-voided') {
+        await this.assertNeverCaptured(orderId, request.previous);
+        fact = { nature: request.nature, reason };
+      } else {
+        fact = {
+          nature: request.nature,
+          reason,
+          refundedAmountCents: fullRefundCents(request, order),
+        };
+      }
     }
     const recipient = recipientOf(customer);
     if (!recipient) {
@@ -439,6 +466,63 @@ export class OrderCustomerMailService extends SupabaseBaseService {
     }
     const { invoice } = await this.billing.getBilling(parentId ?? order.ord_id);
     if (invoice) throw new ConflictException('commande déjà facturée');
+  }
+
+  /**
+   * « Aucun montant ne sera prélevé » serait faux après un encaissement, même
+   * corrigé depuis. La table d'état ne garde que la dernière saisie : le journal
+   * admin garde les autres, mais son écriture peut échouer sans bloquer la
+   * saisie. Chaque saisie désigne celle qu'elle a remplacée ; si celle-ci manque
+   * au journal, il est incomplet et le mail est refusé.
+   */
+  private async assertNeverCaptured(
+    orderId: string,
+    previous: { checkedAt: string } | null,
+  ): Promise<void> {
+    // Index existant (aal_entity_type, aal_entity_id).
+    const { data, error } = await this.supabase
+      .from(AUDIT_TABLE)
+      .select('aal_old_value, aal_new_value')
+      .eq('aal_entity_type', 'order')
+      .eq('aal_entity_id', orderId)
+      .eq('aal_action', AUDIT_CAPTURE_STATE)
+      .limit(MAX_CAPTURE_ENTRIES);
+    if (error || !data) {
+      throw new ConflictException(
+        `journal des saisies illisible ; ${WRITE_BY_HAND}`,
+      );
+    }
+    const entries = (
+      data as Array<{
+        aal_old_value: { previous?: unknown } | null;
+        aal_new_value: unknown;
+      }>
+    ).map((r) => ({
+      entry: captureEntryOf(r.aal_new_value),
+      replaced: r.aal_old_value?.previous ?? null,
+    }));
+    const states = entries.flatMap(({ entry, replaced }) => [
+      entry?.state,
+      captureEntryOf(replaced)?.state,
+    ]);
+    if (states.some((s) => s === 'captured' || s === 'refunded')) {
+      throw new ConflictException(CAPTURE_WAS_RECORDED);
+    }
+    const recorded = new Set(entries.map(({ entry }) => entry?.at));
+    const complete =
+      entries.length < MAX_CAPTURE_ENTRIES &&
+      (previous === null || recorded.has(Date.parse(previous.checkedAt))) &&
+      entries.every(({ entry, replaced }) => {
+        if (!entry) return false;
+        if (replaced === null) return true;
+        const before = captureEntryOf(replaced);
+        return !!before && recorded.has(before.at);
+      });
+    if (!complete) {
+      throw new ConflictException(
+        `journal des saisies incomplet ; ${WRITE_BY_HAND}`,
+      );
+    }
   }
 
   /**

@@ -257,6 +257,10 @@ describe("OrderBillingPanel", () => {
     "état « %s » : montant, origine et motif envoyés, sort du mail affiché",
     async (stateValue, fields, body) => {
       const mailText = "Aucun mail envoyé au client. Raison : essai.";
+      const shown: Element[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        shown.push(this);
+      };
       fetchMock
         .mockResolvedValueOnce(json(state({})))
         .mockResolvedValueOnce(
@@ -278,6 +282,8 @@ describe("OrderBillingPanel", () => {
       expect((await screen.findByRole("status")).textContent).toContain(
         `État enregistré. ${mailText}`,
       );
+      // Sur mobile, ce message est au-dessus de l'écran : il y est amené.
+      expect(shown).toEqual([screen.getByRole("status")]);
       expect(postBody(1)).toEqual({
         url: `${BASE}/capture-state`,
         method: "POST",

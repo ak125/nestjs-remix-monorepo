@@ -21,7 +21,13 @@
  * Aucun encaissement ni remboursement n'est déclenché d'ici : l'état saisi est
  * celui lu par Marwane dans le back-office Verifone.
  */
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import {
   CANCEL_ORIGINS,
@@ -122,6 +128,7 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
   const [billing, setBilling] = useState<OrderBilling | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
   const [captureState, setCaptureState] = useState("captured");
   const [cancelOrigin, setCancelOrigin] = useState<CancelOrigin>("");
@@ -141,6 +148,12 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Sur mobile, le formulaire est un écran plus bas que ce message, qui dit si
+  // le mail est parti : il est amené à l'écran.
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView?.({ block: "center" });
+  }, [notice]);
 
   async function post(path: string, body: unknown, done: (r: any) => string) {
     setBusy(true);
@@ -203,7 +216,7 @@ export function OrderBillingPanel({ orderId }: { orderId: string }) {
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-green-700">
+        <p ref={noticeRef} role="status" className="text-sm text-green-700">
           {notice}
         </p>
       )}

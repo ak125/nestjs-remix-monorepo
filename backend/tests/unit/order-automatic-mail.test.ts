@@ -557,7 +557,11 @@ describe('montant remboursé', () => {
   ])(
     '%s, remboursé en entier : mail avec ce montant',
     async (_label, amount, cents) => {
-      const s = site({ order: PAID, capture: captured(cents) });
+      const checkedAt = '2026-12-01T10:00:00+00:00';
+      const s = site({
+        order: PAID,
+        capture: { ...captured(cents), ocs_checked_at: checkedAt },
+      });
       await s.capture({
         state: 'refunded',
         origin: 'shop',
@@ -570,10 +574,15 @@ describe('montant remboursé', () => {
         expect.objectContaining({
           aal_user_id: '42',
           aal_old_value: {
-            previous: { state: 'captured', capturedAmountCents: cents },
+            previous: {
+              state: 'captured',
+              capturedAmountCents: cents,
+              checkedAt,
+            },
           },
           aal_new_value: {
             state: 'refunded',
+            checkedAt: s.captureRow().ocs_checked_at,
             refundedAmountCents: cents,
             origin: 'shop',
           },
@@ -674,7 +683,7 @@ describe('commande déjà expédiée, livrée ou facturée', () => {
     s.db.fail('__invoice_document');
     const outcome = await s.customerMail.sendAutomatic(
       ORDER_ID,
-      { nature: 'payment-voided', reason: '' },
+      { nature: 'payment-voided', reason: '', previous: null },
       'shop',
     );
     expect(outcome.status).toBe('not-sent');
@@ -765,6 +774,109 @@ describe('un seul mail, sur un vrai changement', () => {
       expect(s.sendMail).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('mail « jamais débitée » : saisies relues au journal', () => {
+  const VOID = { state: 'cancelled', origin: 'shop' };
+  const AUTHORIZED = { state: 'authorized' };
+  const CAPTURED = {
+    state: 'captured',
+    capturedAmountTtc: '49,90',
+    paymentMeans: 'card',
+  };
+  const WAS_CAPTURED =
+    'un encaissement ou un remboursement a déjà été saisi pour cette commande ; écrivez au client à la main';
+  const INCOMPLETE =
+    'journal des saisies incomplet ; écrivez au client à la main';
+  const journal = (s: Site) => s.audits('capture_state_recorded');
+
+  it.each([
+    ['encaissé', CAPTURED],
+    ['remboursé', { state: 'refunded' }],
+  ])('%s, autorisé, annulé : aucun mail', async (_label, first) => {
+    const s = site({ order: PAID });
+    await s.capture(first);
+    await s.capture(AUTHORIZED);
+    const { customerMail } = await s.capture(VOID);
+    noMail(s, customerMail, WAS_CAPTURED);
+    expect(s.captureRow().ocs_state).toBe('cancelled');
+    expect(journal(s)).toHaveLength(3);
+  });
+
+  it('saisie « encaissé » perdue : l’ancien état de la suivante la révèle', async () => {
+    const s = site({ order: PAID });
+    await s.capture(CAPTURED);
+    s.db.tables[AUDIT].splice(0);
+    await s.capture(AUTHORIZED);
+    noMail(s, (await s.capture(VOID)).customerMail, WAS_CAPTURED);
+  });
+
+  it('journal illisible : saisie écrite, aucun mail', async () => {
+    const s = site({ order: PAID });
+    await s.capture(AUTHORIZED);
+    s.db.fail(AUDIT);
+    noMail(
+      s,
+      (await s.capture(VOID)).customerMail,
+      'journal des saisies illisible ; écrivez au client à la main',
+    );
+    expect(s.captureRow().ocs_state).toBe('cancelled');
+  });
+
+  it('écriture du journal en échec : saisies écrites, aucun mail', async () => {
+    const s = site({ order: PAID });
+    s.db.fail(AUDIT, 'insert');
+    await s.capture(AUTHORIZED);
+    noMail(s, (await s.capture(VOID)).customerMail, INCOMPLETE);
+    expect(s.captureRow().ocs_state).toBe('cancelled');
+  });
+
+  it('« encaissé » puis « autorisé » perdus entre deux « autorisé » : incomplet', async () => {
+    const s = site({ order: PAID });
+    // Deux saisies distinctes ont des heures distinctes.
+    const clock = jest.spyOn(Date.prototype, 'toISOString');
+    let second = 0;
+    clock.mockImplementation(
+      () => `2026-12-01T10:00:${String(++second).padStart(2, '0')}.000Z`,
+    );
+    try {
+      for (const e of [AUTHORIZED, CAPTURED, AUTHORIZED]) await s.capture(e);
+      s.db.tables[AUDIT].splice(1);
+      noMail(s, (await s.capture(VOID)).customerMail, INCOMPLETE);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('ancien état jamais passé par le journal, heure absente : incomplet', async () => {
+    const s = site({ order: PAID, capture: { ocs_state: 'authorized' } });
+    noMail(s, (await s.capture(VOID)).customerMail, INCOMPLETE);
+  });
+
+  it('plus de saisies que la lecture n’en rend : incomplet', async () => {
+    const s = site({ order: PAID });
+    await s.capture(AUTHORIZED);
+    const [row] = journal(s);
+    s.db.tables[AUDIT].push(...Array.from({ length: 199 }, () => row));
+    noMail(s, (await s.capture(VOID)).customerMail, INCOMPLETE);
+  });
+
+  it('première saisie « annulé » : mail envoyé', async () => {
+    const s = site({ order: PAID });
+    const { customerMail } = await s.capture(VOID);
+    expect(customerMail).toMatchObject({ status: 'sent' });
+    sentMail(s);
+  });
+
+  it('autorisé puis annulé : mail envoyé, même si la base rend l’heure autrement', async () => {
+    const s = site({ order: PAID });
+    await s.capture(AUTHORIZED);
+    const row = s.captureRow();
+    row.ocs_checked_at = String(row.ocs_checked_at).replace('Z', '+00:00');
+    const { customerMail } = await s.capture(VOID);
+    expect(customerMail).toMatchObject({ status: 'sent' });
+    sentMail(s);
+  });
 });
 
 describe('transport', () => {

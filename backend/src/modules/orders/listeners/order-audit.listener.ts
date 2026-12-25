@@ -135,6 +135,7 @@ export class OrderAuditListener extends SupabaseBaseService {
       { previous: event.previous },
       {
         state: event.state,
+        checkedAt: event.timestamp,
         refundedAmountCents: event.refundedAmountCents,
         origin: event.origin,
         reason: event.reason,

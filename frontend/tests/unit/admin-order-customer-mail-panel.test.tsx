@@ -116,8 +116,12 @@ describe("OrderCustomerMailPanel (mandat CG)", () => {
     const envoyer = screen.getByRole("button", { name: "Envoyer au client" });
     expect((envoyer as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Voir l'aperçu" }));
+    const voir = screen.getByRole("button", { name: "Voir l'aperçu" });
+    fireEvent.click(voir);
+    expect(document.activeElement).toBe(document.body);
     expect(await screen.findByTitle("Aperçu du mail")).toBeTruthy();
+    // Au clavier : le focus revient au bouton, l'envoi est juste après.
+    await waitFor(() => expect(document.activeElement).toBe(voir));
     expect(JSON.parse(postsTo(`${BASE}/preview`)[0][1].body)).toEqual({
       template: "cancel-payment-voided",
       subject: `Votre commande ${ID} est annulée`,

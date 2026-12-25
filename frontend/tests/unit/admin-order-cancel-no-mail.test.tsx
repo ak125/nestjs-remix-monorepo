@@ -20,7 +20,7 @@ import CommercialOrderDetailPage, {
 } from "~/routes/commercial.orders.$orderId";
 
 const { toast } = vi.hoisted(() => ({
-  toast: { promise: vi.fn(), error: vi.fn() },
+  toast: { promise: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("~/auth/unified.server", () => ({
@@ -48,6 +48,7 @@ function json(body: unknown, status = 200) {
 beforeEach(() => {
   fetchMock.mockReset();
   toast.promise.mockReset();
+  toast.info.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
@@ -120,6 +121,8 @@ describe("fiche commerciale", () => {
     ).toBeNull();
     confirm();
     expect(await screen.findByText(SERVER_MESSAGE)).toBeTruthy();
+    // La page descend au panneau : le message la suit.
+    expect(toast.info).toHaveBeenCalledWith(SERVER_MESSAGE, expect.anything());
     await waitFor(() => expect(template()).toBe("free"));
     expect(posts().map(([url]) => url)).toEqual([
       `http://127.0.0.1:3000/api/admin/orders/${ID}/cancel`,
@@ -149,6 +152,7 @@ describe("fiche commerciale", () => {
       ).toBeTruthy();
       confirm();
       expect(await screen.findByText(message)).toBeTruthy();
+      expect(toast.info).toHaveBeenCalledWith(message, expect.anything());
       expect(JSON.parse(posts()[0][1].body)).toEqual({
         reason: "essai",
         origin: "shop",
