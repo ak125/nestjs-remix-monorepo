@@ -40105,10 +40105,11 @@
       "importedBy": [],
       "imports": [
         "backend/src/modules/admin/services/r8-owned-editorial.composer.ts",
-        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts"
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
+        "backend/src/modules/cart/index.ts"
       ],
       "kind": "test",
-      "loc": 369,
+      "loc": 380,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.service.test.ts",
       "risk": "medium",
@@ -40149,6 +40150,7 @@
         "backend/src/config/seo-variations.config.ts",
         "backend/src/modules/admin/services/enricher-text-utils.service.ts",
         "backend/src/modules/admin/services/r8-owned-editorial.composer.ts",
+        "backend/src/modules/cart/index.ts",
         "backend/src/modules/seo/registries/seo-feature-flag.registry.ts",
         "backend/src/modules/seo/services/chain/seo-role-template-selector.service.ts",
         "backend/src/modules/seo/utils/seo-balise-collision-gate.ts",
@@ -40157,7 +40159,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 1888,
+      "loc": 1890,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
       "risk": "medium",
@@ -43464,10 +43466,12 @@
       "id": "backend/src/modules/cart/config/return-policy-wording.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/cart/index.ts"
+        "backend/src/modules/cart/index.ts",
+        "fs",
+        "path"
       ],
       "kind": "test",
-      "loc": 22,
+      "loc": 55,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/config/return-policy-wording.test.ts",
       "risk": "high",
@@ -43489,7 +43493,7 @@
         "backend/src/modules/cart/config/return-policy.config.ts"
       ],
       "kind": "test",
-      "loc": 54,
+      "loc": 59,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/config/return-policy.config.test.ts",
       "risk": "high",
@@ -43515,7 +43519,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 106,
+      "loc": 128,
       "owner": "@ak125/payments-team",
       "path": "backend/src/modules/cart/config/return-policy.config.ts",
       "risk": "high",
@@ -43938,6 +43942,8 @@
       "domain": "D11",
       "id": "backend/src/modules/cart/index.ts",
       "importedBy": [
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.test.ts",
+        "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
         "backend/src/modules/ai-content/templates/content-templates.ts",
         "backend/src/modules/cart/config/return-policy-wording.test.ts",
         "backend/src/modules/marketing/services/weekly-plan-generator.service.ts",
@@ -73625,7 +73631,7 @@
         "backend/src/remix/remix-api.service.ts"
       ],
       "kind": "test",
-      "loc": 250,
+      "loc": 252,
       "owner": "@ak125/frontend-team",
       "path": "backend/src/remix/remix-api.service.test.ts",
       "risk": "high",
@@ -82480,7 +82486,7 @@
         "~/utils/analytics"
       ],
       "kind": "config",
-      "loc": 278,
+      "loc": 279,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartItemRow.tsx",
       "risk": "low",
@@ -82750,7 +82756,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 321,
+      "loc": 323,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -84355,7 +84361,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 582,
+      "loc": 583,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/expert/TrustRowV2.tsx",
       "risk": "low",
@@ -89029,7 +89035,7 @@
         "~/utils/return-policy-wording"
       ],
       "kind": "config",
-      "loc": 129,
+      "loc": 122,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/trust/FrictionReducer.tsx",
       "risk": "low",
@@ -97682,12 +97688,15 @@
         "~/components/layout/Container",
         "~/components/seo/HtmlContent",
         "~/config/site",
+        "~/server/remix-api.server",
         "~/utils/internal-api.server",
         "~/utils/logger",
-        "~/utils/page-role.types"
+        "~/utils/page-role.types",
+        "~/utils/remix-application-port",
+        "~/utils/return-policy-wording"
       ],
       "kind": "route",
-      "loc": 516,
+      "loc": 547,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/legal.$pageKey.tsx",
       "risk": "medium",
@@ -101479,7 +101488,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 202,
+      "loc": 206,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/remix-application-port.ts",
       "risk": "medium",
@@ -101523,7 +101532,7 @@
         "~/utils/remix-application-port"
       ],
       "kind": "service",
-      "loc": 45,
+      "loc": 65,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/return-policy-wording.ts",
       "risk": "medium",
@@ -104125,6 +104134,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/consigne-wording.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 113,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/consigne-wording.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/constructeurs-brand-cards.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -105389,7 +105418,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 100,
+      "loc": 102,
       "owner": "@ak125",
       "path": "frontend/tests/unit/navbar-return-policy-banner.test.tsx",
       "risk": "medium",
@@ -105909,7 +105938,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 94,
+      "loc": 95,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-hero-meta-strip.test.tsx",
       "risk": "medium",
@@ -105949,7 +105978,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 157,
+      "loc": 158,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-hero-trust-strip.test.tsx",
       "risk": "medium",
@@ -106049,7 +106078,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 195,
+      "loc": 199,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-schema-return-policy.test.ts",
       "risk": "medium",
@@ -106929,7 +106958,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 147,
+      "loc": 362,
       "owner": "@ak125",
       "path": "frontend/tests/unit/return-policy-texts.test.tsx",
       "risk": "medium",
@@ -107249,7 +107278,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 88,
+      "loc": 89,
       "owner": "@ak125",
       "path": "frontend/tests/unit/site-trust-claims.test.ts",
       "risk": "medium",
@@ -117382,15 +117411,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "84a08cb0f3a035b656c4aeba4e760a1ebed4c13cb8c82411aa7ab3d1ddd044b5",
+      ".spec/00-canon/repository-registry/ownership.yaml": "199344102a41253c1cf3eb16f0109593003bbdcecbb95f7f59ef5a467042b868",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3b3f9fbd7c78d0dce90814d514272002c5dcc9b244f96cac2c9449dca5b1c045",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "92421f892b4cd5b953cde94d68b64124fdf91b642a1211e02552103da20f4e53",
+      "audit/registry/files.json": "fd955e605676446ac4697aa3b173dd74e06949be24c9c6d65d4bf1e1d14ab5fa",
       "audit/registry/rpc.json": "cb2a5343ec4d0b1ce9aec085676eacab1f73aed7760ba1d4c65d4ef892ec295e",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "c3dda0e2b683"
+    "sotFingerprint": "25904d231b3e"
   },
   "runtime": [
     {
