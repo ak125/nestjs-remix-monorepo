@@ -7,7 +7,7 @@
  * `page-contract-r3.json` section_terms) via la table D2 d'ADR-106 — aucun vocabulaire fabriqué.
  *
  * Fixture réaliste : même disposition de blocs que l'export WIKI `gamme/filtre-a-huile` épinglé
- * (rôles, sections, truth_level — contenu synthétique), conforme à exports-seo.schema.json v1.1.0
+ * (rôles, sections, truth_level — contenu synthétique), conforme à exports-seo.schema.json v1.2.0
  * post-RPC (champs sous `content`, source_ids préfixés, truth_level ∈ db_owned|sourced|inferred|editorial).
  */
 import { PLANNABLE_SECTIONS } from '@config/keyword-plan.constants';
@@ -69,6 +69,17 @@ function envelope(
   };
 }
 
+/** Pièces liées telles que l'export les écrit : rôle R4, alias bruts. */
+const related = (content_md = 'Pièces liées : filtre-a-air, huile-moteur.') =>
+  block(
+    'R4_REFERENCE',
+    'related',
+    content_md,
+    ['db:pieces_gamme'],
+    'db_owned',
+    'maillage',
+  );
+
 /** Le minimum prêt à servir (D5) : function + maintenance_interval + failure_symptoms. */
 function tierM() {
   return [
@@ -95,12 +106,14 @@ function realExportLayout() {
 }
 
 describe('mapR3Projection — 0. table D2 d’ADR-106', () => {
-  it('la table est exactement celle de l’ADR (version 1.0.0)', () => {
-    expect(R3_RENDER_CONTRACT_VERSION).toBe('1.0.0');
+  it('la table est figée (version 1.4.0)', () => {
+    expect(R3_RENDER_CONTRACT_VERSION).toBe('1.4.0');
     expect(R3_RENDER_CONTRACT).toEqual({
       function: { kind: 'component', slot: 'S1', required: true },
+      before_replacement: { kind: 'component', slot: 'S1', required: false },
       maintenance_interval: { kind: 'component', slot: 'S2', required: true },
-      failure_symptoms: { kind: 'component', slot: 'S2', required: true },
+      failure_symptoms: { kind: 'component', slot: 'S2_DIAG', required: true },
+      pre_install_checks: { kind: 'component', slot: 'S3', required: false },
       removal_procedure: {
         kind: 'component',
         slot: 'S4_DEPOSE',
@@ -112,8 +125,23 @@ describe('mapR3Projection — 0. table D2 d’ADR-106', () => {
         required: false,
       },
       post_install_checks: { kind: 'component', slot: 'S6', required: false },
+      common_mistakes: { kind: 'component', slot: 'S5', required: false },
+      professional_help: {
+        kind: 'component',
+        slot: 'S_GARAGE',
+        required: false,
+      },
+      related: {
+        kind: 'component',
+        slot: 'S7',
+        required: false,
+        role: 'R4_REFERENCE',
+      },
       faq: { kind: 'component', slot: 'S8', required: false },
-      safety_warnings: { kind: 'callout', hosts: ['S4_DEPOSE', 'S4_REPOSE'] },
+      safety_warnings: {
+        kind: 'callout',
+        hosts: ['S4_DEPOSE', 'S4_REPOSE', 'S1'],
+      },
       replacement_guidance: { kind: 'not_projected' },
     });
   });
@@ -129,27 +157,18 @@ describe('mapR3Projection — 0. table D2 d’ADR-106', () => {
       for (const t of targets) expect(PLANNABLE_SECTIONS).toContain(t);
     }
   });
-
-  it('D3 : aucune entrée n’alimente S2_DIAG, S3, S7 ni S_GARAGE', () => {
-    const fed = Object.values(R3_RENDER_CONTRACT).flatMap((e) =>
-      e.kind === 'component' ? [e.slot] : e.kind === 'callout' ? e.hosts : [],
-    );
-    for (const dbOnly of ['S2_DIAG', 'S3', 'S7', 'S_GARAGE']) {
-      expect(fed).not.toContain(dbOnly);
-    }
-  });
 });
 
 describe('mapR3Projection — 1. disposition réelle de l’export → prête à servir', () => {
-  it('mappe S1/S2/S8, compte les sections hors table et non projetées, ignore R4/R6', () => {
+  it('mappe S1/S2/S2_DIAG/S7/S8, compte les sections hors table et non projetées, ignore le reste de R4/R6', () => {
     const r = mapR3Projection(envelope(realExportLayout()));
     expect(r.role).toBe('R3_CONSEILS');
-    expect(r.renderContractVersion).toBe('1.0.0');
+    expect(r.renderContractVersion).toBe('1.4.0');
     expect(r.entityId).toBe('gamme:filtre-a-huile');
-    expect(r.mapped).toEqual(['S1', 'S2', 'S8']);
+    expect([...r.mapped].sort()).toEqual(['S1', 'S2', 'S2_DIAG', 'S7', 'S8']);
     expect(r.invalid).toEqual([]);
     expect(r.ready).toBe(true);
-    expect(r.ignoredNonR3).toBe(6);
+    expect(r.ignoredNonR3).toBe(5);
     expect(r.unmapped).toEqual([
       {
         section: 'maintenance',
@@ -164,7 +183,7 @@ describe('mapR3Projection — 1. disposition réelle de l’export → prête à
     ]);
   });
 
-  it('S2 = deux composants, intervalle PUIS signes, chacun verbatim', () => {
+  it('S2 = intervalle seul, S2_DIAG = signes seuls : aucun doublon', () => {
     const r = mapR3Projection(envelope(tierM()));
     expect(r.slots.S2).toEqual({
       section: 'S2',
@@ -176,6 +195,12 @@ describe('mapR3Projection — 1. disposition réelle de l’export → prête à
           truth_level: 'sourced',
           usefulness_target: null,
         },
+      ],
+      callouts: [],
+    });
+    expect(r.slots.S2_DIAG).toEqual({
+      section: 'S2_DIAG',
+      components: [
         {
           wiki_section: 'failure_symptoms',
           content_md: 'Témoin de pression allumé.',
@@ -209,7 +234,7 @@ describe('mapR3Projection — 2. complétude D5 = tier M d’ADR-086', () => {
     },
   );
 
-  it('un seul composant S2 présent → rendu seul, mais la page reste non prête', () => {
+  it('intervalle sans signes → S2 rendu, mais la page reste non prête', () => {
     const r = mapR3Projection(
       envelope(tierM().filter((b) => b.content.section !== 'failure_symptoms')),
     );
@@ -221,7 +246,7 @@ describe('mapR3Projection — 2. complétude D5 = tier M d’ADR-086', () => {
 
   it('les sections optionnelles ne sont jamais exigées (tier M seul suffit)', () => {
     const r = mapR3Projection(envelope(tierM()));
-    expect(r.mapped).toEqual(['S1', 'S2']);
+    expect([...r.mapped].sort()).toEqual(['S1', 'S2', 'S2_DIAG']);
     expect(r.ready).toBe(true);
   });
 
@@ -254,15 +279,87 @@ describe('mapR3Projection — 3. sections optionnelles et encadré de sécurité
         r3('faq', 'Q/R'),
       ]),
     );
-    expect(r.mapped).toEqual([
+    expect([...r.mapped].sort()).toEqual([
       'S1',
       'S2',
+      'S2_DIAG',
       'S4_DEPOSE',
       'S4_REPOSE',
       'S6',
       'S8',
     ]);
     expect(r.ready).toBe(true);
+  });
+
+  it('préparation en S1 après le rôle, jamais en S4_DEPOSE ; erreurs en S5', () => {
+    const r = mapR3Projection(
+      envelope([
+        r3('before_replacement', '- Clé à filtre'),
+        r3('common_mistakes', '- **Joint sec** : fuite → huiler le joint'),
+        r3('removal_procedure', 'dépose'),
+        ...tierM(),
+      ]),
+    );
+    expect(r.slots.S1?.components.map((c) => c.wiki_section)).toEqual([
+      'function',
+      'before_replacement',
+    ]);
+    expect(r.slots.S4_DEPOSE?.components.map((c) => c.wiki_section)).toEqual([
+      'removal_procedure',
+    ]);
+    expect(r.slots.S5?.components.map((c) => c.wiki_section)).toEqual([
+      'common_mistakes',
+    ]);
+    expect(r.ready).toBe(true);
+  });
+
+  it('contrôles avant pose en S3, recours à un professionnel en S_GARAGE', () => {
+    const r = mapR3Projection(
+      envelope([
+        ...tierM(),
+        r3('pre_install_checks', '- Joint identique'),
+        r3('professional_help', '- Filtre bloqué'),
+      ]),
+    );
+    expect(r.slots.S3?.components.map((c) => c.wiki_section)).toEqual([
+      'pre_install_checks',
+    ]);
+    expect(r.slots.S_GARAGE?.components.map((c) => c.wiki_section)).toEqual([
+      'professional_help',
+    ]);
+    expect(r.ready).toBe(true);
+  });
+
+  it('pièces liées lues sous R4_REFERENCE, et sous ce rôle seulement', () => {
+    const r = mapR3Projection(envelope([...tierM(), related()]));
+    expect(r.slots.S7?.components[0]).toMatchObject({
+      wiki_section: 'related',
+      truth_level: 'db_owned',
+    });
+    expect(r.ignoredNonR3).toBe(0);
+
+    const wrong = mapR3Projection(
+      envelope([
+        ...tierM(),
+        r3('related', 'mauvais rôle'),
+        block('R4_REFERENCE', 'function', 'fonction vue par R4'),
+      ]),
+    );
+    expect(wrong.slots.S7).toBeUndefined();
+    expect(wrong.unmapped.map((u) => [u.section, u.reason])).toEqual([
+      ['related', 'unknown_section'],
+    ]);
+    expect(wrong.ignoredNonR3).toBe(1);
+    expect(wrong.slots.S1?.components).toHaveLength(1);
+  });
+
+  it('pièces liées hors contrat ou en double → projection non prête', () => {
+    expect(
+      mapR3Projection(envelope([...tierM(), related('')])).invalid,
+    ).toMatchObject([{ kind: 'block_contract_invalid', slot: 'S7' }]);
+    expect(
+      mapR3Projection(envelope([...tierM(), related(), related()])).invalid,
+    ).toMatchObject([{ kind: 'slot_collision', slot: 'S7' }]);
   });
 
   it('safety_warnings = encadré de la première procédure présente (S4_DEPOSE)', () => {
@@ -278,6 +375,7 @@ describe('mapR3Projection — 3. sections optionnelles et encadré de sécurité
       'Huile chaude : risque de brûlure.',
     ]);
     expect(r.slots.S4_REPOSE?.callouts).toEqual([]);
+    expect(r.slots.S1?.callouts).toEqual([]);
     expect(r.mapped).not.toContain('S5');
   });
 
@@ -292,10 +390,19 @@ describe('mapR3Projection — 3. sections optionnelles et encadré de sécurité
     expect(r.slots.S4_REPOSE?.callouts).toHaveLength(1);
   });
 
-  it('sans procédure, l’encadré n’est pas rendu mais compté, et ne bloque rien (D4)', () => {
+  it('sans procédure, l’encadré va en S1 : une alerte livrée est toujours affichée', () => {
     const r = mapR3Projection(
       envelope([...tierM(), r3('safety_warnings', 'avertissement')]),
     );
+    expect(r.slots.S1?.callouts.map((c) => c.content_md)).toEqual([
+      'avertissement',
+    ]);
+    expect(r.unmapped).toEqual([]);
+    expect(r.ready).toBe(true);
+  });
+
+  it('sans aucun hôte, l’encadré est compté et la page n’est pas prête', () => {
+    const r = mapR3Projection(envelope([r3('safety_warnings', 'seul')]));
     expect(r.unmapped).toEqual([
       {
         section: 'safety_warnings',
@@ -303,7 +410,7 @@ describe('mapR3Projection — 3. sections optionnelles et encadré de sécurité
         truth_level: 'sourced',
       },
     ]);
-    expect(r.ready).toBe(true);
+    expect(r.ready).toBe(false);
   });
 
   it('safety_warnings ne compte jamais pour la complétude', () => {
@@ -354,12 +461,16 @@ describe('mapR3Projection — 5. collisions → invalid, pas de last-write-wins'
     expect(r.ready).toBe(false);
   });
 
-  it('collision sur un composant de S2 → S2 entier non émis (jamais amputé)', () => {
+  it('collision sur un composant de S1 → S1 entière non émise (jamais amputée)', () => {
     const r = mapR3Projection(
-      envelope([...tierM(), r3('failure_symptoms', 'doublon')]),
+      envelope([
+        ...tierM(),
+        r3('before_replacement', 'a'),
+        r3('before_replacement', 'doublon'),
+      ]),
     );
-    expect(r.slots.S2).toBeUndefined();
-    expect(r.mapped).toEqual(['S1']);
+    expect(r.slots.S1).toBeUndefined();
+    expect([...r.mapped].sort()).toEqual(['S2', 'S2_DIAG']);
     expect(r.ready).toBe(false);
   });
 
@@ -428,7 +539,7 @@ describe('mapR3Projection — 7. envelope vide ou sans R3 → résultat explicit
 
 /**
  * 8. Validation STRUCTURELLE des blocs (fail-closed) — un bloc R3 qui revendique une position de
- * la table et dont les champs requis du contrat (exports-seo.schema.json v1.1.0 /
+ * la table et dont les champs requis du contrat (exports-seo.schema.json v1.2.0 /
  * SeoProjectionBlock) sont absents ou mal typés ne produit AUCUN composant.
  */
 describe('mapR3Projection — 8. bloc hors contrat → block_contract_invalid, aucun composant', () => {
@@ -542,5 +653,74 @@ describe('mapR3Projection — 8. bloc hors contrat → block_contract_invalid, a
       'unknown_section',
     ]);
     expect(r.ready).toBe(true);
+  });
+
+  describe('étapes séparées par montage', () => {
+    const vis = {
+      name: 'Filtre vissé',
+      hint: 'Filtre et enveloppe ensemble',
+      content_md: '1. Huiler le joint.',
+      source_ids: ['oem:a'],
+    };
+    const cartouche = {
+      name: 'Cartouche',
+      content_md: '1. Placer les joints.',
+      source_ids: ['oem:b'],
+    };
+    const map = (extra: object, section = 'installation_procedure') => {
+      const b = r3(section, 'texte', ['oem:a', 'oem:b']);
+      return mapR3Projection(
+        envelope([...tierM(), { ...b, content: { ...b.content, ...extra } }]),
+      );
+    };
+
+    it('recopiées telles quelles ; absentes, le composant ne change pas', () => {
+      const r = map({
+        mountings: [vis, cartouche],
+        warning_md: 'Attention.',
+        checklist_md: '- Joint',
+      });
+      expect(r.ready).toBe(true);
+      expect(r.slots.S4_REPOSE?.components[0]).toMatchObject({
+        mountings: [vis, cartouche],
+        warning_md: 'Attention.',
+        checklist_md: '- Joint',
+      });
+      expect(map({}).slots.S4_REPOSE?.components[0]).not.toHaveProperty(
+        'mountings',
+      );
+    });
+
+    it('un seul montage sourcé est accepté', () => {
+      expect(map({ mountings: [vis] }).ready).toBe(true);
+    });
+
+    it.each([
+      ['liste vide', { mountings: [] }],
+      ['pas une liste', { mountings: 'Filtre vissé' }],
+      ['nom absent', { mountings: [{ ...vis, name: ' ' }] }],
+      ['étapes absentes', { mountings: [{ ...vis, content_md: '' }] }],
+      ['sans source', { mountings: [{ ...vis, source_ids: [] }] }],
+      [
+        'source étrangère au bloc',
+        { mountings: [{ ...vis, source_ids: ['x'] }] },
+      ],
+      ['nom en double', { mountings: [vis, { ...vis, name: 'filtre VISSÉ' }] }],
+      ['encart sans montage', { warning_md: 'Attention.' }],
+      ['liste vide à cocher', { mountings: [vis], checklist_md: '' }],
+    ])('refusées : %s', (_, extra) => {
+      const r = map(extra);
+      expect(r.ready).toBe(false);
+      expect(r.invalid).toEqual([
+        expect.objectContaining({
+          kind: 'block_contract_invalid',
+          section: 'installation_procedure',
+        }),
+      ]);
+    });
+
+    it('refusées hors dépose, pose et contrôles', () => {
+      expect(map({ mountings: [vis] }, 'common_mistakes').ready).toBe(false);
+    });
   });
 });
