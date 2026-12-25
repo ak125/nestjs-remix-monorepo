@@ -2966,6 +2966,8 @@
       "backend/supabase/migrations/20261226_seo_r1_h1_disque_de_frein_mandat_nu.sql",
       "backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air.down.sql",
       "backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air.sql",
+      "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.down.sql",
+      "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3163,7 +3165,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1741,
+  "runtime_files_count": 1743,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4563,6 +4565,8 @@
     "backend/supabase/migrations/20261226_seo_r1_h1_disque_de_frein_mandat_nu.sql",
     "backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air.down.sql",
     "backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air.sql",
+    "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.down.sql",
+    "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.sql",
     "backend/supabase/migrations/README.md",
     "frontend/app/entry.client.tsx",
     "frontend/app/entry.server.tsx",
