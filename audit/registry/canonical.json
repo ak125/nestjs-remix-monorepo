@@ -17548,7 +17548,6 @@
         "sourceConfidence": "low",
         "status": "LIVE",
         "usedBy": [
-          "backend/src/modules/admin/services/r1-image-prompt.service.ts",
           "backend/src/modules/admin/services/r1-keyword-plan-gates.service.ts"
         ]
       },
@@ -23318,7 +23317,6 @@
           "backend/src/modules/admin/services/gamme-vlevel.service.ts",
           "backend/src/modules/admin/services/image-gates.service.ts",
           "backend/src/modules/admin/services/page-brief.service.ts",
-          "backend/src/modules/admin/services/r1-image-prompt.service.ts",
           "backend/src/modules/admin/services/seo-cockpit.service.ts",
           "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
           "backend/src/modules/blog/controllers/advice-hierarchy.controller.ts",
@@ -29440,6 +29438,46 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 217,
+      "owner": "@ak125",
+      "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 246,
+      "owner": "@ak125",
+      "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise"
       ],
       "domain": "UNKNOWN",
@@ -33630,7 +33668,6 @@
         "backend/src/modules/admin/controllers/seo-control.controller.ts",
         "backend/src/modules/admin/services/r4-content-enricher.service.ts",
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/agentic-engine/services/run-manager.service.ts",
         "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/cart/services/abandoned-cart.service.ts",
@@ -34147,7 +34184,8 @@
       "domain": "D13",
       "id": "backend/src/config/page-contract-r1.schema.ts",
       "importedBy": [
-        "backend/src/config/generate-json-schemas.ts"
+        "backend/src/config/generate-json-schemas.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "backend/src/config/page-contract-shared.constants.ts",
@@ -34174,7 +34212,8 @@
       "id": "backend/src/config/page-contract-r3.schema.ts",
       "importedBy": [
         "backend/src/config/generate-json-schemas.ts",
-        "backend/src/modules/admin/services/keyword-plan-gates.service.ts"
+        "backend/src/modules/admin/services/keyword-plan-gates.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "backend/src/config/keyword-plan.constants.ts"
@@ -34825,7 +34864,6 @@
         "backend/src/modules/admin/controllers/admin-keyword-planner.controller.ts",
         "backend/src/modules/admin/controllers/admin-rag-ingest.controller.ts",
         "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
         "backend/src/modules/rag-proxy/rag-proxy.controller.ts",
         "backend/src/modules/rag-proxy/services/pdf-rag-classifier.service.ts",
@@ -36344,7 +36382,6 @@
         "backend/src/modules/admin/services/r4-lint-gates.service.ts",
         "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/admin/services/rag-proposal.service.ts",
         "backend/src/modules/admin/services/registry-reader.service.ts",
         "backend/src/modules/admin/services/reporting.service.ts",
@@ -36371,7 +36408,7 @@
         "backend/src/workers/worker.module.ts"
       ],
       "kind": "service",
-      "loc": 329,
+      "loc": 326,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/admin.module.ts",
       "risk": "medium",
@@ -36860,7 +36897,7 @@
         "backend/src/modules/admin/services/r1-image-prompt.service.ts"
       ],
       "kind": "controller",
-      "loc": 129,
+      "loc": 84,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts",
       "risk": "medium",
@@ -38826,8 +38863,7 @@
       "id": "backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
-        "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts"
       ],
       "imports": [],
       "kind": "service",
@@ -39266,7 +39302,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "test",
-      "loc": 253,
+      "loc": 270,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/builders.test.ts",
       "risk": "medium",
@@ -39307,8 +39343,7 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/comparison-ab.builder.ts",
@@ -39328,14 +39363,13 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/exploded-view.builder.ts",
@@ -39355,14 +39389,13 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/hero.builder.ts",
@@ -39374,21 +39407,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 94,
+      "loc": 70,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/hero.builder.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/in-article-selection.ts",
@@ -39410,20 +39442,18 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/in-article-builders.test.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts"
+        "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/in-article-builders.test.ts"
       ],
       "imports": [
         "backend/src/modules/admin/services/r1-image-prompt-builders/comparison-ab.builder.ts",
@@ -39438,21 +39468,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/wear-macro.builder.ts"
       ],
       "kind": "service",
-      "loc": 127,
+      "loc": 121,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/location.builder.ts",
@@ -39464,21 +39493,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 110,
+      "loc": 34,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/location.builder.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/og.builder.ts",
@@ -39490,21 +39518,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 81,
+      "loc": 64,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/og.builder.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/price.builder.ts",
@@ -39516,21 +39543,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 84,
+      "loc": 18,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/price.builder.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/types.builder.ts",
@@ -39542,21 +39568,20 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 100,
+      "loc": 83,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/types.builder.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts",
@@ -39585,14 +39610,13 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/wear-macro.builder.ts",
@@ -39612,7 +39636,30 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "backend/src/modules/admin/services/r1-image-prompt.b4-closure.test.ts",
+      "importedBy": [],
+      "imports": [
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 52,
+      "owner": "@ak125/admin-team",
+      "path": "backend/src/modules/admin/services/r1-image-prompt.b4-closure.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -39627,12 +39674,10 @@
         "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts"
       ],
       "imports": [
-        "@database/services/supabase-base.service",
-        "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 336,
+      "loc": 145,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "medium",
@@ -40092,57 +40137,23 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
-        "manual",
-        "reachability"
+        "manual"
       ],
       "domain": "D8",
       "id": "backend/src/modules/admin/services/rag-data.types.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 106,
+      "loc": 101,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/rag-data.types.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise",
-        "manual"
-      ],
-      "domain": "D8",
-      "id": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "importedBy": [
-        "backend/src/modules/admin/admin.module.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts"
-      ],
-      "imports": [
-        "backend/src/config/feature-flags.service.ts",
-        "backend/src/config/rag.config.ts",
-        "backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
-        "backend/src/modules/admin/services/rag-data.types.ts",
-        "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
-        "crypto",
-        "fs",
-        "path"
-      ],
-      "kind": "service",
-      "loc": 379,
-      "owner": "@ak125/admin-team",
-      "path": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "risk": "medium",
-      "runtime": true,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -41105,7 +41116,8 @@
       "domain": "D6",
       "id": "backend/src/modules/ai-content/ai-content.controller.ts",
       "importedBy": [
-        "backend/src/modules/ai-content/ai-content.module.ts"
+        "backend/src/modules/ai-content/ai-content.module.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -41167,6 +41179,7 @@
       "importedBy": [
         "backend/src/modules/ai-content/ai-content.controller.ts",
         "backend/src/modules/ai-content/ai-content.module.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts",
         "backend/src/modules/marketing/services/multi-channel-copywriter.service.ts"
       ],
       "imports": [
@@ -41181,7 +41194,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 528,
+      "loc": 614,
       "owner": "@ak125/rag-team",
       "path": "backend/src/modules/ai-content/ai-content.service.ts",
       "risk": "medium",
@@ -41226,6 +41239,7 @@
       "importedBy": [
         "backend/src/modules/ai-content/ai-content.controller.ts",
         "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts",
         "backend/src/modules/ai-content/templates/content-templates.ts"
       ],
       "imports": [],
@@ -41370,20 +41384,49 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual"
+      ],
+      "domain": "D6",
+      "id": "backend/src/modules/ai-content/templates/article-media.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/page-contract-r1.schema.ts",
+        "backend/src/config/page-contract-r3.schema.ts",
+        "backend/src/modules/ai-content/ai-content.controller.ts",
+        "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/dto/generate-content.dto.ts",
+        "backend/src/modules/ai-content/templates/content-templates.ts"
+      ],
+      "kind": "test",
+      "loc": 272,
+      "owner": "@ak125/rag-team",
+      "path": "backend/src/modules/ai-content/templates/article-media.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual",
         "reachability"
       ],
       "domain": "D6",
       "id": "backend/src/modules/ai-content/templates/content-templates.ts",
       "importedBy": [
-        "backend/src/modules/ai-content/ai-content.service.ts"
+        "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
+        "@repo/seo-roles",
         "backend/src/modules/ai-content/dto/generate-content.dto.ts",
         "backend/src/modules/cart/index.ts"
       ],
       "kind": "service",
-      "loc": 1154,
+      "loc": 1168,
       "owner": "@ak125/rag-team",
       "path": "backend/src/modules/ai-content/templates/content-templates.ts",
       "risk": "medium",
@@ -56740,7 +56783,6 @@
       "domain": "D6",
       "id": "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/rag-proxy/rag-proxy.module.ts",
         "backend/src/modules/rag-proxy/rag-proxy.service.ts",
         "backend/src/modules/rag-proxy/services/rag-gamme-detection.service.ts"
@@ -60735,7 +60777,7 @@
         "backend/src/modules/seo-projection/seo-projection-reader.service.ts"
       ],
       "kind": "test",
-      "loc": 727,
+      "loc": 739,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-projection/projection-r3.mapper.test.ts",
       "risk": "medium",
@@ -60761,7 +60803,7 @@
         "backend/src/modules/seo-projection/seo-projection.types.ts"
       ],
       "kind": "service",
-      "loc": 553,
+      "loc": 557,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-projection/projection-r3.mapper.ts",
       "risk": "medium",
@@ -60769,6 +60811,65 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "high",
       "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D14",
+      "id": "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+        "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
+        "backend/src/modules/seo-projection/seo-projection.types.ts",
+        "crypto",
+        "fs",
+        "os",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 120,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D14",
+      "id": "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+      "importedBy": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+        "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
+        "backend/src/modules/seo-projection/seo-projection-writer.service.ts"
+      ],
+      "imports": [
+        "backend/src/modules/seo-projection/seo-projection.types.ts",
+        "crypto",
+        "fs/promises",
+        "path",
+        "util"
+      ],
+      "kind": "service",
+      "loc": 196,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -60888,15 +60989,17 @@
       "domain": "D14",
       "id": "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
       "importedBy": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
         "backend/src/modules/seo-projection/seo-projection-gate.test.ts",
         "backend/src/modules/seo-projection/seo-projection-writer.service.ts",
         "backend/src/modules/seo-projection/seo-projection.module.ts"
       ],
       "imports": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection.types.ts"
       ],
       "kind": "service",
-      "loc": 108,
+      "loc": 123,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
       "risk": "medium",
@@ -61130,7 +61233,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 937,
+      "loc": 943,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-projection/seo-projection-writer-role-scope.test.ts",
       "risk": "medium",
@@ -61159,6 +61262,7 @@
         "backend/src/config/app.config.ts",
         "backend/src/config/feature-flags.service.ts",
         "backend/src/database/services/supabase-base.service.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
         "backend/src/modules/seo-projection/seo-projection-snapshot.ts",
         "backend/src/modules/seo-projection/seo-projection.types.ts",
@@ -61167,7 +61271,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 997,
+      "loc": 1010,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo-projection/seo-projection-writer.service.ts",
       "risk": "medium",
@@ -61242,6 +61346,8 @@
       "id": "backend/src/modules/seo-projection/seo-projection.types.ts",
       "importedBy": [
         "backend/src/modules/seo-projection/projection-r3.mapper.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection-feed.processor.ts",
         "backend/src/modules/seo-projection/seo-projection-feeder.service.ts",
         "backend/src/modules/seo-projection/seo-projection-feeder.test.ts",
@@ -74742,9 +74848,69 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 65,
+      "loc": 208,
       "owner": "@ak125",
       "path": "backend/tests/unit/ai-probe/prompt-registry-schema.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/analytics/ai-probe-cycle.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 165,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/analytics/ai-probe-cycle.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/analytics/opportunity-lens.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 1277,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/analytics/opportunity-lens.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/analytics/video-performance.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 124,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/analytics/video-performance.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -79815,7 +79981,7 @@
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 178,
+      "loc": 157,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/admin/GammeActionBar.tsx",
       "risk": "low",
@@ -82854,7 +83020,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 133,
+      "loc": 142,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/content/SectionImage.tsx",
       "risk": "low",
@@ -84494,7 +84660,7 @@
         "~/components/content/SectionImage"
       ],
       "kind": "config",
-      "loc": 155,
+      "loc": 156,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -87682,7 +87848,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 85,
+      "loc": 86,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -92944,7 +93110,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 2166,
+      "loc": 2033,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.keyword-planner.tsx",
       "risk": "medium",
@@ -93600,7 +93766,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 455,
+      "loc": 427,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.r1-images.tsx",
       "risk": "medium",
@@ -93628,7 +93794,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 509,
+      "loc": 480,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.r1-qa.tsx",
       "risk": "medium",
@@ -102598,6 +102764,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/article-media.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 37,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/article-media.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/article-navigation-canonical-links.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -110993,6 +111179,106 @@
         "depcruise",
         "manual"
       ],
+      "domain": "D13",
+      "id": "scripts/analytics/ai-probe-cycle.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 220,
+      "owner": "@ak125",
+      "path": "scripts/analytics/ai-probe-cycle.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/analytics/local-files.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 106,
+      "owner": "@ak125",
+      "path": "scripts/analytics/local-files.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/analytics/opportunity-lens.logic.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 2375,
+      "owner": "@ak125",
+      "path": "scripts/analytics/opportunity-lens.logic.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/analytics/opportunity-lens.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 108,
+      "owner": "@ak125",
+      "path": "scripts/analytics/opportunity-lens.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D13",
+      "id": "scripts/analytics/video-performance.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 223,
+      "owner": "@ak125",
+      "path": "scripts/analytics/video-performance.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
       "domain": "D15",
       "id": "scripts/audit/__fixtures__/repo-broken/.dependency-cruiser.generated.cjs",
       "importedBy": [],
@@ -111638,7 +111924,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 161,
+      "loc": 163,
       "owner": "@ak125",
       "path": "scripts/audit/check-rag-authority-read-ratchet.test.ts",
       "risk": "medium",
@@ -114078,7 +114364,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 793,
+      "loc": 848,
       "owner": "@ak125",
       "path": "scripts/marketing/fafa-pilot-governance.test.cjs",
       "risk": "low",
@@ -116777,13 +117063,13 @@
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
       ".spec/00-canon/repository-registry/ownership.yaml": "f761ff3fe46adb338ff944452be9aac9e09e026fcf14d5f48bd944c9f0ecd66e",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
-      "audit/registry/db.json": "df5bc9a836e19df2b234e7572914b8f1a785c3082f5611d8c18a9c737890341a",
+      "audit/registry/db.json": "accf7f6a4f5db0c27acb47bd0ec5b438f5de8dd250b079b49650d1b66899aace",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "1aff54f72d08c69670c065b6362bb008a3d20f876ef76030d435b784c28493d8",
+      "audit/registry/files.json": "b78cca05f15d35cb6a8434b55dbe4fa03cbd0f69a4ea2f7570cda6b8266e4213",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
-      "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
+      "audit/registry/runtime.json": "49fb697ec7425de2774e8d89f519f2dbd8872a04bdc137db7298d46ebeff1e47"
     },
-    "sotFingerprint": "afd655a308d8"
+    "sotFingerprint": "0d7d33a12174"
   },
   "runtime": [
     {
@@ -117500,7 +117786,6 @@
         "runtime:backend/src/modules/admin/services/r4-lint-gates.service.ts",
         "runtime:backend/src/modules/admin/services/r7-brand-enricher.service.ts",
         "runtime:backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "runtime:backend/src/modules/admin/services/rag-proposal.service.ts",
         "runtime:backend/src/modules/admin/services/registry-reader.service.ts",
         "runtime:backend/src/modules/admin/services/reporting.service.ts",
@@ -118312,9 +118597,7 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [
-        "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts"
-      ],
+      "dependsOn": [],
       "id": "runtime:backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
@@ -118386,19 +118669,6 @@
       "id": "runtime:backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
-    },
-    {
-      "dependsOn": [
-        "runtime:backend/src/config/feature-flags.service.ts",
-        "runtime:backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
-        "runtime:backend/src/modules/rag-proxy/services/rag-knowledge.service.ts"
-      ],
-      "id": "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "kind": "nestjs-service",
-      "path": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"

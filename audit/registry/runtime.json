@@ -714,7 +714,6 @@
         "runtime:backend/src/modules/admin/services/r4-lint-gates.service.ts",
         "runtime:backend/src/modules/admin/services/r7-brand-enricher.service.ts",
         "runtime:backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "runtime:backend/src/modules/admin/services/rag-proposal.service.ts",
         "runtime:backend/src/modules/admin/services/registry-reader.service.ts",
         "runtime:backend/src/modules/admin/services/reporting.service.ts",
@@ -1526,9 +1525,7 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [
-        "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts"
-      ],
+      "dependsOn": [],
       "id": "runtime:backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
@@ -1600,19 +1597,6 @@
       "id": "runtime:backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
-    },
-    {
-      "dependsOn": [
-        "runtime:backend/src/config/feature-flags.service.ts",
-        "runtime:backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
-        "runtime:backend/src/modules/rag-proxy/services/rag-knowledge.service.ts"
-      ],
-      "id": "runtime:backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "kind": "nestjs-service",
-      "path": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
