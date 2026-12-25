@@ -416,7 +416,7 @@ const TrustRowV2 = memo(
           computedBadges.push({
             type: "returns",
             label: `Retour ${returnDays}j`,
-            sublabel: "Satisfait ou remboursé",
+            sublabel: "Sans donner de motif",
           });
         }
 
@@ -499,10 +499,11 @@ export const ProductTrustRowV2 = memo(function ProductTrustRowV2({
   rating,
   reviewCount,
   warrantyYears = 2,
-  returnDays = 30,
   isOemQuality = false,
   className,
-}: Partial<TrustRowV2Props>) {
+}: Partial<Omit<TrustRowV2Props, "returnDays">>) {
+  // Délai lu dans la politique servie ; badge absent si elle n'a pas pu l'être.
+  const returnDays = useReturnPolicy()?.returnWindowDays;
   return (
     <TrustRowV2
       rating={rating}

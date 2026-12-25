@@ -13,18 +13,18 @@
 
 ## Input Fingerprint (sha256)
 
-- `deadCodeCandidates`: `e482aef30e4900119d367ceceba9afa969b53e569e5d9b95957adfb0db23a689`
-- `canonical`: `266679176eec2b8e4ac9e9a3f9bfd1b64cb742e2c3affda7693f766e22419af1`
-- `ownershipYaml`: `8e3a0bae07e9a0baea2e0dd51b0053b1ed9219fbda7dc552a7089fc140adff33`
-- `contractHealth`: `<none>`
+- `deadCodeCandidates`: `4b8c5a43c93bf01d2fc87be5c9c36c9e363251e9ae14e1c67425154a575dfa03`
+- `canonical`: `48baa0a43e92ec0d4931e54db49acd485432989843d1dfb28f529b83e65e3760`
+- `ownershipYaml`: `199344102a41253c1cf3eb16f0109593003bbdcecbb95f7f59ef5a467042b868`
+- `contractHealth`: `ec67f8837bc51c1969dfd18515304e554f62cbc42fbe0752c8d23de19e3e4970`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`
 - `unreachableModules`: `75f4f5946d480ab8244e853aa25ffedb5d198bb4e7aee837cdb80e04e9e75e94`
 
 ## Counts
 
-- Total: **251**
-- By confidence: high=12 · medium=163 · low=76
-- By decision: candidate=175 · blocked=76 · excluded=0
+- Total: **250**
+- By confidence: high=12 · medium=163 · low=75
+- By decision: candidate=175 · blocked=75 · excluded=0
 
 ## candidate (175)
 
@@ -217,7 +217,7 @@
 
 _(empty)_
 
-## blocked (76)
+## blocked (75)
 
 ### blocked · high (0)
 
@@ -227,7 +227,7 @@ _(empty)_
 
 _(empty)_
 
-### blocked · low (76)
+### blocked · low (75)
 
 | Path | Domain | Kind | Confidence | Status | importedBy | Rationale |
 |---|---|---|---|---|---:|---|
@@ -276,7 +276,6 @@ _(empty)_
 | `backend/src/modules/users/dto/user-profile.dto.ts` | users | dto | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `backend/src/modules/users/dto/user-sessions.dto.ts` | users | dto | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `backend/src/modules/vehicles/services/vehicles-performance.service.ts` | vehicles | service | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
-| `frontend/app/components/cart/CartIcon.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `frontend/app/components/ecommerce/SmartHeader.tsx` | frontend-shared | component | low | UNKNOWN | 2 | snapshot c1 failed (static import); canonical.importedBy=2 |
 | `frontend/app/components/expert/CompatibilityBadgeV2.tsx` | frontend-shared | component | low | UNKNOWN | 2 | snapshot c1 failed (static import); canonical.importedBy=2 |
 | `frontend/app/components/expert/CompatibilityResolverModal.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
