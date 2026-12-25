@@ -111180,7 +111180,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 611,
+      "loc": 606,
       "owner": "@ak125",
       "path": "scripts/audit/check-revoked-secrets-ratchet.test.ts",
       "risk": "medium",
@@ -116276,16 +116276,16 @@
     "inputHashes": {
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
-      ".spec/00-canon/repository-registry/domains.yaml": "670a81abb20bf96ded77ca329883305243207680f9c05aa66190502dd4f8d2a2",
-      ".spec/00-canon/repository-registry/ownership.yaml": "c125792f8104dbaceab6c92033939ccfbb285ccff682dc5b76c040733194934b",
+      ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
+      ".spec/00-canon/repository-registry/ownership.yaml": "fe16cdec6369b83183cfa512a248a7bcd3ea4a67bab6aa9def973c30a2afd32c",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "9388935d863e8d754c81676441484e553c6e298a9f17b88a8b9050af0fb29dbb",
+      "audit/registry/files.json": "f13d974673b2dca49c280a93f4abd90b6975a7d34502bec9980474954ad90a2c",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "e42cd607c914"
+    "sotFingerprint": "6ecc321e3294"
   },
   "runtime": [
     {
