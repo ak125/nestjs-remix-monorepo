@@ -53711,7 +53711,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 56,
+      "loc": 60,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/MiniDiagnosticTable.tsx",
       "risk": "low",
@@ -73135,7 +73135,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 58,
+      "loc": 73,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/mini-diagnostic-table-anchor.test.tsx",
       "risk": "low",

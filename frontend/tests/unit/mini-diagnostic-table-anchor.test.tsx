@@ -5,7 +5,11 @@ import { MiniDiagnosticTable } from "~/components/guide/MiniDiagnosticTable";
 
 // HtmlContent dépend du routeur (useLocation) — hors sujet ici.
 vi.mock("~/components/seo/HtmlContent", () => ({
-  HtmlContent: ({ html }: { html: string }) => <div>{html}</div>,
+  HtmlContent: ({ html, className }: { html: string; className?: string }) => (
+    <div data-testid="tableau" className={className}>
+      {html}
+    </div>
+  ),
 }));
 
 function section(over: Partial<GammeConseil> = {}): GammeConseil {
@@ -53,5 +57,16 @@ describe("MiniDiagnosticTable — ancre ADR-027 #diagnostic-rapide", () => {
     );
 
     expect(container.querySelectorAll("#diagnostic-rapide")).toHaveLength(1);
+  });
+
+  it("téléphone : le symptôme prend toute la largeur, au-dessus de ses deux colonnes", () => {
+    const { getByTestId } = render(<MiniDiagnosticTable section={section()} />);
+
+    expect([...getByTestId("tableau").classList]).toEqual(
+      expect.arrayContaining([
+        "max-sm:[&_tr]:grid-cols-2",
+        "max-sm:[&_tr>:first-child]:col-span-2",
+      ]),
+    );
   });
 });
