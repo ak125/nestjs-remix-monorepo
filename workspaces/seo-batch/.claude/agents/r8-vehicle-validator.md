@@ -4,6 +4,11 @@ description: >-
   Validator canonique R8_VEHICLE. Vérifie la pureté hub véhicule, la cohérence
   des variantes et l'absence de dérive vers marque, transaction, how-to,
   référence ou diagnostic.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R8_VEHICLE
 ---
 

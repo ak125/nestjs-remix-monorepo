@@ -5,6 +5,11 @@ description: >-
   navigation globale : l'outil de diagnostic peut y être l'entrée prioritaire,
   sans dériver vers catalogue, article, diagnostic détaillé, guide d'achat ou
   transaction.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R0_HOME
 ---
 

@@ -5,6 +5,11 @@ description: >-
   navigationnelle et l'absence de dérive vers catalogue, article, diagnostic
   détaillé, guide ou transaction. Accepte l'ouverture prioritaire de l'outil de
   diagnostic.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R0_HOME
 ---
 

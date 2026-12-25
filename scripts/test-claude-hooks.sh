@@ -1291,6 +1291,15 @@ for ws in workspaces/*/; do
     "$(diff <(echo "$NEUTRALISES") <(echo "$REFUSES") && echo identiques)"
 done
 
+# Un agent sans liste `tools` hérite de tous les outils, écriture et base comprises. Ceux qui
+# ne rendent qu'un verdict ou un JSON gardent une liste fermée, en lecture.
+OUVERTS=""
+for f in workspaces/seo-batch/.claude/agents/*-{validator,execution}.md; do
+  OUTILS=$(sed -n '2,/^---$/p' "$f" | awk '/^tools:/ { l = 1; next } l && /^  - / { print $2; next } { l = 0 }' | xargs)
+  [ "$OUTILS" = "Read Glob Grep REPL" ] || OUVERTS="$OUVERTS $(basename "$f")=[$OUTILS]"
+done
+assert_contains "agents validator et execution : outils en lecture seule" "^aucun$" "${OUVERTS:-aucun}"
+
 # ============================================================
 # Guard : pretool-supabase-guard.sh — base en lecture seule pour les agents
 # ============================================================
