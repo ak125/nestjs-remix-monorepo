@@ -122,7 +122,7 @@ export function BlogInternalLinks() {
               <ul className="space-y-1.5">
                 <li>
                   <Link
-                    to="/pieces"
+                    to="/#catalogue"
                     className="text-sm text-gray-600 hover:text-blue-600 transition-colors"
                   >
                     Toutes les pièces auto

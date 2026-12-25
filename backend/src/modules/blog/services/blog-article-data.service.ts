@@ -166,7 +166,7 @@ export class BlogArticleDataService {
       // 1. Trouver le pg_id depuis pieces_gamme
       const { data: gammeData } = await this.supabaseService.client
         .from(TABLES.pieces_gamme)
-        .select('pg_id, pg_name')
+        .select('pg_id, pg_name, pg_img')
         .eq('pg_alias', pg_alias)
         .single();
 
@@ -203,9 +203,9 @@ export class BlogArticleDataService {
       article.pg_alias = pg_alias;
       article.pg_id = gammeData.pg_id;
 
-      // Ajouter l'image featured basée sur le pg_alias
+      // Le fichier image est pg_img : il diffère de pg_alias pour certaines gammes
       article.featuredImage = this.transformService.buildImageUrl(
-        `${pg_alias}.webp`,
+        gammeData.pg_img || `${pg_alias}.webp`,
         'articles/gammes-produits/catalogue',
       );
 

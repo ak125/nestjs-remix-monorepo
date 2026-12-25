@@ -26,7 +26,7 @@ const FAQ_ITEMS: FAQItem[] = [
     question: "Comment choisir une pièce compatible avec mon véhicule ?",
     answer:
       "La méthode la plus fiable est de vérifier la référence OEM (constructeur) de la pièce d'origine, visible sur la pièce elle-même ou dans le carnet d'entretien. Vous pouvez aussi utiliser notre sélecteur de véhicule pour filtrer les pièces par marque, modèle et motorisation. Comparez ensuite les caractéristiques techniques (dimensions, puissance, connectique) avec la fiche produit.",
-    link: { label: "Utiliser le sélecteur de véhicule", href: "/pieces" },
+    link: { label: "Utiliser le sélecteur de véhicule", href: "/#catalogue" },
   },
   {
     question: "Quelle différence entre pièce OEM et adaptable ?",

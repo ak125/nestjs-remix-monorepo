@@ -101,7 +101,7 @@ export function sanitizePurchaseGuideForR1(
 export function buildR1Breadcrumbs(pgName: string) {
   return [
     { label: "Accueil", href: "/" },
-    { label: "Pièces Auto", href: "/pieces" },
+    { label: "Pièces Auto", href: "/#catalogue" },
     { label: pgName || "Pièce", current: true as const },
   ];
 }
@@ -206,7 +206,7 @@ export function buildGammeJsonLd(params: {
               "@type": "ListItem",
               position: 2,
               name: "Pièces Auto",
-              item: "https://www.automecanik.com/pieces",
+              item: "https://www.automecanik.com/#catalogue",
             },
             {
               "@type": "ListItem",

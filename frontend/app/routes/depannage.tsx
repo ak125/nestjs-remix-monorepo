@@ -100,7 +100,7 @@ const CROSS_LINKS = [
     color: "from-blue-500",
   },
   {
-    href: "/pieces",
+    href: "/#catalogue",
     icon: ShoppingCart,
     title: "Catalogue de pièces",
     description:
