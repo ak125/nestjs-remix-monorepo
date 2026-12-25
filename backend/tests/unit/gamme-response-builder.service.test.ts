@@ -363,14 +363,21 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // « Liens utiles » (ADR-103 D5, consolidation active) : le lien conseils
   // (conseilsHref) n'est rendu que si la page sert guideAchat. Le compter comme
   // déjà lié sans ce bloc retirait aussi le lien guide (doublon supposé).
-  describe('lien guide des « Liens utiles »', () => {
+  describe('directives R1 et lien guide des « Liens utiles »', () => {
     const conseilsPath = '/blog-pieces-auto/conseils/disque-de-frein';
 
-    const buildWithBlog = (blog: Record<string, string | null> | null) => {
+    const buildWithBlog = (
+      blog: Record<string, string | null> | null,
+      page: { pg_alias: string; pg_level: string } | null = null,
+    ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
         const payload = makeBaseRpcPayload();
-        return { ...payload, aggregatedData: { ...payload.aggregatedData, blog } };
+        return {
+          ...payload,
+          pageData: { ...payload.pageData, ...page },
+          aggregatedData: { ...payload.aggregatedData, blog },
+        };
       });
       const buyingGuideService = {
         getBuyingGuideContractV1: jest.fn(async () => null),
@@ -403,6 +410,19 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         r4ConsolidationOff,
       );
     };
+
+    it.each([
+      ['1182', 'butee-elastique-d-amortisseur', '1', 'noindex, follow', false],
+      ['1182', 'butee-elastique-d-amortisseur', '2', 'noindex, follow', false],
+      ['854', 'amortisseur', '1', 'index, follow', true],
+      ['854', 'amortisseur', '2', 'noindex, nofollow', false],
+    ] as const)('R1 %s (%s), niveau %s', async (id, alias, level, robots, indexable) => {
+      const service = buildWithBlog(null, { pg_alias: alias, pg_level: level });
+      const result = await service.buildRpcV2Response(id);
+      expect(result.meta.robots).toBe(robots);
+      expect(result.meta.canonical).toBe(`pieces/${alias}-${id}.html`);
+      expect(result.seoValidation).toMatchObject({ robots, isIndexable: indexable });
+    });
 
     it('conseils non servi par la page : le lien guide mène aux conseils', async () => {
       const result = await buildWithBlog(null).buildRpcV2Response('479');
