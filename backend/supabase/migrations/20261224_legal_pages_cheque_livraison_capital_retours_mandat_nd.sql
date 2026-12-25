@@ -14,9 +14,14 @@
 --   pièce défectueuse ni une erreur de notre part ;
 -- * délais de renvoi et de remboursement de la loi, absents des anciens textes ; le
 --   bon de retour est demandé, sans être une condition du remboursement ;
--- * Monaco, décision du 24 déc. 2026, 17:21 UTC : nommé dans la zone livrée (cgv deux
---   fois, liv une fois) et au port offert dès 150 € (liv) ; 1 à 3 jours ouvrés (liv,
+-- * Monaco, décision du 24 déc. 2026, 17:21 UTC : nommé dans la zone livrée (cgv et
+--   liv, deux fois chacune) et au port offert dès 150 € (liv) ; 1 à 3 jours ouvrés (liv,
 --   deux fois). La description de liv ne le cite pas : elle serait trop longue.
+-- PROPOSÉ, en attente de l'accord de Marwane sur les deux textes (ND-7, 25 déc. 2026) :
+-- * consigne : même paragraphe dans cgv (3.1) et gcrg, ancienne pièce à renvoyer dans
+--   les 30 jours après la réception, consigne remboursée en entier ;
+-- * zones livrées : cgv (article 5) et liv disent aussi que nous ne livrons pas en
+--   outre-mer (question 180, déjà appliquée par le site).
 -- description (balise lue par Google) : paiement perd « chèque, » ; celle de liv est
 -- réécrite avec les délais de la page et le port offert dès 150 €, hors Corse.
 -- Fins de ligne \r\n en base, reprises telles quelles.
@@ -32,13 +37,13 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE nd_empreintes (alias text, avant text, apres text, desc_avant text, desc_apres text) ON COMMIT DROP;
   INSERT INTO nd_empreintes (alias, avant, apres, desc_avant, desc_apres) VALUES
-    ('cgv', 'ff59043af9d2cbfdc10ed5316197039b', 'd4f663eb95d6dca12b02e7b7d71c5827',
+    ('cgv', 'ff59043af9d2cbfdc10ed5316197039b', 'b1dcbe321e82fe0793a62a552f2fda1a',
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('cpuc', '0da2d6e54ec0268766596f9b91fb19bf', 'dd58881346d818ec7fefc1235b8f5f44',
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
-    ('gcrg', '2ed399e26ede2e72449bbd075bf88524', '57b9545c6ff36d8e5354529ffcde1af2',
+    ('gcrg', '2ed399e26ede2e72449bbd075bf88524', '29f8defb6c6fcbf5bf94c3a6b98b5dfd',
       '42383f016cc3d9c3e9b3821729861b3c', '42383f016cc3d9c3e9b3821729861b3c'),
-    ('liv', '9acce49018be085820db8d664ab3fee1', '2cd719b2cba8fb27231fdf18798fce11',
+    ('liv', '9acce49018be085820db8d664ab3fee1', '379b33c534a2c5cd22263c0615fb0f72',
       'dc4859723cc9ce1d2454de0da4184500', '4ea3cd1683158e76c38612158de10e02'),
     ('ml', 'f0d8354abaceb394d3e5b65a2015ca89', '6158bf4399ad7c155300abfc0db06e61',
       '8d4eac475606b539104882339ca9ae05', '8d4eac475606b539104882339ca9ae05'),
@@ -49,10 +54,16 @@ BEGIN
 
   CREATE TEMP TABLE nd_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
   INSERT INTO nd_phrases (alias, champ, avant, apres) VALUES
+    ('cgv', 'content', '<h2>4. Commande</h2>',
+      E'<h3>3.1. Consigne</h3>\r\n<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>\r\n\r\n<h2>4. Commande</h2>'),
+    ('gcrg', 'content', '<h3>Procédure de retour</h3>',
+      E'<h3>Consigne</h3>\r\n<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>\r\n\r\n<h3>Procédure de retour</h3>'),
+    ('liv', 'content', '<h3>Frais de livraison</h3>',
+      E'<h3>Zones livrées</h3>\r\n<p>Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas en outre-mer.</p>\r\n\r\n<h3>Frais de livraison</h3>'),
     ('cgv', 'content', 'livrés en France métropolitaine et en Corse',
       'livrés en France métropolitaine, en Corse et à Monaco'),
     ('cgv', 'content', 'Livraison en France métropolitaine et Corse.',
-      'Livraison en France métropolitaine, Corse et Monaco.'),
+      'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas en outre-mer.'),
     ('liv', 'content', 'France métropolitaine et Corse</li>',
       'France métropolitaine, Corse et Monaco</li>'),
     ('liv', 'content', 'dès 150€ d''achat en France métropolitaine, hors Corse',

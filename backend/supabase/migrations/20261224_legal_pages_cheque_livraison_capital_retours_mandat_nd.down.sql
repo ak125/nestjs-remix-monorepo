@@ -15,13 +15,13 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE nd_empreintes (alias text, avant text, apres text, desc_avant text, desc_apres text) ON COMMIT DROP;
   INSERT INTO nd_empreintes (alias, avant, apres, desc_avant, desc_apres) VALUES
-    ('cgv', 'd4f663eb95d6dca12b02e7b7d71c5827', 'ff59043af9d2cbfdc10ed5316197039b',
+    ('cgv', 'b1dcbe321e82fe0793a62a552f2fda1a', 'ff59043af9d2cbfdc10ed5316197039b',
       'fd8a1e434d0842446d0d7ab1cf1b18e4', 'fd8a1e434d0842446d0d7ab1cf1b18e4'),
     ('cpuc', 'dd58881346d818ec7fefc1235b8f5f44', '0da2d6e54ec0268766596f9b91fb19bf',
       '2b13c963b9126892e7ecb49737ac9eed', '2b13c963b9126892e7ecb49737ac9eed'),
-    ('gcrg', '57b9545c6ff36d8e5354529ffcde1af2', '2ed399e26ede2e72449bbd075bf88524',
+    ('gcrg', '29f8defb6c6fcbf5bf94c3a6b98b5dfd', '2ed399e26ede2e72449bbd075bf88524',
       '42383f016cc3d9c3e9b3821729861b3c', '42383f016cc3d9c3e9b3821729861b3c'),
-    ('liv', '2cd719b2cba8fb27231fdf18798fce11', '9acce49018be085820db8d664ab3fee1',
+    ('liv', '379b33c534a2c5cd22263c0615fb0f72', '9acce49018be085820db8d664ab3fee1',
       '4ea3cd1683158e76c38612158de10e02', 'dc4859723cc9ce1d2454de0da4184500'),
     ('ml', '6158bf4399ad7c155300abfc0db06e61', 'f0d8354abaceb394d3e5b65a2015ca89',
       '8d4eac475606b539104882339ca9ae05', '8d4eac475606b539104882339ca9ae05'),
@@ -32,9 +32,15 @@ BEGIN
 
   CREATE TEMP TABLE nd_phrases (alias text, champ text, avant text, apres text) ON COMMIT DROP;
   INSERT INTO nd_phrases (alias, champ, avant, apres) VALUES
+    ('cgv', 'content', E'<h3>3.1. Consigne</h3>\r\n<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>\r\n\r\n<h2>4. Commande</h2>',
+      '<h2>4. Commande</h2>'),
+    ('gcrg', 'content', E'<h3>Consigne</h3>\r\n<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>\r\n\r\n<h3>Procédure de retour</h3>',
+      '<h3>Procédure de retour</h3>'),
+    ('liv', 'content', E'<h3>Zones livrées</h3>\r\n<p>Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas en outre-mer.</p>\r\n\r\n<h3>Frais de livraison</h3>',
+      '<h3>Frais de livraison</h3>'),
     ('cgv', 'content', 'livrés en France métropolitaine, en Corse et à Monaco',
       'livrés en France métropolitaine et en Corse'),
-    ('cgv', 'content', 'Livraison en France métropolitaine, Corse et Monaco.',
+    ('cgv', 'content', 'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas en outre-mer.',
       'Livraison en France métropolitaine et Corse.'),
     ('liv', 'content', 'France métropolitaine, Corse et Monaco</li>',
       'France métropolitaine et Corse</li>'),

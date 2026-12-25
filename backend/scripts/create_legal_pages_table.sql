@@ -82,7 +82,8 @@ VALUES (
 
 <h2>7. Droit de rétractation et retour produits</h2>
 <h3>7.1. Droit de rétractation</h3>
-<p>Conformément aux articles du Code de la Consommation, vous disposez d''un droit de rétractation de 14 jours ouvrés à compter de la réception de la commande.</p>
+<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part.</p>
+<p>Renvoyez la pièce dans les 14 jours après nous avoir prévenus. Nous vous remboursons dans les 14 jours après votre demande, livraison standard comprise. Nous pouvons attendre d''avoir reçu la pièce ou la preuve de son envoi. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>
 
 <h3>7.2. Droit de retour produit</h3>
 <p>Le client doit contacter le Service Clients au 01 77 69 58 92 pour convenir des modalités du retour.</p>
@@ -205,25 +206,25 @@ VALUES (
 <h2>Livraison avec Colissimo</h2>
 <p>Colissimo est le service de livraison de La Poste, convient pour les colis de moins de 30kg.</p>
 <ul>
-<li><strong>Rapidité :</strong> livraison en 24/48H (2 jours ouvrables) après le départ de nos entrepôts</li>
+<li><strong>Rapidité :</strong> 1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition</li>
 <li><strong>Traçabilité :</strong> suivez votre colis en ligne avec votre n° de colis</li>
 </ul>
 
 <h2>Livraison avec GLS</h2>
-<p>GLS assure la livraison avec des délais de 24 à 48H.</p>
+<p>GLS assure la livraison avec des délais de 1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition.</p>
 <ul>
-<li><strong>Rapidité :</strong> 24 à 48H (1 à 2 jours ouvrables) après départ</li>
+<li><strong>Rapidité :</strong> 1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition</li>
 <li><strong>Traçabilité :</strong> suivi continu en ligne</li>
 </ul>
 
 <h2>Livraison avec DHL</h2>
-<p>DHL est spécialisé dans la livraison partout dans le monde entier avec des services de livraison express.</p>
+<p>DHL est spécialisé dans la livraison avec des services de livraison express.</p>
 
 <h2>Livraison en point relais</h2>
-<p>Récupérez votre colis dans le relais le plus proche. Délai de livraison : 24 à 48H après le départ de nos entrepôts.</p>
+<p>Récupérez votre colis dans le relais le plus proche. Délai de livraison : 1 à 3 jours ouvrés en France continentale et à Monaco, 3 à 5 jours ouvrés en Corse, après l''expédition.</p>
 
 <h2>Zones de livraison</h2>
-<p>Nous livrons en France métropolitaine, en Corse et à Monaco.</p>',
+<p>Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas en outre-mer.</p>',
   true
 ) ON CONFLICT (alias) DO UPDATE SET
   title = EXCLUDED.title,
@@ -240,15 +241,12 @@ VALUES (
   'garantie, retour, remboursement, échange, automecanik',
   'Garantie et Retour',
   '<h2>Retour produit, échange ou remboursement</h2>
-<p>Le client dispose d''un délai de 15 jours à partir de la date de réception de ses produits pour passer une demande de retour, échange ou remboursement.</p>
+<p>Vous disposez de 14 jours calendaires après réception pour changer d''avis, sans donner de motif. Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement la valeur qu''elle a perdue, jusqu''au prix entier si elle n''a plus aucune valeur. Cette déduction ne s''applique pas à une pièce défectueuse ni à une erreur de notre part. Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part.</p>
+<p>Renvoyez la pièce dans les 14 jours après nous avoir prévenus. Nous vous remboursons dans les 14 jours après votre demande, livraison standard comprise. Nous pouvons attendre d''avoir reçu la pièce ou la preuve de son envoi. Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>
 <p>Pour toute demande de retour, rendez-vous sur votre espace client pour télécharger votre bon de retour.</p>
 
-<h3>Conditions de retour</h3>
-<ul>
-<li>La pièce doit être en bon état (non utilisée, pas de traces de montage)</li>
-<li>La pièce doit être dans son emballage d''origine (ni déchiré, ni scotché)</li>
-<li>Joindre le bon de retour signé à l''extérieur du colis</li>
-</ul>
+<h3>Bon de retour</h3>
+<p>Joignez le bon de retour au colis : votre remboursement ira plus vite.</p>
 
 <p><strong>Adresse de retour :</strong><br>
 AutoMecaniK.com - Service retour<br>
@@ -257,11 +255,12 @@ AutoMecaniK.com - Service retour<br>
 France</p>
 
 <h2>Retour consigne</h2>
-<p>Les pièces en échange standard doivent être retournées dans l''EMBALLAGE D''ORIGINE dans un délai de 30 jours.</p>
+<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>
 <p>Dès réception et vérification, le remboursement sera effectué selon le mode de paiement initial.</p>
 
 <h2>Retour garantie</h2>
-<p>Les produits vendus sur AutoMecaniK.com sont généralement garantis un an selon les articles 1641 et suivants du Code civil.</p>
+<p>Tous les produits vendus sur Automecanik.com bénéficient de la <strong>garantie légale de conformité</strong> (articles L.217-4 et suivants du Code de la consommation) et de la <strong>garantie des vices cachés</strong> (articles 1641 et suivants du Code civil).</p>
+<p>La plupart des produits bénéficient également d''une <strong>garantie fabricant d''un an</strong>.</p>
 <p>Les pièces retournées sous garantie seront soumises à l''expertise du constructeur.</p>
 <p>En cas d''acceptation, le produit défectueux sera réparé ou échangé contre le même produit neuf.</p>
 
@@ -307,7 +306,8 @@ VALUES (
 <p>Téléchargez votre bon de retour depuis votre « espace client ». Les bons de retour sont utilisés si la pièce ne se monte pas, est défectueuse ou ne correspond pas.</p>
 
 <h3>5. Comment retourner une pièce consignée ?</h3>
-<p>Rendez-vous dans votre « espace client ». Les pièces en échange standard doivent être retournées dans l''emballage d''origine. Le remboursement sera effectué dès réception.</p>',
+<p>Rendez-vous dans votre « espace client ».</p>
+<p>Certaines pièces sont vendues avec une consigne. Son montant est affiché avant le paiement et s''ajoute au prix de la pièce. Renvoyez-nous l''ancienne pièce dans les 30 jours après la réception de votre commande : nous vous remboursons la consigne en entier, par le moyen de paiement utilisé lors de la commande. Sans retour de l''ancienne pièce dans ce délai, la consigne n''est pas remboursée. Si vous annulez votre achat dans les 14 jours et renvoyez la pièce neuve, la consigne vous est aussi remboursée.</p>',
   true
 ) ON CONFLICT (alias) DO UPDATE SET
   title = EXCLUDED.title,
