@@ -11769,6 +11769,38 @@
       ]
     },
     {
+      "columns": [
+        {
+          "hasDefault": true,
+          "name": "only_row",
+          "nullable": true,
+          "type": "boolean     PRIMARY KEY"
+        },
+        {
+          "hasDefault": false,
+          "name": "computed_at",
+          "nullable": false,
+          "type": "timestamptz"
+        }
+      ],
+      "deletePolicy": "FREE",
+      "domain": "UNKNOWN",
+      "id": "gamme_offered_brands_run",
+      "inMigrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "indexes": [],
+      "name": "gamme_offered_brands_run",
+      "owner": "__unassigned__",
+      "risk": "low",
+      "rlsEnabled": true,
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
       "columns": [],
       "deletePolicy": "FREE",
       "domain": "UNKNOWN",

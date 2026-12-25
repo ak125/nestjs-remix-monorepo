@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 9b34facc03f24b8529f85049997d8be5d5c101336de057d19cb8e0bf050479f6
+source_sha256: d48a43d8281ef269575278966d3e59fa534856833dac3e6831c28d349665a06b
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -19,12 +19,12 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 | Layer | Count |
 |---|---|
 | Files (Layer 1) | 3521 |
-| DB tables (Layer 1) | 320 |
-| DB RPC (Layer 1) | 276 |
+| DB tables (Layer 1) | 321 |
+| DB RPC (Layer 1) | 278 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1025 |
 
-Source sotFingerprint: `afd655a308d8`.
+Source sotFingerprint: `52dae64b4a9f`.
 
 ## Comment l'utiliser
 
@@ -164,8 +164,8 @@ Source sotFingerprint: `afd655a308d8`.
 ### UNKNOWN — Unknown (overlay non résolu)
 
 - **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
-- **DB tables**: 320
-- **DB RPC**: 276
+- **DB tables**: 321
+- **DB RPC**: 278
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)

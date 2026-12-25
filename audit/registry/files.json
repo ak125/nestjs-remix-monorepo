@@ -18463,7 +18463,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 746,
+      "loc": 755,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
       "risk": "low",
@@ -44516,7 +44516,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 397,
+      "loc": 423,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-rpc.thumbnails.test.ts",
       "risk": "low",
