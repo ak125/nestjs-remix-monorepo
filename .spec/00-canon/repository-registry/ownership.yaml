@@ -2106,6 +2106,14 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+
+  # Deux modèles au nom coréen masqués, réversible (mandat NI, action 10-A11).
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
