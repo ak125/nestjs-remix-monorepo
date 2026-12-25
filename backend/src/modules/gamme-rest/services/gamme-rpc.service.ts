@@ -15,9 +15,16 @@ import {
   GammeRpcAggregatedDataSchema,
   OfferedBrandsSchema,
 } from './gamme-rpc.schema';
+import {
+  DISPOS_VENDABLES,
+  ETAT_TARIF_GELE,
+} from '../../../database/services/vendable';
 import { HomepageRpcService } from '../../catalog/services/homepage-rpc.service';
 import { R6_GUIDE_LINK_CACHE_SEGMENTS } from '../../seo/services/r6-guide-link-policy.service';
 import { R4_CONSOLIDATION_CACHE_SUFFIXES } from '../../seo';
+
+/** Au-delà, la lecture des marques est abandonnée et vaut « indisponible ». */
+const BRANDS_READ_MS = 3000;
 
 /** Champs de get_homepage_families lus pour les vignettes gamme. */
 interface HomepageFamiliesShape {
@@ -112,7 +119,7 @@ export class GammeRpcService extends SupabaseBaseService {
 
   /** Clé des marques en vente lues à part, tant que la base ne les prépare pas. */
   private getBrandsCacheKey(pgId: number | string): string {
-    return `gamme:brands:v1:${pgId}`;
+    return `gamme:brands:v2:${pgId}`;
   }
 
   /** Clés Redis d'une gamme : données RPC, copie de secours, réponse par segment R6 (et drapeau R4), marques. */
@@ -397,7 +404,6 @@ export class GammeRpcService extends SupabaseBaseService {
    */
   async getPageBrands(
     pgId: number,
-    productName: string,
     prepared?: unknown,
   ): Promise<EquipementierRow[] | null> {
     const ready = OfferedBrandsSchema.safeParse(prepared);
@@ -416,17 +422,14 @@ export class GammeRpcService extends SupabaseBaseService {
       }, this.BRANDS_WAIT_MS);
     });
     try {
-      return await Promise.race([this.readBrands(pgId, productName), late]);
+      return await Promise.race([this.readBrands(pgId), late]);
     } finally {
       clearTimeout(timer);
     }
   }
 
   /** Cache, sinon lecture directe partagée entre les appels simultanés. */
-  private async readBrands(
-    pgId: number,
-    productName: string,
-  ): Promise<EquipementierRow[] | null> {
+  private async readBrands(pgId: number): Promise<EquipementierRow[] | null> {
     const running = this.brandReads.get(pgId);
     if (running) return running;
 
@@ -437,7 +440,7 @@ export class GammeRpcService extends SupabaseBaseService {
       );
       if (cached.success) return cached.data;
 
-      const brands = await this.getOfferedBrands(pgId, productName);
+      const brands = await this.getOfferedBrands(pgId);
       if (brands) {
         this.cacheService
           .set(key, brands, this.CACHE_TTL_SECONDS)
@@ -451,75 +454,108 @@ export class GammeRpcService extends SupabaseBaseService {
     return read;
   }
 
-  /** Lecture directe : une seule pièce témoin par marque, sans transmettre les offres.
-   * null = lecture indisponible ou tronquée, [] = aucun résultat confirmé. */
-  async getOfferedBrands(pgId: number, productName: string) {
+  /**
+   * Nom de pièce le plus fréquent parmi les pièces en vente de la gamme
+   * (par identifiant). C'est lui, et non le nom de la gamme, qui désigne la
+   * pièce principale : la gamme 416 « Filtre de boîte auto » vend des « Filtre
+   * hydraulique boîte automatique », et l'huile compte aussi des boîtiers.
+   * Partagé par les marques et, plus tard, par le prix « à partir de ».
+   * null = aucune pièce en vente. Lève si la lecture échoue.
+   */
+  async getMainPieceName(
+    pgId: number,
+    signal: AbortSignal = AbortSignal.timeout(BRANDS_READ_MS),
+  ): Promise<string | null> {
+    const onSale = () =>
+      this.supabase
+        .from('pieces')
+        .select('piece_fil_name,pieces_price!inner()', { count: 'exact' })
+        .eq('piece_pg_id', pgId)
+        .eq('piece_display', true)
+        .in('pieces_price.pri_dispo', [...DISPOS_VENDABLES])
+        .neq('pieces_price.pricing_state', ETAT_TARIF_GELE)
+        .gt('pieces_price.pri_vente_ttc_n', 0);
+    const read = async (query: ReturnType<typeof onSale>) => {
+      const { data, error, count } = await query.limit(1).abortSignal(signal);
+      if (error || !data || count === null) {
+        throw new Error(error?.code || 'incomplete');
+      }
+      return { name: data[0]?.piece_fil_name as string | undefined, count };
+    };
+
+    // Chaque tour lit un nom encore inconnu et le nombre de pièces restantes ;
+    // on s'arrête dès qu'aucun nom restant ne peut dépasser le premier.
+    const seen: string[] = [];
+    let best: { name: string; count: number } | null = null;
+    for (;;) {
+      const rest = await read(
+        seen.reduce(
+          (query, name) => query.neq('piece_fil_name', name),
+          onSale().not('piece_fil_name', 'is', null),
+        ),
+      );
+      if (!rest.name) return best?.name ?? null;
+      const { count } = await read(onSale().eq('piece_fil_name', rest.name));
+      seen.push(rest.name);
+      if (!best || count > best.count) best = { name: rest.name, count };
+      if (best.count >= rest.count - count) return best.name;
+    }
+  }
+
+  /**
+   * Marques à afficher sur la page R1, même règle pour toutes les gammes : au
+   * moins une pièce en vente dans la gamme, portant le nom de pièce principal.
+   * « En vente » = database/services/vendable.ts. Une pièce témoin par marque.
+   * null = lecture indisponible ou tronquée, [] = aucune marque, confirmé.
+   */
+  async getOfferedBrands(pgId: number) {
     try {
+      const signal = AbortSignal.timeout(BRANDS_READ_MS);
+      const pieceName = await this.getMainPieceName(pgId, signal);
+      if (pieceName === null) return [];
+
       const { data, error, count } = await this.supabase
         .from('pieces_marque')
         .select(
-          'pm_id,pm_name,pm_logo,pieces!inner(piece_id,pieces_price!inner(),pieces_relation_type!inner())',
+          'pm_id,pm_name,pm_logo,pieces!inner(piece_id,pieces_price!inner())',
           { count: 'exact' },
         )
         .eq('pm_display', '1')
         .eq('pieces.piece_pg_id', pgId)
         .eq('pieces.piece_display', true)
-        .eq('pieces.piece_fil_name', productName)
-        .eq('pieces.pieces_relation_type.rtp_pg_id', pgId)
-        .in('pieces.pieces_price.pri_dispo', ['1', '2', '3'])
+        .eq('pieces.piece_fil_name', pieceName)
+        .in('pieces.pieces_price.pri_dispo', [...DISPOS_VENDABLES])
+        .neq('pieces.pieces_price.pricing_state', ETAT_TARIF_GELE)
         .gt('pieces.pieces_price.pri_vente_ttc_n', 0)
         .limit(1, { referencedTable: 'pieces' })
         .order('pm_name')
-        .abortSignal(AbortSignal.timeout(3000));
+        .abortSignal(signal);
 
       if (error || !data || count !== data.length) {
         throw new Error(error?.code || 'incomplete');
       }
-      return data
-        .map(({ pm_id, pm_name, pm_logo }) => ({
+      // Deux fiches peuvent porter le même nom (VDO) : un seul logo, le premier connu.
+      const brands = new Map<
+        string,
+        { pm_id: string; pm_name: string; pm_logo?: string }
+      >();
+      for (const { pm_id, pm_name, pm_logo } of data) {
+        const name = String(pm_name ?? '').trim();
+        if (!name || brands.get(name)?.pm_logo) continue;
+        if (brands.has(name) && !pm_logo) continue;
+        brands.set(name, {
           pm_id: String(pm_id),
-          pm_name: String(pm_name ?? '').trim(),
+          pm_name: name,
           pm_logo: pm_logo ?? undefined,
-        }))
-        .filter((row) => row.pm_name);
+        });
+      }
+      return [...brands.values()];
     } catch (error) {
       this.logger.warn(
         `R1 marques indisponibles pg=${pgId} (${error instanceof Error ? error.message : 'unknown'})`,
       );
       return null;
     }
-  }
-
-  /**
-   * Récupère les logos équipementiers (pieces_marque.pm_logo) pour une liste de
-   * noms de marques. Le fallback `top_brands` (gamme_stats) n'expose pas le logo ;
-   * cette lookup bornée (≤ quelques marques, sur cache-miss page uniquement) permet
-   * de l'enrichir avant buildEquipementierLogoUrl (qui gère le DEFAULT_LOGO si null).
-   * @returns Map clé = UPPER(pm_name), valeur = pm_logo (filename) | null
-   */
-  async getEquipementierLogos(
-    brandNames: string[],
-  ): Promise<Map<string, string | null>> {
-    const map = new Map<string, string | null>();
-    const names = [...new Set(brandNames.filter((n): n is string => !!n))];
-    if (names.length === 0) return map;
-
-    const { data, error } = await this.supabase
-      .from('pieces_marque')
-      .select('pm_name, pm_logo')
-      .in('pm_name', names);
-
-    if (error) {
-      this.logger.warn(`⚠️ getEquipementierLogos: ${error.message}`);
-      return map;
-    }
-
-    for (const row of data ?? []) {
-      if (row.pm_name) {
-        map.set(String(row.pm_name).toUpperCase(), row.pm_logo ?? null);
-      }
-    }
-    return map;
   }
 
   /**

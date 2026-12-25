@@ -77,11 +77,9 @@ export class GammeRestRpcV2Controller {
         ),
       );
       const cached = await this.cacheService.get<GammePageResponse>(cacheKey);
-      // Les anciennes réponses du pilote ne contiennent que le top SEO.
-      if (
-        cached &&
-        (pgIdNum !== 7 || cached.performance?.equipementiers_degraded === 0)
-      ) {
+      // Sans ce marqueur, la réponse date d'avant la lecture des marques en
+      // vente et ne contient que le top SEO : elle est reconstruite.
+      if (cached?.performance?.equipementiers_degraded === 0) {
         this.logger.log(`RPC V2 RESPONSE CACHE HIT pour gamme ${pgIdNum}`);
         return {
           ...cached,

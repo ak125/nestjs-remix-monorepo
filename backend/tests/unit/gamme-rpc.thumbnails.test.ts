@@ -56,94 +56,275 @@ describe('GammeRpcService.getGammeThumbnails', () => {
   });
 });
 
-describe('GammeRpcService.getOfferedBrands — catalogue R1', () => {
-  const rows = Array.from({ length: 13 }, (_, i) => ({
-    pm_id: i + 1,
-    pm_name: `Marque ${i + 1}`,
-    pm_logo: null,
-    pieces: [{ piece_id: i + 1 }],
-  }));
+describe('GammeRpcService.getOfferedBrands — marques en vente d’une gamme R1', () => {
+  type Piece = {
+    pg: number;
+    nom: string | null;
+    marque: string;
+    enVente?: boolean;
+    gelee?: boolean;
+  };
 
-  function setup(data = rows, count = data.length, error: unknown = null) {
-    const query = {
-      select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
-      gt: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockReturnThis(),
-      order: jest.fn().mockReturnThis(),
-      abortSignal: jest.fn().mockResolvedValue({ data, count, error }),
+  /** Base simulée : applique les filtres reçus, comme PostgREST. */
+  function setup(
+    pieces: Piece[],
+    marques: Array<{
+      pm_id: number;
+      pm_name: string;
+      pm_display?: string;
+      pm_logo?: string | null;
+    }>,
+    panne: { pieces?: unknown; marques?: unknown; tronque?: boolean } = {},
+  ) {
+    const appels: Array<{ table: string; select: string; filtres: string[] }> =
+      [];
+    const from = (table: string) => {
+      const appel = { table, select: '', filtres: [] as string[] };
+      appels.push(appel);
+      const tests: Array<(p: Piece) => boolean> = [];
+      const col = (c: string) => c.replace(/^pieces\./, '');
+      const ajoute = (op: string, c: string, v: unknown) => {
+        appel.filtres.push(`${c} ${op} ${JSON.stringify(v)}`);
+        const nom = col(c);
+        if (nom === 'piece_pg_id') tests.push((p) => p.pg === v);
+        if (nom === 'piece_fil_name' && op === 'eq')
+          tests.push((p) => p.nom === v);
+        if (nom === 'piece_fil_name' && op === 'neq')
+          tests.push((p) => p.nom !== null && p.nom !== v);
+        if (nom === 'piece_fil_name' && op === 'not')
+          tests.push((p) => p.nom !== null);
+        if (nom === 'pieces_price.pri_dispo')
+          tests.push((p) => p.enVente !== false);
+        if (nom === 'pieces_price.pricing_state') tests.push((p) => !p.gelee);
+        return q;
+      };
+      const q: any = {
+        select: (s: string) => ((appel.select = s), q),
+        eq: (c: string, v: unknown) => ajoute('eq', c, v),
+        neq: (c: string, v: unknown) => ajoute('neq', c, v),
+        not: (c: string, _op: string, v: unknown) => ajoute('not', c, v),
+        in: (c: string, v: unknown) => ajoute('in', c, v),
+        gt: (c: string, v: unknown) => ajoute('gt', c, v),
+        limit: () => q,
+        order: () => q,
+        abortSignal: async () => {
+          const lignes = pieces.filter((p) => tests.every((ok) => ok(p)));
+          if (table === 'pieces') {
+            if (panne.pieces)
+              return { data: null, count: null, error: panne.pieces };
+            return {
+              data: lignes.slice(0, 1).map((p) => ({ piece_fil_name: p.nom })),
+              count: lignes.length,
+              error: null,
+            };
+          }
+          if (panne.marques)
+            return { data: null, count: null, error: panne.marques };
+          const data = marques.filter(
+            (m) =>
+              (m.pm_display ?? '1') === '1' &&
+              lignes.some((p) => p.marque === m.pm_name),
+          );
+          return {
+            data,
+            count: data.length + (panne.tronque ? 1 : 0),
+            error: null,
+          };
+        },
+      };
+      return q;
     };
     const svc = Object.create(GammeRpcService.prototype) as GammeRpcService;
-    Object.assign(svc, {
-      logger: { warn: jest.fn() },
-      supabase: { from: jest.fn().mockReturnValue(query) },
-    });
-    return { svc, query };
+    Object.assign(svc, { logger: { warn: jest.fn() }, supabase: { from } });
+    return { svc, appels };
   }
+  const noms = async (svc: GammeRpcService, pg: number) =>
+    (await svc.getOfferedBrands(pg))?.map((b) => b.pm_name);
+  const lot = (n: number, p: Piece) => Array.from({ length: n }, () => p);
 
-  it('ne plafonne que les pièces témoins de chaque marque', async () => {
-    const { svc, query } = setup();
-    const brands = await svc.getOfferedBrands(7, 'Filtre à huile');
-    expect(brands?.map((b) => b.pm_name)).toEqual(rows.map((r) => r.pm_name));
-    expect(brands?.[0]).not.toHaveProperty('pieces');
-    expect(query.limit).toHaveBeenCalledTimes(1);
-    expect(query.limit).toHaveBeenCalledWith(1, { referencedTable: 'pieces' });
-    expect(query.eq).toHaveBeenCalledWith(
-      'pieces.piece_fil_name',
-      'Filtre à huile',
+  it('huile : NRF ne vend que des boîtiers, elle ne s’affiche pas', async () => {
+    const { svc } = setup(
+      [
+        ...lot(2, { pg: 7, nom: 'Boîtier filtre à huile', marque: 'NRF' }),
+        ...lot(3, { pg: 7, nom: 'Filtre à huile', marque: 'BOSCH' }),
+        { pg: 7, nom: 'Filtre à huile', marque: 'PURFLUX' },
+      ],
+      [
+        { pm_id: 1, pm_name: 'BOSCH' },
+        { pm_id: 2, pm_name: 'NRF' },
+        { pm_id: 3, pm_name: 'PURFLUX' },
+      ],
     );
-    expect(query.eq).toHaveBeenCalledWith('pieces.piece_display', true);
-    expect(query.eq).toHaveBeenCalledWith(
-      'pieces.pieces_relation_type.rtp_pg_id',
-      7,
+    await expect(noms(svc, 7)).resolves.toEqual(['BOSCH', 'PURFLUX']);
+  });
+
+  it('boîte auto : le nom de pièce compte, pas celui de la gamme', async () => {
+    const { svc } = setup(
+      [
+        ...lot(3, {
+          pg: 416,
+          nom: 'Kit de filtre hydraulique boîte automatique',
+          marque: 'FEBI',
+        }),
+        ...lot(4, {
+          pg: 416,
+          nom: 'Filtre hydraulique boîte automatique',
+          marque: 'MANN FILTER',
+        }),
+        { pg: 416, nom: null, marque: 'KNECHT' },
+        {
+          pg: 416,
+          nom: 'Filtre hydraulique boîte automatique',
+          marque: 'BOSCH',
+          enVente: false,
+        },
+      ],
+      [
+        { pm_id: 1, pm_name: 'BOSCH' },
+        { pm_id: 2, pm_name: 'FEBI' },
+        { pm_id: 3, pm_name: 'KNECHT' },
+        { pm_id: 4, pm_name: 'MANN FILTER' },
+      ],
     );
-    expect(query.in).toHaveBeenCalledWith('pieces.pieces_price.pri_dispo', [
-      '1',
-      '2',
-      '3',
+    await expect(svc.getMainPieceName(416)).resolves.toBe(
+      'Filtre hydraulique boîte automatique',
+    );
+    await expect(noms(svc, 416)).resolves.toEqual(['MANN FILTER']);
+  });
+
+  it('nom le plus fréquent : parmi les pièces en vente, quel que soit l’ordre lu', async () => {
+    const { svc } = setup(
+      [
+        { pg: 624, nom: "Bague d'étanchéité palier de cardan", marque: 'A' },
+        ...lot(2, { pg: 624, nom: "Bague d'étanchéité cardan", marque: 'A' }),
+        ...lot(9, {
+          pg: 624,
+          nom: "Bague d'étanchéité cardan",
+          marque: 'A',
+          enVente: false,
+        }),
+        ...lot(3, {
+          pg: 624,
+          nom: "Bague d'étanchéité différentiel",
+          marque: 'A',
+        }),
+      ],
+      [],
+    );
+    await expect(svc.getMainPieceName(624)).resolves.toBe(
+      "Bague d'étanchéité différentiel",
+    );
+  });
+
+  it('tarif gelé : la pièce n’est pas en vente', async () => {
+    const { svc } = setup(
+      [
+        { pg: 8, nom: 'Filtre à air', marque: 'BOSCH' },
+        { pg: 8, nom: 'Filtre à air', marque: 'MAGNETI MARELLI', gelee: true },
+      ],
+      [
+        { pm_id: 1, pm_name: 'BOSCH' },
+        { pm_id: 2, pm_name: 'MAGNETI MARELLI' },
+      ],
+    );
+    await expect(noms(svc, 8)).resolves.toEqual(['BOSCH']);
+  });
+
+  it('aucune pièce en vente : liste vide confirmée, sans lire les marques', async () => {
+    const { svc, appels } = setup(
+      [
+        {
+          pg: 334,
+          nom: 'Kit de réparation compresseur',
+          marque: 'NRF',
+          enVente: false,
+        },
+      ],
+      [{ pm_id: 1, pm_name: 'NRF' }],
+    );
+    await expect(svc.getOfferedBrands(334)).resolves.toEqual([]);
+    expect(appels.map((a) => a.table)).toEqual(['pieces']);
+  });
+
+  it('deux fiches du même nom : un seul logo ; marque masquée absente', async () => {
+    const { svc } = setup(
+      ['VDO', 'LPR'].map((marque) => ({ pg: 3902, nom: 'Injecteur', marque })),
+      [
+        { pm_id: 1, pm_name: 'LPR', pm_display: '0' },
+        { pm_id: 2, pm_name: 'VDO', pm_logo: null },
+        { pm_id: 3, pm_name: 'VDO', pm_logo: 'vdo.webp' },
+      ],
+    );
+    await expect(svc.getOfferedBrands(3902)).resolves.toEqual([
+      { pm_id: '3', pm_name: 'VDO', pm_logo: 'vdo.webp' },
     ]);
-    expect(query.gt).toHaveBeenCalledWith(
-      'pieces.pieces_price.pri_vente_ttc_n',
-      0,
-    );
   });
 
-  it('lecture trop longue : abandonnée à 3 s, jamais prise pour une liste vide', async () => {
-    const { svc, query } = setup(rows);
-    // Requête qui ne répond jamais : seule la limite de temps du service l'arrête.
-    query.abortSignal = jest.fn(
-      (signal: AbortSignal) =>
-        new Promise((resolve) =>
-          signal.addEventListener('abort', () =>
-            resolve({ data: null, error: { code: '' }, count: null }),
-          ),
-        ),
+  it('même définition de « en vente » pour le nom et pour les marques', async () => {
+    const { svc, appels } = setup(
+      [{ pg: 7, nom: 'Filtre à huile', marque: 'BOSCH' }],
+      [{ pm_id: 1, pm_name: 'BOSCH' }],
     );
-    const debut = Date.now();
-    await expect(svc.getOfferedBrands(7, 'Filtre à huile')).resolves.toBeNull();
-    expect(Date.now() - debut).toBeGreaterThanOrEqual(2900);
-    expect(Date.now() - debut).toBeLessThan(4000);
+    await svc.getOfferedBrands(7);
+    const vente = (table: string, prefixe: string) =>
+      appels
+        .find((a) => a.table === table)!
+        .filtres.filter((f) => /piece_display|pieces_price/.test(f))
+        .map((f) => f.replace(prefixe, ''))
+        .sort();
+    expect(vente('pieces', '')).toEqual([
+      'piece_display eq true',
+      'pieces_price.pri_dispo in ["1","2","3"]',
+      'pieces_price.pri_vente_ttc_n gt 0',
+      'pieces_price.pricing_state neq "FROZEN"',
+    ]);
+    expect(vente('pieces_marque', 'pieces.')).toEqual(vente('pieces', ''));
+    // 27 Go de liaisons : hors de la règle, elles ne sont pas lues.
+    expect(appels.map((a) => a.select).join()).not.toContain('relation_type');
   });
 
-  it('distingue liste vide, liste tronquée et panne', async () => {
-    for (const { svc } of [
-      setup(rows, 14),
-      setup([], 0, { code: 'timeout' }),
+  it('panne ou liste tronquée : null, jamais prise pour une liste vide', async () => {
+    const pieces = [{ pg: 7, nom: 'Filtre à huile', marque: 'BOSCH' }];
+    const marques = [{ pm_id: 1, pm_name: 'BOSCH' }];
+    for (const panne of [
+      { pieces: { code: 'timeout' } },
+      { marques: { code: 'timeout' } },
+      { tronque: true },
     ]) {
       await expect(
-        svc.getOfferedBrands(7, 'Filtre à huile'),
+        setup(pieces, marques, panne).svc.getOfferedBrands(7),
       ).resolves.toBeNull();
     }
-    await expect(
-      setup([]).svc.getOfferedBrands(7, 'Filtre à huile'),
-    ).resolves.toEqual([]);
+  });
+
+  it('lecture trop longue : abandonnée à 3 s en tout', async () => {
+    const { svc } = setup([], []);
+    // Requête qui ne répond jamais : seule la limite de temps du service l'arrête.
+    const attente: any = new Proxy(
+      {},
+      {
+        get: (_c, prop) =>
+          prop === 'abortSignal'
+            ? (signal: AbortSignal) =>
+                new Promise((resolve) =>
+                  signal.addEventListener('abort', () =>
+                    resolve({ data: null, error: { code: '' }, count: null }),
+                  ),
+                )
+            : () => attente,
+      },
+    );
+    Object.assign(svc, { supabase: { from: () => attente } });
+    const debut = Date.now();
+    await expect(svc.getOfferedBrands(7)).resolves.toBeNull();
+    expect(Date.now() - debut).toBeGreaterThanOrEqual(2900);
+    expect(Date.now() - debut).toBeLessThan(4000);
   });
 });
 
 describe('GammeRpcService.getPageBrands — la page n’attend pas la liste', () => {
   const LISTE = [{ pm_id: '1', pm_name: 'BOSCH', pm_logo: undefined }];
-  const CLE = 'gamme:brands:v1:7';
+  const CLE = 'gamme:brands:v2:7';
 
   function setup(lire: () => Promise<unknown>) {
     const store = new Map<string, unknown>();
@@ -176,13 +357,9 @@ describe('GammeRpcService.getPageBrands — la page n’attend pas la liste', ()
   it('liste préparée en base : rendue telle quelle, sans lecture ni cache', async () => {
     const { svc, lecture } = setup(async () => null);
     await expect(
-      svc.getPageBrands(7, 'Filtre à huile', [
-        { pm_id: 1, pm_name: 'BOSCH', pm_logo: null },
-      ]),
+      svc.getPageBrands(7, [{ pm_id: 1, pm_name: 'BOSCH', pm_logo: null }]),
     ).resolves.toEqual(LISTE);
-    await expect(svc.getPageBrands(7, 'Filtre à huile', [])).resolves.toEqual(
-      [],
-    );
+    await expect(svc.getPageBrands(7, [])).resolves.toEqual([]);
     expect(lecture).not.toHaveBeenCalled();
   });
 
@@ -190,8 +367,8 @@ describe('GammeRpcService.getPageBrands — la page n’attend pas la liste', ()
     const { svc, store, warn, lecture } = setup(() => apres(700, LISTE));
     const debut = Date.now();
     const [un, deux] = await Promise.all([
-      svc.getPageBrands(7, 'Filtre à huile'),
-      svc.getPageBrands(7, 'Filtre à huile'),
+      svc.getPageBrands(7),
+      svc.getPageBrands(7),
     ]);
     expect([un, deux]).toEqual([null, null]);
     expect(Date.now() - debut).toBeLessThan(500);
@@ -199,25 +376,21 @@ describe('GammeRpcService.getPageBrands — la page n’attend pas la liste', ()
     expect(store.has(CLE)).toBe(false);
     await apres(600, null);
     expect(store.get(CLE)).toEqual(LISTE);
-    await expect(svc.getPageBrands(7, 'Filtre à huile')).resolves.toEqual(
-      LISTE,
-    );
+    await expect(svc.getPageBrands(7)).resolves.toEqual(LISTE);
     expect(lecture).toHaveBeenCalledTimes(1);
   });
 
   it('lecture en panne : absence jamais mise en cache, relue à l’appel suivant', async () => {
     const { svc, store, lecture } = setup(async () => null);
-    await expect(svc.getPageBrands(7, 'Filtre à huile')).resolves.toBeNull();
-    await expect(svc.getPageBrands(7, 'Filtre à huile')).resolves.toBeNull();
+    await expect(svc.getPageBrands(7)).resolves.toBeNull();
+    await expect(svc.getPageBrands(7)).resolves.toBeNull();
     expect(store.size).toBe(0);
     expect(lecture).toHaveBeenCalledTimes(2);
   });
 
   it('liste préparée illisible : signalée, puis lecture à part', async () => {
     const { svc, warn } = setup(async () => LISTE);
-    await expect(
-      svc.getPageBrands(7, 'Filtre à huile', [{ pm_id: 1 }]),
-    ).resolves.toEqual(LISTE);
+    await expect(svc.getPageBrands(7, [{ pm_id: 1 }])).resolves.toEqual(LISTE);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('illisibles'));
   });
 });

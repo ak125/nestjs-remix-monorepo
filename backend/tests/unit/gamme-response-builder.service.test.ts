@@ -80,6 +80,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       getSeoFragmentsByTypeId: jest.fn(() => ({ fragment1: '', fragment2: '' })),
       getTechnicalCodesByTypeIds: jest.fn(async () => []),
       getGammeThumbnails: jest.fn(async () => new Map()),
+      getPageBrands: jest.fn(async () => []),
     }) as any;
 
   const makeAutoGuide = () => ({
@@ -599,6 +600,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       pgId: string,
       lire: (colonnes: string) => { data: unknown; error: unknown },
       brands: unknown = null,
+      aggregated: Record<string, unknown> = {},
     ) => {
       const lectures: string[] = [];
       const from = (table: string) => {
@@ -618,8 +620,14 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       };
       const rpcService = makeRpcServiceMock();
       rpcService.getPageBrands = jest.fn(async () => brands);
+      const payload = makeBaseRpcPayload();
+      rpcService.getPageDataRpcV2 = jest.fn(async () => ({
+        ...payload,
+        aggregatedData: { ...payload.aggregatedData, ...aggregated },
+      }));
+      const transformer = makeTransformerMock();
       const service = new GammeResponseBuilderService(
-        makeTransformerMock(),
+        transformer,
         rpcService,
         {
           getSupabaseClient: () => ({ from }),
@@ -654,7 +662,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       });
       const result: any = await service.buildRpcV2Response(pgId);
       const journal = (spy: jest.Mock) => spy.mock.calls.map((c) => String(c[0]));
-      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService };
+      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService, transformer };
     };
     const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
 
@@ -697,15 +705,45 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
     });
 
-    it('marques : liste reçue, en retard, et gamme hors pilote', async () => {
+    it.each(['7', '8', '416'])('gamme %s, marques : liste reçue, vide, puis en retard', async (pgId) => {
       const vide = () => ({ data: [], error: null });
-      const recue = await build('7', vide, [{ pm_id: '1', pm_name: 'BOSCH' }]);
-      expect(recue.result.performance.equipementiers_degraded).toBe(0);
-      const retard = await build('7', vide, null);
-      expect(retard.result.performance.equipementiers_degraded).toBe(1);
-      const autre = await build('8', vide);
-      expect(autre.result.performance).not.toHaveProperty('equipementiers_degraded');
-      expect(autre.rpcService.getPageBrands).not.toHaveBeenCalled();
+      for (const [marques, attendu] of [
+        [[{ pm_id: '1', pm_name: 'BOSCH' }], 0],
+        [[], 0],
+        [null, 1],
+      ] as const) {
+        const { result, rpcService } = await build(pgId, vide, marques);
+        expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
+        expect(result.performance.equipementiers_degraded).toBe(attendu);
+      }
+    });
+
+    it('marques : jamais le top SEO, et le texte d’une marque reste où il était servi', async () => {
+      const vide = () => ({ data: [], error: null });
+      const vendues = [
+        { pm_id: '1', pm_name: 'ATE' },
+        { pm_id: '2', pm_name: 'NPS' },
+      ];
+      const equipementiers = [
+        { pm_id: '1', pm_name: 'ATE', seg_content: 'Texte ATE' },
+        { pm_id: '9', pm_name: 'AISIN', seg_content: 'Texte AISIN' },
+      ];
+      const top = (n: number) => ({
+        gamme_stats: {
+          top_brands: Array.from({ length: n }, (_, i) => ({
+            name: `KNECHT ${i}`, count: 9, top: '1', stars: '6',
+          })),
+        },
+      });
+      for (const [n, texte] of [[2, 'Texte ATE'], [3, undefined]] as const) {
+        const { transformer } = await build('402', vide, vendues, { equipementiers, ...top(n) });
+        expect(transformer.processEquipementiers).toHaveBeenCalledWith([
+          { pm_id: '1', pm_name: 'ATE', seg_content: texte },
+          { pm_id: '2', pm_name: 'NPS', seg_content: undefined },
+        ]);
+      }
+      const sans = await build('402', vide, [], { equipementiers, ...top(3) });
+      expect(sans.result.equipementiers?.items ?? []).toEqual([]);
     });
   });
 
