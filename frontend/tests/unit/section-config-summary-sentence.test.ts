@@ -277,3 +277,68 @@ describe("extractSummaryPoints — phrases qui renvoient à une liste absente", 
     expect(last("S6", `<p>${sentence}</p>`)?.text).toBe(sentence);
   });
 });
+
+describe("extractSummaryPoints — phrases entières", () => {
+  const point = (content: string) =>
+    extractSummaryPoints(
+      [
+        ["S1", "<p>Première phrase assez longue pour le résumé.</p>"],
+        ["S2", "<p>Deuxième phrase assez longue pour le résumé.</p>"],
+        ["S3", "<p>Troisième phrase assez longue pour le résumé.</p>"],
+        ["S_GARAGE", content],
+      ].map(([sectionType, html], order) => ({
+        title: sectionType,
+        content: html,
+        sectionType,
+        order,
+        qualityScore: null,
+        sources: [],
+        anchor: sectionType,
+      })),
+    )[3]?.text;
+
+  it.each([
+    [
+      "condition",
+      "<p>Confiez l'intervention à un professionnel si :</p><ul><li>le piston ne rentre pas dans l'étrier</li></ul>",
+      "Confiez l'intervention à un professionnel si\u{a0}: le piston ne rentre pas dans l'étrier",
+    ],
+    [
+      "sous-titre avec condition",
+      "<h3>Contrôles (moteur tournant)</h3><p>Vérifiez le niveau dans le réservoir.</p>",
+      "Contrôles (moteur tournant)\u{a0}: Vérifiez le niveau dans le réservoir.",
+    ],
+    [
+      "tiret",
+      "<p>Ne changer qu'un seul côté — le freinage devient inégal.</p>",
+      "Ne changer qu'un seul côté",
+    ],
+    [
+      "flèche",
+      "<p>Ne changer qu'un seul côté → remplacer les deux.</p>",
+      "Ne changer qu'un seul côté",
+    ],
+  ])(
+    "garde le début et coupe au tiret ou à la flèche (%s)",
+    (_, html, text) => {
+      expect(point(html)).toBe(text);
+    },
+  );
+
+  it.each([
+    [
+      "condition trop longue",
+      `<p>Confiez l'intervention à un professionnel si :</p><ul><li>${"le piston ne rentre pas ".repeat(9)}</li><li>le disque est fissuré sur un bord</li></ul>`,
+    ],
+    [
+      "incise entre deux tirets",
+      "<p>Le filtre — papier ou coton — retient les poussières fines.</p>",
+    ],
+    [
+      "restriction après le tiret",
+      "<p>Le nettoyage du filtre suffit — sauf si le papier est percé.</p>",
+    ],
+  ])("n'affiche pas une phrase qui ne tient pas entière (%s)", (_, html) => {
+    expect(point(html)).toBeUndefined();
+  });
+});
