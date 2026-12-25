@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 39760240993ef3cafac14157234bc722442869618e0f7b918e2680d457f06483
+source_sha256: ac90ee2953cf87928ce33e9e18569fa2f324444d5b983749d855136dec462faf
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3547 |
+| Files (Layer 1) | 3542 |
 | DB tables (Layer 1) | 321 |
 | DB RPC (Layer 1) | 278 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `6cba0495a878`.
+Source sotFingerprint: `c351c42b9e4b`.
 
 ## Comment l'utiliser
 
@@ -93,11 +93,11 @@ Source sotFingerprint: `6cba0495a878`.
 
 ### D8 — Read Model / Serving (RM)
 
-- **Files**: 975 (config=482, route=248, service=180, controller=39, test=26)
+- **Files**: 970 (config=478, route=248, service=179, controller=39, test=26)
 - **Runtime entrypoints**: 346
-- **Top owners**: @ak125/frontend-team (705), @ak125/admin-team (270)
+- **Top owners**: @ak125/frontend-team (700), @ak125/admin-team (270)
 - **Knowledge prose**: [`admin`](modules/admin.md), [`staff`](modules/staff.md)
-- **Status**: LIVE=507, UNKNOWN=468
+- **Status**: LIVE=507, UNKNOWN=463
 
 ### D9 — Import / ETL / Normalisation
 

@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6431,
+      "loc_total": 6476,
       "has_barrel": true
     },
     "blog": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116683,
+      "loc_total": 116701,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -316,7 +316,6 @@
         "frontend/app/components/pieces/hero",
         "frontend/app/components/products",
         "frontend/app/components/profile",
-        "frontend/app/components/rag",
         "frontend/app/components/search",
         "frontend/app/components/seo",
         "frontend/app/components/shipping",
@@ -344,8 +343,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 615,
-      "loc_total": 120190,
+      "files_count": 610,
+      "loc_total": 119397,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -907,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 39,
-      "loc_total": 11821,
+      "loc_total": 11880,
       "has_barrel": true
     },
     "system": {
@@ -979,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 121895,
+      "loc_total": 121966,
       "has_barrel": true
     },
     "upload": {

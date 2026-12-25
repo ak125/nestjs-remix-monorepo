@@ -14788,7 +14788,7 @@
     },
     {
       "file": "backend/src/modules/support/services/contact.service.ts",
-      "line": 808,
+      "line": 834,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"

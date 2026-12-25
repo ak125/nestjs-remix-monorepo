@@ -1,5 +1,5 @@
 import { ChevronUp } from "lucide-react";
-import { type ComponentType, lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import {
   type ActionFunctionArgs,
   type HeadersFunction,
@@ -22,17 +22,16 @@ import {
 } from "react-router";
 
 import { LazyFooter } from "~/components/home/LazyFooter";
-import { LazyBoundary } from "~/components/LazyBoundary";
 import {
   reduceReferrer,
   reduceToOriginAndPath,
 } from "~/utils/analytics-sanitize";
 import { cspNonceContext } from "~/utils/load-context";
 import { logger } from "~/utils/logger";
-import { safeLazy } from "~/utils/resilient-lazy";
 import { getOptionalUser } from "./auth/unified.server";
 import { ErrorGeneric } from "./components/errors";
 import BottomNav, { DOCKED_ACTION_CLASS } from "./components/layout/BottomNav";
+import ContactLink from "./components/layout/ContactLink";
 import { Navbar } from "./components/Navbar";
 import {
   NotificationContainer,
@@ -40,7 +39,6 @@ import {
 } from "./components/notifications/NotificationContainer";
 // @ts-ignore
 import stylesheet from "./global.css?url";
-import { useHydrated } from "./hooks/useHydrated";
 import { usePageRoleDataAttrs } from "./hooks/usePageRole";
 import { useScrollBehavior } from "./hooks/useScrollBehavior";
 import { getRemixApplicationPort } from "./server/remix-api.server";
@@ -49,16 +47,11 @@ import animationsStylesheet from "./styles/animations.css?url";
 
 // GlobalFooter n'est plus déclaré ici : rendu via <LazyFooter/> (composant partagé,
 // specifier canonique unique `~/components/home/Footer`) — voir components/home/LazyFooter.
-// ChatWidget passe par safeLazy (durcissement fulfill-with-undefined).
 // BottomNav est importé directement : rendu dans la coquille, il est là dès le
 // premier affichage et s'hydrate avec elle. En lazy, il arrivait en fin de flux,
 // et React supprimait puis recréait sa frontière Suspense quand AppShell se
 // re-rendait avant le chargement du chunk : MobileBottomBar, placée au-dessus
 // de lui, se déplaçait à chaque fois.
-const ChatWidget = safeLazy<ComponentType<{ docked?: boolean }>>(
-  () => import("./components/rag/ChatWidget"),
-  { name: "ChatWidget" },
-);
 const LazyToaster = lazy(() =>
   import("sonner").then((m) => ({ default: m.Toaster })),
 );
@@ -226,19 +219,6 @@ export const action = async (_args: ActionFunctionArgs) => {
 
 // Re-exports depuis module neutre pour éviter la dépendance circulaire root ↔ Navbar
 export { useOptionalUser, useRootCart } from "./hooks/useRootData";
-
-/** Lazy-loaded ChatWidget wrapped in error boundary + suspense + hydration guard */
-function ChatWidgetSafe({ docked }: { docked: boolean }) {
-  const isHydrated = useHydrated();
-  if (!isHydrated) return null;
-  return (
-    <LazyBoundary name="ChatWidget">
-      <Suspense fallback={null}>
-        <ChatWidget docked={docked} />
-      </Suspense>
-    </LazyBoundary>
-  );
-}
 
 /**
  * AppShell - Inner component that safely uses hooks
@@ -437,7 +417,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </button>
-      {!isAdmin && <ChatWidgetSafe docked={!hideBottomNav} />}
+      {!isAdmin && <ContactLink docked={!hideBottomNav} />}
     </div>
   );
 }

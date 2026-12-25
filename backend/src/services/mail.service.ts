@@ -6,6 +6,7 @@
  * - Mots de passe : password-changed, password-reset, password-reset-confirmation
  * - Commandes : confirmation, expedition, rappel paiement, annulation
  * - Compte : activation guest
+ * - Contact : avis interne à la réception d'une demande
  */
 
 import { Injectable, Logger } from '@nestjs/common';
@@ -59,6 +60,16 @@ export interface CustomerEmailData {
   cst_mail: string;
   cst_fname: string;
   cst_name: string;
+}
+
+/** Demande déposée par le formulaire de contact, telle que saisie. */
+export interface ContactRequestEmailData {
+  ticketId: string;
+  subject: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  message: string;
 }
 
 /** Échappe une valeur avant de l'insérer dans le HTML d'un mail. */
@@ -403,6 +414,40 @@ export class MailService {
     await this.doSend(
       adminEmail,
       `[COMMANDE] #${order.ord_id} — ${amount}EUR — ${customer.cst_mail}`,
+      html,
+    );
+  }
+
+  /**
+   * Avis interne : une demande de contact vient d'être enregistrée. Il part vers
+   * la boîte de l'équipe, celle qui expédie déjà les mails du site. L'objet ne
+   * reprend aucun texte saisi par le visiteur ; dans le corps, tout est échappé.
+   */
+  async sendContactRequestNotice(
+    request: ContactRequestEmailData,
+  ): Promise<MailDelivery> {
+    const rows = [
+      ['Numéro', request.ticketId],
+      ['Objet', request.subject],
+      ['Nom', request.name],
+      ['Adresse', request.email],
+      ['Téléphone', request.phone],
+    ]
+      .filter(([, value]) => value)
+      .map(
+        ([label, value]) =>
+          `<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;">${label}</td><td style="padding:8px;border-bottom:1px solid #e5e7eb;">${escapeHtml(value)}</td></tr>`,
+      )
+      .join('');
+    const html = this.wrapLayout(
+      'Nouvelle demande de contact',
+      '#6366f1',
+      `<table style="width:100%;border-collapse:collapse;margin:0 0 16px;">${rows}</table>
+      <p style="white-space:pre-wrap;">${escapeHtml(request.message)}</p>`,
+    );
+    return this.doSend(
+      this.fromEmail,
+      `Nouvelle demande de contact ${request.ticketId} - Automecanik`,
       html,
     );
   }

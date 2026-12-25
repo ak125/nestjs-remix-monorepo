@@ -39725,7 +39725,7 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
-      "loc": 294,
+      "loc": 359,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.form-robustness.test.ts",
       "risk": "low",
@@ -39765,7 +39765,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 884,
+      "loc": 910,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.service.ts",
       "risk": "low",
@@ -39786,7 +39786,7 @@
         "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
-      "loc": 183,
+      "loc": 186,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/contact.ticket-id.test.ts",
       "risk": "low",
@@ -39959,7 +39959,7 @@
         "backend/src/modules/support/services/support-config.service.ts"
       ],
       "kind": "service",
-      "loc": 302,
+      "loc": 267,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/notification.service.ts",
       "risk": "low",
@@ -43000,7 +43000,7 @@
         "backend/src/modules/cart/index.ts"
       ],
       "kind": "service",
-      "loc": 1280,
+      "loc": 1325,
       "owner": "__unassigned__",
       "path": "backend/src/services/mail.service.ts",
       "risk": "low",
@@ -44982,7 +44982,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 142,
+      "loc": 191,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/mail-service-templates.test.ts",
       "risk": "low",
@@ -52646,8 +52646,7 @@
       "id": "frontend/app/components/ecommerce/SmartHeader.tsx",
       "importedBy": [
         "frontend/app/components/ecommerce/MobileOptimizedCard.tsx",
-        "frontend/app/components/ecommerce/VehicleCompatibilityBanner.tsx",
-        "frontend/app/hooks/useVehiclePersistence.tsx"
+        "frontend/app/components/ecommerce/VehicleCompatibilityBanner.tsx"
       ],
       "imports": [
         "~/components/ui/ResponsiveImage",
@@ -54570,6 +54569,30 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/layout/ContactLink.tsx",
+      "importedBy": [
+        "frontend/app/root.tsx"
+      ],
+      "imports": [
+        "~/components/layout/BottomNav"
+      ],
+      "kind": "config",
+      "loc": 46,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/layout/ContactLink.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -57060,100 +57083,6 @@
       "loc": 192,
       "owner": "__unassigned__",
       "path": "frontend/app/components/profile/ActivityTimeline.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/rag/ChatInput.tsx",
-      "importedBy": [
-        "frontend/app/components/rag/ChatWidget.tsx",
-        "frontend/app/components/rag/index.ts"
-      ],
-      "imports": [],
-      "kind": "config",
-      "loc": 82,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/rag/ChatInput.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/rag/ChatMessage.tsx",
-      "importedBy": [
-        "frontend/app/components/rag/ChatWidget.tsx",
-        "frontend/app/components/rag/index.ts"
-      ],
-      "imports": [],
-      "kind": "config",
-      "loc": 159,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/rag/ChatMessage.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/rag/ChatWidget.tsx",
-      "importedBy": [
-        "frontend/app/components/rag/index.ts"
-      ],
-      "imports": [
-        "frontend/app/components/rag/ChatInput.tsx",
-        "frontend/app/components/rag/ChatMessage.tsx",
-        "~/components/layout/BottomNav",
-        "~/hooks/useVehiclePersistence",
-        "~/utils/chat-intent.utils"
-      ],
-      "kind": "config",
-      "loc": 319,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/rag/ChatWidget.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/components/rag/index.ts",
-      "importedBy": [],
-      "imports": [
-        "frontend/app/components/rag/ChatInput.tsx",
-        "frontend/app/components/rag/ChatMessage.tsx",
-        "frontend/app/components/rag/ChatWidget.tsx"
-      ],
-      "kind": "config",
-      "loc": 4,
-      "owner": "__unassigned__",
-      "path": "frontend/app/components/rag/index.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -59756,14 +59685,12 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/hooks/useHydrated.ts",
       "importedBy": [
-        "frontend/app/hooks/usePieceCart.ts",
-        "frontend/app/root.tsx"
+        "frontend/app/hooks/usePieceCart.ts"
       ],
       "imports": [],
       "kind": "config",
@@ -59774,7 +59701,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -60076,28 +60003,6 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "frontend/app/hooks/useVehiclePersistence.tsx",
-      "importedBy": [],
-      "imports": [
-        "frontend/app/components/ecommerce/SmartHeader.tsx",
-        "~/utils/logger"
-      ],
-      "kind": "config",
-      "loc": 120,
-      "owner": "__unassigned__",
-      "path": "frontend/app/hooks/useVehiclePersistence.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "frontend/app/lib/auth.ts",
       "importedBy": [],
       "imports": [],
@@ -60221,24 +60126,22 @@
         "frontend/app/components/Navbar.tsx",
         "frontend/app/components/errors/index.ts",
         "frontend/app/components/layout/BottomNav.tsx",
+        "frontend/app/components/layout/ContactLink.tsx",
         "frontend/app/components/notifications/NotificationContainer.tsx",
         "frontend/app/global.css",
-        "frontend/app/hooks/useHydrated.ts",
         "frontend/app/hooks/usePageRole.ts",
         "frontend/app/hooks/useRootData.ts",
         "frontend/app/hooks/useScrollBehavior.ts",
         "frontend/app/server/remix-api.server.ts",
         "frontend/app/services/cart.server.ts",
         "frontend/app/styles/animations.css",
-        "~/components/LazyBoundary",
         "~/components/home/LazyFooter",
         "~/utils/analytics-sanitize",
         "~/utils/load-context",
-        "~/utils/logger",
-        "~/utils/resilient-lazy"
+        "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 672,
+      "loc": 652,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -65513,7 +65416,7 @@
         "~/utils/proxy-headers.server"
       ],
       "kind": "route",
-      "loc": 1200,
+      "loc": 1218,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/contact.tsx",
       "risk": "low",
@@ -68377,27 +68280,6 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/app/utils/chat-intent.utils.ts",
-      "importedBy": [],
-      "imports": [
-        "~/utils/page-role.types"
-      ],
-      "kind": "service",
-      "loc": 135,
-      "owner": "__unassigned__",
-      "path": "frontend/app/utils/chat-intent.utils.ts",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -71599,44 +71481,6 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "frontend/tests/unit/chat-message.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 56,
-      "owner": "__unassigned__",
-      "path": "frontend/tests/unit/chat-message.test.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "frontend/tests/unit/chat-widget-sse.test.tsx",
-      "importedBy": [],
-      "imports": [],
-      "kind": "test",
-      "loc": 88,
-      "owner": "__unassigned__",
-      "path": "frontend/tests/unit/chat-widget-sse.test.tsx",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/checkout-country.test.ts",
       "importedBy": [],
       "imports": [],
@@ -72112,6 +71956,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/contact-confirmation-focus.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 86,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/contact-confirmation-focus.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/contact-details-pages.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -72138,6 +72001,25 @@
       "loc": 322,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/contact-form-robustness.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/contact-link.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 63,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/contact-link.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -73199,7 +73081,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 85,
+      "loc": 102,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/mobile-bottom-bars.test.tsx",
       "risk": "low",
