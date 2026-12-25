@@ -2,9 +2,17 @@
 name: kp
 description: "Keyword planner SEO par gamme OU véhicule. Détecte auto le type, demande le fichier SEO, lance les KP pour TOUS les rôles R concernés. Usage : /kp <pg_alias|vehicle_slug> [--r1|--r3|--r5|--r6|--r8|--all] [--batch top10]"
 argument-hint: "<pg_alias ou vehicle_slug> [--r1|--r3|--r5|--r6|--r8|--all] [--batch top10]"
+disable-model-invocation: true
 ---
 
 # Keyword Planner — Skill /kp v2.0 (gamme + véhicule unifié)
+
+> **STOP — ne pas exécuter la procédure ci-dessous.** Tous les agents qu'elle lance
+> (`r1` à `r8-keyword-planner`, `agentic-planner`, `agentic-solver`, `agentic-critic`) sont
+> neutralisés (décision 135, P11) et refusés par `permissions.deny`. Ne pas créer de run
+> agentique : aucun agent ne pourrait le traiter. Répondre avec ce renvoi et utiliser le skill
+> racine `automecanik-digital-intelligence` (`references/seo-pages.md`, `references/collecte.md`).
+> La suite est conservée pour référence, dans l'attente d'une décision de retrait ou de refonte.
 
 ## Usage
 - `/kp filtre-a-huile` — KP gamme : tous les rôles R1/R3/R4/R5/R6
