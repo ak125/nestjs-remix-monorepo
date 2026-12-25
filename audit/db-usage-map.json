@@ -22,7 +22,7 @@
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
     "migrations_scanned": 526,
-    "backend_files_scanned": 1626
+    "backend_files_scanned": 1629
   },
   "tables": {
     "___config": {
@@ -1713,10 +1713,9 @@
     },
     "__seo_r1_keyword_plan": {
       "used_by": [
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts",
         "backend/src/modules/admin/services/r1-keyword-plan-gates.service.ts"
       ],
-      "used_by_count": 2,
+      "used_by_count": 1,
       "in_migrations": [],
       "rls_present": false,
       "in_knowledge_db": false,
@@ -3011,7 +3010,6 @@
         "backend/src/modules/admin/services/gamme-vlevel.service.ts",
         "backend/src/modules/admin/services/image-gates.service.ts",
         "backend/src/modules/admin/services/page-brief.service.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts",
         "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
         "backend/src/modules/blog/controllers/advice-hierarchy.controller.ts",
@@ -3036,7 +3034,7 @@
         "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
       ],
-      "used_by_count": 37,
+      "used_by_count": 36,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -15888,7 +15886,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 305,
+      "line": 124,
       "receiver": "this.supabase.storage"
     },
     {
@@ -15896,7 +15894,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 315,
+      "line": 134,
       "receiver": "this.supabase.storage"
     },
     {

@@ -3,11 +3,8 @@
  *
  * Contrat :
  * - Reçoit la gamme déjà résolue (pas de lookup interne)
- * - Handlers centralisés passés par le parent
- * - État de chargement images
- * - Double-clic protégé par disabled
  */
-import { ClipboardCopy, ExternalLink, ImageIcon, Loader2 } from "lucide-react";
+import { ClipboardCopy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -28,9 +25,7 @@ interface GammeRow {
 
 interface GammeActionBarProps {
   gamme: GammeRow | null;
-  onGenerateImages: () => void;
   gammeUrl: string | null;
-  isGeneratingImages: boolean;
   contentResult?: {
     command?: string;
     error?: string;
@@ -48,9 +43,7 @@ const ROLES = [
 
 export function GammeActionBar({
   gamme,
-  onGenerateImages,
   gammeUrl,
-  isGeneratingImages,
   contentResult,
 }: GammeActionBarProps) {
   const [copied, setCopied] = useState(false);
@@ -121,20 +114,6 @@ export function GammeActionBar({
 
       {/* Ligne 2 — Actions principales */}
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <Button
-          size="lg"
-          className="gap-2 bg-orange-500 hover:bg-orange-600 text-white"
-          onClick={onGenerateImages}
-          disabled={isGeneratingImages}
-        >
-          {isGeneratingImages ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <ImageIcon className="h-4 w-4" />
-          )}
-          Générer images
-        </Button>
-
         {gammeUrl && (
           <Button size="lg" variant="outline" className="gap-2" asChild>
             <a href={gammeUrl} target="_blank" rel="noopener noreferrer">
