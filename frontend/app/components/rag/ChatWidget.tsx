@@ -2,7 +2,7 @@
  * ChatWidget Component
  *
  * Widget de chat flottant pour le RAG AutoMecanik
- * - Bouton flottant en bas à droite
+ * - Bouton flottant en bas à droite, rangé dans une barre du bas sous lg
  * - Panel de chat extensible
  * - Gestion de session persistante
  * - Intégration avec l'API RAG
@@ -11,6 +11,7 @@
 import { MessageCircle, X, Minimize2 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, memo } from "react";
 
+import { DOCKED_ACTION_CLASS } from "~/components/layout/BottomNav";
 import { useVehiclePersistence } from "~/hooks/useVehiclePersistence";
 import { classifyChatIntent } from "~/utils/chat-intent.utils";
 import ChatInput from "./ChatInput";
@@ -18,10 +19,18 @@ import ChatMessage, { type ChatMessageData } from "./ChatMessage";
 
 interface ChatWidgetProps {
   streamUrl?: string;
+  /** La page affiche BottomNav : le bouton y prend sa place réservée.
+   * Sinon, il forme sa propre barre sous lg. */
+  docked?: boolean;
 }
+
+/** Barre pleine largeur, opaque, sur les pages sans BottomNav (sous lg). */
+const CHAT_BAR_CLASS =
+  "fixed inset-x-0 bottom-0 z-50 min-h-15 flex items-center justify-center gap-2 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-sm font-semibold text-slate-700 lg:inset-x-auto lg:min-h-0 lg:border-0 lg:p-0";
 
 const ChatWidget = memo(function ChatWidget({
   streamUrl = "/api/rag/chat/stream",
+  docked = false,
 }: ChatWidgetProps) {
   const [vehicle] = useVehiclePersistence();
   const [isOpen, setIsOpen] = useState(false);
@@ -202,87 +211,107 @@ const ChatWidget = memo(function ChatWidget({
     setIsMinimized(!isMinimized);
   };
 
-  // Floating button when closed
+  // Sans BottomNav, le bouton forme sa propre barre sous lg : cette réserve en
+  // bas de page laisse voir les derniers textes au-dessus d'elle.
+  const bottomSpace = docked ? null : (
+    <div aria-hidden className="h-15 shrink-0 lg:hidden" />
+  );
+
+  // Bouton fermé : dans une barre sous lg, flottant dès lg
   if (!isOpen) {
     return (
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-24 md:bottom-6 right-4 md:right-6 w-14 h-14 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center z-50 group"
-        aria-label="Ouvrir le chat"
-      >
-        <MessageCircle className="w-6 h-6 group-hover:scale-110 transition-transform" />
-        {/* Notification dot */}
-        <span className="absolute top-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white" />
-      </button>
+      <>
+        {bottomSpace}
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className={`${docked ? `${DOCKED_ACTION_CLASS} right-0` : CHAT_BAR_CLASS} lg:right-6 lg:bottom-6 lg:w-14 lg:h-14 lg:bg-gradient-to-r from-orange-500 to-amber-500 lg:text-white lg:rounded-full lg:shadow-lg lg:hover:shadow-xl transition-all duration-300 group focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}
+          aria-label="Ouvrir le chat"
+        >
+          <span className="relative lg:static">
+            <MessageCircle className="w-5 h-5 lg:w-6 lg:h-6 group-hover:scale-110 transition-transform" />
+            {/* Notification dot */}
+            <span className="absolute bg-green-500 rounded-full -top-0.5 -right-0.5 w-2 h-2 lg:top-0 lg:right-0 lg:w-3 lg:h-3 lg:border-2 lg:border-white" />
+          </span>
+          <span className="lg:hidden">
+            {docked ? "Chat" : "Ouvrir le chat"}
+          </span>
+        </button>
+      </>
     );
   }
 
   return (
-    <div
-      className={`fixed bottom-24 md:bottom-6 right-4 md:right-6 bg-white rounded-2xl shadow-2xl z-50 flex flex-col transition-all duration-300 ${
-        isMinimized
-          ? "w-[calc(100vw-2rem)] sm:w-80 h-14"
-          : "w-[calc(100vw-2rem)] sm:w-96 h-[32rem]"
-      }`}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-orange-500 to-amber-500 rounded-t-2xl">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-            <MessageCircle className="w-4 h-4 text-white" />
+    <>
+      {bottomSpace}
+      <div
+        className={`fixed bottom-(--floating-bottom) max-h-[calc(100dvh-var(--floating-bottom)-1rem)] md:bottom-6 md:max-h-none right-4 md:right-6 bg-white rounded-2xl shadow-2xl z-50 flex flex-col transition-all duration-300 ${
+          isMinimized
+            ? "w-[calc(100vw-2rem)] sm:w-80 h-14"
+            : "w-[calc(100vw-2rem)] sm:w-96 h-[32rem]"
+        }`}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-orange-500 to-amber-500 rounded-t-2xl">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+              <MessageCircle className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold text-sm">
+                Assistant AutoMecanik
+              </h3>
+              <p className="text-white/80 text-xs">
+                {isLoading ? "En train de répondre..." : "En ligne"}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-white font-semibold text-sm">
-              Assistant AutoMecanik
-            </h3>
-            <p className="text-white/80 text-xs">
-              {isLoading ? "En train de répondre..." : "En ligne"}
-            </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleToggleMinimize}
+              className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
+              aria-label={isMinimized ? "Agrandir" : "Réduire"}
+            >
+              <Minimize2 className="w-4 h-4 text-white" />
+            </button>
+            <button
+              onClick={handleClose}
+              className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
+              aria-label="Fermer"
+            >
+              <X className="w-4 h-4 text-white" />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleToggleMinimize}
-            className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
-            aria-label={isMinimized ? "Agrandir" : "Réduire"}
-          >
-            <Minimize2 className="w-4 h-4 text-white" />
-          </button>
-          <button
-            onClick={handleClose}
-            className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
-            aria-label="Fermer"
-          >
-            <X className="w-4 h-4 text-white" />
-          </button>
-        </div>
+
+        {/* Chat content (hidden when minimized) */}
+        {!isMinimized && (
+          <>
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {messages.length === 0 ? (
+                <div className="text-center text-gray-500 mt-8">
+                  <MessageCircle className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm font-medium">Bienvenue !</p>
+                  <p className="text-xs mt-1">
+                    Posez-moi une question sur les livraisons, retours, ou
+                    garanties.
+                  </p>
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <ChatMessage key={msg.id} message={msg} />
+                ))
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input */}
+            <ChatInput onSend={handleSend} isLoading={isLoading} />
+          </>
+        )}
       </div>
-
-      {/* Chat content (hidden when minimized) */}
-      {!isMinimized && (
-        <>
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.length === 0 ? (
-              <div className="text-center text-gray-500 mt-8">
-                <MessageCircle className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                <p className="text-sm font-medium">Bienvenue !</p>
-                <p className="text-xs mt-1">
-                  Posez-moi une question sur les livraisons, retours, ou
-                  garanties.
-                </p>
-              </div>
-            ) : (
-              messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input */}
-          <ChatInput onSend={handleSend} isLoading={isLoading} />
-        </>
-      )}
-    </div>
+    </>
   );
 });
 

@@ -143,7 +143,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         amount: 0,
         date: new Date().toISOString(),
         errorMessage:
-          "Transaction introuvable. Verifiez votre email de confirmation ou contactez le support.",
+          "Transaction introuvable. Vérifiez votre email de confirmation ou contactez le support.",
       } satisfies PaymentResult,
     };
   }
@@ -253,7 +253,7 @@ export default function PaymentReturnPage() {
               CGV
             </a>
             <a href="/legal/privacy" className="hover:text-slate-700">
-              Confidentialite
+              Confidentialité
             </a>
             <a href="/contact" className="hover:text-slate-700">
               Contact
@@ -310,17 +310,17 @@ function SuccessView({ result }: { result: PaymentResult }) {
       </div>
 
       <h1 className="text-2xl font-bold text-gray-900 mb-4">
-        Paiement reussi !
+        Paiement réussi !
       </h1>
 
       <p className="text-gray-600 mb-6">
-        Votre commande #{result.orderNumber || result.orderId} a ete confirmee.
+        Votre commande #{result.orderNumber || result.orderId} a été confirmée.
       </p>
 
       <div className="bg-gray-50 rounded-lg p-4 mb-6">
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-500">Montant paye :</span>
+            <span className="text-gray-500">Montant payé :</span>
             <span className="font-semibold">{formatPrice(result.amount)}</span>
           </div>
           <div className="flex justify-between">
@@ -337,19 +337,19 @@ function SuccessView({ result }: { result: PaymentResult }) {
       {/* Prochaines etapes */}
       <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6">
         <h3 className="text-sm font-semibold text-blue-900 mb-2">
-          Prochaines etapes
+          Prochaines étapes
         </h3>
         <ol className="text-sm text-blue-700 space-y-1 text-left list-decimal list-inside">
-          <li>Confirmation envoyee par email</li>
-          <li>Preparation de votre commande</li>
-          <li>Expedition sous 24-48h</li>
+          <li>Confirmation envoyée par email</li>
+          <li>Préparation de votre commande</li>
+          <li>Expédié sous 24-48h</li>
         </ol>
       </div>
 
       {result.email && (
         <Alert className="rounded-lg p-4 mb-6" variant="info">
           <p className="text-sm text-blue-800">
-            Un email de confirmation vous a ete envoye a l&apos;adresse{" "}
+            Un email de confirmation vous a été envoyé à l&apos;adresse{" "}
             <strong>{result.email}</strong>.
           </p>
         </Alert>
@@ -381,10 +381,10 @@ function RefusedView({ result }: { result: PaymentResult }) {
         <XCircle className="h-8 w-8 text-red-600" />
       </div>
 
-      <h1 className="text-2xl font-bold text-gray-900 mb-4">Paiement refuse</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-4">Paiement refusé</h1>
 
       <p className="text-gray-600 mb-6">
-        Votre paiement n&apos;a pas pu etre traite.
+        Votre paiement n&apos;a pas pu être traité.
       </p>
 
       <div className="bg-destructive/5 border border-red-200 rounded-lg p-4 mb-6">
@@ -392,7 +392,7 @@ function RefusedView({ result }: { result: PaymentResult }) {
           <div className="flex justify-between">
             <span className="text-gray-500">Raison :</span>
             <span className="text-red-800 font-medium">
-              {result.errorMessage || "Paiement refuse par votre banque"}
+              {result.errorMessage || "Paiement refusé par votre banque"}
             </span>
           </div>
           {result.errorCode && (
@@ -407,10 +407,10 @@ function RefusedView({ result }: { result: PaymentResult }) {
       <Alert className="rounded-lg p-4 mb-6" variant="warning">
         <h3 className="font-medium text-yellow-800 mb-2">Que faire ?</h3>
         <ul className="text-sm text-yellow-700 space-y-1 text-left">
-          <li>&bull; Verifiez que votre carte est valide et non expiree</li>
+          <li>&bull; Vérifiez que votre carte est valide et non expirée</li>
           <li>&bull; Assurez-vous d&apos;avoir suffisamment de fonds</li>
-          <li>&bull; Contactez votre banque si le probleme persiste</li>
-          <li>&bull; Essayez une autre methode de paiement</li>
+          <li>&bull; Contactez votre banque si le problème persiste</li>
+          <li>&bull; Essayez une autre méthode de paiement</li>
         </ul>
       </Alert>
 
@@ -419,7 +419,7 @@ function RefusedView({ result }: { result: PaymentResult }) {
           to={retryHref}
           className="w-full inline-flex justify-center items-center px-4 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
-          Reessayer le paiement
+          Réessayer le paiement
         </Link>
         <Link
           to="/contact"
@@ -440,15 +440,15 @@ function CancelledView({ result }: { result: PaymentResult }) {
         <AlertTriangle className="h-8 w-8 text-yellow-600" />
       </div>
 
-      <h1 className="text-2xl font-bold text-gray-900 mb-4">Paiement annule</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-4">Paiement annulé</h1>
 
-      <p className="text-gray-600 mb-6">Vous avez annule le paiement.</p>
+      <p className="text-gray-600 mb-6">Vous avez annulé le paiement.</p>
 
       <Alert intent="warning">
         <p>
           Votre commande #{result.orderNumber || result.orderId} est toujours en
-          attente de paiement. Elle sera automatiquement annulee si elle
-          n&apos;est pas payee.
+          attente de paiement. Elle sera automatiquement annulée si elle
+          n&apos;est pas payée.
         </p>
       </Alert>
 
@@ -497,7 +497,7 @@ function PendingView({ result }: { result: PaymentResult }) {
             Nous attendons la confirmation de votre banque. Cela peut prendre
             quelques minutes.
           </p>
-          <p>Vous recevrez un email des que le paiement sera confirme.</p>
+          <p>Vous recevrez un email dès que le paiement sera confirmé.</p>
         </div>
       </Alert>
 
@@ -512,7 +512,7 @@ function PendingView({ result }: { result: PaymentResult }) {
           to="/"
           className="w-full inline-flex justify-center items-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
-          Retour a l&apos;accueil
+          Retour à l&apos;accueil
         </Link>
       </div>
     </div>
@@ -532,7 +532,7 @@ function ErrorView({ result }: { result: PaymentResult }) {
 
       <p className="text-gray-600 mb-6">
         {result.errorMessage ||
-          "Impossible de retrouver votre transaction. Verifiez votre email de confirmation ou contactez le support."}
+          "Impossible de retrouver votre transaction. Vérifiez votre email de confirmation ou contactez le support."}
       </p>
 
       <div className="space-y-3">
@@ -546,7 +546,7 @@ function ErrorView({ result }: { result: PaymentResult }) {
           to="/"
           className="w-full inline-flex justify-center items-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
-          Retour a l&apos;accueil
+          Retour à l&apos;accueil
         </Link>
       </div>
     </div>
@@ -565,8 +565,8 @@ function UnknownView() {
       </h1>
 
       <p className="text-gray-600 mb-6">
-        Le statut de votre paiement n&apos;a pas pu etre determine. Veuillez
-        verifier votre email de confirmation ou contacter notre support.
+        Le statut de votre paiement n&apos;a pas pu être déterminé. Veuillez
+        vérifier votre email de confirmation ou contacter notre support.
       </p>
 
       <div className="space-y-3">
@@ -580,7 +580,7 @@ function UnknownView() {
           to="/"
           className="w-full inline-flex justify-center items-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
-          Retour a l&apos;accueil
+          Retour à l&apos;accueil
         </Link>
       </div>
     </div>

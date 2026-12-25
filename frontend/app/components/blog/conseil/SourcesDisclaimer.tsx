@@ -1,20 +1,34 @@
 /**
- * SourcesDisclaimer — "Sources / responsabilité" static footer line
- * Displayed below conseil sections for E-E-A-T credibility.
+ * SourcesDisclaimer — pied d'article : signature, date et réserve d'usage.
  */
 
 import { FileText } from "lucide-react";
 
-export function SourcesDisclaimer() {
+interface SourcesDisclaimerProps {
+  /** Signatures reçues par section, citées une seule fois pour la page. */
+  sources: string[];
+  meta: string;
+  /** La page donne une valeur de couple ou d'intervalle. */
+  hasValues: boolean;
+}
+
+export function SourcesDisclaimer({
+  sources,
+  meta,
+  hasValues,
+}: SourcesDisclaimerProps) {
   return (
-    <div className="mt-8 pt-6 border-t border-gray-200">
-      <div className="flex items-start gap-2 text-xs text-gray-400">
-        <FileText className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+    <div className="my-6 flex items-start gap-2 text-sm text-neutral-600">
+      <FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <div className="space-y-1">
         <p>
-          Les valeurs de couple et intervalles de remplacement indiqués sont
-          donnés à titre indicatif et correspondent aux recommandations
-          générales des constructeurs. Consultez le manuel de votre véhicule ou
-          un professionnel qualifié avant toute intervention.
+          {sources.length > 0 && <>Sources&nbsp;: {sources.join(" · ")}. </>}
+          {meta}
+        </p>
+        <p>
+          {hasValues
+            ? "Les valeurs de couple et les intervalles de remplacement sont donnés à titre indicatif. Seules les valeurs du constructeur de votre véhicule font foi\u{a0}: consultez son manuel ou un professionnel avant toute intervention."
+            : "Consultez le manuel de votre véhicule ou un professionnel qualifié avant toute intervention."}
         </p>
       </div>
     </div>

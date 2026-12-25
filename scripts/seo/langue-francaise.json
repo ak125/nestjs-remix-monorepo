@@ -1,0 +1,321 @@
+{
+  "_lire": "Règle de Marwane, 25 déc. 2026 : tout texte affiché est en français, sauf les exceptions ci-dessous. Liste unique, lue par scripts/seo/rag-lint.py. Un mot nouveau s'ajoute ici, avec sa raison, jamais dans un autre fichier.",
+  "acceptes": [
+    {
+      "mots": [
+        "airbag",
+        "airbags",
+        "kit",
+        "kits",
+        "pack",
+        "packs",
+        "stock",
+        "stocks",
+        "parking",
+        "spray",
+        "scanner",
+        "klaxon",
+        "cric",
+        "starter",
+        "joystick",
+        "diesel",
+        "break",
+        "breaks",
+        "pick-up",
+        "pick-ups",
+        "sport",
+        "design",
+        "premium",
+        "budget",
+        "tuning"
+      ],
+      "pourquoi": "mots entrés dans l'usage courant"
+    },
+    {
+      "mots": [
+        "silentbloc",
+        "silentblocs",
+        "silent-bloc",
+        "silent-blocs",
+        "joint spi",
+        "joint spy",
+        "poly-V",
+        "parctronic",
+        "klaxon",
+        "damper",
+        "intercooler",
+        "intercoolers",
+        "wastegate",
+        "by-pass",
+        "common rail",
+        "common-rail",
+        "start-stop",
+        "stop & start",
+        "shimmy",
+        "fading",
+        "aquaplaning"
+      ],
+      "pourquoi": "noms de pièces ou de phénomènes que les clients et les garages emploient ; les expliquer en français à la première apparition s'ils sont rares"
+    },
+    {
+      "mots": [
+        "longlife"
+      ],
+      "pourquoi": "mention imprimée sur les bidons d'huile"
+    },
+    {
+      "mots": [
+        "LED",
+        "xénon",
+        "kevlar",
+        "lithium",
+        "SUV"
+      ],
+      "pourquoi": "matières, technologies et carrosseries nommées ainsi en France"
+    },
+    {
+      "mots": [
+        "ABS",
+        "ESP",
+        "ASR",
+        "EGR",
+        "OBD",
+        "DPF",
+        "TPMS",
+        "HID",
+        "OE",
+        "OEM",
+        "OES",
+        "TPS",
+        "MAF",
+        "MAP",
+        "CKP",
+        "BCM",
+        "DMF",
+        "TTY"
+      ],
+      "pourquoi": "sigles lus sur la pièce, le tableau de bord ou l'outil ; leur développement s'écrit en français"
+    }
+  ],
+  "noms_propres": [
+    "Mann Filter",
+    "Mann-Filter",
+    "WIX Filters",
+    "TRW Engine Component",
+    "TRW Engine Components",
+    "Citroën Genuine Parts",
+    "Mitsubishi Heavy Industries",
+    "Mitsubishi Turbocharger and Engine Europe",
+    "Meyle HD",
+    "Heavy Duty",
+    "AP Racing",
+    "Ferodo Racing",
+    "Garage Gurus",
+    "Blue Print",
+    "EQ Power",
+    "Auto Parts",
+    "General Motors",
+    "Land Rover",
+    "Range Rover",
+    "Penetrating Oil",
+    "Power Steering",
+    "Blue Drive"
+  ],
+  "a_remplacer": [
+    {
+      "motif": "after[- ]?market",
+      "remplacer_par": "adaptable | pièce de rechange"
+    },
+    {
+      "motif": "plug[- ](?:and|&|n)[- ]play",
+      "remplacer_par": "à brancher directement"
+    },
+    {
+      "motif": "check[- ]engine",
+      "remplacer_par": "voyant moteur"
+    },
+    {
+      "motif": "warnings?",
+      "remplacer_par": "feux de détresse"
+    },
+    {
+      "motif": "brake fluid",
+      "remplacer_par": "liquide de frein"
+    },
+    {
+      "motif": "vehicle identification number",
+      "remplacer_par": "numéro d'identification du véhicule"
+    },
+    {
+      "motif": "spin[- ]on",
+      "remplacer_par": "à visser"
+    },
+    {
+      "motif": "multi[- ]pass",
+      "remplacer_par": "multi-passage"
+    },
+    {
+      "motif": "anti[- ]?drain[- ]?back",
+      "remplacer_par": "anti-retour"
+    },
+    {
+      "motif": "insert(?=.{0,60}filtr)",
+      "remplacer_par": "cartouche | élément filtrant",
+      "avertir": true
+    },
+    {
+      "motif": "boosters?",
+      "remplacer_par": "amplificateur | renforcement",
+      "avertir": true
+    },
+    {
+      "motif": "festoons?",
+      "remplacer_par": "navette"
+    },
+    {
+      "motif": "wedge",
+      "remplacer_par": "sans culot"
+    },
+    {
+      "motif": "hyper[- ]?flash(?:ing)?",
+      "remplacer_par": "clignotement rapide"
+    },
+    {
+      "motif": "flasher",
+      "remplacer_par": "clignoter"
+    },
+    {
+      "motif": "shims?",
+      "remplacer_par": "cale antibruit",
+      "avertir": true
+    },
+    {
+      "motif": "(?:drive|fly)[- ]by[- ]wire",
+      "remplacer_par": "accélérateur électronique"
+    },
+    {
+      "motif": "keyless(?: entry)?",
+      "remplacer_par": "sans clé"
+    },
+    {
+      "motif": "reset",
+      "remplacer_par": "réinitialisation"
+    },
+    {
+      "motif": "mapping",
+      "remplacer_par": "cartographie"
+    },
+    {
+      "motif": "timing",
+      "remplacer_par": "calage | avance"
+    },
+    {
+      "motif": "harness",
+      "remplacer_par": "faisceau"
+    },
+    {
+      "motif": "socket",
+      "remplacer_par": "douille | support"
+    },
+    {
+      "motif": "chattering",
+      "remplacer_par": "broutement"
+    },
+    {
+      "motif": "clapping",
+      "remplacer_par": "claquement"
+    },
+    {
+      "motif": "pitting",
+      "remplacer_par": "piqûres"
+    },
+    {
+      "motif": "blow[- ]by",
+      "remplacer_par": "gaz de carter"
+    },
+    {
+      "motif": "blow[- ]off",
+      "remplacer_par": "soupape de décharge"
+    },
+    {
+      "motif": "turbo[- ]lag",
+      "remplacer_par": "temps de réponse du turbo"
+    },
+    {
+      "motif": "low[- ]cost",
+      "remplacer_par": "à bas prix"
+    },
+    {
+      "motif": "look",
+      "remplacer_par": "aspect"
+    },
+    {
+      "motif": "feeling",
+      "remplacer_par": "jugé"
+    },
+    {
+      "motif": "bench bleeding|bleeding",
+      "remplacer_par": "purge"
+    },
+    {
+      "motif": "cranking",
+      "remplacer_par": "lancement du démarreur"
+    },
+    {
+      "motif": "sealed",
+      "remplacer_par": "scellé"
+    },
+    {
+      "motif": "dipstick",
+      "remplacer_par": "jauge d'huile"
+    },
+    {
+      "motif": "data[- ]?sheets?",
+      "remplacer_par": "fiche technique"
+    },
+    {
+      "motif": "monitoring",
+      "remplacer_par": "surveillance"
+    },
+    {
+      "motif": "packaging",
+      "remplacer_par": "emballage"
+    },
+    {
+      "motif": "throttle(?: body)?",
+      "remplacer_par": "papillon des gaz"
+    },
+    {
+      "motif": "(?:pry|trim) tool",
+      "remplacer_par": "levier de démontage"
+    },
+    {
+      "motif": "quick[- ]connect|push[- ](?:lock|to[- ]connect)",
+      "remplacer_par": "raccord rapide"
+    },
+    {
+      "motif": "extended life",
+      "remplacer_par": "longue durée"
+    },
+    {
+      "motif": "gaskets?",
+      "remplacer_par": "joint"
+    },
+    {
+      "motif": "coolant",
+      "remplacer_par": "liquide de refroidissement"
+    },
+    {
+      "motif": "quick checks?|checks?",
+      "remplacer_par": "vérification"
+    }
+  ],
+  "mots_etrangers": {
+    "en": "the and of to is are was were be been with from this that these those which who your you they their it its for by at not can could should must may might will would has have had when then than therefore between because before after without within into out over under about also only more most very use used using make made need needs help ensure replace replaced replacing remove removed removing install installed check vehicle vehicles engine oil filter filters brake brakes pump sensor sensors control system body wheel wheels belt bearing shock spark gear steering fuel water light lights cover leak leaking bolt bolts screw tool tools designed wear worn tight loose switch battery power speed high low heavy duty new old clean cleaner failure damage protected life last first best quality spring springs mass flow idle bulb unit",
+    "de": "der und das ist sind mit für von nicht auch wird werden bei aus oder ein eine einen einer zum zur auf dem den wenn durch nach über ölfilter bremse bremsen motor fahrzeug wechseln",
+    "es": "el los las y con para por una del que está están como más pero sin sobre cuando desde hasta coche aceite filtro frenos motor cambiar",
+    "it": "il gli di che è sono con per una della delle degli nel nella anche come più quando olio filtro freni motore cambiare",
+    "nl": "het een van en met voor niet zijn wordt worden ook bij naar door als dan olie filter remmen motor vervangen"
+  },
+  "mots_francais": "le la les un une des du de et à au aux en est sont dans pour par sur avec sans que qui ne pas plus ou ce cette ces son sa ses votre vos il elle se si après avant entre comme être faut peut selon chaque vous"
+}

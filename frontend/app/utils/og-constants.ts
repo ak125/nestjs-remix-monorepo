@@ -19,4 +19,4 @@ export type IntentClass =
   | "outil";
 
 export const OG_BASE = "https://www.automecanik.com";
-export const OG_FALLBACK = `${OG_BASE}/logo-og.webp`;
+export const OG_FALLBACK = `${OG_BASE}/logo-og-v2.webp`;

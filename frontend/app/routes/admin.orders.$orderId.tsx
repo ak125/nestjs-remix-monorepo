@@ -34,6 +34,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
+import { formatTaxRate } from "~/utils/format";
 import { logger } from "~/utils/logger";
 import { requireUser } from "../auth/unified.server";
 import {
@@ -269,7 +270,7 @@ export const action = async ({
     }
 
     return { success: true, message: `Action "${intent}" executee` };
-  } catch (error) {
+  } catch {
     return data({ error: "Erreur serveur" }, { status: 500 });
   }
 };
@@ -553,10 +554,10 @@ export default function OrderDetailPage() {
                         <span>{formatPrice(order.ord_shipping_fee_ttc)}</span>
                       </div>
                     )}
-                  {order.ord_tva && (
+                  {formatTaxRate(order.ord_tva) && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">TVA</span>
-                      <span>{formatPrice(order.ord_tva)}</span>
+                      <span>{formatTaxRate(order.ord_tva)}</span>
                     </div>
                   )}
                   <Separator />

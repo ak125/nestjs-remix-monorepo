@@ -1,47 +1,120 @@
 /**
  * GuideSteps — Numbered step-by-step procedure (S4_DEPOSE / S4_REPOSE).
- * Uses step-prose CSS for numbered circles and vertical connector line.
+ * Le compteur porte sur la section entière : une note entre deux listes ne
+ * fait pas repartir la numérotation à 1.
  */
 
-import { Wrench } from "lucide-react";
+import { parseList, plainText } from "~/components/blog/conseil/section-blocks";
 import {
   type GammeConseil,
   normalizeStepHtml,
 } from "~/components/blog/conseil/section-config";
 import { HtmlContent } from "~/components/seo/HtmlContent";
+import {
+  Drawing,
+  DRAWING_ASIDE,
+  ITEM_TITLE,
+  ItemProse,
+  Lead,
+  Notice,
+  Prose,
+  PROSE_BASE,
+} from "./GuideBlocks";
 import { GuideCard } from "./GuideCard";
+import { TickList } from "./GuideChecklist";
+import { ByMounting, mountingCard, type MountingChoice } from "./GuideMounting";
+import { stepDrawings } from "./step-drawings";
 
-interface GuideStepsProps {
-  section: GammeConseil;
-  variant?: "depose" | "repose";
+const NUMBER =
+  "flex size-8 shrink-0 items-center justify-center rounded-full bg-navy font-mono text-sm text-white";
+
+// La numérotation repart à chaque sous-titre (deux procédures) et continue quand
+// une simple note coupe la même procédure en plusieurs listes.
+const RAW_STEPS = `[counter-reset:step] [&_:is(h3,h4,h5,h6)]:[counter-set:step_0] [&_ol]:list-none [&_ol>li]:relative [&_ol>li]:border-t [&_ol>li]:border-neutral-100 [&_ol>li:first-child]:border-t-0 [&_ol>li]:py-4 [&_ol>li]:pl-12 [&_ol>li]:[counter-increment:step]
+  [&_ol>li]:before:absolute [&_ol>li]:before:left-0 [&_ol>li]:before:top-3.5 [&_ol>li]:before:flex [&_ol>li]:before:size-8 [&_ol>li]:before:items-center [&_ol>li]:before:justify-center [&_ol>li]:before:rounded-full [&_ol>li]:before:bg-navy [&_ol>li]:before:font-mono [&_ol>li]:before:text-sm [&_ol>li]:before:text-white [&_ol>li]:before:content-[counter(step)]`;
+
+function StepList({ html }: { html: string }) {
+  const list = parseList(html);
+  if (!list)
+    return (
+      <HtmlContent
+        html={normalizeStepHtml(html)}
+        className={`${PROSE_BASE} ${RAW_STEPS}`}
+      />
+    );
+  // Trois colonnes quand la section est une courte suite d'étapes titrées.
+  const short =
+    list.items.length <= 3 && list.items.every((item) => item.title);
+  const drawings = stepDrawings(
+    list.items.map((item) => ({
+      title: item.title,
+      text: plainText(item.html),
+    })),
+  );
+  return (
+    <div className="space-y-4">
+      <Lead html={list.before} />
+      <ol
+        className={`divide-y divide-neutral-100 ${short ? "sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0" : ""}`}
+      >
+        {list.items.map((item, index) => (
+          <li
+            key={index}
+            className={`flex gap-3 py-4 first:pt-0 last:pb-0 sm:gap-4 ${short ? "sm:block sm:space-y-3 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0" : ""}`}
+          >
+            <span aria-hidden="true" className={NUMBER}>
+              {index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              {drawings[index] && (
+                <Drawing
+                  src={drawings[index]}
+                  className={`${DRAWING_ASIDE} ${short ? "sm:float-none sm:mb-2 sm:ml-0 sm:size-20" : ""}`}
+                />
+              )}
+              {item.title && <p className={ITEM_TITLE}>{item.title}</p>}
+              <ItemProse
+                html={item.fix ? `${item.html} → ${item.fix}` : item.html}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <Prose html={list.after} />
+    </div>
+  );
 }
 
-const LABELS = {
-  depose: "Démontage",
-  repose: "Remontage",
-} as const;
-
-export function GuideSteps({ section, variant = "depose" }: GuideStepsProps) {
+export function GuideSteps({
+  section,
+  choice,
+}: {
+  section: GammeConseil;
+  choice?: MountingChoice;
+}) {
   return (
-    <GuideCard
-      title={section.title}
-      anchor={section.anchor}
-      icon={Wrench}
-      label={LABELS[variant]}
-      gradient="from-slate-600 to-gray-700"
-      border="border-slate-200"
-      labelColor="text-slate-300"
-      sources={section.sources}
-    >
-      <div className="step-prose">
-        <HtmlContent
-          html={normalizeStepHtml(section.content)}
-          className="text-sm text-gray-700 leading-relaxed
-            [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline-offset-2
-            [&_strong]:font-semibold [&_strong]:text-gray-900"
-          trackLinks={true}
-        />
-      </div>
+    <GuideCard {...mountingCard(section, choice)}>
+      <ByMounting
+        html={section.content}
+        choice={choice}
+        render={(html) => <StepList html={html} />}
+        after={({ warning, checklist }) => {
+          const checks = parseList(checklist);
+          return (
+            <>
+              {warning && <Notice html={warning} />}
+              {checks ? (
+                <TickList
+                  title="Avant la remise en service"
+                  items={checks.items}
+                />
+              ) : (
+                <Prose html={checklist} />
+              )}
+            </>
+          );
+        }}
+      />
     </GuideCard>
   );
 }

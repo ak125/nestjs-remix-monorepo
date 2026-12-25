@@ -14,6 +14,7 @@
  * @see frontend/app/components/heroes/_hero.contract.md
  */
 
+import { useState } from "react";
 import { ResponsiveImage } from "~/components/ui/ResponsiveImage";
 import {
   type ImagePlacement,
@@ -35,6 +36,8 @@ interface SectionImageProps {
   caption?: string;
   /** Chargement immediat (pour images above-fold) */
   priority?: boolean;
+  /** Une légende technique ne doit jamais décrire une photo générique de repli. */
+  hideOnError?: boolean;
   /** Classes CSS additionnelles */
   className?: string;
 }
@@ -56,6 +59,8 @@ const SIZE_CLASSES: Record<ImageSize, string> = {
 
 // Srcset widths pour images responsives
 const SRCSET_WIDTHS = [160, 320, 480];
+// Pleine largeur : jusqu'à 711 px de large (400 px de haut en 16:9), écrans denses compris
+const FULL_SRCSET_WIDTHS = [480, 800, 1200, 1440];
 
 export function SectionImage({
   src,
@@ -64,8 +69,12 @@ export function SectionImage({
   size,
   caption,
   priority = false,
+  hideOnError = false,
   className,
 }: SectionImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string>();
+  if (hideOnError && (!src || failedSrc === src)) return null;
+
   const widthPx = IMAGE_SIZES[size];
   const isFull = placement === "full";
 
@@ -78,17 +87,20 @@ export function SectionImage({
       )}
     >
       <ResponsiveImage
+        key={src}
+        onError={hideOnError ? () => setFailedSrc(src) : undefined}
         src={src}
         alt={alt}
         className={cn(
           "rounded-lg object-contain",
-          isFull ? "w-full max-h-[400px]" : "w-full",
+          // Le cadre épouse la photo : ses coins arrondis sont ceux de l'image.
+          isFull ? "mx-auto max-h-[400px] max-w-full" : "w-full",
         )}
         loading={priority ? "eager" : "lazy"}
         showPlaceholder
         fallback="/images/pieces/default.png"
-        widths={SRCSET_WIDTHS}
-        sizes={`(max-width: 640px) 100vw, ${widthPx}px`}
+        widths={isFull ? FULL_SRCSET_WIDTHS : SRCSET_WIDTHS}
+        sizes={`(max-width: 640px) 100vw, ${isFull ? 720 : widthPx}px`}
       />
       {caption && (
         <figcaption className="mt-1.5 text-xs text-gray-500 text-center leading-tight">

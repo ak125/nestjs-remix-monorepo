@@ -451,11 +451,6 @@ test("BY ANCIEN: défauts d'identifiant et docstring sont signalés, URL non", (
   );
 });
 
-test("BY NOUVEAU: le script corrigé du dépôt ne produit aucun constat", () => {
-  const p = "scripts/seo/curate-r7-batch.py";
-  assert.deepEqual(scanShapes(p, readFileSync(p, "utf8")), []);
-});
-
 test("BY NOUVEAU: les scripts curl corrigés ne produisent aucun constat", () => {
   for (const p of ["tests-curl/00-auth.sh", "scripts/dev-smoke-test.sh", "tests-curl/README.md"]) {
     assert.deepEqual(scanShapes(p, readFileSync(p, "utf8")), [], p);

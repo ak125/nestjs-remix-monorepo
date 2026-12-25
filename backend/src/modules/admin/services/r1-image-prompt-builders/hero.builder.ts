@@ -5,19 +5,6 @@ import {
   resolveAmbiance,
 } from './types';
 
-/**
- * HERO — Photo produit OEM premium contextualisée.
- *
- * [A] catalogue / hero
- * [B] fond adapté par famille (huile dorée / métal froid / etc.)
- * [C] pièce neuve, angle 3/4, détails techniques visibles
- * [D] studio professionnel, température adaptée à la famille
- * [E] centré, profondeur de champ faible, espace négatif pour le header
- * [F] no text, no logo, no wrong parts
- * [G] confiance, qualité OEM, expertise automobile
- *
- * RAG : domain.role, selection.criteria[0..2], completeness_profile/category
- */
 export function buildHeroPrompt(
   pgName: string,
   rag: RagData | null,
@@ -58,25 +45,14 @@ export function buildHeroPrompt(
     }
   }
 
-  // Texte intégré dans l'image
-  const titleText = pgName.toUpperCase();
-  let baselineText = '';
-  if (rag?.domain?.role) {
-    // Extraire une baseline courte (max 50 chars)
-    const words = rag.domain.role.split(' ').slice(0, 6).join(' ');
-    baselineText = words.length > 50 ? words.slice(0, 47) + '...' : words;
-  }
-
   const prompt = [
-    `Photo produit automobile premium, ultra réaliste, haute résolution.`,
+    `Photo autorisée de la référence vendue, haute résolution.`,
     `${pgName} neuf, angle trois-quarts, légère rotation pour montrer le volume.`,
     `Fond : ${amb.background}.`,
     `Éclairage : ${amb.lighting}.`,
     `Profondeur de champ faible, mise au point sur la pièce, arrière-plan doux.`,
-    `${amb.technicalDetails} clairement visibles.`,
     `${detailsHint}${roleHint}`,
-    `Intention : ${amb.intention}.`,
-    `TEXTE DANS L'IMAGE : En bas centré, "${titleText}" en typographie blanche majuscule, moderne, sans serif, taille grande et lisible.${baselineText ? ` Sous le titre : "${baselineText}" en plus petit, même police, blanc légèrement transparent.` : ''}`,
+    `Conserver les contours sur mobile, sans annotations.`,
     `Format 16:9.`,
   ]
     .filter(Boolean)
@@ -84,7 +60,7 @@ export function buildHeroPrompt(
 
   return {
     prompt,
-    neg: NEG_PHOTO,
+    neg: NEG_PHOTO + ', text, arrows, labels',
     alt: `${pgName} — pièce automobile neuve`,
     caption: `${pgName} — vue détaillée`,
     ragFieldsUsed: fieldsUsed,

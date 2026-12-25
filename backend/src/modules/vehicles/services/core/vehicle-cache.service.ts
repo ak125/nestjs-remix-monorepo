@@ -1,6 +1,7 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { VEHICLE_CATALOG_MIN_YEAR } from '@repo/database-types';
 import type {
   PaginationOptions,
   VehicleResponse,
@@ -37,6 +38,12 @@ export function isCompleteVehiclePage<T>(
  * - Enrichissement moteur : 2h (données semi-statiques)
  */
 
+/**
+ * Portée des listes de choix. Elle contient le plancher du catalogue : une
+ * réponse mise en cache avant lui, ou sous un autre, n'est jamais relue.
+ */
+export const VEHICLE_CHOICES_CACHE_SCOPE = `vehicles:from-${VEHICLE_CATALOG_MIN_YEAR}:`;
+
 export enum CacheType {
   BRANDS = 'brands',
   MODELS = 'models',
@@ -58,12 +65,27 @@ export class VehicleCacheService {
 
   // Configuration du cache par type
   private readonly cacheConfigs: Record<CacheType, CacheConfig> = {
-    [CacheType.BRANDS]: { ttl: 3600, prefix: 'vehicles:brands:' }, // 1h
-    [CacheType.MODELS]: { ttl: 3600, prefix: 'vehicles:models:' }, // 1h
-    [CacheType.TYPES]: { ttl: 3600, prefix: 'vehicles:types:' }, // 1h
-    [CacheType.SEARCH]: { ttl: 1800, prefix: 'vehicles:search:' }, // 30min
+    [CacheType.BRANDS]: {
+      ttl: 3600, // 1h
+      prefix: `${VEHICLE_CHOICES_CACHE_SCOPE}brands:`,
+    },
+    [CacheType.MODELS]: {
+      ttl: 3600, // 1h
+      prefix: `${VEHICLE_CHOICES_CACHE_SCOPE}models:`,
+    },
+    [CacheType.TYPES]: {
+      ttl: 3600, // 1h
+      prefix: `${VEHICLE_CHOICES_CACHE_SCOPE}types:`,
+    },
+    [CacheType.SEARCH]: {
+      ttl: 1800, // 30min
+      prefix: `${VEHICLE_CHOICES_CACHE_SCOPE}search:`,
+    },
     [CacheType.ENRICHMENT]: { ttl: 7200, prefix: 'vehicles:engine:' }, // 2h
-    [CacheType.MINE]: { ttl: 3600, prefix: 'vehicles:mine:' }, // 1h
+    [CacheType.MINE]: {
+      ttl: 3600, // 1h
+      prefix: `${VEHICLE_CHOICES_CACHE_SCOPE}mine:`,
+    },
     [CacheType.ENGINE]: { ttl: 7200, prefix: 'vehicles:eng:' }, // 2h
   };
 

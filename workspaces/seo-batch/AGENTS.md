@@ -37,7 +37,7 @@ P12 fixe la cible d’un générateur par rôle. Vérifier le rôle dans `packag
 
 ## Anciens générateurs
 
-- R1. `scripts/seo/generate-content-r1.py` est neutralisé. Ne pas le réactiver. Voir la note R1 ci-dessus.
+- R1. L’ancien générateur (`generate-content-r1.py`) a été retiré du dépôt. Ne pas le recréer. Voir la note R1 ci-dessus.
 - Corpus web. Le déplacement vers `scripts/wiki-generators/gamme-from-web-corpus-generator.py` est documenté dans le commit 3a63f9c6b5. Ce repère historique ne donne aucune autorisation d’exécution.
 - Diagnostic, curation et marques. Les anciens chemins de matérialisation directe, d’import et de synchronisation ne sont plus des commandes de ce workspace. Passer par la proposition WIKI, la validation et la projection du rôle concerné. Ne pas alimenter directement le RAG ni remplacer la synchronisation canonique des marques.
 

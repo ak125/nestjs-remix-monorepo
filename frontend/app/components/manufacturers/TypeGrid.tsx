@@ -35,7 +35,7 @@ interface TypeGridProps {
   types: VehicleType[];
   layout?: "grid" | "list";
   showActions?: boolean;
-  linkPrefix?: string; // Pour customiser les liens
+  linkPrefix: string; // Début de l'adresse, complété par l'identifiant
   emptyMessage?: string;
 }
 
@@ -43,7 +43,7 @@ export const TypeGrid = memo(function TypeGrid({
   types,
   layout = "grid",
   showActions = true,
-  linkPrefix = "/brands/types",
+  linkPrefix,
   emptyMessage = "Aucun type disponible",
 }: TypeGridProps) {
   // Fonction pour obtenir l'icône de carburant
