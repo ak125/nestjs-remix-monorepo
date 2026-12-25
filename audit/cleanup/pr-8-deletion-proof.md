@@ -13,20 +13,20 @@
 
 ## Input Fingerprint (sha256)
 
-- `deadCodeCandidates`: `7b5a750cde17f3e5d039aa5cd3f4064fd06f9c09d9651685c888b1dc45029057`
-- `canonical`: `cba1c059e5315fc08a1efcebdf39bc40d20d3f9ef14bfbf580f35fb9edad3f31`
-- `ownershipYaml`: `a093da5c8c72200aa19d74553526abfbb5001edd1b2af098c3cd53ce9ebd582c`
+- `deadCodeCandidates`: `78cb79b98cf4f229cf76975d119f55d669724bc1dd69af60e828fedf1e99f567`
+- `canonical`: `e99b0b5ee464e16fad2774138c55cd0807523ba4dba71e1afca0ab48cffac152`
+- `ownershipYaml`: `f761ff3fe46adb338ff944452be9aac9e09e026fcf14d5f48bd944c9f0ecd66e`
 - `contractHealth`: `<none>`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`
 - `unreachableModules`: `75f4f5946d480ab8244e853aa25ffedb5d198bb4e7aee837cdb80e04e9e75e94`
 
 ## Counts
 
-- Total: **252**
-- By confidence: high=12 · medium=165 · low=75
-- By decision: candidate=177 · blocked=75 · excluded=0
+- Total: **251**
+- By confidence: high=12 · medium=164 · low=75
+- By decision: candidate=176 · blocked=75 · excluded=0
 
-## candidate (177)
+## candidate (176)
 
 ### candidate · high (12)
 
@@ -45,7 +45,7 @@
 | `frontend/app/utils/storage.ts` | frontend-shared | other | high | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `frontend/app/utils/supabase-storage.ts` | frontend-shared | other | high | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 
-### candidate · medium (165)
+### candidate · medium (164)
 
 | Path | Domain | Kind | Confidence | Status | importedBy | Rationale |
 |---|---|---|---|---|---:|---|
@@ -55,7 +55,6 @@
 | `backend/src/common/index.ts` | common | other | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `backend/src/config/execution-plan-resolver.service.ts` | config | service | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `backend/src/config/index.ts` | config | other | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
-| `backend/src/config/media-slots.constants.ts` | config | config | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `backend/src/config/page-contract-r5.schema.ts` | config | schema | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `backend/src/config/page-contract-r7.schema.ts` | config | schema | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |
 | `backend/src/config/r2-keyword-plan.constants.ts` | config | config | medium | UNKNOWN | 0 | Snapshot evidence: c0-c3 OK + importedBy=0 + deletePolicy!=LOCKED + not protected + no retain verdict. Active runtime check deferred to PR-8b. |

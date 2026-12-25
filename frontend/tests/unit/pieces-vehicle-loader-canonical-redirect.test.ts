@@ -248,6 +248,7 @@ beforeEach(() => {
     pieces: [],
     minPrice: 0,
     maxPrice: 0,
+    seo: { title: "t", h1: "h", description: "d" },
     seoContent: { h1: "h", longDescription: "d" },
     faqItems: [],
     buyingGuide: { title: "Guide", content: "", tips: [], warnings: [] },

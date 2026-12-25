@@ -20,6 +20,24 @@ interface Props {
   fieldErrors?: CheckoutFieldErrors;
 }
 
+/**
+ * Libellés affichés, par identifiant : l'API de paiement les renvoie sans accent.
+ * L'identifiant envoyé au serveur ne change pas.
+ */
+const METHOD_LABELS: Partial<
+  Record<string, Partial<Pick<PaymentMethod, "name" | "description">>>
+> = {
+  cyberplus: {
+    description:
+      "Paiement sécurisé par carte bancaire via Cyberplus/BNP Paribas",
+  },
+  credit_card: { name: "Carte de crédit" },
+  debit_card: {
+    name: "Carte de débit",
+    description: "Carte bancaire avec débit immédiat",
+  },
+};
+
 function formatPrice(amount: number): string {
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
@@ -46,7 +64,7 @@ export function CheckoutPaiementSection({
       {/* Payment methods */}
       <div>
         <h3 className="font-semibold text-slate-900 mb-4">
-          Methode de paiement
+          Méthode de paiement
         </h3>
         <div className="space-y-3">
           {paymentMethods
@@ -86,10 +104,11 @@ export function CheckoutPaiementSection({
                   </div>
                   <div>
                     <div className="font-medium text-slate-900">
-                      {method.name}
+                      {METHOD_LABELS[method.id]?.name ?? method.name}
                     </div>
                     <div className="text-sm text-slate-500">
-                      {method.description}
+                      {METHOD_LABELS[method.id]?.description ??
+                        method.description}
                     </div>
                   </div>
                 </div>
@@ -121,7 +140,7 @@ export function CheckoutPaiementSection({
               target="_blank"
               className="text-blue-600 hover:underline font-medium"
             >
-              conditions generales de vente
+              conditions générales de vente
             </a>{" "}
             et la{" "}
             <a
@@ -129,7 +148,7 @@ export function CheckoutPaiementSection({
               target="_blank"
               className="text-blue-600 hover:underline font-medium"
             >
-              politique de confidentialite
+              politique de confidentialité
             </a>
           </span>
         </label>
@@ -155,7 +174,7 @@ export function CheckoutPaiementSection({
             />
           </svg>
           <p className="text-sm text-emerald-700">
-            Paiement 100% securise — SSL/TLS, PCI DSS, 3D Secure
+            Paiement 100% sécurisé — SSL/TLS, PCI DSS, 3D Secure
           </p>
         </div>
       </div>
@@ -189,7 +208,7 @@ export function CheckoutPaiementSection({
             />
           </svg>
           <span className="text-xs text-emerald-700">
-            {vehicleLabel} — <strong>Compatibilite verifiee</strong>
+            {vehicleLabel} — <strong>Sélection par véhicule</strong>
           </span>
         </div>
       )}

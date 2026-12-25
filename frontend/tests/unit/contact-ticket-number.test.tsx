@@ -8,7 +8,7 @@
  * Ce test verrouille :
  *  - succès 2xx avec msg_id à la racine → le numéro affiché est ce msg_id ;
  *  - succès 2xx sans msg_id exploitable → erreur visible, aucun numéro ;
- *  - réponse non 2xx → même erreur qu'avant (message du backend, statut 500) ;
+ *  - réponse 5xx → même erreur qu'avant (message du backend, statut 500) ;
  *  - la fiche client du ticket rendu ne part pas vers le navigateur.
  *
  * Identifiants fictifs : aucune donnée client.
@@ -154,13 +154,19 @@ describe("contact action — numéro de ticket", () => {
     expect(body.error).toMatch(/aucun numéro de ticket/);
   });
 
-  it("réponse non 2xx : message du backend, statut 500, comme avant", async () => {
-    stubFetch({ status: 400, body: { message: "Email invalide" } });
+  it("réponse 5xx : message du backend, statut 500, comme avant", async () => {
+    stubFetch({
+      status: 500,
+      body: { message: "Impossible de créer le ticket" },
+    });
 
     const { status, body } = await runAction();
 
     expect(status).toBe(500);
-    expect(body).toEqual({ success: false, error: "Email invalide" });
+    expect(body).toEqual({
+      success: false,
+      error: "Impossible de créer le ticket",
+    });
   });
 
   it("réponse non 2xx sans message : statut HTTP repris, comme avant", async () => {

@@ -16,7 +16,10 @@ import {
 import { CartDataService } from '../../../database/services/cart-data.service';
 import { OptionalAuthGuard } from '../../../auth/guards/optional-auth.guard';
 import { ShippingCalculatorService } from '../services/shipping-calculator.service';
-import { freeShippingThresholdTTC } from '../config/shipping-policy.config';
+import {
+  DELIVERY_REFUSED_MESSAGE,
+  freeShippingThresholdTTC,
+} from '../config/shipping-policy.config';
 import {
   RequestWithUser,
   getCartUserId,
@@ -49,6 +52,24 @@ export class CartCoreController {
     };
   }
 
+  /**
+   * Adresse enregistrée du client connecté, seulement si elle change le panier :
+   * port d'une autre zone que la métropole (Corse), ou adresse non servie. Une
+   * adresse de métropole ou à corriger n'y change rien, le tunnel la confirme.
+   */
+  private async decisiveSavedAddress(user: RequestWithUser['user']) {
+    // Personnel : son identifiant n'est pas celui d'une fiche client.
+    if (!user?.id || user.authSource === 'admin') return null;
+    const saved = await this.cartDataService.getSavedAddress(user.id);
+    if (!saved) return null;
+    const { zipCode, country } = saved;
+    const refusal = this.shippingCalculator.deliveryRefusal(zipCode, country);
+    const isDecisive = refusal
+      ? refusal === DELIVERY_REFUSED_MESSAGE
+      : this.shippingCalculator.determineZone(zipCode, country) !== 'france';
+    return isDecisive ? { postal_code: zipCode, country } : null;
+  }
+
   @Get()
   @ApiOperation({
     summary: 'Récupérer le panier actuel',
@@ -70,13 +91,15 @@ export class CartCoreController {
         `Récupération panier pour: session=${sessionId}, user=${userId}`,
       );
 
-      const [cartData, appliedShipping] = await Promise.all([
+      const [cartData, enteredAddress] = await Promise.all([
         this.cartDataService.getCartWithMetadata(userIdForCart),
         this.cartDataService.getAppliedShipping(userIdForCart),
       ]);
+      const appliedShipping =
+        enteredAddress ?? (await this.decisiveSavedAddress(req.user));
 
-      // Zone de l'adresse transmise par le tunnel (POST /api/cart/shipping). Le
-      // port est recalculé à chaque lecture : le montant enregistré avec
+      // Zone de l'adresse transmise par le tunnel (POST /api/cart/shipping), à
+      // défaut de l'adresse enregistrée. Le port est recalculé à chaque lecture : le montant enregistré avec
       // l'adresse ne suit pas les quantités. Sans adresse connue : métropole.
       const zone = this.shippingCalculator.determineZone(
         appliedShipping?.postal_code,
@@ -128,6 +151,7 @@ export class CartCoreController {
         // Zone pour laquelle `totals.shipping` vaut, et son seuil de gratuité :
         // `null` en Corse et en DOM-TOM, où le port n'est jamais offert.
         // `refusal` : adresse non servie, aucun port ni gratuité à annoncer.
+        // `estimate` : dates de livraison, `null` sans délai donné ou si refus.
         // L'adresse elle-même n'est pas renvoyée : donnée personnelle inutile ici.
         delivery: hasDeliveryAddress
           ? {
@@ -140,6 +164,10 @@ export class CartCoreController {
                 ? null
                 : freeShippingThresholdTTC(zone),
               refusal,
+              estimate: this.shippingCalculator.estimateDelivery(
+                appliedShipping.postal_code,
+                appliedShipping.country,
+              ),
             }
           : null,
         metadata: {

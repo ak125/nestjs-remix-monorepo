@@ -907,6 +907,26 @@ export class CartDataService extends SupabaseBaseService {
   }
 
   /**
+   * Code postal et pays de la fiche client, l'adresse que le tunnel propose.
+   * `null` si la fiche est illisible : le panier se tait, et la création de
+   * commande vérifie de toute façon l'adresse livrée.
+   */
+  async getSavedAddress(
+    customerId: string,
+  ): Promise<{ zipCode?: string; country?: string } | null> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_customer)
+      .select('cst_zip_code, cst_country')
+      .eq('cst_id', customerId)
+      .maybeSingle();
+    if (error) {
+      this.logger.warn(`Adresse enregistrée illisible : ${error.message}`);
+      return null;
+    }
+    return data && { zipCode: data.cst_zip_code, country: data.cst_country };
+  }
+
+  /**
    * 🗑️ Retirer la méthode de livraison
    */
   async removeShipping(sessionId: string): Promise<void> {

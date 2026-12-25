@@ -18,6 +18,7 @@ import {
 } from "~/components/ui/tooltip";
 import { useHydrated } from "~/hooks/useHydrated";
 import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
+import { cn } from "~/lib/utils";
 import { type CartSummary as CartSummaryType } from "~/schemas/cart.schemas";
 import { returnWindowLabel } from "~/utils/return-policy-wording";
 import {
@@ -28,10 +29,13 @@ import {
 
 export function CheckoutLink({
   disabled,
+  refused = false,
   className,
   children,
 }: {
   disabled: boolean;
+  /** Adresse non servie : le bouton reste visible, sans mener à la commande. */
+  refused?: boolean;
   className: string;
   children: React.ReactNode;
 }) {
@@ -44,6 +48,19 @@ export function CheckoutLink({
         className={className + " opacity-70 text-black font-bold"}
       >
         {ready ? "Mise à jour du panier…" : "Chargement du panier…"}
+      </button>
+    );
+  if (refused)
+    return (
+      <button
+        type="button"
+        disabled
+        className={cn(
+          className,
+          "cursor-not-allowed bg-slate-200 text-slate-600 shadow-none hover:bg-slate-200 hover:shadow-none",
+        )}
+      >
+        {children}
       </button>
     );
   return (
@@ -167,7 +184,7 @@ export function CartSummaryBlock({
             <Truck className="h-4 w-4 shrink-0" />
             <span>
               Livraison{destination && ` ${destination}`}
-              {destination && (
+              {destination && !refusal && (
                 <Link
                   to="/checkout"
                   className="flex min-h-11 items-center text-xs text-slate-500 underline underline-offset-2 hover:text-slate-700 sm:min-h-0"
@@ -229,7 +246,9 @@ export function CartSummaryBlock({
 
         <div className="mt-4 pt-4 border-t-2 border-slate-200">
           <div className="flex justify-between items-center p-5 bg-cta rounded-xl shadow-lg">
-            <span className="font-bold text-lg text-black">Total TTC</span>
+            <span className="font-bold text-lg text-black">
+              {refusal ? "Sous-total" : "Total TTC"}
+            </span>
             <span className="font-extrabold text-3xl text-black">
               {formatPrice(total)}
             </span>
@@ -241,7 +260,7 @@ export function CartSummaryBlock({
           <DeliveryRefusal message={refusal}>
             <Link
               to="/checkout"
-              className="flex min-h-11 items-center font-medium underline underline-offset-2"
+              className="flex min-h-11 items-center text-base font-bold underline underline-offset-2"
             >
               Changer d'adresse
             </Link>
@@ -249,12 +268,13 @@ export function CartSummaryBlock({
         )}
         <CheckoutLink
           disabled={isUpdating}
+          refused={!!refusal}
           className="w-full py-4 px-6 bg-cta hover:bg-cta-hover rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3"
         >
-          <span className="text-black font-bold text-lg">
+          <span className={`${refusal ? "" : "text-black "}font-bold text-lg`}>
             Continuer vers la livraison
           </span>
-          <ArrowRight className="h-5 w-5 text-black" />
+          {!refusal && <ArrowRight className="h-5 w-5 text-black" />}
         </CheckoutLink>
 
         <div className="grid grid-cols-3 gap-3 pt-2 text-center text-xs text-slate-500">
@@ -266,7 +286,7 @@ export function CartSummaryBlock({
           </div>
           <div className="flex flex-col items-center gap-1">
             <Truck className="h-4 w-4" />
-            <span>Exp{"\u00e9"}dition 24-48h</span>
+            <span>Expédié sous 24-48h</span>
           </div>
           {returnPolicy && (
             <div className="flex flex-col items-center gap-1">

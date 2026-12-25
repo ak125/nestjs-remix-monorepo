@@ -12,6 +12,14 @@ Signaler toute protection ou capacité manquante avant l’action concernée.
 
 ## Skills
 
+**Revue des médias R1/R3.** Pour toute création, amélioration ou relecture
+éditoriale R1 ou R3, même « améliore cet article » ou « prépare un visuel »,
+charger `automecanik-digital-intelligence` et lire
+[la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
+avant le plan. Identifier la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
+Hors demande éditoriale, ne pas lancer ce contrôle. Aucun rendu automatique.
+
 Filtrer le registre racine selon le sujet. Exemple pour le contenu R3
 
 ```bash

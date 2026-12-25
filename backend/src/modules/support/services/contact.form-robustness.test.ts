@@ -6,7 +6,8 @@
  *    envoyé, et la réponse garde la forme d'un dépôt normal ;
  *  - le mail de confirmation est un texte fixe accompagné du numéro ;
  *  - les coordonnées du demandeur sont enregistrées avec la demande ;
- *  - la demande n'est rattachée à un client que par la session.
+ *  - la demande n'est rattachée à un client que par la session ;
+ *  - le nom est contrôlé avant tout enregistrement et tout envoi.
  *
  * Faux client Supabase et faux service de mail : aucune base, aucun envoi.
  * Identités fictives.
@@ -188,6 +189,66 @@ describe('ContactService.submitContactForm — robustesse du formulaire', () => 
       expect(
         readContactRequester(`${MESSAGE}\n\n--- MÉTADONNÉES ---\n{illisible`),
       ).toBeNull();
+    });
+  });
+
+  describe('contrôle du nom', () => {
+    const SITE = 'Indiquez votre nom, sans adresse de site.';
+    const LINE = 'Le nom doit tenir sur une seule ligne.';
+    const LENGTH = 'Le nom doit contenir au plus 100 caractères.';
+
+    it.each([
+      ['adresse avec protocole', 'Camille https://example.test/page', SITE],
+      ['protocole en majuscules', 'HTTP://EXAMPLE.TEST', SITE],
+      ['adresse en www.', 'Camille www.example.test', SITE],
+      ['WWW. en majuscules', 'WWW.EXAMPLE.TEST', SITE],
+      ['retour à la ligne', 'Camille\nExemple', LINE],
+      ['retour chariot', 'Camille\rExemple', LINE],
+      ['101 caractères', 'a'.repeat(101), LENGTH],
+      [
+        'valeur qui n’est pas un texte',
+        ['Camille Exemple'],
+        'Le nom doit contenir au moins 2 caractères',
+      ],
+    ])(
+      'refusé (%s) : erreur 400, aucune ligne, aucun mail',
+      async (_label, name, message) => {
+        const { service, from, insert, mailService } = makeService();
+
+        const error = await service
+          .submitContactForm(contact({ name: name as string }))
+          .catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect((error as BadRequestException).message).toBe(message);
+        expect(from).not.toHaveBeenCalled();
+        expect(insert).not.toHaveBeenCalled();
+        expect(mailService.sendMail).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['nom courant', NAME],
+      ['société au nom de domaine', 'pieces-auto.fr'],
+      ['ponctuation et accents', 'Mme D’Été-Lœuil / SARL A. & B.'],
+      ['100 caractères', 'a'.repeat(100)],
+    ])('accepté (%s) : enregistré et confirmé', async (_label, name) => {
+      const { service, insert, mailService } = makeService();
+
+      await service.submitContactForm(contact({ name }));
+
+      expect(insert).toHaveBeenCalledTimes(1);
+      expect(mailService.sendMail).toHaveBeenCalledTimes(1);
+    });
+
+    it('un lien dans le message reste accepté', async () => {
+      const { service, insert } = makeService();
+
+      await service.submitContactForm(
+        contact({ message: 'Cette pièce : https://www.example.test/piece' }),
+      );
+
+      expect(insert).toHaveBeenCalledTimes(1);
     });
   });
 

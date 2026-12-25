@@ -31,7 +31,7 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
    `/opt/automecanik/app` ou partage son dépôt Git (worktree lié : même
    `git rev-parse --git-common-dir`), ou si le dossier d'état est ce checkout ou l'un de ses
    dossiers (chemin canonique, liens résolus). Refuse aussi si le curseur manque (code 6), si un
-   passage tourne déjà (code 7) ou si `codex --version` n'est pas exactement `codex-cli 0.170.0` (code 4, rien relu).
+   passage tourne déjà (code 7) ou si `codex --version` n'est pas exactement `codex-cli 0.177.1` (code 4, rien relu).
 2. Liste les PR fusionnées sur `main` depuis le curseur (`gh -R <origin du clone> pr list --state merged`), moins
    celles déjà relues ou ignorées, de la plus ancienne à la plus récente.
 3. Met à jour le clone dédié (`git fetch origin main`) et y crée un worktree jetable, détaché sur
@@ -89,19 +89,23 @@ read-only`, `--ignore-user-config` (le `~/.codex/config.toml` n'est pas lu), `--
 multi-agent et suggestions d'outils désactivés, aucun serveur MCP (configuration utilisateur
 ignorée), profil de permissions `controleur` : lecture du minimum système, du
 worktree jetable, du `.git` commun et du paquet de Codex, rien d'autre. `GH_TOKEN`,
-`GITHUB_TOKEN` et `GH_ENTERPRISE_TOKEN` sont retirés de son environnement. Modèle `gpt-6.2-astra`,
+`GITHUB_TOKEN` et `GH_ENTERPRISE_TOKEN` sont retirés de son environnement. Modèle `gpt-6.3-astra`,
 effort `high`. Codex lit `AGENTS.md` du worktree ; la consigne est jointe au prompt, suivie de
 « OBJET DU PASSAGE ».
 
 ### Réglages (variables d'environnement)
+
+Avec une connexion ChatGPT, [OpenAI indique que GPT-6.3 Astra requiert Codex CLI 0.177.1 ou plus](https://help.openai.com/en/articles/11165333-chatgpt-enterprise-and-edu-models-and-limits).
+Le contrôleur vérifie une version exacte. Avant de mettre à jour le clone dédié, vérifier que
+le binaire utilisé par le service annonce `codex-cli 0.177.1` et que le compte a accès au modèle.
 
 | Variable | Défaut |
 |---|---|
 | `CODEX_CONTROLEUR_DEPOT` | dépôt qui contient le script ; l'unité le fixe au clone dédié `%h/codex-controleur/app`. `/opt/automecanik/app` est refusé (code 2) |
 | `CODEX_CONTROLEUR_ETAT` | `${XDG_STATE_HOME:-~/.local/state}/automecanik/codex-controleur` ; refusé dans `/opt/automecanik/app` (code 2) |
 | `CODEX_CONTROLEUR_PROTEGE` | vide ; un checkout de plus à protéger comme `/opt/automecanik/app` (utilisé par le test) ; ne retire jamais `/opt/automecanik/app` |
-| `CODEX_CONTROLEUR_BIN` / `_VERSION` | `codex` / `0.170.0` |
-| `CODEX_CONTROLEUR_MODELE` / `_EFFORT` | `gpt-6.2-astra` / `high` |
+| `CODEX_CONTROLEUR_BIN` / `_VERSION` | `codex` / `0.177.1` |
+| `CODEX_CONTROLEUR_MODELE` / `_EFFORT` | `gpt-6.3-astra` / `high` |
 | `CODEX_CONTROLEUR_MAX_PR` | `40` (aussi `--max N`) |
 | `CODEX_CONTROLEUR_DIFF_MAX` | `400000` octets |
 
@@ -174,9 +178,10 @@ correction de `server.js` puis une nouvelle vérification, et une décision de M
 - Le worktree jetable écrit ses métadonnées sous `.git/worktrees/` du clone dédié le temps du
   passage, puis les retire ; `git fetch origin main` met à jour la référence distante du clone.
   Rien n'est écrit dans `/opt/automecanik/app`.
-- La détection du quota repose sur les codes d'erreur relevés dans le binaire 0.170.0
-  (`usage_limit_reached`, `rate_limit_exceeded`, `quota_exceeded`, `credits_depleted`…). Une autre
-  version de Codex est refusée avant tout passage, ce qui oblige à revoir cette liste.
+- La détection du quota conserve les codes relevés en 0.170.0 (`usage_limit_reached`,
+  `rate_limit_exceeded`, `quota_exceeded`, `credits_depleted`…) et les messages
+  `usage limit` et `quota exceeded` présents dans [les sources de la 0.177.1](https://github.com/openai/codex/blob/rust-v0.177.1/codex-rs/protocol/src/error.rs).
+  Revoir ces motifs à chaque changement de version.
 - La consigne et le script lus sont ceux de la copie de travail du clone, au commit installé ; le
   fetch quotidien ne la déplace pas (mise à jour : geste d'installation, ci-dessous). Le sha256 du texte
   réellement joint au prompt est noté dans chaque `meta.json` (version 1 : `777e6718d94d3ae3d1023d44f594926b62f2424aead9726bf90efd83416b9c00` ;
@@ -340,7 +345,7 @@ et égales au diff filtré, morceaux ≤ `DIFF_MAX`, fichiers générés absents
 après un échec qui a consommé (deux tentatives, compteurs de l'échec gardés, curseur avancé par la
 seule relecture, un seul objet et les mêmes clés pour le tri) ; deux régénérations du résumé
 identiques, jour mal formé ou absent refusé ; ancien dossier lu sans réécriture, compteur inconnu
-jamais compté 0, migration vers `tentatives/01` à la relance ; commande Codex (`gpt-6.2-astra`,
+jamais compté 0, migration vers `tentatives/01` à la relance ; commande Codex (`gpt-6.3-astra`,
 effort `high`, lecture seule) ; interruption sans compteurs (passage tué, tentative close
 « interruption » au lancement suivant, période signalée incomplète, curseur inchangé puis PR
 relue). Résultat au 2026-12-09 : 215 contrôles, 0 en échec.
@@ -383,7 +388,7 @@ cd /home/deploy/codex-controleur/app
 git log -1 --format=%H                              # commit installé, à noter
 S=scripts/ops/codex-controleur
 bash "$S/codex-controleur.test.sh"                  # attendu : 0 en échec
-codex --version                                     # attendu : codex-cli 0.170.0
+codex --version                                     # attendu : codex-cli 0.177.1
 bash "$S/codex-controleur.sh" commande              # commande Codex effective, à relire
 
 # 1. Curseur : les fusions à partir de ce matin

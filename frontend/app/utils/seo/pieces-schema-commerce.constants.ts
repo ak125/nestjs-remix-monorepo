@@ -3,13 +3,14 @@
  *
  * Centralised Schema.org sub-objects required by Google Merchant Listings 2024 :
  *  - OfferShippingDetails  → ship-to FR, rate from the shipping policy served by
- *                            the backend (mandat BJ), transit ETA from delivery-eta.ts
+ *                            the backend (mandat BJ), delays declared below
  *  - MerchantReturnPolicy  → return policy served by the backend (mandat BJ)
  *  - priceValidUntil       → 30 days rolling window (Google rejects far-future)
  *
- * Source canon : frontend/app/utils/delivery-eta.ts (standard = 3 business days
- * transit, low-stock = +1 day handling). Aligned with site.constants.ts SITE_ORIGIN.
- * Anti-bricolage : reuse the ETA module, don't invent transit values.
+ * Délais du balisage : figés ici, 2 à 5 jours au total, comme la date affichée au
+ * client (backend `delivery-delay.config.ts`, IC-10). La répartition préparation /
+ * transport diffère encore : la changer touche le SEO indexé, accord requis.
+ * Aligned with site.constants.ts SITE_ORIGIN.
  */
 
 import {
@@ -60,7 +61,7 @@ export function computePriceValidUntil(now: Date = new Date()): string {
  * la Search Console après déploiement. Sous le seuil, le forfait reste déclaré
  * pour `FR` entier, comme avant.
  *
- * Délais : transit 2 à 4 jours (standard de delivery-eta.ts), préparation 0 à
+ * Délais : transit 2 à 4 jours, préparation 0 à
  * 1 jour (en stock et stock faible confondus).
  */
 export function buildMetropolitanShippingDetails(

@@ -95,6 +95,9 @@ services:
       # ne doit pas empêcher le site de démarrer ; le writer échoue alors (EACCES → run
       # `failed` `snapshot_publish_failed`, aucune écriture de contenu).
       - /opt/automecanik/object-store:/opt/automecanik/object-store:rw
+      # Scripts /assets/ des versions remplacées depuis moins de 48 h, rangés par
+      # scripts/ci/prod-previous-assets.sh : une page gardée par Cloudflare les demande encore.
+      - ./previous-assets:/app/previous-assets:ro
     networks:
       - automecanik-prod
     healthcheck:
@@ -173,30 +176,6 @@ services:
     networks:
       - automecanik-prod
     restart: "no"
-
-  # Lighthouse CWV monitoring — 4x/day audits, results in Supabase
-  lighthouse-runner:
-    build:
-      context: .
-      dockerfile: docker/lighthouse/Dockerfile
-    container_name: lighthouse-runner-prod
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - SITE_URL=https://www.automecanik.com
-      - CHROME_PATH=/usr/bin/chromium
-    deploy:
-      resources:
-        limits:
-          memory: 1G
-          cpus: '1'
-    volumes:
-      - /var/log/lighthouse:/var/log
-    networks:
-      - automecanik-prod
 
   redis_prod:
     image: redis:7.4.11-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf

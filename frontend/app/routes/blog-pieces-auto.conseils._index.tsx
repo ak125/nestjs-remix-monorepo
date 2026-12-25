@@ -376,7 +376,6 @@ export default function BlogConseilsIndex() {
           SECTION 1 — Hero HUB d'intention
           ══════════════════════════════════════════════════ */}
       <section className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white py-16 lg:py-20">
-        <div className="absolute inset-0 bg-[url('/images/og/blog-conseil.webp')] bg-cover bg-center opacity-10" />
         <div className="relative container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 leading-tight">

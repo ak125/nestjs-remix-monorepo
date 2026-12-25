@@ -92,6 +92,18 @@ export function CheckoutLivraisonSection({
     isUsableZipCode(userProfile.zipCode, userProfile.country)
   );
   const [isEditingAddress, setIsEditingAddress] = useState(!hasCompleteAddress);
+  // Adresse refusée : les champs s'ouvrent avec le motif, et le restent quand la
+  // saisie d'une autre adresse lève le refus.
+  const isFormOpen = isEditingAddress || !!deliveryRefusal;
+  useEffect(() => {
+    if (deliveryRefusal) setIsEditingAddress(true);
+  }, [deliveryRefusal]);
+  // Refus de l'adresse enregistrée : motif en tête, visible dès l'arrivée.
+  // Refus d'une adresse saisie : motif sous les champs, près du bouton.
+  const isSavedAddressRefused =
+    !!deliveryRefusal &&
+    shippingAddress.zipCode === userProfile?.zipCode &&
+    shippingAddress.country === toCountryChoice(userProfile?.country);
 
   const handleEmailCheck = async () => {
     if (!guestEmail || !guestEmail.includes("@")) return;
@@ -239,6 +251,7 @@ export function CheckoutLivraisonSection({
 
   return (
     <div className="space-y-6 pt-2">
+      {isSavedAddressRefused && <DeliveryRefusal message={deliveryRefusal} />}
       {/* Utilisateur connecte */}
       {user && (
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
@@ -258,7 +271,7 @@ export function CheckoutLivraisonSection({
             </svg>
             <div>
               <p className="text-sm font-medium text-emerald-900">
-                Connecte en tant que{" "}
+                Connecté en tant que{" "}
                 <strong>
                   {user.firstName} {user.lastName}
                 </strong>
@@ -362,7 +375,7 @@ export function CheckoutLivraisonSection({
                     to={`/login?redirectTo=/checkout&email=${encodeURIComponent(guestEmail)}`}
                     className="text-sm text-orange-700 hover:underline"
                   >
-                    Mot de passe oublie ?
+                    Mot de passe oublié ?
                   </Link>
                 </div>
               </div>
@@ -421,7 +434,7 @@ export function CheckoutLivraisonSection({
         <div className="space-y-4">
           <h3 className="font-semibold text-slate-900 flex items-center justify-between">
             Adresse de livraison
-            {user && hasCompleteAddress && !isEditingAddress && (
+            {user && hasCompleteAddress && !isFormOpen && (
               <button
                 type="button"
                 onClick={() => setIsEditingAddress(true)}
@@ -433,7 +446,7 @@ export function CheckoutLivraisonSection({
           </h3>
 
           {/* Mode recap */}
-          {user && hasCompleteAddress && !isEditingAddress ? (
+          {user && hasCompleteAddress && !isFormOpen ? (
             <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
               <p className="font-medium text-slate-900">
                 {shippingAddress.firstName} {shippingAddress.lastName}
@@ -446,7 +459,7 @@ export function CheckoutLivraisonSection({
                 {shippingAddress.country}
               </p>
               <p className="text-sm text-slate-500 mt-1">
-                Tel : {shippingAddress.phone || "—"}
+                Tél : {shippingAddress.phone || "—"}
               </p>
             </div>
           ) : (
@@ -457,7 +470,7 @@ export function CheckoutLivraisonSection({
                     htmlFor="firstName"
                     className="block text-sm font-medium text-slate-700 mb-1"
                   >
-                    Prenom *
+                    Prénom *
                   </label>
                   <input
                     type="text"
@@ -473,7 +486,7 @@ export function CheckoutLivraisonSection({
                       })
                     }
                     className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.firstName ? "border-red-400" : "border-slate-300"}`}
-                    placeholder="Prenom"
+                    placeholder="Prénom"
                   />
                   {mergedErrors?.firstName && (
                     <p className="text-xs text-red-600 mt-1">
@@ -532,7 +545,7 @@ export function CheckoutLivraisonSection({
                     })
                   }
                   className={`w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.address ? "border-red-400" : "border-slate-300"}`}
-                  placeholder="Numero et nom de rue"
+                  placeholder="Numéro et nom de rue"
                 />
                 {mergedErrors?.address && (
                   <p className="text-xs text-red-600 mt-1">
@@ -545,7 +558,7 @@ export function CheckoutLivraisonSection({
                   htmlFor="phone"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Telephone <span className="text-red-400">*</span>
+                  Téléphone <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="tel"
@@ -704,32 +717,37 @@ export function CheckoutLivraisonSection({
                   )}
                 </div>
               </div>
-              {user && hasCompleteAddress && isEditingAddress && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onShippingAddressChange({
-                      civility: "M.",
-                      firstName:
-                        userProfile?.firstName || user?.firstName || "",
-                      lastName: userProfile?.lastName || user?.lastName || "",
-                      address: userProfile?.address || "",
-                      phone: userProfile?.phone || "",
-                      zipCode: userProfile?.zipCode || "",
-                      city: userProfile?.city || "",
-                      country: toCountryChoice(userProfile?.country),
-                    });
-                    setIsEditingAddress(false);
-                  }}
-                  className="text-sm text-slate-500 hover:underline"
-                >
-                  Annuler et utiliser l&apos;adresse enregistree
-                </button>
-              )}
+              {user &&
+                hasCompleteAddress &&
+                isFormOpen &&
+                !isSavedAddressRefused && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onShippingAddressChange({
+                        civility: "M.",
+                        firstName:
+                          userProfile?.firstName || user?.firstName || "",
+                        lastName: userProfile?.lastName || user?.lastName || "",
+                        address: userProfile?.address || "",
+                        phone: userProfile?.phone || "",
+                        zipCode: userProfile?.zipCode || "",
+                        city: userProfile?.city || "",
+                        country: toCountryChoice(userProfile?.country),
+                      });
+                      setIsEditingAddress(false);
+                    }}
+                    className="text-sm text-slate-500 hover:underline"
+                  >
+                    Annuler et utiliser l&apos;adresse enregistrée
+                  </button>
+                )}
             </div>
           )}
 
-          {deliveryRefusal && <DeliveryRefusal message={deliveryRefusal} />}
+          {deliveryRefusal && !isSavedAddressRefused && (
+            <DeliveryRefusal message={deliveryRefusal} />
+          )}
 
           {/* Bouton continuer vers paiement */}
           <button

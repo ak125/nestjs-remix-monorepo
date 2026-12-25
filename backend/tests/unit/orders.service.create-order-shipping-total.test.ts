@@ -224,11 +224,7 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
     expect(commande.ord_total_ttc).toBe('89.90');
   });
 
-  it.each([
-    ['Corse', '20200', 'France', '12.30', '66.68'],
-    ['La Réunion', '97400', 'FR', '28.60', '82.98'],
-    ['Nouvelle-Calédonie', '98800', 'France', '44.90', '99.28'],
-  ])(
+  it.each([['Corse', '20200', 'France', '12.30', '66.68']])(
     '%s (%s) → port de SA grille, jamais le forfait de la métropole',
     async (_nom, zipCode, country, port, total) => {
       const commande = await commandeEcrite(2018, 54.38, 1, {
@@ -245,11 +241,6 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
   it.each([
     ['Corse', '20200', 150, '12.30', '162.30'],
     ['Corse', '20200', 480, '12.30', '492.30'],
-    ['La Réunion', '97400', 120, '28.60', '148.60'],
-    ['La Réunion', '97400', 150, '28.60', '178.60'],
-    ['La Réunion', '97400', 200, '28.60', '228.60'],
-    ['Nouvelle-Calédonie', '98800', 150, '44.90', '194.90'],
-    ['Nouvelle-Calédonie', '98800', 1500, '44.90', '1544.90'],
   ])(
     '%s (%s) à %s € → port dû (%s €), jamais offert',
     async (_nom, zipCode, prix, port, total) => {
@@ -259,4 +250,32 @@ describe('OrdersService.createOrder — total payé = sous-total + port', () => 
       expect(commande.ord_total_ttc).toBe(total);
     },
   );
+
+  it.each([
+    ['Monaco', 'France', 149, '9.90', '158.90'],
+    ['Monaco', 'Monaco', 150, '0.00', '150.00'],
+  ])(
+    '%s (98000, %s) à %s € → port de la métropole (%s €)',
+    async (_nom, country, prix, port, total) => {
+      const commande = await commandeEcrite(2018, prix, 1, {
+        zipCode: '98000',
+        country,
+      });
+
+      expect(commande.ord_shipping_fee_ttc).toBe(port);
+      expect(commande.ord_total_ttc).toBe(total);
+    },
+  );
+
+  it.each([
+    ['La Réunion', '97400'],
+    ['Nouvelle-Calédonie', '98800'],
+  ])('%s (%s) → aucune commande écrite', async (_nom, zipCode) => {
+    const { service, callRpc } = makeService(2018, 54.38);
+
+    await expect(
+      service.createOrder(orderData(54.38, 1, { zipCode })),
+    ).rejects.toMatchObject({ code: 'SHIPPING.ADDRESS_NOT_SERVED' });
+    expect(callRpc).not.toHaveBeenCalled();
+  });
 });

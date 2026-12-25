@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from "~/config/site";
 import { useReturnPolicy, useShippingPolicy } from "~/hooks/useRootData";
 import { buildFaqFallback } from "./constants";
 
@@ -43,7 +44,7 @@ export default function HomepageJsonLd({ faqs }: HomepageJsonLdProps) {
               description:
                 "Catalogue de pièces détachées auto pour toutes marques et modèles",
               url: "https://www.automecanik.com",
-              logo: "https://www.automecanik.com/logo-navbar-v2.webp",
+              logo: SITE_CONFIG.logo.url,
               image: "https://www.automecanik.com/logo-og-v2.webp",
               priceRange: "€€",
               address: {

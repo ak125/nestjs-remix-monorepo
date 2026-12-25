@@ -31,7 +31,6 @@ import {
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import { CheckoutPaiementSection } from "~/components/checkout/CheckoutPaiementSection";
 import { CheckoutStepper } from "~/components/checkout/CheckoutStepper";
-import { DeliveryRefusal } from "~/components/checkout/DeliveryRefusal";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
   MobileBottomBar,
@@ -169,7 +168,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
     );
     return {
       cart: null,
-      error: "Erreur lors du chargement du panier. Veuillez reessayer.",
+      error: "Erreur lors du chargement du panier. Veuillez réessayer.",
     };
   }
 };
@@ -186,17 +185,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
     if (!parsed.success) {
       const labelMap: Record<string, string> = {
-        civility: "Civilite",
-        firstName: "Prenom",
+        civility: "Civilité",
+        firstName: "Prénom",
         lastName: "Nom",
         address: "Adresse",
         zipCode: "Code postal",
         city: "Ville",
         country: "Pays",
-        phone: "Telephone",
+        phone: "Téléphone",
         guestEmail: "Email",
-        paymentMethod: "Methode de paiement",
-        acceptTerms: "Conditions generales",
+        paymentMethod: "Méthode de paiement",
+        acceptTerms: "Conditions générales",
       };
       const errors = parsed.fieldErrors ?? {};
       const details = Object.entries(errors)
@@ -489,8 +488,22 @@ export default function CheckoutPage() {
     shippingAddress.zipCode === proposedZipCode,
   );
   const isAddressUnconfirmed = deliveryShipping.status === "unconfirmed";
+  // Refus répondu pour l'adresse à l'écran, ou refus du panier tant que le serveur
+  // n'a pas répondu pour elle : l'étape de livraison reste ouverte, sans paiement.
+  const isDeliveryRefused =
+    !!deliveryShipping.refusal ||
+    (!isAddressUnconfirmed &&
+      deliveryShipping.status !== "ready" &&
+      !!cart?.summary.delivery?.refusal);
+  const isAddressAccepted = addressValidated && !isDeliveryRefused;
+  const openSection = isDeliveryRefused ? "livraison" : activeSection;
 
   const handleShippingAddressChange = (updated: ShippingAddress) => {
+    // Adresse refusée puis corrigée : le client la valide avant le paiement.
+    if (isDeliveryRefused) {
+      setAddressValidated(false);
+      setActiveSection("livraison");
+    }
     // Un code tapé par le client est le sien, même identique au code proposé.
     if (updated.zipCode !== shippingAddress.zipCode) setProposedZipCode(null);
     setShippingAddress(updated);
@@ -620,7 +633,7 @@ export default function CheckoutPage() {
 
   // Accordion guard
   const handleAccordionChange = (value: string) => {
-    if (value === "paiement" && !addressValidated) return;
+    if (value === "paiement" && !isAddressAccepted) return;
     setActiveSection(value);
   };
 
@@ -676,6 +689,11 @@ export default function CheckoutPage() {
   const handleCheckoutSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLocked || submitGuardRef.current) return;
+    // Adresse non servie : le motif d'abord, les autres champs n'y changent rien.
+    if (deliveryShipping.refusal) {
+      toast.error(deliveryShipping.refusal);
+      return;
+    }
     submitGuardRef.current = true;
 
     // Client-side validation (same Zod schema as server)
@@ -706,8 +724,7 @@ export default function CheckoutPage() {
       toast.error(
         deliveryShipping.status === "error"
           ? SHIPPING_ERROR_MESSAGE
-          : (deliveryShipping.refusal ??
-              "Calcul des frais de port en cours, veuillez patienter un instant."),
+          : "Calcul des frais de port en cours, veuillez patienter un instant.",
       );
       submitGuardRef.current = false;
       return;
@@ -761,7 +778,7 @@ export default function CheckoutPage() {
     : 0;
 
   const canSubmitOrder =
-    addressValidated &&
+    isAddressAccepted &&
     deliveryShipping.status === "ready" &&
     acceptedTerms &&
     (cart?.items?.length ?? 0) > 0 &&
@@ -857,7 +874,10 @@ export default function CheckoutPage() {
             items={[{ label: "Panier", href: "/cart" }, { label: "Commande" }]}
             className="hidden sm:block"
           />
-          <CheckoutStepper current="checkout" />
+          <CheckoutStepper
+            current={isDeliveryRefused ? "shipping" : "checkout"}
+            isBlocked={isDeliveryRefused}
+          />
 
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Finalisez votre commande
@@ -880,7 +900,7 @@ export default function CheckoutPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                Compatibilité vérifiée
+                Sélection par véhicule
               </span>
             </p>
           )}
@@ -906,7 +926,7 @@ export default function CheckoutPage() {
                   d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"
                 />
               </svg>
-              Expedition 24-48h
+              Expédié sous 24-48h
             </span>
             <span className="flex items-center gap-1.5">
               <svg
@@ -922,7 +942,7 @@ export default function CheckoutPage() {
                   d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                 />
               </svg>
-              Paiement securise
+              Paiement sécurisé
             </span>
             {returnPolicy && (
               <span className="flex items-center gap-1.5">
@@ -1009,24 +1029,9 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {/* Section livraison ouverte : le motif s'affiche dans le formulaire. */}
-            {deliveryShipping.refusal && activeSection !== "livraison" && (
-              <div className="mb-4">
-                <DeliveryRefusal message={deliveryShipping.refusal}>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection("livraison")}
-                    className="min-h-11 font-medium underline underline-offset-2"
-                  >
-                    Changer d'adresse
-                  </button>
-                </DeliveryRefusal>
-              </div>
-            )}
-
             <Accordion
               type="single"
-              value={activeSection}
+              value={openSection}
               onValueChange={handleAccordionChange}
               className="space-y-4"
             >
@@ -1039,12 +1044,12 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-3">
                     <div
                       className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all duration-500 ${
-                        addressValidated
+                        isAddressAccepted
                           ? "bg-emerald-500 text-white scale-110"
                           : "bg-blue-600 text-white"
                       }`}
                     >
-                      {addressValidated ? (
+                      {isAddressAccepted ? (
                         <svg
                           className="w-4 h-4 animate-checkmark"
                           fill="none"
@@ -1064,9 +1069,9 @@ export default function CheckoutPage() {
                     </div>
                     <div className="text-left">
                       <h2 className="text-lg font-semibold text-slate-900">
-                        Coordonnees et livraison
+                        Coordonnées et livraison
                       </h2>
-                      {addressValidated && activeSection !== "livraison" ? (
+                      {isAddressAccepted && openSection !== "livraison" ? (
                         <p className="text-sm text-slate-500 animate-fadeIn">
                           {shippingAddress.firstName} {shippingAddress.lastName}{" "}
                           &mdash; {shippingAddress.zipCode}{" "}
@@ -1075,7 +1080,7 @@ export default function CheckoutPage() {
                             Modifier
                           </span>
                         </p>
-                      ) : user && activeSection !== "livraison" ? (
+                      ) : user && openSection !== "livraison" ? (
                         <p className="text-xs mt-0.5">
                           {hasCompleteAddress ? (
                             <span className="text-emerald-600 flex items-center gap-1">
@@ -1092,7 +1097,7 @@ export default function CheckoutPage() {
                                   d="M5 13l4 4L19 7"
                                 />
                               </svg>
-                              Adresse enregistree
+                              Adresse enregistrée
                             </span>
                           ) : (
                             <span className="text-amber-600 flex items-center gap-1">
@@ -1109,7 +1114,7 @@ export default function CheckoutPage() {
                                   d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
                                 />
                               </svg>
-                              Coordonnees a completer
+                              Coordonnées à compléter
                             </span>
                           )}
                         </p>
@@ -1162,20 +1167,20 @@ export default function CheckoutPage() {
               <div ref={paiementRef}>
                 <AccordionItem
                   value="paiement"
-                  disabled={!addressValidated}
+                  disabled={!isAddressAccepted}
                   className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300 ${
-                    addressValidated
+                    isAddressAccepted
                       ? "border-slate-200"
                       : "border-slate-100 opacity-50 cursor-not-allowed"
                   }`}
                 >
                   <AccordionTrigger
-                    className={`px-6 py-5 hover:no-underline ${!addressValidated ? "pointer-events-none" : ""}`}
+                    className={`px-6 py-5 hover:no-underline ${!isAddressAccepted ? "pointer-events-none" : ""}`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all duration-300 ${
-                          addressValidated
+                          isAddressAccepted
                             ? "bg-blue-600 text-white"
                             : "bg-slate-200 text-white"
                         }`}
@@ -1183,24 +1188,26 @@ export default function CheckoutPage() {
                         2
                       </div>
                       <h2 className="text-lg font-semibold text-slate-900">
-                        Paiement securise
+                        Paiement sécurisé
                       </h2>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
-                    <CheckoutPaiementSection
-                      paymentMethods={paymentMethods || []}
-                      selectedPaymentMethod={selectedPaymentMethod}
-                      onPaymentMethodChange={setSelectedPaymentMethod}
-                      acceptedTerms={acceptedTerms}
-                      onAcceptedTermsChange={setAcceptedTerms}
-                      isProcessing={isLocked}
-                      canSubmit={canSubmitOrder}
-                      totalTTC={total}
-                      itemCount={cart.summary.total_items}
-                      fieldErrors={fieldErrors}
-                      vehicleLabel={vehicleLabel}
-                    />
+                    {!isDeliveryRefused && (
+                      <CheckoutPaiementSection
+                        paymentMethods={paymentMethods || []}
+                        selectedPaymentMethod={selectedPaymentMethod}
+                        onPaymentMethodChange={setSelectedPaymentMethod}
+                        acceptedTerms={acceptedTerms}
+                        onAcceptedTermsChange={setAcceptedTerms}
+                        isProcessing={isLocked}
+                        canSubmit={canSubmitOrder}
+                        totalTTC={total}
+                        itemCount={cart.summary.total_items}
+                        fieldErrors={fieldErrors}
+                        vehicleLabel={vehicleLabel}
+                      />
+                    )}
                   </AccordionContent>
                 </AccordionItem>
               </div>
@@ -1215,10 +1222,10 @@ export default function CheckoutPage() {
               vehicle={vehicle}
               isShippingPending={deliveryShipping.status === "pending"}
               isAddressUnconfirmed={isAddressUnconfirmed}
-              deliveryZone={
+              deliveryEstimate={
                 deliveryShipping.status === "ready"
-                  ? cart.summary.delivery?.zone
-                  : undefined
+                  ? cart.summary.delivery?.estimate
+                  : null
               }
             />
           </div>
@@ -1252,9 +1259,9 @@ export default function CheckoutPage() {
             )}
             <p className="text-lg font-semibold text-slate-900">
               {redirectPhase === "processing" &&
-                "Votre commande est creee. Redirection vers le paiement securise..."}
+                "Votre commande est créée. Redirection vers le paiement sécurisé..."}
               {redirectPhase === "slow" &&
-                "La redirection prend plus de temps que prevu. Merci de patienter..."}
+                "La redirection prend plus de temps que prévu. Merci de patienter..."}
               {redirectPhase === "retry" && "La redirection n'a pas abouti."}
             </p>
             {redirectPhase === "retry" && pendingOrderInfo?.resumeToken && (
@@ -1269,7 +1276,7 @@ export default function CheckoutPage() {
                   href={`/checkout/resume?token=${pendingOrderInfo.resumeToken}&check=1`}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-white text-slate-700 border rounded-lg font-medium hover:bg-slate-50 transition-colors"
                 >
-                  Verifier l&apos;etat de la commande
+                  Vérifier l&apos;état de la commande
                 </a>
               </div>
             )}
@@ -1288,16 +1295,16 @@ export default function CheckoutPage() {
           <div className="flex items-center justify-center gap-1.5 mb-2">
             <div
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                activeSection === "livraison"
+                openSection === "livraison"
                   ? "w-6 bg-blue-600"
                   : "w-1.5 bg-emerald-500"
               }`}
             />
             <div
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                activeSection === "paiement"
+                openSection === "paiement"
                   ? "w-6 bg-blue-600"
-                  : addressValidated
+                  : isAddressAccepted
                     ? "w-1.5 bg-slate-300"
                     : "w-1.5 bg-slate-200"
               }`}
@@ -1307,10 +1314,7 @@ export default function CheckoutPage() {
             type="submit"
             form="checkout-form"
             disabled={
-              !ready ||
-              isLocked ||
-              isAddressUnconfirmed ||
-              !!deliveryShipping.refusal
+              !ready || isLocked || isAddressUnconfirmed || isDeliveryRefused
             }
             size="lg"
             className={`w-full rounded-xl font-bold touch-target ${canSubmitOrder ? "bg-cta hover:bg-cta-hover text-black" : "bg-cta/70 text-black"}`}
@@ -1322,7 +1326,7 @@ export default function CheckoutPage() {
                 <Spinner className="h-5 w-5" />
                 <span>{isRedirecting ? "Redirection..." : "En cours..."}</span>
               </>
-            ) : deliveryShipping.refusal ? (
+            ) : isDeliveryRefused ? (
               <span>Livraison indisponible</span>
             ) : isAddressUnconfirmed ? (
               <span>Adresse à confirmer</span>
@@ -1344,14 +1348,14 @@ export default function CheckoutPage() {
             to="/legal/privacy"
             className="hover:text-gray-700 hover:underline"
           >
-            Confidentialite
+            Confidentialité
           </Link>
           <span>&middot;</span>
           <Link
             to="/mentions-legales"
             className="hover:text-gray-700 hover:underline"
           >
-            Mentions legales
+            Mentions légales
           </Link>
           <span>&middot;</span>
           <Link to="/contact" className="hover:text-gray-700 hover:underline">
@@ -1377,7 +1381,7 @@ export function ErrorBoundary() {
     return (
       <ErrorGeneric
         status={error.status}
-        message="Erreur lors du traitement de votre commande. Votre panier est conserve."
+        message="Erreur lors du traitement de votre commande. Votre panier est conservé."
         details={error.data?.message || error.statusText}
       />
     );
@@ -1386,7 +1390,7 @@ export function ErrorBoundary() {
   return (
     <ErrorGeneric
       status={500}
-      message="Erreur lors du traitement de votre commande. Votre panier est conserve."
+      message="Erreur lors du traitement de votre commande. Votre panier est conservé."
       details={error instanceof Error ? error.message : String(error)}
       showStackTrace={process.env.NODE_ENV !== "production"}
       stack={error instanceof Error ? error.stack : undefined}

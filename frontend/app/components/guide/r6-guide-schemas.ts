@@ -4,6 +4,7 @@
  * No HowTo (R6 has no step-by-step instructions).
  */
 
+import { SITE_CONFIG } from "~/config/site";
 import { type R6GuidePage, type R6FaqItem } from "~/types/r6-guide.types";
 
 function stripHtml(html: string): string {
@@ -52,7 +53,7 @@ export function buildR6GuideSchemas(
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar-v2.webp",
+        url: SITE_CONFIG.logo.url,
       },
     },
     image:

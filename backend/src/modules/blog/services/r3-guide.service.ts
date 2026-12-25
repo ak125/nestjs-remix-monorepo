@@ -21,9 +21,13 @@ import type {
   R3GuidePayload,
   R3GuidePage,
   R3GuideSection,
+  R3GuideSectionImage,
 } from '../interfaces/r3-guide.interfaces';
 import { R3ProjectionDecisionService } from './r3-projection-decision.service';
-import { presentR3Projection } from '../utils/projection-r3-section-presenter';
+import {
+  presentR3Projection,
+  type PresentedR3Sections,
+} from '../utils/projection-r3-section-presenter';
 import {
   slugifyTitle,
   normalizeStepHtml,
@@ -31,7 +35,6 @@ import {
   deduplicateWords,
   CANONICAL_ORDER,
   calcReadingTime,
-  deriveDifficulty,
 } from '../utils/html-normalize.utils';
 import { PRIX_PAS_CHER } from '../../seo/seo-v4.types';
 import { InternalLinkingService } from '../../seo/internal-linking.service';
@@ -254,11 +257,46 @@ export class R3GuideService {
     const ctx = await this.loadGuideContext(pg_alias);
     if (ctx === null) return null;
 
-    const decision = await this.projectionDecision.decide(pg_alias);
+    // The minimum WIKI contract alone does not cover a richer published guide.
+    const sections: (string | null)[] = ctx.conseil.flatMap(
+      ({ sectionType }) =>
+        sectionType && sectionType !== 'META' ? [sectionType] : [],
+    );
+    if (
+      !sections.some((type) => type !== 'S1') &&
+      ctx.article.sections.length
+    ) {
+      // Article sections have no slot identity. They cannot be replaced safely.
+      sections.push(null);
+    }
+    let decision = await this.projectionDecision.decide(
+      pg_alias,
+      sections,
+      ctx.pgId,
+    );
+    let projected: PresentedR3Sections | null = null;
+    if (decision.projectionStatus === 'READY_FOR_RENDER') {
+      projected = await this.resolveRelatedParts(
+        presentR3Projection(decision.slots),
+      );
+      const served = new Set(
+        [...projected.s1Sections, ...projected.bodySections].map(
+          ({ sectionType }) => sectionType,
+        ),
+      );
+      const lost = sections.filter(
+        (type): type is string => type !== null && !served.has(type),
+      );
+      if (lost.length > 0) {
+        decision = this.projectionDecision.withdraw(decision, lost);
+        projected = null;
+      }
+    }
+    // Page entière de la fiche, ou entière de l'ancien texte : jamais un mélange.
     const body: R3GuideBody =
-      decision.projectionStatus === 'READY_FOR_RENDER'
+      projected !== null
         ? {
-            ...presentR3Projection(decision.slots),
+            ...projected,
             // Aucune section META sur le chemin projeté (ADR-106 D8) : le bloc « Pour aller
             // plus loin » est un contenu legacy, hors contrat WIKI.
             metaSections: [],
@@ -273,6 +311,13 @@ export class R3GuideService {
     const payload = await this.assemblePayload(ctx, body);
     return {
       ...payload,
+      ...(decision.projectionStatus === 'READY_FOR_RENDER' && {
+        page: {
+          ...payload.page,
+          updatedAt: decision.sheetDates.updatedAt ?? payload.page.updatedAt,
+          sheetDates: decision.sheetDates,
+        },
+      }),
       projectionMeta: {
         projectionStatus: decision.projectionStatus,
         servedBodySource: decision.servedBodySource,
@@ -479,27 +524,40 @@ export class R3GuideService {
 
     // Step 3b — Inject approved images into sections
     const approvedImages = await this.seoService.getApprovedImages(pgId);
-    const imageMap = new Map(approvedImages.map((img) => [img.sectionId, img]));
-    const heroImg = imageMap.get('HERO');
+    const bySection = (id: string) =>
+      approvedImages.filter((img) => img.sectionId === id);
+    const [heroImg] = bySection('HERO');
+    // Image de partage (emplacement OG_IMAGE, section META), distincte de la photo du haut.
+    const [shareImg] = bySection('META');
+    const placed = new Set<string>();
+    // Auteurs des seules photos affichées : l'image de partage n'en fait pas partie.
+    const shownCredits = [heroImg?.credits];
 
     for (const section of [...s1Sections, ...bodySections]) {
-      const img = imageMap.get(section.sectionType ?? '');
-      if (img) {
-        section.image = {
+      const type = section.sectionType ?? '';
+      // Une seule pose par type : la tête de page projetée compte deux sections S1.
+      if (placed.has(type)) continue;
+      const photos = bySection(type);
+      const [image, ...moreImages] = photos.map(
+        (img): R3GuideSectionImage => ({
           src: img.src,
           alt: img.alt,
           caption: img.caption ?? undefined,
           aspectRatio: img.aspectRatio,
-          loading: section.sectionType === 'S1' ? 'eager' : 'lazy',
-        };
-      }
+          // Seule la première photo de la page n'est pas retardée.
+          loading: type === 'S1' && !heroImg ? 'eager' : 'lazy',
+        }),
+      );
+      if (!image) continue;
+      placed.add(type);
+      shownCredits.push(...photos.map((img) => img.credits));
+      section.image = image;
+      if (moreImages.length) section.moreImages = moreImages;
     }
 
     // Step 4 — Compute page metrics
     const allSections = [...s1Sections, ...bodySections, ...metaSections];
     const readingTime = calcReadingTime(allSections);
-    const { difficulty, durationMin, safetyLevel } =
-      deriveDifficulty(bodySections);
 
     // Step 5 — Assemble page metadata
     // Priority chain: pipeline seo_brief > legacy seo_data > h1/excerpt fallback
@@ -521,12 +579,23 @@ export class R3GuideService {
       keywords: article.keywords || [],
       publishedAt: article.publishedAt,
       updatedAt: article.updatedAt || article.publishedAt,
-      featuredImage: heroImg?.src || article.featuredImage || null,
+      featuredImage:
+        shareImg?.src || heroImg?.src || article.featuredImage || null,
+      heroImage: heroImg
+        ? {
+            src: heroImg.src,
+            alt: heroImg.alt,
+            caption: heroImg.caption ?? undefined,
+          }
+        : null,
+      hasImageCredits: shownCredits.some((credits) => credits?.length),
       viewsCount: article.viewsCount || 0,
       readingTime,
-      difficulty,
-      durationMin,
-      safetyLevel,
+      // Aucun champ sourcé ne porte ces trois valeurs : la présence d'une
+      // section (S4_DEPOSE, S5) ou un nombre d'étapes n'en est pas une mesure.
+      difficulty: null,
+      durationMin: null,
+      safetyLevel: null,
       sourceType,
       tags: article.tags || [],
       cta_link: article.cta_link || null,
@@ -547,6 +616,39 @@ export class R3GuideService {
         next: adjacent.next || null,
       },
     };
+  }
+
+  // ── Private: projected related parts ───────────────────────────
+
+  /**
+   * Pièces liées projetées (S7) : le WIKI ne donne que des alias. Nom et adresse viennent du
+   * catalogue, par le résolveur du contenu legacy. Un alias sans page de gamme n'est pas affiché ;
+   * sans aucun lien, la section ne l'est pas non plus. Une lecture en échec lève, comme en legacy.
+   */
+  private async resolveRelatedParts(
+    presented: PresentedR3Sections,
+  ): Promise<PresentedR3Sections> {
+    const bodySections: R3GuideSection[] = [];
+    for (const section of presented.bodySections) {
+      if (section.sectionType !== 'S7') {
+        bodySections.push(section);
+        continue;
+      }
+      const resolved = await this.internalLinkingService.resolveGammeAliasLinks(
+        section.html,
+      );
+      const items = (resolved.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) =>
+        li.includes('<a '),
+      );
+      if (items.length === 0) {
+        this.logger.warn(
+          '[r3-projection] pièces liées sans aucune page de gamme : section S7 non servie',
+        );
+        continue;
+      }
+      bodySections.push({ ...section, html: `<ul>${items.join('')}</ul>` });
+    }
+    return { ...presented, bodySections };
   }
 
   // ── Private: canonical section resolution ──────────────────────

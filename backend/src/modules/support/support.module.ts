@@ -37,6 +37,7 @@ import { LegalPageService } from './services/legal-page.service';
 import { AuthModule } from '../../auth/auth.module';
 import { DatabaseModule } from '../../database/database.module';
 import { NotificationsModule } from '../../notifications/notifications.module';
+import { OrdersModule } from '../orders/orders.module';
 
 /**
  * SupportModule - Module de support client complet avec Intelligence Artificielle
@@ -64,6 +65,7 @@ import { NotificationsModule } from '../../notifications/notifications.module';
     DatabaseModule,
     NotificationsModule,
     AuthModule, // PermissionsService + PermissionsGuard (contrôle d'accès des routes)
+    OrdersModule, // OrdersService : contrôle du numéro de commande saisi
   ],
   controllers: [
     ReviewController,

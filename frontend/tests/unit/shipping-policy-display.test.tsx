@@ -397,27 +397,34 @@ describe("Destination à côté du port (panier)", () => {
 
   it.each([
     ["corse", "en Corse"],
-    ["domtom1", "en Guadeloupe"],
-    ["domtom2", "en Nouvelle-Calédonie"],
+    ["france", "à Monaco"],
   ])("%s → « Livraison %s », lien vers l'adresse", (zone, destination) => {
     const html = bloc({ zone, destination, free_from_subtotal: null });
     expect(html).toContain(`Livraison ${destination}`);
     expect(html).toContain("Changer d&#x27;adresse");
   });
 
-  it("adresse non servie → motif du serveur, ni port offert ni montant", () => {
-    const refusal = "Nous ne livrons pas cette adresse en ligne.";
-    const html = bloc({
-      zone: "france",
-      destination: null,
-      free_from_subtotal: null,
-      refusal,
-    });
-    expect(html).toContain(refusal);
-    expect(html).toContain("Indisponible");
-    expect(html).toContain("Formulaire de contact");
-    expect(html).not.toMatch(/OFFERTE|Offerte d/);
-  });
+  it.each([
+    ["étranger", "france", null],
+    ["La Réunion", "domtom1", "à La Réunion"],
+    ["Nouvelle-Calédonie", "domtom2", "en Nouvelle-Calédonie"],
+  ])(
+    "%s, non servie → motif du serveur, ni port offert ni montant",
+    (_cas, zone, destination) => {
+      const refusal =
+        "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
+      const html = bloc({
+        zone,
+        destination,
+        free_from_subtotal: null,
+        refusal,
+      });
+      expect(html).toContain(refusal);
+      expect(html).toContain("Indisponible");
+      expect(html).toContain("Formulaire de contact");
+      expect(html).not.toMatch(/OFFERTE|Offerte d/);
+    },
+  );
 
   it("Monaco, port offert → jamais « en France métropolitaine »", () => {
     const html = bloc({
@@ -440,26 +447,88 @@ describe("Destination à côté du port (panier)", () => {
   });
 });
 
-describe("Délai annoncé (commande)", () => {
-  const recapitulatif = (deliveryZone?: string) =>
-    texte(
-      <CheckoutOrderSummary
-        cart={{ items: [], summary: summary(54.38, 9.9) }}
-        total={64.28}
-        deliveryZone={deliveryZone}
-      />,
-    );
+describe("Livraison refusée : le montant n'est qu'un sous-total", () => {
+  const refus = {
+    zone: "domtom1",
+    destination: "à La Réunion",
+    free_from_subtotal: null,
+    refusal: "Nous ne livrons pas à cette adresse.",
+  };
+  const ecrans = (delivery?: CartSummary["delivery"]) => {
+    const s = { ...summary(54.38, 0, delivery), total_items: 1 };
+    policy.current = SERVED;
+    policy.cart = { items: [], summary: s };
+    return {
+      panier: texte(<CartSummaryBlock summary={s} isUpdating={false} />),
+      tunnel: texte(
+        <CheckoutOrderSummary cart={{ items: [], summary: s }} total={54.38} />,
+      ),
+      tiroir: texte(<CartSidebarSimple isOpen={false} onClose={() => {}} />),
+    };
+  };
 
-  it.each(["corse", "domtom1", "domtom2", undefined])(
-    "zone %s : aucune date, « Expédié sous 24-48h »",
-    (zone) => {
-      const html = recapitulatif(zone);
-      expect(html).toContain("Expédié sous 24-48h");
-      expect(html).not.toMatch(/Livraison estim/);
+  it.each(["panier", "tunnel", "tiroir"] as const)(
+    "%s : « Sous-total », jamais « Total »",
+    (ecran) => {
+      const html = ecrans(refus)[ecran];
+      expect(html).toMatch(/Sous-total 54,38/);
+      expect(html).not.toMatch(/\bTotal\b/);
     },
   );
 
-  it("métropole : la date estimée reste affichée", () => {
-    expect(recapitulatif("france")).toMatch(/Livraison estimee \S+ \d+/);
+  it.each([
+    ["panier", /Total TTC 54,38/],
+    ["tunnel", / Total 54,38/],
+    ["tiroir", /Total TTC 54,38/],
+  ] as const)("%s, adresse servie : « Total » inchangé", (ecran, total) => {
+    expect(ecrans()[ecran]).toMatch(total);
+    expect(ecrans({ ...refus, zone: "corse", refusal: null })[ecran]).toMatch(
+      total,
+    );
+  });
+});
+
+describe("Délai annoncé (commande)", () => {
+  type Estimate = { from: string; to: string } | null;
+  const recapitulatif = (estimate?: Estimate, refusal: string | null = null) =>
+    texte(
+      <CheckoutOrderSummary
+        cart={{
+          items: [],
+          summary: summary(54.38, 9.9, {
+            zone: "france",
+            destination: null,
+            free_from_subtotal: null,
+            refusal,
+          }),
+        }}
+        total={64.28}
+        deliveryEstimate={estimate}
+      />,
+    );
+
+  it.each([null, undefined])("%s : aucune date, « Expédié sous 24-48h »", (e) => {
+    const html = recapitulatif(e);
+    expect(html).toContain("Expédié sous 24-48h");
+    expect(html).not.toMatch(/Livraison estim|sous 24h/);
+  });
+
+  it("dates du serveur, écrites sans décalage de fuseau", () => {
+    const html = recapitulatif({ from: "2026-12-29", to: "2027-01-04" });
+    expect(html).toContain(
+      "Livraison estimée du mardi 29 décembre au lundi 4 janvier",
+    );
+    expect(html).toContain("Expédié sous 24-48h");
+    expect(recapitulatif({ from: "2027-02-01", to: "2027-02-03" })).toContain(
+      "du lundi 1er février au mercredi 3 février",
+    );
+  });
+
+  it("livraison refusée : aucune date, même si le serveur en envoyait une", () => {
+    const html = recapitulatif(
+      { from: "2026-12-29", to: "2027-01-04" },
+      "Nous ne livrons pas à cette adresse.",
+    );
+    expect(html).not.toMatch(/Livraison estim/);
   });
 });

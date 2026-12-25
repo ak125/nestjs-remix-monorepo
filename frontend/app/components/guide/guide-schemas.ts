@@ -3,10 +3,13 @@
  * Produces Article, HowTo, FAQPage, BreadcrumbList schemas in one call.
  */
 
+import { parseMountings } from "~/components/blog/conseil/section-blocks";
 import {
   type GammeConseil,
   normalizeStepHtml,
 } from "~/components/blog/conseil/section-config";
+import { SITE_CONFIG } from "~/config/site";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 
 // --- Internal helpers ---
 
@@ -22,6 +25,14 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+/** La base rend « 2026-02-17 22:27:42.373644+00 », que Google refuse : ISO 8601 attendu.
+ *  Date vide ou illisible : omise, jamais remplacée (`new Date(null)` donne 1970). */
+function toIsoDate(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 // --- HowTo from S4_DEPOSE ---
 
 function parseHowTo(
@@ -33,8 +44,16 @@ function parseHowTo(
 
   const deposeSection = conseil.find((c) => c.sectionType === "S4_DEPOSE");
   if (!deposeSection) return null;
+  // Deux montages sont deux procédures : leurs étapes ne s'additionnent pas.
+  if ((parseMountings(deposeSection.content)?.mountings.length ?? 0) > 1)
+    return null;
 
-  const normalized = normalizeStepHtml(deposeSection.content);
+  const normalized = normalizeStepHtml(
+    deposeSection.content.replace(
+      /<section data-checklist>[\s\S]*?<\/section>/g,
+      "",
+    ),
+  );
   const liMatches = [...normalized.matchAll(/<li>(.*?)<\/li>/gi)];
   const steps = liMatches
     .map((m) => stripHtml(m[1]))
@@ -165,8 +184,8 @@ export function buildGuideSchemas(
     description,
     url: canonicalUrl,
     inLanguage: "fr-FR",
-    datePublished: article.publishedAt,
-    dateModified: article.updatedAt || article.publishedAt,
+    datePublished: toIsoDate(article.publishedAt),
+    dateModified: toIsoDate(article.updatedAt || article.publishedAt),
     author: {
       "@type": "Organization",
       name: "Automecanik",
@@ -178,14 +197,13 @@ export function buildGuideSchemas(
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar-v2.webp",
+        url: SITE_CONFIG.logo.url,
       },
     },
     image: {
       "@type": "ImageObject",
-      url:
-        article.featuredImage ||
-        "https://www.automecanik.com/images/og/blog-conseil.webp",
+      // Même image que og:image : adresse absolue, hors de /img/ (interdit aux robots).
+      url: getOgImageUrl(article.featuredImage, "blog-conseil"),
       width: 1200,
       height: 630,
     },
@@ -202,9 +220,6 @@ export function buildGuideSchemas(
         interactionType: "https://schema.org/ReadAction",
         userInteractionCount: article.viewsCount,
       },
-    }),
-    ...(article.pg_alias && {
-      relatedLink: `https://www.automecanik.com/pieces/${article.pg_alias}`,
     }),
   };
 

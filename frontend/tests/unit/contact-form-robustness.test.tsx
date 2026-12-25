@@ -6,7 +6,9 @@
  *  - l'appel au backend relaie les en-têtes de proxy de la requête d'origine
  *    (`getProxyHeaders`) et le cookie de session ;
  *  - une réponse 429 du backend donne un message clair, avec le téléphone et
- *    l'adresse de contact déjà affichés sur la page.
+ *    l'adresse de contact déjà affichés sur la page ;
+ *  - le nom est contrôlé avant l'appel au backend, et une saisie refusée par le
+ *    backend (400) reste une erreur de saisie.
  *
  * Identités fictives ; les visiteurs sont désignés par des libellés.
  *
@@ -17,6 +19,7 @@ import { createRoutesStub, type ActionFunctionArgs } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ContactPage, { action } from "~/routes/contact";
+import { logger } from "~/utils/logger";
 
 vi.mock("~/utils/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), log: vi.fn(), debug: vi.fn() },
@@ -68,6 +71,7 @@ function stubFetch(response: { status: number; body?: unknown }) {
 
 type ActionResult = {
   success: boolean;
+  fieldErrors?: Record<string, string>;
   error?: string;
   rateLimited?: boolean;
   ticketNumber?: string;
@@ -111,9 +115,9 @@ function renderPage() {
   render(<Stub initialEntries={["/contact"]} />);
 }
 
-async function fillAndSubmit() {
+async function fillAndSubmit(fields: Record<string, string> = FIELDS) {
   await screen.findByLabelText(/Nom/);
-  for (const [id, value] of Object.entries(FIELDS)) {
+  for (const [id, value] of Object.entries(fields)) {
     fireEvent.change(document.getElementById(id) as HTMLElement, {
       target: { value },
     });
@@ -230,11 +234,88 @@ describe("contact — trop de demandes (429)", () => {
   });
 
   it("une autre erreur garde son message, sans mention de limite", async () => {
-    stubFetch({ status: 400, body: { message: "Email invalide" } });
+    stubFetch({ status: 503, body: { message: "Service indisponible" } });
 
     const { status, body } = await runAction();
 
     expect(status).toBe(500);
-    expect(body).toEqual({ success: false, error: "Email invalide" });
+    expect(body).toEqual({ success: false, error: "Service indisponible" });
+  });
+});
+
+describe("contact — contrôle du nom", () => {
+  const SITE = "Indiquez votre nom, sans adresse de site.";
+
+  it.each([
+    ["adresse avec protocole", "Camille https://example.test/page", SITE],
+    ["protocole en majuscules", "HTTP://EXAMPLE.TEST", SITE],
+    ["adresse en www.", "Camille www.example.test", SITE],
+    ["WWW. en majuscules", "WWW.EXAMPLE.TEST", SITE],
+    [
+      "retour à la ligne",
+      "Camille\nExemple",
+      "Le nom doit tenir sur une seule ligne.",
+    ],
+    [
+      "101 caractères",
+      "a".repeat(101),
+      "Le nom doit contenir au plus 100 caractères.",
+    ],
+  ])(
+    "refusé (%s) : 400 sous le champ, backend non appelé",
+    async (_l, name, message) => {
+      const calls = stubFetch({ status: 201, body: { msg_id: MSG_ID } });
+
+      const { status, body } = await runAction({ ...FIELDS, name });
+
+      expect(status).toBe(400);
+      expect(body).toEqual({ success: false, fieldErrors: { name: message } });
+      expect(calls).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ["société au nom de domaine", { name: "pieces-auto.fr" }],
+    ["100 caractères", { name: "a".repeat(100) }],
+    [
+      "lien dans le message",
+      { message: "Cette pièce : https://www.example.test/piece" },
+    ],
+  ])("accepté (%s)", async (_l, fields) => {
+    const calls = stubFetch({ status: 201, body: { msg_id: MSG_ID } });
+
+    const { body } = await runAction({ ...FIELDS, ...fields });
+
+    expect(calls).toHaveLength(1);
+    expect(body).toEqual({ success: true, ticketNumber: MSG_ID });
+  });
+
+  it("la page affiche le message sous le champ nom", async () => {
+    stubFetch({ status: 201, body: { msg_id: MSG_ID } });
+    renderPage();
+    await fillAndSubmit({ ...FIELDS, name: "Camille www.example.test" });
+
+    const message = await screen.findByText(SITE);
+
+    expect(message.parentElement?.querySelector("#name")).not.toBeNull();
+    expect(screen.queryByText("Message envoyé avec succès !")).toBeNull();
+  });
+});
+
+describe("contact — saisie refusée par le backend (400)", () => {
+  it("l'action rend 400 et le message du backend, pas une panne", async () => {
+    stubFetch({
+      status: 400,
+      body: { statusCode: 400, message: "Numéro de téléphone invalide" },
+    });
+
+    const { status, body } = await runAction();
+
+    expect(status).toBe(400);
+    expect(body).toEqual({
+      success: false,
+      error: "Numéro de téléphone invalide",
+    });
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });

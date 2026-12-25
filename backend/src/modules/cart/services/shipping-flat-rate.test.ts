@@ -222,9 +222,36 @@ describe('Destination affichée, lue sur la même ligne que la zone', () => {
   });
 });
 
-describe('Adresse refusée ou non (question 73)', () => {
+describe('Date estimée par adresse (IC-10)', () => {
+  // Vendredi 11 décembre 2026, aucun férié dans la période.
+  const vendredi = new Date('2026-12-11T09:00:00Z');
+  const METROPOLE = { from: '2026-12-15', to: '2026-12-18' };
+  const CORSE = { from: '2026-12-17', to: '2026-12-22' };
+
+  it.each<[string, string | undefined, string | undefined, object | null]>([
+    ['métropole', '75002', 'France', METROPOLE],
+    ['pays absent', '75002', undefined, METROPOLE],
+    ['Corse', '20200', 'Corse', CORSE],
+    ['Corse déclarée en France', '20200', 'France', CORSE],
+    // Monaco, armées : aucun délai donné. Refus : rien à annoncer.
+    ['Monaco', '98000', 'Monaco', null],
+    ['Monaco déclaré en France', '98000', 'France', null],
+    ['Monaco, code français', '06240', 'Monaco', null],
+    ['armées', '00100', 'France', null],
+    ['La Réunion', '97400', 'France', null],
+    ['Polynésie', '98714', 'France', null],
+    ['Belgique', '1000', 'Belgique', null],
+    ['Allemagne, cinq chiffres', '10115', 'Allemagne', null],
+    ['code à corriger', '2000', 'France', null],
+    ['aucune adresse', undefined, undefined, null],
+  ])('%s', (_cas, code, pays, attendu) => {
+    expect(sujet().estimateDelivery(code, pays, vendredi)).toEqual(attendu);
+  });
+});
+
+describe('Adresse refusée ou non (questions 73, 180 et 186)', () => {
   const REFUS =
-    'Nous ne livrons pas cette adresse en ligne. Contactez-nous au 01 48 47 96 27 ou par le formulaire.';
+    'Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.';
   const CODE_A_CORRIGER = 'Code postal invalide : 5 chiffres attendus.';
 
   it.each<[string, string | number | undefined, string | undefined]>([
@@ -232,8 +259,7 @@ describe('Adresse refusée ou non (question 73)', () => {
     ['pays absent', '75002', undefined],
     ['fiche ancienne « 1 »', '37270', '1'],
     ['Corse', '20200', 'Corse'],
-    ['Guadeloupe', '97110', 'Guadeloupe'],
-    ['La Réunion', '97400', 'ILE DE LA REUNION'],
+    ['Corse du Sud', '20000', 'France'],
     ['Monaco', '98000', 'Monaco'],
     ['Monaco déclaré en France', '98000', 'France'],
     ['armées (inchangé)', '00100', 'France'],
@@ -252,6 +278,40 @@ describe('Adresse refusée ou non (question 73)', () => {
     ['code français inexistant', '99123', 'France'],
   ])('%s : refusée avec le texte validé', (_cas, code, pays) => {
     expect(sujet().deliveryRefusal(code, pays)).toBe(REFUS);
+  });
+
+  // Aucune commande ne part outre-mer (question 180) : toutes les zones de la
+  // table, sous les deux écritures du code quand il y en a deux.
+  it.each<[string, string | undefined, string | undefined]>([
+    ['Guadeloupe', '97110', 'France'],
+    ['Guadeloupe, pays déclaré', '97110', 'Guadeloupe'],
+    ['Saint-Barthélemy', '97133', 'France'],
+    ['Saint-Barthélemy, 977', '97700', 'France'],
+    ['Saint-Martin', '97150', 'France'],
+    ['Saint-Martin, 978', '97800', 'France'],
+    ['Martinique', '97200', 'France'],
+    ['Guyane', '97300', 'FR'],
+    ['La Réunion', '97400', 'France'],
+    ['La Réunion, pays absent', '97400', undefined],
+    ['La Réunion, code espacé', '97 400', 'France'],
+    ['La Réunion, fiche ancienne', '97400', 'ILE DE LA REUNION'],
+    ['Saint-Pierre-et-Miquelon', '97500', 'France'],
+    ['Mayotte', '97600', 'France'],
+    ['Wallis-et-Futuna', '98600', 'France'],
+    ['Polynésie française', '98714', 'France'],
+    ['Nouvelle-Calédonie', '98800', 'France'],
+    // Le pays déclaré suffit, sans attendre ni croire le code postal.
+    ['territoire déclaré, code incomplet', '974', 'La Réunion'],
+    ['territoire déclaré, sans code', undefined, 'Nouvelle-Calédonie'],
+    ['territoire déclaré, code de métropole', '75002', 'Guadeloupe'],
+  ])('outre-mer, %s : refusée', (_cas, code, pays) => {
+    expect(sujet().deliveryRefusal(code, pays)).toBe(REFUS);
+  });
+
+  // État constaté le 24 décembre 2026, sans décision : l'Andorre n'est pas servie.
+  it.each(['AD100', 'AD700'])('Andorre, %s', (code) => {
+    expect(sujet().deliveryRefusal(code, 'Andorre')).toBe(REFUS);
+    expect(sujet().deliveryRefusal(code, 'France')).toBe(CODE_A_CORRIGER);
   });
 
   it.each(['1000', '6000', '', undefined, 'B-1000'])(
