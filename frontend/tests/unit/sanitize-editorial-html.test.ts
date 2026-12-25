@@ -32,7 +32,9 @@ describe("sanitizeEditorialHtml — XSS stripping (fail-closed)", () => {
   });
 
   it("supprime les <iframe>", () => {
-    const out = sanitizeEditorialHtml('<iframe src="//evil.tld"></iframe><p>ok</p>');
+    const out = sanitizeEditorialHtml(
+      '<iframe src="//evil.tld"></iframe><p>ok</p>',
+    );
     expect(out.toLowerCase()).not.toContain("<iframe");
     expect(out).toContain("<p>ok</p>");
   });
@@ -56,12 +58,21 @@ describe("sanitizeEditorialHtml — XSS stripping (fail-closed)", () => {
 describe("sanitizeEditorialHtml — préservation du contenu légitime", () => {
   it("préserve les balises éditoriales (h2/h3/p/table/ul/li/a/strong)", () => {
     const html =
-      '<h2>Titre</h2><p>Para <strong>gras</strong></p>' +
-      '<ul><li>item</li></ul>' +
-      '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>' +
+      "<h2>Titre</h2><p>Para <strong>gras</strong></p>" +
+      "<ul><li>item</li></ul>" +
+      "<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>" +
       '<a href="/pieces/filtre" class="lien">interne</a>';
     const out = sanitizeEditorialHtml(html);
-    for (const tag of ["<h2>", "<p>", "<strong>", "<ul>", "<li>", "<table>", "<th>", "<td>"]) {
+    for (const tag of [
+      "<h2>",
+      "<p>",
+      "<strong>",
+      "<ul>",
+      "<li>",
+      "<table>",
+      "<th>",
+      "<td>",
+    ]) {
       expect(out).toContain(tag);
     }
     expect(out).toContain('href="/pieces/filtre"');
@@ -69,7 +80,8 @@ describe("sanitizeEditorialHtml — préservation du contenu légitime", () => {
   });
 
   it("préserve <b class=...> (cas FAMILY_TIPS de GammeContent)", () => {
-    const tip = '<b class="font-semibold">Conseil freinage :</b> vérifiez le diamètre.';
+    const tip =
+      '<b class="font-semibold">Conseil freinage :</b> vérifiez le diamètre.';
     const out = sanitizeEditorialHtml(tip);
     expect(out).toContain('<b class="font-semibold">');
     expect(out).toContain("Conseil freinage");
@@ -98,7 +110,7 @@ describe("extractEditorialBlocks — chokepoint de sanitisation", () => {
   it("strippe un <script> injecté dans sg_content tout en classant les blocs", () => {
     const malicious =
       "<h2>Bien choisir</h2><p>Texte</p><script>alert('xss')</script>" +
-      '<h2>Prix et marques</h2><p>Budget</p>';
+      "<h2>Prix et marques</h2><p>Budget</p>";
     const blocks = extractEditorialBlocks(malicious);
     const all = [
       ...blocks.chooseSection,
@@ -143,5 +155,14 @@ describe("extractEditorialBlocks — chokepoint de sanitisation", () => {
     const joined = blocks.chooseSection.join("");
     expect(joined).toContain("Bloc simple");
     expect(joined.toLowerCase()).not.toContain("<script");
+  });
+
+  it("garde l'espace insécable, réduit les autres blancs", () => {
+    const html = sanitizeEditorialHtml(
+      "<p>usage\n\t commercial\u{a0};  fin</p>",
+    );
+    expect(html.replace("&nbsp;", "\u{a0}")).toBe(
+      "<p>usage commercial\u{a0}; fin</p>",
+    );
   });
 });

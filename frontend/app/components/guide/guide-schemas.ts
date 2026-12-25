@@ -3,6 +3,7 @@
  * Produces Article, HowTo, FAQPage, BreadcrumbList schemas in one call.
  */
 
+import { parseMountings } from "~/components/blog/conseil/section-blocks";
 import {
   type GammeConseil,
   normalizeStepHtml,
@@ -34,8 +35,16 @@ function parseHowTo(
 
   const deposeSection = conseil.find((c) => c.sectionType === "S4_DEPOSE");
   if (!deposeSection) return null;
+  // Deux montages sont deux procédures : leurs étapes ne s'additionnent pas.
+  if ((parseMountings(deposeSection.content)?.mountings.length ?? 0) > 1)
+    return null;
 
-  const normalized = normalizeStepHtml(deposeSection.content);
+  const normalized = normalizeStepHtml(
+    deposeSection.content.replace(
+      /<section data-checklist>[\s\S]*?<\/section>/g,
+      "",
+    ),
+  );
   const liMatches = [...normalized.matchAll(/<li>(.*?)<\/li>/gi)];
   const steps = liMatches
     .map((m) => stripHtml(m[1]))

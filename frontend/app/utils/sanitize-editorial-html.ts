@@ -85,7 +85,10 @@ const ALLOWED_ATTR = [
  * @param html - HTML éditorial brut (ex. `sg_content`).
  * @returns HTML sûr (mêmes balises légitimes préservées, XSS strippé) ou `""`.
  */
-export function sanitizeEditorialHtml(html: string): string {
+export function sanitizeEditorialHtml(
+  html: string,
+  mode?: "guide-faq",
+): string {
   if (!html || typeof html !== "string") return "";
 
   // 🛡️ Unique autorité de sanitisation. L'allowlist retire scripts, handlers,
@@ -93,11 +96,15 @@ export function sanitizeEditorialHtml(html: string): string {
   // `<spancalibri>`…) et les attributs hors-allowlist (dont `style=` → SSR-safe).
   // Pas de strip de balise par regex (sanitisation regex = incomplète, CWE-116).
   const safe = DOMPurify.sanitize(html, {
-    ALLOWED_TAGS,
+    ALLOWED_TAGS:
+      mode === "guide-faq"
+        ? [...ALLOWED_TAGS, "details", "summary"]
+        : ALLOWED_TAGS,
     ALLOWED_ATTR,
   });
 
   // Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
   // de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
-  return safe.replace(/\s+/g, " ").trim();
+  // L'espace insécable reste : elle tient la ponctuation avec le mot qui précède.
+  return safe.replace(/[^\S\u{a0}]+/gu, " ").trim();
 }
