@@ -3041,8 +3041,6 @@
     "docker_files": [
       "Dockerfile",
       "Dockerfile.worker",
-      "docker/lighthouse/Dockerfile",
-      "docker/lighthouse/crontab",
       "services/remotion-renderer/Dockerfile"
     ],
     "pkg_referenced_scripts": [
@@ -3145,7 +3143,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1723,
+  "runtime_files_count": 1721,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4526,8 +4524,6 @@
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.down.sql",
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.sql",
     "backend/supabase/migrations/README.md",
-    "docker/lighthouse/Dockerfile",
-    "docker/lighthouse/crontab",
     "frontend/app/entry.client.tsx",
     "frontend/app/entry.server.tsx",
     "frontend/app/root.tsx",
