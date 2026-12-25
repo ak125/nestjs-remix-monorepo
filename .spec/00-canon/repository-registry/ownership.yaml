@@ -2129,6 +2129,48 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Données de __seo_gamme_conseil (« Erreurs à éviter », 8 gammes) : mots interdits affichés
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à huile : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_huile_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à air : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_air_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à carburant : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_carburant_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil du filtre d'habitacle : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_d_habitacle_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et description Google du filtre de boîte auto : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
