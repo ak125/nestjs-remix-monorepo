@@ -119,13 +119,20 @@ describe("GuideParts — liens de gammes des pièces complémentaires", () => {
     expect(screen.getAllByText(/relais/i)).toHaveLength(1);
   });
 
-  it("prose sans relation catalogue → pas de fausse absence, pas de conseil repris", () => {
+  it("pièce sans page au catalogue → nom et explication affichés, sans lien", () => {
     renderParts("<ul><li><strong>Batterie</strong> : à contrôler.</li></ul>");
+
+    expect(screen.getByText("Batterie")).toBeTruthy();
+    expect(screen.getByText("à contrôler.")).toBeTruthy();
+    expect(hrefs()).toEqual([]);
+  });
+
+  it("prose sans aucune pièce → pas de fausse absence", () => {
+    renderParts("<p>Faites contrôler l'ensemble.</p>");
 
     expect(
       screen.getByText(/Les références associées restent à vérifier/),
     ).toBeTruthy();
-    expect(hrefs()).toEqual([]);
   });
 
   it("section vide et FAQ de prix ne créent aucune référence", () => {
