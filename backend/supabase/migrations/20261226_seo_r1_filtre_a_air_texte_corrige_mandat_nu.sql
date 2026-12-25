@@ -6,9 +6,9 @@
 -- =============================================================================
 -- POURQUOI : prix écrits à la main (« dès 8€ »), chiffres de consommation et de filtration sans source, « 100% compatibles », classement des marques, véhicules cités.
 -- TEXTE : rôle, compatibilité, types, prix, marques, précautions, commande, questions fréquentes.
---    Prix : ce qui le fait varier, aucun montant figé. Marques : celles en vente au 25 déc. 2026,
+--    Prix : ce qui le fait varier, aucun montant figé. Marques : affichées sur la page et en vente au 25 déc. 2026,
 --    par ordre alphabétique. Livraison et retours : renvoi aux pages qui font foi.
---    Sources : rapport du mandat NU.
+--    Sources : rapports des mandats NU et NV.
 -- GARDE : la ligne est tenue par ses clés et le md5 de ses cinq textes. État d'origine : écrite ;
 --    déjà corrigée : rien à faire ; tout autre état : arrêt, rien n'est écrit.
 -- RETOUR : 20261226_seo_r1_filtre_a_air_texte_corrige_mandat_nu.down.sql, à la main.
@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_air_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_air_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('5', '8', 'a5ea7e18deeac4096eec9791850c4244', 'e6a83f277f1565d40ed228888dc96100',
+    ('5', '8', 'a5ea7e18deeac4096eec9791850c4244', 'f48883b5a546f3efc8aa58f1252cae4f',
      $nu_txt$<h2>Filtre à air voiture : son rôle</h2>
 <p>Le <strong>filtre à air</strong> retient les poussières de l'air avant son entrée dans le moteur. Il est logé dans un boîtier fermé.</p>
 
@@ -48,7 +48,7 @@ BEGIN
 <p>Pour un remplacement en garage, la main-d'œuvre s'ajoute au prix du filtre. Elle dépend de l'accès au boîtier : demandez un devis.</p>
 
 <h2>Marques de filtre à air en vente</h2>
-<p>Selon votre véhicule, vous trouverez des filtres Blue Print, Bosch, Champion, Coopers Fiaam, Corteco, Febi, Mann-Filter, Mecafilter, MGA, Misfat, NPS, Purflux ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
+<p>Selon votre véhicule, vous trouverez notamment des filtres Blue Print, Bosch, Corteco, Mann-Filter ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
 
 <h2>Avant de commander : les précautions</h2>
 <ul>
