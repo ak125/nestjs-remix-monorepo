@@ -1276,6 +1276,22 @@ assert_contains "bash-guard 5b: cible du lien intacte" "keep" "$(ls "$G5/shared/
 rm -rf "$G5"
 
 # ============================================================
+# Agents neutralisés : délégation refusée par les réglages de leur workspace
+# ============================================================
+
+echo ""
+echo "=== agents neutralisés : permissions.deny ==="
+
+for ws in workspaces/*/; do
+  [ -d "$ws.claude/agents" ] || continue
+  NEUTRALISES=$(grep -l '^description: "\[NEUTRALISÉ' "$ws".claude/agents/*.md 2>/dev/null \
+    | xargs -r sed -n 's/^name: \(.*\)$/Agent(\1)/p' | sort)
+  REFUSES=$(jq -r '.permissions.deny // [] | .[] | select(startswith("Agent("))' "$ws.claude/settings.json" | sort)
+  assert_contains "$ws : agents neutralisés = agents refusés" "^identiques$" \
+    "$(diff <(echo "$NEUTRALISES") <(echo "$REFUSES") && echo identiques)"
+done
+
+# ============================================================
 # Guard : pretool-supabase-guard.sh — base en lecture seule pour les agents
 # ============================================================
 

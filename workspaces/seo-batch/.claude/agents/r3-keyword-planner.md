@@ -19,8 +19,9 @@ role: R3_CONSEILS
 ## Écriture désactivée (défense en profondeur)
 
 L'agent ne déclarait aucune liste `tools` et héritait donc de tous les outils de la session, écriture
-en base comprise. La liste est désormais fermée : seuls `Read` et `REPL` demeurent. `disable-model-invocation` est un champ
-de skill, non documenté pour un sous-agent : il ne garantit pas l'absence de délégation. Cet agent ne doit plus écrire en base.
+en base comprise. La liste est désormais fermée : seuls `Read` et `REPL` demeurent. Sa délégation est refusée par
+`permissions.deny` (`.claude/settings.json` du workspace) ; `disable-model-invocation`, champ de skill,
+n'est pas documenté pour un sous-agent. Cet agent ne doit plus écrire en base.
 
 ## Impact runtime sur les pages servies
 

@@ -19,8 +19,9 @@ role: R7_BRAND
 ## Écriture désactivée (défense en profondeur)
 
 L'outil d'écriture `mcp__supabase__execute_sql` (ainsi que `Glob` / `Grep`) a été **retiré** de
-`tools` : seuls `Read` et `REPL` demeurent. `disable-model-invocation` est un champ
-de skill, non documenté pour un sous-agent : il ne garantit pas l'absence de délégation. Cet agent ne doit plus écrire en base.
+`tools` : seuls `Read` et `REPL` demeurent. Sa délégation est refusée par
+`permissions.deny` (`.claude/settings.json` du workspace) ; `disable-model-invocation`, champ de skill,
+n'est pas documenté pour un sous-agent. Cet agent ne doit plus écrire en base.
 
 ## Impact runtime sur les pages servies
 
