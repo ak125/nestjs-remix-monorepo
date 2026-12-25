@@ -3198,7 +3198,7 @@
         "backend/src/modules/vehicles/services/vehicle-profile.service.ts"
       ],
       "imports": [
-        "packages/seo-url-contract/dist/index.d.ts"
+        "@repo/seo-url-contract"
       ],
       "kind": "service",
       "loc": 153,
@@ -3406,7 +3406,7 @@
         "backend/src/modules/gamme-rest/services/buying-guide-data.service.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "config",
       "loc": 353,
@@ -4826,8 +4826,8 @@
       "id": "backend/src/config/r1-keyword-plan.constants.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/config/r1-keyword-plan.constants.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "backend/src/config/r1-keyword-plan.constants.ts"
       ],
       "kind": "test",
       "loc": 31,
@@ -4853,8 +4853,8 @@
         "backend/src/modules/gamme-rest/services/buying-guide-data.service.ts"
       ],
       "imports": [
-        "backend/src/config/keyword-plan.constants.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "backend/src/config/keyword-plan.constants.ts"
       ],
       "kind": "config",
       "loc": 323,
@@ -5325,7 +5325,7 @@
         "backend/src/workers/types/content-refresh.types.ts"
       ],
       "imports": [
-        "packages/seo-roles/dist/index.d.ts"
+        "@repo/seo-roles"
       ],
       "kind": "service",
       "loc": 24,
@@ -6095,11 +6095,11 @@
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
+        "@repo/database-types",
         "backend/src/database/services/piece-price-data.service.ts",
         "backend/src/database/services/supabase-base.service.ts",
         "backend/src/modules/cart/config/shipping-policy.config.ts",
-        "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
       "loc": 1073,
@@ -6197,8 +6197,8 @@
         "backend/src/modules/vehicles/services/vehicle-meta.service.ts"
       ],
       "imports": [
-        "backend/src/database/services/supabase-base.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/supabase-base.service.ts"
       ],
       "kind": "service",
       "loc": 256,
@@ -6229,8 +6229,8 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "backend/src/database/services/supabase-base.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/supabase-base.service.ts"
       ],
       "kind": "service",
       "loc": 730,
@@ -6298,9 +6298,9 @@
         "backend/src/modules/rm/utils/page-v2-response.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/database/services/supabase-base.service.ts",
-        "backend/src/database/services/vendable.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/database/services/vendable.ts"
       ],
       "kind": "service",
       "loc": 289,
@@ -7455,6 +7455,7 @@
       "imports": [
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
+        "@repo/registry",
         "backend/src/common/decorators/user.decorator.ts",
         "backend/src/common/interceptors/admin-response.interceptor.ts",
         "backend/src/modules/admin/services/command-center-orchestrator/executable-action.contract.ts",
@@ -7462,8 +7463,7 @@
         "backend/src/modules/admin/services/command-center-orchestrator/pr-proposition.planner.ts",
         "backend/src/modules/admin/services/command-center-orchestrator/regen-artifact.executor.ts",
         "backend/src/modules/admin/services/command-center-orchestrator/regen-artifact.planner.ts",
-        "backend/src/modules/admin/services/command-center-reader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "kind": "controller",
       "loc": 261,
@@ -7562,11 +7562,11 @@
         "backend/src/modules/admin/admin.module.ts"
       ],
       "imports": [
+        "@repo/registry",
         "backend/src/auth/any-of.guard.ts",
         "backend/src/auth/command-center-digest-key.guard.ts",
         "backend/src/auth/internal-api-key.guard.ts",
-        "backend/src/modules/admin/services/command-center-reader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "kind": "controller",
       "loc": 39,
@@ -7693,9 +7693,9 @@
       "imports": [
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
+        "@repo/database-types",
         "backend/src/common/interceptors/admin-response.interceptor.ts",
-        "backend/src/modules/admin/services/seo-cockpit.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/admin/services/seo-cockpit.service.ts"
       ],
       "kind": "controller",
       "loc": 333,
@@ -7720,10 +7720,10 @@
       "imports": [
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
+        "@repo/seo-types",
         "backend/src/common/interceptors/admin-response.interceptor.ts",
         "backend/src/config/feature-flags.service.ts",
-        "backend/src/modules/admin/services/seo-control.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/admin/services/seo-control.service.ts"
       ],
       "kind": "controller",
       "loc": 70,
@@ -8034,13 +8034,13 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/admin/services/gamme-detail-enricher.service.ts",
         "backend/src/modules/admin/services/gamme-seo-audit.service.ts",
         "backend/src/modules/admin/services/gamme-seo-badges.service.ts",
         "backend/src/modules/admin/services/gamme-seo-thresholds.service.ts",
-        "backend/src/modules/admin/services/gamme-vlevel.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/admin/services/gamme-vlevel.service.ts"
       ],
       "kind": "service",
       "loc": 1126,
@@ -8549,9 +8549,9 @@
         "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "imports": [
+        "@repo/registry",
         "backend/src/modules/admin/services/command-center-action-rules/live-kpi.ts",
-        "backend/src/modules/admin/services/command-center-action-rules/score-action.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/admin/services/command-center-action-rules/score-action.ts"
       ],
       "kind": "service",
       "loc": 330,
@@ -8656,7 +8656,7 @@
         "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 120,
@@ -8729,6 +8729,7 @@
         "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "imports": [
+        "@repo/seo-types",
         "backend/src/database/services/supabase-base.service.ts",
         "backend/src/modules/admin/services/command-center-action-rules/certification-action.rules.ts",
         "backend/src/modules/admin/services/command-center-action-rules/collection-freshness-action.rules.ts",
@@ -8740,7 +8741,6 @@
         "backend/src/modules/admin/services/command-center-orchestrator/executable-action.contract.ts",
         "backend/src/modules/analytics/index.ts",
         "fs",
-        "packages/seo-types/dist/index.d.ts",
         "path",
         "zlib"
       ],
@@ -8766,12 +8766,12 @@
         "backend/src/modules/admin/services/command-center-reader.service.ts"
       ],
       "imports": [
+        "@repo/database-types",
+        "@repo/domain-commerce",
         "backend/src/database/services/supabase-base.service.ts",
         "backend/src/modules/admin/services/command-center-action-rules/department-kpi.rules.ts",
         "backend/src/modules/admin/services/command-center-action-rules/live-kpi.ts",
-        "backend/src/modules/analytics/index.ts",
-        "packages/database-types/dist/index.d.ts",
-        "packages/domain-commerce/dist/index.d.ts"
+        "backend/src/modules/analytics/index.ts"
       ],
       "kind": "service",
       "loc": 885,
@@ -8963,6 +8963,7 @@
       ],
       "imports": [
         "@common/utils/build-identity.util",
+        "@repo/registry",
         "backend/src/cache/cache.service.ts",
         "backend/src/modules/admin/services/command-center-action-rules/department-report.rules.ts",
         "backend/src/modules/admin/services/command-center-action-rules/live-kpi.ts",
@@ -8970,7 +8971,6 @@
         "backend/src/modules/admin/services/command-center-actions.service.ts",
         "backend/src/modules/admin/services/command-center-kpi.service.ts",
         "fs",
-        "packages/registry/dist/index.d.ts",
         "path"
       ],
       "kind": "service",
@@ -9338,7 +9338,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/seo-roles/dist/index.d.ts"
+        "@repo/seo-roles"
       ],
       "kind": "service",
       "loc": 680,
@@ -10234,6 +10234,8 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/seo-role-contracts",
+        "@repo/seo-types",
         "backend/src/config/content-write-gate.service.ts",
         "backend/src/config/execution-registry.types.ts",
         "backend/src/config/feature-flags.service.ts",
@@ -10248,9 +10250,7 @@
         "backend/src/modules/seo/utils/seo-balise-collision-gate.ts",
         "backend/src/modules/seo/utils/seo-fingerprint-core.ts",
         "backend/src/security/rpc-gate/rpc-gate.errors.ts",
-        "crypto",
-        "packages/seo-role-contracts/dist/index.d.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 1888,
@@ -10425,9 +10425,9 @@
         "backend/src/modules/admin/controllers/control-plane.controller.ts"
       ],
       "imports": [
+        "@repo/registry",
         "backend/src/cache/cache.service.ts",
         "fs",
-        "packages/registry/dist/index.d.ts",
         "path"
       ],
       "kind": "service",
@@ -10577,7 +10577,7 @@
         "backend/src/modules/admin/services/seo-control.service.ts"
       ],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 227,
@@ -10673,11 +10673,11 @@
         "backend/src/modules/admin/services/seo-control.service.audit.test.ts"
       ],
       "imports": [
+        "@repo/seo-types",
         "backend/src/cache/cache.service.ts",
         "backend/src/database/services/supabase-base.service.ts",
         "backend/src/modules/admin/services/seo-control-decisions.service.ts",
-        "crypto",
-        "packages/seo-types/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 626,
@@ -10708,9 +10708,9 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/admin/services/stock-movement.service.ts",
-        "backend/src/modules/admin/services/stock-report.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/admin/services/stock-report.service.ts"
       ],
       "kind": "service",
       "loc": 746,
@@ -10736,8 +10736,8 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "backend/src/modules/admin/services/stock-management.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/admin/services/stock-management.service.ts"
       ],
       "kind": "service",
       "loc": 334,
@@ -10844,7 +10844,7 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 273,
@@ -11818,9 +11818,9 @@
       "id": "backend/src/modules/analytics/tracking-integrity/tracking-integrity.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/analytics/tracking-integrity/tracking-integrity-verdict.schema.ts",
-        "backend/src/modules/analytics/tracking-integrity/tracking-integrity.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/analytics/tracking-integrity/tracking-integrity.service.ts"
       ],
       "kind": "test",
       "loc": 446,
@@ -11846,8 +11846,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/analytics/tracking-integrity/tracking-integrity-verdict.schema.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/analytics/tracking-integrity/tracking-integrity-verdict.schema.ts"
       ],
       "kind": "service",
       "loc": 287,
@@ -12225,12 +12225,12 @@
         "backend/src/modules/blog/services/advice.service.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/advice-transform.service.ts",
         "backend/src/modules/blog/services/advice.service.ts",
         "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 244,
@@ -12256,11 +12256,11 @@
         "backend/src/modules/blog/services/blog-schema-contract.test.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/utils/blog-text.utils.ts",
         "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "backend/src/utils/html-entities.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
       "loc": 279,
@@ -12288,6 +12288,7 @@
       ],
       "imports": [
         "@common/utils/postgrest-filter.util",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/common/utils/url-builder.utils.ts",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
@@ -12295,8 +12296,7 @@
         "backend/src/modules/blog/services/advice-transform.service.ts",
         "backend/src/modules/blog/services/blog-cache.service.ts",
         "backend/src/modules/blog/services/blog.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 742,
@@ -12317,10 +12317,10 @@
       "id": "backend/src/modules/blog/services/blog-article-data.service.adjacent.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/blog-article-data.service.ts",
-        "backend/src/modules/blog/services/blog-article-transform.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/blog/services/blog-article-transform.service.ts"
       ],
       "kind": "test",
       "loc": 116,
@@ -12351,11 +12351,11 @@
       "imports": [
         "@common/exceptions",
         "@common/utils/postgrest-filter.util",
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/blog-article-transform.service.ts",
         "backend/src/modules/blog/services/blog-cache.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 819,
@@ -12405,10 +12405,10 @@
       ],
       "imports": [
         "@cache/cache.service",
+        "@repo/database-types",
         "backend/src/common/utils/url-builder.utils.ts",
         "backend/src/modules/blog/services/blog-article-transform.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 462,
@@ -12547,13 +12547,13 @@
       ],
       "imports": [
         "@common/utils/image-credit.util",
+        "@repo/database-types",
         "backend/src/config/conseil-pack.constants.ts",
         "backend/src/config/fr-accent-map.ts",
         "backend/src/config/seo-link-limits.config.ts",
         "backend/src/modules/blog/utils/source-provenance.util.ts",
         "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "backend/src/modules/seo/internal-linking.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
       "loc": 473,
@@ -12580,11 +12580,11 @@
         "backend/src/modules/blog/services/blog.service.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/blog-article-transform.service.ts",
         "backend/src/modules/blog/services/blog-cache.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 643,
@@ -12674,12 +12674,12 @@
       ],
       "imports": [
         "@common/utils/postgrest-filter.util",
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/blog-cache.service.ts",
         "backend/src/modules/blog/services/constructeur-transform.service.ts",
         "backend/src/modules/blog/services/constructeur.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 237,
@@ -12704,9 +12704,9 @@
         "backend/src/modules/blog/services/constructeur.service.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
-        "backend/src/utils/html-entities.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
       "loc": 320,
@@ -12733,12 +12733,12 @@
       ],
       "imports": [
         "@common/utils/postgrest-filter.util",
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/blog/services/blog-cache.service.ts",
         "backend/src/modules/blog/services/constructeur-search.service.ts",
         "backend/src/modules/blog/services/constructeur-transform.service.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 812,
@@ -12764,9 +12764,9 @@
       ],
       "imports": [
         "@common/utils/postgrest-filter.util",
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 480,
@@ -12791,10 +12791,10 @@
         "backend/src/modules/blog/controllers/content.controller.ts"
       ],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/blog/interfaces/blog.interfaces.ts",
         "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 1254,
@@ -13647,12 +13647,12 @@
       "importedBy": [],
       "imports": [
         "@database/services/piece-price-data.service",
+        "@repo/database-types",
         "backend/src/database/services/cart-data.service.ts",
         "backend/src/modules/cart/controllers/cart-controller.utils.ts",
         "backend/src/modules/cart/controllers/cart-core.controller.ts",
         "backend/src/modules/cart/controllers/cart-shipping.controller.ts",
-        "backend/src/modules/cart/services/shipping-calculator.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "test",
       "loc": 346,
@@ -14017,8 +14017,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/database/services/cart-data.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/cart-data.service.ts"
       ],
       "kind": "service",
       "loc": 219,
@@ -14169,7 +14169,7 @@
       "importedBy": [],
       "imports": [
         "@cache/cache.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 414,
@@ -14285,9 +14285,9 @@
         "@common/utils/error.utils",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
-        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
       ],
       "kind": "service",
       "loc": 886,
@@ -14695,7 +14695,7 @@
       "id": "backend/src/modules/catalog/services/__tests__/vehicle-aware-label.composer.test.ts",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "test",
       "loc": 229,
@@ -14798,8 +14798,8 @@
         "@cache/cache.service",
         "@common/utils/error.utils",
         "@database/services/supabase-base.service",
-        "@security/rpc-gate/rpc-gate.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
       "loc": 492,
@@ -14828,8 +14828,8 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "backend/src/modules/catalog/interfaces/catalog-family.interface.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
       "loc": 218,
@@ -14903,7 +14903,7 @@
       "imports": [
         "@cache/cache.service",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 224,
@@ -14977,8 +14977,8 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "backend/src/modules/catalog/types/gamme.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/catalog/types/gamme.types.ts"
       ],
       "kind": "service",
       "loc": 170,
@@ -15055,7 +15055,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 91,
@@ -15082,8 +15082,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 256,
@@ -15113,11 +15113,11 @@
       ],
       "imports": [
         "@cache/cache.service",
+        "@repo/seo-types",
         "backend/src/config/seo-variations.config.ts",
         "backend/src/modules/catalog/services/r2-title-collision.service.ts",
         "backend/src/modules/catalog/services/vehicle-aware-description.composer.ts",
-        "backend/src/modules/seo/services/seo-placeholder-events.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo/services/seo-placeholder-events.service.ts"
       ],
       "kind": "service",
       "loc": 770,
@@ -15199,9 +15199,9 @@
       "imports": [
         "@common/utils/error.utils",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
-        "backend/src/utils/promise-helpers.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/utils/promise-helpers.ts"
       ],
       "kind": "service",
       "loc": 745,
@@ -15338,7 +15338,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 376,
@@ -15654,8 +15654,8 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "backend/src/database/services/meta-tags-ariane-data.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/meta-tags-ariane-data.service.ts"
       ],
       "kind": "service",
       "loc": 941,
@@ -16429,7 +16429,7 @@
       "id": "backend/src/modules/diagnostic-engine/ports/commerce.port.ts",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 44,
@@ -16450,7 +16450,7 @@
       "id": "backend/src/modules/diagnostic-engine/ports/editorial.port.ts",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 36,
@@ -16471,7 +16471,7 @@
       "id": "backend/src/modules/diagnostic-engine/ports/maintenance.port.ts",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 50,
@@ -16497,7 +16497,7 @@
         "backend/src/modules/vehicle-context/vehicle-context.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 58,
@@ -17761,7 +17761,7 @@
         "backend/src/modules/diagnostic-engine/diagnostic-engine.controller.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 45,
@@ -18025,8 +18025,8 @@
         "@common/utils/error.utils",
         "@config/site.constants",
         "@database/services/supabase-base.service",
-        "backend/src/modules/errors/utils/redirect-rule.util.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/errors/utils/redirect-rule.util.ts"
       ],
       "kind": "service",
       "loc": 660,
@@ -18360,8 +18360,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/catalog/services/unified-page-data.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/catalog/services/unified-page-data.service.ts"
       ],
       "kind": "service",
       "loc": 107,
@@ -18728,7 +18728,7 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 165,
@@ -19005,7 +19005,7 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 451,
@@ -19033,8 +19033,8 @@
       ],
       "imports": [
         "@cache/cache.service",
-        "backend/src/config/site.constants.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/config/site.constants.ts"
       ],
       "kind": "service",
       "loc": 284,
@@ -21460,7 +21460,7 @@
         "@common/exceptions",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 398,
@@ -21751,7 +21751,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 272,
@@ -22202,13 +22202,13 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@common/utils/email-validation.util",
+        "@repo/domain-commerce",
         "backend/src/auth/auth.service.ts",
         "backend/src/auth/guards/optional-auth.guard.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/services/mail.service.ts",
-        "crypto",
-        "packages/domain-commerce/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "controller",
       "loc": 1145,
@@ -22413,10 +22413,10 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
-        "backend/src/services/mail.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
       "loc": 156,
@@ -22608,15 +22608,15 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
+        "@repo/domain-commerce",
         "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/order-billing.service.ts",
         "backend/src/modules/orders/services/order-line-supplier-proposal.ts",
         "backend/src/modules/orders/services/order-line-supplier.service.ts",
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/modules/orders/types/order.types.ts",
-        "crypto",
-        "packages/database-types/dist/index.d.ts",
-        "packages/domain-commerce/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 915,
@@ -22642,7 +22642,7 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 507,
@@ -22697,15 +22697,15 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
+        "@repo/domain-commerce",
         "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/billing-document.ts",
         "backend/src/modules/orders/services/invoice-pdf.ts",
         "backend/src/modules/orders/services/order-billing.calc.ts",
         "backend/src/modules/orders/services/orders.service.ts",
         "backend/src/modules/orders/services/seller-identity.ts",
-        "backend/src/services/mail.service.ts",
-        "packages/database-types/dist/index.d.ts",
-        "packages/domain-commerce/dist/index.d.ts"
+        "backend/src/services/mail.service.ts"
       ],
       "kind": "service",
       "loc": 989,
@@ -22829,9 +22829,9 @@
       "imports": [
         "@database/services/piece-price-data.service",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/orders/services/order-line-supplier-proposal.ts",
-        "backend/src/modules/supplier-truth/supplier-truth.repository.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/supplier-truth/supplier-truth.repository.ts"
       ],
       "kind": "service",
       "loc": 147,
@@ -22856,8 +22856,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "crypto",
-        "packages/domain-commerce/dist/index.d.ts"
+        "@repo/domain-commerce",
+        "crypto"
       ],
       "kind": "service",
       "loc": 112,
@@ -22892,15 +22892,15 @@
         "@config/site.constants",
         "@database/services/piece-price-data.service",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
+        "@repo/domain-commerce",
         "backend/src/modules/cart/services/shipping-calculator.service.ts",
         "backend/src/modules/orders/events/order.events.ts",
         "backend/src/modules/orders/services/order-calculation.service.ts",
         "backend/src/modules/orders/services/order-status.service.ts",
         "backend/src/modules/shipping/shipping.service.ts",
         "backend/src/services/mail.service.ts",
-        "crypto",
-        "packages/database-types/dist/index.d.ts",
-        "packages/domain-commerce/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 1708,
@@ -22971,9 +22971,9 @@
         "backend/src/modules/orders/services/supplier-order-preparation.service.ts"
       ],
       "imports": [
+        "@repo/domain-commerce",
         "backend/src/modules/orders/services/order-line-supplier-proposal.ts",
-        "backend/src/modules/supplier-truth/index.ts",
-        "packages/domain-commerce/dist/index.d.ts"
+        "backend/src/modules/supplier-truth/index.ts"
       ],
       "kind": "service",
       "loc": 338,
@@ -23022,11 +23022,11 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/orders/config/supplier-order-preparation.config.ts",
         "backend/src/modules/orders/services/order-line-supplier.service.ts",
         "backend/src/modules/orders/services/supplier-order-controls.ts",
-        "backend/src/modules/supplier-truth/index.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/supplier-truth/index.ts"
       ],
       "kind": "service",
       "loc": 383,
@@ -23051,7 +23051,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 438,
@@ -23642,9 +23642,9 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/payments/entities/payment.entity.ts",
-        "backend/src/modules/payments/utils/normalize-order-id.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/payments/utils/normalize-order-id.ts"
       ],
       "kind": "service",
       "loc": 798,
@@ -25388,8 +25388,8 @@
       "imports": [
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
-        "@security/rpc-gate/rpc-gate.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
       "loc": 582,
@@ -25465,10 +25465,10 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
+        "@repo/seo-types",
         "backend/src/modules/products/services/cross-selling.service.ts",
-        "backend/src/utils/html-entities.ts",
-        "packages/database-types/dist/index.d.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
       "loc": 322,
@@ -25493,8 +25493,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/products/services/cross-selling.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/products/services/cross-selling.service.ts"
       ],
       "kind": "service",
       "loc": 462,
@@ -25553,7 +25553,7 @@
         "@common/exceptions",
         "@database/services/piece-price-data.service",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 532,
@@ -25601,7 +25601,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 432,
@@ -25629,9 +25629,9 @@
         "@common/exceptions",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
-        "backend/src/modules/pricing/services/pricing-formula.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/pricing/services/pricing-formula.service.ts"
       ],
       "kind": "service",
       "loc": 628,
@@ -25658,8 +25658,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "@security/rpc-gate/rpc-gate.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
       "loc": 366,
@@ -25683,7 +25683,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 311,
@@ -25711,7 +25711,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 507,
@@ -27414,8 +27414,8 @@
         "backend/src/modules/search/search.module.ts"
       ],
       "imports": [
-        "backend/src/modules/search/services/supabase-indexation.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/search/services/supabase-indexation.service.ts"
       ],
       "kind": "service",
       "loc": 199,
@@ -27491,7 +27491,7 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 351,
@@ -27542,7 +27542,7 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 817,
@@ -27616,9 +27616,9 @@
       "imports": [
         "@cache/cache.service",
         "@database/services/supabase-base.service",
-        "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "packages/database-types/dist/index.d.ts",
-        "packages/seo-url-contract/dist/index.d.ts"
+        "@repo/database-types",
+        "@repo/seo-url-contract",
+        "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
       "loc": 1042,
@@ -27681,8 +27681,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/search/services/vehicle-naming.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/search/services/vehicle-naming.service.ts"
       ],
       "kind": "service",
       "loc": 489,
@@ -27707,7 +27707,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 283,
@@ -27777,9 +27777,9 @@
       "id": "backend/src/modules/seo-control-plane/collectors/cf-analytics/cf-analytics.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "backend/src/modules/seo-control-plane/collectors/cf-analytics/cf-analytics.service.ts",
-        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts"
       ],
       "kind": "test",
       "loc": 262,
@@ -27833,7 +27833,7 @@
         "backend/src/modules/seo-control-plane/collectors/cf-analytics/cf-analytics.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "config",
       "loc": 62,
@@ -27903,9 +27903,9 @@
       "id": "backend/src/modules/seo-control-plane/collectors/cf-rum/cf-rum.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "backend/src/modules/seo-control-plane/collectors/cf-rum/cf-rum.service.ts",
-        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts"
       ],
       "kind": "test",
       "loc": 523,
@@ -27959,7 +27959,7 @@
         "backend/src/modules/seo-control-plane/collectors/cf-rum/cf-rum.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "config",
       "loc": 104,
@@ -28029,9 +28029,9 @@
       "id": "backend/src/modules/seo-control-plane/collectors/runtime-logs/runtime-logs.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "backend/src/modules/seo-control-plane/collectors/runtime-logs/runtime-logs.service.ts",
-        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts"
       ],
       "kind": "test",
       "loc": 251,
@@ -28085,7 +28085,7 @@
         "backend/src/modules/seo-control-plane/collectors/runtime-logs/runtime-logs.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "config",
       "loc": 54,
@@ -28178,10 +28178,10 @@
       "id": "backend/src/modules/seo-control-plane/collectors/synthetic-crawler/synthetic-crawler.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "backend/src/modules/seo-control-plane/collectors/synthetic-crawler/synthetic-crawler.service.ts",
         "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
-        "backend/src/modules/seo-control-plane/types.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/seo-control-plane/types.ts"
       ],
       "kind": "test",
       "loc": 846,
@@ -28206,12 +28206,12 @@
         "backend/src/modules/seo-control-plane/seo-control-plane.module.ts"
       ],
       "imports": [
+        "@repo/registry",
         "backend/src/database/services/supabase-base.service.ts",
         "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
         "backend/src/modules/seo-control-plane/synthetic-probe-credential.service.ts",
         "backend/src/modules/seo-control-plane/types.ts",
-        "crypto",
-        "packages/registry/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 662,
@@ -28269,8 +28269,8 @@
       "id": "backend/src/modules/seo-control-plane/services/criticality-loader.service.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry",
+        "backend/src/modules/seo-control-plane/services/criticality-loader.service.ts"
       ],
       "kind": "test",
       "loc": 93,
@@ -28302,8 +28302,8 @@
         "backend/src/modules/seo-control-plane/services/criticality-loader.service.test.ts"
       ],
       "imports": [
+        "@repo/registry",
         "fs",
-        "packages/registry/dist/index.d.ts",
         "path"
       ],
       "kind": "service",
@@ -28409,7 +28409,7 @@
         "backend/src/modules/seo-control-plane/synthetic-probe-credential.service.ts"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "service",
       "loc": 185,
@@ -28916,7 +28916,7 @@
         "backend/src/modules/seo-monitoring/cli/run-ingestion-backfill.ts"
       ],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 110,
@@ -28990,8 +28990,8 @@
       ],
       "imports": [
         "@config/site.constants",
-        "backend/src/modules/seo-monitoring/services/cwv-beacon.service.ts",
-        "packages/cwv-taxonomy/dist/index.d.ts"
+        "@repo/cwv-taxonomy",
+        "backend/src/modules/seo-monitoring/services/cwv-beacon.service.ts"
       ],
       "kind": "controller",
       "loc": 91,
@@ -29039,9 +29039,9 @@
         "backend/src/modules/seo-monitoring/services/funnel-events.record.test.ts"
       ],
       "imports": [
+        "@repo/seo-types",
         "backend/src/common/utils/user-agent-class.util.ts",
-        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts"
       ],
       "kind": "controller",
       "loc": 58,
@@ -29090,9 +29090,9 @@
         "backend/src/modules/seo-monitoring/seo-monitoring.module.ts"
       ],
       "imports": [
+        "@repo/cwv-taxonomy",
         "backend/src/modules/seo-monitoring/services/runtime-events.schema.ts",
-        "backend/src/modules/seo-monitoring/services/runtime-events.service.ts",
-        "packages/cwv-taxonomy/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/runtime-events.service.ts"
       ],
       "kind": "controller",
       "loc": 76,
@@ -29119,14 +29119,14 @@
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
         "@common/utils",
+        "@repo/seo-types",
         "backend/src/modules/seo-monitoring/services/audit-findings.service.ts",
         "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
         "backend/src/modules/seo-monitoring/services/google-credentials.service.ts",
         "backend/src/modules/seo-monitoring/services/gsc-daily-fetcher.service.ts",
         "backend/src/modules/seo-monitoring/services/r-content-auditor.service.ts",
         "backend/src/modules/seo-monitoring/services/rag-mirror-freshness.service.ts",
-        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "controller",
       "loc": 562,
@@ -29196,9 +29196,9 @@
       "imports": [
         "@config/feature-flags.service",
         "@database/services/supabase-base.service",
+        "@repo/seo-types",
         "backend/src/modules/orders/events/order.events.ts",
-        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts"
       ],
       "kind": "service",
       "loc": 106,
@@ -29328,7 +29328,7 @@
       ],
       "imports": [
         "@common/utils",
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 527,
@@ -29374,7 +29374,7 @@
         "backend/src/modules/seo-monitoring/services/crux-field-fetcher.test.ts"
       ],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 235,
@@ -29400,9 +29400,9 @@
       ],
       "imports": [
         "@common/utils",
+        "@repo/seo-types",
         "backend/src/modules/seo-monitoring/services/crux-api-client.service.ts",
-        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
       "loc": 355,
@@ -29446,8 +29446,8 @@
       "id": "backend/src/modules/seo-monitoring/services/cwv-beacon.service.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/seo-monitoring/services/cwv-beacon.service.ts",
-        "packages/cwv-taxonomy/dist/index.d.ts"
+        "@repo/cwv-taxonomy",
+        "backend/src/modules/seo-monitoring/services/cwv-beacon.service.ts"
       ],
       "kind": "test",
       "loc": 301,
@@ -29474,7 +29474,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/cwv-taxonomy/dist/index.d.ts"
+        "@repo/cwv-taxonomy"
       ],
       "kind": "service",
       "loc": 242,
@@ -29544,9 +29544,9 @@
       "id": "backend/src/modules/seo-monitoring/services/funnel-events.record.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/seo-types",
         "backend/src/modules/seo-monitoring/controllers/funnel-events.controller.ts",
-        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/funnel-events.service.ts"
       ],
       "kind": "test",
       "loc": 280,
@@ -29573,8 +29573,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/common/utils/user-agent-class.util.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types",
+        "backend/src/common/utils/user-agent-class.util.ts"
       ],
       "kind": "service",
       "loc": 179,
@@ -29595,7 +29595,7 @@
       "id": "backend/src/modules/seo-monitoring/services/funnel-events.test.ts",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "test",
       "loc": 62,
@@ -29624,11 +29624,11 @@
       "imports": [
         "@common/utils",
         "@config/site.constants",
+        "@repo/seo-types",
         "backend/src/modules/seo-monitoring/services/google-credentials.service.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-date-planner.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-error-classifier.ts",
-        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
       "loc": 674,
@@ -29777,13 +29777,13 @@
       ],
       "imports": [
         "@common/utils",
+        "@repo/seo-types",
         "backend/src/modules/seo-monitoring/services/google-credentials.service.ts",
         "backend/src/modules/seo-monitoring/services/gsc-coverage.ts",
         "backend/src/modules/seo-monitoring/services/gsc-finality.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-date-planner.ts",
         "backend/src/modules/seo-monitoring/services/ingestion-error-classifier.ts",
-        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
       "loc": 1106,
@@ -29944,8 +29944,8 @@
       "id": "backend/src/modules/seo-monitoring/services/ingestion-date-planner.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/seo-monitoring/services/ingestion-date-planner.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types",
+        "backend/src/modules/seo-monitoring/services/ingestion-date-planner.ts"
       ],
       "kind": "test",
       "loc": 258,
@@ -29972,7 +29972,7 @@
         "backend/src/modules/seo-monitoring/services/ingestion-date-planner.test.ts"
       ],
       "imports": [
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/seo-types"
       ],
       "kind": "service",
       "loc": 218,
@@ -30118,7 +30118,7 @@
         "backend/src/modules/seo-monitoring/services/runtime-events.service.ts"
       ],
       "imports": [
-        "packages/cwv-taxonomy/dist/index.d.ts"
+        "@repo/cwv-taxonomy"
       ],
       "kind": "config",
       "loc": 43,
@@ -30815,8 +30815,8 @@
       ],
       "imports": [
         "@modules/seo/services/chain/seo-chain-orchestrator.service",
-        "backend/src/modules/seo-shadow-observatory/types.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "backend/src/modules/seo-shadow-observatory/types.ts"
       ],
       "kind": "service",
       "loc": 165,
@@ -30840,10 +30840,10 @@
         "backend/src/modules/seo-shadow-observatory/seo-shadow-observatory.service.ts"
       ],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo-shadow-observatory/seo-shadow-url-normalizer.service.ts",
         "backend/src/modules/seo-shadow-observatory/types.ts",
-        "crypto",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 189,
@@ -30868,8 +30868,8 @@
       ],
       "imports": [
         "@common/utils",
-        "backend/src/modules/seo-shadow-observatory/types.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "backend/src/modules/seo-shadow-observatory/types.ts"
       ],
       "kind": "service",
       "loc": 115,
@@ -30927,12 +30927,12 @@
       ],
       "imports": [
         "@modules/seo/registries/seo-feature-flag.registry",
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo-shadow-observatory/seo-shadow-chain-runner.service.ts",
         "backend/src/modules/seo-shadow-observatory/seo-shadow-diff-engine.service.ts",
         "backend/src/modules/seo-shadow-observatory/seo-shadow-event-sink.service.ts",
         "backend/src/modules/seo-shadow-observatory/seo-shadow-sampler.service.ts",
-        "backend/src/modules/seo-shadow-observatory/types.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo-shadow-observatory/types.ts"
       ],
       "kind": "service",
       "loc": 136,
@@ -31028,7 +31028,7 @@
         "backend/src/modules/seo-shadow-observatory/seo-shadow-observatory.service.ts"
       ],
       "imports": [
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts"
       ],
       "kind": "service",
       "loc": 92,
@@ -31269,8 +31269,8 @@
       "imports": [
         "@auth/authenticated.guard",
         "@auth/is-admin.guard",
-        "backend/src/modules/seo/services/keywords-dashboard.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/seo/services/keywords-dashboard.service.ts"
       ],
       "kind": "controller",
       "loc": 195,
@@ -31423,9 +31423,9 @@
       ],
       "imports": [
         "@auth/admin-or-internal-key.guard",
+        "@repo/database-types",
         "backend/src/modules/seo/services/googlebot-detector.service.ts",
-        "backend/src/modules/seo/services/risk-flags-engine.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/seo/services/risk-flags-engine.service.ts"
       ],
       "kind": "controller",
       "loc": 491,
@@ -31840,9 +31840,9 @@
         "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
       ],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/common/utils/url-builder.utils.ts",
-        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo/helpers/auto-type-valid-ids.helper.ts"
       ],
       "kind": "service",
       "loc": 226,
@@ -31931,8 +31931,8 @@
         "backend/src/modules/seo/seo.module.ts"
       ],
       "imports": [
-        "backend/src/config/app.config.ts",
-        "packages/seo-url-contract/dist/robots-policy.d.ts"
+        "@repo/seo-url-contract/robots-policy",
+        "backend/src/config/app.config.ts"
       ],
       "kind": "service",
       "loc": 89,
@@ -32266,9 +32266,9 @@
       "imports": [
         "@common/exceptions",
         "@common/utils/url-builder.utils",
+        "@repo/database-types",
         "backend/src/config/seo-link-limits.config.ts",
-        "backend/src/modules/seo/types/page-role.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/seo/types/page-role.types.ts"
       ],
       "kind": "service",
       "loc": 1051,
@@ -33545,8 +33545,8 @@
       "id": "backend/src/modules/seo/registries/__tests__/seo-surface.registry.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/seo/registries/seo-surface.registry.ts",
-        "packages/seo-roles/dist/index.d.ts"
+        "@repo/seo-roles",
+        "backend/src/modules/seo/registries/seo-surface.registry.ts"
       ],
       "kind": "test",
       "loc": 40,
@@ -33622,8 +33622,8 @@
         "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts"
       ],
       "imports": [
-        "packages/seo-role-contracts/dist/index.d.ts",
-        "packages/seo-roles/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "@repo/seo-roles"
       ],
       "kind": "service",
       "loc": 42,
@@ -33733,7 +33733,7 @@
         "backend/src/modules/seo/services/seo-v4-switch-engine.service.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "config",
       "loc": 216,
@@ -33928,8 +33928,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/database/services/meta-tags-ariane-data.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/meta-tags-ariane-data.service.ts"
       ],
       "kind": "service",
       "loc": 264,
@@ -34238,7 +34238,7 @@
         "backend/src/modules/seo/services/chain/seo-content-block-builder.service.ts"
       ],
       "imports": [
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts"
       ],
       "kind": "service",
       "loc": 103,
@@ -34266,6 +34266,7 @@
         "backend/src/modules/seo/services/chain/__tests__/seo-chain-orchestrator.service.test.ts"
       ],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo/registries/seo-surface.registry.ts",
         "backend/src/modules/seo/services/chain/seo-ariane-breadcrumb.service.ts",
         "backend/src/modules/seo/services/chain/seo-content-block-builder.service.ts",
@@ -34273,8 +34274,7 @@
         "backend/src/modules/seo/services/chain/seo-switch-selector.service.ts",
         "backend/src/modules/seo/services/chain/seo-template-renderer.service.ts",
         "backend/src/modules/seo/services/policies/seo-canonical.service.ts",
-        "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts"
       ],
       "kind": "service",
       "loc": 412,
@@ -34302,10 +34302,10 @@
         "backend/src/modules/seo/services/chain/seo-chain-orchestrator.service.ts"
       ],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo/services/chain/seo-ariane-breadcrumb.service.ts",
         "backend/src/modules/seo/services/chain/seo-internal-linking.service.ts",
-        "backend/src/modules/seo/services/chain/seo-switch-selector.service.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo/services/chain/seo-switch-selector.service.ts"
       ],
       "kind": "service",
       "loc": 146,
@@ -34337,10 +34337,10 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "crypto",
-        "packages/database-types/dist/index.d.ts",
-        "packages/seo-role-contracts/dist/index.d.ts",
-        "packages/seo-roles/dist/index.d.ts"
+        "@repo/database-types",
+        "@repo/seo-role-contracts",
+        "@repo/seo-roles",
+        "crypto"
       ],
       "kind": "service",
       "loc": 333,
@@ -34365,7 +34365,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 119,
@@ -34478,10 +34478,10 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/seo/seo-v4.types.ts",
-        "packages/database-types/dist/index.d.ts",
-        "packages/seo-role-contracts/dist/index.d.ts",
-        "packages/seo-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@repo/seo-role-contracts",
+        "@repo/seo-types",
+        "backend/src/modules/seo/seo-v4.types.ts"
       ],
       "kind": "service",
       "loc": 258,
@@ -34602,8 +34602,8 @@
       "id": "backend/src/modules/seo/services/policies/__tests__/r2-indexability-gate.service.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/seo/services/policies/r2-indexability-gate.service.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts",
+        "backend/src/modules/seo/services/policies/r2-indexability-gate.service.ts"
       ],
       "kind": "test",
       "loc": 45,
@@ -34645,10 +34645,10 @@
       "id": "backend/src/modules/seo/services/policies/__tests__/seo-indexability-policy.service.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo/registries/seo-surface.registry.ts",
         "backend/src/modules/seo/services/policies/r2-indexability-gate.service.ts",
-        "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts"
       ],
       "kind": "test",
       "loc": 117,
@@ -34698,7 +34698,7 @@
         "backend/src/modules/seo/services/policies/seo-indexability-policy.service.ts"
       ],
       "imports": [
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts"
       ],
       "kind": "service",
       "loc": 30,
@@ -34726,7 +34726,7 @@
         "backend/src/modules/seo/services/policies/__tests__/seo-canonical.service.test.ts"
       ],
       "imports": [
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "@repo/seo-role-contracts"
       ],
       "kind": "service",
       "loc": 108,
@@ -34754,9 +34754,9 @@
         "backend/src/modules/seo/services/policies/__tests__/seo-indexability-policy.service.test.ts"
       ],
       "imports": [
+        "@repo/seo-role-contracts",
         "backend/src/modules/seo/registries/seo-surface.registry.ts",
-        "backend/src/modules/seo/services/policies/r2-indexability-gate.service.ts",
-        "packages/seo-role-contracts/dist/index.d.ts"
+        "backend/src/modules/seo/services/policies/r2-indexability-gate.service.ts"
       ],
       "kind": "service",
       "loc": 137,
@@ -35167,7 +35167,7 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 506,
@@ -35303,8 +35303,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/seo/seo-v4.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/seo/seo-v4.types.ts"
       ],
       "kind": "service",
       "loc": 365,
@@ -35326,8 +35326,8 @@
       "importedBy": [],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/seo/seo-v4.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/seo/seo-v4.types.ts"
       ],
       "kind": "service",
       "loc": 276,
@@ -36272,9 +36272,9 @@
         "backend/src/modules/seo/utils/seo-balise-collision-gate.ts"
       ],
       "imports": [
+        "@repo/seo-roles",
         "backend/src/modules/seo/types/resolved-seo-field.ts",
-        "crypto",
-        "packages/seo-roles/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 169,
@@ -36532,8 +36532,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/common/utils/url-builder.utils.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/common/utils/url-builder.utils.ts"
       ],
       "kind": "service",
       "loc": 786,
@@ -36682,9 +36682,9 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/cart/index.ts",
-        "backend/src/modules/cart/services/shipping-calculator.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/cart/services/shipping-calculator.service.ts"
       ],
       "kind": "service",
       "loc": 381,
@@ -36755,8 +36755,8 @@
       "imports": [
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
-        "backend/src/modules/staff/dto/staff.dto.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/staff/dto/staff.dto.ts"
       ],
       "kind": "service",
       "loc": 318,
@@ -38880,7 +38880,7 @@
         "@common/exceptions",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 617,
@@ -39187,7 +39187,7 @@
         "backend/src/modules/support/controllers/leads-admin.controller.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 69,
@@ -39246,10 +39246,10 @@
       "id": "backend/src/modules/support/services/__tests__/customer-columns.schema.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "backend/src/modules/support/services/contact.service.ts",
         "backend/src/modules/support/services/leads.service.ts",
         "fs",
-        "packages/database-types/dist/index.d.ts",
         "path"
       ],
       "kind": "test",
@@ -39271,8 +39271,8 @@
       "id": "backend/src/modules/support/services/__tests__/leads.service.requester.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/support/services/leads.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/leads.service.ts"
       ],
       "kind": "test",
       "loc": 213,
@@ -39484,8 +39484,8 @@
       "id": "backend/src/modules/support/services/contact.form-robustness.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/support/services/contact.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "test",
       "loc": 294,
@@ -39522,10 +39522,10 @@
         "@common/utils/email-validation.util",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/support/services/notification.service.ts",
         "backend/src/services/mail.service.ts",
-        "crypto",
-        "packages/database-types/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 884,
@@ -39601,8 +39601,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/support/services/contact.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/contact.service.ts"
       ],
       "kind": "service",
       "loc": 335,
@@ -39656,8 +39656,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/support/services/legal.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/legal.service.ts"
       ],
       "kind": "service",
       "loc": 150,
@@ -39688,9 +39688,9 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/support/services/legal-page.service.ts",
-        "backend/src/modules/support/services/legal-version.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/support/services/legal-version.service.ts"
       ],
       "kind": "service",
       "loc": 778,
@@ -39808,8 +39808,8 @@
         "@common/exceptions",
         "@common/utils/email-validation.util",
         "@database/services/supabase-base.service",
-        "backend/src/modules/support/services/notification.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/notification.service.ts"
       ],
       "kind": "service",
       "loc": 789,
@@ -39830,8 +39830,8 @@
       "id": "backend/src/modules/support/services/review.verify-purchase.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/modules/support/services/review.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/support/services/review.service.ts"
       ],
       "kind": "test",
       "loc": 144,
@@ -40060,9 +40060,9 @@
       "imports": [
         "@common/utils/error.utils",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/system/services/database-monitor.service.ts",
-        "backend/src/modules/system/services/metrics.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/system/services/metrics.service.ts"
       ],
       "kind": "service",
       "loc": 360,
@@ -40091,8 +40091,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/database/services/meta-tags-ariane-data.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/database/services/meta-tags-ariane-data.service.ts"
       ],
       "kind": "service",
       "loc": 315,
@@ -41044,8 +41044,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/modules/users/dto/addresses.dto.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/users/dto/addresses.dto.ts"
       ],
       "kind": "service",
       "loc": 523,
@@ -41070,9 +41070,9 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/users/dto/users.dto.ts",
-        "backend/src/modules/users/services/profile.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/users/services/profile.service.ts"
       ],
       "kind": "service",
       "loc": 279,
@@ -41098,10 +41098,10 @@
       "imports": [
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/services/mail.service.ts",
         "backend/src/shared/crypto/password-crypto.service.ts",
-        "crypto",
-        "packages/database-types/dist/index.d.ts"
+        "crypto"
       ],
       "kind": "service",
       "loc": 371,
@@ -41128,10 +41128,10 @@
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/users/dto/user.dto.ts",
         "backend/src/modules/users/dto/users.dto.ts",
-        "backend/src/modules/users/services/user-data-consolidated.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/users/services/user-data-consolidated.service.ts"
       ],
       "kind": "service",
       "loc": 282,
@@ -41166,8 +41166,8 @@
         "@common/exceptions",
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
-        "backend/src/modules/users/dto/user.dto.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/users/dto/user.dto.ts"
       ],
       "kind": "service",
       "loc": 751,
@@ -41193,7 +41193,7 @@
       "imports": [
         "@common/utils/error.utils",
         "@database/services/supabase-base.service",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 127,
@@ -41308,10 +41308,10 @@
       "id": "backend/src/modules/vehicle-context/vehicle-context.middleware.test.ts",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "backend/src/config/feature-flags.service.ts",
         "backend/src/modules/vehicle-context/vehicle-context.middleware.ts",
-        "backend/src/modules/vehicle-context/vehicle-context.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/vehicle-context/vehicle-context.service.ts"
       ],
       "kind": "test",
       "loc": 205,
@@ -41336,9 +41336,9 @@
         "backend/src/modules/vehicle-context/vehicle-context.module.ts"
       ],
       "imports": [
+        "@repo/registry",
         "backend/src/config/feature-flags.service.ts",
-        "backend/src/modules/vehicle-context/vehicle-context.service.ts",
-        "packages/registry/dist/index.d.ts"
+        "backend/src/modules/vehicle-context/vehicle-context.service.ts"
       ],
       "kind": "service",
       "loc": 78,
@@ -41389,8 +41389,8 @@
         "backend/src/modules/vehicle-context/vehicle-context.module.ts"
       ],
       "imports": [
-        "backend/src/modules/diagnostic-engine/ports/vehicle-context.port.ts",
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry",
+        "backend/src/modules/diagnostic-engine/ports/vehicle-context.port.ts"
       ],
       "kind": "service",
       "loc": 104,
@@ -41623,11 +41623,11 @@
       "imports": [
         "@common/utils/error.utils",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/common/utils/url-builder.utils.ts",
         "backend/src/config/cache-ttl.config.ts",
-        "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
       "loc": 453,
@@ -41687,8 +41687,8 @@
         "backend/src/modules/vehicles/vehicles.module.ts"
       ],
       "imports": [
-        "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
       "loc": 217,
@@ -41744,11 +41744,11 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 740,
@@ -41802,12 +41802,12 @@
       "imports": [
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.errors",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 887,
@@ -41835,13 +41835,13 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "@security/rpc-gate/rpc-gate.errors",
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
         "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 773,
@@ -41898,11 +41898,11 @@
       "imports": [
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
         "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 520,
@@ -41930,11 +41930,11 @@
       "imports": [
         "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/core/vehicle-enrichment.service.ts",
         "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 501,
@@ -41959,8 +41959,8 @@
       ],
       "imports": [
         "@common/utils",
-        "backend/src/config/seo-variations.config.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/config/seo-variations.config.ts"
       ],
       "kind": "service",
       "loc": 298,
@@ -42010,8 +42010,8 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
-        "backend/src/config/cache-ttl.config.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/config/cache-ttl.config.ts"
       ],
       "kind": "service",
       "loc": 347,
@@ -42036,11 +42036,11 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/common/utils/url-builder.utils.ts",
         "backend/src/config/cache-ttl.config.ts",
         "backend/src/modules/catalog/utils/image-urls.utils.ts",
-        "backend/src/modules/vehicles/services/vehicle-motor-codes.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/services/vehicle-motor-codes.service.ts"
       ],
       "kind": "service",
       "loc": 329,
@@ -42150,8 +42150,8 @@
         "backend/src/modules/vehicles/vehicles.service.ts"
       ],
       "imports": [
-        "backend/src/modules/vehicles/types/vehicle.types.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "backend/src/modules/vehicles/types/vehicle.types.ts"
       ],
       "kind": "service",
       "loc": 191,
@@ -42175,14 +42175,14 @@
       ],
       "imports": [
         "@common/utils/error.utils",
+        "@repo/database-types",
         "backend/src/common/pipes/strict-zod-query-validation.pipe.ts",
         "backend/src/modules/vehicles/dto/vehicles-query.schema.ts",
         "backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
         "backend/src/modules/vehicles/utils/production-period.ts",
-        "backend/src/modules/vehicles/vehicles.service.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/vehicles.service.ts"
       ],
       "kind": "controller",
       "loc": 353,
@@ -42297,10 +42297,10 @@
       ],
       "imports": [
         "@database/services/supabase-base.service",
+        "@repo/database-types",
         "backend/src/modules/catalog/utils/image-urls.utils.ts",
         "backend/src/modules/vehicles/dto/vehicles.dto.ts",
-        "backend/src/modules/vehicles/utils/production-period.ts",
-        "packages/database-types/dist/index.d.ts"
+        "backend/src/modules/vehicles/utils/production-period.ts"
       ],
       "kind": "service",
       "loc": 201,
@@ -51166,7 +51166,7 @@
       "id": "frontend/app/components/command-center/DepartmentReports.tsx",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts",
+        "@repo/registry",
         "~/components/ui/badge",
         "~/components/ui/button",
         "~/components/ui/card"
@@ -51190,8 +51190,8 @@
       "id": "frontend/app/components/command-center/GlobalHealthBar.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "frontend/app/components/command-center/badges.tsx",
-        "packages/registry/dist/index.d.ts",
         "~/components/ui/alert",
         "~/components/ui/badge",
         "~/components/ui/card"
@@ -51215,8 +51215,8 @@
       "id": "frontend/app/components/command-center/ModuleGrid.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "frontend/app/components/command-center/badges.tsx",
-        "packages/registry/dist/index.d.ts",
         "~/components/ui/badge",
         "~/components/ui/card",
         "~/components/ui/progress"
@@ -51264,7 +51264,7 @@
       "id": "frontend/app/components/command-center/OwnerActionQueue.tsx",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts",
+        "@repo/registry",
         "~/components/ui/alert",
         "~/components/ui/badge",
         "~/components/ui/card"
@@ -51291,7 +51291,7 @@
         "frontend/app/components/command-center/ModuleGrid.tsx"
       ],
       "imports": [
-        "packages/registry/dist/index.d.ts",
+        "@repo/registry",
         "~/components/ui/badge"
       ],
       "kind": "config",
@@ -52895,7 +52895,7 @@
         "frontend/app/components/gamme/index.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts",
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
@@ -52952,7 +52952,7 @@
         "~/utils/r1-faq-merge"
       ],
       "kind": "config",
-      "loc": 178,
+      "loc": 182,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammePriceAdvice.tsx",
       "risk": "low",
@@ -52971,7 +52971,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 72,
+      "loc": 71,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammePurchaseHelp.tsx",
       "risk": "low",
@@ -53861,7 +53861,7 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
-        "packages/seo-url-contract/dist/index.d.ts",
+        "@repo/seo-url-contract",
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
@@ -53980,7 +53980,7 @@
         "frontend/app/components/home/index.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts",
+        "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
@@ -54123,7 +54123,7 @@
         "frontend/app/components/home/HomepageJsonLd.tsx"
       ],
       "imports": [
-        "packages/database-types/dist/family-registry.d.ts",
+        "@repo/database-types/family-registry",
         "~/components/cart/cart-utils",
         "~/utils/remix-application-port",
         "~/utils/return-policy-wording",
@@ -58506,6 +58506,7 @@
         "frontend/app/routes/constructeurs.$brand[.]html.tsx"
       ],
       "imports": [
+        "@repo/database-types",
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/services/api/enhanced-vehicle.api.ts",
@@ -58513,7 +58514,6 @@
         "frontend/app/utils/url-builder.utils.ts",
         "frontend/app/utils/vehicle-cookie.ts",
         "frontend/app/utils/vehicle-type-label.ts",
-        "packages/database-types/dist/index.d.ts",
         "~/utils/logger"
       ],
       "kind": "config",
@@ -58746,9 +58746,9 @@
         "frontend/app/components/vehicle/r8/index.ts"
       ],
       "imports": [
+        "@repo/seo-types/build-r8-h1",
         "frontend/app/components/heroes/index.ts",
         "frontend/app/components/vehicle/r8/r8.types.ts",
-        "packages/seo-types/dist/build-r8-h1.d.ts",
         "~/config/visual-intent"
       ],
       "kind": "config",
@@ -60812,8 +60812,8 @@
       "id": "frontend/app/routes/admin.command-center.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/registry",
         "frontend/app/auth/unified.server.ts",
-        "packages/registry/dist/index.d.ts",
         "~/components/admin/patterns/KpiCard",
         "~/components/command-center/DepartmentReports",
         "~/components/command-center/GlobalHealthBar",
@@ -61274,12 +61274,12 @@
       "id": "frontend/app/routes/admin.leads.$id.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "frontend/app/components/ui/badge.tsx",
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/components/ui/input.tsx",
         "frontend/app/components/ui/textarea.tsx",
-        "packages/database-types/dist/index.d.ts",
         "~/components/errors/ErrorGeneric",
         "~/utils/logger"
       ],
@@ -61302,10 +61302,10 @@
       "id": "frontend/app/routes/admin.leads._index.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "frontend/app/components/ui/badge.tsx",
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
-        "packages/database-types/dist/index.d.ts",
         "~/components/errors/ErrorGeneric",
         "~/utils/logger"
       ],
@@ -62205,7 +62205,7 @@
       "id": "frontend/app/routes/admin.seo-control.tsx",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts",
+        "@repo/seo-types",
         "~/components/ui/button",
         "~/components/ui/table",
         "~/utils/internal-api.server",
@@ -62810,7 +62810,7 @@
       "id": "frontend/app/routes/admin.seo-hub.page-briefs.tsx",
       "importedBy": [],
       "imports": [
-        "packages/seo-roles/dist/index.d.ts",
+        "@repo/seo-roles",
         "~/components/ui/badge",
         "~/components/ui/card",
         "~/utils/internal-api.server",
@@ -63970,7 +63970,7 @@
       "id": "frontend/app/routes/blog-pieces-auto.conseils._index.tsx",
       "importedBy": [],
       "imports": [
-        "packages/database-types/dist/family-registry.d.ts",
+        "@repo/database-types/family-registry",
         "~/components/blog/ArticleCardEnhanced",
         "~/components/blog/BlogPiecesAutoNavigation",
         "~/components/blog/blog-helpers",
@@ -64069,7 +64069,7 @@
       "id": "frontend/app/routes/blog-pieces-auto.guide-achat._index.tsx",
       "importedBy": [],
       "imports": [
-        "packages/database-types/dist/family-registry.d.ts",
+        "@repo/database-types/family-registry",
         "~/components/blog/BlogPiecesAutoNavigation",
         "~/components/errors/ErrorGeneric",
         "~/components/ui/ResponsiveImage",
@@ -65117,8 +65117,8 @@
       "id": "frontend/app/routes/contact.tsx",
       "importedBy": [],
       "imports": [
+        "@repo/database-types",
         "frontend/app/server/session.server.ts",
-        "packages/database-types/dist/index.d.ts",
         "~/components/diagnostic-wizard/results/v1a-handoff-client",
         "~/components/errors/ErrorGeneric",
         "~/components/layout/Container",
@@ -66217,7 +66217,7 @@
       "id": "frontend/app/routes/robots[.]txt.tsx",
       "importedBy": [],
       "imports": [
-        "packages/seo-url-contract/dist/robots-policy.d.ts",
+        "@repo/seo-url-contract/robots-policy",
         "~/lib/sitemap-fetch"
       ],
       "kind": "route",
@@ -66659,7 +66659,7 @@
       "id": "frontend/app/server/vehicle-context.server.ts",
       "importedBy": [],
       "imports": [
-        "packages/registry/dist/index.d.ts"
+        "@repo/registry"
       ],
       "kind": "config",
       "loc": 73,
@@ -66725,7 +66725,7 @@
       "id": "frontend/app/services/api.ts",
       "importedBy": [],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "config",
       "loc": 175,
@@ -66908,8 +66908,8 @@
         "frontend/app/components/vehicle/VehicleSelector.tsx"
       ],
       "imports": [
-        "packages/database-types/dist/constants.d.ts",
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types",
+        "@repo/database-types/constants"
       ],
       "kind": "config",
       "loc": 526,
@@ -66980,8 +66980,8 @@
         "frontend/app/routes/constructeurs.$brand.$model.$type.tsx"
       ],
       "imports": [
+        "@repo/database-types/family-registry",
         "frontend/app/types/catalog.types.ts",
-        "packages/database-types/dist/family-registry.d.ts",
         "~/utils/family-theme",
         "~/utils/logger"
       ],
@@ -67076,7 +67076,7 @@
       "id": "frontend/app/services/api/vehicle-api-unified.ts",
       "importedBy": [],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "config",
       "loc": 188,
@@ -68171,7 +68171,7 @@
       "id": "frontend/app/utils/family-theme.ts",
       "importedBy": [],
       "imports": [
-        "packages/database-types/dist/family-registry.d.ts"
+        "@repo/database-types/family-registry"
       ],
       "kind": "service",
       "loc": 353,
@@ -68255,7 +68255,7 @@
       "id": "frontend/app/utils/funnel-beacon.ts",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts",
+        "@repo/seo-types",
         "~/utils/analytics-sanitize",
         "~/utils/safe-storage"
       ],
@@ -68794,9 +68794,9 @@
         "frontend/app/utils/pieces-loader.utils.ts"
       ],
       "imports": [
+        "@repo/seo-url-contract",
         "frontend/app/types/pieces-route.types.ts",
         "frontend/app/utils/stock.utils.ts",
-        "packages/seo-url-contract/dist/index.d.ts",
         "~/utils/logger"
       ],
       "kind": "service",
@@ -68818,7 +68818,7 @@
       "id": "frontend/app/utils/pieces-vehicle.loader.server.ts",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts",
+        "@repo/seo-types",
         "~/components/pieces/NoProductsAlternatives",
         "~/components/pieces/PiecesFilterSidebar",
         "~/services/api/rm-api.service",
@@ -68909,7 +68909,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 358,
+      "loc": 357,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "low",
@@ -68979,7 +68979,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 245,
+      "loc": 250,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-faq-merge.ts",
       "risk": "low",
@@ -68998,7 +68998,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 125,
+      "loc": 123,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-reusable-content.ts",
       "risk": "low",
@@ -69147,7 +69147,7 @@
       "id": "frontend/app/utils/rm-mapper.ts",
       "importedBy": [],
       "imports": [
-        "packages/seo-types/dist/index.d.ts",
+        "@repo/seo-types",
         "~/services/api/rm-api.service",
         "~/types/pieces-route.types",
         "~/utils/image-optimizer",
@@ -69172,9 +69172,9 @@
       "id": "frontend/app/utils/runtime-errors.client.ts",
       "importedBy": [],
       "imports": [
-        "packages/cwv-taxonomy/dist/index.d.ts",
-        "packages/cwv-taxonomy/dist/priority-tier.d.ts",
-        "packages/cwv-taxonomy/dist/route-group.d.ts",
+        "@repo/cwv-taxonomy",
+        "@repo/cwv-taxonomy/priority-tier",
+        "@repo/cwv-taxonomy/route-group",
         "~/utils/analytics-sanitize",
         "~/utils/chunk-error-classification",
         "~/utils/safe-storage"
@@ -69555,7 +69555,7 @@
         "frontend/app/utils/vehicle-cookie.ts"
       ],
       "imports": [
-        "packages/seo-url-contract/dist/index.d.ts"
+        "@repo/seo-url-contract"
       ],
       "kind": "service",
       "loc": 161,
@@ -69580,7 +69580,7 @@
         "frontend/app/routes/pieces.$slug.tsx"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts",
+        "@repo/database-types",
         "~/services/api/enhanced-vehicle.api",
         "~/utils/internal-api.server",
         "~/utils/logger"
@@ -69657,7 +69657,7 @@
         "frontend/app/utils/vehicle-cookie.ts"
       ],
       "imports": [
-        "packages/database-types/dist/index.d.ts"
+        "@repo/database-types"
       ],
       "kind": "service",
       "loc": 40,
@@ -69678,8 +69678,8 @@
       "id": "frontend/app/utils/web-vitals.client.ts",
       "importedBy": [],
       "imports": [
-        "packages/cwv-taxonomy/dist/index.d.ts",
-        "packages/cwv-taxonomy/dist/route-group.d.ts",
+        "@repo/cwv-taxonomy",
+        "@repo/cwv-taxonomy/route-group",
         "~/utils/analytics-sanitize",
         "~/utils/safe-storage"
       ],
@@ -73780,7 +73780,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 100,
+      "loc": 113,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-faq-structure.test.tsx",
       "risk": "low",
