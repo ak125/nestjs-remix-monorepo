@@ -40,7 +40,7 @@ BEGIN
     ('conseil-82-S2_DIAG-1772588500972', '82', 'S2_DIAG', '1dabe698d2f77591f704648779aaacea', '12b99d1f0fcb639e7ebb79f484e6f25d',
      'Diagnostic rapide des disques de frein :',
      $nz_txt$<table><thead><tr><th>Symptôme</th><th>Cause probable</th><th>Action</th></tr></thead><tbody><tr><td>Vibrations dans le volant ou la pédale au freinage</td><td>Disque déformé, épaisseur devenue irrégulière, moyeu sale ou roulement usé</td><td>Faire contrôler les freins dès les premières vibrations</td></tr><tr><td>Grincement, frottement ou grondement au freinage</td><td>Disque très usé ou déformé, ou plaquettes usées jusqu'au métal</td><td>Faire contrôler les disques et les plaquettes sans attendre</td></tr><tr><td>Freinage plus long</td><td>Disques trop minces ou très usés</td><td>Faire mesurer les disques sans attendre</td></tr><tr><td>Taches bleues ou sombres sur le disque</td><td>Disque qui a trop chauffé : freinages intensifs ou étrier resté serré</td><td>Faire contrôler les disques et l'étrier</td></tr><tr><td>Fissures ou rayures profondes sur le disque</td><td>Trop de chaleur, ou plaquettes usées jusqu'au métal</td><td>Remplacer les deux disques de l'essieu et les plaquettes ; ne pas rouler avec un disque fissuré</td></tr><tr><td>Voiture qui tire d'un côté au freinage</td><td>Étrier bloqué ou usure différente entre les deux roues</td><td>Faire contrôler l'étrier avant de monter des disques neufs</td></tr></tbody></table>$nz_txt$),
-    ('105', '82', 'S3', '937b1a6610679a0473f6548e8cafaea3', '052544774e46ff7c67de97eb9d0eca65',
+    ('105', '82', 'S3', '937b1a6610679a0473f6548e8cafaea3', '20fe5b1e8d65de74553c43dce72b8031',
      'Comment choisir vos disques de frein :',
      $nz_txt$<p>Les disques doivent être prévus pour la marque et le modèle de votre voiture.</p>
 
@@ -64,7 +64,6 @@ BEGIN
   <li><strong>Revêtu</strong> — une couche le protège de la rouille</li>
 </ul>
 
-<p><a href="/blog-pieces-auto/guide-achat/disque-de-frein">Consulter le guide d'achat des disques de frein</a></p>
 <p><a href="/reference-auto/disque-de-frein">Consulter la fiche technique du disque de frein</a></p>$nz_txt$),
     ('108', '82', 'S4_DEPOSE', '4558aa233d8dd0c4032ded9b24c6a08c', '1552170140d8c057555973b9de509565',
      'Démontage des disques de frein :',
