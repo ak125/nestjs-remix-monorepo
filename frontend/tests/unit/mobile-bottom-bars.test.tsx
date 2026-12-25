@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,8 @@ import ChatWidget from "~/components/rag/ChatWidget";
 /**
  * Mandat IC-10 : le menu du bas coupait les boutons de la barre d'actions. Sa
  * hauteur était publiée sans sa marge ni sa bordure, et la bulle de discussion
- * ne connaissait pas la barre.
+ * ne connaissait pas la barre. Fermée, la bulle est maintenant rangée dans le
+ * menu du bas (bottom-nav-places.test.tsx) ; ouverte, elle reste au-dessus.
  */
 vi.mock("~/hooks/useRootData", () => ({ useRootCart: () => null }));
 
@@ -73,10 +74,11 @@ describe("Barres du bas sur mobile", () => {
     expect(container.innerHTML).toContain("var(--mobile-bottom-bar-height");
   });
 
-  it("la bulle de discussion se place au-dessus des barres", () => {
-    const { getByLabelText } = render(<ChatWidget />);
-    expect(getByLabelText("Ouvrir le chat").className).toContain(
-      "bottom-(--floating-bottom)",
-    );
+  it("la discussion ouverte se place au-dessus des barres", () => {
+    const { getByLabelText } = render(<ChatWidget docked />);
+    fireEvent.click(getByLabelText("Ouvrir le chat"));
+    expect(
+      getByLabelText("Fermer").closest(".fixed")?.className.split(" "),
+    ).toContain("bottom-(--floating-bottom)");
   });
 });

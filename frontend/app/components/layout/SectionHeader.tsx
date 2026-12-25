@@ -9,6 +9,7 @@ export default function SectionHeader({
   linkHref,
   dark = false,
   trailing,
+  trailingInline = false,
 }: {
   title: string;
   sub?: string;
@@ -17,12 +18,19 @@ export default function SectionHeader({
   dark?: boolean;
   /** Optional element rendered on the right (badge, icon, count) */
   trailing?: React.ReactNode;
+  /** Petite icône : reste à droite du titre au lieu de passer dessous sur téléphone */
+  trailingInline?: boolean;
 }) {
   // Ne rien rendre si le titre est vide ou espace (utilisé pour masquer le H2 quand le parent fournit le sien)
   if (!title || !title.trim()) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-5 sm:mb-6">
+    <div
+      className={cn(
+        "flex sm:flex-row sm:items-end sm:justify-between gap-2 mb-5 sm:mb-6",
+        trailingInline ? "items-start justify-between" : "flex-col",
+      )}
+    >
       <div>
         <h2
           className={cn(

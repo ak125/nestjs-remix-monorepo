@@ -79,6 +79,66 @@ const ALLOWED_ATTR = [
   "scope",
 ];
 
+/** Coupe un nœud après `length` caractères de texte, balisage conservé. */
+function truncateText(node: Node, length: number): void {
+  let left = length;
+  for (const child of Array.from(node.childNodes)) {
+    const size = child.textContent?.length ?? 0;
+    if (left <= 0) node.removeChild(child);
+    else if (size > left) {
+      if (child.nodeType === 3)
+        child.textContent = (child.textContent ?? "").slice(0, left);
+      else truncateText(child, left);
+    }
+    left -= size;
+  }
+}
+
+/**
+ * Élément de liste « **libellé** — définition. Geste écarté… » : garde le libellé
+ * et les phrases entières qui précèdent la première phrase écartée. La suite part
+ * avec elle, car elle peut prolonger le geste. Aucun texte n'est réécrit.
+ *
+ * @returns false si rien ne définit le libellé avant la phrase écartée.
+ */
+function keepLabelledDefinition(
+  item: Element,
+  omit: (text: string) => boolean,
+): boolean {
+  const label = Array.from(item.childNodes).find((n) => n.textContent?.trim());
+  if (
+    item.tagName !== "LI" ||
+    !label ||
+    !/^(?:STRONG|B)$/.test(label.nodeName) ||
+    item.querySelector("ul, ol")
+  )
+    return false;
+  const text = item.textContent ?? "";
+  let start = 0;
+  // Ponctuation capturée, sans regard arrière : il fait planter iOS < 16.4.
+  const parts = text.split(/([.!?]\s+)(?=\p{Lu})/u);
+  for (let i = 0; i < parts.length; i += 2) {
+    const sentence = parts[i] + (parts[i + 1] ?? "");
+    if (omit(sentence)) break;
+    start += sentence.length;
+  }
+  const kept = text.slice(0, start).trimEnd();
+  if (
+    start >= text.length ||
+    kept.trim().length <= (label.textContent ?? "").trim().length ||
+    omit(kept)
+  )
+    return false;
+  truncateText(item, kept.length);
+  return true;
+}
+
+// Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
+// de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
+// L'espace insécable reste : elle tient la ponctuation avec le mot qui précède.
+const normalizeSpaces = (html: string) =>
+  html.replace(/[^\S\u{a0}]+/gu, " ").trim();
+
 /**
  * Nettoie et sécurise un fragment HTML éditorial.
  *
@@ -88,6 +148,7 @@ const ALLOWED_ATTR = [
 export function sanitizeEditorialHtml(
   html: string,
   mode?: "guide-faq",
+  omitParagraph?: (text: string) => boolean,
 ): string {
   if (!html || typeof html !== "string") return "";
 
@@ -95,16 +156,44 @@ export function sanitizeEditorialHtml(
   // iframes, `javascript:`, les balises hors-allowlist (résidus Word `<o:p>`,
   // `<spancalibri>`…) et les attributs hors-allowlist (dont `style=` → SSR-safe).
   // Pas de strip de balise par regex (sanitisation regex = incomplète, CWE-116).
-  const safe = DOMPurify.sanitize(html, {
+  const config = {
     ALLOWED_TAGS:
       mode === "guide-faq"
         ? [...ALLOWED_TAGS, "details", "summary"]
         : ALLOWED_TAGS,
     ALLOWED_ATTR,
-  });
+  };
+  if (omitParagraph) {
+    // R1 peut écarter une unité éditoriale après purification, sans injecter de HTML.
+    const body = DOMPurify.sanitize(html, { ...config, RETURN_DOM: true });
+    if (body.nodeType !== 1) return "";
+    const root = body as Element;
+    for (const node of root.querySelectorAll("p, li, dd")) {
+      if (
+        omitParagraph(node.textContent ?? "") &&
+        !keepLabelledDefinition(node, omitParagraph)
+      )
+        node.remove();
+    }
+    for (const list of root.querySelectorAll("ul, ol")) {
+      if (!list.children.length) list.remove();
+    }
+    return normalizeSpaces(root.innerHTML);
+  }
+  const safe = DOMPurify.sanitize(html, config);
 
-  // Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
-  // de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
-  // L'espace insécable reste : elle tient la ponctuation avec le mot qui précède.
-  return safe.replace(/[^\S\u{a0}]+/gu, " ").trim();
+  return normalizeSpaces(safe);
+}
+
+// Lecture isolée de la structure de FAQ. Aucun attribut ni fragment de ce
+// DOM n'est destiné au rendu HTML. L'allowlist des autres usages reste intacte.
+export function readEditorialFaqDom(html: string): Element | null {
+  const body = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [...ALLOWED_TAGS, "details", "summary"],
+    ALLOWED_ATTR: [],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    RETURN_DOM: true,
+  });
+  return body.nodeType === 1 ? (body as Element) : null;
 }

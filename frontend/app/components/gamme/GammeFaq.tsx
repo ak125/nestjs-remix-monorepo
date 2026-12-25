@@ -1,11 +1,7 @@
 import { Calendar, Filter, HelpCircle, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { Reveal, Section, SectionHeader } from "~/components/layout";
-
-interface FaqItem {
-  question: string;
-  answer: string;
-}
+import { type FaqItem } from "~/utils/r1-faq-merge";
 
 interface GammeFaqProps {
   items: FaqItem[];
@@ -14,16 +10,40 @@ interface GammeFaqProps {
 
 const ICON_MAP = [Filter, Settings, Calendar, HelpCircle, Filter];
 
+function FaqAnswer({ item }: { item: FaqItem }) {
+  if (!item.blocks) return item.answer;
+  return item.blocks.map((block, i) => {
+    if (block.type === "text") return <p key={i}>{block.text}</p>;
+    const List = block.ordered ? "ol" : "ul";
+    return (
+      <List
+        key={i}
+        className={`space-y-1.5 pl-5 ${block.ordered ? "list-decimal" : "list-disc"}`}
+      >
+        {block.items.map((text, j) => (
+          <li key={j}>{text}</li>
+        ))}
+      </List>
+    );
+  });
+}
+
 export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
   const [open, setOpen] = useState<number | null>(null);
 
   if (items.length === 0) return null;
 
   return (
-    <Section variant="slate" id="faq" className="scroll-mt-16">
+    <Section variant="white" id="faq" className="scroll-mt-16">
       <SectionHeader
         title={h2Override || "Questions fréquentes"}
-        trailing={<HelpCircle size={18} className="text-slate-400" />}
+        trailing={
+          <HelpCircle
+            size={18}
+            className="mt-1 shrink-0 text-slate-400 sm:mt-0"
+          />
+        }
+        trailingInline
       />
 
       <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3">
@@ -64,8 +84,8 @@ export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-4 pb-4 pl-[60px] text-[13px] text-slate-600 leading-relaxed animate-subtle-fade-in font-normal font-body">
-                    {f.answer}
+                  <div className="px-4 pb-4 pl-[60px] space-y-2.5 text-[13px] text-slate-600 leading-relaxed animate-subtle-fade-in font-normal font-body">
+                    <FaqAnswer item={f} />
                   </div>
                 )}
               </div>

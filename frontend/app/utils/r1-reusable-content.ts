@@ -78,7 +78,7 @@ export function buildR1MicroBlock(input: R1MicroBlockInput): R1MicroBlock {
     );
   } else {
     bullets.push(
-      `Attention : deux motorisations proches (ex : 1.6 HDi 90 ch vs 110 ch) utilisent souvent des ${lower} différent(e)s. Vérifiez votre motorisation exacte.`,
+      `Attention : deux motorisations proches utilisent souvent des ${lower} différent(e)s. Vérifiez votre motorisation exacte.`,
     );
   }
 

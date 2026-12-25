@@ -9,9 +9,10 @@ import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
 import { resolveR1Faq } from "~/utils/r1-faq-merge";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 /** Emplacements dont la page R1 affiche la photo ; l'image de partage (OG) n'est pas dans la page. */
-const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES", "PRICE", "LOCATION"];
+const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES"];
 
 /** Une photo affichée sur la page R1 a un auteur à citer. */
 export const hasShownR1ImageCredits = (images?: R1ImagesBySlot): boolean =>
@@ -140,7 +141,8 @@ export function buildGammeJsonLd(params: {
   gammeId: number;
   motorisationsSchema?: MotorSchemaItem[];
   faq?: FaqItem[] | null;
-  fallbackFaq: FaqItem[];
+  fallbackFaq?: FaqItem[];
+  visibleFaq?: FaqItem[];
 }) {
   const {
     pgName,
@@ -149,16 +151,13 @@ export function buildGammeJsonLd(params: {
     gammeId,
     motorisationsSchema,
     faq,
-    fallbackFaq,
+    fallbackFaq = [],
   } = params;
 
-  // Même résolution que la FAQ affichée (resolveR1Faq). La page y ajoute ses
-  // questions éditoriales et masque une question qui commence comme l'une
-  // d'elles (mergeFaqBlocks) : seul ce cas déclare une question non affichée.
-  const faqItems = resolveR1Faq(faq, fallbackFaq).items.filter(
-    (f) => f.question?.trim() && f.answer?.trim(),
-  );
-  const cappedFaq = validateFaqItems(faqItems);
+  // Quand la route a déjà résolu la liste, ne pas ajouter de questions
+  // de secours, même si la liste affichée est vide.
+  const cappedFaq =
+    params.visibleFaq ?? validateFaqItems(resolveR1Faq(faq, fallbackFaq).items);
 
   return {
     "@context": "https://schema.org",
@@ -277,7 +276,7 @@ export function buildHeroProps(params: {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
     "300 000+ pièces",
-    "Expédié sous 24-48h",
+    SHIPPING_DELAY,
     "Paiement sécurisé",
     "Experts gratuits",
   ];
@@ -291,4 +290,52 @@ export function buildHeroProps(params: {
         ? `${motorisationsCount} motorisations compatibles`
         : undefined,
   };
+}
+
+// ─── 5. Bloc « marques » : titre et bouton ───────────────────────────
+
+/**
+ * Titre du bloc et libellé de son bouton, d'après ce que le bloc affiche.
+ * Sans liste de marques, ils ne nomment ni marques ni prix. null = rien à
+ * afficher : ni bloc, ni bouton.
+ */
+export function buildOfferLabels(params: {
+  hasBrands: boolean;
+  hasPriceAdvice: boolean;
+  priceSection: string[];
+}): { title: string; nav: string } | null {
+  const { hasBrands, hasPriceAdvice, priceSection } = params;
+  if (!hasBrands) {
+    return hasPriceAdvice || priceSection.length > 0
+      ? { title: "Bien comparer", nav: "Bien comparer" }
+      : null;
+  }
+  const headings = priceSection
+    .map((part) => /^\s*<h3[^>]*>([\s\S]*?)<\/h3>/i.exec(part)?.[1] ?? "")
+    .join(" ");
+  const hasPrice =
+    hasPriceAdvice || /\bprix\b|tarif|co[uû]t|budget|devis/i.test(headings);
+  const before = [
+    /qualit[eé]/i.test(headings) && "qualité",
+    hasPrice && "prix",
+  ].filter(Boolean);
+  const title = before.length ? `${before.join(", ")} et marques` : "marques";
+  return {
+    title: title.charAt(0).toUpperCase() + title.slice(1),
+    nav: hasPrice ? "Prix & Marques" : "Marques",
+  };
+}
+
+/**
+ * Retire les balises d'un libellé rendu comme texte (titre principal R1), sans décodage ni
+ * troncature. Répété jusqu'à stabilité : aucune balise ne peut se reconstituer.
+ */
+export function stripTags(html: string): string {
+  let text = html;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  return text;
 }

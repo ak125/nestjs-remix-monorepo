@@ -28,11 +28,20 @@ const LINK_ITEMS = [
 ];
 
 const itemClass = (active: boolean) =>
-  `flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold transition-all relative ${active ? "text-cta" : "text-slate-400"}`;
+  `flex-auto min-[360px]:min-w-11 flex flex-col items-center gap-0.5 py-2 text-xs tracking-tight max-[359px]:tracking-tighter font-semibold transition-all relative ${active ? "text-cta-700" : "text-slate-600"}`;
+
+/**
+ * Bouton rangé dans la barre du bas (sous lg) : la barre réserve en permanence
+ * deux places de 44 px (pr-22 : Haut et Chat). Rien ne couvre le contenu et aucun
+ * bouton ne se décale pendant le défilement.
+ * Dès lg, la barre disparaît : l'appelant ajoute ses classes flottantes `lg:`.
+ */
+export const DOCKED_ACTION_CLASS =
+  "docked-action fixed bottom-0 z-50 w-11 flex flex-col items-center gap-0.5 pt-2 pb-[calc(0.5rem+max(6px,env(safe-area-inset-bottom)))] text-xs tracking-tight font-semibold text-slate-600 lg:p-0 lg:justify-center";
 
 function ActiveIndicator() {
   return (
-    <span className="absolute top-0 left-[20%] w-[60%] h-[2.5px] bg-gradient-to-r from-cta to-cta-hover rounded-b" />
+    <span className="absolute top-0 left-[20%] w-[60%] h-[2.5px] bg-cta-700 rounded-b" />
   );
 }
 
@@ -65,7 +74,7 @@ export default function BottomNav() {
       ref={navRef}
       data-bottom-nav
       aria-label="Navigation mobile"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-lg shadow-black/5 flex lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-lg shadow-black/5 flex pr-22 lg:hidden"
       style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
     >
       {LINK_ITEMS.map((n) => {
@@ -97,7 +106,7 @@ export default function BottomNav() {
         <span className="relative">
           <ShoppingCart size={20} strokeWidth={isCartActive ? 2.5 : 1.5} />
           {itemCount > 0 && (
-            <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-0.5 bg-cta rounded-full text-[9px] font-bold flex items-center justify-center text-black">
+            <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-0.5 bg-cta rounded-full text-xs tracking-tight font-bold flex items-center justify-center text-black">
               {itemCount > 99 ? "99+" : itemCount}
             </span>
           )}

@@ -9,7 +9,7 @@ interface GammeErrorsProps {
 }
 
 const DEFAULT_ERRORS = [
-  "Confondre 90ch vs 110ch",
+  "Confondre deux motorisations proches",
   "Ignorer case D.2 carte grise",
   "Modèle sans vérifier type",
   "Sans comparer réf. OE",
@@ -21,6 +21,7 @@ export default function GammeErrors({
   editorial = [],
 }: GammeErrorsProps) {
   const items = errors || DEFAULT_ERRORS;
+  if (!items.length && !editorial.length) return null;
   // Trois conseils tiennent sur une ligne, sans case vide.
   const columns = items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
 
@@ -28,7 +29,11 @@ export default function GammeErrors({
     <Section variant="slate">
       <div className="flex items-center gap-2.5 mb-5 sm:mb-6">
         <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-lg bg-red-50 flex items-center justify-center">
-          <AlertTriangle size={17} className="text-red-500" />
+          <AlertTriangle
+            size={17}
+            className="text-red-500"
+            aria-hidden="true"
+          />
         </div>
         <h3 className="text-lg font-semibold text-slate-800">
           Erreurs à éviter
@@ -36,7 +41,7 @@ export default function GammeErrors({
       </div>
 
       {editorial.length > 0 && (
-        <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 mb-5">
+        <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 mb-5 [&_a]:underline [&_a]:underline-offset-2">
           {editorial.map((block, i) => (
             <div key={i} dangerouslySetInnerHTML={{ __html: block }} />
           ))}
@@ -51,6 +56,7 @@ export default function GammeErrors({
                 <X
                   size={14}
                   className="text-red-500 group-hover:text-white transition-colors"
+                  aria-hidden="true"
                 />
               </div>
               <span className="text-[13px] text-slate-700 font-normal leading-snug font-body">

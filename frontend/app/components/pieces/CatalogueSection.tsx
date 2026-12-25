@@ -1,6 +1,10 @@
 import React, { useState, memo } from "react";
 import { Link } from "react-router";
-import { sanitizeForR1Router } from "~/utils/r1-copy-gate";
+import {
+  hasR1SelectionClaim,
+  sanitizeForR1Router,
+  toShippingDelay,
+} from "~/utils/r1-copy-gate";
 
 interface CatalogueItem {
   name: string;
@@ -10,29 +14,15 @@ interface CatalogueItem {
   meta_description: string;
 }
 
-/** 🔗 Interface pour les switches SEO (ancres variées) */
-interface SeoSwitch {
-  id?: string;
-  sis_id?: string;
-  content?: string;
-  sis_content?: string;
-}
-
 interface CatalogueSectionProps {
   catalogueMameFamille?: {
     title: string;
     items: CatalogueItem[];
   };
-  /** Switches SEO pour ancres variées (verbes d'action) */
-  verbSwitches?: SeoSwitch[];
   /** Nombre max de produits affichés (SEO: éviter dilution, défaut 15) */
   maxItems?: number;
   /** Intro cross-sell générée par R1 pipeline */
   intro?: string | null;
-  /** R1 = routing only (ancres neutres, descriptions filtrées) */
-  variant?: "default" | "R1";
-  /** Masquer le H2 interne (le parent fournit le sien) */
-  hideTitle?: boolean;
 }
 
 // ── Badge urgence par keyword gamme ──
@@ -97,13 +87,9 @@ const R1_ANCHORS = [
 
 const CatalogueSection = memo(function CatalogueSection({
   catalogueMameFamille,
-  verbSwitches = [],
   maxItems = 15,
   intro,
-  variant = "default",
-  hideTitle = false,
 }: CatalogueSectionProps) {
-  const isR1 = variant === "R1";
   // Use array instead of Set to avoid React hydration issues
   const [expandedDescriptions, setExpandedDescriptions] = useState<number[]>(
     [],
@@ -121,34 +107,6 @@ const CatalogueSection = memo(function CatalogueSection({
     )
     .slice(0, maxItems);
 
-  /**
-   * 🔗 Génère une ancre SEO variée basée sur les switches
-   * Rotation des verbes pour diversifier les ancres de liens internes
-   */
-  const getAnchorText = (item: CatalogueItem, index: number): string => {
-    // R1 : ancres neutres (pas de verbes diagnostic issus de __seo_item_switch)
-    if (isR1) {
-      return R1_ANCHORS[index % R1_ANCHORS.length];
-    }
-
-    if (verbSwitches.length > 0) {
-      const switchItem = verbSwitches[index % verbSwitches.length];
-      const verb = switchItem?.content || switchItem?.sis_content || "";
-      if (verb) {
-        const capitalizedVerb = verb.charAt(0).toUpperCase() + verb.slice(1);
-        return `${capitalizedVerb} ${item.name.toLowerCase()}`;
-      }
-    }
-
-    const defaultAnchors = [
-      "Voir le produit",
-      "Découvrir",
-      "En savoir plus",
-      "Voir les prix",
-    ];
-    return defaultAnchors[index % defaultAnchors.length];
-  };
-
   const toggleDescription = (index: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -165,30 +123,19 @@ const CatalogueSection = memo(function CatalogueSection({
 
   return (
     <section className="bg-white rounded-xl shadow-lg mb-6 md:mb-8 overflow-hidden">
-      <div className="bg-gradient-to-r from-semantic-action to-semantic-action/90 p-4 md:p-6">
-        {!hideTitle && (
-          <h2 className="text-xl md:text-2xl font-bold text-white flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <span>📦 {catalogueMameFamille.title}</span>
-            <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium w-fit">
-              {uniqueItems.length} produits
-            </span>
-          </h2>
-        )}
-        {intro &&
-          !intro.trimStart().startsWith("{") &&
-          !intro.trimStart().startsWith("[") && (
-            <p className="text-white/80 text-sm mt-2">{intro}</p>
-          )}
-      </div>
+      {/* Pas de bande sans texte : elle restait vide au-dessus des fiches. */}
+      {intro?.trim() && !/^\s*[{[]/.test(intro) && (
+        <div className="bg-gradient-to-r from-semantic-action to-semantic-action/90 p-4 md:p-6">
+          <p className="text-white/80 text-sm mt-2">{intro}</p>
+        </div>
+      )}
 
       <div className="p-3 md:p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
           {uniqueItems.map((item, index) => {
             const isExpanded = expandedDescriptions.includes(index);
             // R1 : filtrer les descriptions contenant du vocabulaire diagnostic
-            const safeDescription = isR1
-              ? sanitizeForR1Router(item.description)
-              : item.description;
+            const safeDescription = sanitizeForR1Router(item.description);
             const hasDescription =
               safeDescription && safeDescription.length > 0;
             const displayDescription = isExpanded
@@ -196,15 +143,20 @@ const CatalogueSection = memo(function CatalogueSection({
               : truncateText(safeDescription || "");
             const needsTruncation =
               hasDescription && (safeDescription?.length ?? 0) > 120;
-            // 🔗 Ancre SEO variée pour maillage interne
-            const anchorText = getAnchorText(item, index);
+            // Ancres neutres, en rotation
+            const anchorText = R1_ANCHORS[index % R1_ANCHORS.length];
+            const linkTitle = `${anchorText} - ${item.meta_description || item.name}`;
 
             return (
               <Link
                 key={index}
                 to={item.link}
                 className="group bg-neutral-50 rounded-lg p-3 md:p-4 hover:bg-white hover:shadow-md border border-neutral-200 hover:border-semantic-action transition-all duration-200 hover:-translate-y-1"
-                title={`${anchorText} - ${item.meta_description || item.name}`}
+                title={
+                  hasR1SelectionClaim(linkTitle)
+                    ? item.name
+                    : toShippingDelay(linkTitle)
+                }
                 data-seo-link="true"
                 data-link-type="catalogue-famille"
               >
@@ -222,7 +174,9 @@ const CatalogueSection = memo(function CatalogueSection({
                         onError={(e) => {
                           const fallback = "/images/default-piece.svg";
                           // A failed fallback must not issue another request.
-                          if (e.currentTarget.getAttribute("src") !== fallback) {
+                          if (
+                            e.currentTarget.getAttribute("src") !== fallback
+                          ) {
                             e.currentTarget.src = fallback;
                           }
                         }}
@@ -257,7 +211,7 @@ const CatalogueSection = memo(function CatalogueSection({
                         })()}
 
                       {/* Ancre SEO variée */}
-                      <div className="flex items-center text-xs text-semantic-action font-medium group-hover:text-semantic-action/80">
+                      <div className="flex items-center text-xs text-cta-700 font-medium group-hover:text-cta-800">
                         {anchorText}
                         <svg
                           className="w-3 h-3 ml-0.5 group-hover:translate-x-0.5 transition-transform"
@@ -285,7 +239,7 @@ const CatalogueSection = memo(function CatalogueSection({
                       {needsTruncation && (
                         <button
                           onClick={(e) => toggleDescription(index, e)}
-                          className="text-xs text-semantic-action/70 hover:text-semantic-action mt-1 font-medium"
+                          className="inline-flex items-center min-h-6 text-xs text-cta-700 hover:text-cta-800 mt-1 font-medium"
                         >
                           {isExpanded ? "Voir moins" : "Lire plus"}
                         </button>

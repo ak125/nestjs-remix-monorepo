@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { SITE_CONFIG } from "~/config/site";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const USEFUL_LINKS = [
   { label: "Catalogue pièces", href: "/#catalogue" },
@@ -169,7 +170,7 @@ export default function Footer() {
                 </Link>
                 <span className="text-white/15">·</span>
                 <span className="text-white/30">
-                  Paiement sécurisé · Expédié sous 24-48h
+                  Paiement sécurisé · {SHIPPING_DELAY}
                 </span>
               </div>
             </div>
@@ -262,8 +263,8 @@ export default function Footer() {
         {/* Copyright mobile */}
         <div className="pt-4 border-t border-white/[0.06] text-center">
           <p className="text-[10px] text-white/20" suppressHydrationWarning>
-            © {new Date().getFullYear()} AutoMecanik · Paiement sécurisé ·
-            Expédié sous 24-48h
+            © {new Date().getFullYear()} AutoMecanik · Paiement sécurisé ·{" "}
+            {SHIPPING_DELAY}
           </p>
         </div>
       </div>

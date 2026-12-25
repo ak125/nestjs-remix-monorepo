@@ -4,11 +4,17 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
-import { GammeDataTransformerService } from './gamme-data-transformer.service';
+import {
+  GammeDataTransformerService,
+  type EquipementierRow,
+} from './gamme-data-transformer.service';
 import { CacheService } from '@cache/cache.service';
 import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { DomainNotFoundException, ErrorCodes } from '@common/exceptions';
-import { GammeRpcAggregatedDataSchema } from './gamme-rpc.schema';
+import {
+  GammeRpcAggregatedDataSchema,
+  OfferedBrandsSchema,
+} from './gamme-rpc.schema';
 import { HomepageRpcService } from '../../catalog/services/homepage-rpc.service';
 import { R6_GUIDE_LINK_CACHE_SEGMENTS } from '../../seo/services/r6-guide-link-policy.service';
 import { R4_CONSOLIDATION_CACHE_SUFFIXES } from '../../seo';
@@ -64,6 +70,13 @@ export class GammeRpcService extends SupabaseBaseService {
   private readonly STALE_TTL_SECONDS = 86400;
   // Timeout RPC avant fallback sur cache stale (réduit de 5s à 1.5s pour LCP)
   private readonly RPC_TIMEOUT_MS = 1500;
+  // Attente maximale de la liste des marques lue à part (R1)
+  private readonly BRANDS_WAIT_MS = 300;
+  /** Lectures de marques en cours : une seule à la fois par gamme. */
+  private readonly brandReads = new Map<
+    number,
+    Promise<EquipementierRow[] | null>
+  >();
 
   constructor(
     private readonly transformer: GammeDataTransformerService,
@@ -97,7 +110,12 @@ export class GammeRpcService extends SupabaseBaseService {
     return `gamme:resp:v2:${segment}:${pgId}`;
   }
 
-  /** Clés Redis d'une gamme : données RPC, copie de secours, réponse par segment R6 (et drapeau R4). */
+  /** Clé des marques en vente lues à part, tant que la base ne les prépare pas. */
+  private getBrandsCacheKey(pgId: number | string): string {
+    return `gamme:brands:v1:${pgId}`;
+  }
+
+  /** Clés Redis d'une gamme : données RPC, copie de secours, réponse par segment R6 (et drapeau R4), marques. */
   private cacheKeysOf(pgId: string): string[] {
     return [
       this.getCacheKey(pgId),
@@ -107,6 +125,7 @@ export class GammeRpcService extends SupabaseBaseService {
           this.getResponseCacheKey(pgId, `${segment}${suffix}`),
         ),
       ),
+      this.getBrandsCacheKey(pgId),
     ];
   }
 
@@ -367,6 +386,108 @@ export class GammeRpcService extends SupabaseBaseService {
     }
 
     return [...new Set(data.map((g) => String(g.mc_pg_id)))];
+  }
+
+  /**
+   * R1 : marques en vente à afficher. Celles préparées en base avec la gamme
+   * (`offered_brands`) d'abord ; à défaut une lecture à part, que la page
+   * n'attend pas plus de 300 ms. La lecture en retard continue et remplit le
+   * cache pour l'appel suivant.
+   * null = pas de liste cette fois (jamais mis en cache), [] = aucune marque.
+   */
+  async getPageBrands(
+    pgId: number,
+    productName: string,
+    prepared?: unknown,
+  ): Promise<EquipementierRow[] | null> {
+    const ready = OfferedBrandsSchema.safeParse(prepared);
+    if (ready.success) return ready.data;
+    if (prepared !== undefined) {
+      this.logger.warn(`R1 marques préparées illisibles pg=${pgId}`);
+    }
+
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        this.logger.warn(
+          `R1 marques pg=${pgId} : pas de liste après ${this.BRANDS_WAIT_MS} ms, page servie sans elle`,
+        );
+        resolve(null);
+      }, this.BRANDS_WAIT_MS);
+    });
+    try {
+      return await Promise.race([this.readBrands(pgId, productName), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Cache, sinon lecture directe partagée entre les appels simultanés. */
+  private async readBrands(
+    pgId: number,
+    productName: string,
+  ): Promise<EquipementierRow[] | null> {
+    const running = this.brandReads.get(pgId);
+    if (running) return running;
+
+    const read = (async () => {
+      const key = this.getBrandsCacheKey(pgId);
+      const cached = OfferedBrandsSchema.safeParse(
+        await this.cacheService.get(key),
+      );
+      if (cached.success) return cached.data;
+
+      const brands = await this.getOfferedBrands(pgId, productName);
+      if (brands) {
+        this.cacheService
+          .set(key, brands, this.CACHE_TTL_SECONDS)
+          .catch((err) =>
+            this.logger.error(`Erreur cache marques ${pgId}:`, err),
+          );
+      }
+      return brands;
+    })().finally(() => this.brandReads.delete(pgId));
+    this.brandReads.set(pgId, read);
+    return read;
+  }
+
+  /** Lecture directe : une seule pièce témoin par marque, sans transmettre les offres.
+   * null = lecture indisponible ou tronquée, [] = aucun résultat confirmé. */
+  async getOfferedBrands(pgId: number, productName: string) {
+    try {
+      const { data, error, count } = await this.supabase
+        .from('pieces_marque')
+        .select(
+          'pm_id,pm_name,pm_logo,pieces!inner(piece_id,pieces_price!inner(),pieces_relation_type!inner())',
+          { count: 'exact' },
+        )
+        .eq('pm_display', '1')
+        .eq('pieces.piece_pg_id', pgId)
+        .eq('pieces.piece_display', true)
+        .eq('pieces.piece_fil_name', productName)
+        .eq('pieces.pieces_relation_type.rtp_pg_id', pgId)
+        .in('pieces.pieces_price.pri_dispo', ['1', '2', '3'])
+        .gt('pieces.pieces_price.pri_vente_ttc_n', 0)
+        .limit(1, { referencedTable: 'pieces' })
+        .order('pm_name')
+        .abortSignal(AbortSignal.timeout(3000));
+
+      if (error || !data || count !== data.length) {
+        throw new Error(error?.code || 'incomplete');
+      }
+      return data
+        .map(({ pm_id, pm_name, pm_logo }) => ({
+          pm_id: String(pm_id),
+          pm_name: String(pm_name ?? '').trim(),
+          pm_logo: pm_logo ?? undefined,
+        }))
+        .filter((row) => row.pm_name);
+    } catch (error) {
+      this.logger.warn(
+        `R1 marques indisponibles pg=${pgId} (${error instanceof Error ? error.message : 'unknown'})`,
+      );
+      return null;
+    }
   }
 
   /**

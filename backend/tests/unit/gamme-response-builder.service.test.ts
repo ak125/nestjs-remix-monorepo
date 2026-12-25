@@ -528,6 +528,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     rpcService.getGammeThumbnails = jest.fn(
       async () => new Map([[424, 'filtre-d-habitacle.webp']]),
     );
+    rpcService.getPageBrands = jest.fn(async () => []);
     const transformer = makeTransformerMock();
     const service = new GammeResponseBuilderService(
       transformer,
@@ -572,7 +573,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // (« Comment choisir X compatible ? », « Quand remplacer X ? »…) était
   // transmise à la page R1, qui l'affichait et la balisait en FAQPage.
   // KE-75 : photos de la page, filtre à huile et une autre gamme.
-  describe('photos sans colonne de crédit', () => {
+  describe('photos sans colonne de crédit, marques en retard', () => {
     const CREDIT = {
       auteur: 'Auteur',
       source: 'https://exemple.test/photo',
@@ -597,6 +598,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     const build = async (
       pgId: string,
       lire: (colonnes: string) => { data: unknown; error: unknown },
+      brands: unknown = null,
     ) => {
       const lectures: string[] = [];
       const from = (table: string) => {
@@ -615,6 +617,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         return q;
       };
       const rpcService = makeRpcServiceMock();
+      rpcService.getPageBrands = jest.fn(async () => brands);
       const service = new GammeResponseBuilderService(
         makeTransformerMock(),
         rpcService,
@@ -651,7 +654,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       });
       const result: any = await service.buildRpcV2Response(pgId);
       const journal = (spy: jest.Mock) => spy.mock.calls.map((c) => String(c[0]));
-      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte) };
+      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService };
     };
     const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
 
@@ -692,6 +695,17 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       expect(photos(result)).not.toContain('hero.webp');
       expect(lectures).toHaveLength(1);
       expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
+    });
+
+    it('marques : liste reçue, en retard, et gamme hors pilote', async () => {
+      const vide = () => ({ data: [], error: null });
+      const recue = await build('7', vide, [{ pm_id: '1', pm_name: 'BOSCH' }]);
+      expect(recue.result.performance.equipementiers_degraded).toBe(0);
+      const retard = await build('7', vide, null);
+      expect(retard.result.performance.equipementiers_degraded).toBe(1);
+      const autre = await build('8', vide);
+      expect(autre.result.performance).not.toHaveProperty('equipementiers_degraded');
+      expect(autre.rpcService.getPageBrands).not.toHaveBeenCalled();
     });
   });
 

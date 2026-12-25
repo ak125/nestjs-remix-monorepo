@@ -77,7 +77,11 @@ export class GammeRestRpcV2Controller {
         ),
       );
       const cached = await this.cacheService.get<GammePageResponse>(cacheKey);
-      if (cached) {
+      // Les anciennes réponses du pilote ne contiennent que le top SEO.
+      if (
+        cached &&
+        (pgIdNum !== 7 || cached.performance?.equipementiers_degraded === 0)
+      ) {
         this.logger.log(`RPC V2 RESPONSE CACHE HIT pour gamme ${pgIdNum}`);
         return {
           ...cached,
@@ -89,7 +93,10 @@ export class GammeRestRpcV2Controller {
 
       // Cache the fully-built response — sauf liens de gamme non vérifiés
       // (repli de la résolution) : la requête suivante les résout à nouveau.
-      if (result.performance?.gamme_links_degraded !== 1) {
+      if (
+        result.performance?.gamme_links_degraded !== 1 &&
+        result.performance?.equipementiers_degraded !== 1
+      ) {
         this.cacheService
           .set(cacheKey, result, this.RESPONSE_CACHE_TTL)
           .catch(() => {});

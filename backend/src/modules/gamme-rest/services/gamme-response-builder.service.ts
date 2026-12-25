@@ -441,13 +441,24 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
-    let equipementiers =
-      this.transformer.processEquipementiers(equipementiersRaw);
-
-    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
+    // Pilote filtre à huile. Les agrégats SEO sont partiels et ne prouvent
+    // ni une offre active ni la première monte. Ne pas les utiliser en repli.
+    const offeredBrands =
+      pgIdNum === 7
+        ? await this.rpcService.getPageBrands(
+            pgIdNum,
+            pgNameSite,
+            aggregatedData?.offered_brands,
+          )
+        : undefined;
+    let equipementiers = this.transformer.processEquipementiers(
+      offeredBrands === undefined ? equipementiersRaw : (offeredBrands ?? []),
+    );
     const topBrands = gammeStats.top_brands || [];
-    if (topBrands.length > equipementiers.length) {
+    if (
+      offeredBrands === undefined &&
+      topBrands.length > equipementiers.length
+    ) {
       const selectedBrands = topBrands
         .filter((b) => b.name && b.count > 0)
         .slice(0, 6);
@@ -1116,6 +1127,9 @@ export class GammeResponseBuilderService {
         motorisations_blog_count: motorisationsBlog.length,
         catalogue_famille_count: catalogueFiltres.length,
         equipementiers_count: equipementiers.length,
+        ...(pgIdNum === 7 && {
+          equipementiers_degraded: offeredBrands === null ? 1 : 0,
+        }),
         conseils_count: conseils.length,
         informations_count: informations.length,
         guide_available: guideAchat ? 1 : 0,
