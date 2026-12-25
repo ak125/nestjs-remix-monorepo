@@ -13,8 +13,8 @@
 
 ## Input Fingerprint (sha256)
 
-- `deadCodeCandidates`: `78cb79b98cf4f229cf76975d119f55d669724bc1dd69af60e828fedf1e99f567`
-- `canonical`: `63046eec9149c6a5ea11cc7765d39d088a186eb0705ca41eaf346a02ee9dab6d`
+- `deadCodeCandidates`: `f21577d9f1397a2bf6677ca6fb09ec21c0250724582fbe77d3e62833c4c71110`
+- `canonical`: `39760240993ef3cafac14157234bc722442869618e0f7b918e2680d457f06483`
 - `ownershipYaml`: `945cb534afac9a439e06262233e1a9cbdf788036fcd7b342ee938b40fbf104cd`
 - `contractHealth`: `<none>`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`
@@ -22,9 +22,9 @@
 
 ## Counts
 
-- Total: **251**
-- By confidence: high=12 · medium=164 · low=75
-- By decision: candidate=176 · blocked=75 · excluded=0
+- Total: **250**
+- By confidence: high=12 · medium=164 · low=74
+- By decision: candidate=176 · blocked=74 · excluded=0
 
 ## candidate (176)
 
@@ -218,7 +218,7 @@
 
 _(empty)_
 
-## blocked (75)
+## blocked (74)
 
 ### blocked · high (0)
 
@@ -228,7 +228,7 @@ _(empty)_
 
 _(empty)_
 
-### blocked · low (75)
+### blocked · low (74)
 
 | Path | Domain | Kind | Confidence | Status | importedBy | Rationale |
 |---|---|---|---|---|---:|---|
@@ -277,7 +277,6 @@ _(empty)_
 | `backend/src/modules/users/dto/user-profile.dto.ts` | users | dto | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `backend/src/modules/users/dto/user-sessions.dto.ts` | users | dto | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `backend/src/modules/vehicles/services/vehicles-performance.service.ts` | vehicles | service | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
-| `frontend/app/components/cart/CartIcon.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `frontend/app/components/expert/CompatibilityBadgeV2.tsx` | frontend-shared | component | low | UNKNOWN | 2 | snapshot c1 failed (static import); canonical.importedBy=2 |
 | `frontend/app/components/expert/CompatibilityResolverModal.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |
 | `frontend/app/components/expert/CompatibilitySheetV2.tsx` | frontend-shared | component | low | UNKNOWN | 1 | snapshot c1 failed (static import); canonical.importedBy=1 |

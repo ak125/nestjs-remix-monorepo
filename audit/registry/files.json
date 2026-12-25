@@ -51086,7 +51086,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 44,
+      "loc": 46,
       "owner": "__unassigned__",
       "path": "frontend/app/components/cart/CartIcon.tsx",
       "risk": "low",
@@ -51393,7 +51393,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 323,
+      "loc": 325,
       "owner": "__unassigned__",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -55036,7 +55036,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 259,
+      "loc": 264,
       "owner": "__unassigned__",
       "path": "frontend/app/components/navbar/CartSidebarSimple.tsx",
       "risk": "low",
@@ -57653,7 +57653,7 @@
         "frontend/app/components/ui/breadcrumb.tsx"
       ],
       "kind": "config",
-      "loc": 128,
+      "loc": 131,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ui/PublicBreadcrumb.tsx",
       "risk": "low",
@@ -64681,7 +64681,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 599,
+      "loc": 601,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout-payment-return.tsx",
       "risk": "low",
@@ -64751,7 +64751,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1400,
+      "loc": 1408,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -71359,6 +71359,25 @@
       "loc": 66,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/cart-confirmation.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/cart-links-document-navigation.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 225,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/cart-links-document-navigation.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
