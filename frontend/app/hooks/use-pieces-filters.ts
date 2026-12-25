@@ -22,6 +22,9 @@ import {
   sortPiecesInPlace,
 } from "../utils/pieces-filters.utils";
 
+/** Tri au premier affichage et après réinitialisation complète. */
+const DEFAULT_SORT_BY: SortBy = "price-asc";
+
 export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
   // ✅ Protection: S'assurer que pieces est toujours un tableau (stabilisé avec useMemo)
   const pieces = useMemo(() => inputPieces ?? [], [inputPieces]);
@@ -40,7 +43,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
   // ⚡ useTransition: defer filter recalc so browser paints interaction feedback first
   const [isFilterPending, startTransition] = useTransition();
 
-  const [sortBy, setSortBy] = useState<SortBy>("name");
+  const [sortBy, setSortBy] = useState<SortBy>(DEFAULT_SORT_BY);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedPieces, setSelectedPieces] = useState<number[]>([]);
   const [favoritesPieces, setFavoritesPieces] = useState<number[]>([]);
@@ -237,7 +240,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
         minNote: undefined,
         position: "all",
       });
-      setSortBy("name");
+      setSortBy(DEFAULT_SORT_BY);
     });
   }, [startTransition]);
 

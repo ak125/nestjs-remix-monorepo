@@ -11,10 +11,7 @@ import { PiecesComparisonView } from "~/components/pieces/PiecesComparisonView";
 import { PiecesStatistics } from "~/components/pieces/PiecesStatistics";
 import { usePiecesFilters } from "~/hooks/use-pieces-filters";
 import { type PieceData } from "~/types/pieces-route.types";
-import {
-  getPriceRange,
-  sortPiecesInPlace,
-} from "~/utils/pieces-filters.utils";
+import { getPriceRange, sortPiecesInPlace } from "~/utils/pieces-filters.utils";
 import { calculatePriceStats } from "~/utils/pieces-route.utils";
 
 /**
@@ -99,6 +96,67 @@ describe("tri et tranches de prix", () => {
       }),
     );
     expect(ids(result.current.filteredProducts)).toEqual([3]);
+  });
+});
+
+describe("tri par défaut du hook", () => {
+  // Noms dans l'ordre inverse des prix : un tri par nom ne peut pas passer.
+  const PAR_NOM = [
+    { ...piece(1, 112.01), name: "Butée A", brand: "BOSCH" },
+    { ...piece(2, 54.38), name: "Butée B", brand: "ATE" },
+    { ...piece(3, 26.33), name: "Butée C", brand: "TEXTAR" },
+  ];
+
+  it("part du prix croissant, garde le choix du client et y revient après reset", () => {
+    const { result } = renderHook(() => usePiecesFilters(PAR_NOM));
+    expect(result.current.sortBy).toBe("price-asc");
+    expect(ids(result.current.filteredProducts)).toEqual([3, 2, 1]);
+
+    act(() => result.current.setSortBy("brand"));
+    expect(ids(result.current.filteredProducts)).toEqual([2, 1, 3]);
+
+    act(() => result.current.updateFilters({ priceRange: "medium" }));
+    expect(result.current.sortBy).toBe("brand");
+    expect(ids(result.current.filteredProducts)).toEqual([2, 1]);
+
+    act(() => result.current.removeFilter("priceRange"));
+    act(() => result.current.setViewMode("list"));
+    expect(result.current.sortBy).toBe("brand");
+    expect(ids(result.current.filteredProducts)).toEqual([2, 1, 3]);
+
+    act(() => result.current.resetAllFilters());
+    expect(result.current.sortBy).toBe("price-asc");
+    expect(ids(result.current.filteredProducts)).toEqual([3, 2, 1]);
+    expect(ids(PAR_NOM)).toEqual([1, 2, 3]);
+  });
+
+  it("classe égalités, pièces sans prix et hors vente dans les deux sens", () => {
+    const [A, B, C, D, E, F] = [1, 2, 3, 4, 5, 6];
+    const liste = [
+      piece(A, 112.01),
+      piece(B, 26.33, "PREORDER"),
+      piece(C, 54.38),
+      piece(D, 54.38),
+      piece(E, 0),
+      piece(F, 5, "OUT_OF_STOCK"),
+    ];
+    const { result } = renderHook(() => usePiecesFilters(liste));
+    expect(ids(result.current.filteredProducts)).toEqual([B, C, D, A, E, F]);
+    act(() => result.current.setSortBy("price-desc"));
+    expect(ids(result.current.filteredProducts)).toEqual([A, C, D, B, E, F]);
+    expect(result.current.dynamicFilterCounts.priceCounts).toEqual({
+      low: 1,
+      medium: 3,
+      high: 0,
+    });
+  });
+
+  it("accepte une liste vide ou entièrement indisponible", () => {
+    const vide = renderHook(() => usePiecesFilters([])).result;
+    expect(vide.current.filteredProducts).toEqual([]);
+    const horsVente = [piece(2, 0), piece(1, 5, "OUT_OF_STOCK")];
+    const { result } = renderHook(() => usePiecesFilters(horsVente));
+    expect(ids(result.current.filteredProducts)).toEqual([2, 1]);
   });
 });
 
