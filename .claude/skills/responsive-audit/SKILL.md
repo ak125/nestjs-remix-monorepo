@@ -35,7 +35,7 @@ Audit systématique du frontend pour garantir la conformité mobile-first, l'usa
 - `/responsive-audit` → **audit complet** (tout le frontend)
 - `/responsive-audit /pieces/disque-de-frein-82.html` → **audit par URL** (route + composants importes)
 - `/responsive-audit components/pieces/` → **audit cible** sur un dossier
-- `/responsive-audit ChatWidget.tsx Footer.tsx` → **audit cible** sur fichiers specifiques
+- `/responsive-audit ContactLink.tsx Footer.tsx` → **audit cible** sur fichiers specifiques
 
 ## Modes d'exécution
 
@@ -80,8 +80,8 @@ Pas d'agent nécessaire si < 10 fichiers — audit direct avec Grep + Read.
 
 Exemples :
 ```
-/responsive-audit components/rag/
-/responsive-audit PiecesBuyingGuide.tsx ChatWidget.tsx
+/responsive-audit components/layout/
+/responsive-audit PiecesBuyingGuide.tsx ContactLink.tsx
 /responsive-audit components/ecommerce/ components/seo/
 ```
 
@@ -522,7 +522,7 @@ Après l'audit automatisé, vérifier manuellement :
 1. Chrome DevTools → mode responsive (iPhone SE 375px, iPhone 14 390px, iPad 768px)
 2. Naviguer : Homepage → /pieces/freinage → page détail pièce → page constructeur
 3. Vérifier : pas de scroll horizontal, boutons cliquables, texte lisible
-4. Tester les overlays : ChatWidget, modals, Sheet/Drawer
+4. Tester les overlays : modals, Sheet/Drawer
 5. Tester le Footer mobile : liens légaux accessibles
 
 ---
