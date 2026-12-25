@@ -135,11 +135,15 @@ describe("liens vers /cart : le navigateur demande le document", () => {
 
   it("« Voir mon panier » du tiroir : document demandé, tiroir fermé", () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <MemoryRouter initialEntries={["/pieces/fictif"]}>
-        <CartSidebarSimple isOpen onClose={onClose} />
-        <Path />
-      </MemoryRouter>,
+    const { container } = stub(
+      "/pieces/fictif",
+      () => (
+        <>
+          <CartSidebarSimple isOpen onClose={onClose} />
+          <Path />
+        </>
+      ),
+      {},
     );
     const link = screen.getByText(/Voir mon panier/).closest("a");
     expect(link?.getAttribute("href")).toBe("/cart");
@@ -150,10 +154,10 @@ describe("liens vers /cart : le navigateur demande le document", () => {
   });
 
   it("récapitulatif de commande : retour au panier", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/checkout"]}>
-        <CheckoutOrderSummary cart={cart} total={10} vehicle={null} />
-      </MemoryRouter>,
+    const { container } = stub(
+      "/checkout",
+      () => <CheckoutOrderSummary cart={cart} total={10} vehicle={null} />,
+      {},
     );
     const links = cartLinks(container);
     expect(links).toHaveLength(1);
