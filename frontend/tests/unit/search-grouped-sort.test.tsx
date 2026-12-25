@@ -316,3 +316,41 @@ describe("recherche multigamme — page suivante", () => {
     expect(groupes()[0]).toEqual(["Disque", ["D2", "D1"]]);
   });
 });
+
+describe("barre de tri — icônes des boutons inactifs", () => {
+  const TITRES = [
+    "Vue grille",
+    "Vue liste",
+    "Comparer",
+    "Trier par nom (A→Z)",
+    "Prix croissant",
+    "Prix décroissant",
+    "Trier par marque",
+  ];
+  const classes = (titre: string) =>
+    screen.getByRole("button", { name: titre }).className.split(" ");
+  const sontLisibles = (actifs: string[]) => {
+    for (const titre of TITRES) {
+      const actif = actifs.includes(titre);
+      expect([titre, classes(titre).includes("text-white")]).toEqual([
+        titre,
+        actif,
+      ]);
+      expect([titre, classes(titre).includes("text-gray-700")]).toEqual([
+        titre,
+        !actif,
+      ]);
+    }
+  };
+
+  it("grise l'icône inactive et garde l'icône active en blanc", () => {
+    afficher([...DISQUES, ...PLAQUETTES]);
+    sontLisibles(["Vue grille", "Prix croissant"]);
+    cliquer("Vue liste");
+    cliquer("Prix décroissant");
+    sontLisibles(["Vue liste", "Prix décroissant"]);
+    cliquer("Comparer");
+    cliquer("Trier par nom (A→Z)");
+    sontLisibles(["Comparer", "Trier par nom (A→Z)"]);
+  });
+});

@@ -3216,13 +3216,42 @@
           "20260427_gamme_page_cache_build_fn.sql"
         ],
         "domain": "UNKNOWN",
-        "id": "public.get_gamme_page_data_cached",
+        "id": "public.get_gamme_page_data_cached#sig:7e35db43",
         "language": "plpgsql",
         "name": "get_gamme_page_data_cached",
         "owner": "__unassigned__",
         "parseMode": "parsed",
         "parseWarnings": [],
         "returnType": "JSON",
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "searchPath": [],
+        "securityDefiner": true,
+        "sourceConfidence": "high",
+        "status": "LIVE",
+        "usedBy": [
+          "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+        ]
+      },
+      {
+        "args": [
+          {
+            "mode": "IN",
+            "name": "p_pg_id",
+            "type": "integer"
+          }
+        ],
+        "definedInMigrations": [
+          "20261227_gamme_offered_brands_prepared.sql"
+        ],
+        "domain": "UNKNOWN",
+        "id": "public.get_gamme_page_data_cached#sig:c19fc985",
+        "language": "plpgsql",
+        "name": "get_gamme_page_data_cached",
+        "owner": "__unassigned__",
+        "parseMode": "parsed",
+        "parseWarnings": [],
+        "returnType": "json",
         "schema": "public",
         "schemaVersion": "1.0.0",
         "searchPath": [],
@@ -8479,6 +8508,27 @@
         "usedBy": [
           "backend/src/modules/admin/services/gamme-seo-badges.service.ts"
         ]
+      },
+      {
+        "args": [],
+        "definedInMigrations": [
+          "20261227_gamme_offered_brands_prepared.sql"
+        ],
+        "domain": "UNKNOWN",
+        "id": "public.refresh_gamme_offered_brands",
+        "language": "plpgsql",
+        "name": "refresh_gamme_offered_brands",
+        "owner": "__unassigned__",
+        "parseMode": "parsed",
+        "parseWarnings": [],
+        "returnType": "integer",
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "searchPath": [],
+        "securityDefiner": false,
+        "sourceConfidence": "high",
+        "status": "UNKNOWN",
+        "usedBy": []
       },
       {
         "args": [],
@@ -21813,6 +21863,38 @@
           "backend/src/modules/admin/services/admin-gammes-seo.service.ts",
           "backend/src/modules/admin/services/gamme-seo-badges.service.ts"
         ]
+      },
+      {
+        "columns": [
+          {
+            "hasDefault": true,
+            "name": "only_row",
+            "nullable": true,
+            "type": "boolean     PRIMARY KEY"
+          },
+          {
+            "hasDefault": false,
+            "name": "computed_at",
+            "nullable": false,
+            "type": "timestamptz"
+          }
+        ],
+        "deletePolicy": "FREE",
+        "domain": "UNKNOWN",
+        "id": "gamme_offered_brands_run",
+        "inMigrations": [
+          "20261227_gamme_offered_brands_prepared.sql"
+        ],
+        "indexes": [],
+        "name": "gamme_offered_brands_run",
+        "owner": "__unassigned__",
+        "risk": "low",
+        "rlsEnabled": true,
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "sourceConfidence": "high",
+        "status": "UNKNOWN",
+        "usedBy": []
       },
       {
         "columns": [],
@@ -48579,7 +48661,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 746,
+      "loc": 755,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
       "risk": "medium",
@@ -58023,13 +58105,14 @@
       ],
       "imports": [
         "@cache/cache.service",
+        "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "@repo/seo-url-contract",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1042,
+      "loc": 1125,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -75668,7 +75751,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 397,
+      "loc": 423,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-rpc.thumbnails.test.ts",
       "risk": "medium",
@@ -77168,7 +77251,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 261,
+      "loc": 538,
       "owner": "@ak125",
       "path": "backend/tests/unit/search-gamme-normalization.test.ts",
       "risk": "medium",
@@ -81724,7 +81807,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 902,
+      "loc": 603,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -84827,7 +84910,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 158,
+      "loc": 92,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -104708,7 +104791,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 179,
+      "loc": 172,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-parts-gamme-links.test.tsx",
       "risk": "medium",
@@ -106748,7 +106831,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 319,
+      "loc": 357,
       "owner": "@ak125",
       "path": "frontend/tests/unit/search-grouped-sort.test.tsx",
       "risk": "medium",
@@ -106768,7 +106851,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 462,
+      "loc": 353,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-blocks.test.ts",
       "risk": "medium",
@@ -106788,7 +106871,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 383,
+      "loc": 280,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
       "risk": "medium",
@@ -117061,15 +117144,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "4df7b540c04c87e5bfa3795f1b9d29a6801021646a915e25bf808d832bf2e1ee",
+      ".spec/00-canon/repository-registry/ownership.yaml": "8e3a0bae07e9a0baea2e0dd51b0053b1ed9219fbda7dc552a7089fc140adff33",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
-      "audit/registry/db.json": "accf7f6a4f5db0c27acb47bd0ec5b438f5de8dd250b079b49650d1b66899aace",
+      "audit/registry/db.json": "3f60ffd21ecbc61e97aed69d8f8aa676f22a5dbaf07cf816d6aca6c1f77e4e78",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "72d17ec4a3f262b3dad05e8dbdaab0c0ea3d3db3f3cd48df00bd7e9eae30bd1b",
-      "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
+      "audit/registry/files.json": "585fdf6e1c59176fa22b25a2e36ec8ff0ecf714acba7a9ac9b772554cbbaa20c",
+      "audit/registry/rpc.json": "cb2a5343ec4d0b1ce9aec085676eacab1f73aed7760ba1d4c65d4ef892ec295e",
       "audit/registry/runtime.json": "49fb697ec7425de2774e8d89f519f2dbd8872a04bdc137db7298d46ebeff1e47"
     },
-    "sotFingerprint": "560f6f5342b5"
+    "sotFingerprint": "8fe9e3175f0e"
   },
   "runtime": [
     {

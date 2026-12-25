@@ -2226,6 +2226,14 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Marques en vente des pages gamme préparées toutes les 15 minutes
+  # (gamme_aggregates.offered_brands), lues par GammeRpcService (gamme-rest, D1).
+  # Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261227_gamme_offered_brands_prepared*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
