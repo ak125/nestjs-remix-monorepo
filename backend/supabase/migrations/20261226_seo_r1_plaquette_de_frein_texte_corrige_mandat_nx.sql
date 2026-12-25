@@ -21,7 +21,7 @@ DO $nx_r1_aller$
 DECLARE
   -- Deux états de départ admis : texte laissé par le lot transversal NU, ou texte d'origine si ce lot n'est pas passé.
   c_avant   constant text[] := ARRAY['56a1ac437cec00cd203d5ef9824b995c', '282f6466cf6f4baf51ac15016e3cb74f'];
-  c_apres   constant text := '932939b5ed1bcd1f6bd8da56260e0eed';
+  c_apres   constant text := '54faf61381247eb972877593a33b36a7';
   c_guide_avant constant text := '8222794f63e8cc54d3526741d31262cd';
   c_guide_apres constant text := 'b7dd679b606a9c48624f0d2be2a5510d';
   v_texte   text;
@@ -65,7 +65,7 @@ BEGIN
 <li><strong>Garniture semi-métallique</strong> : elle supporte mieux la forte chaleur, avec une charge lourde ou une conduite soutenue.</li>
 <li><strong>Garniture céramique</strong> : un freinage silencieux et peu de poussière.</li>
 </ul>
-<p>Choisissez parmi les plaquettes prévues pour votre voiture, selon votre usage. Pour aller plus loin, lisez notre <a href="/blog-pieces-auto/guide-achat/plaquette-de-frein">guide d'achat des plaquettes de frein</a> et la <a href="/reference-auto/plaquette-de-frein">définition de la plaquette de frein</a>.</p>
+<p>Choisissez parmi les plaquettes prévues pour votre voiture, selon votre usage. Pour aller plus loin, lisez la <a href="/reference-auto/plaquette-de-frein">définition de la plaquette de frein</a>.</p>
 <p>Ne confondez pas la plaquette avec le <a href="/pieces/disque-de-frein-82.html">disque de frein</a>, qui tourne avec la roue, ni avec la <a href="/pieces/machoires-de-frein-70.html">mâchoire de frein</a>, qui travaille dans un tambour.</p>
 
 <h2>Quel est le prix d'un jeu de plaquettes de frein ?</h2>

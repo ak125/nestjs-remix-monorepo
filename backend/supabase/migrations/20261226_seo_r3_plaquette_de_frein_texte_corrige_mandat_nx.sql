@@ -40,7 +40,7 @@ BEGIN
     ('conseil-402-S2_DIAG-1772763764725', '402', 'S2_DIAG', 'f22f78a067c6923950c28707e9e07c41', 'd4fc7de1b1a4a06a0c394fb4c9d82845',
      'Diagnostic rapide des plaquettes de frein :',
      $nx_txt$<table><thead><tr><th>Symptôme</th><th>Cause probable</th><th>Action</th></tr></thead><tbody><tr><td>Voyant d'usure allumé au tableau de bord</td><td>Garniture usée jusqu'au capteur</td><td>Remplacer les plaquettes des deux roues de l'essieu</td></tr><tr><td>Grincement ou crissement métallique au freinage</td><td>Garniture usée, ou disque usé ou déformé</td><td>Faire contrôler les plaquettes et les disques sans attendre</td></tr><tr><td>Freinage plus long</td><td>Garniture usée</td><td>Faire contrôler les freins sans attendre</td></tr><tr><td>Pédale molle ou qui s'enfonce plus loin</td><td>Garniture usée, fuite de liquide ou air dans le circuit</td><td>Ne pas rouler et faire contrôler les freins</td></tr><tr><td>Voiture qui tire d'un côté au freinage</td><td>Étrier bloqué ou usure différente entre les deux roues</td><td>Faire contrôler l'étrier avant de monter des plaquettes neuves</td></tr></tbody></table>$nx_txt$),
-    ('291', '402', 'S3', 'd0bf08837d77fbf3bfedc181bf9adb79', '92225287687511122dc523a030bb2f2e',
+    ('291', '402', 'S3', 'd0bf08837d77fbf3bfedc181bf9adb79', '28890a7738813481b4dc8bdac97e234c',
      'Comment choisir vos plaquettes de frein :',
      $nx_txt$<p>Les plaquettes doivent être prévues pour la marque et le modèle de votre voiture.</p>
 
@@ -59,9 +59,7 @@ BEGIN
   <li><strong>Organique</strong> — douce et silencieuse, pour les trajets de tous les jours</li>
   <li><strong>Semi-métallique</strong> — elle supporte mieux la forte chaleur, avec une charge lourde ou une conduite soutenue</li>
   <li><strong>Céramique</strong> — un freinage silencieux et peu de poussière</li>
-</ul>
-
-<p><a href="/blog-pieces-auto/guide-achat/plaquette-de-frein">Consulter le guide d'achat des plaquettes de frein</a></p>$nx_txt$),
+</ul>$nx_txt$),
     ('295', '402', 'S4_DEPOSE', '502389ff2040b569ff673191ed4d9333', 'e42ab4b89636acb0618db20789d39304',
      'Démontage des plaquettes de frein :',
      $nx_txt$<p>Une erreur peut rendre les freins totalement inefficaces. Au moindre doute, confiez le travail à un professionnel. La notice du constructeur passe avant ces consignes.</p>
