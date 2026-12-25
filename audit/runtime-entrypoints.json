@@ -2928,6 +2928,8 @@
       "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
       "backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b.down.sql",
       "backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b.sql",
+      "backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni.down.sql",
+      "backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni.sql",
       "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.down.sql",
       "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.sql",
       "backend/supabase/migrations/20261225_seo_r1_r3_image_prompts_rip_credit_mandat_nm.down.sql",
@@ -3131,7 +3133,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1709,
+  "runtime_files_count": 1711,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4493,6 +4495,8 @@
     "backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49.sql",
     "backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b.down.sql",
     "backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b.sql",
+    "backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni.down.sql",
+    "backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni.sql",
     "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.down.sql",
     "backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi.sql",
     "backend/supabase/migrations/20261225_seo_r1_r3_image_prompts_rip_credit_mandat_nm.down.sql",
