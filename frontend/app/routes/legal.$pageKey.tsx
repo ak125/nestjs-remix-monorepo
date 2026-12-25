@@ -9,6 +9,8 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
+import { type GammePhotoCredits } from "~/components/content/ImageCredits";
+import { PhotoCreditsSection } from "~/components/content/PhotoCreditsSection";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
@@ -329,8 +331,13 @@ export async function loader({ params }: LoaderFunctionArgs) {
   };
 }
 
+/** /mentions-legales réutilise cette page et y joint les auteurs des photos. */
+type LegalPageData = Awaited<ReturnType<typeof loader>> & {
+  photoCredits?: GammePhotoCredits[] | null;
+};
+
 export default function LegalPage() {
-  const { page } = useLoaderData<typeof loader>();
+  const { page, photoCredits } = useLoaderData() as LegalPageData;
   const params = useParams();
 
   return (
@@ -367,6 +374,10 @@ export default function LegalPage() {
             trackLinks={false}
           />
         </div>
+
+        {photoCredits !== undefined && (
+          <PhotoCreditsSection gammes={photoCredits} />
+        )}
 
         {/* Section Contact */}
         <div className="bg-blue-50 rounded-xl p-6 mb-8 border border-blue-100">

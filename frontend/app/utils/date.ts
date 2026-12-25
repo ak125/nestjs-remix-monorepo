@@ -72,3 +72,25 @@ export function formatTime(date: string | Date): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Date en tête d'une page conseil. Page issue d'une fiche WIKI : sa dernière modification, ou rien
+ * si la fiche n'en porte pas. Page issue de l'ancien texte : sa date de publication, comme avant.
+ */
+export function guideDateLabel(page: {
+  publishedAt: string;
+  sheetDates?: { updatedAt: string | null };
+}): string | null {
+  if (!page.sheetDates) {
+    return new Date(page.publishedAt).toLocaleDateString("fr-FR");
+  }
+  const { updatedAt } = page.sheetDates;
+  if (!updatedAt) return null;
+  // Date sans heure : lue en UTC, sinon le jour change selon le fuseau du lecteur.
+  return `Mis à jour le ${new Date(updatedAt).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })}`;
+}
