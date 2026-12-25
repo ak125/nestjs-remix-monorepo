@@ -17,7 +17,9 @@ import { type ReturnPolicyResult } from '~/utils/remix-application-port';
 
 const SERVED: ReturnPolicyResult = {
   country: 'FR',
-  returnWindowDays: 30,
+  returnWindowDays: 14,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: 'by_mail',
   returnFeesPaidBy: 'customer',
   returnFeesWaivedFor: ['item_defect', 'seller_error'],
@@ -69,7 +71,7 @@ describe('SITE_TRUST_CLAIMS — SoT contract', () => {
 describe('siteTrustClaims — délai de retour servi (mandat BJ)', () => {
   it('écrit le délai de la politique servie, sans promesse de gratuité', () => {
     const returns = siteTrustClaims(SERVED).find((c) => c.id === 'returns');
-    expect(returns?.label).toBe('Retours 30 jours');
+    expect(returns?.label).toBe('Retours 14 jours');
     expect(returns?.label).not.toMatch(/gratuit/i);
     expect(
       siteTrustClaims({ ...SERVED, returnWindowDays: 45 }).find(
