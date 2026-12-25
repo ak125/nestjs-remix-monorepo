@@ -103,36 +103,34 @@ const texteDisque = (duree: string) =>
   `<h2>Disque de frein voiture : rôle, types et références compatibles</h2><p>Un disque usé allonge la distance de freinage. ${duree} Sélectionnez votre véhicule pour afficher uniquement les pièces 100 % compatibles.</p>`;
 
 describe("Périodicité dans « Bien choisir »", () => {
-  it("filtre à huile : la règle du constructeur, sans kilométrage", async () => {
-    const { bloc } = await page(HUILE, {
-      content:
-        "<h2>Filtre à huile voiture : rôle</h2><p>Il se remplace entre 15 000 et 30 000 km.</p>",
+  it("filtre à huile : la phrase vient du texte en base, sinon rien", async () => {
+    const phrase =
+      "Le filtre se remplace lors de la vidange, aux échéances fixées par le constructeur.";
+    const vu = await page(HUILE, {
+      content: `<h2>Filtre à huile voiture : son rôle</h2><p>${phrase}</p>`,
     });
-    const texte = bloc("bien-choisir")!.textContent!;
-    expect(
-      texte.split(
-        "Il se remplace à chaque vidange, à l'intervalle prévu par le constructeur et indiqué dans le carnet d'entretien, au minimum une fois par an.",
-      ),
-    ).toHaveLength(2);
-    expect(texte).not.toMatch(/\bkm\b/);
+    expect(vu.bloc("bien-choisir")!.textContent!.split(phrase)).toHaveLength(2);
+    cleanup();
+    const sans = await page(HUILE, { content: "" });
+    expect(sans.container.textContent).not.toMatch(
+      /une fois par an|vidange, à l'intervalle/,
+    );
   });
 
-  it("disque de frein : la phrase vient du texte en base et le suit", async () => {
+  it("disque de frein : les phrases viennent du texte en base et le suivent", async () => {
     const balisee = DUREE.replace(
       "60 000 à 80 000 km",
       "<strong>60 000 à 80 000 km</strong>",
     );
     const vu = await page(DISQUE, { content: texteDisque(balisee) });
     const texte = vu.bloc("bien-choisir")!.textContent!;
-    expect(texte.split(DUREE)).toHaveLength(2);
+    expect(
+      texte.split(`Un disque usé allonge la distance de freinage. ${DUREE}`),
+    ).toHaveLength(2);
     expect(texte).not.toMatch(/100 % compatibles/);
-    // Signes d'usure du même paragraphe, remis à la demande du mandat KE-80.
-    const signes = texteDisque(DUREE).match(/Un disque usé [^.]+\./)![0];
-    expect(texte.split(signes)).toHaveLength(2);
-    expect(texte.indexOf(DUREE)).toBeLessThan(texte.indexOf(signes));
     cleanup();
 
-    const autre = "Sa durée de vie moyenne est indiquée par le constructeur.";
+    const autre = "Il tient plus ou moins longtemps selon les trajets.";
     const apres = await page(DISQUE, { content: texteDisque(autre) });
     expect(apres.bloc("bien-choisir")!.textContent).toContain(autre);
     expect(apres.container.textContent).not.toContain("80 000 km");
@@ -147,6 +145,38 @@ describe("Périodicité dans « Bien choisir »", () => {
     expect(container.textContent).not.toMatch(
       /durée de vie|Il se remplace|\d\s*km\b/,
     );
+  });
+});
+
+describe("Photo du bloc « Types »", () => {
+  const types = (path: string) => ({
+    r1Images: {
+      TYPES: {
+        slot: "TYPES",
+        path,
+        alt: "Types",
+        caption: null,
+        aspect: "4:3",
+      },
+    },
+  });
+  const R1 = "articles/gammes-produits/r1/";
+  const content =
+    "<h2>Types de filtre à huile</h2><p>À visser ou à cartouche.</p>";
+  it("photo retirée : le texte reste, sans image, même si la base la désigne", async () => {
+    const { bloc } = await page(HUILE, {
+      content,
+      ...types(R1 + "filtre-a-huile-2.webp"),
+    });
+    expect(bloc("bien-choisir")!.textContent).toContain("À visser ou");
+    expect(bloc("bien-choisir")!.querySelector("figure")).toBeNull();
+  });
+  it.each([
+    [HUILE, "filtre-a-huile-types-20261224-v2.webp"],
+    [AIR, "filtre-a-air-2.webp"],
+  ])("autre photo : affichée", async (pg, nom) => {
+    const { bloc } = await page(pg, { content, ...types(R1 + nom) });
+    expect(bloc("bien-choisir")!.querySelector("figure")).not.toBeNull();
   });
 });
 

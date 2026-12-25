@@ -97,11 +97,10 @@ describe("Ordre C de la page R1", () => {
 });
 
 describe("Textes écrits dans la page R1", () => {
-  it("affiche les signes d'usure dans « Bien choisir », sous la périodicité", () => {
+  it("affiche l'usure et la périodicité dans « Bien choisir », avant les critères", () => {
     const reperes = [
       'id="bien-choisir"',
-      "{data.replacementInterval}</p>",
-      "{data.wearSigns}</p>",
+      "{data.roleNote}</p>",
       "checks.length > 0 && (",
     ].map(place);
     expect(reperes).toEqual([...reperes].sort((a, b) => a - b));

@@ -2,11 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GammeChecklist from "~/components/gamme/GammeChecklist";
 import GammeQuickNav from "~/components/gamme/GammeQuickNav";
-import {
-  extractEditorialBlocks,
-  readReplacementInterval,
-  readWearSigns,
-} from "~/utils/editorial-parser";
+import { extractEditorialBlocks, readRoleNote } from "~/utils/editorial-parser";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
 
 vi.mock("~/components/layout", () => ({
@@ -104,22 +100,59 @@ it("garde uniquement un lien R4 existant et cohérent avec la gamme", () => {
   ).toBeNull();
 });
 
-describe("Signes d'usure du disque de frein", () => {
-  const signes =
-    "Un disque usé ou voilé allonge la distance de freinage, transmet des vibrations au volant et détruit prématurément les plaquettes neuves.";
-  const texte = `<h2>Disque de frein : rôle</h2><p>Le <strong>disque</strong> ralentit la roue.</p><p>${signes} Sa durée de vie moyenne est de <strong>60 000 à 80 000 km</strong> en usage mixte. Pièces 100 % compatibles.</p>`;
-  it("reprend la phrase en base, seule et mot pour mot", () => {
-    expect(readWearSigns(82, texte)).toBe(signes);
-    expect(readReplacementInterval(82, texte)).toBe(
-      "Sa durée de vie moyenne est de 60 000 à 80 000 km en usage mixte.",
-    );
+describe("Usure et périodicité, lues dans la rubrique « rôle »", () => {
+  const rubrique = (titre: string, ...paragraphes: string[]) =>
+    `<h2>${titre}</h2>` +
+    paragraphes.map((p) => `<p>${p}</p>`).join("") +
+    "<h2>Types</h2><p>Un disque usé ne se lit pas ici.</p>";
+  const DISQUE = "Disque de frein voiture : rôle, types et références";
+  const actuel =
+    "Un disque usé ou voilé allonge la distance de freinage. Sa durée de vie moyenne est de <strong>60 000 à 80 000 km</strong> en usage mixte.";
+  const promesses =
+    " Chez nous, 137 000 pièces 100 % compatibles. Livraison sous 24 à 48h. Comptez 30 à 100 €.";
+  it.each([
+    ["texte actuel", DISQUE, actuel],
+    [
+      "débuts gardés, suite changée",
+      "Disque de frein voiture : son rôle",
+      "Un disque usé freine moins bien. Sa durée de vie moyenne est variable : elle dépend des trajets.",
+    ],
+    [
+      "phrases entièrement reformulées",
+      "Le rôle du disque",
+      "Quand il s'amincit, le freinage perd en force. Il tient plus ou moins longtemps selon la conduite.",
+    ],
+  ])("disque, %s : affiche la base, sans ses promesses", (_cas, titre, p) => {
+    expect(
+      readRoleNote(
+        82,
+        rubrique(titre, "Le disque ralentit la roue.", p + promesses),
+      ),
+    ).toBe(p.replace(/<[^>]+>/g, ""));
+  });
+  it("huile : affiche la phrase de la base, ou rien", () => {
+    const p =
+      "Le filtre retient les impuretés. Il se remplace lors de la vidange, aux échéances du constructeur.";
+    expect(readRoleNote(7, rubrique("Filtre à huile : son rôle", p))).toBe(p);
+    expect(
+      readRoleNote(
+        7,
+        rubrique(
+          "Filtre à huile : rôle",
+          p,
+          "Les moteurs 1.5 dCi ont une cartouche.",
+        ),
+      ),
+    ).toBeNull();
   });
   it.each([
-    ["autre gamme", 7, texte],
-    ["phrase absente", 82, "<p>Le disque ralentit la roue.</p>"],
+    ["autre gamme", 8, rubrique(DISQUE, "Rôle.", actuel)],
+    ["rubrique absente", 82, "<h2>Types</h2><p>Un disque usé.</p>"],
+    ["promesses seules", 82, rubrique(DISQUE, "Pièces 100 % compatibles.")],
+    ["texte vide", 7, ""],
     ["texte absent", 82, null],
   ])("n'affiche rien : %s", (_cas, gamme, html) => {
-    expect(readWearSigns(gamme, html)).toBeNull();
+    expect(readRoleNote(gamme, html)).toBeNull();
   });
 });
 

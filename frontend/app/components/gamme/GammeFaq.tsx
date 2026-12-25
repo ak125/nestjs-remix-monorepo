@@ -64,7 +64,7 @@ export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
                   onClick={() => setOpen(isOpen ? null : i)}
                   className="w-full p-4 text-left flex items-center gap-3 text-[13px] font-semibold text-slate-800"
                 >
-                  <div
+                  <span
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                       isOpen
                         ? "bg-blue-100 text-blue-600"
@@ -72,7 +72,7 @@ export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
                     }`}
                   >
                     <Icon size={15} />
-                  </div>
+                  </span>
                   <span className="flex-1 leading-snug font-body">
                     {f.question}
                   </span>

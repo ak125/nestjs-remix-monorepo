@@ -9,6 +9,7 @@ import { type FaqAnswerBlock } from "~/utils/editorial-parser";
 import { isValidFaqItem, validateFaqItems } from "~/utils/faq-validator";
 
 import {
+  hasPastOffer,
   hasR1SelectionClaim,
   hasWorkshopSteps,
   isR3R5Content,
@@ -131,19 +132,15 @@ export function brandGuideFor(gammeId: number) {
 // intention, jamais une autorisation de republier la réponse historique.
 const dispatchQuestion =
   "Combien de temps pour la livraison d'un filtre à huile ?";
-const compareDiscs = "Quelle différence entre un disque à 30 € et un à 100 € ?";
 const dispatch: FaqItem = {
   question: dispatchQuestion,
   answer:
     SHIPPING_DELAY +
     ". Ce délai concerne le départ du colis. Le temps de transport s’ajoute ensuite.",
 };
-const compare: FaqItem = {
-  question:
-    "Comment comparer deux offres de disques de frein à des prix différents ?",
-  answer:
-    "Pour le même véhicule et le même essieu, vérifiez que les dimensions correspondent. Comparez ensuite les prix pour la même quantité, à l’unité ou par paire.",
-};
+// Gammes dont les questions en volet sont relues : disque de frein. Le texte de la
+// base s'affiche alors comme celui des autres questions, après les mêmes filtres.
+const REVIEWED_DISCLOSURES = new Set([82]);
 
 function reviewedFaq(
   gammeId: number,
@@ -159,18 +156,16 @@ function reviewedFaq(
   const q = questionKey(item.question);
   if (q === questionKey(dispatchQuestion))
     return gammeId === 7 ? dispatch : null;
-  if (q === questionKey(compareDiscs)) return gammeId === 82 ? compare : null;
-  // Les autres paires nouvellement reconnues restent à qualifier par gamme.
+  // Les volets des autres gammes restent à qualifier.
   // Le budget, la sélection et les repères ont déjà leurs blocs sur R1.
-  if (item.fromDisclosure) return null;
+  if (item.fromDisclosure && !REVIEWED_DISCLOSURES.has(gammeId)) return null;
   const content = item.question + " " + item.answer;
   if (
     hasR1SelectionClaim(content) ||
     hasWorkshopSteps(content) ||
     isR3R5Content(content) ||
-    /(?:\d\s*(?:€|euros?\b)|\b15\s*h\b|\b(?:livr(?:aison|ée?s?)|expédition)\b[^.!?]{0,60}\d+\s*(?:h|jours?)\b|\d[\d\s]*références?\s+en stock|jour même|changer (?:les|ses|soi)|changement des|rodage|<[^>]+>)/i.test(
-      content,
-    )
+    hasPastOffer(content) ||
+    /(?:changer (?:les|ses|soi)|changement des|rodage|<[^>]+>)/i.test(content)
   )
     return null;
   return {
@@ -204,8 +199,6 @@ export function selectComplementaryFaq({
       : question;
   const key = (text: string) => {
     const value = questionKey(displayQuestion(text));
-    if (gammeId === 82 && value === questionKey(compareDiscs))
-      return questionKey(compare.question);
     return gammeId === 7 ? (filterKeys.get(value) ?? value) : value;
   };
   const covered = new Set<string>();

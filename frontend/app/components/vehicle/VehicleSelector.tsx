@@ -809,7 +809,7 @@ const VehicleSelector = memo(function VehicleSelector({
           {/* Marque */}
           <label className="block">
             <span className={labelClass(false)}>Marque</span>
-            <div className="relative">
+            <span className="relative block">
               <Car
                 size={14}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none"
@@ -831,7 +831,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   </option>
                 ))}
               </select>
-            </div>
+            </span>
           </label>
 
           {/* Annee */}

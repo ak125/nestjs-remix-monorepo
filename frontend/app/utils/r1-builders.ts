@@ -14,6 +14,22 @@ import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 /** Emplacements dont la page R1 affiche la photo ; l'image de partage (OG) n'est pas dans la page. */
 const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES"];
 
+/** Photos retirées de la page : un texte est dessiné dans l'image. La ligne en base peut
+ * encore les désigner, ou une réponse gardée en cache. Une autre adresse s'affiche. */
+const WITHDRAWN_R1_IMAGES = new Set([
+  "articles/gammes-produits/r1/filtre-a-huile-2.webp",
+]);
+
+export const withoutWithdrawnR1Images = (
+  images?: R1ImagesBySlot,
+): R1ImagesBySlot | undefined =>
+  images &&
+  Object.fromEntries(
+    Object.entries(images).filter(
+      ([, image]) => !WITHDRAWN_R1_IMAGES.has(image.path),
+    ),
+  );
+
 /** Une photo affichée sur la page R1 a un auteur à citer. */
 export const hasShownR1ImageCredits = (images?: R1ImagesBySlot): boolean =>
   SHOWN_R1_SLOTS.some((slot) => images?.[slot]?.credited);

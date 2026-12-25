@@ -77,10 +77,14 @@ export default function GammeHero({
   );
 
   return (
-    <section className="bg-gradient-to-b from-navy to-navy-light">
+    <section
+      id="hero-gamme"
+      tabIndex={-1}
+      className="bg-gradient-to-b from-navy to-navy-light"
+    >
       <div className="px-5 pt-1 lg:pt-8 lg:pb-4 max-w-7xl mx-auto lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/25 lg:mb-4">
+        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/60 lg:mb-4">
           {breadcrumbs.map((b, i) => (
             <span key={b.label} className="flex items-center gap-1">
               {i > 0 && <ChevronRight size={8} />}
@@ -224,6 +228,7 @@ export default function GammeHero({
                           onChange={(e) =>
                             setMineCode(e.target.value.toUpperCase())
                           }
+                          aria-label="Numéro de type mine ou CNIT"
                           placeholder="Ex : M10RENVP0A5G35"
                           maxLength={20}
                           className="rounded-xl border-slate-200 bg-slate-50 font-mono text-[13px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
@@ -235,7 +240,7 @@ export default function GammeHero({
                         >
                           <Search size={15} className="mr-2" /> Rechercher
                         </Button>
-                        <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                        <p className="flex items-center gap-1 text-[11px] text-slate-500">
                           Repère D.2.1 sur votre carte grise
                         </p>
                       </form>
@@ -325,6 +330,7 @@ export default function GammeHero({
                             onChange={(e) =>
                               setMineCode(e.target.value.toUpperCase())
                             }
+                            aria-label="Numéro de type mine ou CNIT"
                             placeholder="Ex : M10RENVP0A5G35"
                             maxLength={20}
                             className="h-12 rounded-xl border-slate-200 bg-slate-50 font-mono text-[14px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"

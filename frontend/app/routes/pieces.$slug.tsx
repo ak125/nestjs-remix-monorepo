@@ -62,8 +62,7 @@ import { buildCacheHeaders } from "~/utils/cache-control";
 import {
   extractEditorialBlocks,
   mergeFaqBlocks,
-  readReplacementInterval,
-  readWearSigns,
+  readRoleNote,
   type EditorialBlocks,
 } from "~/utils/editorial-parser";
 import { parseGammePageData } from "~/utils/gamme-page-contract.utils";
@@ -81,6 +80,7 @@ import {
   sanitizePurchaseGuideForR1,
   stripTags,
   type R1PurchaseGuideData,
+  withoutWithdrawnR1Images,
 } from "~/utils/r1-builders";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
 import { selectComplementaryFaq } from "~/utils/r1-faq-merge";
@@ -304,11 +304,10 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     }
 
     // Validation Zod avec degradation gracieuse
-    // Filtre à huile (pilote) : une ancienne réponse ou un repli, sans marqueur,
-    // ne certifie pas la liste. Les autres gammes n'ont jamais de marqueur.
-    const brandsMarker = apiData.performance?.equipementiers_degraded;
+    // Une ancienne réponse ou un repli, sans marqueur, ne certifie pas que la
+    // liste des marques suit la règle « en vente dans la gamme ».
     const brandsUnavailable =
-      brandsMarker === undefined ? gammeId === "7" : brandsMarker !== 0;
+      apiData.performance?.equipementiers_degraded !== 0;
     const brands = brandsUnavailable ? null : apiData.equipementiers;
     const { data: pageData, degraded } = parseGammePageData({
       _v: GAMME_PAGE_CONTRACT_VERSION,
@@ -438,11 +437,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         editorialBlocks: blocks,
         priceAdvice: advice,
         checks,
-        replacementInterval: readReplacementInterval(
-          pgId,
-          pageData.content?.content,
-        ),
-        wearSigns: readWearSigns(pgId, pageData.content?.content),
+        roleNote: readRoleNote(pgId, pageData.content?.content),
         // Listes différées : leur présence décide du bloc et de son raccourci.
         hasMotorisations: motorItems.length > 0,
         hasCatalogue: Boolean(pageData.catalogueMameFamille?.items?.length),
@@ -457,7 +452,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         r1Sources,
         substitution: pageData.substitution,
         reference: pageData.reference,
-        r1Images: apiData.r1Images,
+        r1Images: withoutWithdrawnR1Images(apiData.r1Images),
         relatedResources: apiData.relatedResources ?? null,
         // Sync pour EquipementiersSection (évite Suspense/Await qui ne rend pas)
         equipementiersSync: brands ?? null,
@@ -666,8 +661,7 @@ type PiecesPageSyncData = Omit<
   editorialBlocks: EditorialBlocks;
   priceAdvice: ReturnType<typeof selectPriceAdvice>["advice"];
   checks: ReturnType<typeof getR1ChoiceRows>;
-  replacementInterval: string | null;
-  wearSigns: string | null;
+  roleNote: string | null;
   hasMotorisations: boolean;
   hasCatalogue: boolean;
   referenceHref: string | null;
@@ -724,8 +718,7 @@ export default function PiecesDetailPage() {
   const hasFaq = data.visibleFaq.length > 0;
   const evenShift = Boolean(offer) === hasFaq;
   const hasChoice = Boolean(
-    data.replacementInterval ||
-    data.wearSigns ||
+    data.roleNote ||
     checks.length ||
     editorialBlocks.chooseSection.length ||
     editorialBlocks.errorsSection.length ||
@@ -825,7 +818,7 @@ export default function PiecesDetailPage() {
   return (
     <div className="min-h-screen bg-neutral-50 font-body">
       <a
-        href="#hero-v9"
+        href="#hero-gamme"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-blue-500 focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:shadow-lg"
       >
         Aller au contenu principal
@@ -950,12 +943,9 @@ export default function PiecesDetailPage() {
             <h2 className="text-2xl font-bold text-slate-900 mb-6">
               Bien choisir · {data.content?.pg_name || "Pièces auto"}
             </h2>
-            {/* Sous le titre : la phrase commence par « Il » ou « Sa » et s'y rapporte. */}
-            {data.replacementInterval && (
-              <p className="mb-6 text-slate-700">{data.replacementInterval}</p>
-            )}
-            {data.wearSigns && (
-              <p className="mb-6 text-slate-700">{data.wearSigns}</p>
+            {/* Usure et périodicité, texte de la base. */}
+            {data.roleNote && (
+              <p className="mb-6 text-slate-700">{data.roleNote}</p>
             )}
 
             {checks.length > 0 && (

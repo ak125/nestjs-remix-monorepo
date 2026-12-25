@@ -15,6 +15,7 @@
 
 import {
   hasEngineExample,
+  hasPastOffer,
   hasR1SelectionClaim,
   hasWorkshopSteps,
 } from "./r1-copy-gate";
@@ -212,53 +213,40 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
   return result;
 }
 
+/** Gammes dont la rubrique « rôle » est relue : filtre à huile, disque de frein. */
+const ROLE_NOTE_GAMMES = new Set([7, 82]);
+
 /**
- * Périodicité de remplacement, une phrase par gamme relue ; null pour les autres.
- * Aucune règle générale : les textes en base la donnent sous des formes trop
- * différentes (phrase, liste, « Durée : … »). Lue avant le tri de R1, qui écarte
- * le paragraphe entier du disque pour une promesse voisine.
+ * Usure et périodicité : le dernier paragraphe de la rubrique « rôle », tel qu'il
+ * est en base. Le repère est la place dans le texte, jamais une phrase.
+ * Le tri de R1 écarte un paragraphe entier pour une seule promesse ; ici, seule
+ * la phrase qui la porte est retirée. Sans paragraphe utilisable, rien ne s'affiche.
  */
-export function readReplacementInterval(
+export function readRoleNote(
   gammeId: number,
   html: string | null | undefined,
 ): string | null {
-  // Filtre à huile : aucun kilométrage, l'intervalle est celui du constructeur.
-  if (gammeId === 7)
-    return "Il se remplace à chaque vidange, à l'intervalle prévu par le constructeur et indiqué dans le carnet d'entretien, au minimum une fois par an.";
-  if (gammeId !== 82) return null;
-  return readSentence(
-    html,
-    /(?:^|[.!?] )(Sa durée de vie moyenne est .+?[.!?])(?= \p{Lu}|$)/u,
-  );
-}
-
-/**
- * Signes d'usure du disque de frein, lus dans le même paragraphe et pour la même
- * raison. Un choix de cette gamme : le reste de R1 garde son tri (isR3R5Content).
- */
-export function readWearSigns(
-  gammeId: number,
-  html: string | null | undefined,
-): string | null {
-  if (gammeId !== 82) return null;
-  return readSentence(
-    html,
-    /(?:^|[.!?] )(Un disque usé .+?[.!?])(?= \p{Lu}|$)/u,
-  );
-}
-
-/** Première phrase d'un paragraphe reconnue par `pattern`, en texte seul. */
-function readSentence(
-  html: string | null | undefined,
-  pattern: RegExp,
-): string | null {
-  if (!html) return null;
-  for (const paragraph of readEditorialFaqDom(html)?.querySelectorAll("p") ??
-    []) {
-    const sentence = cleanText(paragraph.textContent ?? "").match(pattern);
-    if (sentence) return sentence[1];
+  if (!html || !ROLE_NOTE_GAMMES.has(gammeId)) return null;
+  const heading = Array.from(
+    readEditorialFaqDom(html)?.querySelectorAll("h2") ?? [],
+  ).find((h2) => /\br[oô]le\b/i.test(h2.textContent ?? ""));
+  let last = "";
+  for (
+    let node = heading?.nextElementSibling;
+    node && node.tagName !== "H2";
+    node = node.nextElementSibling
+  ) {
+    if (node.tagName === "P") last = cleanText(node.textContent ?? "") || last;
   }
-  return null;
+  if (hasWorkshopSteps(last) || hasEngineExample(last)) return null;
+  // Sans regard arrière : il fait planter iOS < 16.4.
+  const sentences = last.match(/.+?[.!?](?= \p{Lu}|$)|.+$/gu) ?? [];
+  return (
+    sentences
+      .map((sentence) => sentence.trim())
+      .filter((text) => !hasR1SelectionClaim(text) && !hasPastOffer(text))
+      .join(" ") || null
+  );
 }
 
 /** Paragraphe ou liste d'une réponse, en texte seul : aucun HTML n'est transmis. */

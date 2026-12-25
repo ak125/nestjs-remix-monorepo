@@ -48,7 +48,7 @@ const reponse = (
     robots: "index,follow",
     canonical: `/pieces/${pg.alias}-${pg.id}.html`,
   },
-  // Le backend n'envoie ce marqueur que pour le filtre à huile.
+  // Sans marqueur : ancienne réponse, dont la liste ne suit pas la règle.
   performance:
     degraded === undefined ? {} : { equipementiers_degraded: degraded },
   equipementiers,
@@ -133,12 +133,14 @@ describe("Bloc des marques de la page R1", () => {
     expect([titre, ...boutons].join(" ")).not.toMatch(/marque|prix/i);
   });
 
-  it("cache : seule une liste manquante du filtre à huile l'interdit", async () => {
+  it("cache : une liste manquante l'interdit, quelle que soit la gamme", async () => {
     for (const [pg, degraded, cache] of [
       [HUILE, 0, "public"],
       [HUILE, 1, "no-store"],
       [HUILE, undefined, "no-store"],
-      [AIR, undefined, "public"],
+      [AIR, 0, "public"],
+      [AIR, 1, "no-store"],
+      [AIR, undefined, "no-store"],
     ] as const) {
       vi.mocked(fetchGammePageData).mockResolvedValue(
         reponse(pg, marques, degraded) as never,
@@ -169,7 +171,7 @@ describe("Bloc des marques de la page R1", () => {
       [qualite + prix, marques, "Qualité, prix et marques"],
       [qualite + prix, null, "Bien comparer"],
     ] as const) {
-      const vu = await page({ ...AIR, content }, liste);
+      const vu = await page({ ...AIR, content }, liste, 0);
       expect(vu.titre).toBe(titre);
       cleanup();
     }

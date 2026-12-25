@@ -50,6 +50,13 @@ export function hasR1SelectionClaim(text: string): boolean {
   );
 }
 
+/** Prix, délai de livraison ou stock écrits en dur : la page affiche les vrais. */
+export function hasPastOffer(text: string): boolean {
+  return /(?:\d\s*(?:€|euros?\b)|\b15\s*h\b|\b(?:livr(?:aison|ée?s?)|expédition)\b[^.!?]{0,60}\d+\s*(?:h|jours?)\b|\d[\d\s]*références?\s+en stock|jour même)/i.test(
+    text,
+  );
+}
+
 /**
  * Motorisation précise citée en exemple (« 1.5 dCi », « 90 ch vs 110 ch »). R1 reste
  * générique : la précision relève d'une page où le véhicule est choisi.
