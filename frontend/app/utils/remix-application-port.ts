@@ -116,6 +116,10 @@ export interface ReturnPolicyResult {
   country: "FR";
   /** Jours, comptés à partir de la réception, pour retourner un produit. */
   returnWindowDays: number;
+  /** Jours pour renvoyer la pièce après nous avoir prévenus. */
+  returnShipmentDays: number;
+  /** Jours pour rembourser après la demande du client. */
+  refundDays: number;
   /** Comment le produit revient : envoi postal au service retour. */
   returnMethod: "by_mail";
   /** Qui paie le retour dans le cas général. */

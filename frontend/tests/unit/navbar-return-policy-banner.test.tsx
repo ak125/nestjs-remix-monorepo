@@ -8,7 +8,7 @@ import {
 } from "~/utils/remix-application-port";
 
 /**
- * Mandat BJ (décision du 17/11/2026 22:13) — le bandeau « Retours 30j » lit la
+ * Mandat BJ, délai de la décision du 24/12/2026 — le bandeau « Retours 14j » lit la
  * politique de retour servie par le backend (`useReturnPolicy()`), la même que
  * le JSON-LD. Sans règle lue, aucun délai n'est affiché.
  */
@@ -33,6 +33,8 @@ vi.mock("~/components/navbar/UserDropdownMenu", () => ({
 const servie = (returnWindowDays: number): ReturnPolicyResult => ({
   country: "FR",
   returnWindowDays,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: "by_mail",
   returnFeesPaidBy: "customer",
   returnFeesWaivedFor: ["item_defect", "seller_error"],
@@ -47,16 +49,16 @@ const bandeau = () =>
   );
 
 describe("Navbar — bandeau des retours", () => {
-  it("affiche le délai servi : « Retours 30j »", () => {
-    returns.current = servie(30);
-    expect(bandeau()).toMatch(/Retours (<!-- -->)?30(<!-- -->)?j/);
+  it("affiche le délai servi : « Retours 14j »", () => {
+    returns.current = servie(14);
+    expect(bandeau()).toMatch(/Retours (<!-- -->)?14(<!-- -->)?j/);
   });
 
   it("suit la règle reçue, pas une valeur du frontend", () => {
     returns.current = servie(45);
     const html = bandeau();
     expect(html).toMatch(/Retours (<!-- -->)?45(<!-- -->)?j/);
-    expect(html).not.toMatch(/Retours (<!-- -->)?30/);
+    expect(html).not.toMatch(/Retours (<!-- -->)?14/);
   });
 
   it("règle indisponible : aucun délai de retour affiché", () => {

@@ -1,16 +1,21 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 
 import { cleanup, render } from "@testing-library/react";
 import { type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TrustPage } from "~/components/ecommerce/TrustPage";
-import { FooterTrustRowV2 } from "~/components/expert/TrustRowV2";
+import {
+  FooterTrustRowV2,
+  ProductTrustRowV2,
+} from "~/components/expert/TrustRowV2";
 import { buildFaqFallback } from "~/components/home/constants";
+import WhyAutomecanikSection from "~/components/home/WhyAutomecanikSection";
 import { R1TrustStrip } from "~/components/pieces/R1TrustStrip";
 import { FrictionReducer } from "~/components/trust/FrictionReducer";
 import { TrustSection } from "~/components/vehicle/r8/sections/TrustSection";
+import { loader as legalLoader } from "~/routes/legal.$pageKey";
 import { type ReturnPolicyResult } from "~/utils/remix-application-port";
 import {
   returnFaqAnswer,
@@ -19,11 +24,11 @@ import {
 } from "~/utils/return-policy-wording";
 
 /**
- * Mandat BJ, complément du 18/11/2026 — les textes publics sur les retours
- * lisent la politique servie par le backend (`useReturnPolicy()`) : délai de
- * 30 jours, frais à la charge du client sauf pièce défectueuse ou erreur de
- * notre part, remboursement par le moyen de paiement d'origine. Aucun ne dit
- * que le retour est gratuit ; sans politique lue, aucun délai n'est affiché.
+ * Les textes publics sur les retours lisent la politique servie par le backend
+ * (`useReturnPolicy()`) : délai de 14 jours (décision du 24/12/2026), frais à la
+ * charge du client sauf pièce défectueuse ou erreur de notre part, remboursement
+ * par le moyen de paiement d'origine. Aucun ne dit que le retour est gratuit ;
+ * sans politique lue, aucun délai n'est affiché.
  */
 const policy = vi.hoisted(() => ({
   current: null as unknown,
@@ -31,6 +36,14 @@ const policy = vi.hoisted(() => ({
 
 vi.mock("~/hooks/useRootData", () => ({
   useReturnPolicy: () => policy.current,
+}));
+vi.mock("~/server/remix-api.server", () => ({
+  getRemixApplicationPort: () => ({
+    getReturnPolicy: async () => {
+      if (!policy.current) throw new Error("politique indisponible");
+      return policy.current;
+    },
+  }),
 }));
 
 afterEach(() => {
@@ -40,35 +53,62 @@ afterEach(() => {
 
 const SERVED: ReturnPolicyResult = {
   country: "FR",
-  returnWindowDays: 30,
+  returnWindowDays: 14,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: "by_mail",
   returnFeesPaidBy: "customer",
   returnFeesWaivedFor: ["item_defect", "seller_error"],
   refundMethod: "original_payment_method",
 };
 
+const PHRASE_FINALE =
+  "Vous disposez de 14 jours calendaires après réception pour changer d'avis, sans donner de motif. " +
+  "Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. " +
+  "Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement " +
+  "la valeur qu'elle a perdue, jusqu'au prix entier si elle n'a plus aucune valeur. " +
+  "Cette déduction ne s'applique pas à une pièce défectueuse ni à une erreur de notre part. " +
+  "Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part. " +
+  "Renvoyez la pièce dans les 14 jours après nous avoir prévenus. " +
+  "Nous vous remboursons dans les 14 jours après votre demande, livraison standard comprise. " +
+  "Nous pouvons attendre d'avoir reçu la pièce ou la preuve de son envoi. " +
+  "Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.";
+
+const ANCIENNES_CONDITIONS =
+  /emballage d['’]origine|non montée|aucun remboursement/i;
+
 const RETOUR_GRATUIT = /retours?\s+gratuits?|retours?[^.]{0,40}gratuit/i;
+
+const SATISFAIT = /satisfaite?s? ou rembours/i;
+const SANS_MOTIF = "Sans donner de motif";
 
 describe("formulations de la politique de retour", () => {
   it("écrivent le délai et les frais servis", () => {
-    expect(returnWindowLabel(SERVED)).toBe("Retours 30 jours");
+    expect(returnWindowLabel(SERVED)).toBe("Retours 14 jours");
     expect(returnWindowLabel({ ...SERVED, returnWindowDays: 45 })).toBe(
       "Retours 45 jours",
     );
     expect(returnFeesWording(SERVED)).toBe(
-      "Frais de retour à votre charge, sauf pièce défectueuse ou erreur de notre part",
+      "Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part",
     );
   });
 
   it("la réponse de FAQ est celle du backend (FaqService), mot pour mot", () => {
     // Même texte que `returnFaqAnswer()` de
     // backend/src/modules/cart/config/return-policy.config.ts (testé côté backend).
-    expect(returnFaqAnswer(SERVED)).toBe(
-      "Vous disposez de 30 jours après réception pour retourner une pièce, " +
-        "dans son emballage d'origine et non montée. " +
-        "Frais de retour à votre charge, sauf pièce défectueuse ou erreur de notre part. " +
-        "Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.",
-    );
+    expect(returnFaqAnswer(SERVED)).toBe(PHRASE_FINALE);
+  });
+
+  it("chaque délai suit sa propre valeur", () => {
+    const answer = returnFaqAnswer({
+      ...SERVED,
+      returnWindowDays: 45,
+      returnShipmentDays: 46,
+      refundDays: 47,
+    });
+    expect(answer).toContain("45 jours calendaires après réception");
+    expect(answer).toContain("dans les 46 jours après nous avoir prévenus");
+    expect(answer).toContain("dans les 47 jours après votre demande");
   });
 });
 
@@ -100,7 +140,7 @@ describe("composants de réassurance", () => {
   it.each(cases)("%s : délai servi, retour jamais gratuit", (_name, ui) => {
     policy.current = SERVED;
     const { container } = render(ui());
-    expect(container.textContent).toContain("Retours 30 jours");
+    expect(container.textContent).toContain("Retours 14 jours");
     expect(container.textContent).not.toMatch(RETOUR_GRATUIT);
   });
 
@@ -114,33 +154,145 @@ describe("composants de réassurance", () => {
     policy.current = null;
     const { container } = render(ui());
     expect(container.textContent).not.toMatch(/Retours?\s+\d+\s*(jours|j)\b/i);
-    expect(container.textContent).not.toMatch(/30 jours/);
+    expect(container.textContent).not.toMatch(/\b(14|30|45) jours/);
+  });
+
+  it("ProductTrustRowV2 : délai servi, aucun délai sans politique", () => {
+    policy.current = SERVED;
+    const { container, rerender } = render(<ProductTrustRowV2 />);
+    expect(container.textContent).toContain("Retour 14j");
+    policy.current = null;
+    rerender(<ProductTrustRowV2 className="sans-politique" />);
+    expect(container.textContent).not.toMatch(/Retour \d+j/);
+  });
+
+  // « Sans donner de motif » remplace « Satisfait ou remboursé » (décision du
+  // 24/12/2026) : juste sous le délai de retour, et jamais sans lui.
+  it.each<[string, () => ReactElement, string]>([
+    ["R1TrustStrip", () => <R1TrustStrip />, "Retours 14 jours"],
+    ["TrustSection", () => <TrustSection />, "Retours 14 jours"],
+    ["ProductTrustRowV2", () => <ProductTrustRowV2 />, "Retour 14j"],
+  ])("%s : « Sans donner de motif » suit le délai", (_name, ui, delai) => {
+    policy.current = SERVED;
+    const servi = render(ui()).container.textContent;
+    expect(servi).toContain(`${delai}${SANS_MOTIF}`);
+    expect(servi).not.toMatch(SATISFAIT);
+    cleanup();
+    policy.current = null;
+    const sansPolitique = render(ui()).container.textContent;
+    expect(sansPolitique).not.toContain(SANS_MOTIF);
+    expect(sansPolitique).not.toMatch(SATISFAIT);
+  });
+
+  it("WhyAutomecanikSection : délai servi, plus de condition « non montée »", () => {
+    policy.current = SERVED;
+    // La section observe son entrée à l'écran ; jsdom n'a pas cet objet.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      vi.fn(function () {
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      }),
+    );
+    const { container } = render(<WhyAutomecanikSection />);
+    vi.unstubAllGlobals();
+    expect(container.textContent).toContain("Retours 14 jours");
+    expect(container.textContent).not.toMatch(ANCIENNES_CONDITIONS);
+  });
+});
+
+describe("CGV de secours (`/legal/cgv`, base injoignable)", () => {
+  const cgv = async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("hors ligne")));
+    const { page } = await legalLoader({
+      params: { pageKey: "cgv" },
+      context: {},
+    } as unknown as Parameters<typeof legalLoader>[0]);
+    return page.content;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("portent la phrase finale et le droit de rétractation", async () => {
+    policy.current = SERVED;
+    const content = await cgv();
+    expect(content).toContain("Droit de rétractation");
+    expect(content.replace(/<\/p>\s*<p>/g, " ")).toContain(PHRASE_FINALE);
+    expect(content).not.toMatch(ANCIENNES_CONDITIONS);
+  });
+
+  it("sans politique : le droit reste écrit, sans délai", async () => {
+    policy.current = null;
+    const content = await cgv();
+    expect(content).toContain("Droit de rétractation");
+    expect(content).not.toMatch(/\d+ jours/);
   });
 });
 
 describe("plus aucun délai de retour écrit en dur", () => {
-  // Les quatorze emplacements relevés dans la PR #2143 (page Confiance et
-  // treize mentions « 30 jours ») : ils lisent la politique servie.
-  const FILES = [
-    "app/components/ecommerce/TrustPage.tsx",
-    "app/components/vehicle/r8/sections/TrustSection.tsx",
-    "app/components/expert/TrustRowV2.tsx",
-    "app/components/trust/FrictionReducer.tsx",
-    "app/components/cart/CartSummaryBlock.tsx",
-    "app/components/checkout/CheckoutOrderSummary.tsx",
-    "app/routes/constructeurs.$brand.$model.$type.tsx",
-    "app/components/home/constants.ts",
-    "app/components/home/WhyAutomecanikSection.tsx",
-    "app/routes/pieces.$slug.tsx",
-    "app/components/pieces/R1TrustStrip.tsx",
-    "app/components/pieces/hero/site-trust-claims.ts",
-    "app/routes/checkout.tsx",
-    "app/routes/_public+/register.tsx",
+  // Tout le code servi, frontend et backend : le délai vient de la politique
+  // (`return-policy.config.ts`), jamais d'un texte. Les commentaires et les
+  // tests sont ignorés ; `public/` n'est pas du code.
+  const ROOT = resolve(__dirname, "../../..");
+  const DELAI = String.raw`(?:\d+|trente|quatorze)[\s-]*(?:jours?|j)\b`;
+  const SUJET = String.raw`(?:retour(?:s|n\w+)?|rétractation|satisfait ou remboursé)`;
+  const EN_DUR = [
+    new RegExp(String.raw`\b${SUJET}\b[^.;<>{}]{0,60}?\b${DELAI}`, "i"),
+    new RegExp(String.raw`\b${DELAI}[^.;<>{}]{0,80}?\b${SUJET}\b`, "i"),
+    /\b(?:returnDays|returnWindowDays|merchantReturnDays)\b["']?\s*[:=]\s*\{?\s*\d/,
   ];
+  // La source unique, seul endroit où le nombre est écrit.
+  const SOURCE = "backend/src/modules/cart/config/return-policy.config.ts";
 
-  it.each(FILES)("%s", (file) => {
-    const source = readFileSync(resolve(__dirname, "../..", file), "utf-8");
-    expect(source).not.toMatch(/Retours?( sous)? \d+ ?(jours|j)\b/);
-    expect(source).not.toMatch(/retours?\s+gratuits?/i);
+  const sources = (dir: string): string[] =>
+    readdirSync(resolve(ROOT, dir), { recursive: true, withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          /\.(tsx?|json|hbs|html)$/.test(entry.name) &&
+          !/\.(test|spec|d)\.tsx?$/.test(entry.name),
+      )
+      .map((entry) => relative(ROOT, resolve(entry.parentPath, entry.name)));
+
+  const sansCommentaires = (code: string) =>
+    code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  const ecarts = (code: string) =>
+    sansCommentaires(code)
+      .split("\n")
+      .filter((line) => EN_DUR.some((pattern) => pattern.test(line)));
+
+  it("la recherche reconnaît les anciens textes", () => {
+    for (const ancien of [
+      "'paiement sécurisé, retours acceptés 30 jours.',",
+      "<p>Vous disposez de 30 jours à compter de la réception pour nous retourner un produit</p>",
+      "Retours gratuits sous 30 jours",
+      "<span>Retours 30j</span>",
+      "droit de rétractation de 14 jours ouvrés",
+      "  returnDays = 30,",
+      "merchantReturnDays: 14,",
+    ]) {
+      expect(ecarts(ancien), ancien).toHaveLength(1);
+    }
+  });
+
+  it.each(["frontend/app", "backend/src"])("%s", (dir) => {
+    const files = sources(dir).filter((path) => path !== SOURCE);
+    expect(files.length).toBeGreaterThan(100);
+    const trouves = files.flatMap((path) =>
+      ecarts(readFileSync(resolve(ROOT, path), "utf-8")).map(
+        (line) => `${path} : ${line.trim().slice(0, 160)}`,
+      ),
+    );
+    expect(trouves).toEqual([]);
+  });
+
+  it("« Satisfait ou remboursé » n'est plus rendu par aucune page", () => {
+    const lire = (path: string) =>
+      sansCommentaires(readFileSync(resolve(ROOT, path), "utf-8"));
+    const files = ["frontend/app", "backend/src"].flatMap(sources);
+    expect(files.filter((path) => SATISFAIT.test(lire(path))).sort()).toEqual([
+      // Liste des formules refusées dans les textes SEO.
+      "backend/src/modules/seo/utils/seo-field-gate.ts",
+    ]);
   });
 });

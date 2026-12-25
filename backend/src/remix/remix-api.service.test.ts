@@ -142,6 +142,8 @@ describe('RemixApiService.createRequestPort — actor-bound frozen port', () => 
     ).resolves.toEqual({
       country: RETURN_POLICY.country,
       returnWindowDays: RETURN_POLICY.returnWindowDays,
+      returnShipmentDays: RETURN_POLICY.returnShipmentDays,
+      refundDays: RETURN_POLICY.refundDays,
       returnMethod: RETURN_POLICY.returnMethod,
       returnFeesPaidBy: RETURN_POLICY.returnFeesPaidBy,
       returnFeesWaivedFor: [...RETURN_POLICY.returnFeesWaivedFor],
