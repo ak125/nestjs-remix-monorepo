@@ -6,6 +6,44 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 217,
+      "owner": "__unassigned__",
+      "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 246,
+      "owner": "__unassigned__",
+      "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": ".dependency-cruiser.cjs",
       "importedBy": [],
       "imports": [],
@@ -4065,7 +4103,6 @@
         "backend/src/modules/admin/controllers/seo-control.controller.ts",
         "backend/src/modules/admin/services/r4-content-enricher.service.ts",
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/agentic-engine/services/run-manager.service.ts",
         "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/cart/services/abandoned-cart.service.ts",
@@ -4564,7 +4601,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/config/page-contract-r1.schema.ts",
       "importedBy": [
-        "backend/src/config/generate-json-schemas.ts"
+        "backend/src/config/generate-json-schemas.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "backend/src/config/page-contract-shared.constants.ts",
@@ -4590,7 +4628,8 @@
       "id": "backend/src/config/page-contract-r3.schema.ts",
       "importedBy": [
         "backend/src/config/generate-json-schemas.ts",
-        "backend/src/modules/admin/services/keyword-plan-gates.service.ts"
+        "backend/src/modules/admin/services/keyword-plan-gates.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "backend/src/config/keyword-plan.constants.ts"
@@ -5215,7 +5254,6 @@
         "backend/src/modules/admin/controllers/admin-keyword-planner.controller.ts",
         "backend/src/modules/admin/controllers/admin-rag-ingest.controller.ts",
         "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
         "backend/src/modules/rag-proxy/rag-proxy.controller.ts",
         "backend/src/modules/rag-proxy/services/pdf-rag-classifier.service.ts",
@@ -6702,7 +6740,6 @@
         "backend/src/modules/admin/services/r4-lint-gates.service.ts",
         "backend/src/modules/admin/services/r7-brand-enricher.service.ts",
         "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/admin/services/rag-proposal.service.ts",
         "backend/src/modules/admin/services/registry-reader.service.ts",
         "backend/src/modules/admin/services/reporting.service.ts",
@@ -6729,7 +6766,7 @@
         "backend/src/workers/worker.module.ts"
       ],
       "kind": "service",
-      "loc": 329,
+      "loc": 326,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/admin.module.ts",
       "risk": "low",
@@ -7200,7 +7237,7 @@
         "backend/src/modules/admin/services/r1-image-prompt.service.ts"
       ],
       "kind": "controller",
-      "loc": 129,
+      "loc": 84,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts",
       "risk": "low",
@@ -9094,8 +9131,7 @@
       "id": "backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
       "importedBy": [
         "backend/src/modules/admin/admin.module.ts",
-        "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "backend/src/modules/admin/services/buying-guide/buying-guide-rag-fetcher.service.ts"
       ],
       "imports": [],
       "kind": "service",
@@ -9518,7 +9554,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "test",
-      "loc": 253,
+      "loc": 270,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/builders.test.ts",
       "risk": "low",
@@ -9557,8 +9593,7 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/comparison-ab.builder.ts",
@@ -9578,13 +9613,12 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/exploded-view.builder.ts",
@@ -9604,13 +9638,12 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/hero.builder.ts",
@@ -9622,20 +9655,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 94,
+      "loc": 70,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/hero.builder.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/in-article-selection.ts",
@@ -9657,19 +9689,17 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/in-article-builders.test.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts"
+        "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/in-article-builders.test.ts"
       ],
       "imports": [
         "backend/src/modules/admin/services/r1-image-prompt-builders/comparison-ab.builder.ts",
@@ -9684,20 +9714,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/wear-macro.builder.ts"
       ],
       "kind": "service",
-      "loc": 127,
+      "loc": 121,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/location.builder.ts",
@@ -9709,20 +9738,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 110,
+      "loc": 34,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/location.builder.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/og.builder.ts",
@@ -9734,20 +9762,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 81,
+      "loc": 64,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/og.builder.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/price.builder.ts",
@@ -9759,20 +9786,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 84,
+      "loc": 18,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/price.builder.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/types.builder.ts",
@@ -9784,20 +9810,19 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 100,
+      "loc": 83,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/types.builder.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts",
@@ -9826,13 +9851,12 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/r1-image-prompt-builders/wear-macro.builder.ts",
@@ -9852,7 +9876,29 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/admin/services/r1-image-prompt.b4-closure.test.ts",
+      "importedBy": [],
+      "imports": [
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 52,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/admin/services/r1-image-prompt.b4-closure.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -9866,12 +9912,10 @@
         "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts"
       ],
       "imports": [
-        "@database/services/supabase-base.service",
-        "backend/src/modules/admin/services/r1-image-prompt-builders/index.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 336,
+      "loc": 145,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "low",
@@ -10313,56 +10357,23 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/admin/services/rag-data.types.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts",
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts"
+        "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "imports": [],
       "kind": "config",
-      "loc": 106,
+      "loc": 101,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/rag-data.types.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
-      "id": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "importedBy": [
-        "backend/src/modules/admin/admin.module.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts"
-      ],
-      "imports": [
-        "backend/src/config/feature-flags.service.ts",
-        "backend/src/config/rag.config.ts",
-        "backend/src/modules/admin/services/enricher-yaml-parser.service.ts",
-        "backend/src/modules/admin/services/rag-data.types.ts",
-        "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
-        "crypto",
-        "fs",
-        "path"
-      ],
-      "kind": "service",
-      "loc": 379,
-      "owner": "__unassigned__",
-      "path": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "risk": "low",
-      "runtime": true,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -11290,7 +11301,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/ai-content/ai-content.controller.ts",
       "importedBy": [
-        "backend/src/modules/ai-content/ai-content.module.ts"
+        "backend/src/modules/ai-content/ai-content.module.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -11350,6 +11362,7 @@
       "importedBy": [
         "backend/src/modules/ai-content/ai-content.controller.ts",
         "backend/src/modules/ai-content/ai-content.module.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts",
         "backend/src/modules/marketing/services/multi-channel-copywriter.service.ts"
       ],
       "imports": [
@@ -11364,7 +11377,7 @@
         "crypto"
       ],
       "kind": "service",
-      "loc": 528,
+      "loc": 614,
       "owner": "__unassigned__",
       "path": "backend/src/modules/ai-content/ai-content.service.ts",
       "risk": "low",
@@ -11407,6 +11420,7 @@
       "importedBy": [
         "backend/src/modules/ai-content/ai-content.controller.ts",
         "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts",
         "backend/src/modules/ai-content/templates/content-templates.ts"
       ],
       "imports": [],
@@ -11545,20 +11559,48 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/ai-content/templates/article-media.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/config/page-contract-r1.schema.ts",
+        "backend/src/config/page-contract-r3.schema.ts",
+        "backend/src/modules/ai-content/ai-content.controller.ts",
+        "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/dto/generate-content.dto.ts",
+        "backend/src/modules/ai-content/templates/content-templates.ts"
+      ],
+      "kind": "test",
+      "loc": 272,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/ai-content/templates/article-media.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
       "domain": "UNKNOWN",
       "id": "backend/src/modules/ai-content/templates/content-templates.ts",
       "importedBy": [
-        "backend/src/modules/ai-content/ai-content.service.ts"
+        "backend/src/modules/ai-content/ai-content.service.ts",
+        "backend/src/modules/ai-content/templates/article-media.test.ts"
       ],
       "imports": [
+        "@repo/seo-roles",
         "backend/src/modules/ai-content/dto/generate-content.dto.ts",
         "backend/src/modules/cart/index.ts"
       ],
       "kind": "service",
-      "loc": 1154,
+      "loc": 1168,
       "owner": "__unassigned__",
       "path": "backend/src/modules/ai-content/templates/content-templates.ts",
       "risk": "low",
@@ -18463,7 +18505,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 746,
+      "loc": 755,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
       "risk": "low",
@@ -26406,7 +26448,6 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
       "importedBy": [
-        "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
         "backend/src/modules/rag-proxy/rag-proxy.module.ts",
         "backend/src/modules/rag-proxy/rag-proxy.service.ts",
         "backend/src/modules/rag-proxy/services/rag-gamme-detection.service.ts"
@@ -27615,13 +27656,14 @@
       ],
       "imports": [
         "@cache/cache.service",
+        "@common/utils/postgrest-filter.util",
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "@repo/seo-url-contract",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1042,
+      "loc": 1125,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -30269,7 +30311,7 @@
         "backend/src/modules/seo-projection/seo-projection-reader.service.ts"
       ],
       "kind": "test",
-      "loc": 727,
+      "loc": 739,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-projection/projection-r3.mapper.test.ts",
       "risk": "low",
@@ -30294,7 +30336,7 @@
         "backend/src/modules/seo-projection/seo-projection.types.ts"
       ],
       "kind": "service",
-      "loc": 553,
+      "loc": 557,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-projection/projection-r3.mapper.ts",
       "risk": "low",
@@ -30302,6 +30344,63 @@
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+        "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
+        "backend/src/modules/seo-projection/seo-projection.types.ts",
+        "crypto",
+        "fs",
+        "os",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 120,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+      "importedBy": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+        "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
+        "backend/src/modules/seo-projection/seo-projection-writer.service.ts"
+      ],
+      "imports": [
+        "backend/src/modules/seo-projection/seo-projection.types.ts",
+        "crypto",
+        "fs/promises",
+        "path",
+        "util"
+      ],
+      "kind": "service",
+      "loc": 196,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/seo-projection/projection-r3.wiki.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
     },
     {
       "deletePolicy": "FREE",
@@ -30416,15 +30515,17 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
       "importedBy": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
         "backend/src/modules/seo-projection/seo-projection-gate.test.ts",
         "backend/src/modules/seo-projection/seo-projection-writer.service.ts",
         "backend/src/modules/seo-projection/seo-projection.module.ts"
       ],
       "imports": [
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection.types.ts"
       ],
       "kind": "service",
-      "loc": 108,
+      "loc": 123,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
       "risk": "low",
@@ -30649,7 +30750,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 937,
+      "loc": 943,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-projection/seo-projection-writer-role-scope.test.ts",
       "risk": "low",
@@ -30677,6 +30778,7 @@
         "backend/src/config/app.config.ts",
         "backend/src/config/feature-flags.service.ts",
         "backend/src/database/services/supabase-base.service.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection-gate.service.ts",
         "backend/src/modules/seo-projection/seo-projection-snapshot.ts",
         "backend/src/modules/seo-projection/seo-projection.types.ts",
@@ -30685,7 +30787,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 997,
+      "loc": 1010,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-projection/seo-projection-writer.service.ts",
       "risk": "low",
@@ -30757,6 +30859,8 @@
       "id": "backend/src/modules/seo-projection/seo-projection.types.ts",
       "importedBy": [
         "backend/src/modules/seo-projection/projection-r3.mapper.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.test.ts",
+        "backend/src/modules/seo-projection/projection-r3.wiki.ts",
         "backend/src/modules/seo-projection/seo-projection-feed.processor.ts",
         "backend/src/modules/seo-projection/seo-projection-feeder.service.ts",
         "backend/src/modules/seo-projection/seo-projection-feeder.test.ts",
@@ -43794,9 +43898,66 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 65,
+      "loc": 208,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/ai-probe/prompt-registry-schema.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/analytics/ai-probe-cycle.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 165,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/analytics/ai-probe-cycle.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/analytics/opportunity-lens.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 1294,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/analytics/opportunity-lens.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "backend/tests/unit/analytics/video-performance.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 124,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/analytics/video-performance.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -44516,7 +44677,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 397,
+      "loc": 423,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-rpc.thumbnails.test.ts",
       "risk": "low",
@@ -45941,7 +46102,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 261,
+      "loc": 538,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/search-gamme-normalization.test.ts",
       "risk": "low",
@@ -48624,7 +48785,7 @@
         "~/components/ui/button"
       ],
       "kind": "config",
-      "loc": 178,
+      "loc": 157,
       "owner": "__unassigned__",
       "path": "frontend/app/components/admin/GammeActionBar.tsx",
       "risk": "low",
@@ -50296,7 +50457,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 603,
+      "loc": 902,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -51539,7 +51700,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 133,
+      "loc": 142,
       "owner": "__unassigned__",
       "path": "frontend/app/components/content/SectionImage.tsx",
       "risk": "low",
@@ -53115,7 +53276,7 @@
         "~/components/content/SectionImage"
       ],
       "kind": "config",
-      "loc": 155,
+      "loc": 156,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -53276,7 +53437,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 92,
+      "loc": 158,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -56178,7 +56339,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 85,
+      "loc": 86,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -61256,7 +61417,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 2166,
+      "loc": 2033,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.keyword-planner.tsx",
       "risk": "low",
@@ -61888,7 +62049,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 455,
+      "loc": 427,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.r1-images.tsx",
       "risk": "low",
@@ -61915,7 +62076,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 509,
+      "loc": 480,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/admin.r1-qa.tsx",
       "risk": "low",
@@ -70587,6 +70748,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/article-media.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 37,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/article-media.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/article-navigation-canonical-links.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -72415,7 +72595,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 172,
+      "loc": 179,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-parts-gamme-links.test.tsx",
       "risk": "low",
@@ -74353,7 +74533,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 319,
+      "loc": 357,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/search-grouped-sort.test.tsx",
       "risk": "low",
@@ -74372,7 +74552,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 353,
+      "loc": 462,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/section-blocks.test.ts",
       "risk": "low",
@@ -74391,7 +74571,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 280,
+      "loc": 383,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
       "risk": "low",
@@ -78567,6 +78747,101 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "scripts/analytics/ai-probe-cycle.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 220,
+      "owner": "__unassigned__",
+      "path": "scripts/analytics/ai-probe-cycle.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/analytics/local-files.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 106,
+      "owner": "__unassigned__",
+      "path": "scripts/analytics/local-files.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/analytics/opportunity-lens.logic.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 2375,
+      "owner": "__unassigned__",
+      "path": "scripts/analytics/opportunity-lens.logic.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/analytics/opportunity-lens.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 108,
+      "owner": "__unassigned__",
+      "path": "scripts/analytics/opportunity-lens.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "scripts/analytics/video-performance.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "script",
+      "loc": 223,
+      "owner": "__unassigned__",
+      "path": "scripts/analytics/video-performance.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "scripts/audit/__fixtures__/repo-broken/.dependency-cruiser.generated.cjs",
       "importedBy": [],
       "imports": [],
@@ -79179,7 +79454,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 161,
+      "loc": 163,
       "owner": "__unassigned__",
       "path": "scripts/audit/check-rag-authority-read-ratchet.test.ts",
       "risk": "low",
@@ -81497,7 +81772,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "script",
-      "loc": 793,
+      "loc": 848,
       "owner": "__unassigned__",
       "path": "scripts/marketing/fafa-pilot-governance.test.cjs",
       "risk": "low",

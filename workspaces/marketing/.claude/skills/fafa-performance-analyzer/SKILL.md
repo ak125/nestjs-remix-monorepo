@@ -67,7 +67,8 @@ et toute activation runtime suit son propre circuit (drapeau, PR, revue).
 
 ## Workflow
 
-1. Lire CSV `manifests/metrics/video-performance.csv`
+1. Lire CSV `manifests/metrics/video-performance.csv` avec `scripts/analytics/video-performance.ts` (KPI, intervalles, UNKNOWN,
+   vidéos longues à part ; mode d'emploi dans `manifests/metrics/README.md`)
 2. Vérifier complétude (10 lignes V1, KPIs runtime renseignés) ; colonne vide → UNKNOWN
 3. Agréger par hook / format / gamme
 4. Comparer aux thresholds

@@ -9,20 +9,20 @@
     "0 call-site(s) non résolu(s) : récepteur ni prouvé DB ni rejeté — voir unresolved_callsites[]. Un nom non résolu ne peut pas être déclaré orphelin."
   ],
   "summary": {
-    "tables_seen": 320,
+    "tables_seen": 321,
     "tables_with_callsites": 217,
-    "candidate_orphan_tables": 76,
+    "candidate_orphan_tables": 77,
     "partitions": 27,
-    "rpc_seen": 289,
+    "rpc_seen": 290,
     "rpc_with_callsites": 120,
     "trigger_functions": 31,
-    "candidate_orphan_rpc": 138,
+    "candidate_orphan_rpc": 139,
     "dynamic_from_callsites": 803,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 526,
-    "backend_files_scanned": 1626
+    "migrations_scanned": 558,
+    "backend_files_scanned": 1629
   },
   "tables": {
     "___config": {
@@ -1713,10 +1713,9 @@
     },
     "__seo_r1_keyword_plan": {
       "used_by": [
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts",
         "backend/src/modules/admin/services/r1-keyword-plan-gates.service.ts"
       ],
-      "used_by_count": 2,
+      "used_by_count": 1,
       "in_migrations": [],
       "rls_present": false,
       "in_knowledge_db": false,
@@ -2658,6 +2657,16 @@
       "in_knowledge_db": true,
       "partition_of": null
     },
+    "gamme_offered_brands_run": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "rls_present": true,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
     "gamme_seo_audit": {
       "used_by": [
         "backend/src/modules/admin/services/gamme-seo-audit.service.ts",
@@ -3011,7 +3020,6 @@
         "backend/src/modules/admin/services/gamme-vlevel.service.ts",
         "backend/src/modules/admin/services/image-gates.service.ts",
         "backend/src/modules/admin/services/page-brief.service.ts",
-        "backend/src/modules/admin/services/r1-image-prompt.service.ts",
         "backend/src/modules/admin/services/seo-cockpit.service.ts",
         "backend/src/modules/admin/services/vehicle-rag-generator.service.ts",
         "backend/src/modules/blog/controllers/advice-hierarchy.controller.ts",
@@ -3036,7 +3044,7 @@
         "backend/src/modules/seo/services/sitemap-v10-pieces.service.ts",
         "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
       ],
-      "used_by_count": 37,
+      "used_by_count": 36,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -4505,7 +4513,9 @@
       ],
       "called_by_count": 1,
       "defined_in_migrations": [
-        "20260427_gamme_page_cache_build_fn.sql"
+        "20260427_gamme_page_cache_build_fn.sql",
+        "20261227_gamme_offered_brands_prepared.down.sql",
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "is_trigger_function": false
     },
@@ -5797,6 +5807,14 @@
         "20260108_badges_v2_complete.sql",
         "20260301_upgrade_rpc_freshness_v21.sql",
         "20260315_unify_cross_gamme_car_new.sql"
+      ],
+      "is_trigger_function": false
+    },
+    "refresh_gamme_offered_brands": {
+      "called_by": [],
+      "called_by_count": 0,
+      "defined_in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "is_trigger_function": false
     },
@@ -7427,6 +7445,26 @@
       "rls_present": true,
       "in_migrations": [
         "20260522_pricing_control_plane_v1.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "gamme_offered_brands_run",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "in_knowledge_db": false,
       "caveats": [
@@ -9918,6 +9956,22 @@
       ],
       "defined_in_migrations": [
         "20260418_rag_watcher_breaker_metrics_rpc.sql"
+      ],
+      "caveats": [
+        "may be called from another RPC/function body (SQL-internal)",
+        "may be invoked from the Supabase dashboard or an external job",
+        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
+      ]
+    },
+    {
+      "name": "refresh_gamme_offered_brands",
+      "confidence": "medium",
+      "derived_from": [
+        "migrations",
+        "no-rpc-callsite"
+      ],
+      "defined_in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -13823,56 +13877,35 @@
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 310,
+      "line": 363,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 333,
+      "line": 437,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 388,
+      "line": 456,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 407,
+      "line": 545,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 491,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 518,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 682,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 688,
+      "line": 572,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13886,21 +13919,42 @@
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 892,
+      "line": 761,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 909,
+      "line": 767,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 978,
+      "line": 774,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 975,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 992,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 1061,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -15888,7 +15942,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 305,
+      "line": 124,
       "receiver": "this.supabase.storage"
     },
     {
@@ -15896,7 +15950,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 315,
+      "line": 134,
       "receiver": "this.supabase.storage"
     },
     {

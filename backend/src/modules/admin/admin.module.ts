@@ -88,7 +88,6 @@ import { AdminHealthService } from './services/admin-health.service'; // 🏥 He
 // AdminSupplierStatsService — not ready for prod, removed from module
 import { EnricherTextUtils } from './services/enricher-text-utils.service'; // 🔧 Shared text utilities
 import { EnricherYamlParser } from './services/enricher-yaml-parser.service'; // 🔧 Shared YAML/frontmatter parsing
-import { RagGammeReaderService } from './services/rag-gamme-reader.service'; // 🔧 Centralized RAG gamme reading
 import { QualityScoringEngineService } from './services/quality-scoring-engine.service'; // 📊 Quality scoring engine (multi-page)
 import { GammeAggregatorService } from './services/gamme-aggregator.service'; // 📊 Gamme-level score aggregation
 import { ConseilQualityScorerService } from './services/conseil-quality-scorer.service'; // 📊 Conseil section quality scorer
@@ -98,12 +97,12 @@ import { R1KeywordPlanGatesService } from './services/r1-keyword-plan-gates.serv
 import { AdminConseilController } from './controllers/admin-conseil.controller'; // 📊 Conseil coverage + backfill
 import { AdminRagIngestController } from './controllers/admin-rag-ingest.controller'; // 📄 PDF → RAG merge pipeline
 import { AdminR3ImagePromptsController } from './controllers/admin-r3-image-prompts.controller'; // 🎨 R3 Image Prompts generation
-import { AdminR1ImagePromptsController } from './controllers/admin-r1-image-prompts.controller'; // 🎨 R1 Image Briefs (brief-driven, 0-LLM)
+import { AdminR1ImagePromptsController } from './controllers/admin-r1-image-prompts.controller'; // 🎨 Curation des images R1
 import { AdminFeatureFlagsController } from './controllers/admin-feature-flags.controller';
 // PipelineChainPollerService SUPPRIME — dependait de content-refresh queue
 // RagCatchupService SUPPRIME — catch-up auto retire (contenu : skill automecanik-digital-intelligence)
 import { R3ImagePromptService } from './services/r3-image-prompt.service'; // 🎨 R3 Image Prompts (template-based, 0-LLM)
-import { R1ImagePromptService } from './services/r1-image-prompt.service'; // 🎨 R1 Image Brief generator (brief-driven, 0-LLM)
+import { R1ImagePromptService } from './services/r1-image-prompt.service'; // 🎨 Curation des images R1
 import { R8VehicleEnricherService } from './services/r8-vehicle-enricher.service'; // 🚗 R8 Vehicle page enricher (RAG + diversity scoring)
 import { R7BrandEnricherService } from './services/r7-brand-enricher.service'; // 🏭 R7 Brand page enricher (RAG + diversity scoring)
 import { BrandEditorialService } from './services/brand-editorial.service'; // 🏭 R7 Brand editorial content (FAQ/issues/maintenance)
@@ -202,7 +201,7 @@ import { SeoControlRefreshProcessor } from './processors/seo-control-refresh.pro
     AdminConseilController, // 📊 Conseil coverage + backfill - /api/admin/conseil/*
     AdminRagIngestController, // 📄 PDF → RAG merge - /api/admin/rag/pdf-merge/*
     AdminR3ImagePromptsController, // 🎨 R3 Image Prompts - /api/admin/r3-image-prompts/*
-    AdminR1ImagePromptsController, // 🎨 R1 Image Briefs - /api/admin/r1-image-prompts/*
+    AdminR1ImagePromptsController, // 🎨 Curation des images R1 - /api/admin/r1-image-prompts/*
     AdminFeatureFlagsController, // 🏷️ Feature Flags - /api/admin/feature-flags/*
     AdminR8VehicleController, // 🚗 R8 Vehicle enrichment - /api/admin/r8/enrich/:typeId
     AdminR7BrandController, // 🏭 R7 Brand enrichment - /api/admin/r7/enrich/:marqueId
@@ -280,7 +279,6 @@ import { SeoControlRefreshProcessor } from './processors/seo-control-refresh.pro
     AdminHealthService, // 🏥 Health overview aggregator
     EnricherTextUtils, // 🔧 Shared text utilities (anonymize, stripHtml, restoreAccents, etc.)
     EnricherYamlParser, // 🔧 Shared YAML/frontmatter parsing (extractYamlList, extractYamlFaq, etc.)
-    RagGammeReaderService, // 🔧 Centralized RAG gamme disk reading + parsing
     QualityScoringEngineService, // 📊 Quality scoring engine (multi-page, 4 dimensions)
     GammeAggregatorService, // 📊 Gamme-level weighted score aggregation
     ConseilQualityScorerService, // 📊 Section quality scoring + pack coverage
@@ -288,7 +286,7 @@ import { SeoControlRefreshProcessor } from './processors/seo-control-refresh.pro
     KeywordPlanGatesService, // 🚦 Keyword plan gates G1-G6 (keyword-planner agent)
     R1KeywordPlanGatesService, // 🚦 R1 Keyword plan gates KA1-KA6 (R1 pipeline + keyword-planner R1 mode)
     R3ImagePromptService, // 🎨 R3 Image Prompts (template-based, 0-LLM)
-    R1ImagePromptService, // 🎨 R1 Image Brief generator
+    R1ImagePromptService, // 🎨 Curation des images R1
     R8VehicleEnricherService, // 🚗 R8 Vehicle page enricher (RAG + diversity scoring, 0-LLM)
     R7BrandEnricherService, // 🏭 R7 Brand page enricher (RAG + diversity scoring, 0-LLM)
     BrandEditorialService, // 🏭 R7 Brand editorial content CRUD
@@ -322,7 +320,6 @@ import { SeoControlRefreshProcessor } from './processors/seo-control-refresh.pro
     R1KeywordPlanGatesService, // 🚦 Export for R1 pipeline + keyword-planner R1 mode
     R8VehicleEnricherService, // 🚗 Export for content-refresh processor
     R7BrandEnricherService, // 🏭 Export for R7 brand enrichment
-    RagGammeReaderService, // 🔧 Export for gamme-rest (r1-related-resources)
   ],
 })
 export class AdminModule {}

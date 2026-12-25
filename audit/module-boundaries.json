@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 45483,
+      "loc_total": 44723,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -42,8 +42,8 @@
         "backend/src/modules/ai-content/services",
         "backend/src/modules/ai-content/templates"
       ],
-      "files_count": 12,
-      "loc_total": 3274,
+      "files_count": 13,
+      "loc_total": 3646,
       "has_barrel": false
     },
     "analytics": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116721,
+      "loc_total": 116531,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -345,7 +345,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 613,
-      "loc_total": 119260,
+      "loc_total": 119615,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -359,7 +359,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7022,
+      "loc_total": 7031,
       "has_barrel": true
     },
     "health": {
@@ -680,6 +680,7 @@
         "backend/scripts/seo/audit",
         "backend/scripts/seo/audit/__tests__",
         "scripts",
+        "scripts/analytics",
         "scripts/audit",
         "scripts/audit/__fixtures__/repo-broken",
         "scripts/audit/__fixtures__/repo-ok",
@@ -707,8 +708,8 @@
         "scripts/wiki-generators",
         "scripts/wiki-generators/__tests__"
       ],
-      "files_count": 241,
-      "loc_total": 65266,
+      "files_count": 246,
+      "loc_total": 68355,
       "has_barrel": true
     },
     "search": {
@@ -718,7 +719,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6306,
+      "loc_total": 6389,
       "has_barrel": false
     },
     "seo": {
@@ -820,8 +821,8 @@
       "dirs": [
         "backend/src/modules/seo-projection"
       ],
-      "files_count": 22,
-      "loc_total": 6146,
+      "files_count": 24,
+      "loc_total": 6512,
       "has_barrel": false
     },
     "seo-shadow-observatory": {
@@ -933,6 +934,7 @@
     "uncategorized": {
       "dirs": [
         "",
+        ".claude/skills/automecanik-digital-intelligence/scripts",
         ".spec/templates",
         ".spec/types",
         "backend",
@@ -941,6 +943,7 @@
         "backend/tests/helpers",
         "backend/tests/unit",
         "backend/tests/unit/ai-probe",
+        "backend/tests/unit/analytics",
         "backend/tests/unit/helpers",
         "backend/tests/unit/rm",
         "backend/tests/unit/seo",
@@ -975,8 +978,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 560,
-      "loc_total": 115690,
+      "files_count": 566,
+      "loc_total": 118476,
       "has_barrel": true
     },
     "upload": {
@@ -1083,7 +1086,7 @@
     {
       "from": "admin",
       "to": "config",
-      "count": 62
+      "count": 60
     },
     {
       "from": "admin",
@@ -1108,7 +1111,7 @@
     {
       "from": "admin",
       "to": "rag-proxy",
-      "count": 9
+      "count": 8
     },
     {
       "from": "admin",
@@ -1159,6 +1162,11 @@
       "from": "ai-content",
       "to": "common",
       "count": 1
+    },
+    {
+      "from": "ai-content",
+      "to": "config",
+      "count": 2
     },
     {
       "from": "analytics",
@@ -2465,11 +2473,6 @@
     {
       "from": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
       "to": "backend/src/modules/seo/utils/seo-fingerprint-core.ts",
-      "rule": "no-deep-module-access"
-    },
-    {
-      "from": "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
-      "to": "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
       "rule": "no-deep-module-access"
     },
     {
