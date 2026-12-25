@@ -81439,7 +81439,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 177,
+      "loc": 178,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/GuideReading.tsx",
       "risk": "low",
@@ -81555,7 +81555,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 568,
+      "loc": 603,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -84703,7 +84703,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 55,
+      "loc": 56,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/MiniDiagnosticTable.tsx",
       "risk": "low",
@@ -104381,7 +104381,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 424,
+      "loc": 446,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-reading.test.tsx",
       "risk": "medium",
@@ -106061,7 +106061,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 320,
+      "loc": 353,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-blocks.test.ts",
       "risk": "medium",
@@ -116238,11 +116238,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "06e8aa67ebf10644f6d8294b4955c1f5836a0ebfae2dbd7b99bee335065405e7",
+      "audit/registry/files.json": "fa3297420496896236c9844c06070377c5f0e98931ca29e1b5e267048209e5c2",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "9cb623cfb62b"
+    "sotFingerprint": "0c7ef4e517d8"
   },
   "runtime": [
     {

@@ -34,7 +34,8 @@ interface GuideReadingProps {
 
 /** Versions allégées de l'image du haut ; une adresse hors du stockage est servie telle quelle. */
 export function heroImageSources(src: string) {
-  if (!/^\/img\/|\/storage\/v1\/object\/public\//.test(src)) return { src };
+  if (!src.startsWith("/img/") && !src.includes("/storage/v1/object/public/"))
+    return { src };
   return {
     src: ImageOptimizer.getOptimizedUrl(src, { width: 800 }),
     srcSet: ImageOptimizer.getResponsiveSrcSet(src, [480, 800, 1200]),

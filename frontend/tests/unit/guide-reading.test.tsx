@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GuideReading } from "~/components/blog/conseil/GuideReading";
+import {
+  GuideReading,
+  heroImageSources,
+} from "~/components/blog/conseil/GuideReading";
 import {
   givesValue,
   prepareSections,
@@ -332,6 +335,11 @@ it("diagnostic (S2_DIAG) : le tableau reçu garde ses trois colonnes et tous les
   expect(screen.getByText(/^Un contrôle\s\?$/)).toBeTruthy();
   expect(container.querySelectorAll("details")).toHaveLength(0);
   expect(screen.getByText("Contrôle documenté")).toBeTruthy();
+  // Téléphone : le tableau défile, les mots ne sont pas coupés.
+  const scroller = container
+    .querySelector("table")
+    ?.closest(".overflow-x-auto");
+  expect(scroller?.className).toContain("[overflow-wrap:normal]");
 });
 
 describe("listes de lecture", () => {
@@ -420,4 +428,18 @@ describe("numéros des étapes", () => {
     // Le numéro est seul dans sa colonne ; le dessin est dans le texte.
     for (const li of steps) expect(li.children[0].tagName).toBe("SPAN");
   });
+});
+
+it("image du haut : seules les adresses du stockage reçoivent des versions allégées", () => {
+  for (const src of [
+    "/img/uploads/a.webp",
+    "https://exemple.test/storage/v1/object/public/uploads/a.webp",
+  ])
+    expect(heroImageSources(src).srcSet).toBeTruthy();
+  for (const src of [
+    "/images/a.webp",
+    "https://exemple.test/img/a.webp",
+    "/images/" + " ".repeat(50_000),
+  ])
+    expect(heroImageSources(src)).toEqual({ src });
 });

@@ -1,7 +1,8 @@
 /**
  * MiniDiagnosticTable — section S2_DIAG. Un tableau symptôme/cause/action
- * s'affiche tel que reçu, aucune colonne ni aucun contrôle masqué ; une liste
- * s'affiche un symptôme par ligne.
+ * s'affiche tel que reçu, aucune colonne ni aucun contrôle masqué ; sur
+ * téléphone il défile, sans couper les mots. Une liste s'affiche un symptôme
+ * par ligne.
  */
 
 import { Search } from "lucide-react";
@@ -33,7 +34,7 @@ export function MiniDiagnosticTable({ section }: MiniDiagnosticTableProps) {
       {list ? (
         <SymptomRows list={list} icon={Search} />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto [overflow-wrap:normal]">
           <HtmlContent
             html={section.content}
             className="w-full text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-muted [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-foreground [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-4 [&_td]:py-3 [&_td]:border-t [&_td]:border-gray-100 [&_td]:align-top [&_td]:text-gray-700 [&_tr:hover_td]:bg-muted/40"

@@ -317,3 +317,36 @@ describe("titres servis", () => {
     });
   });
 });
+
+describe("textes très longs", () => {
+  const LONG = 50_000;
+
+  it("retire le deux-points final d'un titre et les espaces qui le précèdent", () => {
+    const titles = ["Rotule :", "Rotule&nbsp;:", "Rotule &nbsp; : ", "Rotule"];
+    for (const title of titles)
+      expect(parseList(`- <b>${title}</b> : un jeu`)?.items[0].title).toBe(
+        "Rotule",
+      );
+  });
+
+  it("retire un titre coupé et les sauts de ligne finaux", () => {
+    expect(cleanImport("Texte. ## Titre de la suite sur...")).toBe("Texte. ");
+    expect(cleanImport("Texte suivi de points...")).toBe(
+      "Texte suivi de points...",
+    );
+    expect(cleanImport("<br>Texte<br> <br/> ")).toBe("Texte");
+  });
+
+  it.each([
+    ["espaces", " ".repeat(LONG)],
+    ["tabulations", "\t".repeat(LONG)],
+    ["espaces insécables", "&nbsp;".repeat(LONG)],
+    ["points", ".".repeat(LONG)],
+    ["sauts de ligne", "<br>".repeat(LONG)],
+  ])("traite une longue suite (%s) en moins d'une seconde", (_, run) => {
+    const start = performance.now();
+    parseList(`- <b>a${run}b</b> : c`);
+    cleanImport(`<b>1.</b> a${run}b`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});

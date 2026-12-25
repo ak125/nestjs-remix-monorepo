@@ -78,9 +78,45 @@ function isBalanced(html: string) {
   return open.length === 0;
 }
 
+/** Texte placé avant des points de suspension finaux, s'il finit par un mot ; sinon null. */
+function beforeEllipsis(text: string) {
+  const end = text.trimEnd();
+  if (!end.endsWith("...")) return null;
+  const kept = end.slice(0, -3).trimEnd();
+  return /^\S{2}$/.test(kept.slice(-2)) ? kept : null;
+}
+
 /** Ligne numérotée d'un import dont la fin manque (« 1. Titre … Le... »). */
 const isCutExtract = (line: string) =>
-  /^\s*<b>\d+\.<\/b>/.test(line) && /\S{2,}\s*\.\.\.\s*$/.test(line);
+  /^\s*<b>\d+\.<\/b>/.test(line) && beforeEllipsis(line) !== null;
+
+/** Retire un titre Markdown final coupé (« ## Titre … suite sur... »). */
+function dropCutHeading(text: string) {
+  const stem = beforeEllipsis(text)?.slice(0, -2);
+  if (!stem) return text;
+  const last = stem.lastIndexOf("#");
+  if (last < 0 || stem[last + 1] !== " ") return text;
+  let start = last;
+  while (stem[start - 1] === "#") start--;
+  const opens = start === 0 || !stem[start - 1].trim();
+  return opens && last - start < 4 ? text.slice(0, start) : text;
+}
+
+/** Retire les sauts de ligne finaux et les espaces qui les suivent. */
+function dropFinalBreaks(html: string) {
+  const parts = html.split(/(<br\s*\/?>)/i);
+  while (parts.length > 1 && !parts[parts.length - 1].trim()) parts.length -= 2;
+  return parts.join("");
+}
+
+/** Retire le deux-points final d'un titre et les espaces qui le précèdent. */
+function dropFinalColon(title: string) {
+  let text = title.trim();
+  if (!text.endsWith(":")) return text;
+  text = text.slice(0, -1).trimEnd();
+  while (text.endsWith("&nbsp;")) text = text.slice(0, -6).trimEnd();
+  return text;
+}
 
 /**
  * Retire les restes d'import : extraits coupés (« ## Titre … suite sur... »),
@@ -93,9 +129,8 @@ export function cleanImport(html: string) {
     .split(/(<br\s*\/?>)/i)
     .filter((line) => !isCutExtract(line))
     .join("");
-  return mapText(kept, (text) =>
-    text
-      .replace(/(^|\s)#{1,4} [^#]*?\S{2}\s*\.\.\.\s*$/, "$1")
+  const text = mapText(kept, (part) =>
+    dropCutHeading(part)
       .replace(/(^|\s)(?:- )?#{1,4} +(?=[A-ZÀ-Ö0-9])/g, "$1")
       .replace(/\*\*/g, "")
       .replace(/(?![©®™])\p{Extended_Pictographic}\u{fe0f}?\s*/gu, "")
@@ -107,17 +142,17 @@ export function cleanImport(html: string) {
         /(^\s*|[.:—] )([LDNSJ]) (?!(?:et|ou)\b)(?=[aeiouyhàâéèêëîïôûù])/g,
         "$1$2’",
       ),
-  ).replace(/^(?:\s*<br\s*\/?>)+|(?:<br\s*\/?>\s*)+$/gi, "");
+  );
+  return dropFinalBreaks(text.replace(/^(?:\s*<br\s*\/?>)+/i, ""));
 }
 
 function toItem(html: string): GuideItem {
   const source = html.trim();
   const lead =
     /^<(strong|b)>([^<]+)<\/\1>((?:\s|&nbsp;)*[:—–-])?([\s\S]*)$/i.exec(source);
-  const named = lead && (lead[3] || /:\s*$/.test(lead[2]) || !lead[4].trim());
-  const title = named
-    ? lead[2].replace(/(?:\s|&nbsp;)*:\s*$/, "").trim()
-    : undefined;
+  const named =
+    lead && (lead[3] || lead[2].trimEnd().endsWith(":") || !lead[4].trim());
+  const title = named ? dropFinalColon(lead[2]) : undefined;
   const body = (named ? lead[4] : source).trim();
   const label =
     title === undefined

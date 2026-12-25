@@ -47,7 +47,7 @@ export const PROSE_BASE = `text-base leading-relaxed text-neutral-700 [overflow-
   [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:font-heading [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-navy
   [&_:is(h4,h5,h6)]:mb-2 [&_:is(h4,h5,h6)]:mt-5 [&_:is(h4,h5,h6)]:font-heading [&_:is(h4,h5,h6)]:text-base [&_:is(h4,h5,h6)]:font-bold [&_:is(h4,h5,h6)]:text-navy
   [&_blockquote]:mb-3 [&_blockquote]:rounded-xl [&_blockquote]:border [&_blockquote]:border-warning/40 [&_blockquote]:bg-warning/10 [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:text-navy
-  [&_table]:my-3 [&_table]:w-full [&_th]:bg-neutral-50 [&_th]:p-3 [&_th]:text-left [&_th]:text-sm [&_th]:text-navy
+  [&_table]:my-3 [&_table]:w-full [&_table]:[overflow-wrap:normal] max-lg:[&_table]:block max-lg:[&_table]:overflow-x-auto [&_th]:bg-neutral-50 [&_th]:p-3 [&_th]:text-left [&_th]:text-sm [&_th]:text-navy
   [&_td]:border-t [&_td]:border-neutral-100 [&_td]:p-3 [&_td]:align-top`;
 
 /** Texte éditorial courant : les étapes gardent leurs numéros. */
