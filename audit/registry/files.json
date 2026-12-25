@@ -68149,11 +68149,12 @@
       "id": "frontend/app/utils/editorial-parser.ts",
       "importedBy": [],
       "imports": [
+        "frontend/app/utils/r1-builders.ts",
         "frontend/app/utils/r1-copy-gate.ts",
         "frontend/app/utils/sanitize-editorial-html.ts"
       ],
       "kind": "service",
-      "loc": 378,
+      "loc": 379,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/editorial-parser.ts",
       "risk": "low",
@@ -68897,7 +68898,9 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/r1-builders.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/utils/editorial-parser.ts"
+      ],
       "imports": [
         "~/config/site",
         "~/types/gamme-page-contract.types",
@@ -73989,7 +73992,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 197,
+      "loc": 202,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-reperes.test.tsx",
       "risk": "low",
