@@ -19,6 +19,8 @@ export interface R1ImageItem {
   caption: string | null;
   /** Ratio d'affichage (ex: "16:9", "4:3", "1200:630") */
   aspect: string;
+  /** Photo avec un auteur à citer ; absent d'une réponse mise en cache plus tôt. */
+  credited?: boolean;
 }
 
 /** Map slot → image unique, retournée par l'API */

@@ -24,6 +24,7 @@ import {
 } from "react-router";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 
+import { ImageCreditsLink } from "~/components/content/ImageCreditsLink";
 import { ErrorGeneric } from "~/components/errors";
 import {
   GammeHero,
@@ -65,6 +66,7 @@ import {
   buildR1Breadcrumbs,
   buildProofData,
   buildGammeJsonLd,
+  hasShownR1ImageCredits,
   sanitizePurchaseGuideForR1,
   type R1PurchaseGuideData,
 } from "~/utils/r1-builders";
@@ -1105,6 +1107,10 @@ export default function PiecesDetailPage() {
           {data.relatedResources?.blocks && (
             <R1RelatedBlocks blocks={data.relatedResources.blocks} />
           )}
+          <ImageCreditsLink
+            pgId={data.gammeId}
+            shown={hasShownR1ImageCredits(data.r1Images)}
+          />
         </div>
       </section>
       <LazyFooter />
