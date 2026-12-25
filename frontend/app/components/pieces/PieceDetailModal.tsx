@@ -171,6 +171,7 @@ export const PieceDetailModal = memo(function PieceDetailModal({
 
   // Dialog natif pilote par la prop controlee `pieceId` (cf. CartSidebarSimple).
   const { ref, open, close, dialogProps } = useNativeDialog({
+    afterPaint: true,
     onClose: () => {
       current.current?.abort();
       onClose();

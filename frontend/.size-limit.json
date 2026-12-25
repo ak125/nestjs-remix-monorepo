@@ -11,7 +11,8 @@
       "build/client/assets/lucide-vendor-*.js",
       "build/client/assets/rolldown-runtime-*.js",
       "build/client/assets/ErrorGeneric-*.js",
-      "build/client/assets/LazyFooter-*.js"
+      "build/client/assets/LazyFooter-*.js",
+      "build/client/assets/useNativeDialog-*.js"
     ],
     "limit": "322 KB",
     "gzip": true
