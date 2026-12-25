@@ -9,11 +9,16 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
+import { useReturnPolicy } from "~/hooks/useRootData";
 import {
   type CartItem as CartItemType,
   type CartSummary as CartSummaryType,
 } from "~/schemas/cart.schemas";
-import { calculateDeliveryETA, type StockStatus } from "~/utils/delivery-eta";
+import {
+  type DeliveryEstimate,
+  formatDeliveryRange,
+} from "~/utils/delivery-eta";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import { formatVehicleName, type VehicleCookie } from "~/utils/vehicle-cookie";
 import { FreeShippingBar } from "./FreeShippingBar";
 import { PromoCodeInput } from "./PromoCodeInput";
@@ -25,6 +30,15 @@ interface Props {
   };
   total: number;
   vehicle?: VehicleCookie | null;
+  /** Le port affiché ne vaut pas encore pour l'adresse saisie. */
+  isShippingPending?: boolean;
+  /** Code postal proposé par le site : aucun port tant que le client n'a pas confirmé. */
+  isAddressUnconfirmed?: boolean;
+  /**
+   * Dates calculées par le serveur pour l'adresse saisie. Absentes : adresse
+   * encore inconnue, refusée, ou sans délai donné (Monaco).
+   */
+  deliveryEstimate?: DeliveryEstimate | null;
   onCartUpdated?: () => void;
 }
 
@@ -39,19 +53,15 @@ export function CheckoutOrderSummary({
   cart,
   total,
   vehicle,
+  isShippingPending = false,
+  isAddressUnconfirmed = false,
+  deliveryEstimate,
   onCartUpdated,
 }: Props) {
+  const returnPolicy = useReturnPolicy();
   const vehicleLabel = vehicle ? formatVehicleName(vehicle) : null;
   const itemCount = cart.summary.total_items;
-
-  // Delivery ETA — map stock_available to StockStatus
-  const stockStatuses: StockStatus[] = cart.items.map((item) => {
-    if (item.stock_available == null || item.stock_available > 5)
-      return "in-stock";
-    if (item.stock_available > 0) return "low-stock";
-    return "out-of-stock";
-  });
-  const deliveryETA = calculateDeliveryETA(stockStatuses, "standard");
+  const isRefused = !!cart.summary.delivery?.refusal;
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-8 space-y-4">
@@ -65,7 +75,7 @@ export function CheckoutOrderSummary({
             </p>
             <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
               <CheckCircle className="h-3 w-3" />
-              Compatibilité vérifiée
+              Sélection par véhicule
             </span>
           </div>
         </div>
@@ -74,24 +84,39 @@ export function CheckoutOrderSummary({
       <h3 className="font-semibold text-slate-900">Votre commande</h3>
 
       {/* Delivery ETA */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-        <Truck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-        <div className="text-sm">
-          <p className="font-medium text-slate-800">
-            Livraison estimee {deliveryETA.formattedRange}
-          </p>
-          {deliveryETA.estimatedDays <= 3 && (
-            <p className="text-xs text-blue-600 mt-0.5">Expedition sous 24h</p>
-          )}
+      {!isRefused && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+          <Truck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            {deliveryEstimate ? (
+              <>
+                <p className="font-medium text-slate-800">
+                  Livraison estimée {formatDeliveryRange(deliveryEstimate)}
+                </p>
+                <p className="text-xs text-blue-600 mt-0.5">
+                  Expédié sous 24-48h
+                </p>
+              </>
+            ) : (
+              <p className="font-medium text-slate-800">Expédié sous 24-48h</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Free shipping progress bar */}
-      <FreeShippingBar subtotal={cart.summary.subtotal} />
+      {!isAddressUnconfirmed && (
+        <FreeShippingBar
+          subtotal={cart.summary.subtotal}
+          zoneThreshold={cart.summary.delivery?.free_from_subtotal}
+        />
+      )}
 
       <div className="space-y-3">
         <div className="flex justify-between text-sm">
-          <span className="text-slate-600">Sous-total</span>
+          <span className="text-slate-600">
+            {isRefused ? "Sous-total produits" : "Sous-total"}
+          </span>
           <span className="font-medium text-slate-900">
             {formatPrice(cart.summary.subtotal)}
           </span>
@@ -99,7 +124,13 @@ export function CheckoutOrderSummary({
 
         <div className="flex justify-between text-sm">
           <span className="text-slate-600">Livraison</span>
-          {cart.summary.shipping_cost > 0 ? (
+          {isAddressUnconfirmed ? (
+            <span className="text-slate-500 italic">À calculer</span>
+          ) : isShippingPending ? (
+            <span className="text-slate-500 italic">Calcul en cours…</span>
+          ) : isRefused ? (
+            <span className="font-medium text-slate-600">Indisponible</span>
+          ) : cart.summary.shipping_cost > 0 ? (
             <span className="font-medium text-slate-900">
               {formatPrice(cart.summary.shipping_cost)}
             </span>
@@ -130,19 +161,31 @@ export function CheckoutOrderSummary({
 
         <div className="pt-3 border-t border-slate-200">
           <div className="flex justify-between">
-            <span className="font-bold text-slate-900 text-lg">Total</span>
+            <span className="font-bold text-slate-900 text-lg">
+              {isAddressUnconfirmed
+                ? "Total hors livraison"
+                : isRefused
+                  ? "Sous-total"
+                  : "Total"}
+            </span>
             <span className="font-bold text-cta text-2xl">
-              {formatPrice(total)}
+              {formatPrice(
+                isAddressUnconfirmed
+                  ? total - cart.summary.shipping_cost
+                  : total,
+              )}
             </span>
           </div>
           {/* Contextual reassurance messages */}
           <div className="mt-2 space-y-1">
-            <p className="flex items-center gap-1.5 text-xs text-emerald-600">
-              <Package className="h-3 w-3 shrink-0" />
-              {itemCount} article{itemCount > 1 ? "s" : ""} prêt
-              {itemCount > 1 ? "s" : ""} à être expédié
-              {itemCount > 1 ? "s" : ""}
-            </p>
+            {!isRefused && (
+              <p className="flex items-center gap-1.5 text-xs text-emerald-600">
+                <Package className="h-3 w-3 shrink-0" />
+                {itemCount} article{itemCount > 1 ? "s" : ""} prêt
+                {itemCount > 1 ? "s" : ""} à être expédié
+                {itemCount > 1 ? "s" : ""}
+              </p>
+            )}
             {vehicleLabel && (
               <p className="flex items-center gap-1.5 text-xs text-emerald-600">
                 <CheckCircle className="h-3 w-3 shrink-0" />
@@ -160,7 +203,7 @@ export function CheckoutOrderSummary({
       {cart.items.some((item: CartItemType) => item.has_consigne) && (
         <div className="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-100">
           <p className="text-xs text-amber-800">
-            Les consignes seront remboursees lors du retour des pieces usagees
+            Les consignes seront remboursées lors du retour des pièces usagées
           </p>
         </div>
       )}
@@ -255,20 +298,22 @@ export function CheckoutOrderSummary({
       <div className="mt-4 rounded-xl border p-3 grid grid-cols-2 gap-2 text-xs text-gray-600">
         <span className="flex items-center gap-1.5">
           <Truck className="h-4 w-4 text-blue-600 shrink-0" />
-          Expedition 24-48h
+          Expédié sous 24-48h
         </span>
         <span className="flex items-center gap-1.5">
           <Shield className="h-4 w-4 text-green-600 shrink-0" />
-          Paiement securise
+          Paiement sécurisé
         </span>
         <span className="flex items-center gap-1.5">
           <CreditCard className="h-4 w-4 text-foreground shrink-0" />
           3D Secure
         </span>
-        <span className="flex items-center gap-1.5">
-          <RotateCcw className="h-4 w-4 text-orange-500 shrink-0" />
-          Retours 30 jours
-        </span>
+        {returnPolicy && (
+          <span className="flex items-center gap-1.5">
+            <RotateCcw className="h-4 w-4 text-orange-500 shrink-0" />
+            {returnWindowLabel(returnPolicy)}
+          </span>
+        )}
       </div>
     </div>
   );

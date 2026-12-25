@@ -12,7 +12,13 @@ export interface R3GuidePage {
   keywords: string[];
   publishedAt: string;
   updatedAt: string;
+  /** Dates de la fiche WIKI servie ; absent quand la page vient de l'ancien texte. */
+  sheetDates?: { updatedAt: string | null; reviewedAt: string | null };
   featuredImage: string | null;
+  /** Photo du haut de page (emplacement HERO approuvé) ; null = image du catalogue. */
+  heroImage: { src: string; alt: string; caption?: string } | null;
+  /** Une photo affichée a un auteur à citer ; absent d'une réponse mise en cache plus tôt. */
+  hasImageCredits?: boolean;
   viewsCount: number;
   readingTime: number;
   difficulty: "facile" | "moyen" | "difficile" | null;
@@ -44,6 +50,8 @@ export interface R3GuideSection {
   sources: string[];
   qualityScore: number | null;
   image?: R3GuideSectionImage | null;
+  /** Autres photos de la section, sous la première, dans l'ordre de leur rang. */
+  moreImages?: R3GuideSectionImage[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

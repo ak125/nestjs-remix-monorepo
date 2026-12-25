@@ -4,12 +4,60 @@
 
 import { safeLocalStorage } from "~/utils/safe-storage";
 
-/** Seuil du port offert : le même que `shipping-calculator.service.ts` (test de garde). */
-export const FREE_SHIPPING_THRESHOLD = 150;
-/** « En France métropolitaine » seul ne suffit pas : la Corse en fait partie. */
-export const FREE_SHIPPING_SCOPE = "en France métropolitaine, hors Corse";
-export const FREE_SHIPPING_LABEL = `Livraison gratuite dès ${FREE_SHIPPING_THRESHOLD}€ ${FREE_SHIPPING_SCOPE}`;
 export const MAX_CART_QUANTITY = 99;
+
+/**
+ * Montant d'un seuil ou d'un forfait de port, collé au symbole : 150 → « 150€ »,
+ * 9.9 → « 9,90€ ». La valeur vient de `useShippingPolicy()` (servie par le
+ * backend) : aucun seuil ni forfait n'est écrit dans le frontend.
+ */
+export function formatShippingAmount(amount: number): string {
+  const text = Number.isInteger(amount)
+    ? String(amount)
+    : amount.toFixed(2).replace(".", ",");
+  return `${text}\u20ac`;
+}
+
+/**
+ * Seuil de gratuité à afficher pour un panier, ou `null` s'il n'y a aucune
+ * promesse à faire. Adresse connue : le seuil de sa zone, `null` en Corse et en
+ * DOM-TOM (port au poids, jamais offert). Aucune adresse connue (`undefined`) :
+ * le seuil de la métropole servi par le backend.
+ */
+export function applicableFreeShippingThreshold(
+  zoneThreshold: number | null | undefined,
+  shippingPolicy: { freeShippingThresholdTTC: number } | null,
+): number | null {
+  if (zoneThreshold !== undefined) return zoneThreshold;
+  return shippingPolicy?.freeShippingThresholdTTC ?? null;
+}
+
+/**
+ * Périmètre à écrire à côté d'une promesse de port offert, ou `null`. Adresse
+ * connue : le seuil est celui de sa zone, « en France métropolitaine, hors
+ * Corse » serait superflu, et faux à Monaco. Aucune adresse connue : périmètre servi.
+ */
+export function applicableFreeShippingScope(
+  zoneThreshold: number | null | undefined,
+  shippingPolicy: { freeShippingScope: string } | null,
+): string | null {
+  if (zoneThreshold !== undefined) return null;
+  return shippingPolicy?.freeShippingScope ?? null;
+}
+
+/**
+ * Progression vers le port offert, en pourcentage entier arrondi vers le bas :
+ * à 149,99 € le port n'est pas offert, « 100% » serait faux. Calcul en centimes.
+ */
+export function freeShippingPercent(
+  subtotal: number,
+  threshold: number,
+): number {
+  const percent = Math.floor(
+    (Math.round(subtotal * 100) * 100) / Math.round(threshold * 100),
+  );
+  return Math.min(100, Math.max(0, percent));
+}
 
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {

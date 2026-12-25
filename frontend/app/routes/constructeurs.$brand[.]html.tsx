@@ -17,6 +17,7 @@ import {
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { buildCacheHeaders } from "~/utils/cache-control";
 import { logger } from "~/utils/logger";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { buildBrandPageContent } from "../components/constructeurs/brand-page-content";
 import { BrandPage } from "../components/constructeurs/BrandPage";
@@ -209,6 +210,9 @@ export const meta: MetaFunction<typeof loader> = ({
     { name: "robots", content: data.seo.robots },
     { property: "og:title", content: data.seo.og_title },
     { property: "og:description", content: data.seo.og_description },
+    { property: "og:image", content: getOgImageUrl(null, "selection") },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
 
     // 🏭 JSON-LD Schema Organization

@@ -55,9 +55,13 @@ describe("affichage des sources", () => {
   );
 
   it("avertissement sur les couples et intervalles", () => {
-    const { container } = render(<SourcesDisclaimer />);
+    const { container } = render(
+      <SourcesDisclaimer sources={[]} meta="" hasValues />,
+    );
     expect(text(container)).toBe(
       "Les valeurs de couple et les intervalles de remplacement sont donnés à titre indicatif. Seules les valeurs du constructeur de votre véhicule font foi : consultez son manuel ou un professionnel avant toute intervention.",
     );
+    // `text` réduit les espaces : l'insécable se lit sur le texte brut.
+    expect(container.textContent).toContain("font foi\u{a0}: consultez");
   });
 });

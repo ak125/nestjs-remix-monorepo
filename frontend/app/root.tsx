@@ -43,6 +43,7 @@ import stylesheet from "./global.css?url";
 import { useHydrated } from "./hooks/useHydrated";
 import { usePageRoleDataAttrs } from "./hooks/usePageRole";
 import { useScrollBehavior } from "./hooks/useScrollBehavior";
+import { getRemixApplicationPort } from "./server/remix-api.server";
 import { getCart } from "./services/cart.server";
 import animationsStylesheet from "./styles/animations.css?url";
 
@@ -102,9 +103,19 @@ export const links: LinksFunction = () => [
 
   // Manifest & Icons
   { rel: "manifest", href: "/manifest.json" },
-  { rel: "icon", type: "image/webp", sizes: "192x192", href: "/icon-192.webp" },
-  { rel: "icon", type: "image/webp", sizes: "512x512", href: "/icon-512.webp" },
-  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192.webp" },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "192x192",
+    href: "/icon-192-v2.webp",
+  },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "512x512",
+    href: "/icon-512-v2.webp",
+  },
+  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192-v2.webp" },
 ];
 
 export const meta: MetaFunction = () => [
@@ -116,13 +127,16 @@ export const meta: MetaFunction = () => [
       "Catalogue de pièces détachées auto pour toutes marques et modèles. Livraison rapide. Qualité garantie.",
   },
   { name: "theme-color", content: "#0F1E38" },
-  { property: "og:image", content: "https://www.automecanik.com/logo-og.webp" },
+  {
+    property: "og:image",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
+  },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
   { name: "twitter:card", content: "summary_large_image" },
   {
     name: "twitter:image",
-    content: "https://www.automecanik.com/logo-og.webp",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
   },
 ];
 
@@ -144,9 +158,37 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
     return null;
   });
 
+  // Règle de port (forfait et seuil de gratuité) : lue du backend par le port
+  // applicatif, en mémoire. Le frontend n'en porte aucune valeur ; si elle ne
+  // peut pas être lue, l'erreur est journalisée et les composants n'affichent
+  // aucune promesse de seuil (`null`) plutôt qu'un montant inventé.
+  const shippingPolicy = await Promise.resolve()
+    .then(() => getRemixApplicationPort(context).getShippingPolicy())
+    .catch((err) => {
+      logger.error(
+        "[root.loader] Politique de port indisponible, seuil de gratuité non affiché:",
+        err instanceof Error ? err.message : err,
+      );
+      return null;
+    });
+
+  // Politique de retour : même chemin, même règle d'indisponibilité (`null` ⇒
+  // ni délai de retour affiché ni hasMerchantReturnPolicy déclaré).
+  const returnPolicy = await Promise.resolve()
+    .then(() => getRemixApplicationPort(context).getReturnPolicy())
+    .catch((err) => {
+      logger.error(
+        "[root.loader] Politique de retour indisponible, délai de retour non affiché:",
+        err instanceof Error ? err.message : err,
+      );
+      return null;
+    });
+
   return {
     user,
     cart: cartPromise,
+    shippingPolicy,
+    returnPolicy,
     isBot,
     cspNonce: context.get(cspNonceContext) || "",
     // Public runtime env exposed to the browser via `window.ENV` (see <script>
@@ -381,7 +423,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <button
         onClick={scrollToTop}
         type="button"
-        className={`fixed bottom-40 right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
+        className={`fixed bottom-[calc(var(--floating-bottom)+--spacing(16))] right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
         aria-label="Retour en haut"
       >
         <ChevronUp className="w-6 h-6" />

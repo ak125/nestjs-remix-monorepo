@@ -863,15 +863,11 @@ export async function piecesVehicleLoader({
                 fuel: vehicle.typeFuel,
               }).value
             } | Pièces Auto`,
-          h1: rmV2Response.seo?.h1 || loaderData.seoContent.h1,
+          h1: loaderData.seo.h1,
           description: stripHtmlForMeta(
             rmV2Response.seo?.description ||
               loaderData.seoContent.longDescription,
           ),
-          // Per-pg_id technique variations (sgcs_alias=2) pour rotation H1
-          // suffix côté PiecesHeader (audit 2026-05-26 : "au meilleur prix"
-          // figé partout, restaurer le pattern legacy PHP #CompSwitch_2#).
-          compSwitch2: rmV2Response.seo?.compSwitch2 ?? [],
         },
         performance: {
           loadTime: Math.round(performance.now() - startTime),

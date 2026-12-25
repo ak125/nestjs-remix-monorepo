@@ -26,6 +26,8 @@ export interface EditorialBlocks {
   referenceSection: string[];
   /** Questions FAQ extraites du contenu éditorial */
   faqSection: string[];
+  /** Texte « Erreurs à éviter », sans son titre : le bloc GammeErrors le porte */
+  errorsSection: string[];
   /** Blocs non classifiés — rendus à la fin de la section "Bien choisir" */
   unmatched: string[];
 }
@@ -87,6 +89,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     locationSection: [],
     referenceSection: [],
     faqSection: [],
+    errorsSection: [],
     unmatched: [],
   };
 
@@ -126,6 +129,13 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     }
 
     const h2Text = h2Match[1].replace(/<[^>]+>/g, ""); // strip inner tags
+    if (/^\s*erreurs?\s+[aà]\s+[eé]viter\s*$/i.test(h2Text)) {
+      // Titre retiré, puis bloc assaini.
+      result.errorsSection.push(
+        sanitizeEditorialHtml(trimmed.replace(h2Match[0], "")),
+      );
+      continue;
+    }
     const downgraded = downgradeH2toH3(trimmed);
 
     // Classifier par patterns

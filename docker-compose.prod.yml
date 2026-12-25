@@ -95,6 +95,9 @@ services:
       # ne doit pas empêcher le site de démarrer ; le writer échoue alors (EACCES → run
       # `failed` `snapshot_publish_failed`, aucune écriture de contenu).
       - /opt/automecanik/object-store:/opt/automecanik/object-store:rw
+      # Scripts /assets/ des versions remplacées depuis moins de 48 h, rangés par
+      # scripts/ci/prod-previous-assets.sh : une page gardée par Cloudflare les demande encore.
+      - ./previous-assets:/app/previous-assets:ro
     networks:
       - automecanik-prod
     healthcheck:

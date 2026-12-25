@@ -1,0 +1,94 @@
+/**
+ * Crédit d'une photo (colonne `rip_credit` des tables d'images R1 et R3).
+ *
+ *  - NULL : non renseigné, la photo reste servie et le manque est signalé ;
+ *  - []   : vérifié, personne à citer ;
+ *  - liste : auteurs à citer ; un champ vide et la photo n'est pas servie.
+ */
+export interface ImageCredit {
+  auteur: string;
+  /** Adresse de la page ou de la vidéo d'origine. */
+  source: string;
+  licence: string;
+  lien_licence: string;
+  retouchee: boolean;
+}
+
+const isText = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim() !== '';
+const isLink = (value: unknown): boolean =>
+  typeof value === 'string' && /^https:\/\/\S+$/.test(value);
+
+function isImageCredit(value: unknown): value is ImageCredit {
+  if (typeof value !== 'object' || value === null) return false;
+  const credit = value as Partial<ImageCredit>;
+  return (
+    isText(credit.auteur) &&
+    isLink(credit.source) &&
+    isText(credit.licence) &&
+    isLink(credit.lien_licence) &&
+    typeof credit.retouchee === 'boolean'
+  );
+}
+
+/**
+ * Lignes d'images servables, chacune avec ses auteurs. Un crédit incomplet
+ * écarte la ligne, motif au journal.
+ */
+export function withImageCredits<
+  T extends { rip_slot_id: string; rip_credit?: unknown },
+>(
+  rows: T[],
+  context: string,
+  logger?: { warn: (message: string) => void },
+): Array<T & { credits: ImageCredit[] }> {
+  return rows.flatMap((row) => {
+    const label = `[IMG-CREDIT] ${context} slot=${row.rip_slot_id}`;
+    const raw = row.rip_credit ?? null;
+    if (raw === null) {
+      logger?.warn(`${label}: crédit non renseigné`);
+      return [{ ...row, credits: [] }];
+    }
+    if (!Array.isArray(raw) || !raw.every(isImageCredit)) {
+      logger?.warn(`${label}: crédit incomplet, photo non servie`);
+      return [];
+    }
+    return [{ ...row, credits: raw }];
+  });
+}
+
+/**
+ * Lit des photos avec leur crédit. Si la base n'a pas encore la colonne
+ * `rip_credit` (42703, migration non passée), relit sans elle : les photos
+ * restent servies, sans crédit, et l'incident est écrit au journal. Toute autre
+ * erreur est rendue telle quelle à l'appelant.
+ */
+export async function readWithImageCredit<
+  R extends { error: { code?: string; message: string } | null },
+>(
+  read: (creditColumn: string) => PromiseLike<R>,
+  context: string,
+  logger: { error: (message: string) => void },
+): Promise<R> {
+  const result = await read(', rip_credit');
+  const { error } = result;
+  if (error?.code !== '42703' || !error.message.includes('rip_credit')) {
+    return result;
+  }
+  logger.error(
+    `[IMG-CREDIT] ${context}: colonne rip_credit absente, photos servies sans crédit (${error.message})`,
+  );
+  return read('');
+}
+
+/** Auteurs des photos affichées, chacun une fois par source. */
+export function mergeImageCredits(
+  lists: Array<ImageCredit[] | undefined>,
+): ImageCredit[] {
+  const merged = new Map<string, ImageCredit>();
+  for (const credit of lists.flatMap((list) => list ?? [])) {
+    const key = `${credit.source} ${credit.lien_licence} ${credit.retouchee}`;
+    if (!merged.has(key)) merged.set(key, credit);
+  }
+  return [...merged.values()];
+}

@@ -240,6 +240,28 @@ automecanik.com, www.automecanik.com {
         }
     }
     
+    # Fichiers d'une version : même cache que @static pour un fichier présent, mais un
+    # fichier absent n'est gardé par personne. Garde de même forme que @up_error.
+    @assets path /assets/*
+    handle @assets {
+        header Cache-Control "public, max-age=86400"
+        reverse_proxy monorepo_prod:3000 {
+            import attente_remplacement
+            header_up Host {host}
+            header_up Cf-Connecting-Ip {client_ip}
+            header_up X-Real-IP {client_ip}
+            header_up X-Forwarded-For {client_ip}
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Forwarded-Host {host}
+
+            @asset_error status 4xx 5xx
+            handle_response @asset_error {
+                header >Cache-Control "no-store"
+                copy_response
+            }
+        }
+    }
+
     @static path *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.woff *.woff2 *.ttf *.eot *.ico *.webp *.avif /public/* /assets/*
     handle @static {
         header Cache-Control "public, max-age=86400"

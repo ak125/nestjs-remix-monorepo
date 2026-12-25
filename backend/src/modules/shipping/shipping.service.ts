@@ -7,6 +7,7 @@ import {
 } from '@common/exceptions';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { ShippingCalculatorService } from '../cart/services/shipping-calculator.service';
+import { metropolitanShippingFeeTTC } from '../cart';
 
 /**
  * Service de gestion des expéditions post-commande
@@ -88,7 +89,9 @@ export class ShippingService extends SupabaseBaseService {
         totalWeightG = await this.shippingCalculator.getCartItemsWeight(items);
       }
 
-      const subtotal = parseFloat(order.ord_total_ttc || '0');
+      // Articles seuls : `ord_total_ttc` contient déjà le port et la consigne, et
+      // ferait passer une commande de 145 € au-dessus du seuil de gratuité.
+      const subtotal = parseFloat(order.ord_amount_ttc || '0');
 
       // Calculer via ShippingCalculatorService (grille Colissimo 2026 depuis DB)
       let fee: number;
@@ -100,8 +103,9 @@ export class ShippingService extends SupabaseBaseService {
           zone,
         );
       } else {
-        // Fallback si ShippingCalculatorService non injecté
-        fee = subtotal >= 150 ? 0 : 15.9;
+        // ShippingCalculatorService non injecté : la zone ne peut pas être
+        // déterminée, la règle de la France métropolitaine s'applique.
+        fee = metropolitanShippingFeeTTC(subtotal);
       }
 
       this.logger.log(
@@ -232,14 +236,16 @@ export class ShippingService extends SupabaseBaseService {
     try {
       this.logger.log(`Getting shipping methods for: ${zipCode}`);
 
+      if (this.shippingCalculator?.deliveryRefusal(zipCode)) return [];
+
       const zone = this.shippingCalculator
         ? this.shippingCalculator.determineZone(zipCode)
         : 'france';
 
-      // Calculer le tarif pour 1kg dans la zone
+      // Tarif d'un colis de 1 kg dans la zone (métropole : le forfait)
       const baseCost = this.shippingCalculator
         ? this.shippingCalculator.calculateByWeight(1000, 0, zone)
-        : 9.59;
+        : metropolitanShippingFeeTTC(0);
 
       return [
         {

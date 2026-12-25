@@ -84,11 +84,13 @@ export class HubsClusterService extends SupabaseBaseService {
         let totalUrls = 0;
 
         for (const subcategory of familyConfig.subcategories) {
+          if (subcategory.gamme_ids.length === 0) continue; // sans gamme en base
+
           // 1. Récupérer les pg_id pour cette sous-catégorie (INDEX uniquement!)
           const { data: gammes, error: gammeError } = await this.supabase
             .from('pieces_gamme')
             .select('pg_id')
-            .in('pg_name', subcategory.gamme_names)
+            .in('pg_id', subcategory.gamme_ids)
             .eq('pg_display', '1')
             .eq('pg_relfollow', '1'); // ⚠️ IMPORTANT: Seulement les gammes INDEX
 
@@ -369,11 +371,13 @@ export class HubsClusterService extends SupabaseBaseService {
     const subcategoryStats: Array<{ name: string; count: number }> = [];
 
     for (const subcategory of familyConfig.subcategories) {
+      if (subcategory.gamme_ids.length === 0) continue; // sans gamme en base
+
       // 1. Récupérer les pg_id pour cette sous-catégorie (INDEX uniquement)
       const { data: gammes, error: gammeError } = await this.supabase
         .from('pieces_gamme')
         .select('pg_id')
-        .in('pg_name', subcategory.gamme_names)
+        .in('pg_id', subcategory.gamme_ids)
         .eq('pg_display', '1')
         .eq('pg_relfollow', '1'); // INDEX only
 

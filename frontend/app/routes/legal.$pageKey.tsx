@@ -9,6 +9,8 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
+import { type GammePhotoCredits } from "~/components/content/ImageCredits";
+import { PhotoCreditsSection } from "~/components/content/PhotoCreditsSection";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
@@ -83,7 +85,9 @@ const staticPages: Record<string, LegalPageStatic> = {
 <h2>3. Garantie</h2>
 <p>Nos produits bénéficient de la garantie légale de conformité (2 ans).</p>
 <h2>4. Droit de rétractation</h2>
-<p>Vous disposez d'un délai de 14 jours pour exercer votre droit de rétractation.</p>
+<p>Vous disposez de 30 jours à compter de la réception pour nous retourner un produit et exercer votre droit de rétractation.</p>
+<p>Les frais de retour sont à votre charge, sauf si la pièce est défectueuse ou en cas d'erreur de notre part : ils sont alors à notre charge.</p>
+<p>Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>
 <h2>5. Contact</h2>
 <p>Pour toute question, contactez-nous à contact@automecanik.com</p>`,
   },
@@ -198,7 +202,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       "@type": "Organization",
       name: "AUTO PIÈCES EQUIPEMENTS",
       url: "https://www.automecanik.com",
-      logo: "https://www.automecanik.com/logo.png",
+      logo: SITE_CONFIG.logo.url,
       contactPoint: {
         "@type": "ContactPoint",
         telephone: SITE_CONFIG.contact.phone.raw,
@@ -327,8 +331,13 @@ export async function loader({ params }: LoaderFunctionArgs) {
   };
 }
 
+/** /mentions-legales réutilise cette page et y joint les auteurs des photos. */
+type LegalPageData = Awaited<ReturnType<typeof loader>> & {
+  photoCredits?: GammePhotoCredits[] | null;
+};
+
 export default function LegalPage() {
-  const { page } = useLoaderData<typeof loader>();
+  const { page, photoCredits } = useLoaderData() as LegalPageData;
   const params = useParams();
 
   return (
@@ -365,6 +374,10 @@ export default function LegalPage() {
             trackLinks={false}
           />
         </div>
+
+        {photoCredits !== undefined && (
+          <PhotoCreditsSection gammes={photoCredits} />
+        )}
 
         {/* Section Contact */}
         <div className="bg-blue-50 rounded-xl p-6 mb-8 border border-blue-100">

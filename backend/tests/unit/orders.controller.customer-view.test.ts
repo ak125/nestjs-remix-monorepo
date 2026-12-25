@@ -13,6 +13,7 @@
  */
 
 import 'reflect-metadata';
+import { NotFoundException } from '@nestjs/common';
 import { OrdersController } from '../../src/modules/orders/controllers/orders.controller';
 
 const ORDER_ID = 'ORD-1758000000000-123';
@@ -45,6 +46,16 @@ const LINE_FIELDS = [
   'orl_orls_id',
 ];
 
+const ADDRESS = {
+  civility: null,
+  lastName: 'Test',
+  firstName: 'Jean',
+  address: '1 rue de la Paix',
+  zipCode: '75002',
+  city: 'Paris',
+  country: 'France',
+};
+
 /** Commande telle que la rend `getOrderById` : toutes les colonnes. */
 function fullOrder() {
   return {
@@ -56,6 +67,7 @@ function fullOrder() {
     ord_date_pay: null,
     ord_amount_ht: '26.03',
     ord_amount_ttc: '31.24',
+    ord_deposit_ttc: '0.00',
     ord_tva: '5.21',
     ord_shipping_fee_ttc: '11.19',
     ord_total_ttc: '42.43',
@@ -110,7 +122,7 @@ function fullOrder() {
   };
 }
 
-function makeController() {
+function makeController(billingOn = false) {
   const supabase = {
     from: () => {
       const builder: Record<string, unknown> = {};
@@ -128,6 +140,11 @@ function makeController() {
   const ordersService = {
     getSupabaseClient: jest.fn(() => supabase),
     getOrderById: jest.fn().mockResolvedValue(fullOrder()),
+    getInvoiceAddresses: jest.fn().mockResolvedValue({
+      billing_address: ADDRESS,
+      delivery_address: ADDRESS,
+    }),
+    assertDeliverable: jest.fn(),
     createOrder: jest.fn().mockResolvedValue(fullOrder()),
     updateOrder: jest.fn().mockResolvedValue({
       ...fullOrder(),
@@ -143,6 +160,7 @@ function makeController() {
     {} as never, // authService — unused on these paths
     {} as never, // mailService — unused on these paths
     {} as never, // cacheService — unused on these paths
+    { isEnabled: () => billingOn } as never,
   );
   return { controller, ordersService };
 }
@@ -225,6 +243,52 @@ describe('routes du client — vue limitée de la commande', () => {
     ]);
   });
 
+  it('GET /api/orders/:id?view=invoice ajoute les seuls champs de la facture', async () => {
+    const { controller } = makeController();
+
+    const res = await controller.getOrderById(ORDER_ID, req(OWNER), 'invoice');
+
+    expectCustomerView(res.data, [
+      'customer_can_cancel',
+      'ord_parent',
+      'ord_date_pay',
+      'ord_deposit_ttc',
+      'billing_address',
+      'delivery_address',
+    ]);
+    expect(res.data).toMatchObject({
+      ord_parent: '0',
+      ord_date_pay: null,
+      ord_deposit_ttc: '0.00',
+      billing_address: ADDRESS,
+      delivery_address: ADDRESS,
+    });
+  });
+
+  it.each([undefined, '', 'admin', 'INVOICE'])(
+    'GET /api/orders/:id avec view=%j ne rend rien de plus',
+    async (view) => {
+      const { controller, ordersService } = makeController();
+
+      const res = await controller.getOrderById(ORDER_ID, req(OWNER), view);
+
+      expectCustomerView(res.data, ['customer_can_cancel']);
+      expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['un autre client', '99999'],
+    ['un visiteur non connecté', undefined],
+  ])('la facture est introuvable pour %s', async (_, userId) => {
+    const { controller, ordersService } = makeController();
+
+    await expect(
+      controller.getOrderById(ORDER_ID, req(userId), 'invoice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(ordersService.getInvoiceAddresses).not.toHaveBeenCalled();
+  });
+
   it('POST /api/orders rend la vue du client et ce que le paiement lit', async () => {
     const { controller } = makeController();
 
@@ -282,6 +346,19 @@ describe('routes du client — vue limitée de la commande', () => {
       ord_total_ttc: '42.43',
       ord_date: '2026-11-18T10:00:00.000Z',
     });
+  });
+
+  it('facturation active : la liste et la fiche ajoutent l’étape d’expédition', async () => {
+    const { controller } = makeController(true);
+
+    const list = await controller.listMyOrders({}, req(OWNER));
+    expect(list).toMatchObject({ fulfilmentStatuses: true });
+    expectCustomerView(list.data[0] as Record<string, unknown>, ['fulfilment']);
+    expect(list.data[0]).toMatchObject({ fulfilment: null });
+
+    const one = await controller.getOrderById(ORDER_ID, req(OWNER));
+    expectCustomerView(one.data, ['customer_can_cancel', 'fulfilment']);
+    expect(one.data).toMatchObject({ fulfilment: null });
   });
 
   it('la lecture de l’administration garde toutes les colonnes', async () => {

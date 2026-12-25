@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { Await, Link, useLoaderData, useLocation } from "react-router";
-import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import {
   MobileBottomBar,
   MobileBottomBarSpacer,
@@ -250,12 +249,12 @@ export function PiecesVehicleContent() {
       {/* Header moderne */}
       <div className="relative z-10">
         <PiecesHeader
+          h1={data.seo.h1}
           vehicle={data.vehicle}
           gamme={data.gamme}
           count={data.count}
           minPrice={data.minPrice}
           performance={data.performance}
-          compSwitch2={data.seo?.compSwitch2}
         />
       </div>
       {/* Fil d'ariane SEO optimise - Reutilisation composant Breadcrumbs */}
@@ -562,7 +561,6 @@ export function PiecesVehicleContent() {
         </div>
       </div>
       {/* Bouton retour en haut */}
-      <ScrollToTop />
       {/* Mobile bottom bar : Panier + Filtrer */}
       <MobileBottomBarSpacer />
       <MobileBottomBar>

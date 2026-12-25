@@ -23,6 +23,7 @@ import {
 } from '../services/orders.service';
 import { MailService } from '../../../services/mail.service';
 import { z } from 'zod';
+import { OrderBillingService } from '../services/order-billing.service';
 import { OrderLineSupplierService } from '../services/order-line-supplier.service';
 import { SupplierOrderPreparationService } from '../services/supplier-order-preparation.service';
 
@@ -32,6 +33,26 @@ const ConfirmSupplierSchema = z
   .object({
     splId: z.string().regex(/^[0-9]{1,9}$/),
     prixAchatUnitHt: z.number().positive(),
+  })
+  .strict();
+/**
+ * Numéro de suivi Colissimo saisi à la main : espaces retirés, majuscules.
+ * Borne large (8 à 30 lettres ou chiffres) : le numéro est recopié tel quel,
+ * aucun format de transporteur n'est inventé.
+ */
+const ShipOrderSchema = z
+  .object({
+    trackingNumber: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+      .pipe(
+        z
+          .string()
+          .regex(
+            /^[A-Z0-9]{8,30}$/,
+            'Numéro de suivi : 8 à 30 lettres ou chiffres',
+          ),
+      ),
   })
   .strict();
 const MarkRuptureSchema = z
@@ -48,14 +69,14 @@ const PrepareSupplierOrderSchema = z
   })
   .strict();
 
-function identifiant(valeur: string, nom: string): string {
+export function identifiant(valeur: string, nom: string): string {
   if (!IDENTIFIANT_TEXTE.test(valeur)) {
     throw new BadRequestException(`${nom} invalide`);
   }
   return valeur;
 }
 
-function valider<T>(schema: z.ZodType<T>, body: unknown): T {
+export function valider<T>(schema: z.ZodType<T>, body: unknown): T {
   const r = schema.safeParse(body ?? {});
   if (!r.success) {
     throw new BadRequestException(r.error.issues);
@@ -81,6 +102,7 @@ export class OrderActionsController {
     private readonly ordersService: OrdersService,
     private readonly lineSupplierService: OrderLineSupplierService,
     private readonly supplierOrderPreparation: SupplierOrderPreparationService,
+    private readonly billing: OrderBillingService,
   ) {}
 
   /**
@@ -308,13 +330,45 @@ export class OrderActionsController {
 
   /**
    * POST /api/admin/orders/:orderId/ship
-   * Expédier commande (statut 3 → 4)
+   * Mandat BM : l'admin ne saisit que le numéro de suivi. Le service pose le
+   * statut, la date, le lien de suivi et l'historique ; le mail client part
+   * une seule fois, du listener `ORDER_EVENTS.SHIPPED` (plus d'envoi ici, il
+   * doublait le mail). Facturation éteinte : `shipOrderBillingOff`.
    */
   @Post(':orderId/ship')
   @RequirePermission('canShip')
   async shipOrder(
     @Param('orderId') orderId: string,
-    @Body() body: { trackingNumber: string },
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    if (!this.billing.isEnabled())
+      return this.shipOrderBillingOff(
+        orderId,
+        body as { trackingNumber: string },
+      );
+    const { trackingNumber } = valider(ShipOrderSchema, body);
+    const userId = (req.user as { id?: unknown } | undefined)?.id;
+    const result = await this.orderActionsService.shipOrder(
+      identifiant(orderId, 'orderId'),
+      trackingNumber,
+      userId != null ? String(userId) : undefined,
+    );
+    this.logger.log(
+      `✅ Commande ${orderId} expédiée (suivi ${trackingNumber})`,
+    );
+    return {
+      success: true,
+      message: 'Commande expédiée ; le client est notifié par mail',
+      trackingNumber: result.trackingNumber,
+      trackingUrl: result.trackingUrl,
+    };
+  }
+
+  /** Expédier, facturation éteinte : comme avant le mandat BM, mail compris. */
+  private async shipOrderBillingOff(
+    orderId: string,
+    body: { trackingNumber: string },
   ) {
     try {
       if (!body.trackingNumber) {

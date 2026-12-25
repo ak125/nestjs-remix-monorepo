@@ -89,6 +89,7 @@ function runRollback(env = {}) {
   let stdout = "";
   try {
     stdout = execFileSync("bash", [ROLLBACK_SH], {
+      cwd: dir,
       encoding: "utf8",
       env: {
         ...process.env,

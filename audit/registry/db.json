@@ -2213,6 +2213,114 @@
     {
       "columns": [
         {
+          "hasDefault": false,
+          "name": "ind_ord_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_cst_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_total_ttc_cents",
+          "nullable": false,
+          "type": "bigint"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_total_ht_cents",
+          "nullable": false,
+          "type": "bigint"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_tva_cents",
+          "nullable": false,
+          "type": "bigint"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_snapshot",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_credited_lines",
+          "nullable": true,
+          "type": "jsonb"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_idempotency_key",
+          "nullable": true,
+          "type": "text NULL\n    CHECK (char_length(ind_idempotency_key) BETWEEN 8 AND 100)"
+        },
+        {
+          "hasDefault": false,
+          "name": "ind_created_by",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "hasDefault": true,
+          "name": "ind_created_at",
+          "nullable": false,
+          "type": "timestamptz"
+        }
+      ],
+      "deletePolicy": "FREE",
+      "domain": "UNKNOWN",
+      "id": "__invoice_document",
+      "inMigrations": [
+        "20261117_order_billing_capture_invoice.sql"
+      ],
+      "indexes": [],
+      "name": "__invoice_document",
+      "owner": "__unassigned__",
+      "risk": "low",
+      "rlsEnabled": true,
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/order-billing.service.ts"
+      ]
+    },
+    {
+      "columns": [
+        {
+          "hasDefault": false,
+          "name": "inc_year",
+          "nullable": true,
+          "type": "bigint PRIMARY KEY CHECK (inc_year BETWEEN 2026 AND 2999)"
+        }
+      ],
+      "deletePolicy": "FREE",
+      "domain": "UNKNOWN",
+      "id": "__invoice_number_counter",
+      "inMigrations": [
+        "20261117_order_billing_capture_invoice.sql"
+      ],
+      "indexes": [],
+      "name": "__invoice_number_counter",
+      "owner": "__unassigned__",
+      "risk": "low",
+      "rlsEnabled": true,
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
+      "columns": [
+        {
           "hasDefault": true,
           "name": "id",
           "nullable": true,
@@ -2693,6 +2801,104 @@
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/marketing/services/marketing-hub-data.service.ts"
+      ]
+    },
+    {
+      "columns": [
+        {
+          "hasDefault": false,
+          "name": "ocs_ord_id",
+          "nullable": true,
+          "type": "text PRIMARY KEY"
+        },
+        {
+          "hasDefault": true,
+          "name": "ocs_checked_at",
+          "nullable": false,
+          "type": "timestamptz"
+        },
+        {
+          "hasDefault": false,
+          "name": "ocs_updated_by",
+          "nullable": true,
+          "type": "text"
+        }
+      ],
+      "deletePolicy": "FREE",
+      "domain": "UNKNOWN",
+      "id": "__order_capture_state",
+      "inMigrations": [
+        "20261117_order_billing_capture_invoice.sql"
+      ],
+      "indexes": [],
+      "name": "__order_capture_state",
+      "owner": "__unassigned__",
+      "risk": "low",
+      "rlsEnabled": true,
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/order-billing.service.ts"
+      ]
+    },
+    {
+      "columns": [
+        {
+          "hasDefault": false,
+          "name": "opa_id",
+          "nullable": true,
+          "type": "bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+        },
+        {
+          "hasDefault": false,
+          "name": "opa_ord_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "hasDefault": false,
+          "name": "opa_reason",
+          "nullable": true,
+          "type": "text NOT NULL CHECK (char_length(btrim(opa_reason)) BETWEEN 3 AND 500)"
+        },
+        {
+          "hasDefault": false,
+          "name": "opa_supplement_ord_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "hasDefault": false,
+          "name": "opa_created_by",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "hasDefault": true,
+          "name": "opa_created_at",
+          "nullable": false,
+          "type": "timestamptz"
+        }
+      ],
+      "deletePolicy": "FREE",
+      "domain": "UNKNOWN",
+      "id": "__order_payment_adjustment",
+      "inMigrations": [
+        "20261117_order_billing_capture_invoice.sql"
+      ],
+      "indexes": [],
+      "name": "__order_payment_adjustment",
+      "owner": "__unassigned__",
+      "risk": "low",
+      "rlsEnabled": true,
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/orders/services/order-billing.service.ts"
       ]
     },
     {

@@ -24,6 +24,7 @@ import {
 } from "react-router";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 
+import { ImageCreditsLink } from "~/components/content/ImageCreditsLink";
 import { ErrorGeneric } from "~/components/errors";
 import {
   GammeHero,
@@ -41,6 +42,8 @@ import EquipementiersSection from "~/components/pieces/EquipementiersSection";
 import MotorisationsSection from "~/components/pieces/MotorisationsSection";
 import { R1RelatedBlocks } from "~/components/pieces/R1RelatedBlocks";
 import { R1SlotImage } from "~/components/pieces/R1SlotImage";
+import { useReturnPolicy } from "~/hooks/useRootData";
+import { elidePieceName, lowerPieceName } from "~/lib/seo-utils";
 import { fetchGammePageData } from "~/services/api/gamme-api.service";
 import {
   type GammePageDataV1,
@@ -63,6 +66,7 @@ import {
   buildR1Breadcrumbs,
   buildProofData,
   buildGammeJsonLd,
+  hasShownR1ImageCredits,
   sanitizePurchaseGuideForR1,
   type R1PurchaseGuideData,
 } from "~/utils/r1-builders";
@@ -74,6 +78,7 @@ import {
   buildSourceMapFromPack,
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import { getSelectorBrands } from "../utils/vehicle-brands.server";
@@ -544,7 +549,7 @@ export const meta: MetaFunction<typeof loader> = ({
     tagName: "link",
     rel: "preload",
     as: "image",
-    href: "https://www.automecanik.com/logo-navbar.webp",
+    href: "https://www.automecanik.com/logo-navbar-v2.webp",
   });
 
   return result;
@@ -608,6 +613,7 @@ export default function PiecesDetailPage() {
   const data = useLoaderData<
     typeof loader
   >() as unknown as PiecesPageLoaderData;
+  const returnPolicy = useReturnPolicy();
   const navigation = useNavigation();
   const navigate = useNavigate();
   // ⚡ Defer the vehicle-select navigation so the browser can paint the tap
@@ -615,7 +621,7 @@ export default function PiecesDetailPage() {
   const [, startVehicleSelectTransition] = useTransition();
 
   // Nom de la gamme en minuscule pour les titres
-  const n = (data.content?.pg_name || "pièce").toLowerCase();
+  const n = lowerPieceName(data.content?.pg_name || "pièce");
 
   // Blocs éditoriaux par section narrative (6 H2), précalculés dans le loader
   // (SSR). DOMPurify.sanitize (~9,5KB) + regex ne s'exécutent donc plus une
@@ -769,16 +775,18 @@ export default function PiecesDetailPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-              Compatibilité vérifiée
+              Sélection par véhicule
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               Expédié sous 24-48h
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Retours 30 jours
-            </span>
+            {returnPolicy && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {returnWindowLabel(returnPolicy)}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               Paiement sécurisé
@@ -834,7 +842,7 @@ export default function PiecesDetailPage() {
             {data.r1Images?.TYPES && (
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-3">
-                  Types de {n}
+                  Types {elidePieceName("de", n)}
                 </h3>
                 <R1SlotImage
                   path={data.r1Images.TYPES.path}
@@ -868,7 +876,7 @@ export default function PiecesDetailPage() {
           <GammeErrors
             errors={data.sectionPack?.sections.compatErrors.data}
             gammeName={data.content?.pg_name}
-            h2Override=" "
+            editorial={editorialBlocks.errorsSection}
           />
         </div>
       </section>
@@ -948,7 +956,7 @@ export default function PiecesDetailPage() {
       <section id="emplacement" className="py-10 px-4 sm:px-6 bg-white cv-auto">
         <div className="max-w-[1280px] mx-auto">
           <h2 className="text-2xl font-bold text-slate-900 mb-6">
-            Où se trouve le {n} et quand le remplacer
+            Où se trouve {elidePieceName("le", n)} et quand le remplacer
           </h2>
 
           {/* Image LOCATION + contenu éditorial — côte à côte si texte, sinon image seule */}
@@ -1099,6 +1107,10 @@ export default function PiecesDetailPage() {
           {data.relatedResources?.blocks && (
             <R1RelatedBlocks blocks={data.relatedResources.blocks} />
           )}
+          <ImageCreditsLink
+            pgId={data.gammeId}
+            shown={hasShownR1ImageCredits(data.r1Images)}
+          />
         </div>
       </section>
       <LazyFooter />

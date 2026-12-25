@@ -4,10 +4,18 @@
  */
 import { SITE_CONFIG } from "~/config/site";
 import { type GammePagePurchaseGuideData } from "~/types/gamme-page-contract.types";
+import { type R1ImagesBySlot, type R1ImageSlot } from "~/types/r1-images.types";
 import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
 import { resolveR1Faq } from "~/utils/r1-faq-merge";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
+
+/** Emplacements dont la page R1 affiche la photo ; l'image de partage (OG) n'est pas dans la page. */
+const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES", "PRICE", "LOCATION"];
+
+/** Une photo affichée sur la page R1 a un auteur à citer. */
+export const hasShownR1ImageCredits = (images?: R1ImagesBySlot): boolean =>
+  SHOWN_R1_SLOTS.some((slot) => images?.[slot]?.credited);
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -241,7 +249,7 @@ export function buildGammeJsonLd(params: {
         "@id": "https://www.automecanik.com/#organization",
         name: "Automecanik",
         url: "https://www.automecanik.com",
-        logo: "https://www.automecanik.com/logo.png",
+        logo: SITE_CONFIG.logo.url,
         contactPoint: {
           "@type": "ContactPoint",
           telephone: SITE_CONFIG.contact.phone.raw,
@@ -268,7 +276,7 @@ export function buildHeroProps(params: {
 }) {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
-    "400 000+ pièces",
+    "300 000+ pièces",
     "Expédié sous 24-48h",
     "Paiement sécurisé",
     "Experts gratuits",

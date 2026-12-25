@@ -10,7 +10,7 @@
 import { type PopularGamme, type PopularPart } from "~/types/brand.types";
 
 /** Types de blocs du contrat R7 (page-contract-r7.schema.ts) lus par la page. */
-export type R7ContentBlock =
+type R7ContentBlock =
   | { type: "paragraph"; text: string }
   | { type: "steps"; items: string[] }
   | { type: "table"; rows: [string, string][] };
