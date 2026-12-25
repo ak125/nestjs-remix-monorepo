@@ -48595,6 +48595,7 @@
         "backend/src/modules/seo/index.ts",
         "backend/src/modules/seo/registries/seo-feature-flag.registry.ts",
         "backend/src/modules/seo/services/chain/seo-chain-orchestrator.service.ts",
+        "backend/src/modules/seo/services/r1-noindex.config.ts",
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts",
         "backend/src/modules/seo/services/reference.service.ts",
         "backend/src/modules/seo/services/seo-title-engine.service.ts",
@@ -48602,7 +48603,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1334,
+      "loc": 1336,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -65755,6 +65756,30 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D3",
+      "id": "backend/src/modules/seo/services/r1-noindex.config.ts",
+      "importedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
+      ],
+      "imports": [],
+      "kind": "config",
+      "loc": 8,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo/services/r1-noindex.config.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D3",
@@ -66669,7 +66694,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 997,
+      "loc": 1000,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/services/sitemap-v10-indexability.test.ts",
       "risk": "high",
@@ -66895,6 +66920,7 @@
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/config/feature-flags.service.ts",
         "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
+        "backend/src/modules/seo/services/r1-noindex.config.ts",
         "backend/src/modules/seo/services/r4-consolidation-policy.service.ts",
         "backend/src/modules/seo/services/r4-noindex.config.ts",
         "backend/src/modules/seo/services/sitemap-v10-data.service.ts",
@@ -75838,7 +75864,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 948,
+      "loc": 968,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -117382,15 +117408,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "84a08cb0f3a035b656c4aeba4e760a1ebed4c13cb8c82411aa7ab3d1ddd044b5",
+      ".spec/00-canon/repository-registry/ownership.yaml": "a303792a316716c0791f3d4972a4b434bf3895bba4746b44b8f1e0f0281d4f1c",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3b3f9fbd7c78d0dce90814d514272002c5dcc9b244f96cac2c9449dca5b1c045",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "92421f892b4cd5b953cde94d68b64124fdf91b642a1211e02552103da20f4e53",
+      "audit/registry/files.json": "fe7679de383298c703db3abdecc4d8b657c0bcda8d3bd3e33f5ada1d89c9d883",
       "audit/registry/rpc.json": "cb2a5343ec4d0b1ce9aec085676eacab1f73aed7760ba1d4c65d4ef892ec295e",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "c3dda0e2b683"
+    "sotFingerprint": "3744aeb5459d"
   },
   "runtime": [
     {
