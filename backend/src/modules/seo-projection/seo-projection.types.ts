@@ -44,7 +44,7 @@ export const WRITER_CONTRACT_VERSION = '1.0.0';
  */
 // 1.2.0 : recopie `mountings`, `warning_md`, `checklist_md` (1.1.0 est pris par `qa`, #2078).
 export const PROJECTION_BUILDER_VERSION = '1.2.0'; // adaptateur export→DB (mapExportBlockToDbBlock)
-export const PROJECTION_PIPELINE_VERSION = '1.0.0'; // pipeline d'écriture (projectExports)
+export const PROJECTION_PIPELINE_VERSION = '1.1.0'; // pipeline d'écriture (projectExports)
 export const PROJECTION_EXTRACTOR_VERSION = '1.0.0'; // extraction facts/blocks depuis l'export
 export const PROJECTION_RUNNER_VERSION = '1.0.0'; // runner (processor → writer)
 /** Fallback si l'export ne déclare pas de `projection_contract_version` semver exploitable. */

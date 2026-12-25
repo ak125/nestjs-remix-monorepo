@@ -21,7 +21,7 @@ Pour V1, ce CSV est suffisant. Pour V2+ (volume scalé), migration obligatoire v
 | Colonne | Type | Notes |
 |---|---|---|
 | `video_id` | string | FK vers `scripts/published/<video_id>/` |
-| `plateforme` | enum | tiktok / instagram_reels / youtube_shorts / facebook_reels |
+| `plateforme` | enum | tiktok / instagram_reels / youtube_shorts / facebook_reels / youtube (vidéo longue) |
 | `format` | enum | ne-change-pas-trop-vite / symptome-3-causes / piece-expliquee |
 | `gamme` | string | slug gamme AutoMecanik |
 | `hook` | string | premiers 80 chars du hook (pour analyse pattern) |
@@ -36,6 +36,29 @@ Pour V1, ce CSV est suffisant. Pour V2+ (volume scalé), migration obligatoire v
 | `add_to_cart` | int | événements ATC GA4 attribuables |
 | `commentaires_utiles` | int | comptage manuel commentaires avec vrai symptôme/question |
 | `notes` | string | free-form observations owner |
+
+### Colonnes facultatives
+
+Les anciens exports sans ces colonnes restent lisibles ; leur relevé vaut J+7. Vide = non mesuré.
+
+| Colonne | Type | Notes |
+|---|---|---|
+| `jalon` | enum | `J7` ou `J28`, une ligne par jalon ; relevé manuel, aucune tâche planifiée |
+| `impressions_miniature`, `ctr_miniature` | int, float | YouTube Studio ; le CTR en % affiché |
+| `vues_recherche` | int | vues venues de la recherche YouTube |
+| `duree_moyenne_sec` | int | durée moyenne de visionnage |
+| `commandes_conservees` | int | total agrégé, payées, livrées et non retournées ; jamais une commande individuelle |
+
+### Lire le fichier
+
+```bash
+npx tsx scripts/analytics/video-performance.ts --mesures /chemin/video-performance.csv
+```
+
+Lecture seule, hors ligne. Un Short et une vidéo longue ne se comparent jamais, ni deux jalons
+différents. Les seuils V1 ne valent que pour les formats courts ; une vidéo longue se compare à la
+médiane d'au moins trois autres. L'action proposée (titre, miniature, démonstration, appel à
+l'action ou page cible) est une hypothèse à tester.
 
 ## Workflow
 
@@ -55,6 +78,7 @@ Pour V1, ce CSV est suffisant. Pour V2+ (volume scalé), migration obligatoire v
    - Plateforme native (vues, retention)
    - GA4 (clics, sessions, ATC via UTM)
    - Comptage manuel (commentaires utiles)
+   Un second relevé à J+28 s'ajoute sur une ligne `jalon=J28`.
 3. Skill `fafa-performance-analyzer` lit CSV → recommande next batch
 
 ## Anti-régression

@@ -2,7 +2,7 @@
 module: admin
 sources:
 - backend/src/modules/admin
-last_scan: '2026-11-10'
+last_scan: '2026-12-19'
 primary_files:
 - backend/src/modules/admin/admin.module.ts
 - backend/src/modules/admin/constants/seo-control.constants.ts
@@ -54,7 +54,6 @@ _Section à rédiger._
 - `R1KeywordPlanGatesService`
 - `R8VehicleEnricherService`
 - `R7BrandEnricherService`
-- `RagGammeReaderService`
 
 ### Providers (top 15)
 - `RegistryReaderService`
