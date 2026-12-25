@@ -81807,7 +81807,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 603,
+      "loc": 902,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -84910,7 +84910,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 92,
+      "loc": 158,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -104791,7 +104791,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 172,
+      "loc": 179,
       "owner": "@ak125",
       "path": "frontend/tests/unit/guide-parts-gamme-links.test.tsx",
       "risk": "medium",
@@ -106851,7 +106851,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 353,
+      "loc": 462,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-blocks.test.ts",
       "risk": "medium",
@@ -106871,7 +106871,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 280,
+      "loc": 383,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
       "risk": "medium",
@@ -117144,15 +117144,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "8e3a0bae07e9a0baea2e0dd51b0053b1ed9219fbda7dc552a7089fc140adff33",
+      ".spec/00-canon/repository-registry/ownership.yaml": "84a08cb0f3a035b656c4aeba4e760a1ebed4c13cb8c82411aa7ab3d1ddd044b5",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3f60ffd21ecbc61e97aed69d8f8aa676f22a5dbaf07cf816d6aca6c1f77e4e78",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "585fdf6e1c59176fa22b25a2e36ec8ff0ecf714acba7a9ac9b772554cbbaa20c",
+      "audit/registry/files.json": "0f6f5a7d6e576a44c673a775748b63fb4aecf4d173409f20f284bf7c45a7168a",
       "audit/registry/rpc.json": "cb2a5343ec4d0b1ce9aec085676eacab1f73aed7760ba1d4c65d4ef892ec295e",
       "audit/registry/runtime.json": "49fb697ec7425de2774e8d89f519f2dbd8872a04bdc137db7298d46ebeff1e47"
     },
-    "sotFingerprint": "8fe9e3175f0e"
+    "sotFingerprint": "ae516eae2b0a"
   },
   "runtime": [
     {
