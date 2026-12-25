@@ -63,6 +63,7 @@ import {
   extractEditorialBlocks,
   mergeFaqBlocks,
   readReplacementInterval,
+  readWearSigns,
   type EditorialBlocks,
 } from "~/utils/editorial-parser";
 import { parseGammePageData } from "~/utils/gamme-page-contract.utils";
@@ -277,7 +278,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 
     // Breadcrumbs (sans vehicule sur page gamme seule — evite hydration mismatch)
     // Aligné avec le JSON-LD BreadcrumbList (3 niveaux: Accueil → Pièces Auto → gamme)
-    const breadcrumbItems = buildR1Breadcrumbs(content?.pg_name || "Piece");
+    const breadcrumbItems = buildR1Breadcrumbs(content?.pg_name || "Pièce");
 
     // Substitution : 404/410 handling
     if (substitutionResponse) {
@@ -390,7 +391,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     const sectionPack = buildR1SectionPack({
       purchaseGuideData,
       proofData,
-      gammeName: pageData.content?.pg_name?.toLowerCase() || "piece",
+      gammeName: pageData.content?.pg_name?.toLowerCase() || "pièce",
       familleName: pageData.famille?.mf_name || "",
       gammeId: parseInt(gammeId, 10),
       selectorFaq: [],
@@ -441,6 +442,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
           pgId,
           pageData.content?.content,
         ),
+        wearSigns: readWearSigns(pgId, pageData.content?.content),
         // Listes différées : leur présence décide du bloc et de son raccourci.
         hasMotorisations: motorItems.length > 0,
         hasCatalogue: Boolean(pageData.catalogueMameFamille?.items?.length),
@@ -665,6 +667,7 @@ type PiecesPageSyncData = Omit<
   priceAdvice: ReturnType<typeof selectPriceAdvice>["advice"];
   checks: ReturnType<typeof getR1ChoiceRows>;
   replacementInterval: string | null;
+  wearSigns: string | null;
   hasMotorisations: boolean;
   hasCatalogue: boolean;
   referenceHref: string | null;
@@ -722,6 +725,7 @@ export default function PiecesDetailPage() {
   const evenShift = Boolean(offer) === hasFaq;
   const hasChoice = Boolean(
     data.replacementInterval ||
+    data.wearSigns ||
     checks.length ||
     editorialBlocks.chooseSection.length ||
     editorialBlocks.errorsSection.length ||
@@ -949,6 +953,9 @@ export default function PiecesDetailPage() {
             {/* Sous le titre : la phrase commence par « Il » ou « Sa » et s'y rapporte. */}
             {data.replacementInterval && (
               <p className="mb-6 text-slate-700">{data.replacementInterval}</p>
+            )}
+            {data.wearSigns && (
+              <p className="mb-6 text-slate-700">{data.wearSigns}</p>
             )}
 
             {checks.length > 0 && (

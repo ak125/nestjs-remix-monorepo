@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GammeChecklist from "~/components/gamme/GammeChecklist";
 import GammeQuickNav from "~/components/gamme/GammeQuickNav";
-import { extractEditorialBlocks } from "~/utils/editorial-parser";
+import {
+  extractEditorialBlocks,
+  readReplacementInterval,
+  readWearSigns,
+} from "~/utils/editorial-parser";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
 
 vi.mock("~/components/layout", () => ({
@@ -32,9 +36,19 @@ describe("Repères d'achat de la gamme", () => {
       { ...row, element: "  " },
       { element: "Boulon", howToCheck: "Dévisser le boulon" },
       { element: "Offre", howToCheck: "100 % compatible" },
-      { ...row, element: "Présence clapet anti-retour" },
+      { ...row, element: "Compatibilité huile longlife" },
     ];
     expect(getR1ChoiceRows({ source: "prompt", data }, 7)).toEqual([row]);
+  });
+  it("huile : garde le clapet anti-retour, tel qu'il est écrit en base", () => {
+    const clapet = {
+      element: "Présence clapet anti-retour",
+      howToCheck:
+        "Certains moteurs modernes l'exigent — consultez la fiche technique du véhicule",
+    };
+    expect(
+      getR1ChoiceRows({ source: "prompt", data: [row, clapet] }, 7),
+    ).toEqual([row, clapet]);
   });
   it.each(["Type de filtre", "Essieu", "Type de filtration"])(
     "conserve le repère %s",
@@ -88,6 +102,25 @@ it("garde uniquement un lien R4 existant et cohérent avec la gamme", () => {
       "filtre-a-huile",
     ),
   ).toBeNull();
+});
+
+describe("Signes d'usure du disque de frein", () => {
+  const signes =
+    "Un disque usé ou voilé allonge la distance de freinage, transmet des vibrations au volant et détruit prématurément les plaquettes neuves.";
+  const texte = `<h2>Disque de frein : rôle</h2><p>Le <strong>disque</strong> ralentit la roue.</p><p>${signes} Sa durée de vie moyenne est de <strong>60 000 à 80 000 km</strong> en usage mixte. Pièces 100 % compatibles.</p>`;
+  it("reprend la phrase en base, seule et mot pour mot", () => {
+    expect(readWearSigns(82, texte)).toBe(signes);
+    expect(readReplacementInterval(82, texte)).toBe(
+      "Sa durée de vie moyenne est de 60 000 à 80 000 km en usage mixte.",
+    );
+  });
+  it.each([
+    ["autre gamme", 7, texte],
+    ["phrase absente", 82, "<p>Le disque ralentit la roue.</p>"],
+    ["texte absent", 82, null],
+  ])("n'affiche rien : %s", (_cas, gamme, html) => {
+    expect(readWearSigns(gamme, html)).toBeNull();
+  });
 });
 
 describe("Affichage progressif des repères R1", () => {

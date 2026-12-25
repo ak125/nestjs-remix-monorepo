@@ -86,7 +86,7 @@ export function buildR1Breadcrumbs(pgName: string) {
   return [
     { label: "Accueil", href: "/" },
     { label: "Pièces Auto", href: "/pieces" },
-    { label: pgName || "Piece", current: true as const },
+    { label: pgName || "Pièce", current: true as const },
   ];
 }
 

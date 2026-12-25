@@ -225,12 +225,37 @@ export function readReplacementInterval(
   // Filtre à huile : aucun kilométrage, l'intervalle est celui du constructeur.
   if (gammeId === 7)
     return "Il se remplace à chaque vidange, à l'intervalle prévu par le constructeur et indiqué dans le carnet d'entretien, au minimum une fois par an.";
-  if (gammeId !== 82 || !html) return null;
+  if (gammeId !== 82) return null;
+  return readSentence(
+    html,
+    /(?:^|[.!?] )(Sa durée de vie moyenne est .+?[.!?])(?= \p{Lu}|$)/u,
+  );
+}
+
+/**
+ * Signes d'usure du disque de frein, lus dans le même paragraphe et pour la même
+ * raison. Un choix de cette gamme : le reste de R1 garde son tri (isR3R5Content).
+ */
+export function readWearSigns(
+  gammeId: number,
+  html: string | null | undefined,
+): string | null {
+  if (gammeId !== 82) return null;
+  return readSentence(
+    html,
+    /(?:^|[.!?] )(Un disque usé .+?[.!?])(?= \p{Lu}|$)/u,
+  );
+}
+
+/** Première phrase d'un paragraphe reconnue par `pattern`, en texte seul. */
+function readSentence(
+  html: string | null | undefined,
+  pattern: RegExp,
+): string | null {
+  if (!html) return null;
   for (const paragraph of readEditorialFaqDom(html)?.querySelectorAll("p") ??
     []) {
-    const sentence = cleanText(paragraph.textContent ?? "").match(
-      /(?:^|[.!?] )(Sa durée de vie moyenne est .+?[.!?])(?= \p{Lu}|$)/u,
-    );
+    const sentence = cleanText(paragraph.textContent ?? "").match(pattern);
     if (sentence) return sentence[1];
   }
   return null;

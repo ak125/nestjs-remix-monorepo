@@ -8,6 +8,7 @@ import GammeErrors from "~/components/gamme/GammeErrors";
 import GammeHero from "~/components/gamme/GammeHero";
 import GammeQuickNav from "~/components/gamme/GammeQuickNav";
 import { extractEditorialBlocks } from "~/utils/editorial-parser";
+import { buildR1Breadcrumbs } from "~/utils/r1-builders";
 
 vi.mock("~/components/vehicle/VehicleSelector", () => ({
   default: () => <div data-testid="selecteur" />,
@@ -92,6 +93,23 @@ describe("Ordre C de la page R1", () => {
         "true",
       );
     }
+  });
+});
+
+describe("Textes écrits dans la page R1", () => {
+  it("affiche les signes d'usure dans « Bien choisir », sous la périodicité", () => {
+    const reperes = [
+      'id="bien-choisir"',
+      "{data.replacementInterval}</p>",
+      "{data.wearSigns}</p>",
+      "checks.length > 0 && (",
+    ].map(place);
+    expect(reperes).toEqual([...reperes].sort((a, b) => a - b));
+  });
+
+  it("écrit « pièce » avec son accent dans les textes de repli", () => {
+    expect(route).not.toMatch(/\|\| "piece"/i);
+    expect(buildR1Breadcrumbs("")[2].label).toBe("Pièce");
   });
 });
 

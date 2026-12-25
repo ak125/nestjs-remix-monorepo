@@ -125,7 +125,11 @@ describe("Périodicité dans « Bien choisir »", () => {
     const vu = await page(DISQUE, { content: texteDisque(balisee) });
     const texte = vu.bloc("bien-choisir")!.textContent!;
     expect(texte.split(DUREE)).toHaveLength(2);
-    expect(texte).not.toMatch(/100 % compatibles|allonge la distance/);
+    expect(texte).not.toMatch(/100 % compatibles/);
+    // Signes d'usure du même paragraphe, remis à la demande du mandat KE-80.
+    const signes = texteDisque(DUREE).match(/Un disque usé [^.]+\./)![0];
+    expect(texte.split(signes)).toHaveLength(2);
+    expect(texte.indexOf(DUREE)).toBeLessThan(texte.indexOf(signes));
     cleanup();
 
     const autre = "Sa durée de vie moyenne est indiquée par le constructeur.";

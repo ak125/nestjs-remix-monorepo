@@ -98,10 +98,8 @@ export function getR1ChoiceRows(
       hasWorkshopSteps(text) ||
       hasR1SelectionClaim(text) ||
       isR3R5Content(text) ||
-      (gammeId === 7 &&
-        /^(présence clapet anti[- ]retour|compatibilité huile longlife)$/i.test(
-          key,
-        ))
+      // Normes d'huile longue durée : aucune source retenue pour ce critère.
+      (gammeId === 7 && /^compatibilité huile longlife$/i.test(key))
     )
       return false;
     seen.add(key);
