@@ -81724,7 +81724,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 890,
+      "loc": 902,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -106788,7 +106788,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 345,
+      "loc": 383,
       "owner": "@ak125",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
       "risk": "medium",
@@ -117065,11 +117065,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "accf7f6a4f5db0c27acb47bd0ec5b438f5de8dd250b079b49650d1b66899aace",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "63af46e6fbc51c9336fc5b8e9c261beaaeca2dbee14b473631a251784065c4f5",
+      "audit/registry/files.json": "72d17ec4a3f262b3dad05e8dbdaab0c0ea3d3db3f3cd48df00bd7e9eae30bd1b",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "49fb697ec7425de2774e8d89f519f2dbd8872a04bdc137db7298d46ebeff1e47"
     },
-    "sotFingerprint": "324aefbc1dcc"
+    "sotFingerprint": "560f6f5342b5"
   },
   "runtime": [
     {

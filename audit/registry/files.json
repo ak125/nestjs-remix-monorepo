@@ -50456,7 +50456,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 890,
+      "loc": 902,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -74570,7 +74570,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 345,
+      "loc": 383,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
       "risk": "low",
