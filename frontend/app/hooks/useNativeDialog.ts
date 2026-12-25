@@ -21,10 +21,23 @@ import { useCallback, useEffect, useRef } from "react";
 interface UseNativeDialogOptions {
   /** Appelé quand le dialog se ferme (Échap natif, clic backdrop, ou close()). */
   onClose?: () => void;
+  /**
+   * Ouvre après la prochaine image affichée, pas pendant le toucher.
+   * `showModal()` rend le reste du document inerte : le navigateur recalcule
+   * alors toute la page (environ 700 ms sur un téléphone lent, page de pièces).
+   * Exécuté dans le toucher, ce calcul fige l'écran ; différé, le toucher répond
+   * d'abord.
+   */
+  afterPaint?: boolean;
 }
 
-export function useNativeDialog({ onClose }: UseNativeDialogOptions = {}) {
+export function useNativeDialog({
+  onClose,
+  afterPaint = false,
+}: UseNativeDialogOptions = {}) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Annule une ouverture différée qui n'a pas encore eu lieu.
+  const cancelPending = useRef<(() => void) | null>(null);
   // Quand mousedown et mouseup ciblent des éléments différents, le navigateur
   // dispatch le click sur leur ancêtre commun — qui EST le <dialog> si un geste
   // commence dans le contenu et relâche sur le backdrop/gutter (ex. sélection
@@ -38,20 +51,42 @@ export function useNativeDialog({ onClose }: UseNativeDialogOptions = {}) {
   };
 
   const open = useCallback(() => {
-    const d = ref.current;
-    if (d && !d.open) {
-      d.showModal();
-      lockScroll(true);
-    }
-  }, []);
+    const show = () => {
+      cancelPending.current = null;
+      const d = ref.current;
+      if (d?.isConnected && !d.open) {
+        d.showModal();
+        lockScroll(true);
+      }
+    };
+    if (!afterPaint) return show();
+    if (cancelPending.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // rAF s'exécute avant l'affichage de l'image, setTimeout juste après.
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(show, 0);
+    });
+    cancelPending.current = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      cancelPending.current = null;
+    };
+  }, [afterPaint]);
 
   const close = useCallback(() => {
+    cancelPending.current?.();
     const d = ref.current;
     if (d?.open) d.close(); // déclenche l'event `close` → onClose ci-dessous
   }, []);
 
   // Garantit le déverrouillage du scroll si le composant disparaît pendant l'ouverture.
-  useEffect(() => () => lockScroll(false), []);
+  useEffect(
+    () => () => {
+      cancelPending.current?.();
+      lockScroll(false);
+    },
+    [],
+  );
 
   /** Props à étaler sur l'élément <dialog>. */
   const dialogProps = {
