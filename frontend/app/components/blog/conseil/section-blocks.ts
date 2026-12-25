@@ -444,7 +444,7 @@ export function prepareSections<T extends R3Section>(sections: readonly T[]) {
 }
 
 /** A part of the list. No `href` when no gamme page can be served for it. */
-export interface PartItem {
+interface PartItem {
   name: string;
   href?: string;
 }
@@ -485,7 +485,7 @@ function stripTags(html: string): string {
 }
 
 /** Extract the parts of the S7 HTML content, once each. */
-export function parseParts(html: string): PartItem[] {
+function parseParts(html: string): PartItem[] {
   const parts = new Map<string, PartItem>();
   for (const match of html.matchAll(PART_RE)) {
     const href = match[1];
@@ -774,6 +774,11 @@ const CONDITION =
   /(?:^|[^a-zà-ÿ])(?:si|s['’]il|sauf|tant que|à froid|à chaud|moteur (?:tournant|arrêté|chaud|froid|coupé|éteint)|contact (?:mis|coupé))(?![a-zà-ÿ])/i;
 /** Au-delà, la phrase et ce qui l'introduit ne tiennent pas dans le résumé. */
 const MAX_INTRODUCED = 200;
+/** Titre propre à la ligne : « Véhicule : l'étrier doit être prévu pour… ». */
+const OWN_TITLE = /^[^.!?:;]{2,60}\s?:\s/;
+/** Annonce négative : sans elle, la ligne dirait le contraire. */
+const NEGATIVE_LEAD =
+  /(?:^|[^a-zà-ÿ])(?:ne|n['’][a-zà-ÿ]+|pas|jamais|évite[rz]|interdit[es]*|erreurs?)(?![a-zà-ÿ])/i;
 
 interface SummaryLine {
   text: string;
@@ -823,11 +828,18 @@ function summarySentence({ text, lead }: SummaryLine): string | null {
   const sentence = first && beforeAside(first);
   if (!sentence || !lead) return sentence;
   const whole = `${lead.replace(/\s*:?$/, "\u{a0}:")} ${sentence}`;
-  return whole.length <= MAX_INTRODUCED &&
-    !sentence.endsWith("…") &&
-    beforeAside(lead) === lead
-    ? whole
-    : null;
+  if (
+    whole.length > MAX_INTRODUCED ||
+    sentence.endsWith("…") ||
+    beforeAside(lead) !== lead
+  )
+    return null;
+  // La ligne a déjà son titre : une simple annonce n'est pas collée devant.
+  return OWN_TITLE.test(sentence) &&
+    !CONDITION.test(lead) &&
+    !NEGATIVE_LEAD.test(lead)
+    ? sentence
+    : whole;
 }
 
 interface SummaryPoint {
