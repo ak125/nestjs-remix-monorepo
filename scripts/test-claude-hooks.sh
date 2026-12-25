@@ -1276,28 +1276,27 @@ assert_contains "bash-guard 5b: cible du lien intacte" "keep" "$(ls "$G5/shared/
 rm -rf "$G5"
 
 # ============================================================
-# Guard : pretool-supabase-guard.sh — Guard 6 (DML direct sur tables gouvernées)
+# Guard : pretool-supabase-guard.sh — base en lecture seule pour les agents
 # ============================================================
 
 echo ""
-echo "=== pretool-supabase-guard.sh (Guard 6 DML) ==="
+echo "=== pretool-supabase-guard.sh (lecture seule) ==="
 
 run_sql_guard() {
   echo "{\"tool_name\":\"mcp__supabase__execute_sql\",\"tool_input\":{\"query\":\"$1\"}}" | bash scripts/claude-hooks/pretool-supabase-guard.sh >/dev/null 2>&1
   echo $?
 }
 
-# BLOCK : DML brut sur pieces / pieces_price / __seo_*
+# BLOCK : toute écriture, quelle que soit la table (#2240 ; cas détaillés dans
+# scripts/claude-hooks/pretool-supabase-guard.test.sh)
 assert_exit "sql-guard: UPDATE pieces_price → BLOCK"           "2" "$(run_sql_guard 'UPDATE pieces_price SET pri_dispo=1')"
 assert_exit "sql-guard: UPDATE pieces → BLOCK"                 "2" "$(run_sql_guard 'UPDATE pieces SET x=1 WHERE id=1')"
 assert_exit "sql-guard: DELETE FROM __seo_keywords → BLOCK"    "2" "$(run_sql_guard 'DELETE FROM __seo_keywords WHERE id=1')"
 assert_exit "sql-guard: lowercase update public.pieces_price → BLOCK" "2" "$(run_sql_guard 'update public.pieces_price set x=1')"
-# ALLOW : pas de faux positif (autre table pieces_*, SELECT, INSERT hors scope owner)
-assert_exit "sql-guard: UPDATE pieces_relation_type → allow"  "0" "$(run_sql_guard 'UPDATE pieces_relation_type SET x=1')"
+assert_exit "sql-guard: UPDATE pieces_relation_type → BLOCK"  "2" "$(run_sql_guard 'UPDATE pieces_relation_type SET x=1')"
 assert_exit "sql-guard: SELECT FROM pieces → allow"           "0" "$(run_sql_guard 'SELECT * FROM pieces')"
-assert_exit "sql-guard: INSERT pieces_price → allow (scope=UPDATE/DELETE)" "0" "$(run_sql_guard 'INSERT INTO pieces_price (id) VALUES (1)')"
-# Sanity : guard existant (Guard 1) toujours actif
-assert_exit "sql-guard: DROP TABLE foo (no IF EXISTS) → BLOCK (G1)" "2" "$(run_sql_guard 'DROP TABLE foo')"
+assert_exit "sql-guard: INSERT pieces_price → BLOCK"          "2" "$(run_sql_guard 'INSERT INTO pieces_price (id) VALUES (1)')"
+assert_exit "sql-guard: DROP TABLE foo → BLOCK" "2" "$(run_sql_guard 'DROP TABLE foo')"
 
 # Enveloppe illisible → BLOCK (échec fermé ; avant : exit 0, toutes les gardes muettes)
 run_sql_guard_raw() {
@@ -1316,13 +1315,14 @@ assert_exit "sql-guard: deux enveloppes concaténées → BLOCK"        "2" "$(r
 assert_contains "sql-guard: motif de refus explicite" "enveloppe PreToolUse illisible" \
   "$(printf 'not json' | bash scripts/claude-hooks/pretool-supabase-guard.sh 2>&1)"
 assert_exit "sql-guard: enveloppe execute_sql complète → allow"      "0" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__execute_sql","tool_input":{"project_id":"p","query":"SELECT 1"}}')"
-assert_exit "sql-guard: enveloppe apply_migration complète → allow"  "0" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__apply_migration","tool_input":{"project_id":"p","name":"add_idx","query":"CREATE INDEX IF NOT EXISTS i ON t (c)"}}')"
+assert_exit "sql-guard: enveloppe apply_migration complète → BLOCK"  "2" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__apply_migration","tool_input":{"project_id":"p","name":"add_idx","query":"CREATE INDEX IF NOT EXISTS i ON t (c)"}}')"
 
-# Migration longue : instruction en ligne 1, ~1 Mo de lignes ensuite (même défaut
-# SIGPIPE que bash-guard). Les cas allow vérifient que la correction ne bloque pas à tort.
+# Requête longue : instruction en ligne 1, ~1 Mo de lignes ensuite (même défaut SIGPIPE que
+# bash-guard). Par execute_sql : apply_migration est refusé d'office, la longueur n'y serait
+# pas testée. Le cas allow vérifie que la correction ne bloque pas à tort.
 LONG_SQL_PAD=$(awk 'BEGIN { for (i = 0; i < 100000; i++) print "-- padding" }')
 run_sql_guard_long() {
-  jq -Rsc '{tool_name:"mcp__supabase__apply_migration",tool_input:{name:"m",query:.}}' <<<"$1"$'\n'"$LONG_SQL_PAD" \
+  jq -Rsc '{tool_name:"mcp__supabase__execute_sql",tool_input:{query:.}}' <<<"$1"$'\n'"$LONG_SQL_PAD" \
     | bash scripts/claude-hooks/pretool-supabase-guard.sh >/dev/null 2>&1
   echo $?
 }
@@ -1330,7 +1330,7 @@ assert_exit "sql-guard: DROP TABLE foo + 1 Mo → BLOCK"         "2" "$(run_sql_
 assert_exit "sql-guard: TRUNCATE foo + 1 Mo → BLOCK"           "2" "$(run_sql_guard_long 'TRUNCATE foo;')"
 assert_exit "sql-guard: DISABLE RLS + 1 Mo → BLOCK"            "2" "$(run_sql_guard_long 'ALTER TABLE foo DISABLE ROW LEVEL SECURITY;')"
 assert_exit "sql-guard: UPDATE pieces_price + 1 Mo → BLOCK"    "2" "$(run_sql_guard_long 'UPDATE pieces_price SET pri_dispo=1;')"
-assert_exit "sql-guard: DROP TABLE IF EXISTS + 1 Mo → allow"   "0" "$(run_sql_guard_long 'DROP TABLE IF EXISTS foo;')"
+assert_exit "sql-guard: DROP TABLE IF EXISTS + 1 Mo → BLOCK"   "2" "$(run_sql_guard_long 'DROP TABLE IF EXISTS foo;')"
 assert_exit "sql-guard: SELECT 1 + 1 Mo → allow"               "0" "$(run_sql_guard_long 'SELECT 1;')"
 
 # ============================================================
