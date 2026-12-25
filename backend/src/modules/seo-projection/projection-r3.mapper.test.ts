@@ -724,3 +724,15 @@ describe('mapR3Projection — 8. bloc hors contrat → block_contract_invalid, a
     });
   });
 });
+
+it.each(
+  [[], ['invalide'], ['oem:'], ['oem:avec espace'], ['autre:ref']].map(
+    (ids) => ({ ids }),
+  ),
+)('refuse une source vide ou mal formée %#', ({ ids }) => {
+  const r = mapR3Projection(
+    envelope([r3('function', 'rôle', ids), r3('failure_symptoms', 'signes')]),
+  );
+  expect(r.ready).toBe(false);
+  expect(r.invalid.length).toBeGreaterThan(0);
+});

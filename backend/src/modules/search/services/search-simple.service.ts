@@ -3,6 +3,7 @@ import { normalizeAlias } from '@repo/seo-url-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
+import { ilikeContains } from '@common/utils/postgrest-filter.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import { buildRackImageUrl } from '../../catalog/utils/image-urls.utils';
 
@@ -134,12 +135,55 @@ interface SearchPieceRecord {
   [key: string]: unknown;
 }
 
+/**
+ * Prix de vente croissant, sans déplacer les gammes ni les niveaux de
+ * correspondance : une pièce ne change de place qu'avec celles de même gamme et
+ * de même `_prsKind`. Dans ce couple, la référence saisie (`isExact`) passe
+ * devant ; une pièce sans prix valide va à la fin ; à prix égal, l'ordre reçu
+ * est gardé.
+ */
+export function sortByPriceWithinGroups<
+  T extends Pick<SearchItem, 'categoryId' | '_prsKind' | '_priceVenteTTC'>,
+>(items: readonly T[], isExact: (item: T) => boolean): T[] {
+  const groups = new Map<
+    string,
+    Array<{ item: T; place: number; price: number; exact: boolean }>
+  >();
+  items.forEach((item, place) => {
+    const key = `${item.categoryId}:${item._prsKind}`;
+    const price = Number(item._priceVenteTTC);
+    const entry = {
+      item,
+      place,
+      price: price > 0 ? price : Infinity,
+      exact: isExact(item),
+    };
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  });
+
+  const sorted = [...items];
+  for (const group of groups.values()) {
+    const places = group.map((entry) => entry.place);
+    group.sort((a, b) => {
+      if (a.price === Infinity || b.price === Infinity)
+        return Number(a.price === Infinity) - Number(b.price === Infinity);
+      return Number(b.exact) - Number(a.exact) || a.price - b.price;
+    });
+    group.forEach((entry, rank) => {
+      sorted[places[rank]] = entry.item;
+    });
+  }
+  return sorted;
+}
+
 @Injectable()
 export class SearchSimpleService extends SupabaseBaseService {
   protected readonly logger = new Logger(SearchSimpleService.name);
 
   // 🔑 Cache
-  private readonly OEM_CACHE_PREFIX = 'search:v2:oem:';
+  private readonly OEM_CACHE_PREFIX = 'search:v3:oem:';
   private readonly OEM_CACHE_TTL = 3600; // 1h
   private readonly GENERAL_CACHE_TTL = 1800; // 30min
   private readonly GAMME_INDEX_CACHE_KEY = 'search:v2:gamme-index';
@@ -247,6 +291,15 @@ export class SearchSimpleService extends SupabaseBaseService {
       cleanedForSearch.replace(/([A-Z])(\d)/g, '$1 $2'), // Avec espace "KH 22"
       cleanedForSearch.replace(/([A-Z])(\d)/g, '$1-$2'), // Avec tiret "KH-22"
     ];
+    // prs_search est écrit sans séparateur : "HU 712/11 X" y vaut "HU71211X"
+    const hasSlash = cleanedForSearch.includes('/');
+    if (hasSlash) {
+      const withoutSlash = this.cleanReference(cleanedForSearch).replace(
+        /\//g,
+        '',
+      );
+      if (withoutSlash) queryVariants.push(withoutSlash);
+    }
     const uniqueVariants = [...new Set(queryVariants)];
 
     const cacheKey = `${this.OEM_CACHE_PREFIX}${cleanQuery}:p${page}:l${limit}:f${JSON.stringify(
@@ -318,6 +371,13 @@ export class SearchSimpleService extends SupabaseBaseService {
       `📋 ${searchRefs.length} références trouvées dans pieces_ref_search`,
     );
 
+    // Avec une barre oblique, les lignes trouvées sont celles de la forme sans
+    // barre : la référence telle que saisie reste cherchée dans pri_ref.
+    const priceMatches =
+      searchRefs.length === 0 || hasSlash
+        ? await this.findPricesByRef(uniqueVariants[0])
+        : [];
+
     // FALLBACK: Si pieces_ref_search est vide, rechercher dans pieces_price.pri_ref (beaucoup plus rapide !)
     let pieceIds: number[] = [];
     const prsKindMap = new Map<string, string>();
@@ -327,17 +387,6 @@ export class SearchSimpleService extends SupabaseBaseService {
         `⚠️ pieces_ref_search vide, fallback OPTIMISÉ sur pieces_price.pri_ref`,
       );
 
-      // ✅ OPTIMISATION: Rechercher dans pieces_price.pri_ref (indexé et plus rapide)
-      // Utiliser seulement la variante principale pour la performance
-      const mainVariant = uniqueVariants[0];
-      const fallbackPricesResult = await this.client
-        .from(TABLES.pieces_price)
-        .select('pri_piece_id_i, pri_ref, pri_pm_id, pri_dispo')
-        .ilike('pri_ref', `%${mainVariant}%`)
-        .eq('pri_dispo', '1')
-        .limit(100); // Limite raisonnable pour la performance
-
-      const priceMatches = fallbackPricesResult.data || [];
       this.logger.log(
         `🔄 Fallback: ${priceMatches.length} prix trouvés via pri_ref`,
       );
@@ -470,9 +519,14 @@ export class SearchSimpleService extends SupabaseBaseService {
     }
 
     // 2) Récupérer pièces visibles (piece_display=1) + champs utiles
-    pieceIds = [...new Set(searchRefs.map((r) => r.prs_piece_id_i))].filter(
-      (v) => Number.isFinite(v),
-    );
+    // (les pièces trouvées par la référence saisie ont prs_kind = '0', comme au repli)
+    for (const p of priceMatches) prsKindMap.set(String(p.pri_piece_id_i), '0');
+    pieceIds = [
+      ...new Set([
+        ...priceMatches.map((p) => p.pri_piece_id_i),
+        ...searchRefs.map((r) => r.prs_piece_id_i),
+      ]),
+    ].filter((v) => Number.isFinite(v));
 
     if (pieceIds.length === 0) {
       return this.processResults(
@@ -624,6 +678,31 @@ export class SearchSimpleService extends SupabaseBaseService {
       categoryFilter,
       cacheKey,
     );
+  }
+
+  /**
+   * Prix disponibles dont la référence contient la saisie. Une référence avec
+   * barre oblique est cherchée telle quelle, sans espace et espacée :
+   * "HU712/11X" et "HU 712/11 X" trouvent la même pièce.
+   */
+  private async findPricesByRef(ref: string) {
+    const compact = ref.replace(/\s+/g, '');
+    const spaced = compact.replace(/[A-Z](?=\d)|\d(?=[A-Z])/g, '$& ');
+    const forms = ref.includes('/')
+      ? [...new Set([ref, compact, spaced])]
+      : [ref];
+
+    const prices = this.client
+      .from(TABLES.pieces_price)
+      .select('pri_piece_id_i, pri_ref, pri_pm_id, pri_dispo');
+    const matching =
+      forms.length === 1
+        ? prices.ilike('pri_ref', `%${ref}%`)
+        : prices.or(
+            forms.map((f) => `pri_ref.ilike.${ilikeContains(f)}`).join(','),
+          );
+    const { data } = await matching.eq('pri_dispo', '1').limit(100); // Limite raisonnable pour la performance
+    return data || [];
   }
 
   private async processResults(
@@ -793,8 +872,8 @@ export class SearchSimpleService extends SupabaseBaseService {
       );
     }
 
-    // PAS DE TRI ICI - Les pièces sont déjà triées par prs_kind puis prix avant l'appel à processResults()
-    // Le tri initial (ligne 318-323) respecte la logique PHP : ORDER BY PRS_KIND, PIECE_QTY_SALE*PRI_VENTE_TTC
+    // Les pièces arrivent triées par prs_kind puis PIECE_QTY_SALE*PRI_VENTE_TTC décroissant (logique PHP) :
+    // cet ordre fixe la suite des gammes. Le prix affiché les range ensuite dans chaque gamme, avant le découpage.
     const isOEMSearch = items.some((it) => it._isOEM);
 
     // Nettoyage flags internes
@@ -811,7 +890,11 @@ export class SearchSimpleService extends SupabaseBaseService {
 
     // Pagination
     const total = items.length;
-    const pageItems = items.slice(offset, offset + limit);
+    const exactRef = this.cleanReference(cleanQuery).toUpperCase();
+    const pageItems = sortByPriceWithinGroups(
+      items,
+      (it) => this.cleanReference(it.reference).toUpperCase() === exactRef,
+    ).slice(offset, offset + limit);
 
     this.logger.log(
       `✅ Retour: ${pageItems.length}/${total} en ${Date.now() - startTime}ms`,

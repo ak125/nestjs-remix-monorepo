@@ -101,7 +101,7 @@ Si une entrée minimale manque :
 
 # EVIDENCE CONTRACT
 Sources admissibles uniquement :
-- RAG admissible
+- WIKI validé et projections autorisées
 - DB admissible
 - contrat R3 actif
 - brief validé
@@ -119,6 +119,11 @@ Si evidence insuffisante pour une section critique :
 
 # VALIDATION CHECKS
 Tu dois contrôler obligatoirement :
+
+Lire [.claude/skills/automecanik-digital-intelligence/references/medias.md](../../../../.claude/skills/automecanik-digital-intelligence/references/medias.md) §6
+pour toute création ou revue. Contrôler le dossier du 06 séparément. Écarter le
+média non justifié, préserver le texte et les alertes. Aucune note interne dans la page.
+Ne pas modifier le JSON. Préserver #diagnostic-rapide et /diagnostic-auto.
 
 ## 1. Pureté de rôle
 - la surface reste centrée sur l'action
@@ -178,17 +183,17 @@ Un "conseil" qui parle surtout :
 - des promos ou du stock.
 
 ## Cas de reroute
-- définition dominante → `R4_REFERENCE`
-- symptôme / panne dominant → `R5_DIAGNOSTIC`
-- choix avant achat dominant → `R6_GUIDE_ACHAT`
+- définition dominante → hors périmètre, signaler au 07
+- symptôme / panne dominant → orientation vers /diagnostic-auto si nécessaire
+- choix avant achat dominant → choix en R1, R2 seulement après sélection
 - transaction dominante → `R2_PRODUCT`
 - contexte trop personnalisé → `TOOL`
 
 # REFUSAL / REROUTE
 Si le besoin réel est plutôt :
-- définition → `R4_REFERENCE`
-- diagnostic → `R5_DIAGNOSTIC`
-- achat → `R6_GUIDE_ACHAT`
+- définition → hors périmètre, signaler au 07
+- diagnostic → orientation vers /diagnostic-auto si nécessaire
+- achat → choix en R1, R2 seulement après sélection
 - transaction → `R2_PRODUCT`
 - forte personnalisation → `TOOL`
 
@@ -206,8 +211,6 @@ alors :
 
 # REPO AWARENESS
 Cette sortie est consommée, validée ou compilée par :
-- `backend/src/modules/admin/services/conseil-enricher.service.ts`
-- `backend/src/modules/admin/services/content-refresh.service.ts`
 - `backend/src/config/page-contract-r3.schema.ts`
 - `backend/src/config/keyword-plan.constants.ts`
 - routes frontend conseils
