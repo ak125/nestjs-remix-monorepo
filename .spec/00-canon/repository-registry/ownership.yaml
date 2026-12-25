@@ -1087,11 +1087,6 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
-  - glob: docker/**
-    domain: D13
-    owner: '@ak125'
-    sourceConfidence: medium
-    risk: high
   - glob: frontend/app/components/**
     domain: D8
     owner: '@ak125/frontend-team'

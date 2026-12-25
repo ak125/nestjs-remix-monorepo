@@ -78723,7 +78723,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 611,
+      "loc": 606,
       "owner": "__unassigned__",
       "path": "scripts/audit/check-revoked-secrets-ratchet.test.ts",
       "risk": "low",
