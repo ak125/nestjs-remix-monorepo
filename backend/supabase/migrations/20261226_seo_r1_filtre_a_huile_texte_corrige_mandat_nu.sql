@@ -6,9 +6,9 @@
 -- =============================================================================
 -- POURQUOI : prix écrits à la main (« dès 5€ », fourchettes, main-d'œuvre), pourcentages et intervalles sans source, promesses de livraison, classement des marques, véhicules cités, liens cassés.
 -- TEXTE : rôle, compatibilité, types, prix, marques, précautions, commande, questions fréquentes.
---    Prix : ce qui le fait varier, aucun montant figé. Marques : celles en vente au 25 déc. 2026,
+--    Prix : ce qui le fait varier, aucun montant figé. Marques : affichées sur la page et en vente au 25 déc. 2026,
 --    par ordre alphabétique. Livraison et retours : renvoi aux pages qui font foi.
---    Sources : rapport du mandat NU.
+--    Sources : rapports des mandats NU et NV.
 -- GARDE : la ligne est tenue par ses clés et le md5 de ses cinq textes. État d'origine : écrite ;
 --    déjà corrigée : rien à faire ; tout autre état : arrêt, rien n'est écrit.
 -- RETOUR : 20261226_seo_r1_filtre_a_huile_texte_corrige_mandat_nu.down.sql, à la main.
@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_huile_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_huile_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('4', '7', '6316be6efe3df4d6109ccdba18155e55', 'c43fe30c5534dad70bb44f6edcd2b48e',
+    ('4', '7', '6316be6efe3df4d6109ccdba18155e55', '498b088e22eb7bbeec25ddc9416bc324',
      $nu_txt$<h2>Filtre à huile voiture : son rôle</h2>
 <p>Le <strong>filtre à huile</strong> retient les impuretés présentes dans l'huile du moteur. L'huile qui circule reste ainsi plus propre. Le filtre se remplace lors de la vidange, aux échéances fixées par le constructeur.</p>
 
@@ -48,7 +48,7 @@ BEGIN
 <p>Pour un remplacement en garage, la main-d'œuvre et l'huile neuve s'ajoutent au prix du filtre. Demandez un devis qui sépare ces trois montants.</p>
 
 <h2>Marques de filtre à huile en vente</h2>
-<p>Selon votre véhicule, vous trouverez des filtres Blue Print, Bosch, Champion, Coopers Fiaam, Febi, Mann-Filter, Mecafilter, MGA, Misfat, NPS, NRF, Purflux ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
+<p>Selon votre véhicule, vous trouverez des filtres Blue Print, Bosch, Champion, Coopers Fiaam, Febi, Mann-Filter, Mecafilter, MGA, Misfat, NPS, Purflux ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
 
 <h2>Avant de commander : les précautions</h2>
 <ul>
