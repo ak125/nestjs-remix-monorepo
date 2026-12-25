@@ -1,6 +1,6 @@
 import { type EditorialBlocks } from "~/utils/editorial-parser";
 
-import { brandGuideFor } from "~/utils/r1-faq-merge";
+import { brandGuideFor, keepPunctuation } from "~/utils/r1-faq-merge";
 
 // Candidat R1. Le sujet pièce/pose est documenté séparément pour chaque gamme.
 // 7 : Autres questions Google du 30/03/2026. 82 : HE 069, 07/12/2026, lignes 112–119.
@@ -110,7 +110,9 @@ export function GammeBrandAdvice({
       data-brand-advice
       className="mb-5 max-w-3xl space-y-2 text-base leading-relaxed text-slate-700"
     >
-      <h3 className="text-lg font-semibold text-slate-900">{advice.title}</h3>
+      <h3 className="text-lg font-semibold text-slate-900">
+        {keepPunctuation(advice.title)}
+      </h3>
       <p>{advice.answer}</p>
       {advice.explainOrigin && (
         <details className="rounded-xl border border-slate-200 bg-white">
@@ -162,7 +164,9 @@ export default function GammePriceAdvice({
 }) {
   return (
     <div className="mb-6 max-w-3xl space-y-3 text-base leading-relaxed text-slate-700">
-      <h3 className="text-lg font-semibold text-slate-900">{advice.title}</h3>
+      <h3 className="text-lg font-semibold text-slate-900">
+        {keepPunctuation(advice.title)}
+      </h3>
       <p>{advice.action}</p>
       <p>{advice.quote}</p>
       <button

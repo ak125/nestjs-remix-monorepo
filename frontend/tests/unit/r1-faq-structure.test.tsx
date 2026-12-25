@@ -33,6 +33,19 @@ const read = (source: string) =>
   });
 
 describe("R1, structure des réponses de la fiche", () => {
+  it("ne laisse jamais « ? » ou « : » seul à la ligne", () => {
+    render(
+      <GammeFaq
+        items={[
+          { question: "Filtre : quand le changer ?", answer: "À la vidange." },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("button").textContent).toBe(
+      "Filtre\u00a0: quand le changer\u00a0?",
+    );
+  });
+
   it("garde les paragraphes, les listes et leur ordre", () => {
     const [item] = read(html);
     expect(item.blocks).toEqual([

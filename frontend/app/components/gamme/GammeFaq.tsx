@@ -1,7 +1,7 @@
 import { Calendar, Filter, HelpCircle, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { Reveal, Section, SectionHeader } from "~/components/layout";
-import { type FaqItem } from "~/utils/r1-faq-merge";
+import { type FaqItem, keepPunctuation } from "~/utils/r1-faq-merge";
 
 interface GammeFaqProps {
   items: FaqItem[];
@@ -74,7 +74,7 @@ export default function GammeFaq({ items, h2Override }: GammeFaqProps) {
                     <Icon size={15} />
                   </span>
                   <span className="flex-1 leading-snug font-body">
-                    {f.question}
+                    {keepPunctuation(f.question)}
                   </span>
                   <Plus
                     size={16}

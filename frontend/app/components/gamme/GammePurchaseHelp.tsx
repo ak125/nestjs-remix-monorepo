@@ -44,7 +44,7 @@ export default function GammePurchaseHelp({
           Sélectionner mon véhicule
         </button>
         <p className="max-w-3xl">
-          Vous hésitez ?{" "}
+          Vous hésitez&nbsp;?{" "}
           <Link
             to="/contact"
             className="font-semibold text-blue-800 underline underline-offset-2"

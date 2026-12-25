@@ -25,6 +25,11 @@ export interface FaqItem {
   blocks?: FaqAnswerBlock[];
 }
 
+// Affichage seul : « ? » ou « : » ne passe jamais seul à la ligne.
+export function keepPunctuation(text: string): string {
+  return text.replace(/\s+([?!:;])/g, "\u00a0$1");
+}
+
 export function normalizeFaqKey(question: string): string {
   return question
     .toLowerCase()
