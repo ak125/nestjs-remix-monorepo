@@ -2202,6 +2202,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Douze pages gammes : retours sous 14 jours (mandat ND, complément ND-7). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Page gamme du disque de frein : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
   - glob: backend/supabase/migrations/20261226_seo_r1_disque_de_frein_texte_corrige_mandat_nu*.sql
     domain: D5
