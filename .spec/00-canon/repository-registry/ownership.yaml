@@ -2232,6 +2232,157 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Textes des pages plaquette, disque et conseils : lots OB, NX, NZ et OC.
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_m_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_m_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_c_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_c_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_leve_vitre_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_leve_vitre_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_plaquette_de_frein_texte_corrige_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_plaquette_de_frein_texte_corrige_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_pieces_gamme_415_agregat_accent_mandat_nx.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_pieces_gamme_415_agregat_accent_mandat_nx.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_plaquette_de_frein_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_plaquette_de_frein_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_huile_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_huile_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_air_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_air_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_carburant_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_carburant_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_d_habitacle_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_d_habitacle_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_de_boite_auto_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_de_boite_auto_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_disque_de_frein_texte_corrige_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_disque_de_frein_texte_corrige_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_guide_achat_sans_lien_mandat_oc.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_guide_achat_sans_lien_mandat_oc.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_achat_sans_lien_mandat_oc.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_achat_sans_lien_mandat_oc.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
 
   # Facturation du site : migration factures et avoirs, documents pour le comptable
   # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
