@@ -48601,6 +48601,7 @@
         "backend/src/modules/seo/index.ts",
         "backend/src/modules/seo/registries/seo-feature-flag.registry.ts",
         "backend/src/modules/seo/services/chain/seo-chain-orchestrator.service.ts",
+        "backend/src/modules/seo/services/r1-noindex.config.ts",
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts",
         "backend/src/modules/seo/services/reference.service.ts",
         "backend/src/modules/seo/services/seo-title-engine.service.ts",
@@ -48608,7 +48609,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1334,
+      "loc": 1336,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -65761,6 +65762,30 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual",
+        "reachability"
+      ],
+      "domain": "D3",
+      "id": "backend/src/modules/seo/services/r1-noindex.config.ts",
+      "importedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
+        "backend/src/modules/seo/services/sitemap-v10-static.service.ts"
+      ],
+      "imports": [],
+      "kind": "config",
+      "loc": 8,
+      "owner": "@ak125/seo-team",
+      "path": "backend/src/modules/seo/services/r1-noindex.config.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual"
       ],
       "domain": "D3",
@@ -66675,7 +66700,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 997,
+      "loc": 1000,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/services/sitemap-v10-indexability.test.ts",
       "risk": "high",
@@ -66901,6 +66926,7 @@
         "@security/rpc-gate/rpc-gate.service",
         "backend/src/config/feature-flags.service.ts",
         "backend/src/modules/seo/helpers/r8-vehicle-selection.helper.ts",
+        "backend/src/modules/seo/services/r1-noindex.config.ts",
         "backend/src/modules/seo/services/r4-consolidation-policy.service.ts",
         "backend/src/modules/seo/services/r4-noindex.config.ts",
         "backend/src/modules/seo/services/sitemap-v10-data.service.ts",
@@ -75844,7 +75870,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 948,
+      "loc": 968,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -82436,7 +82462,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 44,
+      "loc": 46,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/cart/CartIcon.tsx",
       "risk": "low",
@@ -82756,7 +82782,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "config",
-      "loc": 323,
+      "loc": 325,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutOrderSummary.tsx",
       "risk": "low",
@@ -86547,7 +86573,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 259,
+      "loc": 264,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/navbar/CartSidebarSimple.tsx",
       "risk": "low",
@@ -89273,7 +89299,7 @@
         "frontend/app/components/ui/breadcrumb.tsx"
       ],
       "kind": "config",
-      "loc": 128,
+      "loc": 131,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/ui/PublicBreadcrumb.tsx",
       "risk": "low",
@@ -96554,7 +96580,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "route",
-      "loc": 599,
+      "loc": 601,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout-payment-return.tsx",
       "risk": "medium",
@@ -96626,7 +96652,7 @@
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1400,
+      "loc": 1408,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -103461,6 +103487,26 @@
       "loc": 66,
       "owner": "@ak125",
       "path": "frontend/tests/unit/cart-confirmation.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/cart-links-document-navigation.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 225,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/cart-links-document-navigation.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -117411,15 +117457,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "199344102a41253c1cf3eb16f0109593003bbdcecbb95f7f59ef5a467042b868",
+      ".spec/00-canon/repository-registry/ownership.yaml": "945cb534afac9a439e06262233e1a9cbdf788036fcd7b342ee938b40fbf104cd",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3b3f9fbd7c78d0dce90814d514272002c5dcc9b244f96cac2c9449dca5b1c045",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "fd955e605676446ac4697aa3b173dd74e06949be24c9c6d65d4bf1e1d14ab5fa",
+      "audit/registry/files.json": "4d0ea8d9163214ff59e18557495019278cd93393fd87155b7f94d5374a379000",
       "audit/registry/rpc.json": "cb2a5343ec4d0b1ce9aec085676eacab1f73aed7760ba1d4c65d4ef892ec295e",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "25904d231b3e"
+    "sotFingerprint": "6cba0495a878"
   },
   "runtime": [
     {
