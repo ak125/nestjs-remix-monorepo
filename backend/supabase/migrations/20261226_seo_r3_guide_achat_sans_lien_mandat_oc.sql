@@ -6,11 +6,15 @@
 --    Aucun DDL, aucun DELETE. Titres inchangés.
 -- POURQUOI : le serveur retire tout lien vers /blog-pieces-auto/guide-achat/ quand la page
 --    conseils existe. Le client lisait donc « consultez notre guide d'achat… » sans lien.
--- TEXTE : le paragraphe entier est retiré, rien d'autre. Gammes 78 et 402 exclues (textes à part).
--- GARDE : chaque ligne est tenue par sa gamme et le md5 de son texte. Les 60 au texte d'origine :
---    corrigées. Toutes déjà corrigées : rien à faire. Tout autre cas : erreur, rien n'est écrit.
--- ACCENTS : à l'enregistrement, le déclencheur de la table réécrit un seul mot, gamme 806 :
---    « effectue » devient « effectué ». Les deux formes sont acceptées, à l'aller et au retour.
+-- TEXTE : le paragraphe entier est retiré, rien d'autre, sauf gamme 806 (voir ACCENTS). Gammes 78
+--    et 402 exclues (textes à part).
+-- GARDE : chaque ligne est tenue par sa gamme et le md5 de son texte entier. Les 60 au texte
+--    d'origine : corrigées. Toutes déjà corrigées : rien à faire. Tout autre cas : erreur, rien
+--    n'est écrit.
+-- ACCENTS : gamme 806, le déclencheur de la table changerait « L'interrupteur effectue » en
+--    « effectué ». La phrase devient « L'interrupteur est actionné plusieurs milliers de fois par
+--    an. », qu'il laisse intacte. Au départ de l'aller et au retour, les deux formes de l'ancienne
+--    phrase sont acceptées : elles ont la même longueur.
 -- RETOUR : 20261226_seo_r3_guide_achat_sans_lien_mandat_oc.down.sql, à la main.
 
 DO $oc_guide_r3$
@@ -168,9 +172,9 @@ BEGIN
     ('689', ARRAY['52993908d3bb8d176d2fcd91efcdedb2'], ARRAY['1aff4059c7ec30cd7ac87fd24bec947e'], 474,
      '<p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/bobine-d-allumage">guide d''achat bobine d''allumage</a> — comparatif marques, critères de choix et prix.</p>',
      ''),
-    ('806', ARRAY['855667738e7d92fce9f37183d4bddb52', '95bd978297205b80421e5d8312551540'], ARRAY['f9945478ad2329d9d1bf5e8cf60c6d4b', '7aab84860f0469597ac1e1852a84a3f7'], 2783,
-     '<p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/interrupteur-des-feux-de-freins">guide d''achat interrupteur des feux de freins</a> — comparatif marques, critères de choix et prix.</p>',
-     ''),
+    ('806', ARRAY['855667738e7d92fce9f37183d4bddb52', '95bd978297205b80421e5d8312551540'], ARRAY['de6c363a01e6688c64d00ee0444efc96'], 2540,
+     'L''interrupteur effectue plusieurs milliers d''actionnements par an. Au-delà de 150 000 km sans contrôle, un remplacement préventif est cohérent même sans symptôme déclaré, notamment lors d''une révision complète du circuit de freinage.</li></ul><p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/interrupteur-des-feux-de-freins">guide d''achat interrupteur des feux de freins</a> — comparatif marques, critères de choix et prix.</p>',
+     'L''interrupteur est actionné plusieurs milliers de fois par an. Au-delà de 150 000 km sans contrôle, un remplacement préventif est cohérent même sans symptôme déclaré, notamment lors d''une révision complète du circuit de freinage.</li></ul>'),
     ('809', ARRAY['46bcacfabcd0e8cc34a3563af8413775'], ARRAY['6f8b39647a63d8b8b33aa2f78d33bc15'], 1603,
      '<p><a href="/blog-pieces-auto/guide-achat/commande-d-eclairage">Consulter le guide d''achat commande d''éclairage</a></p>',
      ''),
@@ -228,8 +232,7 @@ BEGIN
      SET sgc_content = left(c.sgc_content, t.place - 1) || t.nouveau || substr(c.sgc_content, t.place + length(t.ancien))
     FROM oc_guide_r3 t
    WHERE c.sgc_pg_id = t.pg_id AND c.sgc_section_type = 'S3'
-     AND md5(coalesce(c.sgc_content, '')) = ANY (t.md5_avant)
-     AND substr(c.sgc_content, t.place, length(t.ancien)) = t.ancien;
+     AND md5(coalesce(c.sgc_content, '')) = ANY (t.md5_avant);
   GET DIAGNOSTICS v_lignes = ROW_COUNT;
   IF v_lignes <> v_total THEN
     RAISE EXCEPTION 'mandat OC oc_guide_r3 : % ligne(s) écrite(s) au lieu de % ; rien n''est écrit', v_lignes, v_total;

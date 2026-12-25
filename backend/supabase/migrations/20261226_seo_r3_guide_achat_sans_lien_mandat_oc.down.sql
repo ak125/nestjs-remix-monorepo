@@ -1,8 +1,9 @@
 -- =============================================================================
 -- Retour : pages conseils R3, remettre la mention « guide d'achat » (mandat OC)
 -- =============================================================================
--- Remet le paragraphe retiré à sa place exacte, dans les 60 lignes. Tout autre texte : erreur, rien
---    n'est écrit. Gamme 806 : le déclencheur d'accents garde « effectué ».
+-- Remet le texte d'avant, à sa place exacte, dans les 60 lignes. Tout autre texte : erreur, rien
+--    n'est écrit. Gamme 806 : l'ancienne phrase revient ; le déclencheur d'accents y écrit
+--    « effectué » au lieu de « effectue ». Les deux formes sont acceptées.
 
 DO $oc_guide_r3_retour$
 DECLARE
@@ -159,9 +160,9 @@ BEGIN
     ('689', ARRAY['1aff4059c7ec30cd7ac87fd24bec947e'], ARRAY['52993908d3bb8d176d2fcd91efcdedb2'], 474,
      '',
      '<p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/bobine-d-allumage">guide d''achat bobine d''allumage</a> — comparatif marques, critères de choix et prix.</p>'),
-    ('806', ARRAY['f9945478ad2329d9d1bf5e8cf60c6d4b', '7aab84860f0469597ac1e1852a84a3f7'], ARRAY['855667738e7d92fce9f37183d4bddb52', '95bd978297205b80421e5d8312551540'], 2783,
-     '',
-     '<p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/interrupteur-des-feux-de-freins">guide d''achat interrupteur des feux de freins</a> — comparatif marques, critères de choix et prix.</p>'),
+    ('806', ARRAY['de6c363a01e6688c64d00ee0444efc96'], ARRAY['855667738e7d92fce9f37183d4bddb52', '95bd978297205b80421e5d8312551540'], 2540,
+     'L''interrupteur est actionné plusieurs milliers de fois par an. Au-delà de 150 000 km sans contrôle, un remplacement préventif est cohérent même sans symptôme déclaré, notamment lors d''une révision complète du circuit de freinage.</li></ul>',
+     'L''interrupteur effectue plusieurs milliers d''actionnements par an. Au-delà de 150 000 km sans contrôle, un remplacement préventif est cohérent même sans symptôme déclaré, notamment lors d''une révision complète du circuit de freinage.</li></ul><p class="mt-4 text-sm"><strong>Pour aller plus loin :</strong> consultez notre <a href="/blog-pieces-auto/guide-achat/interrupteur-des-feux-de-freins">guide d''achat interrupteur des feux de freins</a> — comparatif marques, critères de choix et prix.</p>'),
     ('809', ARRAY['6f8b39647a63d8b8b33aa2f78d33bc15'], ARRAY['46bcacfabcd0e8cc34a3563af8413775'], 1603,
      '',
      '<p><a href="/blog-pieces-auto/guide-achat/commande-d-eclairage">Consulter le guide d''achat commande d''éclairage</a></p>'),
@@ -219,8 +220,7 @@ BEGIN
      SET sgc_content = left(c.sgc_content, t.place - 1) || t.nouveau || substr(c.sgc_content, t.place + length(t.ancien))
     FROM oc_guide_r3_retour t
    WHERE c.sgc_pg_id = t.pg_id AND c.sgc_section_type = 'S3'
-     AND md5(coalesce(c.sgc_content, '')) = ANY (t.md5_avant)
-     AND substr(c.sgc_content, t.place, length(t.ancien)) = t.ancien;
+     AND md5(coalesce(c.sgc_content, '')) = ANY (t.md5_avant);
   GET DIAGNOSTICS v_lignes = ROW_COUNT;
   IF v_lignes <> v_total THEN
     RAISE EXCEPTION 'mandat OC oc_guide_r3_retour : % ligne(s) écrite(s) au lieu de % ; rien n''est écrit', v_lignes, v_total;
