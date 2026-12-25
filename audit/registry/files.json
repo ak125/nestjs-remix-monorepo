@@ -6458,7 +6458,8 @@
       "id": "backend/src/database/services/vendable.ts",
       "importedBy": [
         "backend/src/database/services/piece-price-data.service.ts",
-        "backend/src/database/services/vendable.test.ts"
+        "backend/src/database/services/vendable.test.ts",
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
       ],
       "imports": [],
       "kind": "service",
@@ -9517,7 +9518,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "test",
-      "loc": 241,
+      "loc": 253,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__/builders.test.ts",
       "risk": "low",
@@ -9733,7 +9734,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 87,
+      "loc": 81,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/og.builder.ts",
       "risk": "low",
@@ -9758,7 +9759,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/types.ts"
       ],
       "kind": "service",
-      "loc": 96,
+      "loc": 84,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt-builders/price.builder.ts",
       "risk": "low",
@@ -18160,7 +18161,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "controller",
-      "loc": 195,
+      "loc": 200,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/gamme-rest-rpc-v2.controller.ts",
       "risk": "low",
@@ -18404,7 +18405,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1335,
+      "loc": 1334,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "low",
@@ -18426,7 +18427,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 99,
+      "loc": 111,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-rpc.schema.ts",
       "risk": "low",
@@ -18454,6 +18455,7 @@
         "@common/exceptions",
         "@database/services/supabase-base.service",
         "@security/rpc-gate/rpc-gate.service",
+        "backend/src/database/services/vendable.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
         "backend/src/modules/gamme-rest/services/gamme-data-transformer.service.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.schema.ts",
@@ -18461,7 +18463,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 589,
+      "loc": 746,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
       "risk": "low",
@@ -44476,7 +44478,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 538,
+      "loc": 539,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-r3-cache-invalidation.http-guards.test.ts",
       "risk": "low",
@@ -44495,7 +44497,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 896,
+      "loc": 948,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "low",
@@ -44514,7 +44516,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 58,
+      "loc": 397,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-rpc.thumbnails.test.ts",
       "risk": "low",
@@ -52710,7 +52712,7 @@
         "~/components/layout"
       ],
       "kind": "config",
-      "loc": 151,
+      "loc": 193,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeChecklist.tsx",
       "risk": "low",
@@ -52752,12 +52754,9 @@
       "importedBy": [
         "frontend/app/components/gamme/index.ts"
       ],
-      "imports": [
-        "~/components/layout",
-        "~/components/ui/badge"
-      ],
+      "imports": [],
       "kind": "config",
-      "loc": 60,
+      "loc": 43,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeDiagnosticCTA.tsx",
       "risk": "low",
@@ -52804,7 +52803,7 @@
         "~/components/layout"
       ],
       "kind": "config",
-      "loc": 66,
+      "loc": 72,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeErrors.tsx",
       "risk": "low",
@@ -52849,10 +52848,11 @@
         "frontend/app/components/gamme/index.ts"
       ],
       "imports": [
-        "~/components/layout"
+        "~/components/layout",
+        "~/utils/r1-faq-merge"
       ],
       "kind": "config",
-      "loc": 79,
+      "loc": 99,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeFaq.tsx",
       "risk": "low",
@@ -52899,10 +52899,11 @@
         "~/components/ui/button",
         "~/components/ui/input",
         "~/components/vehicle/VehicleSelector",
+        "~/utils/clear-bottom-nav",
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 328,
+      "loc": 396,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeHero.tsx",
       "risk": "low",
@@ -52929,9 +52930,50 @@
         "~/types/gamme-page-contract.types"
       ],
       "kind": "config",
-      "loc": 139,
+      "loc": 140,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeMotorizations.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/gamme/GammePriceAdvice.tsx",
+      "importedBy": [],
+      "imports": [
+        "~/utils/editorial-parser",
+        "~/utils/r1-faq-merge"
+      ],
+      "kind": "config",
+      "loc": 182,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/gamme/GammePriceAdvice.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/components/gamme/GammePurchaseHelp.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "config",
+      "loc": 71,
+      "owner": "__unassigned__",
+      "path": "frontend/app/components/gamme/GammePurchaseHelp.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -52950,7 +52992,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 49,
+      "loc": 87,
       "owner": "__unassigned__",
       "path": "frontend/app/components/gamme/GammeQuickNav.tsx",
       "risk": "low",
@@ -53891,10 +53933,11 @@
       "id": "frontend/app/components/home/Footer.tsx",
       "importedBy": [],
       "imports": [
-        "~/config/site"
+        "~/config/site",
+        "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 273,
+      "loc": 274,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/Footer.tsx",
       "risk": "low",
@@ -53940,10 +53983,12 @@
         "@repo/database-types",
         "~/components/ui/button",
         "~/components/ui/input",
-        "~/components/vehicle/VehicleSelector"
+        "~/components/vehicle/VehicleSelector",
+        "~/utils/clear-bottom-nav",
+        "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 372,
+      "loc": 374,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/HeroSection.tsx",
       "risk": "low",
@@ -54081,10 +54126,11 @@
         "@repo/database-types/family-registry",
         "~/components/cart/cart-utils",
         "~/utils/remix-application-port",
-        "~/utils/return-policy-wording"
+        "~/utils/return-policy-wording",
+        "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 384,
+      "loc": 386,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -54140,7 +54186,7 @@
         "~/hooks/useRootData"
       ],
       "kind": "config",
-      "loc": 110,
+      "loc": 119,
       "owner": "__unassigned__",
       "path": "frontend/app/components/layout/BottomNav.tsx",
       "risk": "low",
@@ -54422,7 +54468,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 58,
+      "loc": 66,
       "owner": "__unassigned__",
       "path": "frontend/app/components/layout/SectionHeader.tsx",
       "risk": "low",
@@ -55033,7 +55079,7 @@
         "~/utils/r1-copy-gate"
       ],
       "kind": "config",
-      "loc": 306,
+      "loc": 260,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/CatalogueSection.tsx",
       "risk": "low",
@@ -55161,9 +55207,13 @@
       "importedBy": [
         "frontend/app/components/pieces/index.ts"
       ],
-      "imports": [],
+      "imports": [
+        "~/components/ui/BrandLogo",
+        "~/components/ui/button",
+        "~/components/ui/dialog"
+      ],
       "kind": "config",
-      "loc": 104,
+      "loc": 197,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/EquipementiersSection.tsx",
       "risk": "low",
@@ -55335,11 +55385,10 @@
       "imports": [
         "~/components/ui/input",
         "~/lib/seo-utils",
-        "~/utils/image-optimizer",
-        "~/utils/sanitize-advice"
+        "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 299,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/MotorisationsSection.tsx",
       "risk": "low",
@@ -55897,7 +55946,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 629,
+      "loc": 628,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PiecesVehicleContent.tsx",
       "risk": "low",
@@ -56129,7 +56178,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 81,
+      "loc": 85,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -56696,11 +56745,12 @@
       "imports": [
         "frontend/app/components/rag/ChatInput.tsx",
         "frontend/app/components/rag/ChatMessage.tsx",
+        "~/components/layout/BottomNav",
         "~/hooks/useVehiclePersistence",
         "~/utils/chat-intent.utils"
       ],
       "kind": "config",
-      "loc": 290,
+      "loc": 319,
       "owner": "__unassigned__",
       "path": "frontend/app/components/rag/ChatWidget.tsx",
       "risk": "low",
@@ -57747,7 +57797,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 121,
+      "loc": 129,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ui/dialog.tsx",
       "risk": "low",
@@ -58460,13 +58510,14 @@
         "frontend/app/components/ui/button.tsx",
         "frontend/app/components/ui/card.tsx",
         "frontend/app/services/api/enhanced-vehicle.api.ts",
+        "frontend/app/utils/clear-bottom-nav.ts",
         "frontend/app/utils/url-builder.utils.ts",
         "frontend/app/utils/vehicle-cookie.ts",
         "frontend/app/utils/vehicle-type-label.ts",
         "~/utils/logger"
       ],
       "kind": "config",
-      "loc": 1210,
+      "loc": 1208,
       "owner": "__unassigned__",
       "path": "frontend/app/components/vehicle/VehicleSelector.tsx",
       "risk": "low",
@@ -59809,7 +59860,7 @@
         "~/utils/resilient-lazy"
       ],
       "kind": "service",
-      "loc": 663,
+      "loc": 672,
       "owner": "__unassigned__",
       "path": "frontend/app/root.tsx",
       "risk": "low",
@@ -65558,9 +65609,12 @@
         "frontend/app/utils/url-builder.utils.ts",
         "frontend/app/utils/vehicle-brands.server.ts",
         "frontend/app/utils/vehicle-cookie.ts",
+        "~/components/LazyBoundary",
         "~/components/content/ImageCreditsLink",
         "~/components/errors",
         "~/components/gamme",
+        "~/components/gamme/GammePriceAdvice",
+        "~/components/gamme/GammePurchaseHelp",
         "~/components/home/LazyFooter",
         "~/components/pieces/CatalogueSection",
         "~/components/pieces/EquipementiersSection",
@@ -65576,18 +65630,23 @@
         "~/utils/cache-control",
         "~/utils/editorial-parser",
         "~/utils/gamme-page-contract.utils",
+        "~/utils/image-optimizer",
         "~/utils/internal-api.server",
         "~/utils/logger",
         "~/utils/og-image.utils",
         "~/utils/page-role.types",
         "~/utils/r1-builders",
+        "~/utils/r1-copy-gate",
+        "~/utils/r1-faq-merge",
         "~/utils/r1-section-pack",
         "~/utils/r1-source-tracker",
+        "~/utils/resilient-lazy",
         "~/utils/return-policy-wording",
-        "~/utils/seo/canonical"
+        "~/utils/seo/canonical",
+        "~/utils/shipping-delay"
       ],
       "kind": "route",
-      "loc": 1138,
+      "loc": 1241,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/pieces.$slug.tsx",
       "risk": "low",
@@ -67486,7 +67545,7 @@
         "~/utils/page-role.types"
       ],
       "kind": "config",
-      "loc": 737,
+      "loc": 745,
       "owner": "__unassigned__",
       "path": "frontend/app/types/gamme-page-contract.types.ts",
       "risk": "low",
@@ -68003,6 +68062,28 @@
         "reachability"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/app/utils/clear-bottom-nav.ts",
+      "importedBy": [
+        "frontend/app/components/vehicle/VehicleSelector.tsx"
+      ],
+      "imports": [],
+      "kind": "service",
+      "loc": 49,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/clear-bottom-nav.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "reachability"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/app/utils/date.ts",
       "importedBy": [
         "frontend/app/routes/account.messages._index.tsx",
@@ -68068,10 +68149,12 @@
       "id": "frontend/app/utils/editorial-parser.ts",
       "importedBy": [],
       "imports": [
+        "frontend/app/utils/r1-builders.ts",
+        "frontend/app/utils/r1-copy-gate.ts",
         "frontend/app/utils/sanitize-editorial-html.ts"
       ],
       "kind": "service",
-      "loc": 198,
+      "loc": 379,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/editorial-parser.ts",
       "risk": "low",
@@ -68295,7 +68378,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 634,
+      "loc": 660,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/image-optimizer.ts",
       "risk": "low",
@@ -68815,7 +68898,9 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/r1-builders.ts",
-      "importedBy": [],
+      "importedBy": [
+        "frontend/app/utils/editorial-parser.ts"
+      ],
       "imports": [
         "~/config/site",
         "~/types/gamme-page-contract.types",
@@ -68823,10 +68908,11 @@
         "~/utils/dedupe-strings",
         "~/utils/faq-validator",
         "~/utils/r1-faq-merge",
-        "~/utils/seo/canonical"
+        "~/utils/seo/canonical",
+        "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 295,
+      "loc": 357,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-builders.ts",
       "risk": "low",
@@ -68842,10 +68928,15 @@
       ],
       "domain": "UNKNOWN",
       "id": "frontend/app/utils/r1-copy-gate.ts",
-      "importedBy": [],
-      "imports": [],
+      "importedBy": [
+        "frontend/app/utils/editorial-parser.ts"
+      ],
+      "imports": [
+        "~/utils/editorial-parser",
+        "~/utils/shipping-delay"
+      ],
       "kind": "service",
-      "loc": 35,
+      "loc": 134,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-copy-gate.ts",
       "risk": "low",
@@ -68884,11 +68975,14 @@
       "id": "frontend/app/utils/r1-faq-merge.ts",
       "importedBy": [],
       "imports": [
+        "~/utils/editorial-parser",
         "~/utils/faq-validator",
-        "~/utils/r1-source-tracker"
+        "~/utils/r1-copy-gate",
+        "~/utils/r1-source-tracker",
+        "~/utils/shipping-delay"
       ],
       "kind": "service",
-      "loc": 46,
+      "loc": 250,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-faq-merge.ts",
       "risk": "low",
@@ -68907,7 +69001,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 125,
+      "loc": 123,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/r1-reusable-content.ts",
       "risk": "low",
@@ -69142,32 +69236,13 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
-      "id": "frontend/app/utils/sanitize-advice.ts",
-      "importedBy": [],
-      "imports": [],
-      "kind": "service",
-      "loc": 52,
-      "owner": "__unassigned__",
-      "path": "frontend/app/utils/sanitize-advice.ts",
-      "risk": "low",
-      "runtime": false,
-      "schemaVersion": "1.0.0",
-      "sourceConfidence": "medium",
-      "status": "UNKNOWN"
-    },
-    {
-      "deletePolicy": "FREE",
-      "derivedFrom": [
-        "depcruise"
-      ],
-      "domain": "UNKNOWN",
       "id": "frontend/app/utils/sanitize-editorial-html.ts",
       "importedBy": [
         "frontend/app/utils/editorial-parser.ts"
       ],
       "imports": [],
       "kind": "service",
-      "loc": 111,
+      "loc": 200,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/sanitize-editorial-html.ts",
       "risk": "low",
@@ -69351,6 +69426,25 @@
       "loc": 112,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/seo/r2-indexability.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/utils/shipping-delay.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 3,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/shipping-delay.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -69832,7 +69926,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 386,
+      "loc": 452,
       "owner": "__unassigned__",
       "path": "frontend/tests/e2e/critical-path.spec.ts",
       "risk": "low",
@@ -70079,7 +70173,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 447,
+      "loc": 454,
       "owner": "__unassigned__",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "low",
@@ -70588,6 +70682,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/bottom-nav-places.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 60,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/bottom-nav-places.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/brand-gradient-contrast.test.ts",
       "importedBy": [],
       "imports": [],
@@ -71048,7 +71161,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 73,
+      "loc": 88,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/chat-widget-sse.test.tsx",
       "risk": "low",
@@ -71241,6 +71354,25 @@
       "loc": 191,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/chunk-reload.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/clear-bottom-nav.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 58,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/clear-bottom-nav.test.ts",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -72036,7 +72168,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 90,
+      "loc": 148,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/equipementiers-section-no-invented-url.test.tsx",
       "risk": "low",
@@ -72134,6 +72266,25 @@
       "loc": 362,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/gamme-autolink.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/gamme-diagnostic-cta-contrast.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 63,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/gamme-diagnostic-cta-contrast.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -72435,7 +72586,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 227,
+      "loc": 231,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/image-credits.test.tsx",
       "risk": "low",
@@ -72568,7 +72719,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 83,
+      "loc": 85,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/mobile-bottom-bars.test.tsx",
       "risk": "low",
@@ -73495,13 +73646,89 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-bloc-marques.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 180,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-bloc-marques.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-blocs-sans-contenu.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 358,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-blocs-sans-contenu.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/r1-builders.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 245,
+      "loc": 262,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-builders.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-catalogue-band.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 54,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-catalogue-band.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-delivery-delay.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 101,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-delivery-delay.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -73518,9 +73745,47 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 86,
+      "loc": 100,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-family-defaults.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-faq-intent.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 354,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-faq-intent.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-faq-structure.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 113,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-faq-structure.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -73552,6 +73817,44 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-hero-fallback.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 31,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-hero-fallback.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-hero-preload.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 65,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-hero-preload.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/r1-images-meta.test.ts",
       "importedBy": [],
       "imports": [],
@@ -73571,6 +73874,139 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-motorisation-fabrication.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 96,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-motorisation-fabrication.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-motorisation-ssr-links.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 108,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-motorisation-ssr-links.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-ordre-c.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 200,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-ordre-c.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-orientation.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 82,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-orientation.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-price-advice.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 157,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-price-advice.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-purchase-help.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 61,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-purchase-help.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-reperes.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 202,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-reperes.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/r1-section-pack.test.ts",
       "importedBy": [],
       "imports": [],
@@ -73578,6 +74014,25 @@
       "loc": 154,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/r1-section-pack.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/r1-selector-help.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 77,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/r1-selector-help.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -74312,11 +74767,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/vehicle-selector-mobile-premium-type-labels.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 220,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/vehicle-selector-mobile-premium-type-labels.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 407,
+      "loc": 412,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-selector-year-filter.test.tsx",
       "risk": "low",
@@ -74335,7 +74809,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 355,
+      "loc": 368,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/vehicle-type-label.test.tsx",
       "risk": "low",

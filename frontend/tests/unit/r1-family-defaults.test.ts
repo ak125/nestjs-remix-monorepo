@@ -59,6 +59,20 @@ describe("« Erreurs à éviter » : conseils par défaut d'une page gamme", () 
 });
 
 describe("« Points à vérifier » : tableau de repli", () => {
+  it.each([
+    "Kit de réparation compresseur de clim",
+    "Turbo",
+    "Disque de frein",
+    "Pièce inconnue",
+  ])("%s : n'attribue aucune adaptation à un filtre", (nom) => {
+    const rows = getDefaultSafeTableRows(inferFamilyKey(nom), nom);
+    expect(JSON.stringify(rows)).not.toMatch(/adapte automatiquement/);
+    expect(rows[0]).toEqual({
+      element: "Montage / version véhicule",
+      howToCheck: "Sélectionner son véhicule",
+    });
+  });
+
   const lignes = (nom: string) =>
     getDefaultSafeTableRows(inferFamilyKey(nom), nom).map((l) => l.element);
   const communes = ["Montage / version véhicule", "Référence OE constructeur"];

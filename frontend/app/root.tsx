@@ -1,5 +1,5 @@
 import { ChevronUp } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { type ComponentType, lazy, Suspense, useEffect, useRef } from "react";
 import {
   type ActionFunctionArgs,
   type HeadersFunction,
@@ -32,7 +32,7 @@ import { logger } from "~/utils/logger";
 import { safeLazy } from "~/utils/resilient-lazy";
 import { getOptionalUser } from "./auth/unified.server";
 import { ErrorGeneric } from "./components/errors";
-import BottomNav from "./components/layout/BottomNav";
+import BottomNav, { DOCKED_ACTION_CLASS } from "./components/layout/BottomNav";
 import { Navbar } from "./components/Navbar";
 import {
   NotificationContainer,
@@ -55,9 +55,10 @@ import animationsStylesheet from "./styles/animations.css?url";
 // et React supprimait puis recréait sa frontière Suspense quand AppShell se
 // re-rendait avant le chargement du chunk : MobileBottomBar, placée au-dessus
 // de lui, se déplaçait à chaque fois.
-const ChatWidget = safeLazy(() => import("./components/rag/ChatWidget"), {
-  name: "ChatWidget",
-});
+const ChatWidget = safeLazy<ComponentType<{ docked?: boolean }>>(
+  () => import("./components/rag/ChatWidget"),
+  { name: "ChatWidget" },
+);
 const LazyToaster = lazy(() =>
   import("sonner").then((m) => ({ default: m.Toaster })),
 );
@@ -227,13 +228,13 @@ export const action = async (_args: ActionFunctionArgs) => {
 export { useOptionalUser, useRootCart } from "./hooks/useRootData";
 
 /** Lazy-loaded ChatWidget wrapped in error boundary + suspense + hydration guard */
-function ChatWidgetSafe() {
+function ChatWidgetSafe({ docked }: { docked: boolean }) {
   const isHydrated = useHydrated();
   if (!isHydrated) return null;
   return (
     <LazyBoundary name="ChatWidget">
       <Suspense fallback={null}>
-        <ChatWidget />
+        <ChatWidget docked={docked} />
       </Suspense>
     </LazyBoundary>
   );
@@ -255,6 +256,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     (m) => (m.handle as any)?.hideGlobalNavbar,
   );
   const hideBottomNav = matches.some((m) => (m.handle as any)?.hideBottomNav);
+  const isAdmin = location.pathname.startsWith("/admin");
 
   // 🎯 Phase 5 SEO: Récupérer les data-attributes du rôle de page
   const pageRoleAttrs = usePageRoleDataAttrs();
@@ -423,12 +425,19 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <button
         onClick={scrollToTop}
         type="button"
-        className={`fixed bottom-[calc(var(--floating-bottom)+--spacing(16))] right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
+        className={`${hideBottomNav && isAdmin ? "fixed bottom-[calc(var(--floating-bottom)+--spacing(16))] right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black hover:scale-110" : `${DOCKED_ACTION_CLASS} ${hideBottomNav ? "right-0 z-[51]" : "right-11"} lg:bottom-24 lg:right-8 lg:z-[9999] lg:h-12 lg:rounded-full lg:shadow-2xl lg:bg-cta lg:hover:bg-cta-hover lg:text-black lg:hover:scale-110`} transition-all duration-300 ${showScrollTop ? "" : hideBottomNav && isAdmin ? "opacity-0 scale-50 pointer-events-none" : "lg:opacity-0 lg:scale-50 lg:pointer-events-none"}`}
         aria-label="Retour en haut"
       >
-        <ChevronUp className="w-6 h-6" />
+        {hideBottomNav && isAdmin ? (
+          <ChevronUp className="w-6 h-6" />
+        ) : (
+          <>
+            <ChevronUp className="w-5 h-5 lg:w-6 lg:h-6" />
+            <span className="lg:hidden">Haut</span>
+          </>
+        )}
       </button>
-      {!location.pathname.startsWith("/admin") && <ChatWidgetSafe />}
+      {!isAdmin && <ChatWidgetSafe docked={!hideBottomNav} />}
     </div>
   );
 }

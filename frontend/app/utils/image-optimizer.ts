@@ -408,6 +408,32 @@ export class ImageOptimizer {
  */
 
 /**
+ * Photo du haut d'une page gamme : image R1 si elle existe, sinon celle du
+ * catalogue. Sert au rendu (GammeHero) et au préchargement (route), pour que
+ * l'adresse préchargée soit toujours celle qui s'affiche.
+ */
+export function getGammeHeroPicture(
+  r1HeroPath?: string | null,
+  pgPic?: string | null,
+): (PictureImageSet & { isPhoto: boolean }) | null {
+  const path = r1HeroPath
+    ? `uploads/${r1HeroPath}`
+    : pgPic?.replace(/^\/img\//, "");
+  if (!path) return null;
+  return {
+    ...ImageOptimizer.getPictureImageSet(path, {
+      widths: [360, 720],
+      quality: 90,
+      sizes: "(max-width: 1024px) 100vw, 360px",
+      width: 360,
+      height: 360,
+    }),
+    /** Faux pour le visuel d'attente d'une gamme sans photo. */
+    isPhoto: path !== IMAGE_CONFIG.DEFAULT_IMAGE,
+  };
+}
+
+/**
  * Logo de marque optimisé
  *
  * @param logoFilename - Nom du fichier OU chemin complet

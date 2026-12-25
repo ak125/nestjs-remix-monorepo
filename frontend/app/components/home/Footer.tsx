@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { SITE_CONFIG } from "~/config/site";
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const USEFUL_LINKS = [
   { label: "Catalogue pièces", href: "/#catalogue" },
@@ -136,7 +137,7 @@ export default function Footer() {
                 </li>
               </ul>
               <div className="mt-3">
-                <p className="text-[12px] text-white/30">
+                <p className="text-[12px] text-white/60">
                   Service client disponible
                   <br />
                   <span className="text-white/60 font-medium">
@@ -150,26 +151,26 @@ export default function Footer() {
           {/* Copyright desktop */}
           <div className="border-t border-white/[0.08] pt-6">
             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <p className="text-[12px] text-white/30" suppressHydrationWarning>
+              <p className="text-[12px] text-white/60" suppressHydrationWarning>
                 © {new Date().getFullYear()} AutoMecanik. Tous droits réservés.
               </p>
               <div className="flex gap-4 text-[12px]">
                 <Link
                   to="/legal/cgv"
-                  className="no-style no-visited text-white/30 hover:text-white transition-colors"
+                  className="no-style no-visited text-white/60 hover:text-white transition-colors"
                 >
                   CGV
                 </Link>
                 <span className="text-white/15">·</span>
                 <Link
                   to="/legal/privacy"
-                  className="no-style no-visited text-white/30 hover:text-white transition-colors"
+                  className="no-style no-visited text-white/60 hover:text-white transition-colors"
                 >
                   Confidentialité
                 </Link>
                 <span className="text-white/15">·</span>
-                <span className="text-white/30">
-                  Paiement sécurisé · Expédié sous 24-48h
+                <span className="text-white/60">
+                  Paiement sécurisé · {SHIPPING_DELAY}
                 </span>
               </div>
             </div>
@@ -184,7 +185,7 @@ export default function Footer() {
           <div className="text-[18px] font-extrabold font-heading tracking-[-0.02em]">
             AutoMecanik
           </div>
-          <p className="text-[12px] text-white/40 mt-1">
+          <p className="text-[12px] text-white/60 mt-1">
             Pièces auto de qualité · Livraison rapide
           </p>
           <div className="flex justify-center gap-3 mt-3">
@@ -206,7 +207,7 @@ export default function Footer() {
         {/* Links 2-col */}
         <div className="grid grid-cols-2 gap-5 py-5 border-t border-white/[0.06]">
           <div>
-            <div className="text-xs font-bold text-white/25 uppercase tracking-widest mb-1">
+            <div className="text-xs font-bold text-white/60 uppercase tracking-widest mb-1">
               Navigation
             </div>
             <ul>
@@ -223,7 +224,7 @@ export default function Footer() {
             </ul>
           </div>
           <div>
-            <div className="text-xs font-bold text-white/25 uppercase tracking-widest mb-1">
+            <div className="text-xs font-bold text-white/60 uppercase tracking-widest mb-1">
               Informations
             </div>
             <ul>
@@ -261,9 +262,9 @@ export default function Footer() {
 
         {/* Copyright mobile */}
         <div className="pt-4 border-t border-white/[0.06] text-center">
-          <p className="text-[10px] text-white/20" suppressHydrationWarning>
-            © {new Date().getFullYear()} AutoMecanik · Paiement sécurisé ·
-            Expédié sous 24-48h
+          <p className="text-[10px] text-white/60" suppressHydrationWarning>
+            © {new Date().getFullYear()} AutoMecanik · Paiement sécurisé ·{" "}
+            {SHIPPING_DELAY}
           </p>
         </div>
       </div>

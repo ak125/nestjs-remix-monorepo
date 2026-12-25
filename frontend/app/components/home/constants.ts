@@ -11,6 +11,8 @@ import {
 } from "~/utils/remix-application-port";
 import { returnFaqAnswer } from "~/utils/return-policy-wording";
 
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
+
 // ─── Image proxy paths ───────────────────────────────────
 export const IMG_PROXY_LOGOS =
   "/img/uploads/constructeurs-automobiles/marques-logos";
@@ -307,7 +309,7 @@ const FAQ_FALLBACK: Array<{
   },
   {
     q: "Quels sont les délais de livraison ?",
-    a: "Expédition sous 24-48h ouvrées via Colissimo, DHL ou GLS. Point relais disponible.",
+    a: `${SHIPPING_DELAY} via Colissimo, DHL ou GLS. Point relais disponible.`,
     shippingRule: true,
   },
   {

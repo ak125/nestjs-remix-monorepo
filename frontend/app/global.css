@@ -130,6 +130,22 @@
     }
   }
 
+  /* Le menu du bas et ses deux boutons s'effacent tant que le sélecteur de
+     véhicule passe à leur hauteur (utils/clear-bottom-nav.ts), sauf si le
+     clavier est dedans. */
+  @media (width < 64rem) {
+    :is([data-bottom-nav], .docked-action) {
+      transition:
+        translate 200ms,
+        visibility 200ms;
+    }
+    [data-selector-under-nav]
+      :is([data-bottom-nav]:not(:has(:focus-visible)), .docked-action:not(:focus-visible)) {
+      translate: 0 100%;
+      visibility: hidden;
+    }
+  }
+
   /* Position des boutons flottants sur mobile (bulle de discussion, retour en
      haut) : au-dessus des deux barres du bas, 6rem au moins. */
   :root {
