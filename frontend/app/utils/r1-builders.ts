@@ -2,12 +2,37 @@
  * R1 ROUTER — Fonctions pures pour construire les données de la page gamme.
  * Extraits de pieces.$slug.tsx pour testabilité et lisibilité.
  */
+import { SITE_CONFIG } from "~/config/site";
 import { type GammePagePurchaseGuideData } from "~/types/gamme-page-contract.types";
+import { type R1ImagesBySlot, type R1ImageSlot } from "~/types/r1-images.types";
 import { dedupeStrings } from "~/utils/dedupe-strings";
 import { validateFaqItems } from "~/utils/faq-validator";
 import { resolveR1Faq } from "~/utils/r1-faq-merge";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { SHIPPING_DELAY } from "~/utils/shipping-delay";
+
+/** Emplacements dont la page R1 affiche la photo ; l'image de partage (OG) n'est pas dans la page. */
+const SHOWN_R1_SLOTS: R1ImageSlot[] = ["HERO", "TYPES"];
+
+/** Photos retirées de la page : un texte est dessiné dans l'image. La ligne en base peut
+ * encore les désigner, ou une réponse gardée en cache. Une autre adresse s'affiche. */
+const WITHDRAWN_R1_IMAGES = new Set([
+  "articles/gammes-produits/r1/filtre-a-huile-2.webp",
+]);
+
+export const withoutWithdrawnR1Images = (
+  images?: R1ImagesBySlot,
+): R1ImagesBySlot | undefined =>
+  images &&
+  Object.fromEntries(
+    Object.entries(images).filter(
+      ([, image]) => !WITHDRAWN_R1_IMAGES.has(image.path),
+    ),
+  );
+
+/** Une photo affichée sur la page R1 a un auteur à citer. */
+export const hasShownR1ImageCredits = (images?: R1ImagesBySlot): boolean =>
+  SHOWN_R1_SLOTS.some((slot) => images?.[slot]?.credited);
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -77,7 +102,7 @@ export function buildR1Breadcrumbs(pgName: string) {
   return [
     { label: "Accueil", href: "/" },
     { label: "Pièces Auto", href: "/pieces" },
-    { label: pgName || "Piece", current: true as const },
+    { label: pgName || "Pièce", current: true as const },
   ];
 }
 
@@ -239,10 +264,10 @@ export function buildGammeJsonLd(params: {
         "@id": "https://www.automecanik.com/#organization",
         name: "Automecanik",
         url: "https://www.automecanik.com",
-        logo: "https://www.automecanik.com/logo.png",
+        logo: SITE_CONFIG.logo.url,
         contactPoint: {
           "@type": "ContactPoint",
-          telephone: "+33-1-48-47-96-27",
+          telephone: SITE_CONFIG.contact.phone.raw,
           email: "contact@automecanik.com",
           contactType: "Service Client",
           areaServed: "FR",
@@ -266,7 +291,7 @@ export function buildHeroProps(params: {
 }) {
   const { purchaseGuideArgs, motorisationsCount } = params;
   const defaultBadges = [
-    "400 000+ pièces",
+    "300 000+ pièces",
     SHIPPING_DELAY,
     "Paiement sécurisé",
     "Experts gratuits",
@@ -280,6 +305,40 @@ export function buildHeroProps(params: {
       motorisationsCount && motorisationsCount > 0
         ? `${motorisationsCount} motorisations compatibles`
         : undefined,
+  };
+}
+
+// ─── 5. Bloc « marques » : titre et bouton ───────────────────────────
+
+/**
+ * Titre du bloc et libellé de son bouton, d'après ce que le bloc affiche.
+ * Sans liste de marques, ils ne nomment ni marques ni prix. null = rien à
+ * afficher : ni bloc, ni bouton.
+ */
+export function buildOfferLabels(params: {
+  hasBrands: boolean;
+  hasPriceAdvice: boolean;
+  priceSection: string[];
+}): { title: string; nav: string } | null {
+  const { hasBrands, hasPriceAdvice, priceSection } = params;
+  if (!hasBrands) {
+    return hasPriceAdvice || priceSection.length > 0
+      ? { title: "Bien comparer", nav: "Bien comparer" }
+      : null;
+  }
+  const headings = priceSection
+    .map((part) => /^\s*<h3[^>]*>([\s\S]*?)<\/h3>/i.exec(part)?.[1] ?? "")
+    .join(" ");
+  const hasPrice =
+    hasPriceAdvice || /\bprix\b|tarif|co[uû]t|budget|devis/i.test(headings);
+  const before = [
+    /qualit[eé]/i.test(headings) && "qualité",
+    hasPrice && "prix",
+  ].filter(Boolean);
+  const title = before.length ? `${before.join(", ")} et marques` : "marques";
+  return {
+    title: title.charAt(0).toUpperCase() + title.slice(1),
+    nav: hasPrice ? "Prix & Marques" : "Marques",
   };
 }
 

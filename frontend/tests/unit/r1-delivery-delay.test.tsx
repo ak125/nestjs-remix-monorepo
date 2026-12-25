@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { FAQ_DATA } from "~/components/home/constants";
+import { buildFaqFallback } from "~/components/home/constants";
 import Footer from "~/components/home/Footer";
 import CatalogueSection from "~/components/pieces/CatalogueSection";
 import { buildHeroProps } from "~/utils/r1-builders";
@@ -45,11 +45,10 @@ describe("délai d'expédition", () => {
     expect(sanitizeForR1Router(entree)).toBe(attendu);
   });
 
-  const rendre = (variant?: "R1") =>
+  const rendre = () =>
     render(
       <MemoryRouter>
         <CatalogueSection
-          variant={variant}
           catalogueMameFamille={{
             title: "Filtration",
             items: [
@@ -67,17 +66,12 @@ describe("délai d'expédition", () => {
     );
 
   it("R1 : la carte et l'infobulle du lien portent le délai d'expédition", () => {
-    const { container } = rendre("R1");
+    const { container } = rendre();
     expect(container.innerHTML).not.toMatch(LIVRAISON);
     expect(screen.getByText(`${TEXTE} ${DELAI}.`)).toBeTruthy();
     const lien = screen.getByRole("link");
     expect(lien.getAttribute("title")).toContain(DELAI);
     expect(lien.getAttribute("href")).toBe("/pieces/filtre-a-air-8.html");
-  });
-
-  it("autres pages : texte de la base inchangé", () => {
-    const { container } = rendre();
-    expect(container.innerHTML).toMatch(/Livraison 24-48h/);
   });
 
   it("badges par défaut du haut de page R1", () => {
@@ -97,7 +91,9 @@ describe("délai d'expédition", () => {
   });
 
   it("FAQ de secours de l'accueil : délai d'expédition seulement", () => {
-    const texte = FAQ_DATA.map((f) => f.a).join(" ");
+    const texte = buildFaqFallback(null, null)
+      .map((f) => f.a)
+      .join(" ");
     expect(texte).toContain(DELAI);
     expect(texte).not.toMatch(LIVRAISON);
   });

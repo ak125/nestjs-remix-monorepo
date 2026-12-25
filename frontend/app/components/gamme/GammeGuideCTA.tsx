@@ -12,7 +12,7 @@ export default function GammeGuideCTA({ gammeName, href }: GammeGuideCTAProps) {
   if (!href) return null;
 
   return (
-    <Section variant="white">
+    <Section variant="transparent">
       <Link
         to={href}
         className="flex items-center gap-3.5 bg-slate-50 border border-slate-200 rounded-[22px] p-4 lg:p-5 shadow-[0_6px_18px_rgba(15,23,42,0.05)] hover:border-blue-200 hover:shadow-lg hover:-translate-y-0.5 transition-all group"

@@ -28,7 +28,7 @@ export function NewsletterCTA() {
               <Button
                 size="lg"
                 variant="outline"
-                className="text-white border-2 border-white hover:bg-white hover:text-pink-600 px-8 py-4 rounded-xl text-lg font-semibold group"
+                className="bg-pink-800 text-white border-2 border-white hover:bg-white hover:text-pink-600 px-8 py-4 rounded-xl text-lg font-semibold group"
               >
                 <MessageCircle className="w-5 h-5 mr-2" />
                 Contacter nos experts

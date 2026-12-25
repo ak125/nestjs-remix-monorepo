@@ -12,13 +12,21 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { SITE_ORIGIN } from '../config/app.config';
+import { RETURN_POLICY } from '../modules/cart';
 
 /**
  * Issue réelle d'un envoi. `dry-run` = transport non configuré : rien n'est
  * parti, seule une ligne de log a été écrite. Un appelant qui persiste un état
  * « envoyé » doit exiger `sent`.
  */
-export type MailDelivery = 'sent' | 'dry-run';
+export type MailDelivery = 'sent' | 'dry-run' | 'test-transport';
+
+/** Pièce jointe (facture PDF du mandat BM). */
+export interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
 
 export interface MailOptions {
   to: string;
@@ -53,6 +61,16 @@ export interface CustomerEmailData {
   cst_name: string;
 }
 
+/** Échappe une valeur avant de l'insérer dans le HTML d'un mail. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -60,6 +78,7 @@ export class MailService {
   private fromEmail: string;
   private appUrl: string;
   private isConfigured = false;
+  private testTransport = false;
 
   constructor(private readonly configService: ConfigService) {
     const clientId = this.configService.get<string>('GMAIL_CLIENT_ID');
@@ -73,7 +92,18 @@ export class MailService {
 
     const appPassword = this.configService.get<string>('GMAIL_APP_PASSWORD');
 
-    if (clientId && clientSecret && refreshToken) {
+    // Mandat BM : transport d'essai. Prioritaire sur Gmail : aucun message ne
+    // quitte le serveur (nodemailer jsonTransport sérialise le message et le
+    // rend à l'appelant). Le DEV porte des identifiants Gmail réels : sans ce
+    // drapeau, un essai d'expédition y enverrait un vrai mail au client.
+    if (this.configService.get<string>('MAIL_TEST_TRANSPORT') === 'true') {
+      this.transporter = nodemailer.createTransport({ jsonTransport: true });
+      this.isConfigured = true;
+      this.testTransport = true;
+      this.logger.warn(
+        'Mail transport = TEST (jsonTransport) — aucun mail réel ne part',
+      );
+    } else if (clientId && clientSecret && refreshToken) {
       this.transporter = nodemailer.createTransport({
         host: 'smtp.gmail.com',
         port: 587,
@@ -133,12 +163,96 @@ export class MailService {
     order: OrderEmailData,
     customer: CustomerEmailData,
     trackingNumber: string,
+    trackingUrl?: string,
   ): Promise<void> {
-    const html = this.getShippingTemplate(order, customer, trackingNumber);
+    // Sans lien de suivi enregistré (facturation éteinte), le mail d'origine.
+    const html = trackingUrl
+      ? this.getShippingTemplate(
+          { ...order, ord_id: escapeHtml(order.ord_id) },
+          {
+            ...customer,
+            cst_fname: escapeHtml(customer.cst_fname),
+            cst_name: escapeHtml(customer.cst_name),
+          },
+          escapeHtml(trackingNumber),
+          {
+            follow: escapeHtml(
+              /^https:\/\//.test(trackingUrl)
+                ? trackingUrl
+                : `https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(trackingNumber)}`,
+            ),
+            account: escapeHtml(
+              `${this.appUrl}/account/orders/${encodeURIComponent(String(order.ord_id))}`,
+            ),
+          },
+        )
+      : this.getShippingTemplate(order, customer, trackingNumber);
     await this.doSend(
       customer.cst_mail,
       `Commande ${order.ord_id} expediee - Automecanik`,
       html,
+    );
+  }
+
+  /**
+   * Mandat BM : la commande coûte plus cher que payé. Le client reçoit le
+   * motif et le lien de paiement du supplément ; sans son accord, la commande
+   * est annulée avant encaissement (action admin existante).
+   */
+  async sendSupplementPaymentRequest(
+    customer: CustomerEmailData,
+    data: {
+      parentOrderId: string;
+      supplementOrderId: string;
+      amountTtc: string;
+      reason: string;
+      paymentUrl: string;
+    },
+  ): Promise<MailDelivery> {
+    const amount = escapeHtml(data.amountTtc.replace('.', ','));
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;">
+  <p>Bonjour ${escapeHtml(customer.cst_fname)} ${escapeHtml(customer.cst_name)},</p>
+  <p>Pour préparer votre commande <strong>#${escapeHtml(data.parentOrderId)}</strong>, un supplément de <strong>${amount} € TTC</strong> est nécessaire.</p>
+  <p><strong>Motif :</strong> ${escapeHtml(data.reason)}</p>
+  <p>Si vous êtes d'accord, réglez ce supplément ici :</p>
+  <p><a href="${escapeHtml(data.paymentUrl)}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">Payer le supplément (${amount} €)</a></p>
+  <p>Sans votre accord, votre commande sera annulée avant tout encaissement : rien ne vous sera prélevé.</p>
+  <p>Référence du supplément : ${escapeHtml(data.supplementOrderId)}</p>
+</body></html>`;
+    return this.doSend(
+      customer.cst_mail,
+      `Commande ${data.parentOrderId} : supplément à valider - Automecanik`,
+      html,
+    );
+  }
+
+  /** Mandat BM : facture émise à l'expédition, PDF joint. */
+  async sendInvoice(
+    customer: CustomerEmailData,
+    data: { orderId: string; invoiceNumber: string; totalTtc: string },
+    pdf: Buffer,
+  ): Promise<MailDelivery> {
+    const accountUrl = escapeHtml(
+      `${this.appUrl}/account/orders/${encodeURIComponent(data.orderId)}`,
+    );
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;">
+  <p>Bonjour ${escapeHtml(customer.cst_fname)} ${escapeHtml(customer.cst_name)},</p>
+  <p>Veuillez trouver ci-joint la facture <strong>${escapeHtml(data.invoiceNumber)}</strong> de votre commande <strong>#${escapeHtml(data.orderId)}</strong>, d'un montant de <strong>${escapeHtml(data.totalTtc.replace('.', ','))} € TTC</strong>.</p>
+  <p>Elle reste téléchargeable dans votre espace client : <a href="${accountUrl}">${accountUrl}</a></p>
+</body></html>`;
+    return this.doSend(
+      customer.cst_mail,
+      `Facture ${data.invoiceNumber} - commande ${data.orderId} - Automecanik`,
+      html,
+      [
+        {
+          filename: `facture-${data.invoiceNumber}.pdf`,
+          content: pdf,
+          contentType: 'application/pdf',
+        },
+      ],
     );
   }
 
@@ -388,10 +502,11 @@ export class MailService {
     to: string,
     subject: string,
     html: string,
-  ): Promise<void> {
+    attachments?: MailAttachment[],
+  ): Promise<MailDelivery> {
     if (!this.isConfigured || !this.transporter) {
       this.logger.warn(`[DRY-RUN] Email to ${to}: ${subject}`);
-      return;
+      return 'dry-run';
     }
 
     try {
@@ -400,8 +515,16 @@ export class MailService {
         to,
         subject,
         html,
+        ...(attachments?.length ? { attachments } : {}),
       });
+      if (this.testTransport) {
+        this.logger.warn(
+          `[TEST-TRANSPORT] Email NOT sent to ${to}: ${subject} (pièces jointes : ${attachments?.length ?? 0})`,
+        );
+        return 'test-transport';
+      }
       this.logger.log(`Email sent to ${to}: ${subject}`);
+      return 'sent';
     } catch (error) {
       this.logger.error(`Failed to send email to ${to}:`, error);
       throw error;
@@ -427,6 +550,12 @@ export class MailService {
         html,
         headers,
       });
+      if (this.testTransport) {
+        this.logger.warn(
+          `[TEST-TRANSPORT] Email NOT sent to ${to}: ${subject}`,
+        );
+        return 'test-transport';
+      }
       this.logger.log(`Email sent to ${to}: ${subject}`);
       return 'sent';
     } catch (error) {
@@ -443,9 +572,17 @@ export class MailService {
     template: string,
     context: Record<string, unknown>,
   ): string {
-    const firstName = context.firstName || 'Client';
+    const firstName = escapeHtml(context.firstName || 'Client');
 
     switch (template) {
+      // Mail court : un titre et un paragraphe de texte, échappés.
+      case 'generic':
+        return this.wrapLayout(
+          escapeHtml(context.title),
+          '#6366f1',
+          `<p>${escapeHtml(context.body)}</p>`,
+        );
+
       case 'password-changed':
         return this.wrapLayout(
           'Mot de passe modifie',
@@ -489,7 +626,7 @@ export class MailService {
 
       default:
         this.logger.warn(`Unknown email template: ${template}`);
-        return `<p>${JSON.stringify(context)}</p>`;
+        return `<p>${escapeHtml(JSON.stringify(context))}</p>`;
     }
   }
 
@@ -666,7 +803,15 @@ export class MailService {
     order: OrderEmailData,
     customer: CustomerEmailData,
     trackingNumber: string,
+    links?: { follow: string; account: string },
   ): string {
+    const followUrl =
+      links?.follow ??
+      `https://www.laposte.fr/outils/suivre-vos-envois?code=${trackingNumber}`;
+    const accountLine = links
+      ? `
+      <p>Le suivi est aussi dans votre espace client : <a href="${links.account}">${links.account}</a></p>`
+      : '';
     return `
 <!DOCTYPE html>
 <html>
@@ -754,10 +899,10 @@ export class MailService {
       <div class="tracking-box">
         <p style="margin: 0 0 8px 0; font-weight: 600; color: #059669;">Numéro de suivi</p>
         <div class="tracking-number">${trackingNumber}</div>
-        <a href="https://www.laposte.fr/outils/suivre-vos-envois?code=${trackingNumber}" class="button">
+        <a href="${followUrl}" class="button">
           Suivre mon colis
         </a>
-      </div>
+      </div>${accountLine}
 
       <p>💡 <strong>Délai de livraison estimé :</strong> 2 à 5 jours ouvrés</p>
       <p>📱 Vous pouvez suivre votre colis en temps réel avec le numéro ci-dessus.</p>
@@ -1173,7 +1318,7 @@ export class MailService {
         <a href="${this.appUrl}">Acc&eacute;der &agrave; mon compte</a>
       </div>
       <div class="guarantee">
-        <strong>Satisfait ou rembours&eacute; sous 14 jours</strong>
+        <strong>Retours ${RETURN_POLICY.returnWindowDays} jours</strong>
         <span>Toutes nos pi&egrave;ces sont garanties compatibles avec votre v&eacute;hicule.</span>
       </div>
     </div>

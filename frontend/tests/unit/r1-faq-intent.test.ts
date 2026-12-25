@@ -166,7 +166,7 @@ describe("R1, question de choix de marque", () => {
 
 describe("R1, archives FAQ du filtre puis du disque", () => {
   const shipping = "Combien de temps pour la livraison d'un filtre à huile ?";
-  const comparison = "Quelle différence entre un disque à 30 € et un à 100 € ?";
+  const comparison = "Qu'est-ce qui fait varier le prix d'un disque de frein ?";
   const title = "<h2>Questions fréquentes sur les pièces ?</h2>";
   const pair = (
     question: string,
@@ -192,7 +192,10 @@ describe("R1, archives FAQ du filtre puis du disque", () => {
       }),
     ).toEqual([]);
     expect(
-      selectComplementaryFaq({ ...input, questions: [qa(comparison)] }),
+      selectComplementaryFaq({
+        ...input,
+        questions: parse(pair(comparison)),
+      }),
     ).toEqual([]);
     expect(
       selectComplementaryFaq({
@@ -227,25 +230,34 @@ describe("R1, archives FAQ du filtre puis du disque", () => {
     expect(rows[0].answer).not.toMatch(/15h|€|compatible|livraison/i);
     expect(visible(82, html)).toEqual([]);
   });
-  it("sépare les six demandes sur le disque sans procédure ni prix historique", () => {
-    const html = [
-      "Faut-il changer les disques et les plaquettes ensemble ?",
-      "Disque plein ou ventilé : lequel choisir ?",
-      "Combien de temps durent les disques de frein ?",
-      comparison,
-      "Peut-on changer ses disques de frein soi-même ?",
-      "Faut-il changer les 2 disques en même temps ?",
-    ]
-      .map((q) => pair(q))
-      .join("");
-    expect(parse(html)).toHaveLength(6);
-    const rows = visible(82, html);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].answer).toContain("quantité");
-    expect(JSON.stringify(rows)).not.toMatch(/€|archive|atelier|rodage|15h/);
+  it("disque : affiche la réponse de la base, sans procédure, prix ni délai", () => {
+    const type = "Disque plein ou ventilé : lequel choisir ?";
+    const html =
+      pair("Faut-il changer les disques et les plaquettes ensemble ?") +
+      pair(type) +
+      pair("Combien de temps durent les disques ?", "La durée de vie varie.") +
+      pair("Quelle différence entre un disque à 30 € et un à 100 € ?") +
+      pair("Peut-on changer ses disques soi-même ?", "Prévoyez un rodage.") +
+      pair("Quel budget prévoir ?", "Entre 30 et 100 € selon la marque.") +
+      pair("Quand suis-je servi ?", "Livraison sous 24 à 48h en France.");
+    expect(parse(html)).toHaveLength(7);
+    const answer = "Réponse de l’archive à ne pas republier.";
+    expect(visible(82, html)).toEqual([{ question: type, answer }]);
+    // Les volets des autres gammes ne sont pas relus.
     expect(visible(7, html)).toEqual([]);
     expect(visible(8, html)).toEqual([]);
   });
+  it.each([
+    comparison,
+    "Pourquoi deux disques n’ont-ils pas le même prix ?",
+    "D’où viennent les écarts de prix ?",
+  ])(
+    "disque : garde la question « %s » et sa réponse, sans texte du code",
+    (q) => {
+      const answer = "Le véhicule, l’essieu, les dimensions et la marque.";
+      expect(visible(82, pair(q, answer))).toEqual([{ question: q, answer }]);
+    },
+  );
   it("conserve h3, dt et summary distincts, sans titre de rubrique ni lien voisin", () => {
     const html =
       '<h3>Quelle pièce choisir ?</h3><p>Première réponse avec <b>accent</b>.</p><dl><dt>Quelle version choisir ?</dt><dd>Version du constructeur &amp; année.</dd></dl><details open onclick="bad()"><summary>Quelle <em>finition</em> choisir ?</summary><p>Une <strong>finition</strong> différente.</p><p>Suite distincte.</p></details><a href="/diagnostic">Lien extérieur</a>';
@@ -302,12 +314,12 @@ describe("R1, archives FAQ du filtre puis du disque", () => {
       ),
     ).toEqual(visible(7, pair(shipping)));
   });
-  it("rapproche la question reformulée de son intention et respecte le bloc déjà visible", () => {
-    const edited = visible(82, pair(comparison))[0];
-    const questions = [...parse(pair(comparison) + pair(comparison)), edited];
+  it("n'affiche une question qu'une fois et respecte le bloc déjà visible", () => {
+    const [item] = visible(82, pair(comparison));
+    const questions = [...parse(pair(comparison) + pair(comparison)), item];
     expect(
       selectComplementaryFaq({ ...input, gammeId: 82, questions }),
-    ).toEqual([edited]);
+    ).toEqual([item]);
     expect(
       selectComplementaryFaq({
         ...input,

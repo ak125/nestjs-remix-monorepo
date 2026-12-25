@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
-import { TABLES } from '@repo/database-types';
+import { TABLES, contactNameError } from '@repo/database-types';
 import {
   Injectable,
   Logger,
   BadRequestException,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
@@ -27,7 +28,17 @@ export interface ContactRequest {
     license_plate?: string;
   };
   order_number?: string;
-  customer_id?: string; // ID du client existant si connecté
+  /**
+   * Non lu : le client rattaché à la demande vient de la session, jamais du
+   * corps de la requête.
+   */
+  customer_id?: string;
+  /**
+   * Champ du formulaire qui n'est pas présenté au visiteur (même champ que le
+   * formulaire d'inscription). Une demande où il arrive rempli n'est ni
+   * enregistrée ni confirmée par mail.
+   */
+  website?: string;
   /**
    * Mini-CRM V0 — page d'origine du formulaire (document.referrer côté FE).
    * Optionnel : `null` ou absent si l'utilisateur arrive en direct.
@@ -54,6 +65,48 @@ function formatVehicleInfoForCrm(
 // Interface ContactFormData hérite de toutes les propriétés de ContactRequest
 export type ContactFormData = ContactRequest;
 
+/** Coordonnées saisies dans le formulaire par la personne qui dépose la demande. */
+export interface ContactRequester {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+/** Sépare le message du bloc JSON de détails écrit à la suite dans `msg_content`. */
+const DETAILS_MARKER = '\n\n--- MÉTADONNÉES ---\n';
+
+/**
+ * Lit les coordonnées du demandeur dans le contenu d'une demande.
+ *
+ * Le bloc de détails est écrit après le message : seul le dernier séparateur
+ * compte, un message qui reprendrait le séparateur ne change donc pas la
+ * lecture. Rend `null` pour une demande déposée avant l'enregistrement des
+ * coordonnées ou dont le bloc est illisible.
+ */
+export function readContactRequester(
+  content: unknown,
+): ContactRequester | null {
+  if (typeof content !== 'string') return null;
+  const at = content.lastIndexOf(DETAILS_MARKER);
+  if (at === -1) return null;
+  // Le JSON indenté ne contient aucune ligne vide : ce qui suit une ligne vide
+  // (note ajoutée après coup) n'en fait pas partie.
+  const tail = content.slice(at + DETAILS_MARKER.length);
+  const end = tail.indexOf('\n\n');
+  let details: unknown;
+  try {
+    details = JSON.parse(end === -1 ? tail : tail.slice(0, end));
+  } catch {
+    return null;
+  }
+  const contact = (details as { contact?: unknown } | null)?.contact;
+  if (!contact || typeof contact !== 'object') return null;
+  const { name, email, phone } = contact as Record<string, unknown>;
+  const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() !== '' ? value : null;
+  return { name: text(name), email: text(email), phone: text(phone) };
+}
+
 export interface ContactResponse {
   message_id: string;
   message: string;
@@ -63,13 +116,13 @@ export interface ContactResponse {
 
 export interface ContactTicket {
   msg_id: string;
-  msg_cst_id: string; // Client ID
-  msg_cnfa_id?: string; // Staff ID si assigné
-  msg_ord_id?: string; // Order ID si lié à une commande
+  msg_cst_id: string | null; // Client de la session ; null sans compte
+  msg_cnfa_id?: string | null; // Staff ID si assigné
+  msg_ord_id?: string | null; // Order ID si lié à une commande
   msg_date: string;
   msg_subject: string;
   msg_content: string;
-  msg_parent_id?: string; // Pour les réponses
+  msg_parent_id?: string | null; // Pour les réponses
   msg_open: '0' | '1'; // 1 = ouvert, 0 = fermé
   msg_close: '0' | '1'; // 1 = fermé, 0 = ouvert
   priority?: string; // Ajouté dans le contenu JSON
@@ -88,20 +141,21 @@ export interface ContactTicket {
 
 interface XtrMsgRow {
   msg_id: string;
-  msg_cst_id: string;
-  msg_cnfa_id?: string;
-  msg_ord_id?: string;
+  msg_cst_id: string | null;
+  msg_cnfa_id?: string | null;
+  msg_ord_id?: string | null;
   msg_date: string;
   msg_subject: string;
   msg_content: string;
-  msg_parent_id?: string;
+  msg_parent_id?: string | null;
   msg_open: '0' | '1';
   msg_close: '0' | '1';
   ___xtr_customer?: {
     cst_name: string;
     cst_fname: string;
     cst_mail: string;
-    cst_phone?: string;
+    cst_tel?: string | null;
+    cst_gsm?: string | null;
   };
   [key: string]: unknown;
 }
@@ -115,116 +169,6 @@ export class ContactService extends SupabaseBaseService {
     private readonly mailService: MailService,
   ) {
     super();
-  }
-
-  /**
-   * Crée un nouveau ticket de contact en utilisant ___xtr_msg
-   */
-  async createContact(contactData: ContactRequest): Promise<ContactTicket> {
-    try {
-      this.validateContactData(contactData);
-
-      // 1. Trouver ou créer le client dans ___xtr_customer
-      let customerId = contactData.customer_id;
-
-      if (!customerId) {
-        // Chercher un client existant par email
-        const { data: existingCustomer } = await this.supabase
-          .from(TABLES.xtr_customer)
-          .select('cst_id')
-          .eq('cst_mail', contactData.email)
-          .single();
-
-        if (existingCustomer) {
-          customerId = existingCustomer.cst_id;
-        } else {
-          // Créer un nouveau client
-          const newCustomer = {
-            cst_name: contactData.name.split(' ').pop() || contactData.name,
-            cst_fname: contactData.name.split(' ')[0] || '',
-            cst_mail: contactData.email,
-            cst_phone: contactData.phone,
-            cst_date_add: new Date().toISOString(),
-            cst_activ: '1',
-          };
-
-          const { data: createdCustomer, error: customerError } =
-            await this.supabase
-              .from(TABLES.xtr_customer)
-              .insert(newCustomer)
-              .select('cst_id')
-              .single();
-
-          if (customerError) {
-            this.logger.error('Erreur création client:', customerError);
-            throw new BadRequestException('Impossible de créer le client');
-          }
-
-          customerId = createdCustomer.cst_id;
-        }
-      }
-
-      // 2. Créer le message de support avec métadonnées
-      const messageContent = this.buildMessageContent(contactData);
-
-      const trimmedSourcePage =
-        typeof contactData.source_page === 'string'
-          ? contactData.source_page.trim().slice(0, 1000)
-          : '';
-
-      const ticketData = {
-        msg_cst_id: customerId,
-        msg_ord_id: contactData.order_number || null,
-        msg_date: new Date().toISOString(),
-        msg_subject: contactData.subject,
-        msg_content: messageContent,
-        msg_open: '1', // Ouvert par défaut
-        msg_close: '0', // Pas fermé
-        // Mini-CRM V0 — colonnes structurées (cf. migration 20260528_xtr_msg_crm_v0).
-        // `msg_crm_status='new'` : seule la création via cette route marque un
-        // ticket comme lead trackable (les lignes legacy restent NULL).
-        msg_crm_status: 'new' as const,
-        msg_crm_source_page: trimmedSourcePage || null,
-        msg_crm_vehicle_info: formatVehicleInfoForCrm(contactData.vehicle_info),
-        msg_crm_updated_at: new Date().toISOString(),
-      };
-
-      const { data, error } = await this.supabase
-        .from(TABLES.xtr_msg)
-        .insert(ticketData)
-        .select(
-          `
-          *,
-          ___xtr_customer:msg_cst_id (
-            cst_name,
-            cst_fname, 
-            cst_mail,
-            cst_phone
-          )
-        `,
-        )
-        .single();
-
-      if (error) {
-        this.logger.error('Erreur lors de la création du ticket:', error);
-        throw new BadRequestException(
-          'Impossible de créer le ticket de support',
-        );
-      }
-
-      // 3. Notification automatique
-      await this.sendNotifications(data, 'created');
-
-      // 4. Log de l'activité
-      this.logger.log(
-        `Nouveau ticket créé: ${data.msg_id} - ${contactData.priority} - ${contactData.subject}`,
-      );
-
-      return this.transformToContactTicket(data);
-    } catch (error) {
-      this.logger.error('Erreur dans createContact:', error);
-      throw error;
-    }
   }
 
   /**
@@ -286,7 +230,8 @@ export class ContactService extends SupabaseBaseService {
           cst_name,
           cst_fname,
           cst_mail,
-          cst_phone
+          cst_tel,
+          cst_gsm
         )
       `,
       { count: 'exact' },
@@ -373,7 +318,8 @@ export class ContactService extends SupabaseBaseService {
           cst_name,
           cst_fname,
           cst_mail,
-          cst_phone
+          cst_tel,
+          cst_gsm
         )
       `,
       )
@@ -495,7 +441,8 @@ export class ContactService extends SupabaseBaseService {
           cst_name,
           cst_fname,
           cst_mail,
-          cst_phone
+          cst_tel,
+          cst_gsm
         )
       `,
       )
@@ -560,10 +507,15 @@ export class ContactService extends SupabaseBaseService {
   // Méthodes privées
 
   private validateContactData(data: ContactRequest): void {
-    if (!data.name || data.name.trim().length < 2) {
+    if (typeof data.name !== 'string' || data.name.trim().length < 2) {
       throw new BadRequestException(
         'Le nom doit contenir au moins 2 caractères',
       );
+    }
+
+    const nameError = contactNameError(data.name);
+    if (nameError) {
+      throw new BadRequestException(nameError);
     }
 
     if (!isValidEmail(data.email)) {
@@ -597,10 +549,17 @@ export class ContactService extends SupabaseBaseService {
       priority: contactData.priority,
       category: contactData.category,
       vehicle_info: contactData.vehicle_info,
+      // Coordonnées saisies : elles permettent de rappeler une demande déposée
+      // sans compte (lues par `readContactRequester`).
+      contact: {
+        name: contactData.name,
+        email: contactData.email,
+        phone: contactData.phone || null,
+      },
       created_at: new Date().toISOString(),
     };
 
-    return `${contactData.message}\n\n--- MÉTADONNÉES ---\n${JSON.stringify(metadata, null, 2)}`;
+    return `${contactData.message}${DETAILS_MARKER}${JSON.stringify(metadata, null, 2)}`;
   }
 
   private transformToContactTicket(data: XtrMsgRow): ContactTicket {
@@ -639,7 +598,11 @@ export class ContactService extends SupabaseBaseService {
             cst_name: data.___xtr_customer.cst_name,
             cst_fname: data.___xtr_customer.cst_fname,
             cst_mail: data.___xtr_customer.cst_mail,
-            cst_phone: data.___xtr_customer.cst_phone,
+            // Colonnes réelles de la fiche : fixe, sinon mobile.
+            cst_phone:
+              data.___xtr_customer.cst_tel ||
+              data.___xtr_customer.cst_gsm ||
+              undefined,
           }
         : undefined,
     };
@@ -718,15 +681,18 @@ export class ContactService extends SupabaseBaseService {
     return this.getContactById(id);
   }
 
+  /**
+   * Enregistre une demande déposée par le formulaire de contact.
+   *
+   * @param sessionCustomerId client de la session, ou `null` pour un visiteur
+   *   sans compte. Aucun client n'est déduit des champs saisis.
+   */
   async submitContactForm(
     contactData: ContactFormData,
+    sessionCustomerId: string | null = null,
   ): Promise<ContactTicket> {
-    // Version simplifiée - créer directement le ticket avec un client existant
     try {
       this.validateContactData(contactData);
-
-      // Utiliser un client existant pour simplifier (80001 existe dans la base)
-      const customerId = '80001';
 
       // Créer le message de support
       const messageContent = this.buildMessageContent(contactData);
@@ -743,13 +709,13 @@ export class ContactService extends SupabaseBaseService {
 
       const ticketData = {
         msg_id: msgId,
-        msg_cst_id: customerId,
+        msg_cst_id: sessionCustomerId,
         msg_ord_id: contactData.order_number || null,
         msg_date: new Date().toISOString(),
         msg_subject: contactData.subject,
         msg_content: messageContent,
-        msg_open: '1',
-        msg_close: '0',
+        msg_open: '1' as const,
+        msg_close: '0' as const,
         // Mini-CRM V0 — colonnes structurées (cf. migration 20260528_xtr_msg_crm_v0).
         // status='new' marque ce ticket comme lead trackable côté /admin/leads.
         msg_crm_status: 'new' as const,
@@ -757,6 +723,19 @@ export class ContactService extends SupabaseBaseService {
         msg_crm_vehicle_info: formatVehicleInfoForCrm(contactData.vehicle_info),
         msg_crm_updated_at: new Date().toISOString(),
       };
+
+      // Le champ `website` n'est pas présenté au visiteur. S'il arrive rempli,
+      // la demande n'est ni enregistrée ni confirmée par mail ; la réponse
+      // garde la forme d'un dépôt enregistré.
+      if (contactData.website) {
+        this.logger.warn(
+          'Formulaire de contact : champ website rempli, demande non enregistrée',
+        );
+        return this.toSubmittedTicket(
+          { ...ticketData, msg_cnfa_id: null, msg_parent_id: null },
+          contactData,
+        );
+      }
 
       const { data, error } = await this.supabase
         .from(TABLES.xtr_msg)
@@ -766,7 +745,8 @@ export class ContactService extends SupabaseBaseService {
 
       if (error) {
         this.logger.error('Erreur création ticket:', error);
-        throw new BadRequestException('Impossible de créer le ticket');
+        // Panne d'enregistrement, pas une erreur de saisie : 500, jamais 400.
+        throw new InternalServerErrorException('Impossible de créer le ticket');
       }
 
       this.logger.log(
@@ -780,9 +760,11 @@ export class ContactService extends SupabaseBaseService {
             to: contactData.email,
             subject: `Votre demande #${data.msg_id} a bien été reçue - AutoMecanik`,
             template: 'generic',
+            // Texte fixe et numéro de la demande : aucun texte saisi dans le
+            // formulaire n'est repris dans le mail.
             context: {
               title: 'Demande reçue',
-              body: `Bonjour ${contactData.name}, votre demande #${data.msg_id} (${contactData.subject}) a bien été reçue. Nous reviendrons vers vous rapidement.`,
+              body: `Bonjour, votre demande #${data.msg_id} a bien été reçue. Nous reviendrons vers vous rapidement.`,
             },
           });
         } catch (emailError) {
@@ -792,24 +774,32 @@ export class ContactService extends SupabaseBaseService {
         }
       }
 
-      return {
-        msg_id: data.msg_id,
-        msg_cst_id: data.msg_cst_id,
-        msg_cnfa_id: data.msg_cnfa_id,
-        msg_ord_id: data.msg_ord_id,
-        msg_date: data.msg_date,
-        msg_subject: data.msg_subject,
-        msg_content: data.msg_content,
-        msg_parent_id: data.msg_parent_id,
-        msg_open: data.msg_open,
-        msg_close: data.msg_close,
-        priority: contactData.priority,
-        category: contactData.category,
-      };
+      return this.toSubmittedTicket(data, contactData);
     } catch (error) {
       this.logger.error('Erreur dans submitContactForm:', error);
       throw error;
     }
+  }
+
+  /** Réponse rendue au dépôt d'une demande. */
+  private toSubmittedTicket(
+    row: XtrMsgRow,
+    contactData: ContactFormData,
+  ): ContactTicket {
+    return {
+      msg_id: row.msg_id,
+      msg_cst_id: row.msg_cst_id,
+      msg_cnfa_id: row.msg_cnfa_id,
+      msg_ord_id: row.msg_ord_id,
+      msg_date: row.msg_date,
+      msg_subject: row.msg_subject,
+      msg_content: row.msg_content,
+      msg_parent_id: row.msg_parent_id,
+      msg_open: row.msg_open,
+      msg_close: row.msg_close,
+      priority: contactData.priority,
+      category: contactData.category,
+    };
   }
 
   async getAllTickets(): Promise<ContactTicket[]> {

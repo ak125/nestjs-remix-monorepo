@@ -187,7 +187,7 @@ export const meta: MetaFunction = ({ location }) => {
       url: "https://www.automecanik.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.automecanik.com/logo-navbar.webp",
+        url: "https://www.automecanik.com/logo-navbar-v2.webp",
       },
     },
     articleSection: "Guides Techniques",
@@ -286,7 +286,7 @@ export const meta: MetaFunction = ({ location }) => {
     { property: "og:url", content: canonicalUrl },
     {
       property: "og:image",
-      content: "https://www.automecanik.com/logo-og.webp",
+      content: "https://www.automecanik.com/logo-og-v2.webp",
     },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },

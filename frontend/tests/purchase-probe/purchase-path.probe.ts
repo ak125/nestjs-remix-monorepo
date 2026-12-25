@@ -386,7 +386,7 @@ test.describe("Sonde du parcours d'achat", () => {
         await page.locator('input[name="zipCode"]').fill('75001');
         await page.locator('input[name="city"]').fill('Paris');
         await page.getByRole('button', { name: /Continuer vers le paiement/ }).click();
-        await expect(page.getByRole('heading', { name: 'Methode de paiement' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /^M[eé]thode de paiement$/ })).toBeVisible();
         await expect(page.locator('input[type="radio"][name="paymentMethod"]').first()).toBeAttached();
         // Le bouton « Payer » est affiché ; il n'est jamais cliqué.
         await expect(page.getByRole('button', { name: /^Payer / })).toBeVisible();

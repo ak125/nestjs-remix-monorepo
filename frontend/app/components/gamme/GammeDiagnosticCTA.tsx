@@ -32,6 +32,7 @@ export default function GammeDiagnosticCTA() {
         />
         <SearchCheck
           aria-hidden="true"
+          // eslint-disable-next-line no-restricted-syntax -- icône masquée exprès sous 360 px, pour garder le bouton sur une ligne
           className="hidden h-5 w-5 min-[360px]:block"
         />
         Lancer le diagnostic

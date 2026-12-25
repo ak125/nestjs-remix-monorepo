@@ -14,10 +14,11 @@ import { useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
+import { keepClearOfBottomNav } from "~/utils/clear-bottom-nav";
 import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 
 const HERO_TRUST = [
-  { icon: CheckCircle, label: "Compatibilité vérifiée" },
+  { icon: CheckCircle, label: "Sélection par véhicule" },
   { icon: Award, label: "Pièces neuves de grandes marques" },
   { icon: Truck, label: SHIPPING_DELAY },
 ];
@@ -80,7 +81,7 @@ export default function HeroSection({
               de ce <div>, donc traduisibles. Cf. React #11538. */}
           <div translate="no" className="mx-auto mt-5 max-w-[960px] lg:mt-8">
             {/* ── MOBILE SELECTOR ── */}
-            <div className="relative lg:hidden">
+            <div ref={keepClearOfBottomNav} className="relative lg:hidden">
               <div className="absolute inset-x-3 top-0 h-24 rounded-[28px] bg-white/8 blur-2xl" />
               <div className="relative rounded-[28px] border border-white/60 bg-white/95 p-2.5 shadow-[0_20px_60px_rgba(5,16,36,0.22)]">
                 <div className="mb-2.5 flex justify-center">

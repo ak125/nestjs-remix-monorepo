@@ -15,6 +15,7 @@
 
 import {
   hasEngineExample,
+  hasPastOffer,
   hasR1SelectionClaim,
   hasWorkshopSteps,
 } from "./r1-copy-gate";
@@ -28,12 +29,14 @@ export interface EditorialBlocks {
   chooseSection: string[];
   /** Blocs pour "Qualité, prix et marques" — prix, marques, qualité */
   priceSection: string[];
-  /** Anciens blocs de rôle et entretien, conservés hors de la sélection R1 */
+  /** Anciens blocs mêlant rôle, emplacement et entretien, sans affichage sur R1 */
   locationSection: string[];
   /** Blocs pour "Trouver la bonne référence" — compatibilité, commande */
   referenceSection: string[];
   /** Questions FAQ extraites du contenu éditorial */
   faqSection: string[];
+  /** Texte « Erreurs à éviter », sans son titre : le bloc GammeErrors le porte */
+  errorsSection: string[];
   /** Blocs non classifiés, sans affichage automatique sur R1 */
   unmatched: string[];
 }
@@ -48,6 +51,12 @@ const SECTION_PATTERNS: Array<{
   {
     section: "faqSection",
     keywords: FAQ_HEADING,
+  },
+  // Rubrique « Rôle » de la fiche WIKI : titre seul, jamais mêlé à l'entretien.
+  // Les anciens titres (« Filtre à huile voiture : rôle, types… ») restent plus bas.
+  {
+    section: "chooseSection",
+    keywords: /^\s*r[oô]le\s*$/i,
   },
   // Emplacement, rôle, remplacement — AVANT chooseSection car "rôle" est un signal fort
   {
@@ -83,6 +92,21 @@ function downgradeH2toH3(html: string): string {
   return html.replace(/<h2(\s|>)/gi, "<h3$1").replace(/<\/h2>/gi, "</h3>");
 }
 
+const ERRORS_HEADING = /^\s*erreurs?\s+[aà]\s+[eé]viter\s*$/i;
+
+/** Texte « Erreurs à éviter » entier, sans son titre : le tri par paragraphe
+ * des autres rubriques ne s'y applique pas. */
+function readErrorBlocks(html: string): string[] {
+  return sanitizeEditorialHtml(html)
+    .split(/(?=<h2[\s>])/i)
+    .flatMap((part) => {
+      const heading = part.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
+      if (!heading || !ERRORS_HEADING.test(heading[1].replace(/<[^>]+>/g, "")))
+        return [];
+      return sanitizeEditorialHtml(part.replace(heading[0], "")) || [];
+    });
+}
+
 /**
  * Extrait et classifie les blocs éditoriaux d'un HTML contenant des H2.
  *
@@ -96,6 +120,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     locationSection: [],
     referenceSection: [],
     faqSection: [],
+    errorsSection: [],
     unmatched: [],
   };
 
@@ -104,8 +129,10 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
   // 🛡️ Sanitisation en ENTRÉE : tous les fragments dérivés ci-dessous sont
   // ensuite rendus en HTML brut → on sécurise une seule fois ici. DOMPurify
   // conserve `<h2>`, donc le split + le downgrade H2→H3 fonctionnent à l'identique.
+  result.errorsSection = readErrorBlocks(html);
   const safe = sanitizeEditorialHtml(
     html,
+    undefined,
     (text) =>
       hasR1SelectionClaim(text) ||
       hasWorkshopSteps(text) ||
@@ -141,6 +168,16 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     }
 
     const h2Text = h2Match[1].replace(/<[^>]+>/g, ""); // strip inner tags
+    if (ERRORS_HEADING.test(h2Text)) continue; // déjà lu, entier
+    // Titre resté seul une fois ses paragraphes écartés : rien à montrer. La FAQ
+    // est relue plus bas, dans le texte d'origine.
+    const body = trimmed.replace(h2Match[0], "");
+    if (
+      !FAQ_HEADING.test(h2Text) &&
+      !/<img\b/i.test(body) &&
+      !body.replace(/<[^>]+>|&nbsp;/g, "").trim()
+    )
+      continue;
     const downgraded = downgradeH2toH3(trimmed);
 
     // Classifier par patterns
@@ -176,16 +213,117 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
   return result;
 }
 
+/** Gammes dont la rubrique « rôle » est relue : filtre à huile, disque de frein. */
+const ROLE_NOTE_GAMMES = new Set([7, 82]);
+
+/**
+ * Usure et périodicité : le dernier paragraphe de la rubrique « rôle », tel qu'il
+ * est en base. Le repère est la place dans le texte, jamais une phrase.
+ * Le tri de R1 écarte un paragraphe entier pour une seule promesse ; ici, seule
+ * la phrase qui la porte est retirée. Sans paragraphe utilisable, rien ne s'affiche.
+ */
+export function readRoleNote(
+  gammeId: number,
+  html: string | null | undefined,
+): string | null {
+  if (!html || !ROLE_NOTE_GAMMES.has(gammeId)) return null;
+  const heading = Array.from(
+    readEditorialFaqDom(html)?.querySelectorAll("h2") ?? [],
+  ).find((h2) => /\br[oô]le\b/i.test(h2.textContent ?? ""));
+  let last = "";
+  for (
+    let node = heading?.nextElementSibling;
+    node && node.tagName !== "H2";
+    node = node.nextElementSibling
+  ) {
+    if (node.tagName === "P") last = cleanText(node.textContent ?? "") || last;
+  }
+  if (hasWorkshopSteps(last) || hasEngineExample(last)) return null;
+  // Sans regard arrière : il fait planter iOS < 16.4.
+  const sentences = last.match(/.+?[.!?](?= \p{Lu}|$)|.+$/gu) ?? [];
+  return (
+    sentences
+      .map((sentence) => sentence.trim())
+      .filter((text) => !hasR1SelectionClaim(text) && !hasPastOffer(text))
+      .join(" ") || null
+  );
+}
+
+/** Paragraphe ou liste d'une réponse, en texte seul : aucun HTML n'est transmis. */
+export type FaqAnswerBlock =
+  | { type: "text"; text: string }
+  | { type: "list"; ordered: boolean; items: string[] };
+
+const cleanText = (text: string) => text.replace(/\s+/g, " ").trim();
+
+const BLOCK_TAGS =
+  "p,ul,ol,li,div,blockquote,table,thead,tbody,tr,th,td,dl,dt,dd,h2,h3,h4,pre,hr";
+
+/** Texte d'un nœud, avec une espace entre deux blocs (« intervenir Garer »). */
+function spacedText(node: Node): string {
+  if (node.nodeType === 3) return node.textContent ?? "";
+  const inner = Array.from(node.childNodes).map(spacedText).join("");
+  return node.nodeType === 1 && (node as Element).matches(BLOCK_TAGS)
+    ? ` ${inner} `
+    : inner;
+}
+
+/** Découpe une réponse en paragraphes et en listes, dans l'ordre de la source. */
+function answerBlocks(nodes: Node[]): FaqAnswerBlock[] {
+  const blocks: FaqAnswerBlock[] = [];
+  let inline = "";
+  const flush = () => {
+    const text = cleanText(inline);
+    if (text) blocks.push({ type: "text", text });
+    inline = "";
+  };
+  for (const node of nodes) {
+    const element = node.nodeType === 1 ? (node as Element) : null;
+    if (!element?.matches(BLOCK_TAGS)) {
+      inline += spacedText(node);
+      continue;
+    }
+    flush();
+    if (element.matches("ul,ol")) {
+      const items = Array.from(element.children)
+        .map((item) => cleanText(spacedText(item)))
+        .filter(Boolean);
+      if (items.length)
+        blocks.push({ type: "list", ordered: element.tagName === "OL", items });
+    } else if (element.matches("div,blockquote,dd")) {
+      blocks.push(...answerBlocks(Array.from(element.childNodes)));
+    } else {
+      inline = spacedText(element);
+      flush();
+    }
+  }
+  flush();
+  return blocks;
+}
+
+/** `answer` porte tout le texte affiché : les filtres R1 et le schéma le lisent. */
+function readAnswer(nodes: Node[]) {
+  const blocks = answerBlocks(nodes);
+  const answer = blocks
+    .map((block) =>
+      block.type === "list" ? block.items.join(" ") : block.text,
+    )
+    .join(" ");
+  return blocks.some((block) => block.type === "list") || blocks.length > 1
+    ? { answer, blocks }
+    : { answer };
+}
+
 function readFaqItems(block: string) {
   const root = readEditorialFaqDom(block);
   if (!root) return [];
   const items: Array<{
     question: string;
     answer: string;
+    blocks?: FaqAnswerBlock[];
     fromDisclosure?: true;
   }> = [];
-  const text = (node: Node) =>
-    (node.textContent ?? "").replace(/\s+/g, " ").trim();
+  const text = (node: Node) => cleanText(node.textContent ?? "");
   for (const br of root.querySelectorAll("br")) br.replaceWith(" ");
   for (const node of root.querySelectorAll("details, h3, dt")) {
     if (node.parentElement?.closest("details,dd,summary,dt")) continue;
@@ -198,13 +336,11 @@ function readFaqItems(block: string) {
       )
         continue;
       const question = text(summary);
-      const answer = Array.from(node.childNodes)
-        .filter((child) => child !== summary)
-        .map(text)
-        .filter(Boolean)
-        .join(" ");
-      if (question && answer && !FAQ_HEADING.test(question))
-        items.push({ question, answer, fromDisclosure: true });
+      const read = readAnswer(
+        Array.from(node.childNodes).filter((child) => child !== summary),
+      );
+      if (question && read.answer && !FAQ_HEADING.test(question))
+        items.push({ question, ...read, fromDisclosure: true });
       continue;
     }
     const question = text(node);
@@ -212,10 +348,10 @@ function readFaqItems(block: string) {
     if (node.tagName === "DT") {
       const dd = node.nextElementSibling;
       if (dd?.tagName === "DD" && !dd.querySelector("details,h3,dt"))
-        items.push({ question, answer: text(dd), fromDisclosure: true });
+        items.push({ question, ...readAnswer([dd]), fromDisclosure: true });
       continue;
     }
-    const parts: string[] = [];
+    const nodes: Node[] = [];
     for (let next = node.nextSibling; next; next = next.nextSibling) {
       if (
         next.nodeType === 1 &&
@@ -223,9 +359,10 @@ function readFaqItems(block: string) {
           (next as Element).querySelector("h2,h3,h4,details,dl,dt,summary"))
       )
         break;
-      if (text(next)) parts.push(text(next));
+      nodes.push(next);
     }
-    if (parts.length) items.push({ question, answer: parts.join(" ") });
+    const read = readAnswer(nodes);
+    if (read.answer) items.push({ question, ...read });
   }
   return items;
 }

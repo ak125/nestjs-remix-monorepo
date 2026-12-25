@@ -18,6 +18,7 @@ import { memo, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
+import { keepClearOfBottomNav } from "../../utils/clear-bottom-nav";
 import { normalizeAlias } from "../../utils/url-builder.utils";
 import {
   clearVehicleClient,
@@ -662,11 +663,12 @@ const VehicleSelector = memo(function VehicleSelector({
   if (mode === "compact") {
     return (
       <div
+        ref={keepClearOfBottomNav}
         className={`vehicle-selector-compact ${containerClass}`}
         data-nosnippet
         data-noindex
       >
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3 sm:items-center">
           <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
 
           {/* Marque */}
@@ -750,7 +752,8 @@ const VehicleSelector = memo(function VehicleSelector({
             <RotateCcw className="w-4 h-4" />
           </Button>
 
-          {validateButton}
+          {/* Passe sous les listes quand la carte est trop étroite. */}
+          <div className="col-span-2 sm:flex-1">{validateButton}</div>
         </div>
         {allTypesHelp}
         {errorMessage && (
@@ -796,12 +799,17 @@ const VehicleSelector = memo(function VehicleSelector({
       `mb-1.5 block text-[13px] font-semibold ${disabled ? "text-slate-400" : "text-slate-800"}`;
 
     return (
-      <div className="space-y-3" data-nosnippet data-noindex>
+      <div
+        ref={keepClearOfBottomNav}
+        className="space-y-3"
+        data-nosnippet
+        data-noindex
+      >
         <div className="grid grid-cols-2 gap-2.5">
           {/* Marque */}
           <label className="block">
             <span className={labelClass(false)}>Marque</span>
-            <div className="relative">
+            <span className="relative block">
               <Car
                 size={14}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none"
@@ -823,7 +831,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   </option>
                 ))}
               </select>
-            </div>
+            </span>
           </label>
 
           {/* Annee */}
@@ -932,6 +940,7 @@ const VehicleSelector = memo(function VehicleSelector({
   // 🎨 Mode full (vertical) - Design moderne avec Card + onglets
   return (
     <Card
+      ref={keepClearOfBottomNav}
       className={`bg-white/95 backdrop-blur-xs shadow-2xl border-0 ${className}`}
       data-nosnippet
       data-noindex

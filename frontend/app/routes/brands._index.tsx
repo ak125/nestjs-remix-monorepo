@@ -21,8 +21,8 @@ import {
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { Alert } from "~/components/ui/alert";
-import { getInternalApiUrl } from "~/utils/internal-api.server";
-import { logger } from "~/utils/logger";
+import { permanentRedirect } from "~/utils/legacy-brands-redirect.server";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { BrandLogoClient } from "../components/BrandLogoClient";
 import { Container, Section, ResponsiveGrid } from "../components/layout";
@@ -65,6 +65,9 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://www.automecanik.com/brands" },
+    { property: "og:image", content: getOgImageUrl(null, "selection") },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
     // Twitter
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
@@ -74,6 +77,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
 
 interface Brand {
   marque_id: number;
+  marque_alias: string;
   marque_name: string;
   models_count?: number;
 }
@@ -119,77 +123,9 @@ interface LoaderData {
   error?: string;
 }
 
-export async function loader({ request }: LoaderFunctionArgs) {
-  const baseUrl = getInternalApiUrl("");
-
-  try {
-    // Récupérer toutes les marques
-    const brandsResponse = await fetch(`${baseUrl}/api/brands`, {
-      headers: { "internal-call": "true" },
-    });
-
-    if (!brandsResponse.ok) {
-      throw new Error(`API Error: ${brandsResponse.status}`);
-    }
-
-    const brandsData = await brandsResponse.json();
-    const brands: Brand[] =
-      brandsData.data?.map((brand: any) => ({
-        marque_id: brand.id,
-        marque_name: brand.name,
-        models_count: brand.models_count || 0,
-      })) || [];
-
-    // ✨ Récupérer les modèles populaires
-    let popularModels: FeaturedModel[] = [];
-    try {
-      const modelsResponse = await fetch(
-        `${baseUrl}/api/brands/popular-models?limit=8`,
-        {
-          headers: { "internal-call": "true" },
-        },
-      );
-      if (modelsResponse.ok) {
-        const modelsData = await modelsResponse.json();
-        popularModels = modelsData.data || [];
-      }
-    } catch (error) {
-      logger.error("Erreur chargement modèles populaires:", error);
-    }
-
-    // ✨ Récupérer les logos de marques
-    let brandLogos: BrandLogo[] = [];
-    try {
-      const logosResponse = await fetch(
-        `${baseUrl}/api/brands/brands-logos?limit=18`,
-        {
-          headers: { "internal-call": "true" },
-        },
-      );
-      if (logosResponse.ok) {
-        const logosData = await logosResponse.json();
-        brandLogos = logosData.data || [];
-      }
-    } catch (error) {
-      logger.error("Erreur chargement logos:", error);
-    }
-
-    return {
-      brands: brands.sort((a, b) => a.marque_name.localeCompare(b.marque_name)),
-      total: brands.length,
-      popularModels,
-      brandLogos,
-    } as LoaderData;
-  } catch (error) {
-    logger.error("Erreur chargement marques:", error);
-    return {
-      brands: [],
-      total: 0,
-      popularModels: [],
-      brandLogos: [],
-      error: "Impossible de charger les marques",
-    } as LoaderData;
-  }
+/** L'index des marques est `/blog-pieces-auto/auto` : cette adresse y renvoie. */
+export function loader({ request }: LoaderFunctionArgs): LoaderData {
+  throw permanentRedirect("/blog-pieces-auto/auto", request);
 }
 
 export default function BrandsIndex() {
@@ -307,7 +243,7 @@ export default function BrandsIndex() {
             {filteredBrands.map((brand) => (
               <Link
                 key={brand.marque_id}
-                to={`/brands/${brand.marque_id}`}
+                to={`/constructeurs/${brand.marque_alias}-${brand.marque_id}.html`}
                 className="block"
               >
                 <Card className="hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group">

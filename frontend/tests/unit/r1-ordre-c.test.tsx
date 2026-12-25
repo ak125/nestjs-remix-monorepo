@@ -8,6 +8,7 @@ import GammeErrors from "~/components/gamme/GammeErrors";
 import GammeHero from "~/components/gamme/GammeHero";
 import GammeQuickNav from "~/components/gamme/GammeQuickNav";
 import { extractEditorialBlocks } from "~/utils/editorial-parser";
+import { buildR1Breadcrumbs } from "~/utils/r1-builders";
 
 vi.mock("~/components/vehicle/VehicleSelector", () => ({
   default: () => <div data-testid="selecteur" />,
@@ -56,7 +57,8 @@ describe("Ordre C de la page R1", () => {
   it("alterne les fonds, avec ou sans FAQ", () => {
     expect(fonds("bien-choisir")).toEqual(["bg-white"]);
     expect(fonds("qualite-prix")).toEqual(["bg-slate-50"]);
-    // FAQ blanche ; les deux sections suivantes s'inversent quand elle manque.
+    // Les sections suivantes s'inversent quand la FAQ ou le bloc « marques »
+    // manque ; le rendu est vérifié dans r1-bloc-marques.test.tsx.
     expect(fonds("reference")).toEqual(["bg-slate-50", "bg-white"]);
     expect(fonds("aller-plus-loin")).toEqual(["bg-white", "bg-slate-50"]);
   });
@@ -72,19 +74,41 @@ describe("Ordre C de la page R1", () => {
   ])(
     "suit cet ordre dans la navigation (conseils %s, FAQ %s)",
     (hasChoice, hasFaq, attendu) => {
-      render(<GammeQuickNav hasChoice={hasChoice} hasFaq={hasFaq} />);
+      render(
+        <GammeQuickNav
+          hasChoice={hasChoice}
+          hasFaq={hasFaq}
+          offerLabel="Prix & Marques"
+        />,
+      );
       expect(labels()).toEqual(attendu);
     },
   );
 
   it("rend le focus visible et masque les icônes aux lecteurs d'écran", () => {
-    render(<GammeQuickNav />);
+    render(<GammeQuickNav offerLabel="Prix & Marques" />);
     for (const button of screen.getAllByRole("button")) {
       expect(button.className).toContain("focus-visible:ring-2");
       expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
         "true",
       );
     }
+  });
+});
+
+describe("Textes écrits dans la page R1", () => {
+  it("affiche l'usure et la périodicité dans « Bien choisir », avant les critères", () => {
+    const reperes = [
+      'id="bien-choisir"',
+      "{data.roleNote}</p>",
+      "checks.length > 0 && (",
+    ].map(place);
+    expect(reperes).toEqual([...reperes].sort((a, b) => a - b));
+  });
+
+  it("écrit « pièce » avec son accent dans les textes de repli", () => {
+    expect(route).not.toMatch(/\|\| "piece"/i);
+    expect(buildR1Breadcrumbs("")[2].label).toBe("Pièce");
   });
 });
 
@@ -135,17 +159,18 @@ describe("Diagnostic près du sélecteur", () => {
 
 describe("Erreurs à éviter", () => {
   it("porte un titre de niveau 3 sous la section", () => {
-    render(<GammeErrors headingLevel={3} />);
+    render(<GammeErrors />);
     expect(
       screen.getByRole("heading", { level: 3, name: "Erreurs à éviter" }),
     ).toBeTruthy();
-    expect(route).toMatch(/<GammeErrors[^>]*headingLevel=\{3\}/);
-    expect(route).not.toContain('h2Override=" "');
+    expect(route).toMatch(
+      /<GammeErrors[^>]*editorial=\{editorialBlocks\.errorsSection\}/,
+    );
+    expect(route).not.toMatch(/<GammeErrors[^>]*h2Override/);
   });
 
-  it("garde le niveau 2 par défaut et n'a pas d'exemple de puissance", () => {
+  it("n'a pas d'exemple de puissance", () => {
     const { container } = render(<GammeErrors />);
-    expect(screen.getByRole("heading", { level: 2 })).toBeTruthy();
     expect(container.textContent).not.toMatch(/\d+\s?ch\b/);
   });
 });

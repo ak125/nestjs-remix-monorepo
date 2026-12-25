@@ -11,7 +11,6 @@ import { Link } from "react-router";
 import { Input } from "~/components/ui/input";
 import { pluralizePieceName } from "~/lib/seo-utils";
 import { getOptimizedLogoUrl } from "~/utils/image-optimizer";
-import { sanitizeAdvice } from "~/utils/sanitize-advice";
 
 interface MotorisationItem {
   title: string;
@@ -37,8 +36,6 @@ interface MotorisationsSectionProps {
   familleName?: string;
   totalCount?: number;
   compatibilitiesIntro?: string;
-  /** R1 = routing only (pas de diagnostic/entretien dans les cartes) */
-  variant?: "default" | "R1";
   /** Masquer le H2 interne (le parent fournit le sien) */
   hideTitle?: boolean;
 }
@@ -77,10 +74,8 @@ const MotorisationsSection = memo(function MotorisationsSection({
   familleName = "pièces",
   totalCount,
   compatibilitiesIntro,
-  variant = "default",
   hideTitle = false,
 }: MotorisationsSectionProps) {
-  const isR1 = variant === "R1";
   const [showAllVehicles, setShowAllVehicles] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const gridId = useId();
@@ -133,7 +128,7 @@ const MotorisationsSection = memo(function MotorisationsSection({
             <div>
               {!hideTitle && (
                 <h2 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
-                  {isR1 ? "Choisissez votre motorisation" : motorisations.title}
+                  Choisissez votre motorisation
                 </h2>
               )}
               <p className="text-white/80 text-sm mt-1">
@@ -241,10 +236,7 @@ const MotorisationsSection = memo(function MotorisationsSection({
                   <div className="flex-1 min-w-0">
                     {/* Titre avec meilleure hiérarchie */}
                     <h3 className="font-bold text-gray-900 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-gray-900 group-hover:to-gray-600 transition-all duration-300 mb-2.5 text-base sm:text-lg leading-tight">
-                      {isR1
-                        ? `${motorisation.marque_name} ${motorisation.modele_name}`
-                        : motorisation.title ||
-                          `${motorisation.marque_name} ${motorisation.modele_name}`}
+                      {`${motorisation.marque_name} ${motorisation.modele_name}`}
                     </h3>
 
                     {/* Badges avec meilleur spacing */}
@@ -257,49 +249,23 @@ const MotorisationsSection = memo(function MotorisationsSection({
                       </div>
                     </div>
 
-                    {isR1 ? (
-                      // R1 : une seule ligne de faits propres au véhicule, sans phrase
-                      // (complément n° 10 au mandat DS)
-                      (() => {
-                        const fab = r1FabricationYears(
-                          motorisation.type_year_from,
-                          motorisation.type_year_to,
-                        );
-                        // Plage insécable : à 390 px, « 2005–2008 » ne se coupe pas après le tiret.
-                        return fab ? (
-                          <p className="text-sm text-gray-600 mb-4 font-medium">
-                            {fab.libelle}&nbsp;:{" "}
-                            <span className="whitespace-nowrap">
-                              {fab.annees}
-                            </span>
-                          </p>
-                        ) : null;
-                      })()
-                    ) : (
-                      <>
-                        {/* Période plus visible */}
-                        <p className="text-sm text-gray-600 mb-3 font-medium">
-                          📅 {motorisation.periode}
+                    {/* Une seule ligne de faits propres au véhicule, sans phrase
+                        (complément n° 10 au mandat DS) */}
+                    {(() => {
+                      const fab = r1FabricationYears(
+                        motorisation.type_year_from,
+                        motorisation.type_year_to,
+                      );
+                      // Plage insécable : à 390 px, « 2005–2008 » ne se coupe pas après le tiret.
+                      return fab ? (
+                        <p className="text-sm text-gray-600 mb-4 font-medium">
+                          {fab.libelle}&nbsp;:{" "}
+                          <span className="whitespace-nowrap">
+                            {fab.annees}
+                          </span>
                         </p>
-
-                        {/* Conseil SEO (fragment2 du backend, sanitized) */}
-                        {(() => {
-                          const cleanAdvice = motorisation.advice
-                            ? sanitizeAdvice(motorisation.advice)
-                            : null;
-                          return cleanAdvice ? (
-                            <p className="text-xs text-foreground bg-muted rounded px-2 py-1 mb-2 line-clamp-1">
-                              Conseil : {cleanAdvice}
-                            </p>
-                          ) : null;
-                        })()}
-
-                        <p className="text-sm text-gray-700 leading-relaxed mb-4">
-                          {motorisation.description ||
-                            `${pluralizePieceName(familleName.toLowerCase()).replace(/^./, (c) => c.toUpperCase())} compatibles avec votre ${motorisation.marque_name} ${motorisation.modele_name} ${motorisation.type_name}. Sélectionnez l'essieu (avant/arrière) pour afficher les références disponibles.`}
-                        </p>
-                      </>
-                    )}
+                      ) : null;
+                    })()}
 
                     {/* CTA amélioré */}
                     <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy text-white font-bold text-sm shadow-md group-hover:shadow-xl transition-all duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
@@ -330,10 +296,7 @@ const MotorisationsSection = memo(function MotorisationsSection({
               ) : (
                 <>
                   <ChevronDown className="w-5 h-5" />
-                  <span>
-                    Voir les {hiddenCount} autres{" "}
-                    {isR1 ? "motorisations" : "compatibilités"}
-                  </span>
+                  <span>Voir les {hiddenCount} autres motorisations</span>
                 </>
               )}
             </button>

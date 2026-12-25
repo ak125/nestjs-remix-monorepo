@@ -15,6 +15,25 @@ export const useOptionalUser = () => {
   return data.user;
 };
 
+/**
+ * Règle de port de la France métropolitaine (forfait, seuil de gratuité), servie
+ * par le backend dans le root loader. `null` si elle n'a pas pu être lue : le
+ * composant n'affiche alors aucune promesse de seuil.
+ */
+export const useShippingPolicy = () => {
+  const data = useRouteLoaderData<typeof loader>("root");
+  return data?.shippingPolicy ?? null;
+};
+
+/**
+ * Politique de retour (délai, frais, remboursement), servie par le backend dans
+ * le root loader. `null` si elle n'a pas pu être lue : aucun délai n'est affiché.
+ */
+export const useReturnPolicy = () => {
+  const data = useRouteLoaderData<typeof loader>("root");
+  return data?.returnPolicy ?? null;
+};
+
 // Seulement les abonnés montés dans cet onglet. Ne conserver aucun panier
 // au niveau du module, ni dans le stockage du navigateur.
 const subscribers = new Set<(cart: CartData) => void>();

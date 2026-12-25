@@ -15,17 +15,18 @@ import { SeoChainOrchestratorService } from '../../seo/services/chain/seo-chain-
 import { SeoFeatureFlagRegistry } from '../../seo/registries/seo-feature-flag.registry';
 import { buildPieceVehicleUrlRaw } from '../../../common/utils/url-builder.utils';
 import { stripHtmlForMeta } from '../../../utils/html-entities';
+import { readWithImageCredit } from '@common/utils/image-credit.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import {
   buildGammeImageUrl,
   buildModelImageUrl,
   buildProxyImageUrl,
-  buildEquipementierLogoUrl,
   IMAGE_CONFIG,
 } from '../../catalog/utils/image-urls.utils';
 import {
   normalizeR1Images,
   type NormalizeResult,
+  type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
@@ -292,15 +293,23 @@ export class GammeResponseBuilderService {
     let r1Images: NormalizeResult['images'] = {};
     try {
       const sbClient = this.buyingGuideService.getSupabaseClient();
-      const { data: allApproved } = await sbClient
-        .from('__seo_r1_image_prompts')
-        .select(
-          'rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at',
-        )
-        .eq('rip_pg_id', pgIdNum)
-        .eq('rip_status', 'approved')
-        .not('rip_image_url', 'is', null)
-        .order('rip_updated_at', { ascending: false });
+      const { data: allApproved, error: imagesError } =
+        await readWithImageCredit(
+          (creditColumn) =>
+            sbClient
+              .from('__seo_r1_image_prompts')
+              .select<
+                string,
+                RawR1ImageRow
+              >(`rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at${creditColumn}`)
+              .eq('rip_pg_id', pgIdNum)
+              .eq('rip_status', 'approved')
+              .not('rip_image_url', 'is', null)
+              .order('rip_updated_at', { ascending: false }),
+          `R1 pg_id=${pgIdNum}`,
+          this.logger,
+        );
+      if (imagesError) throw new Error(imagesError.message);
 
       const normalized = normalizeR1Images(allApproved ?? [], {
         pgId: pgIdNum,
@@ -431,37 +440,29 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Pilote filtre à huile. Les agrégats SEO sont partiels et ne prouvent
-    // ni une offre active ni la première monte. Ne pas les utiliser en repli.
-    const offeredBrands =
-      pgIdNum === 7
-        ? await this.rpcService.getOfferedBrands(pgIdNum, pgNameSite)
-        : undefined;
-    let equipementiers = this.transformer.processEquipementiers(
-      offeredBrands === undefined ? equipementiersRaw : (offeredBrands ?? []),
+    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
+    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
+    // monte : ils ne servent pas de repli.
+    const offeredBrands = await this.rpcService.getPageBrands(
+      pgIdNum,
+      aggregatedData?.offered_brands,
     );
-    const topBrands = gammeStats.top_brands || [];
-    if (
-      offeredBrands === undefined &&
-      topBrands.length > equipementiers.length
-    ) {
-      const selectedBrands = topBrands
-        .filter((b) => b.name && b.count > 0)
-        .slice(0, 6);
-      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
-      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
-      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
-      const logoMap = await this.rpcService.getEquipementierLogos(
-        selectedBrands.map((b) => b.name),
-      );
-      equipementiers = selectedBrands.map((b) => ({
-        title: b.name,
-        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
-        image: buildEquipementierLogoUrl(
-          logoMap.get(b.name.toUpperCase()) ?? null,
-        ),
-      }));
-    }
+    // Textes par marque : gardés là où la page les servait déjà, c'est-à-dire
+    // quand cette liste n'était pas remplacée par les agrégats.
+    const brandTexts = new Map(
+      (gammeStats.top_brands?.length ?? 0) > equipementiersRaw.length
+        ? []
+        : equipementiersRaw.map((row) => [
+            String(row.seg_pm_id || row.pm_id),
+            row.seg_content || row.content,
+          ]),
+    );
+    const equipementiers = this.transformer.processEquipementiers(
+      (offeredBrands ?? []).map((brand) => ({
+        ...brand,
+        seg_content: brandTexts.get(String(brand.pm_id)),
+      })),
+    );
 
     // ✅ Utilise fonctions centralisées depuis image-urls.utils.ts
 
@@ -1113,9 +1114,7 @@ export class GammeResponseBuilderService {
         motorisations_blog_count: motorisationsBlog.length,
         catalogue_famille_count: catalogueFiltres.length,
         equipementiers_count: equipementiers.length,
-        ...(pgIdNum === 7 && {
-          equipementiers_degraded: offeredBrands === null ? 1 : 0,
-        }),
+        equipementiers_degraded: offeredBrands === null ? 1 : 0,
         conseils_count: conseils.length,
         informations_count: informations.length,
         guide_available: guideAchat ? 1 : 0,

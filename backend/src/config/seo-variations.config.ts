@@ -125,8 +125,8 @@ export const SEO_R8_FAQ_OPENING_VARIATIONS = [
  * Placeholders : {brand} {model}
  */
 export const SEO_R8_TRUST_SIGNAL_VARIATIONS = [
-  'AutoMecanik garantit la conformité des pièces {brand} {model} avec les standards constructeur, livrées sous 24-48h.',
-  'Toutes les pièces {brand} {model} sont vérifiées, référencées par équipementier reconnu, expédiées rapidement partout en France.',
+  'AutoMecanik garantit la conformité des pièces {brand} {model} avec les standards constructeur, expédiées sous 24-48h.',
+  'Toutes les pièces {brand} {model} sont vérifiées, référencées par équipementier reconnu, expédiées rapidement en France métropolitaine, en Corse et à Monaco.',
   'Commandez vos pièces {brand} {model} en toute confiance : garantie constructeur, paiement sécurisé, retours acceptés 30 jours.',
   "Notre équipe sélectionne pour {brand} {model} des pièces d'origine et compatibles validées, avec livraison express.",
   'Qualité OEM et compatibles pour {brand} {model} — stock professionnel, assistance téléphonique, expédition 24h ouvrées.',

@@ -44,7 +44,7 @@ describe("Aide du sélecteur R1", () => {
   it.each([true, false])(
     "aligne le raccourci et les questions déclarées, FAQ présente %s",
     (hasFaq) => {
-      render(<GammeQuickNav hasFaq={hasFaq} />);
+      render(<GammeQuickNav hasFaq={hasFaq} offerLabel={null} />);
       expect(Boolean(screen.queryByText("FAQ"))).toBe(hasFaq);
       const item = {
         question: "Quelle pièce choisir ?",

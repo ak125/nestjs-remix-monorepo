@@ -1,5 +1,5 @@
 import { ChevronUp } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { type ComponentType, lazy, Suspense, useEffect, useRef } from "react";
 import {
   type ActionFunctionArgs,
   type HeadersFunction,
@@ -32,7 +32,7 @@ import { logger } from "~/utils/logger";
 import { safeLazy } from "~/utils/resilient-lazy";
 import { getOptionalUser } from "./auth/unified.server";
 import { ErrorGeneric } from "./components/errors";
-import BottomNav from "./components/layout/BottomNav";
+import BottomNav, { DOCKED_ACTION_CLASS } from "./components/layout/BottomNav";
 import { Navbar } from "./components/Navbar";
 import {
   NotificationContainer,
@@ -43,6 +43,7 @@ import stylesheet from "./global.css?url";
 import { useHydrated } from "./hooks/useHydrated";
 import { usePageRoleDataAttrs } from "./hooks/usePageRole";
 import { useScrollBehavior } from "./hooks/useScrollBehavior";
+import { getRemixApplicationPort } from "./server/remix-api.server";
 import { getCart } from "./services/cart.server";
 import animationsStylesheet from "./styles/animations.css?url";
 
@@ -54,9 +55,10 @@ import animationsStylesheet from "./styles/animations.css?url";
 // et React supprimait puis recréait sa frontière Suspense quand AppShell se
 // re-rendait avant le chargement du chunk : MobileBottomBar, placée au-dessus
 // de lui, se déplaçait à chaque fois.
-const ChatWidget = safeLazy(() => import("./components/rag/ChatWidget"), {
-  name: "ChatWidget",
-});
+const ChatWidget = safeLazy<ComponentType<{ docked?: boolean }>>(
+  () => import("./components/rag/ChatWidget"),
+  { name: "ChatWidget" },
+);
 const LazyToaster = lazy(() =>
   import("sonner").then((m) => ({ default: m.Toaster })),
 );
@@ -102,9 +104,19 @@ export const links: LinksFunction = () => [
 
   // Manifest & Icons
   { rel: "manifest", href: "/manifest.json" },
-  { rel: "icon", type: "image/webp", sizes: "192x192", href: "/icon-192.webp" },
-  { rel: "icon", type: "image/webp", sizes: "512x512", href: "/icon-512.webp" },
-  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192.webp" },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "192x192",
+    href: "/icon-192-v2.webp",
+  },
+  {
+    rel: "icon",
+    type: "image/webp",
+    sizes: "512x512",
+    href: "/icon-512-v2.webp",
+  },
+  { rel: "apple-touch-icon", sizes: "192x192", href: "/icon-192-v2.webp" },
 ];
 
 export const meta: MetaFunction = () => [
@@ -116,13 +128,16 @@ export const meta: MetaFunction = () => [
       "Catalogue de pièces détachées auto pour toutes marques et modèles. Livraison rapide. Qualité garantie.",
   },
   { name: "theme-color", content: "#0F1E38" },
-  { property: "og:image", content: "https://www.automecanik.com/logo-og.webp" },
+  {
+    property: "og:image",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
+  },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
   { name: "twitter:card", content: "summary_large_image" },
   {
     name: "twitter:image",
-    content: "https://www.automecanik.com/logo-og.webp",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
   },
 ];
 
@@ -144,9 +159,37 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
     return null;
   });
 
+  // Règle de port (forfait et seuil de gratuité) : lue du backend par le port
+  // applicatif, en mémoire. Le frontend n'en porte aucune valeur ; si elle ne
+  // peut pas être lue, l'erreur est journalisée et les composants n'affichent
+  // aucune promesse de seuil (`null`) plutôt qu'un montant inventé.
+  const shippingPolicy = await Promise.resolve()
+    .then(() => getRemixApplicationPort(context).getShippingPolicy())
+    .catch((err) => {
+      logger.error(
+        "[root.loader] Politique de port indisponible, seuil de gratuité non affiché:",
+        err instanceof Error ? err.message : err,
+      );
+      return null;
+    });
+
+  // Politique de retour : même chemin, même règle d'indisponibilité (`null` ⇒
+  // ni délai de retour affiché ni hasMerchantReturnPolicy déclaré).
+  const returnPolicy = await Promise.resolve()
+    .then(() => getRemixApplicationPort(context).getReturnPolicy())
+    .catch((err) => {
+      logger.error(
+        "[root.loader] Politique de retour indisponible, délai de retour non affiché:",
+        err instanceof Error ? err.message : err,
+      );
+      return null;
+    });
+
   return {
     user,
     cart: cartPromise,
+    shippingPolicy,
+    returnPolicy,
     isBot,
     cspNonce: context.get(cspNonceContext) || "",
     // Public runtime env exposed to the browser via `window.ENV` (see <script>
@@ -185,13 +228,13 @@ export const action = async (_args: ActionFunctionArgs) => {
 export { useOptionalUser, useRootCart } from "./hooks/useRootData";
 
 /** Lazy-loaded ChatWidget wrapped in error boundary + suspense + hydration guard */
-function ChatWidgetSafe() {
+function ChatWidgetSafe({ docked }: { docked: boolean }) {
   const isHydrated = useHydrated();
   if (!isHydrated) return null;
   return (
     <LazyBoundary name="ChatWidget">
       <Suspense fallback={null}>
-        <ChatWidget />
+        <ChatWidget docked={docked} />
       </Suspense>
     </LazyBoundary>
   );
@@ -213,6 +256,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     (m) => (m.handle as any)?.hideGlobalNavbar,
   );
   const hideBottomNav = matches.some((m) => (m.handle as any)?.hideBottomNav);
+  const isAdmin = location.pathname.startsWith("/admin");
 
   // 🎯 Phase 5 SEO: Récupérer les data-attributes du rôle de page
   const pageRoleAttrs = usePageRoleDataAttrs();
@@ -381,12 +425,19 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <button
         onClick={scrollToTop}
         type="button"
-        className={`fixed bottom-40 right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black transition-all duration-300 hover:scale-110 ${showScrollTop ? "opacity-100 scale-100" : "opacity-0 scale-50 pointer-events-none"}`}
+        className={`${hideBottomNav && isAdmin ? "fixed bottom-[calc(var(--floating-bottom)+--spacing(16))] right-4 md:bottom-24 md:right-8 z-[9999] w-12 h-12 rounded-full shadow-2xl flex items-center justify-center bg-cta hover:bg-cta-hover text-black hover:scale-110" : `${DOCKED_ACTION_CLASS} ${hideBottomNav ? "right-0 z-[51]" : "right-11"} lg:bottom-24 lg:right-8 lg:z-[9999] lg:h-12 lg:rounded-full lg:shadow-2xl lg:bg-cta lg:hover:bg-cta-hover lg:text-black lg:hover:scale-110`} transition-all duration-300 ${showScrollTop ? "" : hideBottomNav && isAdmin ? "opacity-0 scale-50 pointer-events-none" : "lg:opacity-0 lg:scale-50 lg:pointer-events-none"}`}
         aria-label="Retour en haut"
       >
-        <ChevronUp className="w-6 h-6" />
+        {hideBottomNav && isAdmin ? (
+          <ChevronUp className="w-6 h-6" />
+        ) : (
+          <>
+            <ChevronUp className="w-5 h-5 lg:w-6 lg:h-6" />
+            <span className="lg:hidden">Haut</span>
+          </>
+        )}
       </button>
-      {!location.pathname.startsWith("/admin") && <ChatWidgetSafe />}
+      {!isAdmin && <ChatWidgetSafe docked={!hideBottomNav} />}
     </div>
   );
 }

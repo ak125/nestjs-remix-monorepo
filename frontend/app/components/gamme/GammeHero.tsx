@@ -19,7 +19,8 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
-import { ImageOptimizer } from "~/utils/image-optimizer";
+import { keepClearOfBottomNav } from "~/utils/clear-bottom-nav";
+import { getGammeHeroPicture } from "~/utils/image-optimizer";
 
 interface GammeHeroProps {
   vehicleBrands?: VehicleBrand[];
@@ -59,6 +60,7 @@ export default function GammeHero({
   const navigate = useNavigate();
   const [failedImage, setFailedImage] = useState<string>();
   const heroImage = r1HeroPath || pgPic;
+  const picture = getGammeHeroPicture(r1HeroPath, pgPic);
   const [activeTab, setActiveTab] = useState(0);
   const [mineCode, setMineCode] = useState("");
   const selector = useRef<HTMLDivElement>(null);
@@ -75,10 +77,14 @@ export default function GammeHero({
   );
 
   return (
-    <section className="bg-gradient-to-b from-navy to-navy-light">
+    <section
+      id="hero-gamme"
+      tabIndex={-1}
+      className="bg-gradient-to-b from-navy to-navy-light"
+    >
       <div className="px-5 pt-1 lg:pt-8 lg:pb-4 max-w-7xl mx-auto lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/25 lg:mb-4">
+        <nav className="flex items-center gap-1 text-[10px] lg:text-[11px] text-white/60 lg:mb-4">
           {breadcrumbs.map((b, i) => (
             <span key={b.label} className="flex items-center gap-1">
               {i > 0 && <ChevronRight size={8} />}
@@ -107,52 +113,35 @@ export default function GammeHero({
           {heroImage && heroImage === failedImage ? null : (
             <div className="order-last lg:order-none lg:w-[280px] lg:shrink-0 flex">
               <div className="mx-0 mt-4 lg:mt-0 w-full max-h-[280px] bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/[0.12] rounded-2xl overflow-hidden flex items-center justify-center backdrop-blur-xs">
-                {r1HeroPath || pgPic ? (
-                  (() => {
-                    const imgPath = r1HeroPath
-                      ? `uploads/${r1HeroPath}`
-                      : pgPic!.replace(/^\/img\//, "");
-                    const pictureSet = ImageOptimizer.getPictureImageSet(
-                      imgPath,
-                      {
-                        widths: [360, 720],
-                        quality: 90,
-                        sizes: "(max-width: 1024px) 100vw, 360px",
-                        width: 360,
-                        height: 360,
-                      },
-                    );
-                    return (
-                      <picture className="block w-full h-full">
-                        <source
-                          srcSet={pictureSet.avifSrcSet}
-                          type="image/avif"
-                          sizes={pictureSet.sizes}
-                        />
-                        <source
-                          srcSet={pictureSet.webpSrcSet}
-                          type="image/webp"
-                          sizes={pictureSet.sizes}
-                        />
-                        <img
-                          src={pictureSet.fallbackSrc}
-                          alt={r1HeroAlt || gammeName}
-                          width={360}
-                          height={360}
-                          className="block w-full h-full object-cover"
-                          loading="eager"
-                          fetchPriority="high"
-                          key={heroImage}
-                          ref={(node) => {
-                            // L’image a pu échouer avant l’hydratation.
-                            if (node?.complete && !node.naturalWidth)
-                              setFailedImage(heroImage);
-                          }}
-                          onError={() => setFailedImage(heroImage)}
-                        />
-                      </picture>
-                    );
-                  })()
+                {picture ? (
+                  <picture className="block w-full h-full">
+                    <source
+                      srcSet={picture.avifSrcSet}
+                      type="image/avif"
+                      sizes={picture.sizes}
+                    />
+                    <source
+                      srcSet={picture.webpSrcSet}
+                      type="image/webp"
+                      sizes={picture.sizes}
+                    />
+                    <img
+                      src={picture.fallbackSrc}
+                      alt={r1HeroAlt || gammeName}
+                      width={picture.width}
+                      height={picture.height}
+                      className="block w-full h-full object-cover"
+                      loading="eager"
+                      fetchPriority="high"
+                      key={heroImage}
+                      ref={(node) => {
+                        // L’image a pu échouer avant l’hydratation.
+                        if (node?.complete && !node.naturalWidth)
+                          setFailedImage(heroImage);
+                      }}
+                      onError={() => setFailedImage(heroImage)}
+                    />
+                  </picture>
                 ) : (
                   <Filter size={56} className="text-white/15" />
                 )}
@@ -170,7 +159,7 @@ export default function GammeHero({
               className="flex-1 flex flex-col scroll-mt-32 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               {/* ── MOBILE SELECTOR ── */}
-              <div className="relative lg:hidden">
+              <div ref={keepClearOfBottomNav} className="relative lg:hidden">
                 <div className="absolute inset-x-3 top-0 h-24 rounded-[28px] bg-white/8 blur-2xl" />
                 <div className="relative rounded-[28px] border border-white/60 bg-white/95 p-2.5 shadow-[0_20px_60px_rgba(5,16,36,0.22)]">
                   <div className="mb-2.5 flex justify-center">
@@ -239,6 +228,7 @@ export default function GammeHero({
                           onChange={(e) =>
                             setMineCode(e.target.value.toUpperCase())
                           }
+                          aria-label="Numéro de type mine ou CNIT"
                           placeholder="Ex : M10RENVP0A5G35"
                           maxLength={20}
                           className="rounded-xl border-slate-200 bg-slate-50 font-mono text-[13px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"
@@ -250,7 +240,7 @@ export default function GammeHero({
                         >
                           <Search size={15} className="mr-2" /> Rechercher
                         </Button>
-                        <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                        <p className="flex items-center gap-1 text-[11px] text-slate-500">
                           Repère D.2.1 sur votre carte grise
                         </p>
                       </form>
@@ -340,6 +330,7 @@ export default function GammeHero({
                             onChange={(e) =>
                               setMineCode(e.target.value.toUpperCase())
                             }
+                            aria-label="Numéro de type mine ou CNIT"
                             placeholder="Ex : M10RENVP0A5G35"
                             maxLength={20}
                             className="h-12 rounded-xl border-slate-200 bg-slate-50 font-mono text-[14px] font-bold uppercase tracking-[2px] text-slate-900 placeholder-slate-400 focus-visible:border-cta focus-visible:ring-cta/10"

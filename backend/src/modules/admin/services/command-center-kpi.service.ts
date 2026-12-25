@@ -10,15 +10,31 @@ import {
 } from '../../analytics';
 import {
   countDiagnosticToProduct,
+  countLinesWithoutSupplier,
   countPagesGeneratingAtc,
+  countUnshipped,
+  countWithoutInvoice,
   diagnosticQualificationNote,
   firstVisitBySession,
   HUMAN_TRAFFIC_CLASS,
+  ORDER_ID_FORMAT,
+  toBillingIntegrityKpi,
+  toDelaysAndReturnsKpi,
   toDiagnosticToProductKpi,
+  toGammeScoreAgeKpi,
+  toLastPriceBatchAgeKpi,
+  toLegalPagesLastChangeKpi,
   toMetricReliabilityKpi,
   toPagesGeneratingAtcKpi,
+  toPaidLinesWithoutSupplierKpi,
+  toPaidOrdersUnshippedKpi,
+  unshippedNote,
   type DiagnosticToProductCounts,
+  type InvoiceCounts,
+  type InvoiceRow,
   type SessionEventRow,
+  type SupplierLineCounts,
+  type SupplierLineRow,
 } from './command-center-action-rules/department-kpi.rules';
 import type {
   KpiReadFailure,
@@ -44,6 +60,12 @@ import type {
  *     `diagnostic_to_product` (Produit) : règles et définitions dans
  *     command-center-action-rules/department-kpi.rules.ts. Lecture seule du verdict
  *     TrackingIntegrityService et de __seo_event_log (session, date, page source).
+ *
+ * Mesures de département sans seuil décidé (computeDepartmentMeasures ; fiches de
+ * fiabilité dans department-kpi.rules.ts) : fournisseurs, logistique et finance sur
+ * les commandes payées de la même fenêtre de 30 jours ; âges du dernier lot de
+ * tarif validé, du dernier calcul du score des gammes et de la dernière
+ * modification d'une page légale. Identifiants, états et dates seulement.
  *
  * Source indisponible → value null + status UNKNOWN + avertissement journalisé,
  * jamais un zéro fabriqué. En PREPROD le backend lit en anon (ADR-028) et
@@ -228,6 +250,16 @@ type ReadOutcome<T> =
   | { data: T; failure?: never }
   | { data: null; failure: KpiReadFailure };
 
+/** Applique `map` à une lecture réussie ; un échec garde sa cause. */
+function mapOutcome<T, U>(
+  read: ReadOutcome<T>,
+  map: (data: T) => U,
+): ReadOutcome<U> {
+  return read.failure === undefined
+    ? { data: map(read.data as T) }
+    : { data: null, failure: read.failure };
+}
+
 function readFailures(
   current: ReadOutcome<unknown>,
   previous: ReadOutcome<unknown>,
@@ -236,6 +268,35 @@ function readFailures(
     ...(current.failure ? { read_failure: current.failure } : {}),
     ...(previous.failure ? { previous_read_failure: previous.failure } : {}),
   };
+}
+
+/**
+ * Mesure de département sans seuil décidé : plus bas = mieux, aucune comparaison
+ * avec une période précédente (un stock ou un âge n'a pas de fenêtre précédente
+ * comparable).
+ */
+function departmentMeasure(
+  kpi: LiveExecutiveKpi,
+  windowDays: number,
+  read: ReadOutcome<unknown>,
+  observedCause: string | null = null,
+): LiveKpiMeasure {
+  return {
+    ...measure(kpi, null, windowDays, observedCause),
+    better: 'lower',
+    ...(read.failure ? { read_failure: read.failure } : {}),
+  };
+}
+
+/** Commande payée et gardée : les colonnes lues pour les mesures de département. */
+interface PaidOrderRow {
+  ord_id: string | null;
+  ord_ords_id: string | null;
+  ord_is_pay: string | null;
+  ord_date_pay: string | null;
+  payment_confirmed: boolean | null;
+  ord_cancel_date: string | null;
+  ord_date_ship: string | null;
 }
 
 function measure(
@@ -264,6 +325,10 @@ export class CommandCenterKpiService extends SupabaseBaseService {
   private static readonly MAX_ROWS = 1000;
   /** Lots `in(session_id, …)` : un UUID ≈ 37 caractères, l'URL PostgREST est bornée. */
   private static readonly SESSION_CHUNK = 100;
+  /** Lots `in(…)` d'identifiants de commande, même borne d'URL. */
+  private static readonly ORDER_CHUNK = 100;
+  /** Les âges ne portent sur aucune fenêtre : 0, pas une durée inventée. */
+  private static readonly NO_WINDOW = 0;
   private static readonly SESSION_COLUMNS =
     'session_id:payload->>session_id, created_at';
 
@@ -295,6 +360,7 @@ export class CommandCenterKpiService extends SupabaseBaseService {
       pagesBefore,
       diagnostic,
       diagnosticBefore,
+      departmentMeasures,
     ] = await Promise.all([
       this.readPaymentsKept(since),
       this.readPaymentsKept(previousSince, since),
@@ -304,6 +370,7 @@ export class CommandCenterKpiService extends SupabaseBaseService {
       this.readPagesGeneratingAtc(previousSince, since),
       this.readDiagnosticToProduct(since),
       this.readDiagnosticToProduct(previousSince, since),
+      this.computeDepartmentMeasures(since, now),
     ]);
 
     // Le verdict porte sa propre fenêtre : la comparaison n'a de sens que si la
@@ -349,7 +416,212 @@ export class CommandCenterKpiService extends SupabaseBaseService {
         ...(diagnostic.data ? { sample_size: diagnostic.data.sessions } : {}),
         ...readFailures(diagnostic, diagnosticBefore),
       },
+      ...departmentMeasures,
     ];
+  }
+
+  /**
+   * Mesures de département sans seuil décidé. Chaque lecture est complète ou la
+   * mesure qui en dépend est « pas de mesure » ; l'échec de l'une n'efface pas
+   * les autres.
+   */
+  private async computeDepartmentMeasures(
+    since: string,
+    now: Date,
+  ): Promise<LiveKpiMeasure[]> {
+    const days = CommandCenterKpiService.WINDOW_DAYS;
+    const none = CommandCenterKpiService.NO_WINDOW;
+    const latest = { ascending: false, nullsFirst: false };
+    const [orders, batches, scores, legal] = await Promise.all([
+      this.readPaidOrderMeasures(since),
+      // Noms de table littéraux : l'inventaire db-usage les rattache à ce service.
+      this.readLatest(
+        'last_price_batch_age_days',
+        'price_import_batches',
+        this.supabase
+          .from('price_import_batches')
+          .select('completed_at, started_at')
+          // Import de tarif validé : mêmes critères que price-guard-signal.core.ts.
+          .is('operation', null)
+          .eq('status', 'COMMITTED')
+          // started_at est toujours renseigné ; completed_at peut manquer.
+          .order('started_at', latest)
+          .limit(1),
+        (row) => row.completed_at ?? row.started_at,
+      ),
+      this.readLatest(
+        'gamme_score_age_days',
+        '__quality_gamme_scores',
+        this.supabase
+          .from('__quality_gamme_scores')
+          .select('computed_at')
+          .order('computed_at', latest)
+          .limit(1),
+        (row) => row.computed_at,
+      ),
+      this.readLatest(
+        'legal_pages_last_change_days',
+        '___legal_pages',
+        this.supabase
+          .from('___legal_pages')
+          .select('updated_at')
+          .order('updated_at', latest)
+          .limit(1),
+        (row) => row.updated_at,
+      ),
+    ]);
+    const shipments = orders.paid.data && countUnshipped(orders.paid.data);
+    return [
+      departmentMeasure(
+        toPaidLinesWithoutSupplierKpi(orders.lines.data, days),
+        days,
+        orders.lines,
+      ),
+      departmentMeasure(
+        toPaidOrdersUnshippedKpi(shipments, days),
+        days,
+        orders.paid,
+      ),
+      departmentMeasure(
+        toDelaysAndReturnsKpi(shipments, now, days),
+        days,
+        orders.paid,
+        unshippedNote(shipments),
+      ),
+      departmentMeasure(
+        toBillingIntegrityKpi(orders.invoices.data, days),
+        days,
+        orders.invoices,
+      ),
+      departmentMeasure(
+        toLastPriceBatchAgeKpi(batches.data, now),
+        none,
+        batches,
+      ),
+      departmentMeasure(toGammeScoreAgeKpi(scores.data, now), none, scores),
+      departmentMeasure(
+        toLegalPagesLastChangeKpi(legal.data, now),
+        none,
+        legal,
+      ),
+    ];
+  }
+
+  /**
+   * Commandes payées et gardées passées depuis `from`, puis leurs lignes et
+   * leurs factures. Lecture séparée de readPaymentsKept : elle ajoute
+   * l'identifiant et la date d'expédition, sans le motif d'annulation.
+   */
+  private async readPaidOrderMeasures(from: string): Promise<{
+    paid: ReadOutcome<PaidOrderRow[]>;
+    lines: ReadOutcome<SupplierLineCounts>;
+    invoices: ReadOutcome<InvoiceCounts>;
+  }> {
+    const kpi = 'paid_orders_unshipped';
+    const read = await this.readAll<PaidOrderRow>(
+      kpi,
+      TABLES.xtr_order,
+      this.supabase
+        .from(TABLES.xtr_order)
+        .select(
+          'ord_id, ord_ords_id, ord_is_pay, ord_date_pay, payment_confirmed, ord_cancel_date, ord_date_ship',
+          { count: 'exact' },
+        )
+        .gte('ord_date', from)
+        .limit(CommandCenterKpiService.MAX_ROWS),
+    );
+    if (read.data === null) {
+      const failed: ReadOutcome<never> = { data: null, failure: read.failure };
+      return { paid: failed, lines: failed, invoices: failed };
+    }
+    const paid = read.data.filter(
+      (row) =>
+        classifyOrderPayment({ ...row, ord_cancel_reason: null }) === 'kept',
+    );
+    const ids = paid.map((row) => row.ord_id ?? '');
+    const offFormat = ids.filter((id) => !ORDER_ID_FORMAT.test(id)).length;
+    if (offFormat > 0) {
+      // Un identifiant hors format ne part pas dans un filtre ; sans lui le
+      // décompte serait partiel : pas de mesure plutôt qu'un chiffre minoré.
+      this.logger.warn(
+        `[command-center-kpi] paid_lines_without_supplier et billing_integrity indisponibles — ${offFormat} commande(s) payée(s) à l'identifiant absent ou hors format`,
+      );
+      const failed: ReadOutcome<never> = {
+        data: null,
+        failure: 'completeness_unverified',
+      };
+      return { paid: { data: paid }, lines: failed, invoices: failed };
+    }
+    const max = CommandCenterKpiService.MAX_ROWS;
+    const [lines, invoiced] = await Promise.all([
+      this.readByOrder<SupplierLineRow>(
+        'paid_lines_without_supplier',
+        TABLES.xtr_order_line,
+        ids,
+        (chunk) =>
+          this.supabase
+            .from(TABLES.xtr_order_line)
+            .select('orl_spl_id', { count: 'exact' })
+            .in('orl_ord_id', chunk)
+            .limit(max),
+      ),
+      this.readByOrder<InvoiceRow>(
+        'billing_integrity',
+        TABLES.xtr_invoice,
+        ids,
+        (chunk) =>
+          this.supabase
+            .from(TABLES.xtr_invoice)
+            .select('inv_ord_id', { count: 'exact' })
+            .in('inv_ord_id', chunk)
+            .limit(max),
+      ),
+    ]);
+    return {
+      paid: { data: paid },
+      lines: mapOutcome(lines, countLinesWithoutSupplier),
+      invoices: mapOutcome(invoiced, (rows) => countWithoutInvoice(ids, rows)),
+    };
+  }
+
+  /** Lignes rattachées aux commandes données, lues par lots ; aucune commande → aucune lecture. */
+  private async readByOrder<T>(
+    kpi: string,
+    source: string,
+    orderIds: readonly string[],
+    query: (chunk: string[]) => PromiseLike<ReadResponse>,
+  ): Promise<ReadOutcome<T[]>> {
+    const rows: T[] = [];
+    const size = CommandCenterKpiService.ORDER_CHUNK;
+    for (let i = 0; i < orderIds.length; i += size) {
+      const read = await this.readAll<T>(
+        kpi,
+        source,
+        query(orderIds.slice(i, i + size)),
+      );
+      if (read.data === null) return read;
+      rows.push(...read.data);
+    }
+    return { data: rows };
+  }
+
+  /**
+   * Date de la ligne la plus récente d'une table : le tri est fait en base
+   * (`order` décroissant, `limit(1)`), une seule ligne revient. Table vide →
+   * aucune date, donc pas de mesure.
+   */
+  private async readLatest(
+    kpi: string,
+    source: string,
+    query: PromiseLike<ReadResponse>,
+    pick: (row: Record<string, string | null>) => string | null,
+  ): Promise<ReadOutcome<(string | null)[]>> {
+    const read = await this.readRows<Record<string, string | null>>(
+      kpi,
+      source,
+      query,
+    );
+    return mapOutcome(read, ({ rows }) => rows.map(pick));
   }
 
   /** Commandes passées dans [from, to) ; `to` absent = jusqu'à maintenant. */
@@ -556,6 +828,30 @@ export class CommandCenterKpiService extends SupabaseBaseService {
     source: string,
     query: PromiseLike<ReadResponse>,
   ): Promise<ReadOutcome<T[]>> {
+    const read = await this.readRows<T>(kpi, source, query);
+    if (read.data === null) return { data: null, failure: read.failure };
+    const { rows, count } = read.data;
+    if (count !== rows.length) {
+      this.logger.warn(
+        `[command-center-kpi] ${kpi} indisponible — lecture ${source} incomplète (${rows.length} lignes reçues sur ${count ?? 'un total inconnu'})`,
+      );
+      return {
+        data: null,
+        failure:
+          count != null && Number.isSafeInteger(count) && count > rows.length
+            ? 'incomplete'
+            : 'completeness_unverified',
+      };
+    }
+    return { data: rows };
+  }
+
+  /** Lignes et total d'une lecture ; erreur ou rejet → cause typée et avertissement. */
+  private async readRows<T>(
+    kpi: string,
+    source: string,
+    query: PromiseLike<ReadResponse>,
+  ): Promise<ReadOutcome<{ rows: T[]; count: number | null }>> {
     let response: ReadResponse;
     try {
       response = await query;
@@ -583,19 +879,6 @@ export class CommandCenterKpiService extends SupabaseBaseService {
         failure: error.code === '42501' ? 'access_denied' : 'read_failed',
       };
     }
-    const rows = (data ?? []) as T[];
-    if (count !== rows.length) {
-      this.logger.warn(
-        `[command-center-kpi] ${kpi} indisponible — lecture ${source} incomplète (${rows.length} lignes reçues sur ${count ?? 'un total inconnu'})`,
-      );
-      return {
-        data: null,
-        failure:
-          count != null && Number.isSafeInteger(count) && count > rows.length
-            ? 'incomplete'
-            : 'completeness_unverified',
-      };
-    }
-    return { data: rows };
+    return { data: { rows: (data ?? []) as T[], count } };
   }
 }

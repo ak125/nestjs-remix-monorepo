@@ -50,6 +50,13 @@ export function hasR1SelectionClaim(text: string): boolean {
   );
 }
 
+/** Prix, délai de livraison ou stock écrits en dur : la page affiche les vrais. */
+export function hasPastOffer(text: string): boolean {
+  return /(?:\d\s*(?:€|euros?\b)|\b15\s*h\b|\b(?:livr(?:aison|ée?s?)|expédition)\b[^.!?]{0,60}\d+\s*(?:h|jours?)\b|\d[\d\s]*références?\s+en stock|jour même)/i.test(
+    text,
+  );
+}
+
 /**
  * Motorisation précise citée en exemple (« 1.5 dCi », « 90 ch vs 110 ch »). R1 reste
  * générique : la précision relève d'une page où le véhicule est choisi.
@@ -77,7 +84,7 @@ export function hasWorkshopSteps(text: string): boolean {
   );
 }
 
-/** Seuls les critères propres à la gamme alimentent les repères interactifs. */
+/** Critères propres à la gamme, triés pour R1 ; à défaut, ceux de sa famille, tels quels. */
 export function getR1ChoiceRows(
   section?: {
     source: string;
@@ -85,7 +92,8 @@ export function getR1ChoiceRows(
   },
   gammeId?: number,
 ) {
-  if (section?.source !== "prompt") return [];
+  if (!section) return [];
+  if (section.source === "fallback") return section.data;
   const seen = new Set<string>();
   return section.data.filter(({ element, howToCheck }) => {
     const key = element.trim().toLowerCase();
@@ -97,10 +105,8 @@ export function getR1ChoiceRows(
       hasWorkshopSteps(text) ||
       hasR1SelectionClaim(text) ||
       isR3R5Content(text) ||
-      (gammeId === 7 &&
-        /^(présence clapet anti[- ]retour|compatibilité huile longlife)$/i.test(
-          key,
-        ))
+      // Normes d'huile longue durée : aucune source retenue pour ce critère.
+      (gammeId === 7 && /^compatibilité huile longlife$/i.test(key))
     )
       return false;
     seen.add(key);
@@ -119,6 +125,7 @@ export function retainedReferenceLink(blocks: EditorialBlocks, slug?: string) {
   return [
     ...blocks.priceSection,
     ...blocks.chooseSection,
+    ...blocks.errorsSection,
     ...blocks.referenceSection,
   ].some(linked)
     ? null

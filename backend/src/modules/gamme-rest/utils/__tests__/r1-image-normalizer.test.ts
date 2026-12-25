@@ -9,6 +9,7 @@ function makeRow(
     rip_alt_text: 'alt text',
     rip_caption: null,
     rip_aspect_ratio: '4:3',
+    rip_credit: [],
     rip_selected: false,
     rip_updated_at: '2026-03-23T10:00:00Z',
     ...overrides,
@@ -16,6 +17,54 @@ function makeRow(
 }
 
 describe('normalizeR1Images', () => {
+  it('ne sert pas une photo au crédit incomplet et prend la suivante', () => {
+    const warn = jest.fn();
+    const result = normalizeR1Images(
+      [
+        makeRow({
+          rip_slot_id: 'TYPES',
+          rip_selected: true,
+          rip_alt_text: 'incomplet',
+          rip_credit: [{ auteur: 'Auteur' }],
+        }),
+        makeRow({
+          rip_slot_id: 'TYPES',
+          rip_alt_text: 'suivante',
+          rip_credit: [],
+        }),
+      ],
+      { pgId: 1, logger: { warn } },
+    );
+    expect(result.images.TYPES?.alt).toBe('suivante');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('photo non servie'),
+    );
+  });
+
+  it("signale une photo à créditer sans transmettre le nom de l'auteur", () => {
+    const { images } = normalizeR1Images(
+      [
+        makeRow({
+          rip_slot_id: 'HERO',
+          rip_credit: [
+            {
+              auteur: 'Auteur',
+              source: 'https://exemple.test/photo',
+              licence: 'CC BY',
+              lien_licence: 'https://exemple.test/licence',
+              retouchee: true,
+            },
+          ],
+        }),
+        makeRow({ rip_slot_id: 'TYPES' }),
+      ],
+      { pgId: 1 },
+    );
+    expect(images.HERO?.credited).toBe(true);
+    expect(images.TYPES?.credited).toBe(false);
+    expect(JSON.stringify(images)).not.toContain('Auteur');
+  });
+
   it('1. selected+approved+url wins over non-selected on same slot', () => {
     const rows = [
       makeRow({

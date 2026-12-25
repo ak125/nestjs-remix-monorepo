@@ -2,19 +2,28 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GammeChecklist from "~/components/gamme/GammeChecklist";
 import GammeQuickNav from "~/components/gamme/GammeQuickNav";
-import { extractEditorialBlocks } from "~/utils/editorial-parser";
+import { extractEditorialBlocks, readRoleNote } from "~/utils/editorial-parser";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
 
 vi.mock("~/components/layout", () => ({
   Reveal: ({ children }: { children: React.ReactNode }) => children,
 }));
 afterEach(cleanup);
-describe("Repères d'achat propres à la gamme", () => {
+describe("Repères d'achat de la gamme", () => {
   const row = { element: "Essieu", howToCheck: "Avant ou arrière" };
-  it("ne déduit aucun critère d'une autre gamme ou du repli famille", () => {
+  it("sans critère propre, garde ceux de la famille tels quels", () => {
     expect(getR1ChoiceRows()).toEqual([]);
-    expect(getR1ChoiceRows({ source: "fallback", data: [row] })).toEqual([]);
     expect(getR1ChoiceRows({ source: "prompt", data: [] })).toEqual([]);
+    const famille = [
+      row,
+      {
+        element: "Type de volant moteur",
+        howToCheck: "Vérifier si bi-masse ou simple masse avant commande",
+      },
+    ];
+    expect(getR1ChoiceRows({ source: "fallback", data: famille })).toEqual(
+      famille,
+    );
   });
   it("écarte les procédures, les promesses de compatibilité, les doublons et les priorités écartées", () => {
     const data = [
@@ -23,9 +32,19 @@ describe("Repères d'achat propres à la gamme", () => {
       { ...row, element: "  " },
       { element: "Boulon", howToCheck: "Dévisser le boulon" },
       { element: "Offre", howToCheck: "100 % compatible" },
-      { ...row, element: "Présence clapet anti-retour" },
+      { ...row, element: "Compatibilité huile longlife" },
     ];
     expect(getR1ChoiceRows({ source: "prompt", data }, 7)).toEqual([row]);
+  });
+  it("huile : garde le clapet anti-retour, tel qu'il est écrit en base", () => {
+    const clapet = {
+      element: "Présence clapet anti-retour",
+      howToCheck:
+        "Certains moteurs modernes l'exigent — consultez la fiche technique du véhicule",
+    };
+    expect(
+      getR1ChoiceRows({ source: "prompt", data: [row, clapet] }, 7),
+    ).toEqual([row, clapet]);
   });
   it.each(["Type de filtre", "Essieu", "Type de filtration"])(
     "conserve le repère %s",
@@ -47,7 +66,7 @@ describe("Repères d'achat propres à la gamme", () => {
     expect(html).not.toContain("Dévisser");
   });
   it("ne crée pas de raccourci sans contenu", () => {
-    render(<GammeQuickNav hasChoice={false} />);
+    render(<GammeQuickNav hasChoice={false} offerLabel="Prix & Marques" />);
     expect(screen.queryByText("Emplacement")).toBeNull();
     expect(screen.queryByText("Bien choisir")).toBeNull();
     expect(screen.getByText("Véhicule")).toBeTruthy();
@@ -79,6 +98,62 @@ it("garde uniquement un lien R4 existant et cohérent avec la gamme", () => {
       "filtre-a-huile",
     ),
   ).toBeNull();
+});
+
+describe("Usure et périodicité, lues dans la rubrique « rôle »", () => {
+  const rubrique = (titre: string, ...paragraphes: string[]) =>
+    `<h2>${titre}</h2>` +
+    paragraphes.map((p) => `<p>${p}</p>`).join("") +
+    "<h2>Types</h2><p>Un disque usé ne se lit pas ici.</p>";
+  const DISQUE = "Disque de frein voiture : rôle, types et références";
+  const actuel =
+    "Un disque usé ou voilé allonge la distance de freinage. Sa durée de vie moyenne est de <strong>60 000 à 80 000 km</strong> en usage mixte.";
+  const promesses =
+    " Chez nous, 137 000 pièces 100 % compatibles. Livraison sous 24 à 48h. Comptez 30 à 100 €.";
+  it.each([
+    ["texte actuel", DISQUE, actuel],
+    [
+      "débuts gardés, suite changée",
+      "Disque de frein voiture : son rôle",
+      "Un disque usé freine moins bien. Sa durée de vie moyenne est variable : elle dépend des trajets.",
+    ],
+    [
+      "phrases entièrement reformulées",
+      "Le rôle du disque",
+      "Quand il s'amincit, le freinage perd en force. Il tient plus ou moins longtemps selon la conduite.",
+    ],
+  ])("disque, %s : affiche la base, sans ses promesses", (_cas, titre, p) => {
+    expect(
+      readRoleNote(
+        82,
+        rubrique(titre, "Le disque ralentit la roue.", p + promesses),
+      ),
+    ).toBe(p.replace(/<[^>]+>/g, ""));
+  });
+  it("huile : affiche la phrase de la base, ou rien", () => {
+    const p =
+      "Le filtre retient les impuretés. Il se remplace lors de la vidange, aux échéances du constructeur.";
+    expect(readRoleNote(7, rubrique("Filtre à huile : son rôle", p))).toBe(p);
+    expect(
+      readRoleNote(
+        7,
+        rubrique(
+          "Filtre à huile : rôle",
+          p,
+          "Les moteurs 1.5 dCi ont une cartouche.",
+        ),
+      ),
+    ).toBeNull();
+  });
+  it.each([
+    ["autre gamme", 8, rubrique(DISQUE, "Rôle.", actuel)],
+    ["rubrique absente", 82, "<h2>Types</h2><p>Un disque usé.</p>"],
+    ["promesses seules", 82, rubrique(DISQUE, "Pièces 100 % compatibles.")],
+    ["texte vide", 7, ""],
+    ["texte absent", 82, null],
+  ])("n'affiche rien : %s", (_cas, gamme, html) => {
+    expect(readRoleNote(gamme, html)).toBeNull();
+  });
 });
 
 describe("Affichage progressif des repères R1", () => {

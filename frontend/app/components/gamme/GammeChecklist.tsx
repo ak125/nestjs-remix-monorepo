@@ -77,16 +77,16 @@ export default function GammeChecklist({
           }`}
         >
           {ok ? (
-            <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm animate-subtle-fade-in">
+            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm animate-subtle-fade-in">
               <CheckCircle size={11} className="text-white" />
-            </div>
+            </span>
           ) : (
-            <div className="absolute -top-1.5 -left-1.5 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shadow-sm border-2 border-white text-[9px] font-bold text-white">
+            <span className="absolute -top-1.5 -left-1.5 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shadow-sm border-2 border-white text-[9px] font-bold text-white">
               {i + 1}
-            </div>
+            </span>
           )}
-          <div className="flex items-start gap-3">
-            <div
+          <span className="flex items-start gap-3">
+            <span
               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all ${
                 ok
                   ? "bg-emerald-500 shadow-md shadow-emerald-200"
@@ -94,20 +94,20 @@ export default function GammeChecklist({
               }`}
             >
               <Icon size={15} className={ok ? "text-white" : "text-blue-600"} />
-            </div>
-            <div>
-              <div
-                className={`text-[15px] font-semibold leading-tight break-words ${
+            </span>
+            <span>
+              <span
+                className={`block text-[15px] font-semibold leading-tight break-words ${
                   ok ? "text-emerald-700" : "text-slate-800"
                 }`}
               >
                 {s.label}
-              </div>
-              <div className="text-sm leading-relaxed text-slate-600 mt-1 break-words">
+              </span>
+              <span className="block text-sm leading-relaxed text-slate-600 mt-1 break-words">
                 {s.desc}
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+          </span>
         </button>
       </Reveal>
     );

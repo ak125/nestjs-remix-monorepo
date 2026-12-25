@@ -8,6 +8,7 @@ export interface AuthenticatedUser {
   nom?: string;
   prenom?: string;
   role?: string;
+  authSource?: 'admin' | 'customer';
 }
 
 export interface RequestWithUser extends Request {

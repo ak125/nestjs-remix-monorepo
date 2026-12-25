@@ -57,6 +57,7 @@ function makeController() {
     ordersService as never,
     {} as never, // lineSupplier — hors du chemin du supplément
     {} as never, // supplierOrderPreparation — hors du chemin du supplément
+    { isEnabled: () => false } as never, // facturation éteinte
   );
   return { controller, ordersService, mailService };
 }

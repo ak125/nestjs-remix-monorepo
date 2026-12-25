@@ -1,5 +1,5 @@
 /**
- * Cartes véhicule R1 (MotorisationsSection, variant « R1 ») — ligne de faits « Fabrication ».
+ * Cartes véhicule R1 (MotorisationsSection) — ligne de faits « Fabrication ».
  *
  * Source : auto_type.type_year_from / type_year_to. Une date de fin absente veut dire
  * « inconnue », pas « encore fabriqué » : la carte n'écrit donc pas « dès AAAA »
@@ -46,7 +46,6 @@ function renderCards() {
       path: "/",
       Component: () => (
         <MotorisationsSection
-          variant="R1"
           motorisations={{ title: "Motorisations", items: ITEMS }}
         />
       ),

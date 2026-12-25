@@ -50,6 +50,38 @@ describe("Orientation prix R1", () => {
       "/reference-auto/disque-de-frein",
     );
   });
+  // Titres de la fiche filtre à huile, qui n'a pas de texte sur le prix.
+  const fiche =
+    "<h2>Rôle</h2><p>Filtrer l’huile.</p><h2>Variantes</h2><p>Vissé ou cartouche.</p><h2>Niveaux de qualité</h2><p>Comparer les gammes.</p>";
+  const affiche = (id: number, html: string) => {
+    const input = extractEditorialBlocks(html);
+    const { advice, blocks } = selectPriceAdvice(id, input);
+    const { container } = render(
+      <>{advice && <GammePriceAdvice advice={advice} onSelect={vi.fn()} />}</>,
+    );
+    return { input, blocks, container };
+  };
+  it("affiche le conseil à la place de l’ancien texte", () => {
+    const { container, blocks } = affiche(
+      7,
+      "<h2>Filtre à huile prix : fourchettes selon le type et la marque</h2><p>15 €</p>",
+    );
+    expect(container.textContent).toContain("Quel est le prix d’un filtre");
+    expect(blocks.priceSection).toEqual([]);
+  });
+  it("garde le conseil quand la page vient de la fiche, sans toucher ses blocs", () => {
+    const { container, blocks, input } = affiche(7, fiche);
+    expect(container.textContent).toContain("Quel est le prix d’un filtre");
+    expect(container.textContent).not.toContain("€");
+    expect(blocks).toBe(input);
+    expect(blocks.priceSection.join("")).toContain("Niveaux de qualité");
+    expect(selectBrandAdvice(7, input, true)).toBeNull();
+  });
+  it("n’affiche rien sans conseil, pas même un titre", () => {
+    const { container, blocks, input } = affiche(8, fiche);
+    expect(container.innerHTML).toBe("");
+    expect(blocks).toBe(input);
+  });
   it("n’écrase pas les nouveaux textes", () => {
     const input = extractEditorialBlocks(
       "<h2>Prix du filtre</h2><p>Nouvelle version</p>",

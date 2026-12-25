@@ -9,14 +9,7 @@
  * /pieces/kit-d-embrayage-479.html
  */
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-  Suspense,
-} from "react";
+import { useEffect, useRef, useState, useTransition, Suspense } from "react";
 import {
   redirect,
   type LoaderFunctionArgs,
@@ -31,6 +24,7 @@ import {
 } from "react-router";
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 
+import { ImageCreditsLink } from "~/components/content/ImageCreditsLink";
 import { ErrorGeneric } from "~/components/errors";
 import {
   GammeHero,
@@ -48,12 +42,15 @@ import GammePriceAdvice, {
 } from "~/components/gamme/GammePriceAdvice";
 import GammePurchaseHelp from "~/components/gamme/GammePurchaseHelp";
 import { LazyFooter } from "~/components/home/LazyFooter";
+import { LazyBoundary } from "~/components/LazyBoundary";
 
-import CatalogueSection from "~/components/pieces/CatalogueSection";
+import type CatalogueSectionType from "~/components/pieces/CatalogueSection";
 import EquipementiersSection from "~/components/pieces/EquipementiersSection";
-import MotorisationsSection from "~/components/pieces/MotorisationsSection";
+import type MotorisationsSectionType from "~/components/pieces/MotorisationsSection";
 import { R1RelatedBlocks } from "~/components/pieces/R1RelatedBlocks";
 import { R1SlotImage } from "~/components/pieces/R1SlotImage";
+import { useReturnPolicy } from "~/hooks/useRootData";
+import { elidePieceName, lowerPieceName } from "~/lib/seo-utils";
 import { fetchGammePageData } from "~/services/api/gamme-api.service";
 import {
   type GammePageDataV1,
@@ -65,9 +62,11 @@ import { buildCacheHeaders } from "~/utils/cache-control";
 import {
   extractEditorialBlocks,
   mergeFaqBlocks,
+  readRoleNote,
   type EditorialBlocks,
 } from "~/utils/editorial-parser";
 import { parseGammePageData } from "~/utils/gamme-page-contract.utils";
+import { getGammeHeroPicture } from "~/utils/image-optimizer";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { getOgImageUrl } from "~/utils/og-image.utils";
@@ -76,9 +75,12 @@ import {
   buildR1Breadcrumbs,
   buildProofData,
   buildGammeJsonLd,
+  buildOfferLabels,
+  hasShownR1ImageCredits,
   sanitizePurchaseGuideForR1,
   stripTags,
   type R1PurchaseGuideData,
+  withoutWithdrawnR1Images,
 } from "~/utils/r1-builders";
 import { getR1ChoiceRows, retainedReferenceLink } from "~/utils/r1-copy-gate";
 import { selectComplementaryFaq } from "~/utils/r1-faq-merge";
@@ -90,11 +92,27 @@ import {
   buildSourceMapFromPack,
   type R1SourceMap,
 } from "~/utils/r1-source-tracker";
+import { safeLazy } from "~/utils/resilient-lazy";
+import { returnWindowLabel } from "~/utils/return-policy-wording";
 import { buildCanonicalUrl } from "~/utils/seo/canonical";
 import { SHIPPING_DELAY } from "~/utils/shipping-delay";
 import { normalizeAlias } from "../utils/url-builder.utils";
 import { getSelectorBrands } from "../utils/vehicle-brands.server";
 import { getVehicleClient, type VehicleCookie } from "../utils/vehicle-cookie";
+
+// Blocs du bas de page : rendus dans le HTML par le serveur, leur code arrive ensuite.
+const MotorisationsSection = safeLazy<typeof MotorisationsSectionType>(
+  () => import("~/components/pieces/MotorisationsSection"),
+  {
+    name: "MotorisationsSection",
+  },
+);
+const CatalogueSection = safeLazy<typeof CatalogueSectionType>(
+  () => import("~/components/pieces/CatalogueSection"),
+  {
+    name: "CatalogueSection",
+  },
+);
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -260,7 +278,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 
     // Breadcrumbs (sans vehicule sur page gamme seule — evite hydration mismatch)
     // Aligné avec le JSON-LD BreadcrumbList (3 niveaux: Accueil → Pièces Auto → gamme)
-    const breadcrumbItems = buildR1Breadcrumbs(content?.pg_name || "Piece");
+    const breadcrumbItems = buildR1Breadcrumbs(content?.pg_name || "Pièce");
 
     // Substitution : 404/410 handling
     if (substitutionResponse) {
@@ -286,7 +304,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     }
 
     // Validation Zod avec degradation gracieuse
-    // Une ancienne réponse ou un repli ne certifie pas la liste des marques.
+    // Une ancienne réponse ou un repli, sans marqueur, ne certifie pas que la
+    // liste des marques suit la règle « en vente dans la gamme ».
     const brandsUnavailable =
       apiData.performance?.equipementiers_degraded !== 0;
     const brands = brandsUnavailable ? null : apiData.equipementiers;
@@ -371,7 +390,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     const sectionPack = buildR1SectionPack({
       purchaseGuideData,
       proofData,
-      gammeName: pageData.content?.pg_name?.toLowerCase() || "piece",
+      gammeName: pageData.content?.pg_name?.toLowerCase() || "pièce",
       familleName: pageData.famille?.mf_name || "",
       gammeId: parseInt(gammeId, 10),
       selectorFaq: [],
@@ -389,6 +408,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       editorialBlocks,
       Boolean(brands?.items?.length),
     );
+    const checks = getR1ChoiceRows(sectionPack.sections.safeTable, pgId);
     const visibleFaq = selectComplementaryFaq({
       gammeId: pgId,
       questions: mergeFaqBlocks(
@@ -402,7 +422,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       ],
       priceTitle: advice?.title,
       brandTitle: brandAdvice?.title,
-      checks: getR1ChoiceRows(sectionPack.sections.safeTable, pgId),
+      checks,
     });
 
     return data(
@@ -414,7 +434,14 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         status: pageData.status,
         meta: pageData.meta,
         content: pageData.content,
-        editorialBlocks,
+        editorialBlocks: blocks,
+        priceAdvice: advice,
+        checks,
+        roleNote: readRoleNote(pgId, pageData.content?.content),
+        // Listes différées : leur présence décide du bloc et de son raccourci.
+        hasMotorisations: motorItems.length > 0,
+        hasCatalogue: Boolean(pageData.catalogueMameFamille?.items?.length),
+        referenceHref: retainedReferenceLink(blocks, pageData.reference?.slug),
         visibleFaq,
         brandAdvice,
         breadcrumbs: pageData.breadcrumbs,
@@ -425,7 +452,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         r1Sources,
         substitution: pageData.substitution,
         reference: pageData.reference,
-        r1Images: apiData.r1Images,
+        r1Images: withoutWithdrawnR1Images(apiData.r1Images),
         relatedResources: apiData.relatedResources ?? null,
         // Sync pour EquipementiersSection (évite Suspense/Await qui ne rend pas)
         equipementiersSync: brands ?? null,
@@ -506,6 +533,10 @@ export const meta: MetaFunction<typeof loader> = ({
     rel?: string;
     href?: string;
     as?: string;
+    type?: string;
+    imageSrcSet?: string;
+    imageSizes?: string;
+    fetchPriority?: string;
   }> = [];
 
   // Title
@@ -559,17 +590,23 @@ export const meta: MetaFunction<typeof loader> = ({
     result.push({ "script:ld+json": gammeSchema });
   }
 
-  // 🚀 LCP: pg_wall est un fond décoratif (opacity-25) — PAS l'element LCP (= H1 texte)
-  // Preload supprimé pour libérer la priorité browser vers CSS/fonts (vrais bloqueurs LCP)
-  // pg_pic n'est pas non plus above-fold sur R1
-
-  // Logo navbar preload (above-fold on all pages)
-  result.push({
-    tagName: "link",
-    rel: "preload",
-    as: "image",
-    href: "https://www.automecanik.com/logo-navbar.webp",
-  });
+  // Photo du haut : même choix d'image que GammeHero. Le type AVIF évite un
+  // second téléchargement là où le navigateur prendra la source WebP.
+  const heroPicture = getGammeHeroPicture(
+    r1HeroSlot?.path,
+    data.content?.pg_pic,
+  );
+  if (heroPicture?.isPhoto) {
+    result.push({
+      tagName: "link",
+      rel: "preload",
+      as: "image",
+      type: "image/avif",
+      imageSrcSet: heroPicture.avifSrcSet,
+      imageSizes: heroPicture.sizes,
+      fetchPriority: "high",
+    });
+  }
 
   return result;
 };
@@ -622,6 +659,12 @@ type PiecesPageSyncData = Omit<
   // sanitize + regex classification only needs to run once (SSR), not a second
   // time during client hydration (INP fix — see extractEditorialBlocks call site)
   editorialBlocks: EditorialBlocks;
+  priceAdvice: ReturnType<typeof selectPriceAdvice>["advice"];
+  checks: ReturnType<typeof getR1ChoiceRows>;
+  roleNote: string | null;
+  hasMotorisations: boolean;
+  hasCatalogue: boolean;
+  referenceHref: string | null;
   brandAdvice: ReturnType<typeof selectBrandAdvice>;
   visibleFaq: Array<{ question: string; answer: string }>;
 };
@@ -639,6 +682,7 @@ export default function PiecesDetailPage() {
   const data = useLoaderData<
     typeof loader
   >() as unknown as PiecesPageLoaderData;
+  const returnPolicy = useReturnPolicy();
   const navigation = useNavigation();
   const navigate = useNavigate();
   // ⚡ Defer the vehicle-select navigation so the browser can paint the tap
@@ -647,39 +691,54 @@ export default function PiecesDetailPage() {
   const vehicleEntry = useRef<(() => void) | null>(null);
   const purchaseHelp = (
     <GammePurchaseHelp
-      key={data.gammeId}
+      key={`aide-${data.gammeId}`}
       gammeId={data.gammeId}
       onSelect={() => vehicleEntry.current?.()}
     />
   );
 
   // Nom de la gamme en minuscule pour les titres
-  const n = (data.content?.pg_name || "pièce").toLowerCase();
+  const n = lowerPieceName(data.content?.pg_name || "pièce");
 
   // Blocs éditoriaux par section narrative, précalculés dans le loader
   // (SSR). DOMPurify.sanitize (~9,5KB) + regex ne s'exécutent donc plus une
   // seconde fois côté client à l'hydratation (INP fix — l'ancien useMemo
   // protégeait les re-renders suivants, mais pas ce premier passage client).
-  const { advice, blocks: editorialBlocks } = useMemo(
-    () => selectPriceAdvice(data.gammeId, data.editorialBlocks),
-    [data.gammeId, data.editorialBlocks],
-  );
+  // Conseil de prix, critères et lien de référence : même règle, triés une
+  // seule fois au serveur et transmis tels quels.
+  const { priceAdvice: advice, editorialBlocks, checks, referenceHref } = data;
   const hasPriceText = Boolean(advice || editorialBlocks.priceSection.length);
-  const checks = getR1ChoiceRows(
-    data.sectionPack?.sections.safeTable,
-    data.gammeId,
-  );
-  const referenceHref = retainedReferenceLink(
-    editorialBlocks,
-    data.reference?.slug,
-  );
-  // La FAQ décide aussi de l’alternance des fonds des sections suivantes.
+  const offer = buildOfferLabels({
+    hasBrands: Boolean(data.equipementiersSync?.items?.length),
+    hasPriceAdvice: Boolean(advice),
+    priceSection: editorialBlocks.priceSection,
+  });
+  // Le bloc « marques » et la FAQ, quand ils manquent, décalent l’alternance
+  // des fonds des sections suivantes.
   const hasFaq = data.visibleFaq.length > 0;
+  const evenShift = Boolean(offer) === hasFaq;
   const hasChoice = Boolean(
+    data.roleNote ||
     checks.length ||
     editorialBlocks.chooseSection.length ||
+    editorialBlocks.errorsSection.length ||
     data.r1Images?.TYPES ||
     data.sectionPack?.sections.compatErrors.data?.length,
+  );
+  const relatedBlocks = (data.relatedResources?.blocks ?? []).filter(
+    (block) => block.items?.length,
+  );
+  const hasMore = Boolean(
+    data.hasCatalogue ||
+    referenceHref ||
+    data.content?.conseilsHref ||
+    relatedBlocks.length,
+  );
+  const imageCredits = (
+    <ImageCreditsLink
+      pgId={data.gammeId}
+      shown={hasShownR1ImageCredits(data.r1Images)}
+    />
   );
 
   // Afficher un indicateur de chargement si les données sont en cours de chargement
@@ -759,7 +818,7 @@ export default function PiecesDetailPage() {
   return (
     <div className="min-h-screen bg-neutral-50 font-body">
       <a
-        href="#hero-v9"
+        href="#hero-gamme"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-blue-500 focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:shadow-lg"
       >
         Aller au contenu principal
@@ -825,18 +884,21 @@ export default function PiecesDetailPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               {SHIPPING_DELAY}
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Retours 30 jours
-            </span>
+            {returnPolicy && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {returnWindowLabel(returnPolicy)}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               Paiement sécurisé
             </span>
           </div>
 
-          {/* Liens utiles — compact inline */}
-          <div className="flex items-center gap-4 text-xs font-medium">
+          {/* Liens utiles — compact inline. Sous 1456 px, la marge ne suffit pas aux
+              boutons flottants (Haut, Chat) : leur place est réservée à droite. */}
+          <div className="flex items-center gap-4 text-xs font-medium lg:max-[1455px]:pr-16">
             {data.content?.buyingGuideHref && (
               <a
                 href={data.content.buyingGuideHref}
@@ -862,7 +924,12 @@ export default function PiecesDetailPage() {
           </div>
         </div>
       </div>
-      <GammeQuickNav hasChoice={hasChoice} hasFaq={hasFaq} />
+      <GammeQuickNav
+        hasChoice={hasChoice}
+        hasFaq={hasFaq}
+        hasMore={hasMore}
+        offerLabel={offer?.nav ?? null}
+      />
       {/* ═══════════════════════════════════════════════════════
            H2 #1 — Bien choisir votre {gamme}
            Types, critères, vérifications, erreurs à éviter
@@ -876,10 +943,14 @@ export default function PiecesDetailPage() {
             <h2 className="text-2xl font-bold text-slate-900 mb-6">
               Bien choisir · {data.content?.pg_name || "Pièces auto"}
             </h2>
+            {/* Usure et périodicité, texte de la base. */}
+            {data.roleNote && (
+              <p className="mb-6 text-slate-700">{data.roleNote}</p>
+            )}
 
             {checks.length > 0 && (
               <GammeChecklist
-                key={data.gammeId}
+                key={`criteres-${data.gammeId}`}
                 items={checks.map(({ element, howToCheck }) => ({
                   label: element,
                   desc: howToCheck,
@@ -897,7 +968,7 @@ export default function PiecesDetailPage() {
                 {data.r1Images?.TYPES && (
                   <div>
                     <h3 className="text-lg font-semibold text-slate-800 mb-3">
-                      Types de {n}
+                      Types {elidePieceName("de", n)}
                     </h3>
                     <R1SlotImage
                       path={data.r1Images.TYPES.path}
@@ -909,7 +980,7 @@ export default function PiecesDetailPage() {
                   </div>
                 )}
                 {editorialBlocks.chooseSection.length > 0 && (
-                  <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 [&_a]:underline [&_a]:underline-offset-2">
+                  <div className="gamme-editorial text-sm text-slate-600 leading-relaxed space-y-3 [&_a]:underline [&_a]:underline-offset-2 lg:max-[1455px]:pr-16">
                     {editorialBlocks.chooseSection.map((block, i) => (
                       <div
                         key={i}
@@ -927,41 +998,28 @@ export default function PiecesDetailPage() {
             <GammeErrors
               errors={data.sectionPack?.sections.compatErrors.data}
               gammeName={data.content?.pg_name}
-              headingLevel={3}
+              editorial={editorialBlocks.errorsSection}
             />
           </div>
         </section>
       )}
       {/* ═══════════════════════════════════════════════════════
-           H2 #2 — Qualité, prix et marques
-           Image PRICE, marques, fiche technique
+           H2 #2 — Prix et marques (titre selon le contenu affiché)
+           Conseils, marques ; absent quand il n'y a rien à montrer
            ═══════════════════════════════════════════════════════ */}
-      <section
-        id="qualite-prix"
-        className="py-10 px-4 sm:px-6 bg-slate-50 cv-auto"
-      >
-        <div className="max-w-[1280px] mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900 mb-6">
-            Qualité, prix et marques
-          </h2>
+      {offer && (
+        <section
+          id="qualite-prix"
+          className="py-10 px-4 sm:px-6 bg-slate-50 cv-auto"
+        >
+          <div className="max-w-[1280px] mx-auto">
+            <h2 className="text-2xl font-bold text-slate-900 mb-6">
+              {offer.title}
+            </h2>
 
-          {/* Image PRICE + contenu éditorial — côte à côte si texte */}
-          <div
-            className={`${hasPriceText && data.r1Images?.PRICE ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] gap-8" : ""} mb-8`}
-          >
-            {/* Pas de h3 codé : « Niveaux de qualité » annonçait des gammes de
-                prix que R1 n'expose pas (paliers = R6) ; la légende décrit l'image. */}
-            {data.r1Images?.PRICE && (
-              <R1SlotImage
-                path={data.r1Images.PRICE.path}
-                alt={data.r1Images.PRICE.alt}
-                caption={data.r1Images.PRICE.caption}
-                aspect={data.r1Images.PRICE.aspect}
-                className={`rounded-2xl${!hasPriceText ? " max-w-2xl" : ""}`}
-              />
-            )}
+            {/* Pas d'image PRICE : les visuels produits portent des prix sans source. */}
             {hasPriceText && (
-              <div>
+              <div className="mb-8">
                 {advice && (
                   <GammePriceAdvice
                     advice={advice}
@@ -980,46 +1038,48 @@ export default function PiecesDetailPage() {
                 )}
               </div>
             )}
+
+            {data.brandAdvice && <GammeBrandAdvice advice={data.brandAdvice} />}
+
+            {/* Équipementiers — rendu sync (pas Suspense, données déjà résolues) */}
+            {data.equipementiersSync?.items &&
+              data.equipementiersSync.items.length > 0 && (
+                <EquipementiersSection
+                  equipementiers={{
+                    title: data.equipementiersSync.title || "Équipementiers",
+                    items: data.equipementiersSync.items.map(
+                      (
+                        e: {
+                          pm_id?: number;
+                          title: string;
+                          description?: string;
+                          image?: string;
+                        },
+                        i: number,
+                      ) => ({
+                        pm_id: e.pm_id ?? i,
+                        pm_name: e.title,
+                        pm_logo: e.image || "",
+                        title: e.title,
+                        image: e.image || "",
+                        description: e.description || "",
+                      }),
+                    ),
+                  }}
+                  expertiseGamme={data.content?.pg_name}
+                  hideTitle
+                />
+              )}
           </div>
-
-          {data.brandAdvice && <GammeBrandAdvice advice={data.brandAdvice} />}
-
-          {/* Équipementiers — rendu sync (pas Suspense, données déjà résolues) */}
-          {data.equipementiersSync?.items &&
-            data.equipementiersSync.items.length > 0 && (
-              <EquipementiersSection
-                equipementiers={{
-                  title: data.equipementiersSync.title || "Équipementiers",
-                  items: data.equipementiersSync.items.map(
-                    (
-                      e: {
-                        pm_id?: number;
-                        title: string;
-                        description?: string;
-                        image?: string;
-                      },
-                      i: number,
-                    ) => ({
-                      pm_id: e.pm_id ?? i,
-                      pm_name: e.title,
-                      pm_logo: e.image || "",
-                      title: e.title,
-                      image: e.image || "",
-                      description: e.description || "",
-                    }),
-                  ),
-                }}
-                expertiseGamme={data.content?.pg_name}
-                hideTitle
-              />
-            )}
-        </div>
-      </section>
+        </section>
+      )}
       {/* ═══════════════════════════════════════════════════════
            H2 #3 — Questions fréquentes (UNE SEULE)
            ═══════════════════════════════════════════════════════ */}
       {hasFaq && (
-        <div className="py-10 px-4 sm:px-6 bg-white cv-auto [&_#faq]:scroll-mt-32">
+        <div
+          className={`py-10 px-4 sm:px-6 ${offer ? "bg-white" : "bg-slate-50"} cv-auto [&_#faq]:scroll-mt-32`}
+        >
           <div className="max-w-[1280px] mx-auto">
             <GammeFaq
               items={data.visibleFaq}
@@ -1034,7 +1094,7 @@ export default function PiecesDetailPage() {
            ═══════════════════════════════════════════════════════ */}
       <section
         id="reference"
-        className={`py-10 px-4 sm:px-6 ${hasFaq ? "bg-slate-50" : "bg-white"} cv-auto`}
+        className={`py-10 px-4 sm:px-6 ${evenShift ? "bg-slate-50" : "bg-white"} cv-auto`}
       >
         <div className="max-w-[1280px] mx-auto">
           <h2 className="text-2xl font-bold text-slate-900 mb-6">
@@ -1047,24 +1107,37 @@ export default function PiecesDetailPage() {
           </p>
 
           {/* Motorisations — composant premium avec search, logos, advice */}
-          <Suspense
-            fallback={
-              <div className="h-96 bg-slate-100 animate-pulse rounded-2xl" />
-            }
-          >
-            <Await resolve={data.motorisations}>
-              {(motorisations) => (
-                <MotorisationsSection
-                  motorisations={motorisations ?? undefined}
-                  totalCount={data.performance?.motorisations_count}
-                  hideTitle
-                  compatibilitiesIntro="Retrouvez votre modèle et vérifiez la puissance et les années de fabrication."
-                  familleName={data.famille?.mf_name}
-                  variant="R1"
-                />
-              )}
-            </Await>
-          </Suspense>
+          {data.hasMotorisations && (
+            <LazyBoundary name="MotorisationsSection">
+              <Suspense
+                fallback={
+                  <div className="h-96 bg-slate-100 animate-pulse rounded-2xl" />
+                }
+              >
+                <Await resolve={data.motorisations}>
+                  {(motorisations) => (
+                    <MotorisationsSection
+                      motorisations={motorisations ?? undefined}
+                      totalCount={data.performance?.motorisations_count}
+                      hideTitle
+                      compatibilitiesIntro="Retrouvez votre modèle et vérifiez la puissance et les années de fabrication."
+                      familleName={data.famille?.mf_name}
+                    />
+                  )}
+                </Await>
+              </Suspense>
+            </LazyBoundary>
+          )}
+          {/* Sans liste, le bloc mène au sélecteur ; purchaseHelp a déjà ce bouton. */}
+          {!data.hasMotorisations && hasChoice && (
+            <button
+              type="button"
+              onClick={() => vehicleEntry.current?.()}
+              className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:w-auto"
+            >
+              Sélectionner mon véhicule
+            </button>
+          )}
 
           {!hasChoice && purchaseHelp}
 
@@ -1084,59 +1157,65 @@ export default function PiecesDetailPage() {
            H2 #5 — Aller plus loin
            Maillage, famille, guide CTA
            ═══════════════════════════════════════════════════════ */}
-      <section
-        id="aller-plus-loin"
-        className={`py-10 px-4 sm:px-6 ${hasFaq ? "bg-white" : "bg-slate-50"} cv-auto`}
-      >
-        <div className="max-w-[1280px] mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900 mb-6">
-            Aller plus loin
-          </h2>
+      {hasMore ? (
+        <section
+          id="aller-plus-loin"
+          className={`py-10 px-4 sm:px-6 ${evenShift ? "bg-white" : "bg-slate-50"} cv-auto`}
+        >
+          <div className="max-w-[1280px] mx-auto">
+            <h2 className="text-2xl font-bold text-slate-900 mb-6">
+              Aller plus loin
+            </h2>
 
-          {/* Catalogue même famille — composant premium avec badges urgence et SEO switches */}
-          <Suspense
-            fallback={
-              <div className="h-48 bg-white/50 animate-pulse rounded-2xl" />
-            }
-          >
-            <Await resolve={data.catalogueMameFamille}>
-              {(catalogueMameFamille) => (
-                <CatalogueSection
-                  catalogueMameFamille={catalogueMameFamille ?? undefined}
-                  intro={
-                    data.sectionPack?.sections.catalogue.data
-                      .familyCrossSellIntro ?? undefined
+            {/* Catalogue même famille — composant premium avec badges urgence et SEO switches */}
+            {data.hasCatalogue && (
+              <LazyBoundary name="CatalogueSection">
+                <Suspense
+                  fallback={
+                    <div className="h-48 bg-white/50 animate-pulse rounded-2xl" />
                   }
-                  variant="R1"
-                  maxItems={12}
-                  hideTitle
-                />
-              )}
-            </Await>
-          </Suspense>
+                >
+                  <Await resolve={data.catalogueMameFamille}>
+                    {(catalogueMameFamille) => (
+                      <CatalogueSection
+                        catalogueMameFamille={catalogueMameFamille ?? undefined}
+                        intro={
+                          data.sectionPack?.sections.catalogue.data
+                            .familyCrossSellIntro ?? undefined
+                        }
+                        maxItems={12}
+                      />
+                    )}
+                  </Await>
+                </Suspense>
+              </LazyBoundary>
+            )}
 
-          {referenceHref && (
-            <a
-              href={referenceHref}
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 underline underline-offset-2"
-            >
-              Fiche technique · {data.reference?.title || data.content?.pg_name}
-            </a>
-          )}
-          {/* Guide CTA */}
-          <div id="guide-link">
-            <GammeGuideCTA
-              gammeName={data.content?.pg_name || "Pièces auto"}
-              href={data.content?.conseilsHref}
-            />
+            {referenceHref && (
+              <a
+                href={referenceHref}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 underline underline-offset-2"
+              >
+                Fiche technique ·{" "}
+                {data.reference?.title || data.content?.pg_name}
+              </a>
+            )}
+            {/* Guide CTA */}
+            <div id="guide-link">
+              <GammeGuideCTA
+                gammeName={data.content?.pg_name || "Pièces auto"}
+                href={data.content?.conseilsHref}
+              />
+            </div>
+
+            {/* Maillage contextuel */}
+            <R1RelatedBlocks blocks={relatedBlocks} />
+            {imageCredits}
           </div>
-
-          {/* Maillage contextuel */}
-          {data.relatedResources?.blocks && (
-            <R1RelatedBlocks blocks={data.relatedResources.blocks} />
-          )}
-        </div>
-      </section>
+        </section>
+      ) : (
+        imageCredits
+      )}
       <LazyFooter />
     </div>
   );

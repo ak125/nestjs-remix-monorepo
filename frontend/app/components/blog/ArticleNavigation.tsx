@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
+import { keepPunctuation } from "./conseil/section-blocks";
 
 interface ArticlePreview {
   id: string;
@@ -113,12 +114,12 @@ export function ArticleNavigation({
 
               {/* Titre */}
               <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-700 transition-colors line-clamp-2 mb-2">
-                {previous.title}
+                {keepPunctuation(previous.title)}
               </h3>
 
               {/* Excerpt */}
               <p className="text-sm text-gray-600 line-clamp-2 mb-3">
-                {previous.excerpt}
+                {keepPunctuation(previous.excerpt)}
               </p>
 
               {/* Date */}
@@ -163,12 +164,12 @@ export function ArticleNavigation({
 
               {/* Titre */}
               <h3 className="text-lg font-bold text-gray-900 group-hover:text-foreground transition-colors line-clamp-2 mb-2 text-right">
-                {next.title}
+                {keepPunctuation(next.title)}
               </h3>
 
               {/* Excerpt */}
               <p className="text-sm text-gray-600 line-clamp-2 mb-3 text-right">
-                {next.excerpt}
+                {keepPunctuation(next.excerpt)}
               </p>
 
               {/* Date */}
@@ -186,8 +187,8 @@ export function ArticleNavigation({
           )}
         </div>
 
-        {/* 🎹 Raccourcis clavier hint */}
-        <div className="mt-4 text-center text-xs text-gray-400">
+        {/* 🎹 Raccourcis clavier hint — sans objet sur téléphone et écran tactile */}
+        <div className="mt-4 hidden text-center text-xs text-gray-400 md:pointer-fine:block">
           <kbd className="px-2 py-1 bg-gray-100 rounded border border-gray-300">
             ←
           </kbd>{" "}

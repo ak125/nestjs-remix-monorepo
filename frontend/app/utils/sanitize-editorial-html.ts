@@ -133,6 +133,12 @@ function keepLabelledDefinition(
   return true;
 }
 
+// Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
+// de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
+// L'espace insécable reste : elle tient la ponctuation avec le mot qui précède.
+const normalizeSpaces = (html: string) =>
+  html.replace(/[^\S\u{a0}]+/gu, " ").trim();
+
 /**
  * Nettoie et sécurise un fragment HTML éditorial.
  *
@@ -141,6 +147,7 @@ function keepLabelledDefinition(
  */
 export function sanitizeEditorialHtml(
   html: string,
+  mode?: "guide-faq",
   omitParagraph?: (text: string) => boolean,
 ): string {
   if (!html || typeof html !== "string") return "";
@@ -149,7 +156,13 @@ export function sanitizeEditorialHtml(
   // iframes, `javascript:`, les balises hors-allowlist (résidus Word `<o:p>`,
   // `<spancalibri>`…) et les attributs hors-allowlist (dont `style=` → SSR-safe).
   // Pas de strip de balise par regex (sanitisation regex = incomplète, CWE-116).
-  const config = { ALLOWED_TAGS, ALLOWED_ATTR };
+  const config = {
+    ALLOWED_TAGS:
+      mode === "guide-faq"
+        ? [...ALLOWED_TAGS, "details", "summary"]
+        : ALLOWED_TAGS,
+    ALLOWED_ATTR,
+  };
   if (omitParagraph) {
     // R1 peut écarter une unité éditoriale après purification, sans injecter de HTML.
     const body = DOMPurify.sanitize(html, { ...config, RETURN_DOM: true });
@@ -165,13 +178,11 @@ export function sanitizeEditorialHtml(
     for (const list of root.querySelectorAll("ul, ol")) {
       if (!list.children.length) list.remove();
     }
-    return root.innerHTML.replace(/\s+/g, " ").trim();
+    return normalizeSpaces(root.innerHTML);
   }
   const safe = DOMPurify.sanitize(html, config);
 
-  // Post-traitement cosmétique sur HTML DÉJÀ sûr : normaliser les blancs (résidus
-  // de copier-coller). N'altère aucune balise — sans impact sur la sécurité.
-  return safe.replace(/\s+/g, " ").trim();
+  return normalizeSpaces(safe);
 }
 
 // Lecture isolée de la structure de FAQ. Aucun attribut ni fragment de ce

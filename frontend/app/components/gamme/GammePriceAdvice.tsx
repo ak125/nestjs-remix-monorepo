@@ -33,13 +33,17 @@ const examples = {
 // gamme conserve son contenu. Les liens utiles restent repérables hors du bloc.
 export function selectPriceAdvice(gammeId: number, blocks: EditorialBlocks) {
   const example = gammeId === 7 || gammeId === 82 ? examples[gammeId] : null;
+  if (!example) return { advice: null, blocks };
   if (
-    !example ||
     !blocks.priceSection.some((part) =>
       part.startsWith("<h3>" + example.legacy[0] + "</h3>"),
     )
   ) {
-    return { advice: null, blocks };
+    // Sans l'ancien bloc, le conseil reste, sauf si le contenu parle déjà du prix.
+    const hasPrice = blocks.priceSection.some((part) =>
+      /^<h3[^>]*>[^<]*(?:prix|tarif|co[uû]t|devis)/i.test(part),
+    );
+    return { advice: hasPrice ? null : example, blocks };
   }
   const retired = blocks.priceSection.filter((part) =>
     example.legacy.some((title) => part.startsWith("<h3>" + title + "</h3>")),

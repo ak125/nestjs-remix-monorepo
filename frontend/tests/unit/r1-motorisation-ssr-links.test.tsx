@@ -1,5 +1,5 @@
 /**
- * Cartes véhicule R1 (MotorisationsSection, variant « R1 ») — chaque carte a un vrai
+ * Cartes véhicule R1 (MotorisationsSection) — chaque carte a un vrai
  * <a href> dans le rendu serveur, y compris celles au-delà des 12 du premier affichage.
  *
  * Avant le complément n° 12 au mandat DS, seules les 12 premières cartes étaient rendues ;
@@ -35,7 +35,6 @@ const ITEMS = Array.from({ length: 19 }, (_, i) => ({
 const section = () => (
   <MemoryRouter initialEntries={["/pieces/filtre-a-huile-7.html"]}>
     <MotorisationsSection
-      variant="R1"
       motorisations={{ title: "Motorisations", items: ITEMS }}
     />
   </MemoryRouter>
