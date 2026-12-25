@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanImport,
   parseList,
+  parsePartGroups,
   parseTable,
   keepPunctuation,
   prepareSections,
@@ -176,13 +177,12 @@ describe("prepareSections", () => {
         section("S8", "<p>B</p>"),
       ]).map(({ sectionType, number }) => [sectionType, number]);
 
-    expect(
-      shown("<ul><li><strong>Batterie</strong> : à contrôler, 50 €.</li></ul>"),
-    ).toEqual([
+    expect(shown("<h3>Quel est le prix ?</h3><p>50 €</p>")).toEqual([
       ["S6", 1],
       ["S8", 2],
     ]);
     for (const part of [
+      "<ul><li><strong>Batterie</strong> : à contrôler.</li></ul>",
       '<a href="/pieces/batterie-1.html">batterie</a>',
       '<span data-gamme-link="unresolved">calculateur moteur</span>',
     ])
@@ -348,5 +348,114 @@ describe("textes très longs", () => {
     parseList(`- <b>a${run}b</b> : c`);
     cleanImport(`<b>1.</b> a${run}b`);
     expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe("parsePartGroups", () => {
+  const text = (html: string) => JSON.stringify(parsePartGroups(html));
+
+  it("garde l'introduction, chaque ligne et son explication, avec ou sans lien", () => {
+    expect(
+      parsePartGroups(
+        '<p>À vérifier :</p><ul><li><strong><a href="/pieces/durite-1.html">Durite</a></strong> — si elle fuit.</li>\n<li><strong>Collier</strong> : usage unique.</li><li>Joint <em>neuf</em></li></ul><p>Fin.</p>',
+      ),
+    ).toEqual({
+      groups: [
+        {
+          before: "<p>À vérifier :</p>",
+          parts: [
+            {
+              name: "Durite",
+              href: "/pieces/durite-1.html",
+              html: "si elle fuit.",
+            },
+            { name: "Collier", html: "usage unique." },
+            { name: "", html: "Joint <em>neuf</em>" },
+          ],
+        },
+      ],
+      after: "<p>Fin.</p>",
+    });
+  });
+
+  it("garde les titres de chaque groupe", () => {
+    const { groups } = parsePartGroups(
+      "<p>À remplacer :</p><ul><li><b>Joint</b></li></ul><p>À contrôler :</p><ul><li><b>Durite</b></li></ul>",
+    );
+    expect(groups.map(({ before }) => before)).toEqual([
+      "<p>À remplacer :</p>",
+      "<p>À contrôler :</p>",
+    ]);
+  });
+
+  it("lit une pièce par sous-titre, et écarte une question", () => {
+    expect(
+      parsePartGroups(
+        "<p>Avec la pièce :</p><h3>Flexible — inspection au démontage</h3><p>Craquelures.</p><h3>Quel est le prix ?</h3><p>50 €</p>",
+      ).groups,
+    ).toEqual([
+      {
+        before: "<p>Avec la pièce :</p>",
+        parts: [
+          {
+            name: "Flexible",
+            hint: "inspection au démontage",
+            html: "<p>Craquelures.</p>",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("garde la première pièce dans la liste et la note finale après elle", () => {
+    expect(
+      parsePartGroups(
+        "<h3>Disque</h3><p>Mesurez-le.</p><h3>Flexible</h3><p>Craquelures.</p><p><em>Conseil : contrôlez tout.</em></p>",
+      ),
+    ).toEqual({
+      groups: [
+        {
+          before: "",
+          parts: [
+            { name: "Disque", html: "<p>Mesurez-le.</p>" },
+            { name: "Flexible", html: "<p>Craquelures.</p>" },
+          ],
+        },
+      ],
+      after: "<p><em>Conseil : contrôlez tout.</em></p>",
+    });
+  });
+
+  it("lit la liste placée après un bloc de questions, sans reprendre ce bloc", () => {
+    const html =
+      '<div itemscope itemtype="https://schema.org/FAQPage"><div><h3>Quel est le prix ?</h3><div><p>50 €</p></div></div></div><hr>' +
+      '- <b><a href="/pieces/joint-1.html"><a href="/pieces/joint-1.html"><b>Joint</b></a></a></b>.<br>- <b>Vis</b>.<p>Voir la fiche.</p>';
+    expect(parsePartGroups(html)).toEqual({
+      groups: [
+        {
+          before: "",
+          parts: [
+            { name: "Joint", href: "/pieces/joint-1.html" },
+            { name: "Vis" },
+          ],
+        },
+      ],
+      after: "<p>Voir la fiche.</p>",
+    });
+    expect(text(html)).not.toContain("50 €");
+  });
+
+  it("retire un lien vers une page non servie, pas son texte", () => {
+    const shown = text(
+      '<ul><li><b>Joint</b> : voir <a href="/pieces/durite">la durite</a>.</li></ul>',
+    );
+    expect(shown).toContain("voir la durite.");
+    expect(shown).not.toContain("href");
+  });
+
+  it("ne lit pas un tableau comme une liste de pièces", () => {
+    expect(
+      parsePartGroups("<table><tr><td><b>Erreur</b></td></tr></table>").groups,
+    ).toEqual([]);
   });
 });

@@ -2653,13 +2653,42 @@
         "20260427_gamme_page_cache_build_fn.sql"
       ],
       "domain": "UNKNOWN",
-      "id": "public.get_gamme_page_data_cached",
+      "id": "public.get_gamme_page_data_cached#sig:7e35db43",
       "language": "plpgsql",
       "name": "get_gamme_page_data_cached",
       "owner": "__unassigned__",
       "parseMode": "parsed",
       "parseWarnings": [],
       "returnType": "JSON",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_pg_id",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_gamme_page_data_cached#sig:c19fc985",
+      "language": "plpgsql",
+      "name": "get_gamme_page_data_cached",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "json",
       "schema": "public",
       "schemaVersion": "1.0.0",
       "searchPath": [],
@@ -7916,6 +7945,27 @@
       "usedBy": [
         "backend/src/modules/admin/services/gamme-seo-badges.service.ts"
       ]
+    },
+    {
+      "args": [],
+      "definedInMigrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.refresh_gamme_offered_brands",
+      "language": "plpgsql",
+      "name": "refresh_gamme_offered_brands",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "integer",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
     },
     {
       "args": [],

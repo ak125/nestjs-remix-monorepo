@@ -2,27 +2,27 @@
   "_generated_by": "scripts/audit/build-db-usage-map.js",
   "note": "Candidates only — never a \"dead\" verdict. A real DROP table/function goes through the RPC Gate + a vault ADR, never from this map.",
   "important_caveats": [
-    "803 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
+    "813 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
     "8 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
     "0 call-site(s) non résolu(s) : récepteur ni prouvé DB ni rejeté — voir unresolved_callsites[]. Un nom non résolu ne peut pas être déclaré orphelin."
   ],
   "summary": {
-    "tables_seen": 320,
+    "tables_seen": 321,
     "tables_with_callsites": 217,
-    "candidate_orphan_tables": 76,
+    "candidate_orphan_tables": 77,
     "partitions": 27,
-    "rpc_seen": 289,
+    "rpc_seen": 290,
     "rpc_with_callsites": 120,
     "trigger_functions": 31,
-    "candidate_orphan_rpc": 138,
-    "dynamic_from_callsites": 803,
+    "candidate_orphan_rpc": 139,
+    "dynamic_from_callsites": 813,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 532,
-    "backend_files_scanned": 1629
+    "migrations_scanned": 558,
+    "backend_files_scanned": 1632
   },
   "tables": {
     "___config": {
@@ -153,9 +153,10 @@
       "used_by": [
         "backend/src/modules/admin/services/command-center-orchestrator/execution-ledger.service.ts",
         "backend/src/modules/orders/listeners/order-audit.listener.ts",
+        "backend/src/modules/orders/services/order-customer-mail.service.ts",
         "backend/src/modules/orders/services/supplier-order-preparation.service.ts"
       ],
-      "used_by_count": 3,
+      "used_by_count": 4,
       "in_migrations": [],
       "rls_present": true,
       "in_knowledge_db": false,
@@ -2657,6 +2658,16 @@
       "in_knowledge_db": true,
       "partition_of": null
     },
+    "gamme_offered_brands_run": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "rls_present": true,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
     "gamme_seo_audit": {
       "used_by": [
         "backend/src/modules/admin/services/gamme-seo-audit.service.ts",
@@ -4503,7 +4514,9 @@
       ],
       "called_by_count": 1,
       "defined_in_migrations": [
-        "20260427_gamme_page_cache_build_fn.sql"
+        "20260427_gamme_page_cache_build_fn.sql",
+        "20261227_gamme_offered_brands_prepared.down.sql",
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "is_trigger_function": false
     },
@@ -5795,6 +5808,14 @@
         "20260108_badges_v2_complete.sql",
         "20260301_upgrade_rpc_freshness_v21.sql",
         "20260315_unify_cross_gamme_car_new.sql"
+      ],
+      "is_trigger_function": false
+    },
+    "refresh_gamme_offered_brands": {
+      "called_by": [],
+      "called_by_count": 0,
+      "defined_in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "is_trigger_function": false
     },
@@ -7425,6 +7446,26 @@
       "rls_present": true,
       "in_migrations": [
         "20260522_pricing_control_plane_v1.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "gamme_offered_brands_run",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
       ],
       "in_knowledge_db": false,
       "caveats": [
@@ -9924,6 +9965,22 @@
       ]
     },
     {
+      "name": "refresh_gamme_offered_brands",
+      "confidence": "medium",
+      "derived_from": [
+        "migrations",
+        "no-rpc-callsite"
+      ],
+      "defined_in_migrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "caveats": [
+        "may be called from another RPC/function body (SQL-internal)",
+        "may be invoked from the Supabase dashboard or an external job",
+        "may be called via raw HTTP/PostgREST without supabase.rpc() in backend"
+      ]
+    },
+    {
       "name": "restore_french_accents",
       "confidence": "medium",
       "derived_from": [
@@ -10664,70 +10721,70 @@
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 760,
+      "line": 759,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 992,
+      "line": 991,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1665,
+      "line": 1663,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1740,
+      "line": 1738,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_pages",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1777,
+      "line": 1775,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1785,
+      "line": 1783,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_page_versions",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1810,
+      "line": 1808,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_fingerprints",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1852,
+      "line": 1850,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_similarity_index",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1872,
+      "line": 1870,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_regeneration_queue",
       "refusal": null
     },
     {
       "file": "backend/src/modules/admin/services/r8-vehicle-enricher.service.ts",
-      "line": 1883,
+      "line": 1881,
       "form": "OBJ.KEY",
       "resolved_table": "__seo_r8_qa_reviews",
       "refusal": null
@@ -12435,126 +12492,126 @@
     },
     {
       "file": "backend/src/modules/orders/listeners/order-email.listener.ts",
-      "line": 131,
+      "line": 184,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/listeners/order-email.listener.ts",
-      "line": 142,
+      "line": 195,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 122,
+      "line": 125,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 204,
+      "line": 207,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 267,
+      "line": 270,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 295,
+      "line": 298,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 311,
+      "line": 314,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 356,
+      "line": 359,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 380,
+      "line": 383,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 392,
+      "line": 395,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 401,
+      "line": 404,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 453,
+      "line": 456,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 470,
+      "line": 473,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 510,
+      "line": 513,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 613,
+      "line": 618,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 696,
+      "line": 702,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 768,
+      "line": 774,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-actions.service.ts",
-      "line": 816,
+      "line": 822,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -12673,91 +12730,161 @@
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 184,
+      "line": 192,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 195,
+      "line": 203,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 207,
+      "line": 215,
       "form": "IDENT",
       "resolved_table": "__order_payment_adjustment",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 219,
+      "line": 227,
       "form": "IDENT",
       "resolved_table": "__order_capture_state",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 229,
+      "line": 237,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 239,
+      "line": 247,
       "form": "IDENT",
       "resolved_table": "__invoice_document",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 254,
+      "line": 262,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 358,
+      "line": 366,
       "form": "IDENT",
       "resolved_table": "__order_capture_state",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 421,
+      "line": 429,
       "form": "IDENT",
       "resolved_table": "__order_payment_adjustment",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 463,
+      "line": 471,
       "form": "IDENT",
       "resolved_table": "__order_payment_adjustment",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 505,
+      "line": 513,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 556,
+      "line": 585,
       "form": "IDENT",
       "resolved_table": "__order_capture_state",
       "refusal": null
     },
     {
       "file": "backend/src/modules/orders/services/order-billing.service.ts",
-      "line": 913,
+      "line": 959,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 483,
+      "form": "IDENT",
+      "resolved_table": "__admin_audit_log",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 541,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 601,
+      "form": "IDENT",
+      "resolved_table": "__admin_audit_log",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 623,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 664,
+      "form": "IDENT",
+      "resolved_table": "__admin_audit_log",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 690,
+      "form": "IDENT",
+      "resolved_table": "__admin_audit_log",
+      "refusal": null
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 712,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 811,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 824,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "line": 860,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13821,56 +13948,35 @@
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 310,
+      "line": 363,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 333,
+      "line": 437,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 388,
+      "line": 456,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 407,
+      "line": 545,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 491,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 518,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 682,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 688,
+      "line": 572,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -13884,21 +13990,42 @@
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 892,
+      "line": 761,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 909,
+      "line": 767,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/search/services/search-simple.service.ts",
-      "line": 978,
+      "line": 774,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 975,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 992,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/search/services/search-simple.service.ts",
+      "line": 1061,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"

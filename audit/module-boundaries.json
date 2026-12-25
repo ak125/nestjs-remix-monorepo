@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44736,
+      "loc_total": 44723,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6489,
+      "loc_total": 6429,
       "has_barrel": true
     },
     "blog": {
@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 32,
-      "loc_total": 6310,
+      "loc_total": 6250,
       "has_barrel": true
     },
     "catalog": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116562,
+      "loc_total": 116642,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,8 +344,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 613,
-      "loc_total": 119271,
+      "files_count": 615,
+      "loc_total": 120157,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -359,7 +359,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7022,
+      "loc_total": 7031,
       "has_barrel": true
     },
     "health": {
@@ -505,8 +505,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 38,
-      "loc_total": 12215,
+      "files_count": 41,
+      "loc_total": 13798,
       "has_barrel": true
     },
     "payments": {
@@ -719,7 +719,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6306,
+      "loc_total": 6389,
       "has_barrel": false
     },
     "seo": {
@@ -978,8 +978,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 567,
-      "loc_total": 118253,
+      "files_count": 570,
+      "loc_total": 121313,
       "has_barrel": true
     },
     "upload": {
@@ -1077,11 +1077,6 @@
       "from": "admin",
       "to": "cache",
       "count": 3
-    },
-    {
-      "from": "admin",
-      "to": "cart",
-      "count": 2
     },
     {
       "from": "admin",
@@ -1786,7 +1781,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 351
+      "count": 353
     },
     {
       "from": "frontend-shared",
@@ -1946,7 +1941,7 @@
     {
       "from": "orders",
       "to": "backend-core",
-      "count": 5
+      "count": 6
     },
     {
       "from": "orders",
@@ -1956,6 +1951,11 @@
     {
       "from": "orders",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "orders",
+      "to": "messages",
       "count": 1
     },
     {
@@ -2763,6 +2763,11 @@
     {
       "from": "backend/src/modules/mcp-validation/types/mcp-diagnose.schema.ts",
       "to": "backend/src/modules/diagnostic-engine/types/diagnostic-input.schema.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "to": "backend/src/modules/messages/message-fields.util.ts",
       "rule": "no-deep-module-access"
     },
     {

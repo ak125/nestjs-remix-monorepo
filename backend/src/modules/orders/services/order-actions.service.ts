@@ -21,6 +21,9 @@ import {
 import { PROCEDURE_RUPTURE } from './order-line-supplier-proposal';
 import {
   ORDER_EVENTS,
+  customerMailOutcomeOf,
+  type CancellationOrigin,
+  type CustomerMailOutcome,
   type OrderStatusChangedEvent,
   type OrderShippedEvent,
   type OrderDeliveredEvent,
@@ -566,6 +569,8 @@ export class OrderActionsService extends SupabaseBaseService {
     newStatus: string;
     trackingNumber: string;
     trackingUrl: string;
+    /** Absent, facturation éteinte : le contrôleur envoie le mail lui-même. */
+    customerMail?: CustomerMailOutcome;
   }> {
     if (!this.billing.isEnabled())
       return this.shipOrderBillingOff(orderId, trackingNumber, userId);
@@ -637,7 +642,7 @@ export class OrderActionsService extends SupabaseBaseService {
         userId,
       );
 
-      this.eventEmitter.emit(ORDER_EVENTS.SHIPPED, {
+      const answers = await this.eventEmitter.emitAsync(ORDER_EVENTS.SHIPPED, {
         orderId,
         customerId: order.ord_cst_id,
         trackingNumber,
@@ -652,6 +657,7 @@ export class OrderActionsService extends SupabaseBaseService {
         newStatus: shipped.code,
         trackingNumber,
         trackingUrl,
+        customerMail: customerMailOutcomeOf(answers),
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
@@ -842,13 +848,20 @@ export class OrderActionsService extends SupabaseBaseService {
    * la RPC décide sur la ligne verrouillée (refus d'une commande payée, seules
    * les transitions 1|3|4 → 2) et journalise ORDER_CANCELLED dans
    * ___xtr_order_history. L'événement émis ensuite porte la même corrélation ;
-   * ses écouteurs envoient l'unique mail d'annulation et l'audit admin.
+   * ses écouteurs envoient l'unique mail d'annulation (facturation allumée et
+   * origine choisie) et l'audit admin. `customerMail` dit ce qu'il est devenu.
    */
   async cancelOrder(
     orderId: string,
     reason: string,
     userId?: number,
-  ): Promise<{ success: boolean; newStatus: string; reason: string }> {
+    origin?: CancellationOrigin,
+  ): Promise<{
+    success: boolean;
+    newStatus: string;
+    reason: string;
+    customerMail: CustomerMailOutcome;
+  }> {
     try {
       this.logger.log(`❌ Annulation commande ${orderId} - Raison: ${reason}`);
 
@@ -862,17 +875,26 @@ export class OrderActionsService extends SupabaseBaseService {
         correlationId,
       );
 
-      this.eventEmitter.emit(ORDER_EVENTS.CANCELLED, {
-        orderId,
-        customerId: order.ord_cst_id,
-        reason,
-        changedBy: userId ? String(userId) : undefined,
-        correlationId,
-        timestamp: new Date().toISOString(),
-      } satisfies OrderCancelledEvent);
+      const answers = await this.eventEmitter.emitAsync(
+        ORDER_EVENTS.CANCELLED,
+        {
+          orderId,
+          customerId: order.ord_cst_id,
+          reason,
+          origin,
+          changedBy: userId ? String(userId) : undefined,
+          correlationId,
+          timestamp: new Date().toISOString(),
+        } satisfies OrderCancelledEvent,
+      );
 
       this.logger.log(`✅ Commande ${orderId} annulée`);
-      return { success: true, newStatus: '2', reason };
+      return {
+        success: true,
+        newStatus: '2',
+        reason,
+        customerMail: customerMailOutcomeOf(answers),
+      };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`❌ Erreur annulation commande:`, message);

@@ -16,6 +16,7 @@
  * - mandat NB : historique, consigne, outre-mer et étranger refusés avec un
  *   message ; avoir idempotent, jamais sans facture, jamais au-delà.
  */
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import 'reflect-metadata';
 import {
   BadRequestException,
@@ -197,6 +198,8 @@ function makeService(
     config as never,
     ordersService as never,
     mail as never,
+    // Mails d'annulation et de remboursement : order-automatic-mail.test.ts.
+    new EventEmitter2(),
   );
   const db = fakeDb(w);
   Object.defineProperty(service, 'supabase', {
