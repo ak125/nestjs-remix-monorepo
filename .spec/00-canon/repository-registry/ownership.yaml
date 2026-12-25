@@ -1816,6 +1816,12 @@ entries:
     owner: '@ak125/frontend-team'
     sourceConfidence: high
     risk: low
+  # Dessins des étapes des pages conseils, SVG servis (mandat NM).
+  - glob: frontend/public/images/etapes/**
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -2077,6 +2083,15 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+
+  # Colonne rip_credit (auteur des photos) de __seo_r1_image_prompts et
+  # __seo_r3_image_prompts (mandat NM). Aucune donnée.
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261225_seo_r1_r3_image_prompts_rip_credit_mandat_nm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
 
   # Textes Google sans prix et carte grise, autres gammes (mandat ME-26, lots B et C).
   # Couvre .sql + .down.sql de ces deux lots seulement. Contenu éditorial.
