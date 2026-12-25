@@ -90698,7 +90698,7 @@
         "frontend/app/utils/pieces-filters.utils.ts"
       ],
       "kind": "config",
-      "loc": 385,
+      "loc": 388,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/hooks/use-pieces-filters.ts",
       "risk": "low",
@@ -98144,13 +98144,14 @@
         "frontend/app/components/ui/PublicBreadcrumb.tsx",
         "frontend/app/hooks/use-pieces-filters.ts",
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/pieces-filters.utils.ts",
         "frontend/app/utils/search-mappers.ts",
         "~/components/errors/ErrorGeneric",
         "~/components/ui/badge",
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 1111,
+      "loc": 1121,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/search.tsx",
       "risk": "medium",
@@ -100551,7 +100552,8 @@
       "id": "frontend/app/utils/pieces-filters.utils.ts",
       "importedBy": [
         "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
-        "frontend/app/hooks/use-pieces-filters.ts"
+        "frontend/app/hooks/use-pieces-filters.ts",
+        "frontend/app/routes/search.tsx"
       ],
       "imports": [
         "frontend/app/types/pieces-route.types.ts",
@@ -105141,7 +105143,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 253,
+      "loc": 404,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-grouped-display.test.tsx",
       "risk": "medium",
@@ -105301,7 +105303,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 151,
+      "loc": 209,
       "owner": "@ak125",
       "path": "frontend/tests/unit/pieces-price-stats.test.tsx",
       "risk": "medium",
@@ -106044,6 +106046,26 @@
       "loc": 169,
       "owner": "@ak125",
       "path": "frontend/tests/unit/sanitize-editorial-html.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/search-grouped-sort.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 319,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/search-grouped-sort.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -116238,11 +116260,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "08c38559686c32d5434eff6d4a9780f789be5cf2891b92132fa46cd816521e82",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "fa3297420496896236c9844c06070377c5f0e98931ca29e1b5e267048209e5c2",
+      "audit/registry/files.json": "368023e9a693c1e952dc64e0a4422fe44eee156b47881e24fb8182d244ce61db",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "979a479eed07671d5ee7840e0c03a62ebb81405c8edff840d6af0069e1da9a0e"
     },
-    "sotFingerprint": "3b91f5ec9768"
+    "sotFingerprint": "b646a4f0507d"
   },
   "runtime": [
     {
