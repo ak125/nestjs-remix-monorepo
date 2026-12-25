@@ -59090,7 +59090,7 @@
         "frontend/app/utils/pieces-filters.utils.ts"
       ],
       "kind": "config",
-      "loc": 385,
+      "loc": 388,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/use-pieces-filters.ts",
       "risk": "low",
@@ -66270,13 +66270,14 @@
         "frontend/app/components/ui/PublicBreadcrumb.tsx",
         "frontend/app/hooks/use-pieces-filters.ts",
         "frontend/app/types/pieces-route.types.ts",
+        "frontend/app/utils/pieces-filters.utils.ts",
         "frontend/app/utils/search-mappers.ts",
         "~/components/errors/ErrorGeneric",
         "~/components/ui/badge",
         "~/utils/logger"
       ],
       "kind": "route",
-      "loc": 1111,
+      "loc": 1121,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/search.tsx",
       "risk": "low",
@@ -68628,7 +68629,8 @@
       "id": "frontend/app/utils/pieces-filters.utils.ts",
       "importedBy": [
         "frontend/app/components/pieces/PiecesGroupedDisplay.tsx",
-        "frontend/app/hooks/use-pieces-filters.ts"
+        "frontend/app/hooks/use-pieces-filters.ts",
+        "frontend/app/routes/search.tsx"
       ],
       "imports": [
         "frontend/app/types/pieces-route.types.ts",
@@ -73002,7 +73004,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 253,
+      "loc": 404,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/pieces-grouped-display.test.tsx",
       "risk": "low",
@@ -73154,7 +73156,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 151,
+      "loc": 209,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/pieces-price-stats.test.tsx",
       "risk": "low",
@@ -73860,6 +73862,25 @@
       "loc": 169,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/sanitize-editorial-html.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/search-grouped-sort.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 319,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/search-grouped-sort.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
