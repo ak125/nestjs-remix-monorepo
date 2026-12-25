@@ -294,7 +294,6 @@ export function buildHeroProps(params: {
     "300 000+ pièces",
     SHIPPING_DELAY,
     "Paiement sécurisé",
-    "Experts gratuits",
   ];
   return {
     badges:

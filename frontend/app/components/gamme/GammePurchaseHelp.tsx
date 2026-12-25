@@ -2,7 +2,7 @@ import { PackageOpen } from "lucide-react";
 import { Link } from "react-router";
 
 // Aide commerciale R1, indépendante des critères éditoriaux et de la FAQ.
-// Le service de recherche de joints est confirmé pour le filtre à huile seul.
+// Le volet du joint ne concerne que le filtre à huile.
 export default function GammePurchaseHelp({
   gammeId,
   onSelect,
@@ -60,9 +60,8 @@ export default function GammePurchaseHelp({
             <summary className="cursor-pointer py-3 font-semibold text-blue-800">
               Si le joint est vendu séparément
             </summary>
-            Nous pouvons rechercher pour vous le joint seul, un filtre qui le
-            comprend ou un kit complet, selon votre véhicule et les
-            disponibilités.
+            Regardez sur la fiche du filtre si le joint est fourni. S’il ne
+            l’est pas, il s’achète à part.
           </details>
         )}
       </div>
