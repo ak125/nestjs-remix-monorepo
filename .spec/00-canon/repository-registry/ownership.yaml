@@ -2418,3 +2418,10 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
+  # Données de __seo_r8_pages : délai de retour des pages véhicule, 14 jours
+  # (mandat ND). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
