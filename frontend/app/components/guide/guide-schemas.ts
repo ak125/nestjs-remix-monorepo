@@ -9,6 +9,7 @@ import {
   normalizeStepHtml,
 } from "~/components/blog/conseil/section-config";
 import { SITE_CONFIG } from "~/config/site";
+import { getOgImageUrl } from "~/utils/og-image.utils";
 
 // --- Internal helpers ---
 
@@ -22,6 +23,12 @@ function stripHtml(html: string): string {
     .replace(/&#?\w+;/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** La base rend « 2026-02-17 22:27:42.373644+00 », que Google refuse : ISO 8601 attendu. */
+function toIsoDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString();
 }
 
 // --- HowTo from S4_DEPOSE ---
@@ -175,8 +182,8 @@ export function buildGuideSchemas(
     description,
     url: canonicalUrl,
     inLanguage: "fr-FR",
-    datePublished: article.publishedAt,
-    dateModified: article.updatedAt || article.publishedAt,
+    datePublished: toIsoDate(article.publishedAt),
+    dateModified: toIsoDate(article.updatedAt || article.publishedAt),
     author: {
       "@type": "Organization",
       name: "Automecanik",
@@ -193,9 +200,8 @@ export function buildGuideSchemas(
     },
     image: {
       "@type": "ImageObject",
-      url:
-        article.featuredImage ||
-        "https://www.automecanik.com/images/og/blog-conseil.webp",
+      // Même image que og:image : adresse absolue, hors de /img/ (interdit aux robots).
+      url: getOgImageUrl(article.featuredImage, "blog-conseil"),
       width: 1200,
       height: 630,
     },
@@ -212,9 +218,6 @@ export function buildGuideSchemas(
         interactionType: "https://schema.org/ReadAction",
         userInteractionCount: article.viewsCount,
       },
-    }),
-    ...(article.pg_alias && {
-      relatedLink: `https://www.automecanik.com/pieces/${article.pg_alias}`,
     }),
   };
 

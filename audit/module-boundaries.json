@@ -345,7 +345,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 610,
-      "loc_total": 118013,
+      "loc_total": 118052,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -975,8 +975,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 539,
-      "loc_total": 112365,
+      "files_count": 540,
+      "loc_total": 112446,
       "has_barrel": true
     },
     "upload": {
@@ -1484,11 +1484,6 @@
       "from": "backend-core",
       "to": "trend-signals",
       "count": 1
-    },
-    {
-      "from": "backend-core",
-      "to": "uncategorized",
-      "count": 4
     },
     {
       "from": "backend-core",

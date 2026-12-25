@@ -6586,6 +6586,7 @@
       "id": "backend/src/main.ts",
       "importedBy": [],
       "imports": [
+        "../m2/frontend/index.cjs",
         "backend/src/app.module.ts",
         "backend/src/config/app.config.ts",
         "backend/src/config/csp.config.ts",
@@ -6594,8 +6595,7 @@
         "backend/src/instrument.ts",
         "backend/src/modules/seo/middleware/sitemap-static.middleware.ts",
         "backend/src/modules/session/session-store.service.ts",
-        "crypto",
-        "frontend/index.cjs"
+        "crypto"
       ],
       "kind": "service",
       "loc": 304,
@@ -42443,12 +42443,12 @@
         "backend/src/remix/remix.module.ts"
       ],
       "imports": [
+        "../m2/frontend/index.cjs",
         "backend/src/database/services/orders.service.ts",
         "backend/src/modules/cart/config/return-policy.config.ts",
         "backend/src/modules/cart/config/shipping-policy.config.ts",
         "backend/src/modules/catalog/services/homepage-rpc.service.ts",
-        "backend/src/modules/staff/staff.service.ts",
-        "frontend/index.cjs"
+        "backend/src/modules/staff/staff.service.ts"
       ],
       "kind": "service",
       "loc": 218,
@@ -42469,8 +42469,8 @@
       "id": "backend/src/remix/remix.controller.test.ts",
       "importedBy": [],
       "imports": [
-        "backend/src/remix/remix.controller.ts",
-        "frontend/index.cjs"
+        "../m2/frontend/index.cjs",
+        "backend/src/remix/remix.controller.ts"
       ],
       "kind": "test",
       "loc": 107,
@@ -42495,9 +42495,9 @@
         "backend/src/remix/session-data-cache-privacy.test.ts"
       ],
       "imports": [
+        "../m2/frontend/index.cjs",
         "backend/src/remix/remix-api.service.ts",
-        "backend/src/remix/remix.service.ts",
-        "frontend/index.cjs"
+        "backend/src/remix/remix.service.ts"
       ],
       "kind": "controller",
       "loc": 235,
@@ -53467,10 +53467,11 @@
       "imports": [
         "~/components/blog/conseil/section-blocks",
         "~/components/blog/conseil/section-config",
-        "~/config/site"
+        "~/config/site",
+        "~/utils/og-image.utils"
       ],
       "kind": "config",
-      "loc": 254,
+      "loc": 257,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/guide-schemas.ts",
       "risk": "low",
@@ -55415,7 +55416,7 @@
         "~/utils/stock.utils"
       ],
       "kind": "config",
-      "loc": 673,
+      "loc": 674,
       "owner": "__unassigned__",
       "path": "frontend/app/components/pieces/PieceDetailModal.tsx",
       "risk": "low",
@@ -59399,7 +59400,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 75,
+      "loc": 110,
       "owner": "__unassigned__",
       "path": "frontend/app/hooks/useNativeDialog.ts",
       "risk": "low",
@@ -69642,20 +69643,12 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
-        "depcruise",
-        "reachability"
+        "depcruise"
       ],
       "domain": "UNKNOWN",
       "id": "frontend/index.cjs",
-      "importedBy": [
-        "backend/src/main.ts",
-        "backend/src/remix/remix-api.service.ts",
-        "backend/src/remix/remix.controller.test.ts",
-        "backend/src/remix/remix.controller.ts"
-      ],
-      "imports": [
-        "path"
-      ],
+      "importedBy": [],
+      "imports": [],
       "kind": "service",
       "loc": 91,
       "owner": "__unassigned__",
@@ -69664,7 +69657,7 @@
       "runtime": false,
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
-      "status": "LIVE"
+      "status": "UNKNOWN"
     },
     {
       "deletePolicy": "FREE",
@@ -72297,6 +72290,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/guide-schemas-article.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 46,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/guide-schemas-article.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/guide-schemas-faq.test.ts",
       "importedBy": [],
       "imports": [],
@@ -72909,7 +72921,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 271,
+      "loc": 274,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/piece-detail-modal.test.tsx",
       "risk": "low",
@@ -74182,7 +74194,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 141,
+      "loc": 173,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/use-native-dialog.test.tsx",
       "risk": "low",
