@@ -106,6 +106,23 @@ describe('fenêtres et mesures', () => {
     expect(renderReport(report)).toContain('jamais une vente');
   });
 
+  it('échappe la barre oblique inverse et la barre verticale dans le rendu', () => {
+    const text = renderReport(
+      run(
+        make({
+          scope: {
+            country: 'a\\|b',
+            search_type: 'c\\d',
+            timezone: 'e|f',
+          },
+        }),
+      ),
+    );
+    expect(text).toContain('a\\\\\\|b');
+    expect(text).toContain('c\\\\d');
+    expect(text).toContain('e\\|f');
+  });
+
   it('pondère la position par les impressions', () => {
     const m = aggregate([
       row({ impressions: 900, position: 4 }),

@@ -2065,7 +2065,7 @@ export function buildReport(
 const cell = (v: unknown): string =>
   v === null || v === undefined || v === ''
     ? 'indisponible'
-    : String(v).replace(/\|/g, '\\|');
+    : String(v).replace(/[\\|]/g, '\\$&');
 const pct = (v: number | null) =>
   v === null ? 'indisponible' : round(v * 100, 2) + ' %';
 const volume = (
