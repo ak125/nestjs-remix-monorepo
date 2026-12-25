@@ -180,5 +180,48 @@ check "U15 second tour : aucune note de cap (rien d'autre en attente)" 0 "$(has 
 run s11 "marge et seo"
 check "U15 troisième tour : tout est déjà injecté, sortie vide" "" "$(cat "$O")"
 
+echo "== U16 corps utile : frontmatter réduit à sa description, liste de fichiers retirée, plafond après filtrage"
+{ printf -- '---\nmodule: suppliers\ndescription: MARQUE-DESC\nprimary_files:\n'
+  for i in $(seq 1 60); do printf -- '- backend/src/modules/suppliers/fichier-long-%03d.ts\n' "$i"; done
+  printf -- '---\n# Module\n\n## Rôle\n<!-- À compléter -->\nRole MARQUE-ROLE\n\n### Fichiers primaires\n'
+  for i in $(seq 1 60); do printf -- '- [fichier-%03d.ts](../../../backend/fichier-long-%03d.ts)\n' "$i" "$i"; done
+  printf -- '\n## Gotchas\n- MARQUE-PIEGE\n- [lien utile](x.md) MARQUE-LIEN\nhmac_key: fuite-de-test\n'; } > "$KNOWD/suppliers.md"
+run s12 "stock du fournisseur"
+check "U16 témoin : le piège est au-delà de 4000 o dans le fichier brut" 0 "$(head -c 4000 "$KNOWD/suppliers.md" | command grep -c MARQUE-PIEGE)"
+check "U16 rôle, piège et lien hors liste injectés" "1 1 1" "$(has MARQUE-ROLE) $(has MARQUE-PIEGE) $(has MARQUE-LIEN)"
+check "U16 description gardée, primary_files et liste retirés" "1 0" "$(has MARQUE-DESC) $(has 'fichier-')"
+check "U16 redaction toujours active" 0 "$(has fuite-de-test)"
+check "U16 aucune note de troncature" 0 "$(has 'tronqué')"
+
+echo "== U17 frontmatter non refermé : fichier rendu tel quel"
+printf -- '---\nname: x\nMARQUE-OUVERT\n' > "$KNOWD/suppliers.md"
+run s13 "stock du fournisseur"
+check "U17 contenu injecté" 1 "$(has MARQUE-OUVERT)"
+
+echo "== U18 fiche au rôle non rédigé : écartée et tracée, réinjectée une fois rédigée"
+printf '# Module\n\n## Rôle\n<!-- À compléter -->\n_Section à rédiger._\n\nExports MARQUE-VIDE\n' > "$KNOWD/seo-control-plane.md"
+run s14 "$SEO"
+check "U18 deux fichiers injectés, sans la fiche vide" "2 0" "$(heads) $(has MARQUE-VIDE)"
+check "U18 STUB-SKIP tracé" 1 "$(command grep -c 'STUB-SKIP seo-control-plane.md' "$FIX/audit.log")"
+sed -i 's/_Section à rédiger\._/Collecte SEO./' "$KNOWD/seo-control-plane.md"
+run s14 "$SEO"
+check "U18 fiche rédigée injectée" "1 1" "$(heads) $(has MARQUE-VIDE)"
+
+echo "== U20 domaine wiki : aucune fiche du RAG, même rédigée"
+printf '# Module\n\n## Rôle\nMARQUE-RAG\n' > "$KNOWD/rag-knowledge-bootstrap.md"
+printf 'MARQUE-WIKI\n' > "$MEMD/feedback_seo_content_pipeline_scrape_raw_wiki_kw.md"
+run s16 "crée une fiche wiki"
+check "U20 mémoire injectée, fiche RAG absente" "1 0" "$(has MARQUE-WIKI) $(has MARQUE-RAG)"
+
+echo "== U19 « contenu » : domaine wiki pour un contenu éditorial seulement"
+printf 'MARQUE-WIKI\n' > "$MEMD/feedback_seo_content_pipeline_scrape_raw_wiki_kw.md"
+k=0
+for q in "affiche le contenu du fichier package.json" "le contenu de cette variable est vide" "quel est le contenu du message ?"; do
+  k=$((k + 1)); run "s15-$k" "$q"; check "U19 rien pour « $q »" "" "$(cat "$O")"
+done
+for q in "rédige un contenu R3 pour le filtre à huile" "améliore le contenu de la page freins" "contenus du guide à revoir" "crée une fiche wiki" "texte éditorial"; do
+  k=$((k + 1)); run "s15-$k" "$q"; check "U19 wiki pour « $q »" 1 "$(has MARQUE-WIKI)"
+done
+
 echo
 if [[ $FAIL -ne 0 ]]; then echo "TESTS EN ÉCHEC"; exit 1; else echo "TOUS LES TESTS PASSENT"; fi
