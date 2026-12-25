@@ -108,10 +108,12 @@ describe("Usure et périodicité, lues dans la rubrique « rôle »", () => {
   const DISQUE = "Disque de frein voiture : rôle, types et références";
   const actuel =
     "Un disque usé ou voilé allonge la distance de freinage. Sa durée de vie moyenne est de <strong>60 000 à 80 000 km</strong> en usage mixte.";
+  const actuelAffiche =
+    "Un disque usé ou voilé allonge la distance de freinage. Sa durée de vie moyenne est de 60 000 à 80 000 km en usage mixte.";
   const promesses =
     " Chez nous, 137 000 pièces 100 % compatibles. Livraison sous 24 à 48h. Comptez 30 à 100 €.";
   it.each([
-    ["texte actuel", DISQUE, actuel],
+    ["texte actuel", DISQUE, actuel, actuelAffiche],
     [
       "débuts gardés, suite changée",
       "Disque de frein voiture : son rôle",
@@ -122,14 +124,17 @@ describe("Usure et périodicité, lues dans la rubrique « rôle »", () => {
       "Le rôle du disque",
       "Quand il s'amincit, le freinage perd en force. Il tient plus ou moins longtemps selon la conduite.",
     ],
-  ])("disque, %s : affiche la base, sans ses promesses", (_cas, titre, p) => {
-    expect(
-      readRoleNote(
-        82,
-        rubrique(titre, "Le disque ralentit la roue.", p + promesses),
-      ),
-    ).toBe(p.replace(/<[^>]+>/g, ""));
-  });
+  ])(
+    "disque, %s : affiche la base, sans ses promesses",
+    (_cas, titre, p, attendu = p) => {
+      expect(
+        readRoleNote(
+          82,
+          rubrique(titre, "Le disque ralentit la roue.", p + promesses),
+        ),
+      ).toBe(attendu);
+    },
+  );
   it("huile : affiche la phrase de la base, ou rien", () => {
     const p =
       "Le filtre retient les impuretés. Il se remplace lors de la vidange, aux échéances du constructeur.";

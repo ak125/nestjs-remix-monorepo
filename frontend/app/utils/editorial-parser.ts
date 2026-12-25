@@ -13,6 +13,7 @@
  * DOMPurify conserve `<h2>` : le split + downgrade H2→H3 restent intacts.
  */
 
+import { stripTags } from "./r1-builders";
 import {
   hasEngineExample,
   hasPastOffer,
@@ -101,8 +102,7 @@ function readErrorBlocks(html: string): string[] {
     .split(/(?=<h2[\s>])/i)
     .flatMap((part) => {
       const heading = part.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
-      if (!heading || !ERRORS_HEADING.test(heading[1].replace(/<[^>]+>/g, "")))
-        return [];
+      if (!heading || !ERRORS_HEADING.test(stripTags(heading[1]))) return [];
       return sanitizeEditorialHtml(part.replace(heading[0], "")) || [];
     });
 }
@@ -158,7 +158,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     if (!h2Match) {
       // Texte avant le premier H2 → locationSection (contexte général rôle/intro)
       // Seulement si suffisamment long, sinon unmatched
-      const textLen = trimmed.replace(/<[^>]+>/g, "").trim().length;
+      const textLen = stripTags(trimmed).trim().length;
       if (textLen > 200) {
         result.locationSection.push(trimmed);
       } else if (textLen > 0) {
@@ -167,7 +167,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
       continue;
     }
 
-    const h2Text = h2Match[1].replace(/<[^>]+>/g, ""); // strip inner tags
+    const h2Text = stripTags(h2Match[1]);
     if (ERRORS_HEADING.test(h2Text)) continue; // déjà lu, entier
     // Titre resté seul une fois ses paragraphes écartés : rien à montrer. La FAQ
     // est relue plus bas, dans le texte d'origine.
@@ -175,7 +175,9 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
     if (
       !FAQ_HEADING.test(h2Text) &&
       !/<img\b/i.test(body) &&
-      !body.replace(/<[^>]+>|&nbsp;/g, "").trim()
+      !stripTags(body)
+        .replace(/&nbsp;/g, "")
+        .trim()
     )
       continue;
     const downgraded = downgradeH2toH3(trimmed);
@@ -204,8 +206,7 @@ export function extractEditorialBlocks(html: string): EditorialBlocks {
       .split(/(?=<h2>)/i)
       .filter((part) =>
         FAQ_HEADING.test(
-          part.match(/^<h2>([\s\S]*?)<\/h2>/i)?.[1]?.replace(/<[^>]+>/g, "") ??
-            "",
+          stripTags(part.match(/^<h2>([\s\S]*?)<\/h2>/i)?.[1] ?? ""),
         ),
       );
     if (sections.length) result.faqSection = sections.map(downgradeH2toH3);
