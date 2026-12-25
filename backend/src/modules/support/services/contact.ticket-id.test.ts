@@ -48,7 +48,10 @@ function makeTable(ids: string[], options: { readError?: DbError } = {}) {
 
 function makeService(supabase: unknown) {
   const service = Object.create(ContactService.prototype) as ContactService;
-  const mailService = { sendMail: jest.fn().mockResolvedValue(undefined) };
+  const mailService = {
+    sendMail: jest.fn().mockResolvedValue(undefined),
+    sendContactRequestNotice: jest.fn().mockResolvedValue('test-transport'),
+  };
   const logger = { error: jest.fn(), warn: jest.fn(), log: jest.fn() };
   Object.assign(service, {
     supabase,

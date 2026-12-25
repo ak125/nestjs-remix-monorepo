@@ -17,14 +17,14 @@ vi.stubGlobal(
   },
 );
 
-it("réserve toujours la place de « Haut » et « Chat », sans texte sous 12 px", () => {
+it("réserve toujours la place de « Haut » et « Contact », sans texte sous 12 px", () => {
   render(
     <MemoryRouter>
       <BottomNav />
     </MemoryRouter>,
   );
   const nav = screen.getByLabelText("Navigation mobile");
-  // 88 px = deux boutons de 44 px, quel que soit le défilement.
+  // 88 px = deux places de 44 px, quel que soit le défilement.
   expect(nav.classList.contains("pr-22")).toBe(true);
   expect(DOCKED_ACTION_CLASS.split(" ")).toContain("w-11");
   expect(DOCKED_ACTION_CLASS.split(" ")).toContain("text-xs");

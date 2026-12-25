@@ -31,8 +31,8 @@ const itemClass = (active: boolean) =>
   `flex-auto min-[360px]:min-w-11 flex flex-col items-center gap-0.5 py-2 text-xs tracking-tight max-[359px]:tracking-tighter font-semibold transition-all relative ${active ? "text-cta-700" : "text-slate-600"}`;
 
 /**
- * Bouton rangé dans la barre du bas (sous lg) : la barre réserve en permanence
- * deux places de 44 px (pr-22 : Haut et Chat). Rien ne couvre le contenu et aucun
+ * Action rangée dans la barre du bas (sous lg) : la barre réserve en permanence
+ * deux places de 44 px (pr-22 : Haut et Contact). Rien ne couvre le contenu et aucun
  * bouton ne se décale pendant le défilement.
  * Dès lg, la barre disparaît : l'appelant ajoute ses classes flottantes `lg:`.
  */

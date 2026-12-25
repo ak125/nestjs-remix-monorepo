@@ -2202,6 +2202,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Douze pages gammes : retours sous 14 jours (mandat ND, complément ND-7). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Page gamme du disque de frein : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
   - glob: backend/supabase/migrations/20261226_seo_r1_disque_de_frein_texte_corrige_mandat_nu*.sql
     domain: D5
@@ -2403,6 +2409,16 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261226_seo_r1_guide_achat_sans_lien_mandat_oc.sql
     domain: D5
     owner: '@ak125/content-team'
@@ -2424,5 +2440,20 @@ entries:
   - glob: docs/facturation/**
     domain: D11
     owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: low
+
+  # Pages légales : chèque, livraison, capital et retours (mandat ND).
+  # Couvre .sql + .down.sql. D15 / @ak125, comme la migration du mandat LR.
+  - glob: backend/supabase/migrations/20261224_legal_pages_cheque_livraison_capital_retours_mandat_nd*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_r8_pages : délai de retour des pages véhicule, 14 jours
+  # (mandat ND). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3*.sql
+    domain: D5
+    owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
