@@ -112,6 +112,7 @@ commande_codex() { # remplit le tableau CODEX_CMD ; $1 = fichier last.json
     --disable tool_suggest --disable skill_mcp_dependency_install --disable goals
     --json
     -c 'default_permissions="controleur"'
+    -c 'approval_policy="never"'
     -c "permissions.controleur.filesystem=$perms"
     -m "$MODELE" -c "model_reasoning_effort=\"$EFFORT\""
     -C "$WT" --output-schema "$SCHEMA" -o "$1")
@@ -125,6 +126,12 @@ verifier_codex() {
     die "version de Codex inattendue : « $v », attendue codex-cli $VERSION" 4
   }
 }
+
+# Sortie exploitable : forme attendue, et chaque constat localisé et motivé (mêmes contraintes que
+# constats.schema.json, vérifiées ici sans dépendre de leur respect par le modèle).
+SORTIE_VALIDE='(.findings|type=="array") and (.files_read|type=="array") and (.notes|type=="string")
+  and all(.findings[]; (.line|type=="number" and . >= 1)
+    and all(.file, .title, .evidence, .proposed_fix; type=="string" and test("\\S")))'
 
 # --- Gros diff : plan de lecture chemin par chemin, contre le premier parent ---
 # Au-delà de DIFF_MAX, le diff filtré n'est pas joint en bloc : l'entrée liste tous les chemins
@@ -349,9 +356,10 @@ passage() {
   if [[ "$code" -ne 0 || ! -s "$t/last.json" ]] && grep -qiE "$QUOTA_RE" <<< "$erreurs"; then
     rc=5; issue=quota
   elif [[ "$code" -ne 0 || ! -s "$t/last.json" ]] \
-    || ! jq -e '(.findings|type=="array") and (.files_read|type=="array") and (.notes|type=="string")' \
-      "$t/last.json" > /dev/null 2>&1; then
+    || ! jq -e "$SORTIE_VALIDE" "$t/last.json" > /dev/null 2>&1; then
     rc=1; issue=echec
+    [[ "$code" -ne 0 || ! -s "$t/last.json" ]] \
+      || echo "codex-controleur : sortie refusée (forme, ou constat sans fichier, ligne, titre, preuve ou correction) : $t/last.json" >&2
   else
     rc=0; issue=relue
     texte="$(jq -r '.notes, (.findings[] | tostring)' "$t/last.json")"

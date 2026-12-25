@@ -95,6 +95,8 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens
 preuve="e"; [[ -f "$FIX/sensible" && "$objet" == "$(cat "$FIX/sensible")" ]] && preuve="client jean.dupont@exemple.fr"
 jq -n --arg o "$objet" --arg p "$preuve" '{findings:[{file:"a.txt",line:1,severity:"medium",category:"bug",title:("constat "+$o),
   evidence:$p,proposed_fix:"f",confidence:"high"}], files_read:["a.txt"], notes:""}' > "$out"
+# Constat inexploitable : une transformation jq de la sortie valide.
+if [[ -f "$FIX/constat-ko" ]]; then jq "$(cat "$FIX/constat-ko")" "$out" > "$out.ko" && mv -f "$out.ko" "$out"; fi
 EOF
 chmod +x "$FIX/bin/gh" "$FIX/bin/codex"
 
@@ -163,7 +165,7 @@ E2="$FIX/e2"; lance "$E2" init --depuis 2026-11-19T00:00:00Z > /dev/null
 check "cadre, passage" "$(lance "$E2" quotidien --max 1)" 0
 cp "$FIX/codex.log" "$L"
 for opt in "-s" "read-only" "--ignore-user-config" "--ignore-rules" "--ephemeral" "--json" \
-  'default_permissions="controleur"' "shell_environment_policy.inherit=\"core\"" "--output-schema" \
+  'default_permissions="controleur"' 'approval_policy="never"' "shell_environment_policy.inherit=\"core\"" "--output-schema" \
   "--disable" "plugins" "hooks" "gpt-6.3-astra" 'model_reasoning_effort="high"'; do
   contient "cadre, option $opt" "$L" "$opt"
 done
@@ -651,6 +653,29 @@ check "ligne longue, aucun autre morceau > DIFF_MAX" "$trop" 0
 absent "gros diff ordinaire, pas de ligne longue" "$P/entree.diff" "jamais coupée"
 absent "gros diff ordinaire, objet inchangé" "$P/prompt.txt" "jamais coupée"
 absent "gros diff ordinaire, pas d'exclusion" "$P/entree.diff" ":(exclude,literal)"
+
+# 31. Constat sans localisation ni preuve exploitable : passage refusé (code 1), PR en attente, puis
+#     relue au passage suivant. Le schéma remis à Codex porte les mêmes contraintes.
+SCH="$(dirname "$SCRIPT")/constats.schema.json"
+check "schéma, ligne au moins 1" "$(jq '.properties.findings.items.properties.line.minimum' "$SCH")" 1
+check "schéma, champs non vides" \
+  "$(jq -c '[.properties.findings.items.properties | to_entries[] | select(.value.pattern == "\\S") | .key] | sort' "$SCH")" \
+  '["evidence","file","proposed_fix","title"]'
+E20="$FIX/e20"; lance "$E20" init --depuis 2026-11-19T21:00:00Z > /dev/null
+AVANT="$(sha256sum < "$E20/curseur.json")"
+for ko_constat in '.findings[0].file=""' '.findings[0].line=0' '.findings[0].line=-3' '.findings[0].line=null' \
+  '.findings[0].title=" "' '.findings[0].evidence=""' '.findings[0].proposed_fix="\n"' 'del(.findings[0].evidence)' \
+  '.findings += [.findings[0] | .file=""]'; do
+  echo "$ko_constat" > "$FIX/constat-ko"
+  check "constat refusé, $ko_constat" "$(lance "$E20" quotidien)" 1
+  contient "constat refusé, message, $ko_constat" "$E20.out" "sortie refusée"
+done
+check "constat refusé, curseur intact" "$(sha256sum < "$E20/curseur.json")" "$AVANT"
+check "constat refusé, rapport" "$(cron "$E20")" "error"
+echo '.findings=[]' > "$FIX/constat-ko"
+check "aucun constat, accepté" "$(lance "$E20" quotidien)" 0
+check "aucun constat, PR relue" "$(faites "$E20")" "[115]"
+rm -f "$FIX/constat-ko"
 
 echo "codex-controleur : $ok vérifications réussies, $ko en échec"
 [[ "$ko" -eq 0 ]]
