@@ -17,7 +17,7 @@ import {
   User,
   XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -28,6 +28,7 @@ import {
 } from "react-router";
 import { toast } from "sonner";
 
+import { OrderCustomerMailPanel } from "~/components/admin/OrderCustomerMailPanel";
 import { OrderLineSupplierPanel } from "~/components/admin/OrderLineSupplierPanel";
 import { SupplierOrderPreparationPanel } from "~/components/admin/SupplierOrderPreparationPanel";
 import {
@@ -170,7 +171,15 @@ export const action = async ({
       return data({ error: err.message || "Erreur" }, { status: 500 });
     }
 
-    return { success: true, message: `Action "${intent}" executee` };
+    const payload = await res.json().catch(() => null);
+    return {
+      success: true,
+      cancelledOrderId: intent === "cancel" ? orderId : null,
+      message:
+        typeof payload?.message === "string"
+          ? payload.message
+          : `Action "${intent}" executee`,
+    };
   } catch {
     return data({ error: "Erreur serveur" }, { status: 500 });
   }
@@ -213,6 +222,7 @@ export default function CommercialOrderDetailPage() {
   const { order, paymentVoid } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<{
     success?: boolean;
+    cancelledOrderId?: string | null;
     message?: string;
     error?: string;
   }>();
@@ -220,6 +230,18 @@ export default function CommercialOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [showShipForm, setShowShipForm] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
+
+  // Mandat CG : l'annulation n'envoie aucun mail ; la fiche ouvre « Écrire au
+  // client » sur un texte à relire.
+  const [cancelled, setCancelled] = useState<{
+    orderId: string;
+    at: number;
+  } | null>(null);
+  useEffect(() => {
+    if (fetcher.data?.success && fetcher.data.cancelledOrderId) {
+      setCancelled({ orderId: fetcher.data.cancelledOrderId, at: Date.now() });
+    }
+  }, [fetcher.data]);
 
   const isSubmitting = fetcher.state !== "idle";
   const customer = order.customer;
@@ -424,6 +446,15 @@ export default function CommercialOrderDetailPage() {
                 </div>
               </CardContent>
             </Card>
+
+            <OrderCustomerMailPanel
+              orderId={order.ord_id}
+              cancelledAt={
+                cancelled && cancelled.orderId === order.ord_id
+                  ? cancelled.at
+                  : null
+              }
+            />
 
             {/* Adresses */}
             {(order.ord_billing_snapshot || order.ord_shipping_snapshot) && (

@@ -768,7 +768,7 @@ export default function OrdersRoute() {
         setCancelModalOpen(false);
         setCancelReason("");
         setTimeout(() => window.location.reload(), 1500);
-        return "❌ Commande annulée et client notifié par email";
+        return "Commande annulée. Aucun mail envoyé : prévenez le client depuis la fiche commande (Écrire au client).";
       },
       error: (err) => `❌ Erreur: ${err.message}`,
     });
@@ -1138,7 +1138,8 @@ export default function OrdersRoute() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               />
               <p className="mt-2 text-sm text-gray-500">
-                Le client recevra un email avec cette raison.
+                Aucun mail ne part : prévenez le client depuis la fiche commande
+                (Écrire au client).
               </p>
             </div>
             <div className="flex gap-3">

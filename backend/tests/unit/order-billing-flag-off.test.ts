@@ -5,7 +5,8 @@
  *
  * Les valeurs attendues sont celles de main a39037e2a3 : ce fichier y passe tel
  * quel (il n'importe que des classes présentes sur main, d'où les
- * constructeurs lus sans type : main a un paramètre de moins).
+ * constructeurs lus sans type : main a un paramètre de moins). Exception :
+ * l'annulation, dont la réponse ne dit plus « client notifié » (mandat CG).
  *
  * La base est factice, avec deux faits de la vraie base : ___xtr_order_status
  * ne contient que 1 à 5 (clé étrangère), et ___xtr_customer n'a ni
@@ -15,11 +16,13 @@ import 'reflect-metadata';
 import { createHash } from 'crypto';
 import { BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EVENT_LISTENER_METADATA } from '@nestjs/event-emitter/dist/constants';
 import * as nodemailer from 'nodemailer';
 import { TABLES } from '@repo/database-types';
 import { OrderActionsController } from '../../src/modules/orders/controllers/order-actions.controller';
 import { OrdersController } from '../../src/modules/orders/controllers/orders.controller';
 import { ORDER_EVENTS } from '../../src/modules/orders/events/order.events';
+import { OrderAuditListener } from '../../src/modules/orders/listeners/order-audit.listener';
 import { OrderEmailListener } from '../../src/modules/orders/listeners/order-email.listener';
 import { OrderActionsService } from '../../src/modules/orders/services/order-actions.service';
 import { MailService } from '../../src/services/mail.service';
@@ -43,7 +46,11 @@ const EVERY_EVENT = [
   ORDER_EVENTS.REFUNDED,
 ];
 
-function site(orderOver: Row = {}, customerOver: Row = {}) {
+function site(
+  orderOver: Row = {},
+  customerOver: Row = {},
+  billing: unknown = BILLING_OFF,
+) {
   const order: Row = {
     ord_id: ORDER_ID,
     ord_cst_id: 'CLIENT-1001',
@@ -64,6 +71,7 @@ function site(orderOver: Row = {}, customerOver: Row = {}) {
   };
   const updates: Array<{ patch: Row; filters: unknown[][] }> = [];
   const history: Row[] = [];
+  const audit: Row[] = [];
   const from = (table: string) => {
     let columns = '*';
     let patch: Row | null = null;
@@ -88,6 +96,7 @@ function site(orderOver: Row = {}, customerOver: Row = {}) {
       update: (p: Row) => ((patch = p), chain),
       insert: (r: Row) => {
         if (table === '___xtr_order_status_history') history.push(r);
+        if (table === '__admin_audit_log') audit.push(r);
         return Promise.resolve({ data: null, error: null });
       },
       eq: (...a: unknown[]) => (filters.push(['eq', ...a]), chain),
@@ -123,20 +132,30 @@ function site(orderOver: Row = {}, customerOver: Row = {}) {
   const listener =
     new (OrderEmailListener as unknown as AnyClass<OrderEmailListener>)(
       mail,
-      BILLING_OFF,
+      billing,
     );
-  for (const target of [service, listener])
+  const auditListener = new OrderAuditListener();
+  for (const target of [service, listener, auditListener])
     Object.defineProperty(target, 'supabase', { value: { from } });
   const heard: Array<Promise<void>> = [];
-  emitter.on(ORDER_EVENTS.SHIPPED, (e) =>
-    heard.push(listener.onOrderShipped(e)),
-  );
-  emitter.on(ORDER_EVENTS.CANCELLED, (e) =>
-    heard.push(listener.onOrderCancelled(e)),
-  );
-  emitter.on(ORDER_EVENTS.REFUNDED, (e) =>
-    heard.push(listener.onOrderRefunded(e)),
-  );
+  // Abonnements lus dans les décorateurs, comme Nest : une méthode ajoutée ou
+  // retirée est prise en compte sans toucher à ce fichier.
+  for (const target of [listener, auditListener]) {
+    const methods = target as unknown as Record<
+      string,
+      (e: Row) => Promise<void>
+    >;
+    for (const name of Object.getOwnPropertyNames(
+      Object.getPrototypeOf(target),
+    )) {
+      const subscriptions = (Reflect.getMetadata(
+        EVENT_LISTENER_METADATA,
+        methods[name],
+      ) ?? []) as Array<{ event: string }>;
+      for (const { event } of subscriptions)
+        emitter.on(event, (e: Row) => heard.push(methods[name](e)));
+    }
+  }
 
   const admin =
     new (OrderActionsController as unknown as AnyClass<OrderActionsController>)(
@@ -162,6 +181,7 @@ function site(orderOver: Row = {}, customerOver: Row = {}) {
     order,
     updates,
     history,
+    audit,
     events,
     sendMail,
     /** Attend les écouteurs. */
@@ -327,26 +347,50 @@ describe('facturation éteinte : comme sur main', () => {
     );
   });
 
-  it('Annuler et rembourser : aucun mail de plus', async () => {
-    const s = site({ ord_ords_id: '1' });
-    await expect(
-      s.admin.cancelOrder(ORDER_ID, { reason: 'essai' }),
-    ).resolves.toEqual({
-      success: true,
-      message: 'Commande annulée et client notifié',
-    });
-    s.emitter.emit(ORDER_EVENTS.REFUNDED, {
-      orderId: ORDER_ID,
-      amount: 10,
-      reason: 'essai',
-    });
-    await s.settled();
-    expect(s.events.map(([name]) => name)).toEqual([
-      ORDER_EVENTS.CANCELLED,
-      ORDER_EVENTS.REFUNDED,
-    ]);
-    expect(s.sendMail).not.toHaveBeenCalled();
-  });
+  // Mandat CG : seule différence avec main. Facturation simulée active, main
+  // envoyait ici deux mails automatiques ; la réponse de la route le dit.
+  it.each([
+    ['éteinte', BILLING_OFF],
+    ['simulée active', { ...BILLING_OFF, isEnabled: () => true }],
+  ])(
+    'Annuler et rembourser, facturation %s : événements et journal, aucun mail',
+    async (_state, billing) => {
+      const s = site({ ord_ords_id: '1' }, {}, billing);
+      await expect(
+        s.admin.cancelOrder(ORDER_ID, { reason: 'essai' }),
+      ).resolves.toEqual({
+        success: true,
+        message:
+          "Commande annulée. Aucun mail n'est parti : prévenez le client depuis « Écrire au client ».",
+      });
+      s.emitter.emit(ORDER_EVENTS.REFUNDED, {
+        orderId: ORDER_ID,
+        refundId: 'REMB-1',
+        amount: 10,
+        reason: 'essai',
+        correlationId: 'corr-1',
+      });
+      await s.settled();
+      expect(s.events.map(([name]) => name)).toEqual([
+        ORDER_EVENTS.CANCELLED,
+        ORDER_EVENTS.REFUNDED,
+      ]);
+      expect(s.audit).toEqual([
+        expect.objectContaining({
+          aal_action: 'order_cancelled',
+          aal_entity_id: ORDER_ID,
+          aal_new_value: { reason: 'essai' },
+        }),
+        expect.objectContaining({
+          aal_action: 'order_refunded',
+          aal_entity_id: ORDER_ID,
+          aal_new_value: { refundId: 'REMB-1', amount: 10, reason: 'essai' },
+          aal_metadata: { correlationId: 'corr-1' },
+        }),
+      ]);
+      expect(s.sendMail).not.toHaveBeenCalled();
+    },
+  );
 
   it('compte du client : liste et fiche sans champ de plus', async () => {
     const order = {
