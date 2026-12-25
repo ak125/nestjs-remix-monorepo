@@ -52,7 +52,7 @@ export default function WhyAutomecanikSection() {
         {
           icon: RotateCcw,
           title: returnWindowLabel(returnPolicy),
-          desc: `Pièce non montée. ${returnFeesWording(returnPolicy)}.`,
+          desc: `${returnFeesWording(returnPolicy)}.`,
         },
       ]
     : VALUE_PROPS;

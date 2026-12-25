@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44723,
+      "loc_total": 44736,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6429,
+      "loc_total": 6431,
       "has_barrel": true
     },
     "blog": {
@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 32,
-      "loc_total": 6250,
+      "loc_total": 6310,
       "has_barrel": true
     },
     "catalog": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116642,
+      "loc_total": 116673,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -345,7 +345,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 615,
-      "loc_total": 120157,
+      "loc_total": 120178,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -978,8 +978,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 570,
-      "loc_total": 121333,
+      "files_count": 571,
+      "loc_total": 121670,
       "has_barrel": true
     },
     "upload": {
@@ -1077,6 +1077,11 @@
       "from": "admin",
       "to": "cache",
       "count": 3
+    },
+    {
+      "from": "admin",
+      "to": "cart",
+      "count": 2
     },
     {
       "from": "admin",
