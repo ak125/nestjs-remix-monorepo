@@ -44,13 +44,13 @@ BEGIN
      'Pièces à contrôler et à remplacer avec les mâchoires de frein',
      $ob_txt$<div class="faq-section" itemscope itemtype="https://schema.org/FAQPage"><div itemscope itemprop="mainEntity" itemtype="https://schema.org/Question"><h3 itemprop="name">Quel est le prix d'un mâchoires de frein ?</h3><div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Le prix varie selon le véhicule et la marque. Utilisez notre sélecteur pour trouver le mâchoires de frein compatible avec votre véhicule et comparer les tarifs des différents équipementiers.</p></div></div><div itemscope itemprop="mainEntity" itemtype="https://schema.org/Question"><h3 itemprop="name">Comment savoir si mon mâchoires de frein est à changer ?</h3><div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Les signes d'usure les plus courants sont détaillés dans la section diagnostic ci-dessus. En cas de doute, faites contrôler la pièce par un professionnel.</p></div></div><div itemscope itemprop="mainEntity" itemtype="https://schema.org/Question"><h3 itemprop="name">Peut-on rouler avec un mâchoires de frein défaillant ?</h3><div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Cela dépend de la gravité du dysfonctionnement et du rôle de la pièce dans la sécurité du véhicule. Consultez la section symptômes pour évaluer l'urgence du remplacement.</p></div></div></div><hr>- <b><a href="/pieces/cylindre-de-roue-277.html">Cylindre de roue</a></b>.<br>- <b><a href="/pieces/boulon-de-roue-657.html">Boulon de roue</a></b>.<br>- <b><a href="/pieces/kit-de-freins-arriere-3859.html">Kit de freins arrière</a></b>.<br>- <b><span data-gamme-link="unresolved">Accessoires de mâchoire</span></b>.
 <p class="text-sm mt-3"><a href="/reference-auto/machoires-de-frein">Fiche technique : mâchoires de frein</a></p>$ob_txt$),
-    ('123', '123', 'S7', '13e4137d07cc23a553477a44781914e7', 'cd762d7cb1700d5add169a97980bb142',
+    ('123', '123', 'S7', '13e4137d07cc23a553477a44781914e7', 'af661fab4513be79e5343c77decac23f',
      'Pièces à contrôler avec le tambour de frein',
      $ob_txt$<p>Les pièces du frein arrière s'usent ensemble. Contrôlez-les quand vous remplacez les tambours.</p>
 <ul>
 <li><strong><a href="/pieces/machoires-de-frein-70.html">Mâchoires de frein</a></strong> : Remplacez-les si la garniture est sous la limite indiquée par la notice du constructeur, ou si elle a reçu de l'huile ou du liquide de frein. Ne montez pas de tambours neufs sur des mâchoires usées.</li>
 <li><strong><a href="/pieces/kit-de-freins-arriere-3859.html">Kit de freins arrière</a></strong> : Il comprend les ressorts de rappel et les pièces de réglage. Des ressorts fatigués laissent les mâchoires frotter, et le tambour chauffe.</li>
-<li><strong><a href="/pieces/cylindre-de-roue-277.html">Cylindre de roue</a></strong> : Cherchez une fuite de liquide de frein derrière le plateau. S'il fuit, remplacez-le avant de remonter le tambour : le liquide abîme les mâchoires neuves.</li>
+<li><strong><a href="/pieces/cylindre-de-roue-277.html">Cylindre de roue</a></strong> : Cherchez une fuite de liquide de frein derrière le plateau. S'il fuit, remplacez-le avant de remonter le tambour : le liquide abîme les mâchoires neuves. Le circuit doit ensuite être purgé.</li>
 <li><strong><a href="/pieces/cable-de-frein-a-main-124.html">Câble de frein à main</a></strong> : Vérifiez qu'il coulisse bien. S'il est étiré ou si sa gaine est fissurée, remplacez-le : le frein à main tiendrait mal.</li>
 <li><strong><a href="/pieces/capteur-abs-412.html">Capteur ABS</a></strong> : Si votre véhicule en a un près du tambour, vérifiez qu'il est propre et qu'il n'est pas abîmé.</li>
 <li><strong><span data-gamme-link="unresolved">Liquide de frein</span></strong> : Vérifiez la date de la dernière vidange. Il absorbe l'humidité avec le temps, et le freinage peut alors baisser à chaud.</li>
@@ -178,9 +178,10 @@ BEGIN
 <li><strong><span data-gamme-link="unresolved">Joints des raccords</span></strong> : Montez des joints neufs sur chaque raccord démonté : les anciens peuvent fuir.</li>
 <li><strong><a href="/pieces/courroie-d-accessoire-10.html">Courroie d'accessoire</a></strong> : Un compresseur bloqué abîme la courroie. Contrôlez-la avec ses galets, et remplacez-la si elle est marquée ou effilochée.</li>
 </ul>$ob_txt$),
-    ('conseil-458-S7-1771439222334', '458', 'S7', '058b1caf4551a314715f55e1207eca0c', '502167e27d83bf33ae91cc4ff87d9c2d',
+    ('conseil-458-S7-1771439222334', '458', 'S7', '058b1caf4551a314715f55e1207eca0c', 'd44c4345cf15998b38e7a2cce4984762',
      'Pièces à contrôler avec la pompe à carburant',
      $ob_txt$<p>Pour atteindre la pompe, il faut souvent démonter la banquette arrière. Contrôlez ces pièces en même temps pour ne pas recommencer.</p>
+<p>Le carburant est inflammable : pas de flamme, d'étincelle ni de cigarette à proximité, et un endroit bien aéré.</p>
 <ul>
 <li><strong><a href="/pieces/filtre-a-carburant-9.html">Filtre à carburant</a></strong> : Remplacez-le s'il n'a pas été changé récemment : un filtre bouché fait forcer la pompe neuve. Il est parfois intégré à la pompe, dans le réservoir.</li>
 <li><strong><a href="/pieces/capteur-pression-de-carburant-817.html">Capteur de pression de carburant</a></strong> : Il mesure la pression envoyée par la pompe. En panne, il peut faire croire à une pompe défectueuse.</li>
