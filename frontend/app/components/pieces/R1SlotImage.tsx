@@ -64,7 +64,8 @@ export function R1SlotImage({
         <img
           ref={(image) => {
             // Une réponse en erreur peut précéder l’hydratation et donc onError.
-            if (image?.complete && image.naturalWidth === 0) setFailedPath(path);
+            if (image?.complete && image.naturalWidth === 0)
+              setFailedPath(path);
           }}
           src={imgSet.fallbackSrc}
           alt={resolvedAlt}
