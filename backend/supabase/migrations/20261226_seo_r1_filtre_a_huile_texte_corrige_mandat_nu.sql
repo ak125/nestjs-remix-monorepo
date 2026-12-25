@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_huile_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_huile_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('4', '7', '6316be6efe3df4d6109ccdba18155e55', '498b088e22eb7bbeec25ddc9416bc324',
+    ('4', '7', '6316be6efe3df4d6109ccdba18155e55', '47e1220e8419bb7881fd9129234e0a22',
      $nu_txt$<h2>Filtre à huile voiture : son rôle</h2>
 <p>Le <strong>filtre à huile</strong> retient les impuretés présentes dans l'huile du moteur. L'huile qui circule reste ainsi plus propre. Le filtre se remplace lors de la vidange, aux échéances fixées par le constructeur.</p>
 
@@ -33,7 +33,7 @@ BEGIN
 <ul>
 <li><strong>Le véhicule</strong> : choisissez la marque, le modèle, l'année et la motorisation exacte dans le sélecteur. Seuls les filtres prévus pour ce véhicule s'affichent.</li>
 <li><strong>L'ancien filtre</strong> : comparez la référence inscrite dessus avec celles de la fiche du produit.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de filtre à huile : à visser ou à cartouche</h2>

@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_d_habitacle_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_d_habitacle_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('56', '424', 'c1f53250c7fd5fcb7c92266a590906f5', '2c286aa8b59814dbb3b8567784aed475',
+    ('56', '424', 'c1f53250c7fd5fcb7c92266a590906f5', 'ff03da959f7e40f906bd888994e81954',
      $nu_txt$<h2>Filtre d'habitacle : son rôle</h2>
 <p>Le <strong>filtre d'habitacle</strong>, aussi appelé filtre à pollen, retient les pollens et les poussières de l'air envoyé dans la voiture par la ventilation. Il se trouve souvent derrière la boîte à gants ou sous le tableau de bord, parfois sous le capot, au pied du pare-brise.</p>
 
@@ -33,7 +33,7 @@ BEGIN
 <ul>
 <li><strong>Le véhicule</strong> : choisissez la marque, le modèle, l'année et la motorisation exacte dans le sélecteur. Seuls les filtres prévus pour ce véhicule s'affichent.</li>
 <li><strong>L'ancien filtre</strong> : comparez sa forme, ses dimensions et sa référence avec celles de la fiche du produit.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de filtre d'habitacle : classique ou à charbon actif</h2>

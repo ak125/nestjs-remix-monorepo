@@ -27,10 +27,10 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_disque_de_frein_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_disque_de_frein_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('19', '82', 'b0d97e77019bded9f150cd61a6139dfe', '9ac4a2196b996d24cc30e0046b40aa59',
+    ('19', '82', 'b0d97e77019bded9f150cd61a6139dfe', '387ab17a92cbe0c2b2ca6839837c45e8',
      $nu_txt$<h2>Disque de frein voiture : son rôle</h2>
 <p>Le <strong>disque de frein</strong> tourne avec la roue. Au freinage, les plaquettes le serrent et la roue ralentit. Ce frottement chauffe le disque et l'use, comme les plaquettes.</p>
-<p>Un disque usé freine moins bien, et un disque voilé peut faire vibrer le volant ou la pédale. Sa durée de vie moyenne est variable : elle dépend de la conduite, de la charge et des trajets.</p>
+<p>Un disque usé freine moins bien, et un disque voilé peut faire vibrer le volant ou la pédale. Sa durée de vie moyenne est difficile à annoncer : elle dépend de la conduite, de la charge et des trajets.</p>
 
 <h2>Trouver la référence compatible avec votre voiture</h2>
 <p>Partez toujours du véhicule, jamais de l'apparence du disque.</p>
@@ -39,7 +39,7 @@ BEGIN
 <li><strong>L'essieu</strong> : avant ou arrière.</li>
 <li><strong>Les dimensions</strong> : comparez le diamètre et la hauteur de l'ancien disque avec ceux de la fiche du produit.</li>
 <li><strong>La piste ABS</strong> : certains disques portent l'anneau lu par le capteur de l'ABS. Vérifiez si votre voiture en demande un.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de disque de frein : plein, ventilé, percé ou rainuré</h2>

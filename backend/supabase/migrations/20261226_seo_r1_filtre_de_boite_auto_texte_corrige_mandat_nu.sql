@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_de_boite_auto_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_de_boite_auto_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('seo_416', '416', '433d8d21130de6ea1517532f847136bb', '10ece3c1a84a0548393075a3ff9df27b',
+    ('seo_416', '416', '433d8d21130de6ea1517532f847136bb', '2082bbd743d3d81c6a1046d52d253988',
      $nu_txt$<h2>Filtre de boîte auto : son rôle</h2>
 <p>Le <strong>filtre de boîte automatique</strong> retient les impuretés de l'huile de la boîte de vitesses. On l'appelle aussi filtre à huile de boîte auto. Il se change en même temps que l'huile de la boîte.</p>
 
@@ -34,7 +34,7 @@ BEGIN
 <li><strong>Le véhicule</strong> : choisissez la marque, le modèle, l'année et la motorisation exacte dans le sélecteur.</li>
 <li><strong>La boîte</strong> : vérifiez le type de boîte sur la fiche du produit. En cas de doute, demandez à votre garage.</li>
 <li><strong>L'huile</strong> : prenez celle indiquée dans le document d'entretien du véhicule.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de filtre de boîte auto : seul ou en kit</h2>

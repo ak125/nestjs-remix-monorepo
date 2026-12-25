@@ -14,7 +14,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_air_retour (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_air_retour (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('5', '8', 'f48883b5a546f3efc8aa58f1252cae4f', 'f250af4febbebba87f499b59be36d2b1',
+    ('5', '8', 'ee64795497f647ab18ac38684dbcad60', 'f250af4febbebba87f499b59be36d2b1',
      $nu_txt$<h2>Filtre à air voiture : prix, types et références compatibles</h2>
 <p>Le <strong>filtre à air voiture</strong> est un consommable essentiel du circuit d'admission. Il retient les poussières, pollens, insectes et particules fines avant qu'ils n'atteignent la chambre de combustion. Un filtre à air encrassé réduit le débit d'air, augmente la consommation de carburant de 5 à 10 % et dégrade les performances du moteur. Le remplacement est recommandé tous les 20 000 à 40 000 km selon les conditions de conduite (davantage en milieu poussiéreux).</p>
 <p>Deux familles de montage coexistent selon les constructeurs :</p>

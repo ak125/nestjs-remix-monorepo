@@ -12,7 +12,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_de_boite_auto_retour (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_de_boite_auto_retour (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('seo_416', '416', '10ece3c1a84a0548393075a3ff9df27b', '433d8d21130de6ea1517532f847136bb',
+    ('seo_416', '416', '2082bbd743d3d81c6a1046d52d253988', '433d8d21130de6ea1517532f847136bb',
      $nu_txt$<h2>Filtre de boîte automatique : la protection de votre transmission</h2>
 <p>Le filtre de boîte automatique retient les impuretés métalliques et les résidus d'usure présents dans l'<strong>huile de transmission automatique</strong> (ATF). Placé à l'intérieur du carter de boîte, il protège les composants internes (convertisseur de couple, trains épicycloïdaux, électrovannes) contre l'encrassement. Un filtre bouché provoque des passages de rapport saccadés, des à-coups et à terme un endommagement irréversible de la boîte.</p>
 <h2>Filtre de boîte auto prix : de 15 € à 60 €</h2>

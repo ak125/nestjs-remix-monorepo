@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_air_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_air_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('5', '8', 'a5ea7e18deeac4096eec9791850c4244', 'f48883b5a546f3efc8aa58f1252cae4f',
+    ('5', '8', 'a5ea7e18deeac4096eec9791850c4244', 'ee64795497f647ab18ac38684dbcad60',
      $nu_txt$<h2>Filtre à air voiture : son rôle</h2>
 <p>Le <strong>filtre à air</strong> retient les poussières de l'air avant son entrée dans le moteur. Il est logé dans un boîtier fermé.</p>
 
@@ -33,7 +33,7 @@ BEGIN
 <ul>
 <li><strong>Le véhicule</strong> : choisissez la marque, le modèle, l'année et la motorisation exacte dans le sélecteur. Seuls les filtres prévus pour ce véhicule s'affichent.</li>
 <li><strong>L'ancien filtre</strong> : comparez sa forme, ses dimensions et sa référence avec celles de la fiche du produit.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de filtre à air : plat ou rond</h2>

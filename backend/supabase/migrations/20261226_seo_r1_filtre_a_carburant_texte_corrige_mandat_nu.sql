@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_a_carburant_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_a_carburant_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('6', '9', '59aa5df4d5b9a2161f1fa1ede21b90c3', '0426be063be61e3a340e5fedcef1e024',
+    ('6', '9', '59aa5df4d5b9a2161f1fa1ede21b90c3', 'e76a9ebbcb9c1e45dad1c532da066390',
      $nu_txt$<h2>Filtre à carburant : son rôle</h2>
 <p>Le <strong>filtre à carburant</strong> retient les impuretés du carburant avant qu'elles n'atteignent la pompe et les injecteurs. En diesel, il aide aussi à séparer l'eau du carburant. On l'appelle aussi filtre à gazole ou filtre à essence.</p>
 
@@ -33,7 +33,7 @@ BEGIN
 <ul>
 <li><strong>Le véhicule</strong> : choisissez la marque, le modèle, l'année et la motorisation exacte dans le sélecteur. Seuls les filtres prévus pour ce véhicule s'affichent.</li>
 <li><strong>L'ancien filtre</strong> : comparez la référence inscrite dessus avec celles de la fiche du produit.</li>
-<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, permet à notre équipe de vérifier la référence avant l'achat.</li>
+<li><strong>En cas de doute</strong> : gardez votre carte grise à portée de main. Le numéro d'identification du véhicule (VIN), en case E, aide à trouver la bonne référence.</li>
 </ul>
 
 <h2>Types de filtre à carburant : diesel ou essence</h2>
