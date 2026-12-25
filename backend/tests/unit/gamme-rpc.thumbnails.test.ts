@@ -216,6 +216,21 @@ describe('GammeRpcService.getOfferedBrands — marques en vente d’une gamme R1
     );
   });
 
+  it.each([
+    [['filtre', 'Écrou', 'Filtre']],
+    [['Filtre', 'filtre', 'Écrou']],
+    [['Écrou', 'Filtre', 'filtre']],
+  ])(
+    'égalité : premier nom dans l’ordre des codes, quel que soit l’ordre lu (%j)',
+    async (ordre) => {
+      const { svc } = setup(
+        ordre.flatMap((nom) => lot(2, { pg: 2513, nom, marque: 'A' })),
+        [],
+      );
+      await expect(svc.getMainPieceName(2513)).resolves.toBe('Filtre');
+    },
+  );
+
   it('tarif gelé : la pièce n’est pas en vente', async () => {
     const { svc } = setup(
       [
@@ -361,6 +376,17 @@ describe('GammeRpcService.getPageBrands — la page n’attend pas la liste', ()
     ).resolves.toEqual(LISTE);
     await expect(svc.getPageBrands(7, [])).resolves.toEqual([]);
     expect(lecture).not.toHaveBeenCalled();
+  });
+
+  // La base n'envoie pas la clé quand la liste manque ou a plus de 2 heures.
+  it('liste absente ou trop vieille en base : lecture à part, sans alerte', async () => {
+    const { svc, warn, lecture } = setup(async () => LISTE);
+    const page: Record<string, unknown> = { page_info: { pg_id: 7 } };
+    await expect(svc.getPageBrands(7, page.offered_brands)).resolves.toEqual(
+      LISTE,
+    );
+    expect(lecture).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('lecture en retard : page rendue à 300 ms, appel suivant complet', async () => {

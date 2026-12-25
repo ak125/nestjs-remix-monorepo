@@ -460,6 +460,8 @@ export class GammeRpcService extends SupabaseBaseService {
    * pièce principale : la gamme 416 « Filtre de boîte auto » vend des « Filtre
    * hydraulique boîte automatique », et l'huile compte aussi des boîtiers.
    * Partagé par les marques et, plus tard, par le prix « à partir de ».
+   * À égalité, le premier nom dans l'ordre des codes : même choix que la
+   * fonction SQL refresh_gamme_offered_brands (COLLATE "C").
    * null = aucune pièce en vente. Lève si la lecture échoue.
    */
   async getMainPieceName(
@@ -484,7 +486,7 @@ export class GammeRpcService extends SupabaseBaseService {
     };
 
     // Chaque tour lit un nom encore inconnu et le nombre de pièces restantes ;
-    // on s'arrête dès qu'aucun nom restant ne peut dépasser le premier.
+    // on s'arrête dès qu'aucun nom restant ne peut dépasser ou égaler le premier.
     const seen: string[] = [];
     let best: { name: string; count: number } | null = null;
     for (;;) {
@@ -497,8 +499,14 @@ export class GammeRpcService extends SupabaseBaseService {
       if (!rest.name) return best?.name ?? null;
       const { count } = await read(onSale().eq('piece_fil_name', rest.name));
       seen.push(rest.name);
-      if (!best || count > best.count) best = { name: rest.name, count };
-      if (best.count >= rest.count - count) return best.name;
+      if (
+        !best ||
+        count > best.count ||
+        (count === best.count && rest.name < best.name)
+      ) {
+        best = { name: rest.name, count };
+      }
+      if (best.count > rest.count - count) return best.name;
     }
   }
 
@@ -529,6 +537,7 @@ export class GammeRpcService extends SupabaseBaseService {
         .gt('pieces.pieces_price.pri_vente_ttc_n', 0)
         .limit(1, { referencedTable: 'pieces' })
         .order('pm_name')
+        .order('pm_id')
         .abortSignal(signal);
 
       if (error || !data || count !== data.length) {
