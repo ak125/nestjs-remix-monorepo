@@ -12,7 +12,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_d_habitacle_retour (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_d_habitacle_retour (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('56', '424', 'e44afafd6bc38236d7e1366c49808ab9', 'c1f53250c7fd5fcb7c92266a590906f5',
+    ('56', '424', '2c286aa8b59814dbb3b8567784aed475', 'c1f53250c7fd5fcb7c92266a590906f5',
      $nu_txt$<h2>Filtre d'habitacle : l'air pur pour les passagers</h2>
 <p>Le filtre d'habitacle (ou filtre à pollen) purifie l'air extérieur avant qu'il n'entre dans l'habitacle via la ventilation et la climatisation. Il retient les <strong>pollens, poussières fines, particules diesel et odeurs</strong>. Les filtres à charbon actif ajoutent une couche d'absorption des gaz nocifs (NOx, ozone). Un filtre encrassé réduit le débit d'air, embue les vitres et dégage une odeur de moisi.</p>
 

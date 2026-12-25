@@ -6,9 +6,9 @@
 -- =============================================================================
 -- POURQUOI : prix écrits à la main, « 30 000 références », « interchangeables », « 5-10 min sans outil », intervalles en km, classement des marques.
 -- TEXTE : rôle, compatibilité, types, prix, marques, précautions, commande, questions fréquentes.
---    Prix : ce qui le fait varier, aucun montant figé. Marques : celles en vente au 25 déc. 2026,
+--    Prix : ce qui le fait varier, aucun montant figé. Marques : affichées sur la page et en vente au 25 déc. 2026,
 --    par ordre alphabétique. Livraison et retours : renvoi aux pages qui font foi.
---    Sources : rapport du mandat NU.
+--    Sources : rapports des mandats NU et NV.
 -- GARDE : la ligne est tenue par ses clés et le md5 de ses cinq textes. État d'origine : écrite ;
 --    déjà corrigée : rien à faire ; tout autre état : arrêt, rien n'est écrit.
 -- RETOUR : 20261226_seo_r1_filtre_d_habitacle_texte_corrige_mandat_nu.down.sql, à la main.
@@ -24,7 +24,7 @@ BEGIN
   -- Empreinte : md5 des cinq textes, séparés par chr(1) ; un champ vide (NULL) vaut chr(2).
   CREATE TEMP TABLE nu_filtre_d_habitacle_aller (sg_id text, sg_pg_id text, md5_avant text, md5_apres text, sg_content text, sg_title text, sg_descrip text, sg_title_draft text, sg_descrip_draft text, PRIMARY KEY (sg_id, sg_pg_id)) ON COMMIT DROP;
   INSERT INTO nu_filtre_d_habitacle_aller (sg_id, sg_pg_id, md5_avant, md5_apres, sg_content, sg_title, sg_descrip, sg_title_draft, sg_descrip_draft) VALUES
-    ('56', '424', 'c1f53250c7fd5fcb7c92266a590906f5', 'e44afafd6bc38236d7e1366c49808ab9',
+    ('56', '424', 'c1f53250c7fd5fcb7c92266a590906f5', '2c286aa8b59814dbb3b8567784aed475',
      $nu_txt$<h2>Filtre d'habitacle : son rôle</h2>
 <p>Le <strong>filtre d'habitacle</strong>, aussi appelé filtre à pollen, retient les pollens et les poussières de l'air envoyé dans la voiture par la ventilation. Il se trouve souvent derrière la boîte à gants ou sous le tableau de bord, parfois sous le capot, au pied du pare-brise.</p>
 
@@ -48,7 +48,7 @@ BEGIN
 <p>Pour un remplacement en garage, la main-d'œuvre s'ajoute au prix du filtre. Elle dépend de l'accès au filtre : demandez un devis.</p>
 
 <h2>Marques de filtre d'habitacle en vente</h2>
-<p>Selon votre véhicule, vous trouverez des filtres Blue Print, Bosch, Champion, Coopers Fiaam, Corteco, Delphi, Febi, Mann-Filter, Mecafilter, MGA, Misfat, NPS, Purflux ou WIX Filters. Cette liste est alphabétique : ce n'est pas un classement.</p>
+<p>Selon votre véhicule, vous trouverez notamment des filtres Bosch, Corteco ou Mann-Filter. Cette liste est alphabétique : ce n'est pas un classement.</p>
 
 <h2>Avant de commander : les précautions</h2>
 <ul>
