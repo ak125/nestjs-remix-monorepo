@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 45489,
+      "loc_total": 45483,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116618,
+      "loc_total": 116731,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -344,8 +344,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 610,
-      "loc_total": 118013,
+      "files_count": 613,
+      "loc_total": 119202,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -359,7 +359,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 6849,
+      "loc_total": 7003,
       "has_barrel": true
     },
     "health": {
@@ -975,8 +975,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 539,
-      "loc_total": 112365,
+      "files_count": 559,
+      "loc_total": 115293,
       "has_barrel": true
     },
     "upload": {
