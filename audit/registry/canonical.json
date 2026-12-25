@@ -74888,7 +74888,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1277,
+      "loc": 1294,
       "owner": "@ak125",
       "path": "backend/tests/unit/analytics/opportunity-lens.test.ts",
       "risk": "medium",
@@ -117065,11 +117065,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "accf7f6a4f5db0c27acb47bd0ec5b438f5de8dd250b079b49650d1b66899aace",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "b78cca05f15d35cb6a8434b55dbe4fa03cbd0f69a4ea2f7570cda6b8266e4213",
+      "audit/registry/files.json": "ce11773a8662113288303665de59355ce4b2cd9d50afb668afeb9e709070f3ee",
       "audit/registry/rpc.json": "5c219d95f5320085161dd2df51f407f6e847fa750c4056a181ca7c1f779a77fd",
       "audit/registry/runtime.json": "49fb697ec7425de2774e8d89f519f2dbd8872a04bdc137db7298d46ebeff1e47"
     },
-    "sotFingerprint": "0d7d33a12174"
+    "sotFingerprint": "b314fd42eea7"
   },
   "runtime": [
     {

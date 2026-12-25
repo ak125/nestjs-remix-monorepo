@@ -43935,7 +43935,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1277,
+      "loc": 1294,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/analytics/opportunity-lens.test.ts",
       "risk": "low",
