@@ -197,6 +197,14 @@ describe('R1 Image Prompt Builders', () => {
       expect(result.prompt).not.toMatch(/TEXTE DANS|€|Livraison/);
       expect(result.ragFieldsUsed).toContain('completeness_profile');
       expect(result.ragFieldsUsed).toContain('domain.role');
+    });
+
+    it.each([
+      ['with RAG prices', RICH_RAG],
+      ['without RAG', null],
+    ])('never claims a price, a delay or stock (%s)', (_label, rag) => {
+      const result = buildOgPrompt('Filtre à huile', rag);
+      expect(result.prompt).not.toMatch(/€|dès \d|livraison|24\s?h|en stock/i);
       expect(result.ragFieldsUsed).not.toContain('selection.cost_range');
     });
 

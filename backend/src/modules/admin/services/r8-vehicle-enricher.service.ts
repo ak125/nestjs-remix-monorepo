@@ -1098,7 +1098,7 @@ export class R8VehicleEnricherService extends SupabaseBaseService {
       compatLines.push(`Codes CNIT : ${cnitCodes.join(', ')}`);
     if (!compatLines.length)
       compatLines.push(
-        `Vérifiez la compatibilité avec votre numéro VIN (case D.2 de la carte grise).`,
+        `Vérifiez la compatibilité avec votre numéro VIN (champ E de la carte grise).`,
       );
     blocks.push({
       id: 'S_COMPAT_SCOPE',

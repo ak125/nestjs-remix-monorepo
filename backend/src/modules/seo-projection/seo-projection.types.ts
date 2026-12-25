@@ -42,7 +42,8 @@ export const WRITER_CONTRACT_VERSION = '1.0.0';
  * Corrige le bug historique : le feeder posait `pipeline_version="r1-feeder/<trigger>"` (non-semver)
  * → tout run réel échouait `validate_run_for_replay`.
  */
-export const PROJECTION_BUILDER_VERSION = '1.0.0'; // adaptateur export→DB (mapExportBlockToDbBlock)
+// 1.2.0 : recopie `mountings`, `warning_md`, `checklist_md` (1.1.0 est pris par `qa`, #2078).
+export const PROJECTION_BUILDER_VERSION = '1.2.0'; // adaptateur export→DB (mapExportBlockToDbBlock)
 export const PROJECTION_PIPELINE_VERSION = '1.1.0'; // pipeline d'écriture (projectExports)
 export const PROJECTION_EXTRACTOR_VERSION = '1.0.0'; // extraction facts/blocks depuis l'export
 export const PROJECTION_RUNNER_VERSION = '1.0.0'; // runner (processor → writer)
@@ -124,6 +125,10 @@ export interface SeoProjectionExport {
   wiki_path: string;
   content_hash: string;
   generated_at: string;
+  /** Dernière modification de la fiche (AAAA-MM-JJ). Absente si la fiche n'en a pas. */
+  updated_at?: string;
+  /** Relecture faite de la fiche (date-heure). Absente si elle n'a pas été relue. */
+  reviewed_at?: string;
   builder_version?: string;
   facts: unknown[];
   sources: unknown[];
@@ -153,6 +158,15 @@ export interface SeoProjectionBlock {
   applies_to?: { scope: string; key: string } | null;
   last_verified_at?: string | null;
   consumer_pages?: string[];
+  // Étapes séparées par montage (dépose, pose, contrôles) — copiées verbatim, validées par le mapper R3.
+  mountings?: {
+    name: string;
+    hint?: string;
+    content_md: string;
+    source_ids: string[];
+  }[];
+  warning_md?: string;
+  checklist_md?: string;
   // Optionnels hérités : si le builder les fournit on les respecte, sinon le writer les dérive.
   block_id?: string;
   block_kind?: string;

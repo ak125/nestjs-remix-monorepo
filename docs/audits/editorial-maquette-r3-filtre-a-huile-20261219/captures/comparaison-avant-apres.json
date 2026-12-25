@@ -1,0 +1,1136 @@
+{
+  "filtre-a-huile": {
+    "390": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        },
+        {
+          "id": "A.10 pas de défilement horizontal à 390 px",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLASSE C (W204)",
+        "H3 500",
+        "H3 206",
+        "H3 3 II",
+        "H3 SANDERO I",
+        "H3 SWIFT IV",
+        "H3 PICANTO II"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/filtre-a-huile-7.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-filtre-a-huile | Fonction du filtre à huile",
+        "#quand-changer-les-filtre-a-huile | Quand changer les filtre à huile",
+        "#diagnostic-rapide-du-filtre-a-huile | Diagnostic rapide du filtre à huile",
+        "#comment-choisir-vos-filtre-a-huile | Comment choisir vos filtre à huile",
+        "#procedure-de-remplacement-du-filtre-a-huile | Procédure de remplacement du filtre à huile",
+        "#remontage-d-un-filtre-a-huile | Remontage d'un filtre à huile",
+        "#verifications-apres-remplacement-du-filtre-a-huile | Vérifications après remplacement du filtre à huile",
+        "#erreurs-a-eviter-avec-les-filtre-a-huile | Erreurs à éviter avec les filtre à huile",
+        "#quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel | Quand confier le remplacement du filtre à huile à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile | Pièces à contrôler et à remplacer avec les filtre à huile",
+        "#questions-frequentes-sur-les-filtre-a-huile | Questions fréquentes sur les filtre à huile",
+        "/pieces/filtre-a-huile-7/mercedes-benz-108/classe-c-w204-108039/c-200-cdi-2-1-22457.html | 1/2007 - 12/2009CLASSE C (W204)200 CDI (204.001)Puissance136 chCarburant⛽ Diesel",
+        "/pieces/filtre-a-huile-7/fiat-58/500-58126/1-2-23175.html | depuis 7/20075001.2Puissance69 chCarburant⛽ EssenceFiltre a huile — FIAT 500rete",
+        "/pieces/filtre-a-huile-7/peugeot-128/206-128014/1-4-hdi-30091.html | 9/2002 - 2/20072061.4 HDIPuissance69 chCarburant⛽ DieselFiltre a huile — PEUGEOT",
+        "/pieces/filtre-a-huile-7/mazda-105/mazda-3-ii-105058/1-6-mzr-cd-31077.html | 12/2008 - 5/20133 II1.6 MZR CDPuissance109 chCarburant⛽ DieselFiltre a huile — M",
+        "/pieces/filtre-a-huile-7/dacia-47/sandero-i-47024/1-5-dci-31083.html | depuis 11/2008SANDERO I1.5 dCiPuissance68 chCarburant⛽ DieselFiltre a huile — DA",
+        "/pieces/filtre-a-huile-7/suzuki-158/swift-iv-158049/1-3-ddis-57.html | depuis 10/2010SWIFT IV1.3 DDISPuissance75 chCarburant⛽ DieselFiltre a huile — SU",
+        "/pieces/filtre-a-huile-7/kia-88/picanto-ii-88042/1-2-7072.html | 9/2011 - 3/2017PICANTO II1.2Puissance85 chCarburant⛽ EssenceFiltre a huile — KIA"
+      ],
+      "B ordre avant": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B ordre après": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B titres visibles après (position en px)": [
+        "1032 H2 Fonction du filtre à huile",
+        "1616 H2 L'essentiel en 7 points",
+        "2888 H2 Quand changer les filtre à huile",
+        "3324 H2 Diagnostic rapide du filtre à huile",
+        "4025 H2 Comment choisir vos filtre à huile",
+        "4628 H2 Procédure de remplacement du filtre à huile",
+        "5428 H2 Remontage d'un filtre à huile",
+        "6524 H2 Vérifications après remplacement du filtre à huile",
+        "7515 H2 Erreurs à éviter avec les filtre à huile",
+        "8467 H2 Quand confier le remplacement du filtre à huile à un profess",
+        "8914 H2 Pièces à contrôler et à remplacer avec les filtre à huile",
+        "9537 H2 Questions fréquentes sur les filtre à huile",
+        "9612 H3 Filtre à huile OE ou adaptable : que choisir ?",
+        "9726 H3 Comment savoir si mon filtre à huile est bouché ?",
+        "9817 H3 Tous les combien changer le filtre à huile ?",
+        "9908 H3 Peut-on changer le filtre à huile soi-même ?",
+        "9999 H3 Quelle erreur éviter avec le filtre à huile ?",
+        "10090 H3 Peut-on changer le filtre à huile sans faire la vidange ?",
+        "10226 H3 Le joint torique se change-t-il en même temps que le filtre ",
+        "11111 H2 Véhicules fréquemment concernés par le remplacement de Filtr",
+        "11562 H3 On vous propose",
+        "12236 H2 Continuer la lecture",
+        "12329 H3 Changer un ventilateur de refroidissement : guide complet [2",
+        "12567 H3 Changer des balais d'essuie-glace : guide complet [2026]"
+      ],
+      "hauteur": "23756 → 13568 px",
+      "nœuds": "1880 → 2261"
+    },
+    "1280": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLASSE C (W204)",
+        "H3 500",
+        "H3 206",
+        "H3 3 II",
+        "H3 SANDERO I",
+        "H3 SWIFT IV",
+        "H3 PICANTO II"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/filtre-a-huile-7.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-filtre-a-huile | Fonction du filtre à huile",
+        "#quand-changer-les-filtre-a-huile | Quand changer les filtre à huile",
+        "#diagnostic-rapide-du-filtre-a-huile | Diagnostic rapide du filtre à huile",
+        "#comment-choisir-vos-filtre-a-huile | Comment choisir vos filtre à huile",
+        "#procedure-de-remplacement-du-filtre-a-huile | Procédure de remplacement du filtre à huile",
+        "#remontage-d-un-filtre-a-huile | Remontage d'un filtre à huile",
+        "#verifications-apres-remplacement-du-filtre-a-huile | Vérifications après remplacement du filtre à huile",
+        "#erreurs-a-eviter-avec-les-filtre-a-huile | Erreurs à éviter avec les filtre à huile",
+        "#quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel | Quand confier le remplacement du filtre à huile à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile | Pièces à contrôler et à remplacer avec les filtre à huile",
+        "#questions-frequentes-sur-les-filtre-a-huile | Questions fréquentes sur les filtre à huile",
+        "/pieces/filtre-a-huile-7/mercedes-benz-108/classe-c-w204-108039/c-200-cdi-2-1-22457.html | 1/2007 - 12/2009CLASSE C (W204)200 CDI (204.001)Puissance136 chCarburant⛽ Diesel",
+        "/pieces/filtre-a-huile-7/fiat-58/500-58126/1-2-23175.html | depuis 7/20075001.2Puissance69 chCarburant⛽ EssenceFiltre a huile — FIAT 500rete",
+        "/pieces/filtre-a-huile-7/peugeot-128/206-128014/1-4-hdi-30091.html | 9/2002 - 2/20072061.4 HDIPuissance69 chCarburant⛽ DieselFiltre a huile — PEUGEOT",
+        "/pieces/filtre-a-huile-7/mazda-105/mazda-3-ii-105058/1-6-mzr-cd-31077.html | 12/2008 - 5/20133 II1.6 MZR CDPuissance109 chCarburant⛽ DieselFiltre a huile — M",
+        "/pieces/filtre-a-huile-7/dacia-47/sandero-i-47024/1-5-dci-31083.html | depuis 11/2008SANDERO I1.5 dCiPuissance68 chCarburant⛽ DieselFiltre a huile — DA",
+        "/pieces/filtre-a-huile-7/suzuki-158/swift-iv-158049/1-3-ddis-57.html | depuis 10/2010SWIFT IV1.3 DDISPuissance75 chCarburant⛽ DieselFiltre a huile — SU",
+        "/pieces/filtre-a-huile-7/kia-88/picanto-ii-88042/1-2-7072.html | 9/2011 - 3/2017PICANTO II1.2Puissance85 chCarburant⛽ EssenceFiltre a huile — KIA"
+      ],
+      "B ordre avant": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B ordre après": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B titres visibles après (position en px)": [
+        "592 H3 📑 Sommaire",
+        "925 H2 Fonction du filtre à huile",
+        "1303 H2 L'essentiel en 7 points",
+        "1420 H3 On vous propose",
+        "2078 H2 Quand changer les filtre à huile",
+        "2465 H2 Diagnostic rapide du filtre à huile",
+        "3000 H2 Comment choisir vos filtre à huile",
+        "3505 H2 Procédure de remplacement du filtre à huile",
+        "3960 H2 Remontage d'un filtre à huile",
+        "4808 H2 Vérifications après remplacement du filtre à huile",
+        "5369 H2 Erreurs à éviter avec les filtre à huile",
+        "5915 H2 Quand confier le remplacement du filtre à huile à un profess",
+        "6243 H2 Pièces à contrôler et à remplacer avec les filtre à huile",
+        "6676 H2 Questions fréquentes sur les filtre à huile",
+        "6739 H3 Filtre à huile OE ou adaptable : que choisir ?",
+        "6808 H3 Comment savoir si mon filtre à huile est bouché ?",
+        "6853 H3 Tous les combien changer le filtre à huile ?",
+        "6899 H3 Peut-on changer le filtre à huile soi-même ?",
+        "6967 H3 Quelle erreur éviter avec le filtre à huile ?",
+        "7035 H3 Peut-on changer le filtre à huile sans faire la vidange ?",
+        "7103 H3 Le joint torique se change-t-il en même temps que le filtre ",
+        "7845 H2 Véhicules fréquemment concernés par le remplacement de Filtr",
+        "8199 H3 QASHQAI+2 (J10)",
+        "8199 H3 CIVIC IX",
+        "8199 H3 FIESTA V",
+        "8199 H3 Série 3 (E46)",
+        "8758 H3 IBIZA III",
+        "8758 H3 CORSA C",
+        "8758 H3 TOURAN I",
+        "8758 H3 CHEROKEE III",
+        "9318 H3 159",
+        "9318 H3 CLIO III",
+        "9318 H3 YARIS II",
+        "9318 H3 A3 II",
+        "9898 H2 Continuer la lecture",
+        "9991 H3 Changer un ventilateur de refroidissement : guide complet [2",
+        "9991 H3 Changer des balais d'essuie-glace : guide complet [2026]"
+      ],
+      "hauteur": "11024 → 10716 px",
+      "nœuds": "1880 → 2261"
+    },
+    "1440": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLASSE C (W204)",
+        "H3 500",
+        "H3 206",
+        "H3 3 II",
+        "H3 SANDERO I",
+        "H3 SWIFT IV",
+        "H3 PICANTO II"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/filtre-a-huile-7.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-filtre-a-huile | Fonction du filtre à huile",
+        "#quand-changer-les-filtre-a-huile | Quand changer les filtre à huile",
+        "#diagnostic-rapide-du-filtre-a-huile | Diagnostic rapide du filtre à huile",
+        "#comment-choisir-vos-filtre-a-huile | Comment choisir vos filtre à huile",
+        "#procedure-de-remplacement-du-filtre-a-huile | Procédure de remplacement du filtre à huile",
+        "#remontage-d-un-filtre-a-huile | Remontage d'un filtre à huile",
+        "#verifications-apres-remplacement-du-filtre-a-huile | Vérifications après remplacement du filtre à huile",
+        "#erreurs-a-eviter-avec-les-filtre-a-huile | Erreurs à éviter avec les filtre à huile",
+        "#quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel | Quand confier le remplacement du filtre à huile à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile | Pièces à contrôler et à remplacer avec les filtre à huile",
+        "#questions-frequentes-sur-les-filtre-a-huile | Questions fréquentes sur les filtre à huile",
+        "/pieces/filtre-a-huile-7/mercedes-benz-108/classe-c-w204-108039/c-200-cdi-2-1-22457.html | 1/2007 - 12/2009CLASSE C (W204)200 CDI (204.001)Puissance136 chCarburant⛽ Diesel",
+        "/pieces/filtre-a-huile-7/fiat-58/500-58126/1-2-23175.html | depuis 7/20075001.2Puissance69 chCarburant⛽ EssenceFiltre a huile — FIAT 500rete",
+        "/pieces/filtre-a-huile-7/peugeot-128/206-128014/1-4-hdi-30091.html | 9/2002 - 2/20072061.4 HDIPuissance69 chCarburant⛽ DieselFiltre a huile — PEUGEOT",
+        "/pieces/filtre-a-huile-7/mazda-105/mazda-3-ii-105058/1-6-mzr-cd-31077.html | 12/2008 - 5/20133 II1.6 MZR CDPuissance109 chCarburant⛽ DieselFiltre a huile — M",
+        "/pieces/filtre-a-huile-7/dacia-47/sandero-i-47024/1-5-dci-31083.html | depuis 11/2008SANDERO I1.5 dCiPuissance68 chCarburant⛽ DieselFiltre a huile — DA",
+        "/pieces/filtre-a-huile-7/suzuki-158/swift-iv-158049/1-3-ddis-57.html | depuis 10/2010SWIFT IV1.3 DDISPuissance75 chCarburant⛽ DieselFiltre a huile — SU",
+        "/pieces/filtre-a-huile-7/kia-88/picanto-ii-88042/1-2-7072.html | 9/2011 - 3/2017PICANTO II1.2Puissance85 chCarburant⛽ EssenceFiltre a huile — KIA"
+      ],
+      "B ordre avant": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B ordre après": [
+        "fonction-du-filtre-a-huile",
+        "quand-changer-les-filtre-a-huile",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-filtre-a-huile",
+        "comment-choisir-vos-filtre-a-huile",
+        "procedure-de-remplacement-du-filtre-a-huile",
+        "remontage-d-un-filtre-a-huile",
+        "verifications-apres-remplacement-du-filtre-a-huile",
+        "erreurs-a-eviter-avec-les-filtre-a-huile",
+        "quand-confier-le-remplacement-du-filtre-a-huile-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-filtre-a-huile",
+        "questions-frequentes-sur-les-filtre-a-huile"
+      ],
+      "B titres visibles après (position en px)": [
+        "583 H3 📑 Sommaire",
+        "916 H2 Fonction du filtre à huile",
+        "1294 H2 L'essentiel en 7 points",
+        "1411 H3 On vous propose",
+        "2069 H2 Quand changer les filtre à huile",
+        "2455 H2 Diagnostic rapide du filtre à huile",
+        "2990 H2 Comment choisir vos filtre à huile",
+        "3496 H2 Procédure de remplacement du filtre à huile",
+        "3951 H2 Remontage d'un filtre à huile",
+        "4798 H2 Vérifications après remplacement du filtre à huile",
+        "5359 H2 Erreurs à éviter avec les filtre à huile",
+        "5905 H2 Quand confier le remplacement du filtre à huile à un profess",
+        "6234 H2 Pièces à contrôler et à remplacer avec les filtre à huile",
+        "6667 H2 Questions fréquentes sur les filtre à huile",
+        "6730 H3 Filtre à huile OE ou adaptable : que choisir ?",
+        "6798 H3 Comment savoir si mon filtre à huile est bouché ?",
+        "6843 H3 Tous les combien changer le filtre à huile ?",
+        "6889 H3 Peut-on changer le filtre à huile soi-même ?",
+        "6957 H3 Quelle erreur éviter avec le filtre à huile ?",
+        "7025 H3 Peut-on changer le filtre à huile sans faire la vidange ?",
+        "7094 H3 Le joint torique se change-t-il en même temps que le filtre ",
+        "7835 H2 Véhicules fréquemment concernés par le remplacement de Filtr",
+        "8189 H3 QASHQAI+2 (J10)",
+        "8189 H3 CIVIC IX",
+        "8189 H3 FIESTA V",
+        "8189 H3 Série 3 (E46)",
+        "8748 H3 IBIZA III",
+        "8748 H3 CORSA C",
+        "8748 H3 TOURAN I",
+        "8748 H3 CHEROKEE III",
+        "9308 H3 159",
+        "9308 H3 CLIO III",
+        "9308 H3 YARIS II",
+        "9308 H3 A3 II",
+        "9888 H2 Continuer la lecture",
+        "9981 H3 Changer un ventilateur de refroidissement : guide complet [2",
+        "9981 H3 Changer des balais d'essuie-glace : guide complet [2026]"
+      ],
+      "hauteur": "11015 → 10707 px",
+      "nœuds": "1880 → 2261"
+    }
+  },
+  "plaquette-de-frein": {
+    "390": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        },
+        {
+          "id": "A.10 pas de défilement horizontal à 390 px",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 307",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 BERLINGO II - BERLINGO MULTISPACE (B9)",
+        "H3 MEGANE III"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/plaquette-de-frein-402.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-plaquette-de-frein | Fonction du plaquette de frein",
+        "#quand-changer-les-plaquette-de-frein | Quand changer les plaquette de frein",
+        "#diagnostic-rapide-du-plaquette-de-frein | Diagnostic rapide du plaquette de frein",
+        "#comment-choisir-vos-plaquette-de-frein | Comment choisir vos plaquette de frein",
+        "#procedure-de-remplacement-du-plaquette-de-frein | Procédure de remplacement du plaquette de frein",
+        "#remontage-des-plaquettes-de-frein-procedure-complete | Remontage des plaquettes de frein : procédure complète",
+        "#verifications-apres-remplacement-des-plaquettes-de-frein | Vérifications après remplacement des plaquettes de frein",
+        "#erreurs-a-eviter-avec-les-plaquette-de-frein | Erreurs à éviter avec les plaquette de frein",
+        "#quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel | Quand confier le remplacement du plaquette de frein à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein | Pièces à contrôler et à remplacer avec les plaquette de frein",
+        "#questions-frequentes-sur-les-plaquette-de-frein | Questions fréquentes sur les plaquette de frein",
+        "/pieces/plaquette-de-frein-402/peugeot-128/307-128035/1-6-hdi-19341.html | 4/2005 - 3/20093071.6 HDIPuissance90 chCarburant⛽ DieselPlaquette de frein — PEU",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-19970.html | 11/2004 - 6/2008A4 III B72.0 TDIPuissance140 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-23301.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance143 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-25454.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance136 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-26547.html | 9/2005 - 9/2006A4 III B72.0 TDIPuissance121 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-26848.html | 6/2008 - 12/2015A4 IV B82.0 TDIPuissance120 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-27326.html | 11/2005 - 11/2006A4 III B72.0 TDIPuissance126 chCarburant⛽ DieselPlaquette de fr",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-5-dci-campus-30936.html | 2/2007 - 6/2009CLIO II1.5 dCi CAMPUSPuissance84 chCarburant⛽ DieselPlaquette de ",
+        "/pieces/plaquette-de-frein-402/citroen-46/berlingo-ii-46007/1-6-bluehdi-65057.html | depuis 4/2008BERLINGO II - BERLINGO MULTISPACE (B9)1.6 HDi-BlueHDiPuissance75 ch",
+        "/pieces/plaquette-de-frein-402/renault-140/megane-iii-140049/1-5-dci-77310.html | 11/2013 - 8/2015MEGANE III1.5 dCiPuissance95 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-2-9040.html | 9/1998 - 2/2010CLIO II1.2Puissance58 chCarburant⛽ EssencePlaquette de frein — RE",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-9-d-9044.html | 9/1998 - 5/2005CLIO II1.9 DPuissance64 chCarburant⛽ DieselPlaquette de frein — R"
+      ],
+      "B ordre avant": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B ordre après": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B titres visibles après (position en px)": [
+        "1082 H2 Fonction du plaquette de frein",
+        "2041 H2 L'essentiel en 7 points",
+        "3381 H2 Quand changer les plaquette de frein",
+        "3765 H2 Diagnostic rapide du plaquette de frein",
+        "4320 H2 Comment choisir vos plaquette de frein",
+        "4939 H2 Procédure de remplacement du plaquette de frein",
+        "5414 H2 Remontage des plaquettes de frein : procédure complète",
+        "7683 H2 Vérifications après remplacement des plaquettes de frein",
+        "9644 H2 Erreurs à éviter avec les plaquette de frein",
+        "10173 H2 Quand confier le remplacement du plaquette de frein à un pro",
+        "10642 H2 Pièces à contrôler et à remplacer avec les plaquette de frei",
+        "10937 H2 Questions fréquentes sur les plaquette de frein",
+        "11012 H3 Faut-il changer les 4 plaquettes en même temps ?",
+        "11126 H3 Plaquettes céramiques ou semi-métalliques ?",
+        "11308 H3 Combien de temps durent les plaquettes ?",
+        "11467 H3 Peut-on changer ses plaquettes soi-même ?",
+        "11649 H3 Qu'est-ce que les plaquettes NAO ?",
+        "11854 H3 Qu'est-ce que la norme ECE R90 pour les plaquettes de frein ",
+        "12081 H3 Pourquoi les joints d'étrier sont-ils importants lors du mon",
+        "12792 H2 Consulter nos articles sur les plaquettes de frein",
+        "13138 H2 Véhicules fréquemment concernés par le remplacement de Plaqu",
+        "13617 H3 On vous propose",
+        "14417 H2 Continuer la lecture",
+        "14510 H3 Changer un condenseur de climatisation et une bouteille désh",
+        "14748 H3 Changer un interrupteur des feux de frein : guide complet [2"
+      ],
+      "hauteur": "27538 → 15749 px",
+      "nœuds": "1852 → 2488"
+    },
+    "1280": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 307",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 BERLINGO II - BERLINGO MULTISPACE (B9)",
+        "H3 MEGANE III"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/plaquette-de-frein-402.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-plaquette-de-frein | Fonction du plaquette de frein",
+        "#quand-changer-les-plaquette-de-frein | Quand changer les plaquette de frein",
+        "#diagnostic-rapide-du-plaquette-de-frein | Diagnostic rapide du plaquette de frein",
+        "#comment-choisir-vos-plaquette-de-frein | Comment choisir vos plaquette de frein",
+        "#procedure-de-remplacement-du-plaquette-de-frein | Procédure de remplacement du plaquette de frein",
+        "#remontage-des-plaquettes-de-frein-procedure-complete | Remontage des plaquettes de frein : procédure complète",
+        "#verifications-apres-remplacement-des-plaquettes-de-frein | Vérifications après remplacement des plaquettes de frein",
+        "#erreurs-a-eviter-avec-les-plaquette-de-frein | Erreurs à éviter avec les plaquette de frein",
+        "#quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel | Quand confier le remplacement du plaquette de frein à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein | Pièces à contrôler et à remplacer avec les plaquette de frein",
+        "#questions-frequentes-sur-les-plaquette-de-frein | Questions fréquentes sur les plaquette de frein",
+        "/pieces/plaquette-de-frein-402/peugeot-128/307-128035/1-6-hdi-19341.html | 4/2005 - 3/20093071.6 HDIPuissance90 chCarburant⛽ DieselPlaquette de frein — PEU",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-19970.html | 11/2004 - 6/2008A4 III B72.0 TDIPuissance140 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-23301.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance143 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-25454.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance136 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-26547.html | 9/2005 - 9/2006A4 III B72.0 TDIPuissance121 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-26848.html | 6/2008 - 12/2015A4 IV B82.0 TDIPuissance120 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-27326.html | 11/2005 - 11/2006A4 III B72.0 TDIPuissance126 chCarburant⛽ DieselPlaquette de fr",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-5-dci-campus-30936.html | 2/2007 - 6/2009CLIO II1.5 dCi CAMPUSPuissance84 chCarburant⛽ DieselPlaquette de ",
+        "/pieces/plaquette-de-frein-402/citroen-46/berlingo-ii-46007/1-6-bluehdi-65057.html | depuis 4/2008BERLINGO II - BERLINGO MULTISPACE (B9)1.6 HDi-BlueHDiPuissance75 ch",
+        "/pieces/plaquette-de-frein-402/renault-140/megane-iii-140049/1-5-dci-77310.html | 11/2013 - 8/2015MEGANE III1.5 dCiPuissance95 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-2-9040.html | 9/1998 - 2/2010CLIO II1.2Puissance58 chCarburant⛽ EssencePlaquette de frein — RE",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-9-d-9044.html | 9/1998 - 5/2005CLIO II1.9 DPuissance64 chCarburant⛽ DieselPlaquette de frein — R"
+      ],
+      "B ordre avant": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B ordre après": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B titres visibles après (position en px)": [
+        "592 H3 📑 Sommaire",
+        "925 H2 Fonction du plaquette de frein",
+        "1451 H2 L'essentiel en 7 points",
+        "1500 H3 On vous propose",
+        "2226 H2 Quand changer les plaquette de frein",
+        "2544 H2 Diagnostic rapide du plaquette de frein",
+        "2949 H2 Comment choisir vos plaquette de frein",
+        "3354 H2 Procédure de remplacement du plaquette de frein",
+        "3672 H2 Remontage des plaquettes de frein : procédure complète",
+        "4777 H2 Vérifications après remplacement des plaquettes de frein",
+        "5757 H2 Erreurs à éviter avec les plaquette de frein",
+        "6139 H2 Quand confier le remplacement du plaquette de frein à un pro",
+        "6468 H2 Pièces à contrôler et à remplacer avec les plaquette de frei",
+        "6743 H2 Questions fréquentes sur les plaquette de frein",
+        "6806 H3 Faut-il changer les 4 plaquettes en même temps ?",
+        "6874 H3 Plaquettes céramiques ou semi-métalliques ?",
+        "6965 H3 Combien de temps durent les plaquettes ?",
+        "7056 H3 Peut-on changer ses plaquettes soi-même ?",
+        "7147 H3 Qu'est-ce que les plaquettes NAO ?",
+        "7238 H3 Qu'est-ce que la norme ECE R90 pour les plaquettes de frein ",
+        "7329 H3 Pourquoi les joints d'étrier sont-ils importants lors du mon",
+        "7791 H2 Consulter nos articles sur les plaquettes de frein",
+        "8161 H2 Véhicules fréquemment concernés par le remplacement de Plaqu",
+        "8515 H3 CLIO II",
+        "8515 H3 CLIO II",
+        "8515 H3 307",
+        "8515 H3 307",
+        "9094 H3 CLIO II",
+        "9094 H3 CLIO II",
+        "9094 H3 A4 II B6",
+        "9094 H3 307",
+        "9666 H3 307",
+        "9666 H3 A4 III B7",
+        "9666 H3 A4 III B7",
+        "9666 H3 A4 III B7",
+        "10266 H2 Continuer la lecture",
+        "10359 H3 Changer un condenseur de climatisation et une bouteille désh",
+        "10359 H3 Changer un interrupteur des feux de frein : guide complet [2"
+      ],
+      "hauteur": "11486 → 11112 px",
+      "nœuds": "1852 → 2488"
+    },
+    "1440": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 CLIO II",
+        "H3 307",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 III B7",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 A4 IV B8",
+        "H3 BERLINGO II - BERLINGO MULTISPACE (B9)",
+        "H3 MEGANE III"
+      ],
+      "A.8 liens retirés": [
+        "/pieces/plaquette-de-frein-402.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#fonction-du-plaquette-de-frein | Fonction du plaquette de frein",
+        "#quand-changer-les-plaquette-de-frein | Quand changer les plaquette de frein",
+        "#diagnostic-rapide-du-plaquette-de-frein | Diagnostic rapide du plaquette de frein",
+        "#comment-choisir-vos-plaquette-de-frein | Comment choisir vos plaquette de frein",
+        "#procedure-de-remplacement-du-plaquette-de-frein | Procédure de remplacement du plaquette de frein",
+        "#remontage-des-plaquettes-de-frein-procedure-complete | Remontage des plaquettes de frein : procédure complète",
+        "#verifications-apres-remplacement-des-plaquettes-de-frein | Vérifications après remplacement des plaquettes de frein",
+        "#erreurs-a-eviter-avec-les-plaquette-de-frein | Erreurs à éviter avec les plaquette de frein",
+        "#quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel | Quand confier le remplacement du plaquette de frein à un professionnel",
+        "#pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein | Pièces à contrôler et à remplacer avec les plaquette de frein",
+        "#questions-frequentes-sur-les-plaquette-de-frein | Questions fréquentes sur les plaquette de frein",
+        "/pieces/plaquette-de-frein-402/peugeot-128/307-128035/1-6-hdi-19341.html | 4/2005 - 3/20093071.6 HDIPuissance90 chCarburant⛽ DieselPlaquette de frein — PEU",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-19970.html | 11/2004 - 6/2008A4 III B72.0 TDIPuissance140 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-23301.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance143 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-25454.html | 11/2007 - 12/2015A4 IV B82.0 TDIPuissance136 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-26547.html | 9/2005 - 9/2006A4 III B72.0 TDIPuissance121 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iv-22044/2-0-tdi-26848.html | 6/2008 - 12/2015A4 IV B82.0 TDIPuissance120 chCarburant⛽ DieselPlaquette de frei",
+        "/pieces/plaquette-de-frein-402/audi-22/a4-iii-22042/2-0-tdi-27326.html | 11/2005 - 11/2006A4 III B72.0 TDIPuissance126 chCarburant⛽ DieselPlaquette de fr",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-5-dci-campus-30936.html | 2/2007 - 6/2009CLIO II1.5 dCi CAMPUSPuissance84 chCarburant⛽ DieselPlaquette de ",
+        "/pieces/plaquette-de-frein-402/citroen-46/berlingo-ii-46007/1-6-bluehdi-65057.html | depuis 4/2008BERLINGO II - BERLINGO MULTISPACE (B9)1.6 HDi-BlueHDiPuissance75 ch",
+        "/pieces/plaquette-de-frein-402/renault-140/megane-iii-140049/1-5-dci-77310.html | 11/2013 - 8/2015MEGANE III1.5 dCiPuissance95 chCarburant⛽ DieselPlaquette de fre",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-2-9040.html | 9/1998 - 2/2010CLIO II1.2Puissance58 chCarburant⛽ EssencePlaquette de frein — RE",
+        "/pieces/plaquette-de-frein-402/renault-140/clio-ii-140003/1-9-d-9044.html | 9/1998 - 5/2005CLIO II1.9 DPuissance64 chCarburant⛽ DieselPlaquette de frein — R"
+      ],
+      "B ordre avant": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B ordre après": [
+        "fonction-du-plaquette-de-frein",
+        "quand-changer-les-plaquette-de-frein",
+        "diagnostic-rapide",
+        "diagnostic-rapide-du-plaquette-de-frein",
+        "comment-choisir-vos-plaquette-de-frein",
+        "procedure-de-remplacement-du-plaquette-de-frein",
+        "remontage-des-plaquettes-de-frein-procedure-complete",
+        "verifications-apres-remplacement-des-plaquettes-de-frein",
+        "erreurs-a-eviter-avec-les-plaquette-de-frein",
+        "quand-confier-le-remplacement-du-plaquette-de-frein-a-un-professionnel",
+        "pieces-a-controler-et-a-remplacer-avec-les-plaquette-de-frein",
+        "questions-frequentes-sur-les-plaquette-de-frein",
+        "consulter-nos-articles-sur-les-plaquettes-de-frein"
+      ],
+      "B titres visibles après (position en px)": [
+        "583 H3 📑 Sommaire",
+        "916 H2 Fonction du plaquette de frein",
+        "1441 H2 L'essentiel en 7 points",
+        "1491 H3 On vous propose",
+        "2216 H2 Quand changer les plaquette de frein",
+        "2534 H2 Diagnostic rapide du plaquette de frein",
+        "2939 H2 Comment choisir vos plaquette de frein",
+        "3344 H2 Procédure de remplacement du plaquette de frein",
+        "3663 H2 Remontage des plaquettes de frein : procédure complète",
+        "4767 H2 Vérifications après remplacement des plaquettes de frein",
+        "5747 H2 Erreurs à éviter avec les plaquette de frein",
+        "6130 H2 Quand confier le remplacement du plaquette de frein à un pro",
+        "6458 H2 Pièces à contrôler et à remplacer avec les plaquette de frei",
+        "6733 H2 Questions fréquentes sur les plaquette de frein",
+        "6796 H3 Faut-il changer les 4 plaquettes en même temps ?",
+        "6865 H3 Plaquettes céramiques ou semi-métalliques ?",
+        "6956 H3 Combien de temps durent les plaquettes ?",
+        "7047 H3 Peut-on changer ses plaquettes soi-même ?",
+        "7138 H3 Qu'est-ce que les plaquettes NAO ?",
+        "7229 H3 Qu'est-ce que la norme ECE R90 pour les plaquettes de frein ",
+        "7320 H3 Pourquoi les joints d'étrier sont-ils importants lors du mon",
+        "7782 H2 Consulter nos articles sur les plaquettes de frein",
+        "8151 H2 Véhicules fréquemment concernés par le remplacement de Plaqu",
+        "8505 H3 CLIO II",
+        "8505 H3 CLIO II",
+        "8505 H3 307",
+        "8505 H3 307",
+        "9084 H3 CLIO II",
+        "9084 H3 CLIO II",
+        "9084 H3 A4 II B6",
+        "9084 H3 307",
+        "9656 H3 307",
+        "9656 H3 A4 III B7",
+        "9656 H3 A4 III B7",
+        "9656 H3 A4 III B7",
+        "10256 H2 Continuer la lecture",
+        "10349 H3 Changer un condenseur de climatisation et une bouteille désh",
+        "10349 H3 Changer un interrupteur des feux de frein : guide complet [2"
+      ],
+      "hauteur": "11476 → 11102 px",
+      "nœuds": "1852 → 2488"
+    }
+  },
+  "bougie-d-allumage": {
+    "390": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        },
+        {
+          "id": "A.10 pas de défilement horizontal à 390 px",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [],
+      "A.8 liens retirés": [
+        "/pieces/bougie-d-allumage-686.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#avant-de-commencer | Avant de commencer",
+        "#quand-changer-les-bougie-d-allumage | Quand changer les bougie d'allumage",
+        "#comment-bien-choisir-bougie-d-allumage | Comment bien choisir — Bougie d'allumage",
+        "#demontage-d-une-bougie-d-allumage | Démontage d'une bougie d'allumage",
+        "#repose-et-remontage-bougie-d-allumage | repose et remontage : bougie d'allumage",
+        "# | ",
+        "#erreurs-frequentes-avec-les-bougies-d-allumage | Erreurs fréquentes avec les bougies d'allumage",
+        "#pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage | Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "#questions-frequentes-sur-les-bougie-d-allumage | Questions fréquentes sur les bougie d'allumage"
+      ],
+      "B ordre avant": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B ordre après": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B titres visibles après (position en px)": [
+        "1082 H2 Avant de commencer",
+        "1883 H2 L'essentiel en 6 points",
+        "2707 H2 Quand changer les bougie d'allumage",
+        "3522 H2 Comment bien choisir — Bougie d'allumage",
+        "5365 H2 Démontage d'une bougie d'allumage",
+        "6492 H2 repose et remontage : bougie d'allumage",
+        "9239 H2 Erreurs fréquentes avec les bougies d'allumage",
+        "11124 H2 Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "11809 H2 Questions fréquentes sur les bougie d'allumage",
+        "11884 H3 Bougie d'allumage standard ou iridium ?",
+        "11975 H3 Comment savoir si mes bougies d'allumage sont usées ?",
+        "12089 H3 Tous les combien changer les bougies d'allumage ?",
+        "12180 H3 Peut-on changer les bougies d'allumage soi-même ?",
+        "12271 H3 Quelle erreur éviter avec les bougies d'allumage ?",
+        "13171 H3 On vous propose",
+        "13719 H2 Continuer la lecture",
+        "13812 H3 Changer un galet enrouleur de courroie d'accessoires : guide",
+        "14050 H3 Changer un arbre à cames : guide complet [2026]"
+      ],
+      "hauteur": "18851 → 15051 px",
+      "nœuds": "1199 → 1216"
+    },
+    "1280": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [],
+      "A.8 liens retirés": [
+        "/pieces/bougie-d-allumage-686.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#avant-de-commencer | Avant de commencer",
+        "#quand-changer-les-bougie-d-allumage | Quand changer les bougie d'allumage",
+        "#comment-bien-choisir-bougie-d-allumage | Comment bien choisir — Bougie d'allumage",
+        "#demontage-d-une-bougie-d-allumage | Démontage d'une bougie d'allumage",
+        "#repose-et-remontage-bougie-d-allumage | repose et remontage : bougie d'allumage",
+        "# | ",
+        "#erreurs-frequentes-avec-les-bougies-d-allumage | Erreurs fréquentes avec les bougies d'allumage",
+        "#pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage | Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "#questions-frequentes-sur-les-bougie-d-allumage | Questions fréquentes sur les bougie d'allumage"
+      ],
+      "B ordre avant": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B ordre après": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B titres visibles après (position en px)": [
+        "592 H3 📑 Sommaire",
+        "925 H2 Avant de commencer",
+        "1364 H3 On vous propose",
+        "1425 H2 L'essentiel en 6 points",
+        "1980 H2 Quand changer les bougie d'allumage",
+        "2478 H2 Comment bien choisir — Bougie d'allumage",
+        "3418 H2 Démontage d'une bougie d'allumage",
+        "4115 H2 repose et remontage : bougie d'allumage",
+        "5781 H2 Erreurs fréquentes avec les bougies d'allumage",
+        "6645 H2 Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "7140 H2 Questions fréquentes sur les bougie d'allumage",
+        "7203 H3 Bougie d'allumage standard ou iridium ?",
+        "7249 H3 Comment savoir si mes bougies d'allumage sont usées ?",
+        "7294 H3 Tous les combien changer les bougies d'allumage ?",
+        "7340 H3 Peut-on changer les bougies d'allumage soi-même ?",
+        "7385 H3 Quelle erreur éviter avec les bougies d'allumage ?",
+        "8039 H2 Continuer la lecture",
+        "8132 H3 Changer un galet enrouleur de courroie d'accessoires : guide",
+        "8132 H3 Changer un arbre à cames : guide complet [2026]"
+      ],
+      "hauteur": "9223 → 8885 px",
+      "nœuds": "1199 → 1216"
+    },
+    "1440": {
+      "invariants": [
+        {
+          "id": "A.1 HTTP 200",
+          "ok": true
+        },
+        {
+          "id": "A.2 title, description, canonical, robots, og",
+          "ok": true
+        },
+        {
+          "id": "A.3 H1",
+          "ok": true
+        },
+        {
+          "id": "A.4 ensemble des H2 et H3",
+          "ok": true
+        },
+        {
+          "id": "A.5 ancres des sections",
+          "ok": true
+        },
+        {
+          "id": "A.6 JSON-LD",
+          "ok": true
+        },
+        {
+          "id": "A.7 texte de chaque section",
+          "ok": true
+        },
+        {
+          "id": "A.9 erreurs console et réponses ≥ 400 nouvelles",
+          "ok": true
+        }
+      ],
+      "A.4 H3 ajoutés, masqués à l'écran": [],
+      "A.8 liens retirés": [
+        "/pieces/bougie-d-allumage-686.html | pièce compatible avec votre véhicule"
+      ],
+      "A.8 liens ajoutés": [
+        "#avant-de-commencer | Avant de commencer",
+        "#quand-changer-les-bougie-d-allumage | Quand changer les bougie d'allumage",
+        "#comment-bien-choisir-bougie-d-allumage | Comment bien choisir — Bougie d'allumage",
+        "#demontage-d-une-bougie-d-allumage | Démontage d'une bougie d'allumage",
+        "#repose-et-remontage-bougie-d-allumage | repose et remontage : bougie d'allumage",
+        "# | ",
+        "#erreurs-frequentes-avec-les-bougies-d-allumage | Erreurs fréquentes avec les bougies d'allumage",
+        "#pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage | Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "#questions-frequentes-sur-les-bougie-d-allumage | Questions fréquentes sur les bougie d'allumage"
+      ],
+      "B ordre avant": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B ordre après": [
+        "avant-de-commencer",
+        "quand-changer-les-bougie-d-allumage",
+        "comment-bien-choisir-bougie-d-allumage",
+        "demontage-d-une-bougie-d-allumage",
+        "repose-et-remontage-bougie-d-allumage",
+        "erreurs-frequentes-avec-les-bougies-d-allumage",
+        "pieces-a-controler-et-a-remplacer-avec-les-bougie-d-allumage",
+        "questions-frequentes-sur-les-bougie-d-allumage"
+      ],
+      "B titres visibles après (position en px)": [
+        "583 H3 📑 Sommaire",
+        "916 H2 Avant de commencer",
+        "1355 H3 On vous propose",
+        "1416 H2 L'essentiel en 6 points",
+        "1971 H2 Quand changer les bougie d'allumage",
+        "2468 H2 Comment bien choisir — Bougie d'allumage",
+        "3409 H2 Démontage d'une bougie d'allumage",
+        "4105 H2 repose et remontage : bougie d'allumage",
+        "5772 H2 Erreurs fréquentes avec les bougies d'allumage",
+        "6636 H2 Pièces à contrôler et à remplacer avec les bougie d'allumage",
+        "7131 H2 Questions fréquentes sur les bougie d'allumage",
+        "7194 H3 Bougie d'allumage standard ou iridium ?",
+        "7239 H3 Comment savoir si mes bougies d'allumage sont usées ?",
+        "7285 H3 Tous les combien changer les bougies d'allumage ?",
+        "7330 H3 Peut-on changer les bougies d'allumage soi-même ?",
+        "7376 H3 Quelle erreur éviter avec les bougies d'allumage ?",
+        "8029 H2 Continuer la lecture",
+        "8122 H3 Changer un galet enrouleur de courroie d'accessoires : guide",
+        "8122 H3 Changer un arbre à cames : guide complet [2026]"
+      ],
+      "hauteur": "9213 → 8875 px",
+      "nœuds": "1199 → 1216"
+    }
+  }
+}

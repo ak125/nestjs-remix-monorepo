@@ -533,6 +533,54 @@ test("règle de workspace et script de hook absents, sans nouvelle exemption", (
   ]);
 });
 
+// Les deux formes des réglages : racine du dépôt, et workspace (deux dossiers plus haut).
+const reglagesPreToolUse = (...commandes) =>
+  JSON.stringify({
+    hooks: {
+      PreToolUse: commandes.map((command) => ({
+        hooks: [{ type: "command", command }],
+      })),
+    },
+  });
+
+test("commande à racine portable : script absent signalé, script suivi accepté", (t) => {
+  const commande = (script, remontee = "") =>
+    `r=/opt/automecanik/app; [ -d "$r" ] || r="\${CLAUDE_PROJECT_DIR:?}"${remontee}; bash "$r"/scripts/claude-hooks/${script}`;
+  const r = garde(t, {
+    "scripts/claude-hooks/present.sh": "exit 0\n",
+    ".claude/settings.json": reglagesPreToolUse(
+      commande("present.sh"),
+      commande("absent-racine.sh"),
+    ),
+    "workspaces/x/.claude/settings.json": reglagesPreToolUse(
+      commande("present.sh", "/../.."),
+      commande("absent-workspace.sh", "/../.."),
+    ),
+  });
+  vert(r);
+  const hooks = r.json.avis.filter((a) => a.controle === "HOOK");
+  assert.deepEqual(hooks.map((a) => [a.fichier, a.cible]).sort(), [
+    [".claude/settings.json", "scripts/claude-hooks/absent-racine.sh"],
+    [
+      "workspaces/x/.claude/settings.json",
+      "scripts/claude-hooks/absent-workspace.sh",
+    ],
+  ]);
+});
+
+test("préfixe autre que les deux formes des réglages : commande non reconnue, aucun avis HOOK", (t) => {
+  const r = garde(t, {
+    ".claude/settings.json": reglagesPreToolUse(
+      'r=/opt/automecanik/app; :; bash "$r"/scripts/claude-hooks/absent.sh',
+    ),
+  });
+  vert(r);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "HOOK"),
+    [],
+  );
+});
+
 test("même commande trois fois, une proposition stable, périmètres séparés", (t) => {
   const h = { type: "command", command: "echo fixture" };
   const groupe = { matcher: "Write", hooks: [h] };

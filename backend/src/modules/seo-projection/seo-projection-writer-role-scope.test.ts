@@ -285,6 +285,36 @@ const regressExport = (): SeoProjectionExport => ({
 });
 
 describe('writeEntity — facts/role decouple + role-scoping (non-negotiable)', () => {
+  it.each([
+    [
+      'les deux dates',
+      { updated_at: '2026-12-24', reviewed_at: '2026-12-24T09:00:00Z' },
+      [
+        { key: 'updated_at', value: '2026-12-24' },
+        { key: 'reviewed_at', value: '2026-12-24T09:00:00Z' },
+      ],
+    ],
+    [
+      'fiche non relue',
+      { updated_at: '2026-12-24' },
+      [{ key: 'updated_at', value: '2026-12-24' }],
+    ],
+    ['aucune date : jamais generated_at', {}, []],
+  ])('dates de la fiche dans les facts : %s', async (_, dates, added) => {
+    const { client, ops } = makeSupabase({
+      factsActive: new Map(),
+      blocksActive: new Map(),
+    });
+    await makeWriter(client).writeEntity(
+      { ...exportFixture(), ...dates },
+      'run-1',
+    );
+    expect(factVersionInserts(ops)[0].payload.facts).toEqual([
+      { k: 'v' },
+      ...added,
+    ]);
+  });
+
   it('trigger R3 (entité neuve) → facts written + SEULS blocs R3 écrits (jamais R4)', async () => {
     const state: MockState = {
       factsActive: new Map(),

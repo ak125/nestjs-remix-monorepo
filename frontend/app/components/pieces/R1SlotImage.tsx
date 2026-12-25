@@ -57,11 +57,15 @@ export function R1SlotImage({
   const aspectClass = ASPECT_CLASSES[aspect] ?? "aspect-[4/3]";
 
   return (
-    <figure className={`my-6 ${className}`}>
+    <figure className={className}>
       <picture>
         <source srcSet={imgSet.avifSrcSet} sizes={sizes} type="image/avif" />
         <source srcSet={imgSet.webpSrcSet} sizes={sizes} type="image/webp" />
         <img
+          ref={(image) => {
+            // Une réponse en erreur peut précéder l’hydratation et donc onError.
+            if (image?.complete && image.naturalWidth === 0) setFailedPath(path);
+          }}
           src={imgSet.fallbackSrc}
           alt={resolvedAlt}
           loading={loading}
@@ -71,7 +75,7 @@ export function R1SlotImage({
         />
       </picture>
       {caption && (
-        <figcaption className="text-xs text-slate-600 mt-1.5 text-center">
+        <figcaption className="text-xs text-neutral-600 mt-1.5 text-center">
           {caption}
         </figcaption>
       )}

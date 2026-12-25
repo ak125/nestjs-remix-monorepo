@@ -93,6 +93,11 @@ jobs:
         # and that no stop or rm names the Caddy container any more.
         run: node --test scripts/ci/prod-caddy-config.test.mjs
 
+      - name: 🧷 PROD previous scripts — behavioural proof vs stubbed docker (BLOCKING)
+        # prod-previous-assets.sh runs ONLY in release-prod.yml (deploy and rollback).
+        # This executes it against a stubbed docker and checks its wiring.
+        run: node --test scripts/ci/prod-previous-assets.test.mjs
+
       - name: 🔭 PROD observation report — behavioural proof vs stubbed docker (BLOCKING)
         # prod-observation-report.mjs runs ONLY in prod-smoke-tests.yml, on the PROD
         # host, where its verdict is all anyone sees. This drives it against a stubbed

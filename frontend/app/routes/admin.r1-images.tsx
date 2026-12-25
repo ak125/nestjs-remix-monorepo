@@ -38,20 +38,20 @@ const SLOT_META: Record<
   TYPES: {
     label: "Types",
     icon: Image,
-    badge: "Schéma",
-    description: "Schéma comparatif des variantes — section S4",
+    badge: "Photo",
+    description: "Photo des types côte à côte — section S4",
   },
   PRICE: {
     label: "Prix",
     icon: Image,
-    badge: "Infographie",
-    description: "Infographie fourchettes de prix — section S4",
+    badge: "Texte",
+    description: "Aucune image à prévoir : prix et qualité restent du texte",
   },
   LOCATION: {
     label: "Emplacement",
     icon: Image,
-    badge: "Technique",
-    description: "Vue éclatée technique — section S5",
+    badge: "Texte",
+    description: "Aucune image à prévoir : l'emplacement reste du texte",
   },
   OG: {
     label: "Social (OG)",

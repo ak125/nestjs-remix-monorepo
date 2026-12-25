@@ -209,3 +209,309 @@ export function toDiagnosticToProductKpi(
     certified: qualified,
   };
 }
+
+// ─── Mesures de département lues en base (mandat LA, 2026-12-22) ─────────────
+//
+// Fiches de fiabilité (décision 8 : définition, source, recoupement, limites,
+// confiance). Aucune de ces mesures n'a de seuil décidé : une valeur lue reste
+// UNKNOWN (« performance non évaluée »), `certified` qualifie la lecture. Une
+// lecture en échec, tronquée ou sans date lisible donne « pas de mesure », jamais
+// zéro. Aucun montant, aucune donnée de client n'est lu. « Commande payée » =
+// payée et non annulée, au sens de classifyOrderPayment
+// (command-center-kpi.service.ts), passée dans la fenêtre glissante du service.
+//
+// `paid_lines_without_supplier` — Fournisseurs (12), décision 50.
+//   Définition : lignes des commandes payées de la fenêtre sans fournisseur
+//     enregistré (`orl_spl_id` absent, vide ou '0' : même règle que
+//     fournisseurPose, order-line-supplier.service.ts ; égalité tenue par test).
+//   Source : ___xtr_order (état, dates) puis ___xtr_order_line.orl_spl_id.
+//   Recoupement : même décompte en SQL sur les deux tables, même fenêtre.
+//   Limites : « enregistré » n'est pas « confirmé par le fournisseur » ; les
+//     ruptures après commande et les équivalences de la décision 50 ne sont pas
+//     mesurées ; plus de 1000 commandes dans la fenêtre → pas de mesure.
+//   Confiance : moyenne. La colonne est écrite à la commande
+//     (order-line-supplier.service.ts) ; les lignes antérieures ne l'ont pas.
+//
+// `paid_orders_unshipped` et `delays_and_returns` — Logistique (15), décision 27.
+//   Définition : commandes payées de la fenêtre sans date d'expédition, et âge en
+//     jours, depuis le paiement, de la plus ancienne ; 0 si aucune n'attend.
+//   Source : ___xtr_order.ord_date_ship, ord_date_pay.
+//   Recoupement : même décompte en SQL ; comparer l'âge à min(ord_date_pay) des
+//     commandes payées sans ord_date_ship.
+//   Limites : une commande expédiée sans que le back-office pose la date compte
+//     comme en attente ; une commande plus ancienne que la fenêtre sort de la
+//     mesure ; les retours ne sont pas mesurés ; une commande en attente sans
+//     date de paiement lisible n'entre pas dans l'âge (mesure alors non certifiée).
+//   Confiance : moyenne. ord_date_ship n'a qu'un écrivain
+//     (order-actions.service.ts, passage à « expédiée »).
+//
+// `billing_integrity` — Finance (17), décision 26.
+//   Définition : commandes payées de la fenêtre sans aucune ligne de facture.
+//   Source : ___xtr_order puis ___xtr_invoice.inv_ord_id.
+//   Recoupement : anti-jointure SQL des commandes payées sur ___xtr_invoice.
+//   Limites : présence d'une facture seulement, ni son montant ni sa conformité ;
+//     le paiement lui-même n'est pas rapproché d'un relevé bancaire.
+//   Confiance : haute pour le décompte (lecture complète ou rien).
+//
+// `last_price_batch_age_days` — Pricing (16), décision 51.
+//   Définition : jours écoulés depuis le dernier lot d'import de tarif validé
+//     (status COMMITTED, operation absente : price-guard-signal.core.ts).
+//   Source : price_import_batches, lot validé au started_at le plus récent (tri
+//     en base, une ligne lue) ; sa date = completed_at, à défaut started_at.
+//   Recoupement : coalesce(completed_at, started_at) du lot validé trié par
+//     started_at décroissant, première ligne, en SQL.
+//   Limites : dit l'âge du dernier lot, pas la part du catalogue qu'il couvre ni
+//     le fournisseur ; « dernier » = démarré en dernier, pas terminé en dernier.
+//   Confiance : haute.
+//
+// `gamme_score_age_days` — Stratégie (03), décision 39.
+//   Définition : jours écoulés depuis le dernier calcul du score des gammes.
+//   Source : __quality_gamme_scores.computed_at le plus récent (tri en base, une
+//     ligne lue).
+//   Recoupement : max(computed_at) en SQL.
+//   Limites : l'âge seulement ; le score n'est pas qualifié et n'est pas lu.
+//   Confiance : haute pour l'âge.
+//
+// `legal_pages_last_change_days` — Juridique (18), décision 38. Information.
+//   Définition : jours écoulés depuis la dernière modification enregistrée d'une
+//     page légale.
+//   Source : ___legal_pages.updated_at le plus récent (tri en base, une ligne lue).
+//   Recoupement : max(updated_at) en SQL.
+//   Limites : aucun code du backend n'écrit cette table ; rien ne prouve que
+//     updated_at suit une modification faite à la main en base. Une page jamais
+//     modifiée (updated_at absent) n'entre pas dans la mesure.
+//   Confiance : basse tant que l'écriture de updated_at n'est pas établie.
+
+/** Identifiant de commande admis dans un filtre `in(…)` (même forme que SESSION_ID_FORMAT). */
+export const ORDER_ID_FORMAT = /^[A-Za-z0-9_-]{1,64}$/;
+
+const DAY_MS = 86_400_000;
+
+// Date ISO-8601 ou rendu texte de Postgres (« 2026-12-22 15:50:07.918123+00 »).
+const INSTANT_FORMAT =
+  /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$/;
+
+/**
+ * Instant (ms) d'une date en texte ; null si elle n'est pas lisible. Une date
+ * sans fuseau est lue en UTC : Date.parse la lirait dans le fuseau de l'hôte.
+ */
+export function parseInstant(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const m = INSTANT_FORMAT.exec(value.trim());
+  if (!m) return null;
+  const [, date, time = '00:00', seconds = '00', fraction = '', zone = 'Z'] = m;
+  const digits = zone === 'Z' ? '' : zone.slice(1).replace(':', '');
+  const offset =
+    zone === 'Z'
+      ? 'Z'
+      : `${zone[0]}${digits.slice(0, 2)}:${digits.slice(2) || '00'}`;
+  const millis = `${fraction}000`.slice(0, 3);
+  const instant = Date.parse(`${date}T${time}:${seconds}.${millis}${offset}`);
+  return Number.isNaN(instant) ? null : instant;
+}
+
+/** Jours entiers écoulés ; une date future vaut 0. */
+export function ageInDays(instant: number, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - instant) / DAY_MS));
+}
+
+/** Plus récent instant lisible ; null si aucune date n'est lisible. */
+export function latestInstant(values: readonly unknown[]): number | null {
+  let latest: number | null = null;
+  for (const value of values) {
+    const instant = parseInstant(value);
+    if (instant != null && (latest == null || instant > latest))
+      latest = instant;
+  }
+  return latest;
+}
+
+/** Même règle que fournisseurPose (order-line-supplier.service.ts). */
+export function supplierRecorded(splId: string | null | undefined): boolean {
+  return splId != null && splId.trim() !== '' && splId.trim() !== '0';
+}
+
+export interface SupplierLineRow {
+  orl_spl_id: string | null;
+}
+
+export interface SupplierLineCounts {
+  lines: number;
+  withoutSupplier: number;
+}
+
+export function countLinesWithoutSupplier(
+  rows: readonly SupplierLineRow[],
+): SupplierLineCounts {
+  return {
+    lines: rows.length,
+    withoutSupplier: rows.filter((r) => !supplierRecorded(r.orl_spl_id)).length,
+  };
+}
+
+export interface ShipmentRow {
+  ord_date_pay: string | null;
+  ord_date_ship: string | null;
+}
+
+export interface UnshippedCounts {
+  /** Commandes payées de la fenêtre. */
+  orders: number;
+  unshipped: number;
+  /** Paiement le plus ancien parmi les commandes en attente ; null si aucun n'est lisible. */
+  oldestPaidAt: number | null;
+  /** Commandes en attente sans date de paiement lisible. */
+  undated: number;
+}
+
+export function countUnshipped(rows: readonly ShipmentRow[]): UnshippedCounts {
+  const counts: UnshippedCounts = {
+    orders: rows.length,
+    unshipped: 0,
+    oldestPaidAt: null,
+    undated: 0,
+  };
+  for (const row of rows) {
+    if (row.ord_date_ship != null && row.ord_date_ship.trim() !== '') continue;
+    counts.unshipped += 1;
+    const paidAt = parseInstant(row.ord_date_pay);
+    if (paidAt == null) counts.undated += 1;
+    else if (counts.oldestPaidAt == null || paidAt < counts.oldestPaidAt)
+      counts.oldestPaidAt = paidAt;
+  }
+  return counts;
+}
+
+/** Constat d'un âge calculé sur une partie des commandes en attente ; null sinon. */
+export function unshippedNote(counts: UnshippedCounts | null): string | null {
+  if (!counts || counts.undated === 0) return null;
+  return `${counts.undated} commande(s) payée(s) en attente d'expédition sans date de paiement lisible : âge calculé sur les autres`;
+}
+
+/** Mesure lue, sans seuil décidé : valeur, statut UNKNOWN. */
+function unqualifiedKpi(
+  id: string,
+  label: string,
+  value: number,
+  unit: string,
+  certified = true,
+): LiveExecutiveKpi {
+  return { id, label, value, unit, status: 'UNKNOWN', source: 'db', certified };
+}
+
+export function toPaidLinesWithoutSupplierKpi(
+  counts: SupplierLineCounts | null,
+  windowDays: number,
+): LiveExecutiveKpi {
+  const id = 'paid_lines_without_supplier';
+  const label = `Fournisseurs — lignes de commandes payées sans fournisseur enregistré (${windowDays} j)`;
+  if (!counts) return unknownKpi(id, label);
+  return unqualifiedKpi(id, label, counts.withoutSupplier, `/${counts.lines}`);
+}
+
+export function toPaidOrdersUnshippedKpi(
+  counts: UnshippedCounts | null,
+  windowDays: number,
+): LiveExecutiveKpi {
+  const id = 'paid_orders_unshipped';
+  const label = `Logistique — commandes payées sans date d'expédition (${windowDays} j)`;
+  if (!counts) return unknownKpi(id, label);
+  return unqualifiedKpi(id, label, counts.unshipped, `/${counts.orders}`);
+}
+
+export function toDelaysAndReturnsKpi(
+  counts: UnshippedCounts | null,
+  now: Date,
+  windowDays: number,
+): LiveExecutiveKpi {
+  const id = 'delays_and_returns';
+  const label = `Logistique — âge de la plus ancienne commande payée non expédiée (${windowDays} j)`;
+  if (!counts) return unknownKpi(id, label);
+  if (counts.unshipped === 0) return unqualifiedKpi(id, label, 0, ' j');
+  // Aucune date de paiement lisible parmi les commandes en attente : pas d'âge.
+  if (counts.oldestPaidAt == null) return unknownKpi(id, label);
+  return unqualifiedKpi(
+    id,
+    label,
+    ageInDays(counts.oldestPaidAt, now),
+    ' j',
+    counts.undated === 0,
+  );
+}
+
+export interface InvoiceRow {
+  inv_ord_id: string | null;
+}
+
+export interface InvoiceCounts {
+  orders: number;
+  withoutInvoice: number;
+}
+
+/** Commandes sans aucune ligne de facture, parmi les identifiants donnés. */
+export function countWithoutInvoice(
+  orderIds: readonly string[],
+  invoices: readonly InvoiceRow[],
+): InvoiceCounts {
+  const invoiced = new Set(invoices.map((row) => row.inv_ord_id));
+  return {
+    orders: orderIds.length,
+    withoutInvoice: orderIds.filter((id) => !invoiced.has(id)).length,
+  };
+}
+
+export function toBillingIntegrityKpi(
+  counts: InvoiceCounts | null,
+  windowDays: number,
+): LiveExecutiveKpi {
+  const id = 'billing_integrity';
+  const label = `Finance — commandes payées sans facture (${windowDays} j)`;
+  if (!counts) return unknownKpi(id, label);
+  return unqualifiedKpi(id, label, counts.withoutInvoice, `/${counts.orders}`);
+}
+
+/** Âge de la plus récente date lue ; lecture absente ou aucune date lisible → pas de mesure. */
+function ageKpi(
+  id: string,
+  label: string,
+  dates: readonly unknown[] | null,
+  now: Date,
+): LiveExecutiveKpi {
+  const latest = dates && latestInstant(dates);
+  if (latest == null) return unknownKpi(id, label);
+  return unqualifiedKpi(id, label, ageInDays(latest, now), ' j');
+}
+
+export function toLastPriceBatchAgeKpi(
+  dates: readonly unknown[] | null,
+  now: Date,
+): LiveExecutiveKpi {
+  const id = 'last_price_batch_age_days';
+  return ageKpi(id, 'Pricing — âge du dernier lot de tarif validé', dates, now);
+}
+
+export function toGammeScoreAgeKpi(
+  dates: readonly unknown[] | null,
+  now: Date,
+): LiveExecutiveKpi {
+  const id = 'gamme_score_age_days';
+  return ageKpi(
+    id,
+    'Stratégie — âge du dernier calcul du score des gammes',
+    dates,
+    now,
+  );
+}
+
+export function toLegalPagesLastChangeKpi(
+  dates: readonly unknown[] | null,
+  now: Date,
+): LiveExecutiveKpi {
+  const id = 'legal_pages_last_change_days';
+  return ageKpi(
+    id,
+    'Juridique — dernière modification enregistrée d’une page légale',
+    dates,
+    now,
+  );
+}

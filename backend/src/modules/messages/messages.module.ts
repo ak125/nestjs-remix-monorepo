@@ -20,6 +20,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { DatabaseModule } from '../../database/database.module';
+import { OrdersModule } from '../orders/orders.module';
 
 // Controllers
 import { MessagesController } from './messages.controller';
@@ -43,6 +44,7 @@ import { MessagingGateway } from './messaging.gateway';
 @Module({
   imports: [
     DatabaseModule,
+    OrdersModule, // OrdersService : contrôle du numéro de commande saisi
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'fallback-secret',
       signOptions: { expiresIn: '24h' },

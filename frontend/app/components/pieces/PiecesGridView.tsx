@@ -310,7 +310,7 @@ const PieceCard = memo(function PieceCard({
             {hasStock && (
               <div className="flex items-center gap-1 text-xs text-emerald-600 mt-0.5">
                 <Truck className="w-3 h-3" />
-                <span>Livré 24-48h</span>
+                <span>Expédié sous 24-48h</span>
               </div>
             )}
           </div>
@@ -402,7 +402,7 @@ export function PiecesGridView({
   vehicleMarque,
   typeId,
 }: PiecesGridViewProps) {
-  const { handleAddToCart, loadingItems } = useListingCart(pieces, typeId);
+  const { handleAddToCart, isLoading } = useListingCart(pieces, typeId);
 
   // État pour le modal de détail
   const [selectedPieceId, setSelectedPieceId] = useState<number | null>(null);
@@ -511,7 +511,7 @@ export function PiecesGridView({
             key={piece.id}
             piece={piece}
             isSelected={selectedSet.has(piece.id)}
-            isLoading={loadingItems.has(piece.id)}
+            isLoading={isLoading(piece)}
             onSelect={onSelectPiece}
             onAddToCart={handleAddToCart}
             onOpenDetail={handleOpenDetail}

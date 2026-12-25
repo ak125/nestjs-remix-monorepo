@@ -113,6 +113,10 @@ export function mapExportBlockToDbBlock(
   if (b.applies_to != null) content.applies_to = b.applies_to;
   if (b.last_verified_at != null) content.last_verified_at = b.last_verified_at;
   if (b.consumer_pages != null) content.consumer_pages = b.consumer_pages;
+  // Étapes par montage : clés omises si absentes, donc hash inchangé pour les autres blocs.
+  if (b.mountings != null) content.mountings = b.mountings;
+  if (b.warning_md != null) content.warning_md = b.warning_md;
+  if (b.checklist_md != null) content.checklist_md = b.checklist_md;
 
   // Hash déterministe = sha256 sur une sérialisation à ordre de clés STABLE
   // (`fast-json-stable-stringify`, convention repo cf. seo-control.service.ts). Remplace
@@ -132,6 +136,16 @@ export function mapExportBlockToDbBlock(
       typeof b.confidence_base === 'number' ? b.confidence_base : null,
     kindFallback,
   };
+}
+
+/**
+ * Dates propres de la fiche (`updated_at`, `reviewed_at`), recopiées telles quelles parmi ses facts.
+ * Absentes de l'export ⇒ absentes ici : jamais remplacées par `generated_at`.
+ */
+function sheetDateFacts(exp: SeoProjectionExport): unknown[] {
+  return (['updated_at', 'reviewed_at'] as const)
+    .filter((key) => exp[key] !== undefined)
+    .map((key) => ({ key, value: exp[key] }));
 }
 
 @Injectable()
@@ -526,7 +540,7 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
         entity_id: exp.entity_id,
         status: 'active',
         content_hash: exp.content_hash,
-        facts: exp.facts,
+        facts: [...exp.facts, ...sheetDateFacts(exp)],
         run_id: runId,
       })
       .select('version_id')

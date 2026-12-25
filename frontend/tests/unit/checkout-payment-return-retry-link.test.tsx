@@ -68,7 +68,7 @@ describe("checkout-payment-return — bouton de nouvelle tentative", () => {
   afterEach(cleanup);
 
   it.each([
-    ["REFUSED", "Reessayer le paiement"],
+    ["REFUSED", "Réessayer le paiement"],
     ["CANCELLED", "Reprendre le paiement"],
   ])(
     "%s avec jeton de reprise de cette commande : lien vers la reprise",
@@ -83,7 +83,7 @@ describe("checkout-payment-return — bouton de nouvelle tentative", () => {
   );
 
   it.each([
-    ["REFUSED", "Reessayer le paiement"],
+    ["REFUSED", "Réessayer le paiement"],
     ["CANCELLED", "Reprendre le paiement"],
   ])(
     "%s sans commande en attente : lien de repli inchangé",
@@ -97,7 +97,7 @@ describe("checkout-payment-return — bouton de nouvelle tentative", () => {
   it("jeton d'une autre commande : jamais utilisé, lien de repli", async () => {
     setPendingOrder("ORD-FICTIF-2", "jeton-autre-commande");
     renderPage("REFUSED");
-    const href = await retryHref("Reessayer le paiement");
+    const href = await retryHref("Réessayer le paiement");
     // Laisse passer les effets : le lien ne doit pas basculer.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(href()).toBe(FALLBACK_HREF);
@@ -106,7 +106,7 @@ describe("checkout-payment-return — bouton de nouvelle tentative", () => {
   it("commande en attente sans jeton : lien de repli", async () => {
     setPendingOrder(ORD);
     renderPage("REFUSED");
-    const href = await retryHref("Reessayer le paiement");
+    const href = await retryHref("Réessayer le paiement");
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(href()).toBe(FALLBACK_HREF);
   });
@@ -114,7 +114,7 @@ describe("checkout-payment-return — bouton de nouvelle tentative", () => {
   it("sessionStorage illisible : lien de repli, pas d'erreur", async () => {
     sessionStorage.setItem("pendingOrder", "{pas du json");
     renderPage("REFUSED");
-    const href = await retryHref("Reessayer le paiement");
+    const href = await retryHref("Réessayer le paiement");
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(href()).toBe(FALLBACK_HREF);
   });
@@ -136,7 +136,7 @@ describe("checkout-payment-return — sauvegarde locale du panier", () => {
 
   it("SUCCESS : la sauvegarde du panier payé est effacée", async () => {
     renderPage("SUCCESS");
-    await screen.findByText("Paiement reussi !");
+    await screen.findByText("Paiement réussi !");
     await waitFor(() => expect(localStorage.getItem(BACKUP_KEY)).toBeNull());
   });
 

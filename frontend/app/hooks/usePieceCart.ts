@@ -7,6 +7,7 @@ import { logger } from "~/utils/logger";
 import { isSellable } from "~/utils/stock.utils";
 import { useCart } from "./useCart";
 import { openCartSidebar } from "./useCartSidebar";
+import { useHydrated } from "./useHydrated";
 
 export const ADD_ERROR =
   "Ajout au panier non confirmé. Vérifiez votre panier avant de réessayer.";
@@ -53,6 +54,11 @@ export function usePieceCart(typeId?: number) {
 
 export function useListingCart(pieces: PieceData[], typeId?: number) {
   const { addPiece, loadingItems } = usePieceCart(typeId);
+  const ready = useHydrated();
+  // Le bouton d’ajout dépend de React. Une pièce hors vente reste indisponible.
+  const isLoading = (piece: PieceData) =>
+    loadingItems.has(piece.id) ||
+    (!ready && isSellable(piece.price, piece.stockStatus));
   const handleAddToCart = useCallback(
     async (id: number) => {
       const piece = pieces.find((p) => p.id === id);
@@ -67,5 +73,5 @@ export function useListingCart(pieces: PieceData[], typeId?: number) {
     },
     [pieces, addPiece],
   );
-  return { handleAddToCart, loadingItems };
+  return { handleAddToCart, isLoading };
 }

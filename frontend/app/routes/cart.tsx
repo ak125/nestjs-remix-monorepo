@@ -56,6 +56,7 @@ import {
   MobileBottomBarSpacer,
 } from "~/components/layout/MobileBottomBar";
 import { Button } from "~/components/ui/button";
+import { useHydrated } from "~/hooks/useHydrated";
 import {
   cartActionSchema,
   type CartItem as CartItemType,
@@ -198,7 +199,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return data(
       {
         success: false,
-        error: "Donnees invalides",
+        error: "Données invalides",
         issues: parsed.error.flatten(),
       },
       { status: 400 },
@@ -226,6 +227,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function CartPage() {
+  const ready = useHydrated();
   const { cart, vehicle, crossSellGammes, success, error } =
     useLoaderData<typeof loader>();
   const clearFetcher = useFetcher();
@@ -358,7 +360,7 @@ export default function CartPage() {
                 className="px-6 py-3 rounded-lg"
                 variant="blue"
                 onClick={() => revalidator.revalidate()}
-                disabled={isRetrying}
+                disabled={!ready || isRetrying}
               >
                 {isRetrying ? "Nouvelle tentative…" : "Réessayer"}
               </Button>
@@ -383,7 +385,7 @@ export default function CartPage() {
           {backupItems && backupItems.length > 0 && (
             <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
               <p className="text-sm text-blue-800 mb-2">
-                Votre panier precedent contenait {backupItems.length} article
+                Votre panier précédent contenait {backupItems.length} article
                 {backupItems.length > 1 ? "s" : ""}. Voulez-vous le restaurer ?
               </p>
               <div className="flex gap-3">
@@ -414,6 +416,8 @@ export default function CartPage() {
     );
   }
 
+  const isRefused = !!(cart.summary as CartSummaryType).delivery?.refusal;
+
   return (
     <div className="min-h-[100dvh] bg-gradient-to-b from-slate-50 to-slate-100 py-4 sm:py-6">
       <Container>
@@ -428,8 +432,10 @@ export default function CartPage() {
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                 Mon panier
               </h1>
-              <p className="text-slate-600">
-                {isAnyMutating ? (
+              <p role="status" className="text-slate-600">
+                {!ready ? (
+                  "Chargement du panier…"
+                ) : isAnyMutating ? (
                   "Mise à jour du panier…"
                 ) : (
                   <>
@@ -450,7 +456,12 @@ export default function CartPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
             <div className={isAnyMutating ? "invisible" : undefined}>
-              <FreeShippingProgress subtotal={cart.summary.subtotal} />
+              <FreeShippingProgress
+                subtotal={cart.summary.subtotal}
+                zoneThreshold={
+                  (cart.summary as CartSummaryType).delivery?.free_from_subtotal
+                }
+              />
             </div>
 
             {cart.items.map((item) => (
@@ -459,7 +470,7 @@ export default function CartPage() {
                 item={item as CartItemType}
                 draft={drafts[item.id]}
                 onDraftChange={onDraftChange}
-                clearing={isClearPending}
+                locked={!ready || isClearPending}
               />
             ))}
 
@@ -496,7 +507,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(true)}
-                  disabled={isAnyMutating}
+                  disabled={!ready || isAnyMutating}
                   className="inline-flex items-center gap-1.5 min-h-[44px] text-slate-500 hover:text-red-600 text-sm transition-colors disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -548,17 +559,45 @@ export default function CartPage() {
       </Container>
 
       <MobileBottomBar>
-        <CheckoutLink
-          disabled={isAnyMutating}
-          className="flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target"
-        >
-          <span className="text-black font-bold">
-            {cart.summary.total_items} article
-            {cart.summary.total_items > 1 ? "s" : ""} &middot;{" "}
-            {formatPrice(cart.summary.total_price || cart.summary.subtotal)}
-          </span>
-          <ArrowRight className="h-5 w-5 text-black" />
-        </CheckoutLink>
+        {isRefused ? (
+          <div className="flex-1 space-y-1">
+            <div className="flex items-center gap-4 text-sm">
+              <Link
+                to="/checkout"
+                className="flex min-h-11 items-center font-bold text-red-700 underline underline-offset-2"
+              >
+                Changer d'adresse
+              </Link>
+              <span className={isAnyMutating ? "invisible" : undefined}>
+                Sous-total{" "}
+                <strong>
+                  {formatPrice(
+                    cart.summary.total_price || cart.summary.subtotal,
+                  )}
+                </strong>
+              </span>
+            </div>
+            <CheckoutLink
+              refused
+              disabled={isAnyMutating}
+              className="w-full py-3 px-4 rounded-xl flex items-center justify-center font-bold touch-target"
+            >
+              Livraison indisponible
+            </CheckoutLink>
+          </div>
+        ) : (
+          <CheckoutLink
+            disabled={isAnyMutating}
+            className="flex-1 py-3 px-4 bg-cta hover:bg-cta-hover rounded-xl flex items-center justify-center gap-2 touch-target"
+          >
+            <span className="text-black font-bold">
+              {cart.summary.total_items} article
+              {cart.summary.total_items > 1 ? "s" : ""} &middot;{" "}
+              {formatPrice(cart.summary.total_price || cart.summary.subtotal)}
+            </span>
+            <ArrowRight className="h-5 w-5 text-black" />
+          </CheckoutLink>
+        )}
       </MobileBottomBar>
 
       {/* Mini footer transactionnel (le mega footer est masqué via hideGlobalFooter) */}

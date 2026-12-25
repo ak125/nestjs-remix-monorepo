@@ -7,13 +7,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { StrictMode } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import VehicleSelector from "~/components/vehicle/VehicleSelector";
 import { enhancedVehicleApi } from "~/services/api/enhanced-vehicle.api";
 import { clearVehicleClient } from "~/utils/vehicle-cookie";
 
-vi.mock("~/services/api/enhanced-vehicle.api", () => ({
+vi.mock("~/services/api/enhanced-vehicle.api", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   enhancedVehicleApi: {
     getBrands: vi.fn(),
     getYearsByBrand: vi.fn(),
@@ -579,7 +582,8 @@ describe("VehicleSelector – marques", () => {
       .fn()
       .mockResolvedValueOnce(
         Response.json({
-          data: [{ year: 1899 }, { year: 2011 }, { year: 2101 }],
+          // 1999 sous le plancher du catalogue, 2000 incluse.
+          data: [1899, 1999, 2000, 2011, 2101].map((year) => ({ year })),
         }),
       )
       .mockResolvedValueOnce(
@@ -614,7 +618,7 @@ describe("VehicleSelector – marques", () => {
       );
     vi.stubGlobal("fetch", request);
     try {
-      await expect(api.getYearsByBrand(140)).resolves.toEqual([2011]);
+      await expect(api.getYearsByBrand(140)).resolves.toEqual([2000, 2011]);
       const types = await api.getTypes(140003, { year: 2011 });
       expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8, 9, 12]);
       expect(types.find((t) => t.type_id === 12)).toMatchObject({
@@ -715,4 +719,94 @@ describe("VehicleSelector – marques", () => {
       expect(getBrands).toHaveBeenCalledTimes(2);
     },
   );
+});
+
+describe("Marques transmises avec la page", () => {
+  it.each(["mobile-premium", "compact", "full"] as const)(
+    "rend le menu natif %s disponible avant React et conserve le premier choix",
+    async (mode) => {
+      const tree = (
+        <StrictMode>
+          <MemoryRouter>
+            <VehicleSelector mode={mode} initialBrands={[brand]} />
+          </MemoryRouter>
+        </StrictMode>
+      );
+      const host = document.createElement("div");
+      host.innerHTML = renderToString(tree);
+      const menu = host.querySelector("select")!;
+      expect(menu.disabled).toBe(false);
+      expect(menu.options[1].textContent).toContain("RENAULT");
+      menu.value = "140";
+      document.body.appendChild(host);
+      let root: Root | undefined;
+      try {
+        await act(async () => {
+          root = hydrateRoot(host, tree);
+        });
+        await waitFor(() =>
+          expect(host.querySelectorAll("select")[1].textContent).toContain(
+            "2011",
+          ),
+        );
+        expect(menu.value).toBe("140");
+        expect(getBrands).not.toHaveBeenCalled();
+        expect(enhancedVehicleApi.getYearsByBrand).toHaveBeenCalledTimes(1);
+      } finally {
+        await act(async () => root?.unmount());
+        host.remove();
+      }
+    },
+  );
+  it("reprend la requête navigateur si la liste initiale est vide", async () => {
+    render(
+      <MemoryRouter>
+        <VehicleSelector mode="compact" initialBrands={[]} />
+      </MemoryRouter>,
+    );
+    await screen.findByText("RENAULT");
+    expect(getBrands).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("partage uniquement les marques publiques validées et borne l’attente serveur", async () => {
+  const { getSelectorBrands } = await import("~/utils/vehicle-brands.server");
+  const request = vi
+    .fn()
+    .mockRejectedValueOnce(new DOMException("Délai dépassé", "TimeoutError"))
+    .mockResolvedValueOnce(
+      Response.json({ data: [{ ...brand, marque_name: "" }] }),
+    )
+    .mockResolvedValueOnce(Response.json({ data: [] }))
+    .mockResolvedValueOnce(Response.json({ data: [brand] }))
+    .mockResolvedValueOnce(
+      Response.json({
+        data: [{ ...brand, marque_id: 55, marque_name: "FIAT" }],
+      }),
+    );
+  vi.stubGlobal("fetch", request);
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  try {
+    for (let i = 0; i < 3; i++) expect(await getSelectorBrands()).toEqual([]);
+    expect(timeout).toHaveBeenCalledWith(300);
+    const [home, parts] = await Promise.all([
+      getSelectorBrands(),
+      getSelectorBrands(),
+    ]);
+    expect(home).toMatchObject([brand]);
+    expect(parts).toEqual(home);
+    expect(await getSelectorBrands()).toEqual(home);
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(request.mock.calls[0][0]).toMatch(/\/api\/vehicles\/brands$/);
+    expect(request.mock.calls[0][1].headers).toBeUndefined();
+    clock.mockReturnValue(62000);
+    expect(await getSelectorBrands()).toMatchObject([
+      { marque_id: 55, marque_name: "FIAT" },
+    ]);
+  } finally {
+    clock.mockRestore();
+    timeout.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

@@ -11,12 +11,14 @@ import {
   type VehicleType,
   type PaginationOptions,
 } from "@repo/database-types";
+import { VEHICLE_CATALOG_MIN_YEAR } from "@repo/database-types/constants";
 
 type VehicleResponse<T> = {
   data?: T;
   page?: number;
   limit?: number;
   total?: number;
+  incomplete?: boolean;
   message?: string;
   success?: boolean;
 };
@@ -132,6 +134,12 @@ function toSearchParams(
 
 // --- Mapping utilitaires (backend → types unifiés) ---
 
+export function parseVehicleBrands(
+  response: VehicleResponse<unknown[]>,
+): VehicleBrand[] {
+  return vehicleRows(response).map((row) => mapBrand(optionRow(row, "marque")));
+}
+
 function mapBrand(raw: any): VehicleBrand {
   return {
     marque_id: Number(raw.marque_id),
@@ -223,7 +231,7 @@ class EnhancedVehicleApiService {
     });
     const url = `${this.baseUrl}${this.apiPrefix}/brands${params.toString() ? `?${params}` : ""}`;
     const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    return vehicleRows(res).map((row) => mapBrand(optionRow(row, "marque")));
+    return parseVehicleBrands(res);
   }
 
   async getFeaturedBrands(): Promise<VehicleBrand[]> {
@@ -237,25 +245,65 @@ class EnhancedVehicleApiService {
 
   async getModels(
     brandId: number,
-    options?: { year?: number; includeAll?: boolean } & PaginationOptions & {
+    options?: {
+      year?: number;
+      includeAll?: boolean;
+    } & Partial<PaginationOptions> & {
         search?: string;
       },
   ): Promise<VehicleModel[]> {
-    const params = toSearchParams({
-      year: options?.year,
-      page: options?.page,
-      limit: options?.limit,
-      search: options?.search,
-      includeAll: options?.includeAll,
-    });
-    const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/models${params.toString() ? `?${params}` : ""}`;
-    const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    return vehicleRows(res).map((row) => {
-      const value = optionRow(row, "modele");
-      if (positiveInteger(value.modele_marque_id ?? value.brand_id) !== brandId)
-        throw new Error("Choix hors sélection");
-      return mapModel(value);
-    });
+    // Sans pagination explicite, le sélecteur attend tous les modèles de l'année.
+    const allPages =
+      options?.year !== undefined &&
+      options.page === undefined &&
+      options.limit === undefined;
+    const limit = allPages ? 100 : options?.limit;
+    let page = allPages ? 0 : options?.page;
+    let total: number | undefined;
+    const models = new Map<number, VehicleModel>();
+    for (;;) {
+      const params = toSearchParams({
+        year: options?.year,
+        page,
+        limit,
+        search: options?.search,
+        includeAll: options?.includeAll,
+      });
+      const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/models${params.toString() ? `?${params}` : ""}`;
+      const res = await httpJSON<VehicleResponse<unknown[]>>(url);
+
+      const rows = vehicleRows(res);
+      for (const row of rows) {
+        const value = optionRow(row, "modele");
+        if (
+          positiveInteger(value.modele_marque_id ?? value.brand_id) !== brandId
+        )
+          throw new Error("Choix hors sélection");
+        const model = mapModel(value);
+        if (models.has(model.modele_id)) throw new Error("Modèle dupliqué");
+        models.set(model.modele_id, model);
+      }
+      if (!allPages || page === undefined || limit === undefined) break;
+      if (
+        (res.page !== undefined && res.page !== page) ||
+        (res.limit !== undefined && res.limit !== limit) ||
+        (total !== undefined && res.total !== total) ||
+        rows.length > limit
+      )
+        throw new Error("Pagination des modèles incohérente");
+      total = res.total;
+      if (total === undefined && rows.length < limit) break;
+      if (
+        total === undefined ||
+        !Number.isSafeInteger(total) ||
+        total < models.size
+      )
+        throw new Error("Total des modèles invalide");
+      if (models.size === total) break;
+      if (rows.length < limit) throw new Error("Liste des modèles incomplète");
+      page++;
+    }
+    return Array.from(models.values());
   }
 
   async searchModels(brandId: number, query: string): Promise<VehicleModel[]> {
@@ -279,12 +327,10 @@ class EnhancedVehicleApiService {
     },
     onIncomplete?: () => void,
   ): Promise<VehicleType[]> {
-    // Le service des motorisations pagine par modèle sans appliquer l'année.
+    // Le sélecteur demande la liste entière, filtrée ou toutes années confondues.
     const year = options?.year;
     const allPages =
-      year !== undefined &&
-      options?.page === undefined &&
-      options?.limit === undefined;
+      options?.page === undefined && options?.limit === undefined;
     const limit = options?.limit ?? (allPages ? 100 : 50);
     let page = options?.page ?? 0;
     const result: VehicleType[] = [];
@@ -293,7 +339,9 @@ class EnhancedVehicleApiService {
     for (;;) {
       const params = toSearchParams({ ...options, page, limit });
       const url = `${this.baseUrl}${this.apiPrefix}/models/${modelId}/types?${params}`;
-      const rows = vehicleRows(await httpJSON<VehicleResponse<unknown[]>>(url));
+      const response = await httpJSON<VehicleResponse<unknown[]>>(url);
+      const rows = vehicleRows(response);
+      if (response.incomplete === true) incomplete = true;
       for (const row of rows) {
         const value = optionRow(row, "type");
         if (
@@ -306,25 +354,29 @@ class EnhancedVehicleApiService {
         });
         if (seen.has(type.type_id)) throw new Error("Motorisation dupliquée");
         seen.add(type.type_id);
-        if (year !== undefined) {
-          try {
-            type.year_from = productionBound(value.type_year_from);
-            type.year_to = productionBound(value.type_year_to);
-          } catch {
-            incomplete = true;
-            continue;
-          }
-          const from = type.year_from ?? 0;
-          const to = type.year_to ?? 9999;
-          if (from > to) {
-            incomplete = true;
-            continue;
-          }
-          if (year < from || year > to) continue;
+        // Garder le contrôle local pendant la transition entre versions du serveur.
+        try {
+          type.year_from = productionBound(value.type_year_from);
+          type.year_to = productionBound(value.type_year_to);
+        } catch {
+          incomplete = true;
+          continue;
         }
+        const from = type.year_from ?? 0;
+        const to = type.year_to ?? 9999;
+        if (from > to) {
+          incomplete = true;
+          continue;
+        }
+        if (year !== undefined && (year < from || year > to)) continue;
         result.push(type);
       }
-      if (!allPages || rows.length < limit) {
+      // Les anciens serveurs renvoient total=0 même avec des résultats.
+      const total = response.total;
+      const counted = total !== undefined && total > 0;
+      if (allPages && counted && seen.size < total && rows.length < limit)
+        throw new Error("Pagination des motorisations incomplète");
+      if (!allPages || rows.length < limit || (counted && seen.size >= total)) {
         if (incomplete) {
           // Une réponse partielle ne peut pas être assimilée à une liste vide.
           if (!result.length || !onIncomplete)
@@ -379,7 +431,7 @@ class EnhancedVehicleApiService {
   async getYearsByBrand(brandId: number): Promise<number[]> {
     const url = `${this.baseUrl}${this.apiPrefix}/brands/${brandId}/years`;
     const res = await httpJSON<VehicleResponse<unknown[]>>(url);
-    // VehiclesQuerySchema accepte seulement les années de 1900 à 2100.
+    // Même plancher que le serveur ; VehiclesQuerySchema s'arrête à 2100.
     const rows = vehicleRows(res);
     const years = rows
       .map((row) =>
@@ -387,7 +439,7 @@ class EnhancedVehicleApiService {
           row && typeof row === "object" && "year" in row ? row.year : row,
         ),
       )
-      .filter((year) => year >= 1900 && year <= 2100);
+      .filter((year) => year >= VEHICLE_CATALOG_MIN_YEAR && year <= 2100);
     if (rows.length && !years.length)
       throw new Error("Années véhicule invalides");
     return years;

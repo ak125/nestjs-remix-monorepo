@@ -4094,7 +4094,8 @@
         "runtime:backend/src/modules/messages/messages.controller.ts",
         "runtime:backend/src/modules/messages/messages.service.ts",
         "runtime:backend/src/modules/messages/messaging.gateway.ts",
-        "runtime:backend/src/modules/messages/repositories/message-data.service.ts"
+        "runtime:backend/src/modules/messages/repositories/message-data.service.ts",
+        "runtime:backend/src/modules/orders/orders.module.ts"
       ],
       "id": "runtime:backend/src/modules/messages/messages.module.ts",
       "kind": "nestjs-module",
@@ -4325,6 +4326,7 @@
     {
       "dependsOn": [
         "runtime:backend/src/modules/orders/services/order-actions.service.ts",
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/order-line-supplier.service.ts",
         "runtime:backend/src/modules/orders/services/orders.service.ts",
         "runtime:backend/src/modules/orders/services/supplier-order-preparation.service.ts",
@@ -4350,7 +4352,20 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/orders/controllers/order-actions.controller.ts",
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts"
+      ],
+      "id": "runtime:backend/src/modules/orders/controllers/order-billing.controller.ts",
+      "kind": "nestjs-controller",
+      "path": "backend/src/modules/orders/controllers/order-billing.controller.ts",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "dependsOn": [
         "runtime:backend/src/auth/auth.service.ts",
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/orders.service.ts",
         "runtime:backend/src/services/mail.service.ts"
       ],
@@ -4383,6 +4398,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/services/mail.service.ts"
       ],
       "id": "runtime:backend/src/modules/orders/listeners/order-email.listener.ts",
@@ -4400,12 +4416,14 @@
         "runtime:backend/src/modules/cart/cart.module.ts",
         "runtime:backend/src/modules/orders/controllers/order-actions.controller.ts",
         "runtime:backend/src/modules/orders/controllers/order-archive.controller.ts",
+        "runtime:backend/src/modules/orders/controllers/order-billing.controller.ts",
         "runtime:backend/src/modules/orders/controllers/orders.controller.ts",
         "runtime:backend/src/modules/orders/controllers/tickets.controller.ts",
         "runtime:backend/src/modules/orders/listeners/order-audit.listener.ts",
         "runtime:backend/src/modules/orders/listeners/order-email.listener.ts",
         "runtime:backend/src/modules/orders/services/order-actions.service.ts",
         "runtime:backend/src/modules/orders/services/order-archive.service.ts",
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/order-calculation.service.ts",
         "runtime:backend/src/modules/orders/services/order-cleanup.service.ts",
         "runtime:backend/src/modules/orders/services/order-line-supplier.service.ts",
@@ -4425,6 +4443,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/orders/services/order-billing.service.ts",
         "runtime:backend/src/modules/orders/services/order-line-supplier.service.ts",
         "runtime:backend/src/modules/orders/services/orders.service.ts"
       ],
@@ -4440,6 +4459,18 @@
       "id": "runtime:backend/src/modules/orders/services/order-archive.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/orders/services/order-archive.service.ts",
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "LIVE"
+    },
+    {
+      "dependsOn": [
+        "runtime:backend/src/modules/orders/services/orders.service.ts",
+        "runtime:backend/src/services/mail.service.ts"
+      ],
+      "id": "runtime:backend/src/modules/orders/services/order-billing.service.ts",
+      "kind": "nestjs-service",
+      "path": "backend/src/modules/orders/services/order-billing.service.ts",
       "schemaVersion": "1.0.0",
       "sourceConfidence": "medium",
       "status": "LIVE"
@@ -8111,7 +8142,9 @@
       "status": "LIVE"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "runtime:backend/src/modules/support/services/contact.service.ts"
+      ],
       "id": "runtime:backend/src/modules/support/services/leads.service.ts",
       "kind": "nestjs-service",
       "path": "backend/src/modules/support/services/leads.service.ts",
@@ -8214,6 +8247,7 @@
       "dependsOn": [
         "runtime:backend/src/auth/auth.module.ts",
         "runtime:backend/src/database/database.module.ts",
+        "runtime:backend/src/modules/orders/orders.module.ts",
         "runtime:backend/src/modules/support/controllers/ai-support.controller.ts",
         "runtime:backend/src/modules/support/controllers/claim.controller.ts",
         "runtime:backend/src/modules/support/controllers/contact.controller.ts",
@@ -8503,7 +8537,6 @@
       "dependsOn": [
         "runtime:backend/src/auth/auth.module.ts",
         "runtime:backend/src/database/database.module.ts",
-        "runtime:backend/src/modules/messages/messages.module.ts",
         "runtime:backend/src/modules/users/controllers/addresses.controller.ts",
         "runtime:backend/src/modules/users/controllers/password.controller.ts",
         "runtime:backend/src/modules/users/controllers/user-shipment.controller.ts",
@@ -8733,6 +8766,7 @@
     },
     {
       "dependsOn": [
+        "runtime:backend/src/modules/vehicles/services/core/vehicle-cache.service.ts",
         "runtime:backend/src/modules/vehicles/services/data/vehicle-types.service.ts",
         "runtime:backend/src/modules/vehicles/services/search/vehicle-search.service.ts",
         "runtime:backend/src/modules/vehicles/vehicles.service.ts"

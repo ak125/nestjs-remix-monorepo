@@ -1087,11 +1087,6 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
-  - glob: docker/**
-    domain: D13
-    owner: '@ak125'
-    sourceConfidence: medium
-    risk: high
   - glob: frontend/app/components/**
     domain: D8
     owner: '@ak125/frontend-team'
@@ -1122,6 +1117,33 @@ entries:
     owner: '@ak125/admin-team'
     sourceConfidence: medium
     risk: medium
+  # Écrans de zone STOP (facture, commande, paiement, stock) : circuit élevé.
+  # Globs exacts, plus longs que les globs généraux : ils l'emportent sur eux.
+  - glob: frontend/app/routes/account_.orders.$orderId.invoice.tsx
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.invoices._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.orders._index.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.payments.$paymentId.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
+  - glob: frontend/app/routes/admin.stock.tsx
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: medium
+    risk: high
   - glob: packages/database-types/**
     domain: D13
     owner: '@ak125'
@@ -1772,6 +1794,29 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Logo et icônes de la marque (SVG sources et WebP servis), mandats LT-4 et LT-7.
+  - glob: frontend/public/logo-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  - glob: frontend/public/icon-*
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  # Images de partage : SVG sources et WebP servis (mandat LT-12).
+  - glob: frontend/public/images/og/**
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
+  # Dessins des étapes des pages conseils, SVG servis (mandat NM).
+  - glob: frontend/public/images/etapes/**
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -1991,3 +2036,212 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Textes des pages légales, téléphone de ___config et règle de marque
+  # delivery_claims (mandat LR). Couvre .sql + .down.sql. Lot transverse
+  # support / config / marketing : D15 / @ak125, comme #1619.
+  - glob: backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
+  # Textes de __seo_gamme_conseil (filtre à carburant, filtre à huile), de
+  # __seo_gamme (page R1 du filtre à huile) et de __blog_advice (carter d'huile,
+  # pulseur d'air) : serrages sans source et phrases fautives (mandat LT).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_marque (description Renault), __seo_r7_pages et
+  # __seo_r8_pages : champs de la carte grise et kilométrages sans source
+  # (mandat MG). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r7_r8_carte_grise_kilometrages_mandat_mg*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Textes de __seo_r1_gamme_slots (points à vérifier avant l'achat, page R1) :
+  # accents rétablis et budgets sans source retirés (mandat KD-44).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261223_seo_r1_points_a_verifier_accents_budgets_mandat_kd44*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+
+  # Textes de __seo_gamme_conseil (conseils, page R3) : mots collés, accents,
+  # apostrophes et caractères illisibles (mandat KD-49).
+  # Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r3_textes_abimes_mandat_kd49*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+
+  # Colonne rip_credit (auteur des photos) de __seo_r1_image_prompts et
+  # __seo_r3_image_prompts (mandat NM). Aucune donnée.
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261225_seo_r1_r3_image_prompts_rip_credit_mandat_nm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Textes Google sans prix et carte grise, autres gammes (mandat ME-26, lots B et C).
+  # Couvre .sql + .down.sql de ces deux lots seulement. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+  - glob: backend/supabase/migrations/20261224_seo_carte_grise_code_moteur_mandat_me26c*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Photos de quatre modèles dans auto_modele.modele_pic (mandat MI).
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261224_auto_modele_photos_partner_clio_megane_captur_mandat_mi*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Pages en cache refaites après ces photos : 64 pages véhicule et la gamme 478 (mandat MI).
+  # Couvre .sql + .down.sql de ce fichier seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261225_page_cache_photos_quatre_modeles_mandat_mi*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Deux modèles au nom coréen masqués, réversible (mandat NI, action 10-A11).
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+  # Données de __seo_gamme_conseil (« Erreurs à éviter », 8 gammes) : mots interdits affichés
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à huile : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_huile_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à air : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_air_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à carburant : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_carburant_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil du filtre d'habitacle : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_d_habitacle_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et description Google du filtre de boîte auto : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à huile : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_huile_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à air : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_air_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à carburant : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_carburant_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre d'habitacle : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_d_habitacle_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre de boîte auto : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_de_boite_auto_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Trente pages gammes : délais et livraison reformulés (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du disque de frein : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_disque_de_frein_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Guide affiché des cinq filtres et du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_affiche_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Grand titre du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_disque_de_frein_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Photos de la page gamme du filtre à huile, images de partage huile et air. Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
+  - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+
+  # Facturation du site : migration factures et avoirs, documents pour le comptable
+  # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261117_order_billing_capture_invoice*.sql
+    domain: D11
+    owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: high
+  - glob: docs/facturation/**
+    domain: D11
+    owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: low

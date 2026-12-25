@@ -65,6 +65,13 @@ import { PublicBreadcrumb } from "../components/ui/PublicBreadcrumb";
 import { usePiecesFilters } from "../hooks/use-pieces-filters";
 import { type PieceData } from "../types/pieces-route.types";
 
+// Filtres et tri partagés avec le hook
+import {
+  convertStarsToNote,
+  getPriceRange,
+  sortPiecesInPlace,
+} from "../utils/pieces-filters.utils";
+
 // Mappers
 import {
   mapSearchResultsToPieces,
@@ -501,14 +508,16 @@ export default function SearchPage() {
   // État pour affichage mobile des filtres
   const [showFilters, setShowFilters] = useState(false);
 
-  // Groupes filtrés (appliquer filtres locaux aux groupes accumulés)
+  // Groupes filtrés puis triés (filtres locaux appliqués aux groupes accumulés).
+  // Pas de projection de filteredProducts : le hook ne reçoit que les gammes à
+  // référence exacte, alors qu'une page suivante peut en afficher d'autres.
   const filteredGroups = useMemo(() => {
     if (!allGroupedPieces.length) return [];
 
     return allGroupedPieces
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((piece) => {
+      .map((group) => {
+        // filter() rend une copie : le tri ne touche pas les données du loader
+        const items = group.items.filter((piece) => {
           // Appliquer les mêmes filtres que filteredProducts
           if (
             activeFilters.brands.length &&
@@ -520,29 +529,30 @@ export default function SearchPage() {
             piece.quality !== activeFilters.quality
           )
             return false;
-          if (activeFilters.priceRange !== "all") {
-            const price = piece.price;
-            if (activeFilters.priceRange === "low" && price >= 50) return false;
-            if (
-              activeFilters.priceRange === "medium" &&
-              (price < 50 || price >= 150)
-            )
-              return false;
-            if (activeFilters.priceRange === "high" && price < 150)
-              return false;
-          }
+          if (
+            activeFilters.priceRange !== "all" &&
+            getPriceRange(piece) !== activeFilters.priceRange
+          )
+            return false;
+          if (
+            activeFilters.position &&
+            activeFilters.position !== "all" &&
+            piece.side !== activeFilters.position
+          )
+            return false;
           // Filtre stock DÉSACTIVÉ (flux tendu)
           // Stock non fiable, ne pas filtrer
-          if (activeFilters.minNote) {
-            const stars = piece.stars || 3;
-            const note = Math.round((stars / 6) * 10);
-            if (note < activeFilters.minNote) return false;
-          }
+          if (
+            activeFilters.minNote &&
+            convertStarsToNote(piece.stars) < activeFilters.minNote
+          )
+            return false;
           return true;
-        }),
-      }))
+        });
+        return { ...group, items: sortPiecesInPlace(items, sortBy) };
+      })
       .filter((group) => group.items.length > 0);
-  }, [allGroupedPieces, activeFilters]);
+  }, [allGroupedPieces, activeFilters, sortBy]);
 
   // Handler sélection pièce (mode comparaison)
   const handleSelectPiece = useCallback(

@@ -157,7 +157,6 @@ entries:
     criticality: P1
     globs:
       - "backend/src/config/**"
-      - "docker/**"
       - ".github/workflows/**"
       - "scripts/**"
       - "packages/database-types/**"

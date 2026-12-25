@@ -69,4 +69,19 @@ describe("ChatWidget SSE metadata", () => {
     expect(screen.getByText("2. Quel vehicule ?")).toBeTruthy();
     expect(screen.getByText("Citations techniques")).toBeTruthy();
   });
+
+  it("ouvre la discussion depuis la barre du bas", () => {
+    render(<ChatWidget docked />);
+    fireEvent.click(screen.getByLabelText("Ouvrir le chat"));
+    expect(screen.getByPlaceholderText("Posez votre question...")).toBeTruthy();
+  });
+
+  it("forme sa propre barre et réserve sa place sur une page sans BottomNav", () => {
+    const { container } = render(<ChatWidget />);
+    const bar = screen.getByLabelText("Ouvrir le chat");
+    expect(bar.className).toContain("inset-x-0 bottom-0");
+    expect(bar.className).toContain("bg-white");
+    const space = container.querySelector("[aria-hidden].h-15");
+    expect(space?.className).toContain("lg:hidden");
+  });
 });

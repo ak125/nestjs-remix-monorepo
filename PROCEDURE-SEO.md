@@ -21,19 +21,6 @@ Lire le TOP 10 par ROI. Choisir 1-3 gammes a traiter.
 -- Copier scripts/seo/batch-audit.sql dans MCP Supabase
 ```
 
-### Etape 1.5 — Verifier la suffisance RAG (2 min/gamme)
-
-Avant de chercher des mots-cles, verifier que le RAG est suffisant :
-
-```bash
-python scripts/seo/rag-check.py {slug}
-# ou pour toutes les gammes :
-python scripts/seo/rag-check.py --missing-only
-```
-
-Si des blocs sont manquants → passer a l'etape 2 d'abord.
-Si tout est OK → passer directement a l'etape 3.
-
 ### Etape 2 — Enrichir le RAG (15-30 min/gamme)
 
 Pour chaque gamme bloquee, ouvrir le fichier RAG et completer les blocs manquants :
@@ -228,9 +215,6 @@ WHERE sgc_pg_id = '{pg_id}' AND sgc_section_type = '{section}'
 |----------|-------|-------|
 | `python scripts/seo/seo-queries.py {slug}` | Generer requetes keyword depuis RAG | 1s |
 | `python scripts/seo/seo-queries.py --batch 10` | Requetes pour 10 gammes | 2s |
-| `python scripts/seo/rag-check.py {slug}` | Verifier suffisance RAG 1 gamme | 1s |
-| `python scripts/seo/rag-check.py --all` | Audit RAG 221 gammes | 5s |
-| `python scripts/seo/rag-check.py --missing-only` | Gammes avec blocs manquants | 5s |
 | `python scripts/seo/paa-inject.py {slug}` | Injecter PAA dans DB | 2s |
 | `python scripts/seo/paa-inject.py {slug} --dry-run` | Simulation injection | 1s |
 | `python scripts/seo/import_csv_google.py {csv} {pg_id}` | Import CSV Google KW Planner | 5s |
@@ -265,7 +249,6 @@ FROM __seo_gamme_conseil WHERE sgc_pg_id = '{pg_id}' ORDER BY sgc_order;
 |---------|------|
 | `rag/knowledge/gammes/{slug}.md` | Source de verite RAG par gamme |
 | `scripts/seo/seo-queries.py` | Generateur requetes keyword depuis RAG |
-| `scripts/seo/rag-check.py` | Verificateur suffisance RAG |
 | `scripts/seo/paa-inject.py` | Injecteur PAA dans DB |
 | `scripts/seo/batch-audit.sql` | Dashboard SQL rapide |
 | `scripts/seo/import_csv_google.py` | Import CSV Google Keyword Planner |

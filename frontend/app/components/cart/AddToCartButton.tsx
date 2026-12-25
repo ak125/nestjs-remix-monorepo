@@ -52,12 +52,12 @@ export const AddToCartButton = memo(function AddToCartButton({
 
   const handleAddToCart = useCallback(async () => {
     if (quantity <= 0) {
-      setErrorMessage("La quantite doit etre superieure a 0");
+      setErrorMessage("La quantité doit être supérieure à 0");
       return;
     }
 
     if (piece.stock !== "En stock" && quantity > 1) {
-      setErrorMessage("Stock limite, veuillez reduire la quantite");
+      setErrorMessage("Stock limité, veuillez réduire la quantité");
       return;
     }
 
@@ -71,7 +71,7 @@ export const AddToCartButton = memo(function AddToCartButton({
       createFlyingAnimation(buttonRef.current);
     }
 
-    showSuccess(`${piece.name} ajoute au panier (${quantity}x)`);
+    showSuccess(`${piece.name} ajouté au panier (${quantity}x)`);
     triggerCartBadgeBounce();
 
     try {

@@ -1,30 +1,24 @@
 /**
- * ConseilSections — Dispatcher for S2-S8 conseil sections.
+ * ConseilSections — Dispatcher for S1-S8 conseil sections.
  * Routes each sectionType to its Guide design system component.
- * Fallback: generic card for S3 (and any future types).
+ * Fallback: reading card for S1, S2, S3 (and any future types).
  */
 
-import { FileText } from "lucide-react";
-import { SectionImage } from "~/components/content/SectionImage";
+import { useState } from "react";
 import {
-  GuideAlert,
-  GuideSteps,
   GuideChecklist,
-  MiniDiagnosticTable,
+  GuideErrors,
   GuideFaq,
   GuideParts,
+  GuideSteps,
+  GuideText,
+  MiniDiagnosticTable,
   SoftCTA,
 } from "~/components/guide";
 import { annotateGlossaryTerms } from "~/components/guide/GlossaryTooltip";
-import { HtmlContent } from "~/components/seo/HtmlContent";
-import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { GarageCallout } from "./GarageCallout";
-import {
-  type GammeConseil,
-  getSectionStyle,
-  SectionIcon,
-  slugifyTitle,
-} from "./section-config";
+import { type GammeConseil } from "./section-config";
+import { SummarySnippet } from "./SummarySnippet";
 
 interface ConseilSectionsProps {
   sections: GammeConseil[];
@@ -40,135 +34,81 @@ export function ConseilSections({
   pgId,
   buyingGuideHref,
 }: ConseilSectionsProps) {
-  return (
-    <>
-      {sections.map((conseilItem, index) => {
-        // --- Reusable image block for sections with approved images ---
-        const sectionImage = conseilItem.image ? (
-          <SectionImage
-            hideOnError
-            src={conseilItem.image.src}
-            alt={conseilItem.image.alt}
-            caption={conseilItem.image.caption}
-            placement="full"
-            size="lg"
-            priority={conseilItem.image.loading === "eager"}
-          />
-        ) : null;
+  // Montage choisi par le lecteur : un seul choix pour la dépose, la pose et les contrôles.
+  const [mounting, setMounting] = useState<string>();
+  const firstChoice = sections.findIndex((section) =>
+    section.content.includes("<section data-mounting"),
+  );
 
-        // --- Per-type dispatcher (Guide design system) ---
-        if (conseilItem.sectionType === "S2") {
-          return (
-            <div key={index}>
-              <GuideAlert section={conseilItem} severity="warning" />
-              {sectionImage}
-            </div>
-          );
-        }
-        if (conseilItem.sectionType === "S5") {
-          return (
-            <GuideAlert key={index} section={conseilItem} severity="danger" />
-          );
-        }
-        if (conseilItem.sectionType === "S6") {
-          return (
-            <GuideChecklist key={index} section={conseilItem} variant="after" />
-          );
-        }
-        if (conseilItem.sectionType === "S4_DEPOSE") {
-          return (
-            <div key={index}>
-              <GuideSteps section={conseilItem} variant="depose" />
-              {sectionImage}
-            </div>
-          );
-        }
-        if (conseilItem.sectionType === "S4_REPOSE") {
-          return (
-            <GuideSteps key={index} section={conseilItem} variant="repose" />
-          );
-        }
-        if (conseilItem.sectionType === "S_GARAGE") {
-          return <GarageCallout key={index} section={conseilItem} />;
-        }
-        if (conseilItem.sectionType === "S2_DIAG") {
-          return <MiniDiagnosticTable key={index} section={conseilItem} />;
-        }
-        if (conseilItem.sectionType === "S8") {
-          return <GuideFaq key={index} section={conseilItem} />;
-        }
-        if (conseilItem.sectionType === "S7") {
-          return (
-            <GuideParts
-              key={index}
-              section={conseilItem}
-              pgAlias={pgAlias}
-              pgId={pgId}
-            />
-          );
-        }
-
-        // --- Generic card fallback (S3 + any future types) ---
-        const style = getSectionStyle(conseilItem.sectionType);
-        const content = annotateGlossaryTerms(conseilItem.content);
-
+  function renderSection(section: GammeConseil, index: number) {
+    const choice = {
+      name: mounting,
+      onChange: setMounting,
+      linked: index > firstChoice,
+    };
+    switch (section.sectionType) {
+      case "S1":
+      case "S2":
+        return <GuideText section={section} />;
+      case "S2_DIAG":
+        return <MiniDiagnosticTable section={section} />;
+      case "S4_DEPOSE":
+      case "S4_REPOSE":
+        return <GuideSteps section={section} choice={choice} />;
+      case "S5":
+        return <GuideErrors section={section} />;
+      case "S6":
+        return <GuideChecklist section={section} choice={choice} />;
+      case "S_GARAGE":
+        return <GarageCallout section={section} />;
+      case "S7":
         return (
-          <div
-            key={index}
-            id={conseilItem.anchor ?? slugifyTitle(conseilItem.title)}
-            className="mb-8"
+          <GuideParts
+            showCatalogue={false}
+            section={section}
+            pgAlias={pgAlias}
+            pgId={pgId}
+          />
+        );
+      case "S8":
+        return <GuideFaq section={section} />;
+      default:
+        return (
+          <GuideText
+            section={{
+              ...section,
+              content: annotateGlossaryTerms(section.content),
+            }}
           >
-            <Card
-              className={`shadow-xl border-2 ${style.border} overflow-hidden`}
-            >
-              <CardHeader className={`${style.headerBg} text-white`}>
-                <h2 className="flex items-center gap-2 text-2xl font-semibold leading-none tracking-tight">
-                  <SectionIcon type={conseilItem.sectionType} />
-                  {conseilItem.title}
-                </h2>
-              </CardHeader>
-              <CardContent className="p-6">
-                <HtmlContent
-                  html={content}
-                  className="text-sm text-gray-700 leading-relaxed
-                    [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline-offset-2
-                    [&_strong]:font-semibold [&_strong]:text-gray-900
-                    [&_table]:w-full [&_table]:border-collapse [&_table]:my-4
-                    [&_th]:bg-gray-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left
-                    [&_th]:text-xs [&_th]:font-semibold [&_th]:text-gray-800 [&_th]:uppercase
-                    [&_td]:px-3 [&_td]:py-2 [&_td]:border-t [&_td]:border-gray-100
-                    [&_td]:align-top [&_td]:text-gray-700
-                    [&_tr:hover_td]:bg-gray-50/50"
-                  trackLinks={true}
+            {section.sectionType === "S3" && pgAlias && pgId && (
+              <div className="mt-3 flex flex-col items-start [&>a]:min-h-11 [&>a]:text-secondary">
+                <SoftCTA
+                  label="Vérifier la compatibilité avec votre véhicule"
+                  href={`/pieces/${pgAlias}-${pgId}.html`}
+                  variant="inline"
                 />
-                {conseilItem.sources.length > 0 && (
-                  <div className="mt-3 pt-2 border-t border-gray-100 flex items-center gap-1.5 text-[10px] text-gray-400">
-                    <FileText className="w-3 h-3" />
-                    Rédaction : {conseilItem.sources.join(" · ")}
-                  </div>
-                )}
-              </CardContent>
-              {sectionImage && <div className="px-6 pb-2">{sectionImage}</div>}
-              {conseilItem.sectionType === "S3" && pgAlias && pgId && (
-                <div className="px-6 pb-4 flex flex-col gap-2">
+                {buyingGuideHref && (
                   <SoftCTA
-                    label="Vérifier la compatibilité avec votre véhicule"
-                    href={`/pieces/${pgAlias}-${pgId}.html`}
+                    label="Consulter notre guide d'achat complet"
+                    href={buyingGuideHref}
                     variant="inline"
                   />
-                  {buyingGuideHref && (
-                    <SoftCTA
-                      label="Consulter notre guide d'achat complet"
-                      href={buyingGuideHref}
-                      variant="inline"
-                    />
-                  )}
-                </div>
-              )}
-            </Card>
-          </div>
+                )}
+              </div>
+            )}
+          </GuideText>
         );
-      })}
+    }
+  }
+
+  return (
+    <>
+      {sections.map((section, index) => (
+        <div key={index}>
+          {renderSection(section, index)}
+          {index === 0 && <SummarySnippet conseil={sections} />}
+        </div>
+      ))}
     </>
   );
 }
