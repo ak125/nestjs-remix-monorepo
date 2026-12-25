@@ -102,12 +102,52 @@ echo '{"tool_name":"Edit","tool_input":{"file_path":"/opt/automecanik/app/log.md
 assert_exit "posttool non-matching file → exit 0" "0" "$?"
 
 # Cas 5 : édition d'un SKILL.md → le validateur tourne sur CE skill (`--skill <nom>`,
-# racine lue dans le chemin). Avant : argument positionnel ignoré, clé lue hors `tool_input`.
-rm -f /tmp/skills-frontmatter.log
-echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$REPO_ROOT/.claude/skills/db-migration/SKILL.md\"}}" \
-  | bash scripts/claude-hooks/posttool-lint-check.sh > /tmp/h1e-out 2> /tmp/h1e-err
+# racine lue dans le chemin), et son verdict atteint Claude. Validateur factice en échec :
+# l'ancien cas lisait /tmp/skills-frontmatter.log, que le hook n'écrit plus.
+SF=$(mktemp -d)
+mkdir -p "$SF/.claude/skills/essai" "$SF/scripts/governance"
+echo x > "$SF/.claude/skills/essai/SKILL.md"
+echo 'console.log("args:" + process.argv.slice(2).join(" ")); process.exit(1);' > "$SF/scripts/governance/validate-skills-frontmatter.js"
+OUT=$(jq -nc --arg p "$SF/.claude/skills/essai/SKILL.md" '{tool_name: "Edit", tool_input: {file_path: $p}}' \
+  | bash scripts/claude-hooks/posttool-lint-check.sh 2>/dev/null)
 assert_exit "posttool SKILL.md edit → exit 0 (warn-only)" "0" "$?"
-assert_contains "posttool SKILL.md edit → validateur lancé sur 1 skill" "evaluating 1 skill" "$(cat /tmp/skills-frontmatter.log 2>/dev/null)"
+assert_contains "posttool SKILL.md edit → validateur lancé sur ce skill, verdict transmis à Claude" "args:--skill essai" \
+  "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$OUT")"
+rm -rf "$SF"
+
+# Cas 6 : TypeScript. L'avis doit atteindre Claude (JSON additionalContext) ; avant, la
+# dernière ligne d'ESLint étant vide, aucune erreur n'était jamais signalée.
+LINT_ROOT=/opt/automecanik/app
+if [ -x "$LINT_ROOT/node_modules/.bin/eslint" ]; then
+  LF=$(mktemp -d)
+  git init -q "$LF"
+  mkdir -p "$LF/backend/src" "$LF/frontend/app"
+  printf 'const x: number = 1;\nif (x) {\n' | tee "$LF/backend/src/casse.ts" > "$LF/frontend/app/casse.tsx"
+  printf "import { x } from './y';\nexport const a = 1;\n" > "$LF/backend/src/import-inutilise.ts"
+  lint_ctx() { # lint_ctx <fichier> → texte transmis à Claude
+    jq -nc --arg p "$LF/$1" '{tool_name: "Edit", tool_input: {file_path: $p}}' \
+      | bash scripts/claude-hooks/posttool-lint-check.sh 2>/dev/null \
+      | jq -r '.hookSpecificOutput.additionalContext // empty'
+  }
+  assert_contains "posttool backend cassé → avis transmis à Claude" "Parsing error" "$(lint_ctx backend/src/casse.ts)"
+  assert_contains "posttool frontend cassé → avis transmis à Claude" "Parsing error" "$(lint_ctx frontend/app/casse.tsx)"
+  assert_contains "posttool import inutilisé seul → aucun avis" "^vide$" "$(lint_ctx backend/src/import-inutilise.ts | grep . || echo vide)"
+  printf 'a { color: red; }\n' > "$LF/frontend/app/style.css"
+  echo '{"a": 1}' > "$LF/backend/src/donnees.json"
+  assert_contains "posttool CSS → ESLint non lancé" "^vide$" "$(lint_ctx frontend/app/style.css | grep . || echo vide)"
+  assert_contains "posttool JSON → ESLint non lancé" "^vide$" "$(lint_ctx backend/src/donnees.json | grep . || echo vide)"
+  jq -nc --arg p "$LF/backend/src/casse.ts" '{tool_input: {file_path: $p}}' \
+    | bash scripts/claude-hooks/posttool-lint-check.sh >/dev/null 2>&1
+  assert_exit "posttool TypeScript cassé → exit 0 (warn-only)" "0" "$?"
+  # Worktree avec ses propres dépendances : son ESLint, factice ici et en panne, est préféré.
+  mkdir -p "$LF/node_modules/.bin"
+  printf '#!/bin/sh\nexit 2\n' > "$LF/node_modules/.bin/eslint"
+  chmod +x "$LF/node_modules/.bin/eslint"
+  assert_contains "posttool ESLint du worktree préféré, panne signalée" "non exécuté.*code 2" "$(lint_ctx backend/src/casse.ts)"
+  rm -rf "$LF"
+else
+  echo "  NON EXÉCUTÉ : cas TypeScript, ESLint absent de $LINT_ROOT"
+fi
 
 # ============================================================
 # Hook 2 : sessionstart-workspace-context.sh
@@ -259,7 +299,7 @@ CB=$(mktemp -d)
 mkdir -p "$CB/home/.claude/ide" "$CB/state"
 run_orphan() { # run_orphan <state_dir> <journal> [args…]
   local dir="$1" log="$2"; shift 2
-  HOME="$CB/home" CRON_STATE_DIR="$dir" CLAUDE_ORPHAN_LOG="$log" \
+  HOME="$CB/home" CRON_STATE_DIR="$dir" CLAUDE_ORPHAN_LOG="$log" CLAUDE_AGENT_COUNT_DIR="$CB" \
     CLAUDE_ORPHAN_PATTERN="zz-aucun-processus-$$" \
     bash scripts/claude-hooks/clean-orphan-claude.sh "$@" >/dev/null 2>&1
 }
