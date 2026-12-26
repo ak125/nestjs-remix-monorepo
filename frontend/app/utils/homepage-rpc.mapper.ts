@@ -3,7 +3,7 @@ import {
   type BlogArticle,
   type CatalogFamily,
   BLOG,
-  CATS,
+  HOME_GAMMES_PREVIEW,
   IMG_PROXY_FAMILIES,
   IMG_PROXY_LOGOS,
   MARQUES,
@@ -17,10 +17,6 @@ import {
   type HomepageEquipementier,
   type HomepageBlogArticle,
 } from "./homepage-rpc.schema";
-
-// ─── Constants ──────────────────────────────────────────
-/** Max gammes per family in initial SSR (rest loaded on expand) */
-const INITIAL_GAMMES_PER_FAMILY = 3;
 
 /** Marque telle que l'API l'envoie (`marque_*`) → marque affichée. */
 export function toBrandItem(b: HomepageBrand): BrandItem {
@@ -76,7 +72,7 @@ export function mapHomepageRpcToLoaderData(
 
   const data = rpcRaw as HomepageRpcData;
 
-  // Slim families: limit gammes to INITIAL_GAMMES_PER_FAMILY, strip pg_name_meta
+  // Slim families: limit gammes to HOME_GAMMES_PREVIEW, strip pg_name_meta
   const families: SlimFamily[] = (data.catalog?.families ?? []).map((f) => {
     const allGammes = f.gammes ?? [];
     return {
@@ -84,7 +80,7 @@ export function mapHomepageRpcToLoaderData(
       mf_name: f.mf_name,
       mf_pic: f.mf_pic,
       mf_description: f.mf_description,
-      gammes: allGammes.slice(0, INITIAL_GAMMES_PER_FAMILY).map((g) => ({
+      gammes: allGammes.slice(0, HOME_GAMMES_PREVIEW).map((g) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
@@ -126,14 +122,14 @@ export function mapFamiliesFromSplit(raw: unknown): SlimFamily[] {
       mf_name: f.mf_name,
       mf_pic: f.mf_pic,
       mf_description: f.mf_description,
-      gammes: allGammes.slice(0, INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+      gammes: allGammes.slice(0, HOME_GAMMES_PREVIEW).map((g: any) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
         pg_img: g.pg_img,
       })),
       gammes_count: f.gammes_count ?? allGammes.length,
-      more_gammes: allGammes.slice(INITIAL_GAMMES_PER_FAMILY).map((g: any) => ({
+      more_gammes: allGammes.slice(HOME_GAMMES_PREVIEW).map((g: any) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
         pg_name: g.pg_name,
@@ -171,7 +167,7 @@ export function mapBelowFoldData(raw: unknown): {
   };
 }
 
-// ─── Families → CatalogFamily[] (with fallback) ─────────
+// ─── Families → CatalogFamily[] ─────────
 const toGammeLink = (g: {
   pg_id: number;
   pg_alias: string;
@@ -182,28 +178,18 @@ const toGammeLink = (g: {
 });
 
 export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
-  if (families.length > 0) {
-    return families.map((f) => ({
-      mf_id: f.mf_id,
-      img: f.mf_pic ? `${IMG_PROXY_FAMILIES}/${f.mf_pic}` : undefined,
-      i: "\u{1F4E6}",
-      n: f.mf_name,
-      desc: f.mf_description || "",
-      color: getFamilyTheme(f.mf_name).gradient,
-      gammes: (f.gammes ?? []).map(toGammeLink),
-      gammes_count: f.gammes_count,
-      searchGammes: [...(f.gammes ?? []), ...(f.more_gammes ?? [])].map(
-        toGammeLink,
-      ),
-    }));
-  }
-
-  return CATS.map((c) => ({
-    ...c,
-    desc: c.desc || "",
-    color: getFamilyTheme(c.n).gradient,
-    img: c.pic ? `${IMG_PROXY_FAMILIES}/${c.pic}` : undefined,
-    gammes: c.sub.map((s) => ({ name: s, link: "#" })),
+  return families.map((f) => ({
+    mf_id: f.mf_id,
+    img: f.mf_pic ? `${IMG_PROXY_FAMILIES}/${f.mf_pic}` : undefined,
+    i: "\u{1F4E6}",
+    n: f.mf_name,
+    desc: f.mf_description || "",
+    color: getFamilyTheme(f.mf_name).gradient,
+    gammes: (f.gammes ?? []).map(toGammeLink),
+    gammes_count: f.gammes_count,
+    searchGammes: [...(f.gammes ?? []), ...(f.more_gammes ?? [])].map(
+      toGammeLink,
+    ),
   }));
 }
 

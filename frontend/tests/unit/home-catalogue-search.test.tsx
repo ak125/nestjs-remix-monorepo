@@ -43,11 +43,11 @@ const pieceLinks = () =>
     .queryAllByRole("link")
     .map((link) => [link.textContent, link.getAttribute("href")]);
 
-const renderCatalogue = () =>
+const renderCatalogue = (raw = RAW) =>
   render(
     <MemoryRouter>
       <CatalogueSection
-        families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        families={mapFamiliesToCatalog(mapFamiliesFromSplit(raw))}
       />
     </MemoryRouter>,
   );
@@ -71,13 +71,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ success: true, gammes: FILTRES }),
-    })),
-  );
+  vi.stubGlobal("fetch", vi.fn());
 });
 
 afterEach(() => {
@@ -140,5 +134,204 @@ describe("catalogue de l'accueil sans recherche", () => {
     expect(pieceLinks()).toEqual([
       ["Plaquette de frein", "/pieces/plaquette-de-frein-402.html"],
     ]);
+  });
+});
+
+describe("dépliage des familles du catalogue", () => {
+  it.each([1, 3, 4, 5, 10, 17])(
+    "affiche les %i liens dans l'ordre fourni, sans nouvelle requête",
+    (size) => {
+      const gammes = Array.from({ length: size }, (_, i) =>
+        gamme(i + 1, `Pièce ${i + 1}`, `piece-${i + 1}`),
+      );
+      renderCatalogue({
+        catalog: { families: [{ mf_id: 13, mf_name: "Alimentation", gammes }] },
+      });
+      const links = gammes.map((g) => [
+        g.pg_name,
+        `/pieces/${g.pg_alias}-${g.pg_id}.html`,
+      ]);
+      const preview = links.slice(0, 3);
+      expect(pieceLinks()).toEqual(preview);
+      expect(
+        screen.getByText(size === 1 ? "1 gamme" : `${size} gammes`),
+      ).toBeTruthy();
+
+      const hidden = size - preview.length;
+      if (hidden === 0) {
+        expect(
+          screen.queryByRole("button", { name: /autre.*gamme/ }),
+        ).toBeNull();
+        return;
+      }
+      const name = hidden === 1 ? "+1 autre gamme" : `+${hidden} autres gammes`;
+      const button = screen.getByRole("button", { name });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(button);
+      expect(pieceLinks()).toEqual(links);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "Voir moins" }));
+      expect(pieceLinks()).toEqual(preview);
+      expect(screen.getByRole("button", { name })).toBe(button);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("liste de gammes incomplète", () => {
+  it.each([0, 1, 3, 5])(
+    "signale %i gammes reçues sur 10 et ne déplie que les liens disponibles",
+    (received) => {
+      const gammes = FILTRES.slice(0, received);
+      const family = {
+        mf_id: 1,
+        mf_name: "Filtres",
+        gammes_count: 10,
+        gammes,
+      };
+      renderCatalogue({ catalog: { families: [family] } });
+
+      const label = received === 1 ? "1 gamme" : `${received} gammes`;
+      expect(screen.getByText(`${label} sur 10`)).toBeTruthy();
+      expect(screen.getByText(/Liste incomplète/)).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Recharger la page" }),
+      ).toBeTruthy();
+      const more = screen.queryByRole("button", { name: /autre.*gamme/ });
+      if (received > 3) {
+        expect(more?.textContent).toContain("+2 autres gammes");
+        fireEvent.click(more!);
+      } else {
+        expect(more).toBeNull();
+      }
+      expect(pieceLinks()).toEqual(
+        gammes.map((g) => [g.pg_name, `/pieces/${g.pg_alias}-${g.pg_id}.html`]),
+      );
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("recherche avec une liste incomplète", () => {
+  const partial = {
+    catalog: {
+      families: [
+        {
+          mf_id: 1,
+          mf_name: "Filtres",
+          gammes: FILTRES.slice(0, 3),
+          gammes_count: 10,
+        },
+        RAW.catalog.families[1],
+      ],
+    },
+  };
+  const retries = () =>
+    screen.queryAllByRole("button", { name: "Recharger la page" });
+
+  it("ne conclut pas à une absence si la gamme recherchée peut manquer", () => {
+    renderCatalogue(partial);
+    search("filtre d'habitacle");
+    expect(pieceLinks()).toEqual([]);
+    expect(screen.queryByText(/Aucune famille trouvée/)).toBeNull();
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Effacer la recherche" }),
+    );
+    expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+    expect(screen.getByText(/Liste incomplète/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["plaquette", "Plaquette de frein"],
+    ["filtre à huile", "Filtre à huile"],
+  ])("garde le lien pour %s et un seul avertissement", (query, name) => {
+    renderCatalogue(partial);
+    search(query);
+    expect(pieceLinks().map(([text]) => text)).toEqual([name]);
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("retire le message et retrouve la gamme dès que la liste est complète", () => {
+    const view = renderCatalogue(partial);
+    search("filtre d'habitacle");
+    expect(retries()).toHaveLength(1);
+    view.rerender(
+      <MemoryRouter>
+        <CatalogueSection
+          families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        />
+      </MemoryRouter>,
+    );
+    expect(pieceLinks()).toEqual([HABITACLE]);
+    expect(retries()).toHaveLength(0);
+    expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+  });
+
+  it("limite l'avertissement au domaine dans lequel les gammes manquent", () => {
+    renderCatalogue(partial);
+    search("inconnue");
+    const switchTo = (name: RegExp) =>
+      fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+    switchTo(/Freinage/);
+    expect(screen.getByText(/Aucune famille trouvée/)).toBeTruthy();
+    expect(retries()).toHaveLength(0);
+    switchTo(/Moteur/);
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+  });
+});
+
+describe("catalogue indisponible", () => {
+  it.each([null, {}, { catalog: { families: [] } }])(
+    "ne propose ni lien fictif ni recherche sur les exemples de secours (%j)",
+    (raw) => {
+      const families = mapFamiliesToCatalog(mapFamiliesFromSplit(raw));
+      render(
+        <MemoryRouter>
+          <CatalogueSection families={families} />
+        </MemoryRouter>,
+      );
+      expect(pieceLinks()).toEqual([]);
+      expect(screen.getByRole("status").textContent).toContain(
+        "Catalogue temporairement indisponible",
+      );
+      expect(
+        screen.getByRole("button", { name: "Recharger la page" }),
+      ).toBeTruthy();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: /autre.*gamme/ })).toBeNull();
+      expect(screen.queryByText(/Aucune famille trouvée/)).toBeNull();
+      expect(screen.getByText(/Exemples de pièces/)).toBeTruthy();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rétablit la recherche et les liens quand les données reviennent", () => {
+    const view = renderCatalogue({ catalog: { families: [] } });
+    expect(screen.getByRole("status").textContent).toContain(
+      "Catalogue temporairement indisponible",
+    );
+    view.rerender(
+      <MemoryRouter>
+        <CatalogueSection
+          families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByText(/Catalogue temporairement indisponible/),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Recharger la page" }),
+    ).toBeNull();
+    search("filtre d'habitacle");
+    expect(pieceLinks()).toEqual([HABITACLE]);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
