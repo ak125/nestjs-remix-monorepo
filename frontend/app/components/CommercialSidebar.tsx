@@ -61,16 +61,16 @@ export const CommercialSidebar = memo(function CommercialSidebar({
           : undefined,
     },
     {
-      name: "Exp\u00E9dition",
+      name: "Expédition",
       href: "/commercial/shipping",
       icon: Truck,
-      description: "Suivi des exp\u00E9ditions",
+      description: "Suivi des expéditions",
     },
     {
-      name: "V\u00E9hicules",
+      name: "Véhicules",
       href: "/commercial/vehicles",
       icon: Car,
-      description: "Recherche compatibilit\u00E9",
+      description: "Recherche compatibilité",
     },
     {
       name: "Retours",
@@ -156,7 +156,7 @@ export const CommercialSidebar = memo(function CommercialSidebar({
                     <span className="text-green-900 font-medium">CA</span>
                   </div>
                   <div className="text-green-700 font-bold">
-                    {(stats.totalRevenue / 1000).toFixed(0)}k\u20AC
+                    {(stats.totalRevenue / 1000).toFixed(0)}k€
                   </div>
                 </div>
                 <div className="bg-orange-50 p-2 rounded">
@@ -174,7 +174,7 @@ export const CommercialSidebar = memo(function CommercialSidebar({
                   <div className="flex items-center space-x-1">
                     <Truck className="h-3 w-3 text-green-600" />
                     <span className="text-green-900 font-medium">
-                      Termin\u00E9es
+                      Terminées
                     </span>
                   </div>
                   <div className="text-green-700 font-bold">
@@ -234,12 +234,12 @@ export const CommercialSidebar = memo(function CommercialSidebar({
           <div className="border-t border-gray-200 p-4">
             <form action="/logout" method="post">
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
-                className="w-full justify-start text-gray-700 hover:text-gray-900"
+                className="w-full justify-start"
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                D\u00E9connexion
+                Déconnexion
               </Button>
             </form>
           </div>
