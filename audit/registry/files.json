@@ -54310,7 +54310,7 @@
         "~/utils/homepage-rpc.mapper"
       ],
       "kind": "config",
-      "loc": 445,
+      "loc": 451,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -68681,7 +68681,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 290,
+      "loc": 277,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "low",
@@ -73017,7 +73017,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 400,
+      "loc": 420,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "low",
