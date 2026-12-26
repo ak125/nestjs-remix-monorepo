@@ -115,18 +115,22 @@ export const CommercialSidebar = memo(function CommercialSidebar({
         />
       )}
 
-      {/* Sidebar */}
+      {/* Avant mesure ou si une barre publie zéro, réserver au moins
+          la place des deux lignes mobiles (une sur ordinateur) et des
+          commandes du bas. Au-delà, les hauteurs du site font foi. */}
       <div
         className={cn(
-          "fixed left-0 top-0 z-40 h-screen w-64 transform bg-white border-r border-gray-200 transition-transform duration-200 ease-in-out lg:translate-x-0",
+          "fixed left-0 top-[max(7rem,var(--navbar-height,8rem))] bottom-[max(3.5rem,var(--bottom-nav-height,0px))] lg:top-[max(4.5rem,var(--navbar-height,5.5rem))] lg:bottom-0 z-40 w-64 transform bg-white border-r border-gray-200 transition-transform duration-200 ease-in-out lg:translate-x-0",
           isOpen ? "translate-x-0" : "-translate-x-full",
           className,
         )}
         {...props}
       >
-        <div className="flex h-full flex-col">
+        {/* Seule la liste défile. Si la hauteur ne suffit plus (téléphone couché),
+            la colonne défile à son tour entre le titre et la déconnexion. */}
+        <div className="flex h-full scroll-py-16 flex-col overflow-y-auto overscroll-contain">
           {/* Header */}
-          <div className="flex h-16 items-center border-b border-gray-200 px-4">
+          <div className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b border-gray-200 bg-white px-4">
             <Link to="/commercial" className="flex items-center space-x-2">
               <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm font-bold">C</span>
@@ -139,7 +143,7 @@ export const CommercialSidebar = memo(function CommercialSidebar({
 
           {/* Stats Overview */}
           {stats && (
-            <div className="border-b border-gray-200 p-4">
+            <div className="shrink-0 border-b border-gray-200 p-4">
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="bg-primary/5 p-2 rounded">
                   <div className="flex items-center space-x-1">
@@ -186,7 +190,7 @@ export const CommercialSidebar = memo(function CommercialSidebar({
           )}
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1 px-2 py-4">
+          <nav className="min-h-32 flex-1 space-y-1 overflow-y-auto px-2 py-4">
             {navigation.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -231,7 +235,7 @@ export const CommercialSidebar = memo(function CommercialSidebar({
           </nav>
 
           {/* Footer */}
-          <div className="border-t border-gray-200 p-4">
+          <div className="sticky bottom-0 z-10 shrink-0 border-t border-gray-200 bg-white p-4">
             <form action="/logout" method="post">
               <Button
                 variant="outline"
