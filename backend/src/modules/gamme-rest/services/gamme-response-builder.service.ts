@@ -46,8 +46,7 @@ import {
   resolveGuideLink,
 } from '../../seo/services/r6-guide-link-policy.service';
 import {
-  referenceSlugFromHref,
-  r4RedirectTarget,
+  R4_CONSOLIDATION_OFF,
   type R4ConsolidationSnapshot,
   InternalLinkingService,
   R4ConsolidationPolicyService,
@@ -939,7 +938,7 @@ export class GammeResponseBuilderService {
       if (
         !relatedR4 &&
         relatedResources.blocks.some((block) =>
-          block.items.some((item) => referenceSlugFromHref(item.href) !== null),
+          block.items.some((item) => item.href.startsWith('/reference-auto/')),
         )
       ) {
         relatedR4 = await this.r4Consolidation.getSnapshot();
@@ -1219,17 +1218,22 @@ export class GammeResponseBuilderService {
     referenceHref?: string | null,
   ): void {
     const href = '/blog-pieces-auto/conseils/amortisseur';
+    const targets = new Set([href]);
+    if (snapshot?.enabled) {
+      for (const [slug, target] of snapshot.redirects) {
+        if (target !== href) continue;
+        // L'adresse R4 avant redirection se construit via l'API publique SEO.
+        const source = referenceLinkPath(slug, R4_CONSOLIDATION_OFF, href);
+        if (source) targets.add(source);
+      }
+    }
     const isGuide = (value?: string | null) => {
       if (!value) return false;
       const origin = 'https://www.automecanik.com';
       const url = URL.parse(value, origin);
       if (url?.origin !== origin) return false;
       const path = url.pathname.replace(/\/$/, '');
-      if (path === href) return true;
-      const slug = referenceSlugFromHref(path);
-      return (
-        !!snapshot && slug !== null && r4RedirectTarget(slug, snapshot) === href
-      );
+      return targets.has(path);
     };
     if (
       linkedPaths.has(href) ||
