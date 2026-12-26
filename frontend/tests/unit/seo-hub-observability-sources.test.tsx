@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -408,5 +408,129 @@ describe("écran SEO Observability — autres sources en échec", () => {
 
     expect(screen.getByText("Configuration requise")).toBeTruthy();
     expect(screen.queryByText("Sources indisponibles")).toBeNull();
+  });
+});
+
+describe("écran SEO Observability — dates GA4 partielles à l'ingestion", () => {
+  const COMMAND =
+    "node dist/modules/seo-monitoring/cli/run-ingestion-backfill.js --source ga4 --from 2026-10-02 --to 2026-10-02 --refresh";
+  const READ = {
+    state: "READ",
+    runs_read: 12,
+    runs_limit: 200,
+    truncated: false,
+    oldest_run_at: "2026-09-26T04:00:00Z",
+    rolling_days: 1,
+    dates: [
+      {
+        date: "2026-10-05",
+        run_id: "r-2",
+        seen_at: "2026-10-08T04:00:00Z",
+        resume: "rolling_window",
+        resume_label: "relue par la fenêtre glissante du job quotidien",
+        dry_run_command: null,
+      },
+      {
+        date: "2026-10-02",
+        run_id: "r-1",
+        seen_at: "2026-10-05T04:00:00Z",
+        resume: "cli",
+        resume_label: "à reprendre par la CLI",
+        dry_run_command: COMMAND,
+      },
+    ],
+    note: "Aucune reprise automatique.",
+  };
+  const openRuns = () =>
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Runs (audit)" }), {
+      button: 0,
+    });
+
+  it("date hors fenêtre glissante : « à reprendre par la CLI » et commande à blanc exacte, dans l'onglet Runs existant", async () => {
+    await renderScreen({ runs: { body: { rows: [], ga4_partial: READ } } });
+
+    expect(
+      screen.getByText("event_log fetchers · 2 date(s) GA4 partielle(s)"),
+    ).toBeTruthy();
+    openRuns();
+    expect(screen.getByText("à reprendre par la CLI")).toBeTruthy();
+    expect(screen.getByText(COMMAND)).toBeTruthy();
+    expect(
+      screen.getByText("relue par la fenêtre glissante du job quotidien"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Aucune reprise automatique\./)).toBeTruthy();
+    expect(screen.queryByText(/--apply/)).toBeNull();
+  });
+
+  it("aucune date partielle : dit sur combien de runs, sans commande", async () => {
+    await renderScreen({
+      runs: { body: { rows: [], ga4_partial: { ...READ, dates: [] } } },
+    });
+
+    expect(screen.getByText("event_log fetchers")).toBeTruthy();
+    openRuns();
+    expect(
+      screen.getByText(/Aucune date partielle sur les 12 derniers runs GA4/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/run-ingestion-backfill/)).toBeNull();
+  });
+
+  it.each([
+    [
+      "journal illisible",
+      { state: "UNAVAILABLE", reason: "journal GA4 illisible", dates: null },
+      /indisponible : journal GA4 illisible/,
+    ],
+    ["clé absente de la réponse", undefined, /indisponible : non lu/],
+  ])(
+    "%s : état indisponible affiché, jamais « aucune date partielle »",
+    async (_label, ga4_partial, expected) => {
+      await renderScreen({ runs: { body: { rows: [], ga4_partial } } });
+
+      // Tuile « Runs récents » : l'état inconnu est dit, comme dans la carte.
+      expect(
+        screen.getByText(
+          "event_log fetchers · dates GA4 partielles : état indisponible",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText("event_log fetchers")).toBeNull();
+      expect(screen.queryByText(/date\(s\) GA4 partielle\(s\)/)).toBeNull();
+      openRuns();
+      expect(screen.getByText(expected)).toBeTruthy();
+      expect(screen.queryByText(/Aucune date partielle/)).toBeNull();
+    },
+  );
+
+  it("date partielle absente de la base : « relue par le rattrapage », sans commande", async () => {
+    const LABEL =
+      "relue par le rattrapage du job quotidien (date absente de la base)";
+    await renderScreen({
+      runs: {
+        body: {
+          rows: [],
+          ga4_partial: {
+            ...READ,
+            dates: [
+              {
+                date: "2026-09-20",
+                run_id: "r-3",
+                seen_at: "2026-10-08T04:00:00Z",
+                resume: "backfill",
+                resume_label: LABEL,
+                dry_run_command: null,
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    expect(
+      screen.getByText("event_log fetchers · 1 date(s) GA4 partielle(s)"),
+    ).toBeTruthy();
+    openRuns();
+    expect(screen.getByText(LABEL)).toBeTruthy();
+    expect(screen.queryByText("à reprendre par la CLI")).toBeNull();
+    expect(screen.queryByText(/run-ingestion-backfill/)).toBeNull();
   });
 });

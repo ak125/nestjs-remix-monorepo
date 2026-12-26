@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44723,
+      "loc_total": 44752,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -92,7 +92,7 @@
         "backend/src/utils"
       ],
       "files_count": 35,
-      "loc_total": 6487,
+      "loc_total": 6476,
       "has_barrel": true
     },
     "blog": {
@@ -133,7 +133,7 @@
         "backend/src/modules/cart/services"
       ],
       "files_count": 32,
-      "loc_total": 6250,
+      "loc_total": 6310,
       "has_barrel": true
     },
     "catalog": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116531,
+      "loc_total": 116811,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -316,7 +316,6 @@
         "frontend/app/components/pieces/hero",
         "frontend/app/components/products",
         "frontend/app/components/profile",
-        "frontend/app/components/rag",
         "frontend/app/components/search",
         "frontend/app/components/seo",
         "frontend/app/components/shipping",
@@ -344,8 +343,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 613,
-      "loc_total": 119615,
+      "files_count": 610,
+      "loc_total": 119397,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -359,7 +358,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7031,
+      "loc_total": 7033,
       "has_barrel": true
     },
     "health": {
@@ -505,8 +504,8 @@
         "backend/src/modules/orders/services",
         "backend/src/modules/orders/types"
       ],
-      "files_count": 38,
-      "loc_total": 12215,
+      "files_count": 41,
+      "loc_total": 13798,
       "has_barrel": true
     },
     "payments": {
@@ -604,8 +603,8 @@
       "dirs": [
         "packages/seo-types/src"
       ],
-      "files_count": 20,
-      "loc_total": 4255,
+      "files_count": 21,
+      "loc_total": 4499,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -775,8 +774,8 @@
         "scripts/seo/__tests__/fixtures/r-seo-09/positive/05-loader-non-canonical",
         "scripts/seo/lib"
       ],
-      "files_count": 302,
-      "loc_total": 65533,
+      "files_count": 303,
+      "loc_total": 65544,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -799,8 +798,8 @@
         "backend/src/modules/seo-logs/dto",
         "backend/src/modules/seo-logs/services"
       ],
-      "files_count": 18,
-      "loc_total": 5216,
+      "files_count": 20,
+      "loc_total": 6050,
       "has_barrel": false
     },
     "seo-monitoring": {
@@ -813,8 +812,8 @@
         "backend/src/modules/seo-monitoring/processors",
         "backend/src/modules/seo-monitoring/services"
       ],
-      "files_count": 52,
-      "loc_total": 11580,
+      "files_count": 53,
+      "loc_total": 13256,
       "has_barrel": false
     },
     "seo-projection": {
@@ -907,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 39,
-      "loc_total": 11821,
+      "loc_total": 11880,
       "has_barrel": true
     },
     "system": {
@@ -978,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 566,
-      "loc_total": 118476,
+      "files_count": 572,
+      "loc_total": 122211,
       "has_barrel": true
     },
     "upload": {
@@ -1077,6 +1076,11 @@
       "from": "admin",
       "to": "cache",
       "count": 3
+    },
+    {
+      "from": "admin",
+      "to": "cart",
+      "count": 2
     },
     {
       "from": "admin",
@@ -1781,7 +1785,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 351
+      "count": 353
     },
     {
       "from": "frontend-shared",
@@ -1816,7 +1820,7 @@
     {
       "from": "gamme-rest",
       "to": "seo",
-      "count": 15
+      "count": 16
     },
     {
       "from": "health",
@@ -1941,7 +1945,7 @@
     {
       "from": "orders",
       "to": "backend-core",
-      "count": 5
+      "count": 6
     },
     {
       "from": "orders",
@@ -1951,6 +1955,11 @@
     {
       "from": "orders",
       "to": "database",
+      "count": 1
+    },
+    {
+      "from": "orders",
+      "to": "messages",
       "count": 1
     },
     {
@@ -2717,6 +2726,11 @@
     },
     {
       "from": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
+      "to": "backend/src/modules/seo/services/r1-noindex.config.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "to": "backend/src/modules/seo/services/r6-guide-link-policy.service.ts",
       "rule": "no-deep-module-access"
     },
@@ -2758,6 +2772,11 @@
     {
       "from": "backend/src/modules/mcp-validation/types/mcp-diagnose.schema.ts",
       "to": "backend/src/modules/diagnostic-engine/types/diagnostic-input.schema.ts",
+      "rule": "no-deep-module-access"
+    },
+    {
+      "from": "backend/src/modules/orders/services/order-customer-mail.service.ts",
+      "to": "backend/src/modules/messages/message-fields.util.ts",
       "rule": "no-deep-module-access"
     },
     {

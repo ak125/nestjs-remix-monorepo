@@ -662,6 +662,8 @@ describe('CommandCenterActionsService — fraîcheur des collectes Search Consol
   interface Ga4Row {
     date: string;
     sessions: number;
+    /** Absent : ligne déjà réputée « organic search ». Présent : filtre de la requête appliqué. */
+    channel?: string;
   }
 
   /**
@@ -716,7 +718,12 @@ describe('CommandCenterActionsService — fraîcheur des collectes Search Consol
         if (table === '__seo_ga4_daily' && q.range) {
           const [lo, hi] = q.range as [number, number];
           const dates = (q.in?.[1] ?? []) as string[];
-          const rows = organic.filter((r) => dates.includes(r.date));
+          const channel = q.eq?.[0] === 'channel' ? q.eq[1] : undefined;
+          const rows = organic.filter(
+            (r) =>
+              dates.includes(r.date) &&
+              (r.channel === undefined || r.channel === channel),
+          );
           return resolve({
             data: rows.slice(lo, hi + 1),
             count: rows.length,
@@ -774,6 +781,26 @@ describe('CommandCenterActionsService — fraîcheur des collectes Search Consol
     expect(await collectionActions(fake)).toEqual([]);
     // jours Search Console confirmés seulement, canal organique seulement
     expect(fake.notCalls).toEqual([['commit_version', 'is', null]]);
+    expect(fake.channels).toEqual(['organic search']);
+  });
+
+  it('canal GA4 absent ou autre canal : hors recoupement, seules les sessions « organic search » comptent', async () => {
+    const perChannel = (channel: string, sessions: number) =>
+      organicDays(3, 9, [sessions]).map((r) => ({ ...r, channel }));
+    const fake = collectionsSupabase({
+      gsc: gscDays(3, 16, 50),
+      ga4Last: day(3),
+      organic: [
+        ...perChannel('organic search', 55),
+        ...perChannel('(not set)', 900),
+        ...perChannel('organic', 900),
+        ...perChannel('organic social', 400),
+        ...perChannel('direct', 2000),
+      ],
+    });
+    // 55 sessions pour 50 clics par jour : 10 %, sous le seuil. Une absence
+    // comptée comme organique donnerait un écart de plus de 1 000 %.
+    expect(await collectionActions(fake)).toEqual([]);
     expect(fake.channels).toEqual(['organic search']);
   });
 

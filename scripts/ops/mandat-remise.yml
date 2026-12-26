@@ -65,7 +65,7 @@ jobs:
     env:
       REPO: ${{ github.repository }}
       MANDAT_OWNER: ${{ vars.MANDAT_OWNER }}
-      MANDAT_MODELE: claude-opus-5-5
+      MANDAT_MODELE: claude-opus-5-6
       MANDAT_BUDGET_USD: "20"
       MANDAT_CLI_VERSION: 2.1.316
     steps:

@@ -1,6 +1,6 @@
 {
   "_generated_by": "scripts/audit/build-deep-inventory.js",
-  "count": 15,
+  "count": 14,
   "edges": [
     {
       "from": "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
@@ -40,11 +40,6 @@
     {
       "from": "frontend/app/entry.client.tsx",
       "to": "~/utils/chunk-error-classification",
-      "kind": "import()"
-    },
-    {
-      "from": "frontend/app/root.tsx",
-      "to": "frontend/app/components/rag/ChatWidget.tsx",
       "kind": "import()"
     },
     {
