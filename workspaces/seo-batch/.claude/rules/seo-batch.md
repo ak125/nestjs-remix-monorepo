@@ -18,8 +18,8 @@ S'applique aux runs depuis `workspaces/seo-batch/`. Complète (sans les remplace
 
 ## V-Level / KW pipeline
 
-- Imports KW (`insert-missing-keywords.ts`) : utiliser **les RPC SQL** `match_keyword_text_to_vehicle(p_text)` et `_batch(text[])` (PR monorepo #132, 2026-04-23). **Ne plus** ajouter de regex hardcodées pour les véhicules anciens (2cv, 4l, c15, espace, xantia, saxo, etc.).
-- `--suggest-aliases` obligatoire pour les rejets >5 % volume (règles R-SEO-KW-01 à 05 : option portée par `scripts/seo/import-gads-kp.py` ; texte d'origine dans l'archive du vault, `ledger/rules/rules-seo-kw-import.md`).
+- Imports KW : un seul point d'entrée, `scripts/seo/import_seo_keywords_raw.py`, depuis RAW et fermé en base partagée (P53, `docs/seo/import-mesures-seo-raw.md`). Les anciens scripts refusent d'écrire. Rapprochement véhicule : utiliser **les RPC SQL** `match_keyword_text_to_vehicle(p_text)` et `_batch(text[])` (PR monorepo #132, 2026-04-23). **Ne plus** ajouter de regex hardcodées pour les véhicules anciens (2cv, 4l, c15, espace, xantia, saxo, etc.).
+- `--suggest-aliases` obligatoire pour les rejets >5 % volume (règles R-SEO-KW-01 à 05 : option portée par `scripts/seo/import-gads-kp.py --dry-run` ; texte d'origine dans l'archive du vault, `ledger/rules/rules-seo-kw-import.md`).
 - Rejets ≥ 50 % d'un volume = check **cross-gamme scope** obligatoire (R-SEO-KW-06).
 - `RAG_ONLY_ENRICHED` est un statut **PASS** (pas un BLOCK). Vue `v_kw_pipeline_status` distingue FULLY / RAG_ONLY / NO_CSV (147/232 gammes G1/G2 sont RAG_ONLY, 19 FULLY, 66 NO_CSV — chiffres 2026-04-25).
 
