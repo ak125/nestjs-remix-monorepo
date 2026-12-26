@@ -62,15 +62,28 @@ import {
 const PCQ_ID = 4242;
 const TYPE_ID = 19053;
 
-type QueueUpdate = { pcqId: unknown; payload: Record<string, unknown> };
+type QueueUpdate = {
+  table: unknown;
+  column: unknown;
+  pcqId: unknown;
+  payload: Record<string, unknown>;
+};
+
+/** Écriture attendue : table de la file, sur la seule ligne `PCQ_ID`. */
+const rowUpdate = (payload: Record<string, unknown>): QueueUpdate => ({
+  table: '__pipeline_chain_queue',
+  column: 'pcq_id',
+  pcqId: PCQ_ID,
+  payload,
+});
 
 function buildProcessor(result: ExecutionResult) {
   const updates: QueueUpdate[] = [];
   const client = {
-    from: jest.fn(() => ({
+    from: jest.fn((table: string) => ({
       update: jest.fn((payload: Record<string, unknown>) => ({
-        eq: jest.fn((_column: string, pcqId: unknown) => {
-          updates.push({ pcqId, payload });
+        eq: jest.fn((column: string, pcqId: unknown) => {
+          updates.push({ table, column, pcqId, payload });
           return Promise.resolve({ error: null });
         }),
       })),
@@ -120,6 +133,8 @@ const r8Result = (
   results: [{ targetId: String(TYPE_ID), status, data }],
 });
 
+// `updates` est comparé en entier : une écriture absente, en trop, déplacée ou
+// faite sur une autre ligne fait échouer le test.
 describe('PipelineChainProcessor — queue row status after execution', () => {
   it('P1. R8 write_gate_blocked (skipped) → done + skipped reason, never failed', async () => {
     const { run, updates } = buildProcessor(
@@ -132,15 +147,14 @@ describe('PipelineChainProcessor — queue row status after execution', () => {
 
     await run({ pcqId: PCQ_ID });
 
-    expect(updates.map((u) => u.payload.pcq_status)).toEqual([
-      'processing',
-      'done',
+    expect(updates).toStrictEqual([
+      rowUpdate({ pcq_status: 'processing' }),
+      rowUpdate({
+        pcq_status: 'done',
+        pcq_error: '1/1 skipped: WRITE_GATE_BLOCKED: stale_base',
+        pcq_processed_at: expect.any(String),
+      }),
     ]);
-    expect(updates[1].pcqId).toBe(PCQ_ID);
-    expect(updates[1].payload.pcq_error).toBe(
-      '1/1 skipped: WRITE_GATE_BLOCKED: stale_base',
-    );
-    expect(updates[1].payload.pcq_processed_at).toEqual(expect.any(String));
   });
 
   it('P2. R8 DB_ERROR (failed, no thrown error) → failed + R8 reason, not the generic message', async () => {
@@ -154,10 +168,14 @@ describe('PipelineChainProcessor — queue row status after execution', () => {
 
     await run({ pcqId: PCQ_ID });
 
-    expect(updates[1].payload).toMatchObject({
-      pcq_status: 'failed',
-      pcq_error: 'DB_ERROR: op=upsert code=42703 column does not exist',
-    });
+    expect(updates).toStrictEqual([
+      rowUpdate({ pcq_status: 'processing' }),
+      rowUpdate({
+        pcq_status: 'failed',
+        pcq_error: 'DB_ERROR: op=upsert code=42703 column does not exist',
+        pcq_processed_at: expect.any(String),
+      }),
+    ]);
   });
 
   it('P3. written page → done, pcq_error untouched (control)', async () => {
@@ -167,8 +185,11 @@ describe('PipelineChainProcessor — queue row status after execution', () => {
 
     await run({ pcqId: PCQ_ID });
 
-    expect(updates[1].payload.pcq_status).toBe('done');
-    expect(updates[1].payload).not.toHaveProperty('pcq_error');
+    // toStrictEqual : `pcq_error` doit être absent, même à `undefined`.
+    expect(updates).toStrictEqual([
+      rowUpdate({ pcq_status: 'processing' }),
+      rowUpdate({ pcq_status: 'done', pcq_processed_at: expect.any(String) }),
+    ]);
   });
 
   it('P4. no pcqId → no queue update (unchanged)', async () => {
@@ -177,6 +198,38 @@ describe('PipelineChainProcessor — queue row status after execution', () => {
     );
 
     await run();
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(updates).toEqual([]);
+  });
+
+  it('P5. execute rejects → failed + original message, error rethrown', async () => {
+    const { run, updates, execute } = buildProcessor(
+      r8Result('success', { status: 'draft' }),
+    );
+    const error = new Error('Timeout after 300000ms');
+    execute.mockRejectedValueOnce(error);
+
+    await expect(run({ pcqId: PCQ_ID })).rejects.toBe(error);
+
+    expect(updates).toStrictEqual([
+      rowUpdate({ pcq_status: 'processing' }),
+      rowUpdate({
+        pcq_status: 'failed',
+        pcq_error: 'Timeout after 300000ms',
+        pcq_processed_at: expect.any(String),
+      }),
+    ]);
+  });
+
+  it('P6. execute rejects, no pcqId → error rethrown, no queue update', async () => {
+    const { run, updates, execute } = buildProcessor(
+      r8Result('success', { status: 'draft' }),
+    );
+    const error = new Error('Timeout after 300000ms');
+    execute.mockRejectedValueOnce(error);
+
+    await expect(run()).rejects.toBe(error);
 
     expect(execute).toHaveBeenCalledTimes(1);
     expect(updates).toEqual([]);

@@ -702,7 +702,13 @@ describe('SyntheticCrawlerService', () => {
 
     expect(pageDispatchedAt).toHaveLength(PAGES);
     const sorted = [...pageDispatchedAt].sort((a, b) => a - b);
-    const span = sorted[sorted.length - 1] - sorted[0];
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    // Échec explicite : sans départ mesuré, l'écart ne prouverait rien.
+    if (first === undefined || last === undefined) {
+      throw new Error('Aucun départ de sonde mesuré');
+    }
+    const span = last - first;
     // 10 départs à 50 ms d'intervalle partagé → span >= ~450 ms (setTimeout ne
     // déclenche jamais en avance). Un burst de concurrency aurait span ~0.
     // Seuil >=300 ms : prouve sans ambiguïté que le pacing a eu lieu.
@@ -837,6 +843,10 @@ describe('SyntheticCrawlerService', () => {
     const snap = (
       insertSpy.mock.calls[0][0] as Array<Record<string, unknown>>
     )[0];
+    // Échec explicite : un crawl sans ligne insérée ne doit jamais passer.
+    if (snap === undefined) {
+      throw new Error('Aucun instantané inséré par le crawl seed-list');
+    }
     expect(snap.url).toBe(target);
     expect(snap.pg_id).toBe(7);
     expect(snap.type_id).toBe(1234);

@@ -39,7 +39,7 @@ export function getErrorStack(error: unknown): string | undefined {
  */
 export function serializeError(error: unknown): {
   message: string;
-  stack?: string;
+  stack?: string | undefined;
 } {
   return {
     message: getErrorMessage(error),

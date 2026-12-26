@@ -102,10 +102,10 @@ export class QualityHistoryController {
     @Query('metricName') metricName?: string,
   ) {
     const outliers = await this.service.detectOutliers(this.supabase, {
-      windowDays: windowDays ? Number(windowDays) : undefined,
-      dropPct: dropPct ? Number(dropPct) : undefined,
+      ...(windowDays ? { windowDays: Number(windowDays) } : {}),
+      ...(dropPct ? { dropPct: Number(dropPct) } : {}),
       roleId: roleId || null,
-      metricName: metricName || undefined,
+      ...(metricName ? { metricName } : {}),
     });
     return { count: outliers.length, outliers };
   }

@@ -382,8 +382,8 @@ export class GscDailyFetcherService {
       const datesExtra = { ...baseExtra, dates: this.journalDates(report) };
 
       if (!dryRun) {
-        if (report.failed.length > 0) {
-          const first = report.failed[0];
+        const first = report.failed[0];
+        if (first !== undefined) {
           await this.runsService.logFailed(this.supabase, {
             runId,
             source: 'gsc',
@@ -873,7 +873,7 @@ export class GscDailyFetcherService {
           startDate: date,
           endDate: date,
           type: SEARCH_TYPE_WEB,
-          dimensions: dimensions.length ? dimensions : undefined,
+          ...(dimensions.length ? { dimensions } : {}),
           ...(extra.aggregationType
             ? { aggregationType: extra.aggregationType }
             : {}),
@@ -948,7 +948,7 @@ export class GscDailyFetcherService {
             dimensions,
             rowLimit,
             startRow,
-            dimensionFilterGroups: filters.length ? [{ filters }] : undefined,
+            ...(filters.length ? { dimensionFilterGroups: [{ filters }] } : {}),
           },
         });
         const rows = resp.data.rows ?? [];

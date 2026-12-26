@@ -187,9 +187,7 @@ export class SeoMonitorProcessor extends SupabaseBaseService {
       if (job.data.taskType === 'check-critical-urls') {
         await job.progress(10);
 
-        for (let i = 0; i < this.CRITICAL_URLS.length; i++) {
-          const urlConfig = this.CRITICAL_URLS[i];
-
+        for (const [i, urlConfig] of this.CRITICAL_URLS.entries()) {
           const result = await this.checkUrl(
             urlConfig.url,
             urlConfig.typeId,
@@ -213,9 +211,7 @@ export class SeoMonitorProcessor extends SupabaseBaseService {
         // (@OnQueueFailed → recordFailure), jamais un succès à 0 page.
         const randomUrls = await this.getRandomUrlSample(RANDOM_SAMPLE_SIZE);
 
-        for (let i = 0; i < randomUrls.length; i++) {
-          const urlConfig = randomUrls[i];
-
+        for (const [i, urlConfig] of randomUrls.entries()) {
           const result = await this.checkUrl(
             urlConfig.url,
             urlConfig.typeId,
@@ -485,10 +481,7 @@ export class SeoMonitorProcessor extends SupabaseBaseService {
       });
     }
 
-    // TODO: Envoyer vers Slack/Email si erreurs critiques
-    // if (alerts.some(a => a.status === 'error')) {
-    //   await this.notificationService.sendSlackAlert({...});
-    // }
+    // Ces alertes ne sortent que dans les journaux : aucun envoi Slack ou email.
   }
 
   /**

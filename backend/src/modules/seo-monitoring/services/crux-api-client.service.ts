@@ -169,8 +169,8 @@ export class CruxApiClient {
         }
 
         // 429 or 5xx — retry if attempts remaining
-        if (i < RETRY_DELAYS_MS.length) {
-          const delayMs = RETRY_DELAYS_MS[i];
+        const delayMs = RETRY_DELAYS_MS[i];
+        if (delayMs !== undefined) {
           this.logger.warn(
             `CrUX HTTP ${resp.status}, retrying in ${delayMs}ms (attempt ${attempts}/${RETRY_DELAYS_MS.length + 1})`,
           );
@@ -191,8 +191,9 @@ export class CruxApiClient {
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         this.logger.error(`CrUX fetch error: ${message}`);
-        if (i < RETRY_DELAYS_MS.length) {
-          await this.sleep(RETRY_DELAYS_MS[i]);
+        const delayMs = RETRY_DELAYS_MS[i];
+        if (delayMs !== undefined) {
+          await this.sleep(delayMs);
           continue;
         }
         this.recordFailure();

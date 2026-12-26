@@ -120,7 +120,13 @@ describe('SeoAuditController — sans commande shell, entrées validées', () =>
     });
   };
 
-  const auditDir = (date: string, ageDays: number, errors: number) => ({
+  // Toutes les clés sont présentes et `files` reste ouvert : un test y ajoute
+  // d'autres fichiers du répertoire (rapports de détail de /latest).
+  const auditDir = (
+    date: string,
+    ageDays: number,
+    errors: number,
+  ): Required<FakeEntry> => ({
     name: `seo-audit-${date}`,
     directory: true,
     ageDays,
