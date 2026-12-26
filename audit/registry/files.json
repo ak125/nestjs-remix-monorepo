@@ -29840,7 +29840,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "service",
-      "loc": 733,
+      "loc": 739,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.service.ts",
       "risk": "low",
@@ -29866,7 +29866,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 1080,
+      "loc": 1136,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/ga4-daily-fetcher.test.ts",
       "risk": "low",
@@ -30403,7 +30403,7 @@
         "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts"
       ],
       "kind": "test",
-      "loc": 367,
+      "loc": 418,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.test.ts",
       "risk": "low",
@@ -30442,7 +30442,7 @@
         "os"
       ],
       "kind": "service",
-      "loc": 391,
+      "loc": 401,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo-monitoring/services/seo-monitoring-runs.service.ts",
       "risk": "low",
