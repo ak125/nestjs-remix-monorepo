@@ -35,7 +35,9 @@ argument-hint: "<pg_alias | pg_id | type:<type_id>> [--batch gaps|qps-low] [--hi
 
 ## Exécution DB
 
-- Chemin de lecture existant : MCP `execute_sql` (`project_id: cxpojprgwgubzjyqzmoq`), chaque
+- Préférer les exports autorisés. Sans cible DEV identifiée, isolée et autorisée par le mandat,
+  rester sur exports et témoins hors ligne. Signaler toute mesure manquante. Cette limite vaut
+  pour chaque exemple SQL et pour le rendu qui sollicite une base. Si autorisé, MCP `execute_sql`, chaque
   appel préfixé par `set transaction read only;` puis **un seul SELECT borné** (agrégat ou
   `LIMIT`). Un refus « read-only transaction » arrête l'audit : la requête écrivait.
 - MCP indisponible (401…) : les étapes DB passent en `non mesuré (accès DB)`. Ne pas
@@ -75,21 +77,56 @@ en a 3 451 hors motif, d'où la résolution par la vue.
 
 ## Rendu servi
 
-- Base = instance DEV locale par défaut (lit la même base que PROD, en lecture). Le rapport
-  note la base interrogée et le SHA servi ; PREPROD/PROD seulement sur demande, en GET.
+- Identifier environnement, base sollicitée et SHA réellement servi avant collecte. Ne jamais
+  déduire l'isolement de localhost. Distinguer code, configuration effective et observation datée.
+- Dans le dossier de gamme, partager une seule observation expurgée par exécution et par
+  (environnement, URL exacte avec paramètres, variante, SSR/navigateur, appareil, source, période).
+  Garder date, portée, état, preuve et sauts. Ne confondre ni erreur, ni champ absent, ni null, ni zéro.
+  Toute vérification de fraîcheur est explicite. Aucun cache persistant.
+- Pour les deux modes, appliquer la [grille de parcours](../../../../../.claude/skills/automecanik-digital-intelligence/references/seo-pages.md)
+  puis les contrôles ci-dessous, même sans source externe. Outil pur et cas témoins dans
+  `frontend/tests/unit/seo-gamme-audit.ts` et `frontend/tests/unit/seo-gamme-audit.test.ts`.
+- Rejouer chaque capture expurgée hors ligne avec `auditCapture`. Une observation JSON par entrée.
+  `source` indique version, date, environnement et variante. `hops` liste dans l’ordre les réponses
+  {url absolue, role, status ou error, location et ids facultatifs}. Sur R2 initiale, joindre
+  `listing` avec les seules mesures connues (html = robots, header = X-Robots-Tag, canonical,
+  alternatives, visible, total, products, rule). Voir le schéma strict `observed` et le témoin HE
+  dans les deux fichiers cités. Ne jamais joindre de cookies, secrets ni données personnelles.
+  Depuis frontend, passer en arguments les URL absolues exactes autorisées séparément au préalable,
+  sans fragment. Ne jamais les déduire des Location. La commande lit une capture sur stdin.
+
+  ```bash
+  node --import tsx -e 'const {auditCapture}=require("./tests/unit/seo-gamme-audit.ts"); console.log(JSON.stringify(auditCapture(JSON.parse(require("node:fs").readFileSync(0,"utf8")),new Set(process.argv.slice(1)))))' -- "${URL_AUTORISEES[@]}" < "$CAPTURE"
+  ```
+
+  Reporter `route` pour tous les rôles et `r2` pour la liste initiale. Sur redirection, conserver
+  statut et Location et arrêter hors liste ou en cas de changement d’origine. Ne déduire aucun
+  stock de la cible. Le rejeu ne fait aucune requête et ne donne aucun droit de collecte.
+- Sur le document final servi, fournir tous les `ids` du DOM dans l’ordre, doublons compris.
+  Séparer les captures du rendu serveur et du DOM hydraté. Omettre `ids` si non mesuré.
+  Relever `duplicateIds` même sur une page sans redirection. Pour un fragment de redirection,
+  `fragmentFound` établit sa présence et `fragmentUnique` la présence d’une seule cible.
+  Pour une ancre directe, vérifier aussi le nombre de cibles dans le DOM. Signaler les écarts
+  à 07 et 20, avec capture datée et version pour 21, mesure pour 22 et portée pour 02.
 - URL R1 = `/pieces/{pg_alias}-{pg_id}.html`, **confirmée** par le `<link rel="canonical">`
   rendu. Les autres URL (R2, R3, R4, R5, R6, R8) se **lisent** dans les `href` rendus ou dans
   les colonnes `canonical_url` ; aucune n'est construite à la main.
 - Pour chaque page lue : statut HTTP, `meta robots`, canonical, nombre de `<h1>`, types
   JSON-LD, et décompte des `<a href>` par préfixe de rôle (`/pieces/{gamme}/…` = R2,
-  `/blog-pieces-auto/conseils/` = R3, `/reference-auto/` = R4, `/diagnostic-auto/` = R5,
-  `/blog-pieces-auto/guide-achat/` = R6, `/constructeurs/` = R7/R8).
-- Classement d'une réponse : `200` = servi ; `200` + `noindex` sur R2 = **VIDE** (la route
-  sert la page d'alternatives quand 0 produit) ; `404`/`410` = **ABSENT** ; `5xx` ou timeout
-  = **INDISPONIBLE** ; un lien rendu qui répond 404 = **lien invalide**.
+  `/blog-pieces-auto/conseils/` = R3, `/reference-auto/` = piste R4, diagnostic voir G4,
+  `/blog-pieces-auto/guide-achat/` = piste R6, `/constructeurs/` = R7/R8).
+- `transport` distingue réponse servie (200), absence (404/410), indisponibilité (5xx),
+  expiration, blocage et défaut de collecte. Vérifier les liens cassés au saut concerné.
 - Échantillon borné : la page R1, puis au plus 3 liens par rôle trouvés sur R1.
-- JSON-LD : vérifier que chaque `FAQPage`/`ItemList` correspond à un bloc visible (même
-  nombre de questions, même nombre d'items listés) ; un écart est un défaut technique.
+- Pour chaque `FAQPage`, ouvrir puis refermer chaque réponse du bloc visible, y compris
+  les accordéons à boutons. Comparer les paires question/réponse à `mainEntity`
+  (`name` et `acceptedAnswer.text`) sur la même version. Comparer le texte rendu après
+  normalisation des espaces, conserver les doublons et ignorer l’ordre. Relever les
+  paires absentes, supplémentaires ou divergentes. Un même nombre de questions peut
+  masquer une réponse différente. Si la collecte ignore les boutons ou les réponses,
+  noter « non mesuré » et compléter la capture avant de conclure.
+- Pour chaque `ItemList`, vérifier que le bloc visible comporte le même nombre d’éléments.
+  Un écart confirmé entre le balisage et le rendu est un défaut technique.
 
 ## Mode gamme
 
@@ -140,9 +177,12 @@ from __seo_projection_runs order by started_at desc limit 3;
 4. **Lecture de la projection par le site** : `SEO_PROJECTION_READ_V1` (défaut OFF) et
    l'allowlist `SEO_PROJECTION_READ_CANARY` (jetons `<ROLE>@gamme:<alias>`, défaut vide).
    Lire leur présence dans la configuration de l'instance auditée (nom de variable seul,
-   jamais la valeur d'une autre variable). OFF ou jeton absent ⇒ le rendu sert le legacy :
-   la projection est **présente, pas servie**. R1 n'a pas de projection autonome (il compose
-   R3/R4/R6) ; `SEO_PROJECTION_GAMME_ROLES` borne les rôles écrits (défaut R3/R4/R6).
+   jamais la valeur d'une autre variable). OFF ou jeton absent écarte cette lecture.
+   Identifier la source de repli sur la réponse. Une projection peut manquer entièrement.
+   `SEO_PROJECTION_GAMME_ROLES` borne les rôles écrits (défaut R3/R4/R6). R1 n'a pas de
+   projection autonome. Pour chaque bloc, suivre la lecture jusqu'au composant R1 sur
+   la version examinée (07-A5). Un export WIKI, un drapeau ou un lien vers R3 ne prouve
+   pas que ce bloc alimente R1. En l'absence de preuve, indiquer « source non établie ».
 5. Le rapport place chaque rôle sur un des états : non admis / admis non exporté / exporté
    non projeté / projeté non servi / servi depuis la projection / servi legacy.
 
@@ -157,6 +197,33 @@ Puis le rendu R1 (§Rendu servi) : statut, robots, canonical, `<h1>` unique, JSO
 par rôle. Les liens de `sg_content` ne sont pas le maillage servi : signaler l'écart
 contenu/rendu, sans conclure lequel corriger.
 
+#### Du pilote à chaque gamme, puis retour de mesure
+
+Appliquer la décision 57 du dossier DS. Vérifier sur le filtre à huile la disposition
+et le parcours de sélection. Pour chaque autre gamme, reprendre son dossier et ses
+questions propres (§ G6). Conserver l'ordre du 03 et les validations du 06. Dans le
+rapport existant, relier la gamme, la version et les preuves du § Rendu servi.
+
+- Rapprocher les requêtes attestées des blocs qui aident à choisir le véhicule,
+  vérifier la compatibilité et comparer les offres. Citer la source des différences
+  entre gammes. Tester une gamme témoin pour repérer une reprise indue de prix,
+  de marque, de conseil ou de FAQ. Les procédures relèvent du conseil R3.
+- Pour les marques, vérifier la provenance et la complétude de la liste pour la gamme.
+  Distinguer offre vérifiée, résultat vide confirmé et réponse incomplète ou ancienne.
+  Une liste d'agrégats ne prouve ni l'offre ni la première monte.
+- Même sans FAQPage, relever les questions en entrée (dont `details/summary`),
+  retenues, visibles et structurées. Pour chaque perte, vérifier rejet de qualité,
+  doublon avec un bloc visible ou format non reconnu. Deux sorties vides ne valident
+  pas la couverture. Ne jamais remettre automatiquement en ligne les réponses écartées.
+- Après diffusion prouvée, comparer avec le 22 la même URL et des périodes complètes
+  comparables. Séparer GSC (requêtes, impressions, clics, CTR, position par appareil
+  et pays) et parcours humain mesuré (sélection, accès aux pièces compatibles, panier,
+  commande). Citer les dénominateurs et les ruptures de mesure. Un test de rendu
+  ne donne aucun classement. Si la preuve manque, consigner « non mesuré ».
+- Renvoyer au dossier concerné la question mal couverte ou l'étape qui perd le plus
+  de visiteurs, la correction envisagée et sa mesure de contrôle. Réutiliser le circuit
+  éditorial en vigueur et les preuves déjà admises. Aucun lancement automatique.
+
 ### G3 — R2 (pages gamme × véhicule)
 R2 n'est pas « prêt » parce que la gamme a des produits. Mesurer séparément :
 ```sql
@@ -169,16 +236,24 @@ from __seo_r2_pages p where p.pg_id = <pg_id>;
 ```
 - `r2_pages = 0` ⇒ pas de composition R2 v2 ni de `catalog_signature` (ADR-066) : le noter,
   ce n'est pas un catalogue vide.
-- Servi : au plus 3 liens R2 lus sur R1 ; pour chacun statut, robots, canonical et
-  `ItemList.numberOfItems` (classement VIDE / ABSENT / INDISPONIBLE du §Rendu servi).
+- Liste gamme × véhicule uniquement, jamais fiche référence. Au plus trois R2 distinctes reliées.
+  Appliquer `listing` par capture. Séparer HTTP, contenu et alternatives visibles, total confirmé,
+  vendables, robots HTML et X-Robots-Tag du même agent, canonical, branche effective et cause.
+  Seul zéro confirmé sur liste servie établit une offre vide. Distinguer produits sans vendable,
+  présence avec vendabilité inconnue et offre vendable. Un extrait ou ItemList ne suffit pas.
+- Entrées du loader `frontend/app/utils/pieces-vehicle.loader.server.ts` et fonctions de
+  `frontend/app/utils/seo/r2-indexability.ts` (dont le prédicat de vente via countSellableProducts).
+  Utiliser total effectif, liste complète, qualité, activation, appartenance effective au catalogue
+  et minimum réellement lus. Distinguer seuil et règle historique, y compris hors catalogue.
+  Sans preuve suffisante, « noindex observé, cause non établie ». Signaler directive contradictoire
+  ou écart au calcul attendu. Les robots ne démontrent jamais l'indexation Google.
 - Compatibilité : nombre de motorisations liées par niveau (contexte, pas un seuil) :
 ```sql
 set transaction read only;
 select cgc_level, count(*) from __cross_gamme_car_new
 where cgc_pg_id = <pg_id>::text group by cgc_level order by cgc_level;
 ```
-- Éligibilité R2 v2 : seuil gouverné `THRESHOLD_V1` de `R2EligibilityService`
-  (`r2-eligibility.constants.ts`), non recopié ici.
+- La composition R2 v2 est distincte de la directive du loader.
 
 ### G4 — R3, R4, R5, R6
 ```sql
@@ -207,7 +282,16 @@ from __seo_gamme_purchase_guide where sgpg_pg_id = <pg_id>::text;
 ```
 Valider les noms de colonnes contre `information_schema.columns` avant le premier appel ;
 une colonne absente = `non mesuré (schéma)`, jamais une colonne voisine supposée.
-R5 est servi seulement si le rendu R1/R3 porte un lien `/diagnostic-auto/` qui répond 200.
+
+- Contrôler le lien de R0 vers l'outil `/diagnostic-auto` (P55) séparément des anciennes fiches.
+  Distinguer retrait visé de R4/R5/R6, consolidation R5 vers R3, décisions ratifiées, code fusionné,
+  flags observés et rendu. Comparer matrice, ALLOWED_LINKS et route `diagnostic-auto.$slug.tsx`.
+  Une divergence se rapporte, sans créer de destination ni extrapoler à d'autres URL.
+- Pour un lien réellement découvert, GET sans suivi automatique. Consigner chaque URL absolue,
+  statut initial, Location et rôle vérifié. Vérifier l'autorisation de chaque cible avant lecture.
+  Arrêter sur boucle, destination inconnue ou hors périmètre. Appliquer `trace` et contrôler
+  le fragment côté DOM final. Un 301 de R5 suivi d'un 200 de R3 reste un 301 de R5.
+  Distinguer absence de lien, cible non vérifiée, cible absente et ancienne fiche encore servie.
 
 **R6 et `SEO_R6_CONSOLIDATION_ENABLED`** (lu, jamais basculé ; défaut false,
 `r6-guide-link-policy.service.ts`, ADR-103 D5) : flag OFF ⇒ lien
@@ -264,8 +348,9 @@ from auto_type where type_id_i = <type_id>;
 - Gammes liées : `select cgc_level, count(*) from __cross_gamme_car_new where cgc_type_id =
   <type_id>::text group by cgc_level order by cgc_level;`
 - Rendu : la `canonical_url` R8 en GET (§Rendu servi) ; diversité via `r8-diversity-check`.
+- Rejouer G3 pour la gamme liée sur ce véhicule, en réutilisant les mêmes captures et constats.
 
-## Statuts du rapport — quatre axes séparés
+## Statuts du rapport — axes séparés
 
 Chaque rôle reçoit un état par axe ; aucun axe ne compense un autre, aucun score composite.
 
@@ -273,7 +358,10 @@ Chaque rôle reçoit un état par axe ; aucun axe ne compense un autre, aucun sc
 |---|---|---|
 | Factuel | admission WIKI + export + projection (G1) | admis / non admis / absent |
 | Éditorial | QPS existant, gatekeeper R6, `sgc_quality_score` (G4, G7) | conforme / à revoir / non mesuré |
-| Technique | rendu servi : statut, robots, canonical, H1, JSON-LD, liens (§Rendu servi) | conforme / défaut / VIDE / ABSENT / INDISPONIBLE |
+| Technique | rendu servi : statut, robots, canonical, H1, JSON-LD, liens (§Rendu servi) | conforme / défaut / absence / indisponibilité / non mesuré |
+| Offre et vendabilité | G3 | vide / présente et vendables connus ou inconnus / inconnue |
+| Compatibilité | catalogue et relation G3 | confirmée / contradictoire / non mesurée |
+| Potentiel commercial | parcours et demande attestée | documenté / non mesuré |
 | Performance observée | GSC/GA4 via leurs outils isolés, période citée | mesuré / non mesuré |
 
 Pas de donnée GSC inventée : sans accès, l'axe performance est `non mesuré`. Un classement
@@ -282,7 +370,7 @@ Pas de donnée GSC inventée : sans accès, l'axe performance est `non mesuré`.
 ## Output — Mode single
 
 1. En-tête : entité, identifiant, date, base interrogée, SHA servi, commit wiki lu.
-2. Tableau rôle × axes (Factuel / Éditorial / Technique / Performance).
+2. Tableau rôle × axes selon les lignes ci-dessus.
 3. Chaîne G1 rôle par rôle (état de la chaîne, flags de lecture lus).
 4. Catalogue et compatibilité (G0, G3) avec `computed_at`.
 5. Liens rendus par rôle (R1 → R3/R4/R5/R6/R2/R8) et liens invalides.
@@ -290,7 +378,10 @@ Pas de donnée GSC inventée : sans accès, l'axe performance est `non mesuré`.
 7. Incohérences à signaler (ex. doublons R8) — sans décision.
 8. Recommandations : chacune nomme l'axe, la preuve et le circuit (skill `automecanik-digital-intelligence`
    pour le contenu ; owner pour URL/meta/H1/robots/canonical ou décision catalogue).
-9. Couverture : étapes mesurées / `non mesuré` avec la raison.
+9. Couverture, lacunes motivées, requêtes totales, uniques, répétées, fraîcheur, erreurs et durée.
+   Tokens seulement si comptés. Gains seulement à couverture constante sur deux runs comparables.
+10. Une ligne par cause, occurrences regroupées avec priorité, rôle, URL, certitude, impact,
+    responsable contractuel, test à rejouer et indicateur. Rejeu figé identique hors volatilité.
 
 ## Mode batch
 
