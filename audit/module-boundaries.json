@@ -358,7 +358,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7120,
+      "loc_total": 7130,
       "has_barrel": true
     },
     "health": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 122396,
+      "loc_total": 122413,
       "has_barrel": true
     },
     "upload": {
