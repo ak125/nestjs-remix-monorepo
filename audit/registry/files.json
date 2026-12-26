@@ -54309,7 +54309,7 @@
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 348,
+      "loc": 368,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -73016,7 +73016,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 214,
+      "loc": 289,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "low",
