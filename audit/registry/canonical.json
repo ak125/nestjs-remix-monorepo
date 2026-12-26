@@ -44578,7 +44578,8 @@
       "domain": "D1",
       "id": "backend/src/modules/catalog/catalog.controller.ts",
       "importedBy": [
-        "backend/src/modules/catalog/catalog.module.ts"
+        "backend/src/modules/catalog/catalog.module.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -44588,7 +44589,7 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
       ],
       "kind": "controller",
-      "loc": 580,
+      "loc": 597,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/catalog.controller.ts",
       "risk": "high",
@@ -45231,12 +45232,37 @@
         "manual"
       ],
       "domain": "D1",
+      "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "@repo/database-types",
+        "backend/src/modules/catalog/catalog.controller.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+      ],
+      "kind": "test",
+      "loc": 107,
+      "owner": "@ak125/catalog-team",
+      "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D1",
       "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "importedBy": [
         "backend/src/modules/catalog/catalog.controller.ts",
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/catalog.service.ts",
-        "backend/src/modules/catalog/services/cache-warming.service.ts"
+        "backend/src/modules/catalog/services/cache-warming.service.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@cache/cache.service",
@@ -45246,7 +45272,7 @@
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 218,
+      "loc": 233,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "high",
@@ -86153,7 +86179,7 @@
         "~/utils/homepage-rpc.mapper"
       ],
       "kind": "config",
-      "loc": 468,
+      "loc": 479,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -101022,7 +101048,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 277,
+      "loc": 281,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -105568,7 +105594,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 461,
+      "loc": 487,
       "owner": "@ak125",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
@@ -117825,11 +117851,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "2b9eb92f2c90c313c78ffa0e1651d23111d289e7fc23f1913d67575b2b725ff6",
+      "audit/registry/files.json": "de5e8f1a2c65717918aa37a3cdd4282b5620458a3cd7ff9e13477b63db17aece",
       "audit/registry/rpc.json": "3aec1dd7712533b6c1099f0180a1db90eb64de41839344d6b6f0f90f8ad495ef",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "931d41a29fed"
+    "sotFingerprint": "c202c343e1ca"
   },
   "runtime": [
     {
