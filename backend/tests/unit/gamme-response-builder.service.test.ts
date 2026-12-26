@@ -553,6 +553,23 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     });
 
     it.each([
+      { blocks: [relatedBlock('__proto__')] },
+      { blocks: [relatedBlock('unknown')] },
+      {
+        blocks: [
+          {
+            ...relatedBlock('buying-guide'),
+            items: relatedBlock('unknown').items,
+          },
+        ],
+      },
+      ...['//example.org', 'https://example.org', ' ', '/\\example.org'].map(
+        (href) => {
+          const block = relatedBlock('avoid-confusion');
+          block.items[0].href = href;
+          return { blocks: [block] };
+        },
+      ),
       { blocks: [{ ...relatedBlock('avoid-confusion'), items: [{}] }] },
       { blocks: [{ items: [{ href: 7 }] }] },
       { blocks: [{ items: [null] }] },

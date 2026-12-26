@@ -32,6 +32,7 @@ import {
 import {
   MAX_BLOCKS,
   MAX_LINKS_PER_BLOCK,
+  type R1RelatedBlockKind,
   type R1RelatedBlocksPayload,
   type R1RelatedLink,
 } from '../types/r1-related-links.types';
@@ -1151,6 +1152,12 @@ export class GammeResponseBuilderService {
   // Le cache RPC peut contenir un JSON incomplet malgré son type déclaré.
   // Vérifier avant le décompte et la résolution de chaque adresse.
   private hasUsableRelatedBlocks(payload: R1RelatedBlocksPayload): boolean {
+    const kinds = new Set<R1RelatedBlockKind>([
+      'avoid-confusion',
+      'buying-guide',
+      'understand-maintain',
+      'compatible-parts',
+    ]);
     const text = (value: unknown) =>
       typeof value === 'string' && value.trim().length > 0;
     return (
@@ -1158,14 +1165,17 @@ export class GammeResponseBuilderService {
       payload.blocks.length <= MAX_BLOCKS &&
       payload.blocks.every(
         (block) =>
-          text(block?.kind) &&
+          kinds.has(block?.kind) &&
           text(block.heading) &&
           Array.isArray(block.items) &&
           block.items.length <= MAX_LINKS_PER_BLOCK &&
           block.items.every(
             (item) =>
-              text(item?.href) &&
-              text(item.kind) &&
+              kinds.has(item?.kind) &&
+              typeof item.href === 'string' &&
+              item.href.startsWith('/') &&
+              !item.href.startsWith('//') &&
+              !/[\\\s]/.test(item.href) &&
               text(item.title) &&
               typeof item.reason === 'string' &&
               Number.isFinite(item.score),
