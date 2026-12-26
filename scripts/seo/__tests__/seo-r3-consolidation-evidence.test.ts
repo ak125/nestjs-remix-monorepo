@@ -51,6 +51,19 @@ test('schema: decide() output is GammeRowSchema-valid', () => {
   assert.doesNotThrow(() => GammeRowSchema.parse(row));
 });
 
+test('intent_targets sans source (null) : schéma valide et rendu « non disponible »', () => {
+  const row = decide(base({ intent_targets: null, user_intent_gap: null }));
+  assert.doesNotThrow(() => GammeRowSchema.parse(row));
+  const md = renderMatrixMd({
+    schema_version: 'r3-consolidation-evidence.v1' as const,
+    site: 'sc-domain:automecanik.com',
+    window: windowFromEnd('2026-06-03'),
+    live_robots: true,
+    rows: [row],
+  });
+  assert.match(md, /\*\*intent_targets\*\*: non disponible$/m);
+});
+
 test('adj1: incomplete evidence (R4 GSC null while live) ⇒ recommendation & url_* = OBSERVE', () => {
   const row = decide(base({ roles: { R3: role('R3'), R4: role('R4', { gsc_28d: null }), R6: role('R6') } }));
   assert.equal(row.evidence_complete, false);

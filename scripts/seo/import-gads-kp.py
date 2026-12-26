@@ -2,21 +2,22 @@
 """
 Google Ads KP → __seo_keywords (Skills-First Architecture)
 
+ÉCRITURE FERMÉE (P53) : seul --dry-run fonctionne encore. Une mesure entre dans
+__seo_keywords par scripts/seo/import_seo_keywords_raw.py, depuis un export déposé dans RAW
+(mode d'emploi : docs/seo/import-mesures-seo-raw.md).
+
 Script minimaliste : import RAW + filtre pertinence gamme.
 AUCUNE classification semantique (role/intent). La classification par role
 est faite ensuite par /kw-classify (__seo_keyword_results).
 
 Usage:
     # Fichier unique (detecte gamme depuis le nom du fichier)
-    python3 import-gads-kp.py data/keywords/filtre-a-huile_2026-04-11.csv
+    python3 import-gads-kp.py data/keywords/filtre-a-huile_2026-04-11.csv --dry-run
 
     # Fichier unique + pg_id explicite
-    python3 import-gads-kp.py data/keywords/export.csv --pg-id 7
+    python3 import-gads-kp.py data/keywords/export.csv --pg-id 7 --dry-run
 
     # Dossier (tous les CSV)
-    python3 import-gads-kp.py data/keywords/
-
-    # Dry-run
     python3 import-gads-kp.py data/keywords/ --dry-run
 """
 from __future__ import annotations
@@ -563,6 +564,16 @@ def main():
         help='Min monthly volume for --suggest-aliases candidates (default: 50)',
     )
     args = parser.parse_args()
+
+    if not args.dry_run:
+        print(
+            "REFUS import-gads-kp.py : écriture fermée (P53). Un fichier local n'a pas de provenance RAW.\n"
+            "Point d'entrée : python3 scripts/seo/import_seo_keywords_raw.py --help\n"
+            "Mode d'emploi : docs/seo/import-mesures-seo-raw.md\n"
+            "Seul --dry-run reste disponible ici.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
 
     if not SUPABASE_URL or not SUPABASE_KEY:
         print("ERROR: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not found in .env")
