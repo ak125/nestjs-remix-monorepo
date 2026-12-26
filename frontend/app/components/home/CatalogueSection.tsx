@@ -23,7 +23,34 @@ function isPopular(name: string): boolean {
   return pop.some((p) => name.toLowerCase().includes(p));
 }
 
+function isIncomplete(cat: CatalogFamily): boolean {
+  const announced = Number(cat.gammes_count);
+  return (
+    Number.isSafeInteger(announced) &&
+    announced > (cat.searchGammes ?? cat.gammes).length
+  );
+}
+
+function IncompleteNotice({ searching = false }: { searching?: boolean }) {
+  return (
+    <div role="status" className="my-2 text-sm text-slate-700">
+      <p>
+        {searching ? "Résultats partiels." : "Liste incomplète."} Certaines
+        gammes n’ont pas pu être chargées.
+      </p>
+      <button
+        type="button"
+        className="py-2 font-semibold text-cta underline"
+        onClick={() => window.location.reload()}
+      >
+        Recharger la page
+      </button>
+    </div>
+  );
+}
+
 interface CatalogCardProps {
+  searching: boolean;
   cat: CatalogFamily;
   /** Gammes found by the search: shown instead of the family's usual list */
   matchedGammes?: CatalogFamily["gammes"];
@@ -35,6 +62,7 @@ interface CatalogCardProps {
 
 const CatalogFamilyCard = memo(function CatalogFamilyCard({
   cat,
+  searching,
   matchedGammes,
   index,
   isOpen,
@@ -48,8 +76,7 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
   const displayedGammes = matchedGammes ?? (isOpen ? allGammes : previewGammes);
   const pop = isPopular(cat.n);
   const received = allGammes.length;
-  const announced = Number(cat.gammes_count);
-  const incomplete = Number.isSafeInteger(announced) && announced > received;
+  const incomplete = isIncomplete(cat);
   const hiddenGammes = received - previewGammes.length;
   const hasMore = !matchedGammes && hiddenGammes > 0;
 
@@ -85,7 +112,7 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
           {/* Gamme count chip */}
           <span className="absolute bottom-2.5 right-2.5 text-[11px] font-semibold text-white/90 bg-neutral-900/30 backdrop-blur-xs px-2 py-0.5 rounded-md z-10">
             {received} {received === 1 ? "gamme" : "gammes"}
-            {incomplete && ` sur ${announced}`}
+            {incomplete && ` sur ${cat.gammes_count}`}
           </span>
         </div>
 
@@ -137,20 +164,7 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
                 )}
               </button>
             )}
-            {incomplete && (
-              <div className="mt-2 text-sm text-slate-700">
-                <p>
-                  Liste incomplète. Certaines gammes n’ont pas pu être chargées.
-                </p>
-                <button
-                  type="button"
-                  className="py-2 font-semibold text-cta underline"
-                  onClick={() => window.location.reload()}
-                >
-                  Recharger la page
-                </button>
-              </div>
-            )}
+            {incomplete && !searching && <IncompleteNotice />}
           </div>
         </div>
       </div>
@@ -165,6 +179,7 @@ export default function CatalogueSection({
 }) {
   const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
   const [catSearch, setCatSearch] = useState("");
+  const searching = catSearch.trim() !== "";
   const [showAllFamilies, setShowAllFamilies] = useState(false);
   const [_activeTab, setActiveTab] = useState("Tout");
   // Le dépliage reste local, même en cas de réponse partielle.
@@ -182,7 +197,7 @@ export default function CatalogueSection({
   const searchResults = useMemo<
     Array<{ cat: CatalogFamily; matchedGammes?: CatalogFamily["gammes"] }>
   >(() => {
-    if (catSearch.trim() === "") return families.map((cat) => ({ cat }));
+    if (!searching) return families.map((cat) => ({ cat }));
     const q = normalizeAlias(catSearch);
     if (q === "") return [];
     const matches = (text: string) => normalizeAlias(text).includes(q);
@@ -193,7 +208,7 @@ export default function CatalogueSection({
       if (matchedGammes.length > 0) return [{ cat, matchedGammes }];
       return matches(cat.n) || matches(cat.desc) ? [{ cat }] : [];
     });
-  }, [families, catSearch]);
+  }, [families, catSearch, searching]);
 
   return (
     <Section variant="white" spacing="md" id="catalogue">
@@ -278,23 +293,27 @@ export default function CatalogueSection({
         </div>
 
         {CATALOG_DOMAINS.map((domain) => {
-          const filtered =
-            domain.familyIds === null
-              ? searchResults
-              : searchResults.filter(({ cat }) =>
-                  domain.familyIds!.includes(cat.mf_id),
-                );
+          const inDomain = (cat: CatalogFamily) =>
+            domain.familyIds === null || domain.familyIds.includes(cat.mf_id);
+          // Une famille absente des résultats peut contenir la gamme recherchée.
+          const partialSearch =
+            searching &&
+            families.some((cat) => inDomain(cat) && isIncomplete(cat));
+          const filtered = searchResults.filter(({ cat }) => inDomain(cat));
           return (
             <TabsContent
               key={domain.label}
               value={domain.label}
               className="mt-0"
             >
+              {partialSearch && <IncompleteNotice searching />}
               {filtered.length === 0 ? (
                 <div className="py-8 text-center">
                   <Search size={24} className="text-slate-300 mx-auto mb-2" />
                   <div className="text-[13px] text-slate-400">
-                    Aucune famille trouvée
+                    {partialSearch
+                      ? "Aucun résultat parmi les gammes chargées"
+                      : "Aucune famille trouvée"}
                     {catSearch && <> pour &ldquo;{catSearch}&rdquo;</>}
                   </div>
                 </div>
@@ -314,6 +333,7 @@ export default function CatalogueSection({
                         <CatalogFamilyCard
                           key={cat.n}
                           cat={cat}
+                          searching={searching}
                           matchedGammes={matchedGammes}
                           index={i}
                           isOpen={expandedCats.has(cat.n)}

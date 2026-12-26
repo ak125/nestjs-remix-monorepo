@@ -211,3 +211,78 @@ describe("liste de gammes incomplète", () => {
     },
   );
 });
+
+describe("recherche avec une liste incomplète", () => {
+  const partial = {
+    catalog: {
+      families: [
+        {
+          mf_id: 1,
+          mf_name: "Filtres",
+          gammes: FILTRES.slice(0, 3),
+          gammes_count: 10,
+        },
+        RAW.catalog.families[1],
+      ],
+    },
+  };
+  const retries = () =>
+    screen.queryAllByRole("button", { name: "Recharger la page" });
+
+  it("ne conclut pas à une absence si la gamme recherchée peut manquer", () => {
+    renderCatalogue(partial);
+    search("filtre d'habitacle");
+    expect(pieceLinks()).toEqual([]);
+    expect(screen.queryByText(/Aucune famille trouvée/)).toBeNull();
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Effacer la recherche" }),
+    );
+    expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+    expect(screen.getByText(/Liste incomplète/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["plaquette", "Plaquette de frein"],
+    ["filtre à huile", "Filtre à huile"],
+  ])("garde le lien pour %s et un seul avertissement", (query, name) => {
+    renderCatalogue(partial);
+    search(query);
+    expect(pieceLinks().map(([text]) => text)).toEqual([name]);
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("retire le message et retrouve la gamme dès que la liste est complète", () => {
+    const view = renderCatalogue(partial);
+    search("filtre d'habitacle");
+    expect(retries()).toHaveLength(1);
+    view.rerender(
+      <MemoryRouter>
+        <CatalogueSection
+          families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        />
+      </MemoryRouter>,
+    );
+    expect(pieceLinks()).toEqual([HABITACLE]);
+    expect(retries()).toHaveLength(0);
+    expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+  });
+
+  it("limite l'avertissement au domaine dans lequel les gammes manquent", () => {
+    renderCatalogue(partial);
+    search("inconnue");
+    const switchTo = (name: RegExp) =>
+      fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+    switchTo(/Freinage/);
+    expect(screen.getByText(/Aucune famille trouvée/)).toBeTruthy();
+    expect(retries()).toHaveLength(0);
+    switchTo(/Moteur/);
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    expect(retries()).toHaveLength(1);
+  });
+});
