@@ -38,6 +38,8 @@ import {
 } from '../types/r1-related-links.types';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
+  ANCHOR_RE,
+  HREF_ATTR_RE,
   R6GuideLinkPolicyService,
   applyGuideLinkRuleToBlocks,
   applyGuideLinkRuleToHtml,
@@ -418,15 +420,6 @@ export class GammeResponseBuilderService {
       this.logger.log(
         `[R6-LINKS] pg_id=${pgIdNum} consolidation=${guideLinkSnapshot.consolidationEnabled} contenu=${guideLinksChanged} lien(s) modifié(s), maillage=${itemsRemoved} lien(s) retiré(s)`,
       );
-    }
-
-    // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
-    if (
-      isSpringPage &&
-      !relatedBlocksDegraded &&
-      guideLinkSnapshot.conseilsAliases.has('amortisseur')
-    ) {
-      this.addAmortisseurLink(relatedResources, guideLinkCtx.linkedPaths);
     }
 
     const seoValidation = (aggregatedData?.seo_validation || {
@@ -929,6 +922,20 @@ export class GammeResponseBuilderService {
       };
     }
 
+    // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
+    if (
+      isSpringPage &&
+      !relatedBlocksDegraded &&
+      guideLinkSnapshot.conseilsAliases.has('amortisseur')
+    ) {
+      this.addAmortisseurLink(
+        relatedResources,
+        guideLinkCtx.linkedPaths,
+        pageContent,
+        referenceData?.canonicalUrl,
+      );
+    }
+
     // 🔧 Await CNIT/Type Mine codes and build technicalCodes
     const technicalCodesRaw = await technicalCodesPromise;
     let technicalCodes: {
@@ -1187,17 +1194,26 @@ export class GammeResponseBuilderService {
   private addAmortisseurLink(
     { blocks }: R1RelatedBlocksPayload,
     linkedPaths: ReadonlySet<string>,
+    html: string | null | undefined,
+    referenceHref?: string | null,
   ): void {
     const href = '/blog-pieces-auto/conseils/amortisseur';
+    const isGuide = (value?: string | null) => {
+      if (!value) return false;
+      const origin = 'https://www.automecanik.com';
+      const url = URL.parse(value, origin);
+      return url?.origin === origin && url.pathname.replace(/\/$/, '') === href;
+    };
     if (
       linkedPaths.has(href) ||
-      blocks.some((block) =>
-        block.items.some(
-          (item) => item.href.split(/[?#]/)[0].replace(/\/$/, '') === href,
-        ),
-      )
+      isGuide(referenceHref) ||
+      blocks.some((block) => block.items.some((item) => isGuide(item.href)))
     ) {
       return;
+    }
+    // La règle R4 peut ajouter un lien conseils après le premier relevé R6.
+    for (const anchor of (html ?? '').matchAll(ANCHOR_RE)) {
+      if (isGuide(HREF_ATTR_RE.exec(anchor[1])?.[3])) return;
     }
 
     const link: R1RelatedLink = {

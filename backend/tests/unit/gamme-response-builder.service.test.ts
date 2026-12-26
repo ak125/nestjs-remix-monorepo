@@ -377,6 +377,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       related = {
         buildRelatedBlocks: jest.fn().mockResolvedValue({ blocks }),
       } as unknown as R1RelatedResourcesService,
+      redirects = new Map<string, string>(),
+      reference: { slug: string; definition: string } | null = null,
     ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
@@ -415,7 +417,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         makeTransformerMock(),
         rpcService,
         buyingGuideService,
-        { getByPgId: jest.fn().mockResolvedValue(null) } as any,
+        { getByPgId: jest.fn().mockResolvedValue(reference) } as any,
         {
           resolveGated: () => ({
             title: { value: 'Test Title' },
@@ -435,7 +437,15 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         { mode: jest.fn(() => 'off') } as any,
         guideLinkPolicy,
         internalLinking,
-        r4ConsolidationOff,
+        redirects.size
+          ? ({
+              getSnapshot: async () => ({
+                enabled: true,
+                redirects,
+                degraded: false,
+              }),
+            } as typeof r4ConsolidationOff)
+          : r4ConsolidationOff,
       );
     };
 
@@ -538,6 +548,45 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       expect(
         (await service.buildRpcV2Response('188')).relatedResources,
       ).toBeUndefined();
+    });
+
+    it('R1 188 : compte le lien après réécriture du contenu R4', async () => {
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '<a href="/reference-auto/amortisseur">Amortisseur</a>',
+        undefined,
+        new Map([['amortisseur', guide]]),
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.hero.content).toContain(guide);
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    it('R1 188 : ne double pas le lien de la référence technique R4', async () => {
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '',
+        undefined,
+        new Map([['amortisseur', guide]]),
+        { slug: 'amortisseur', definition: 'Suspension' },
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.reference?.canonicalUrl).toBe(guide);
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    it('R1 188 : reconnaît aussi une adresse absolue du conseil', async () => {
+      const html =
+        '<a href="https://www.automecanik.com' + guide + '/?a=1">Voir</a>';
+      const service = buildWithBlog(null, ressort, ['amortisseur'], [], html);
+      const response = await service.buildRpcV2Response('188');
+      expect(response.relatedResources).toBeUndefined();
     });
 
     const relatedBlock = (kind: string, count = 1) => ({
