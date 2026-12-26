@@ -11,7 +11,7 @@
 # Verdict : mêmes arrêts que merge-pr.sh (train de l'owner) et que
 # docs/audit/mandat-bb-20261116/scripts/train-preflight.sh : brouillon, PR fermée, conflit,
 # contrôle en échec (requis ou non), contrôle en attente ou requis non enregistré. Le retard sur
-# la base n'arrête pas : le train resynchronise. S'y ajoutent la protection de la base (BLOCKED)
+# la base n'arrête pas : resynchronisation manuelle. S'y ajoutent la protection de la base (BLOCKED)
 # et le circuit élevé sans approbation (P20, scripts/ci/merge-circuit.mjs). Différence avec
 # train-preflight.sh : un contrôle relancé n'est compté que sur sa dernière exécution, comme le
 # fait gh pr checks ; un échec remplacé par un succès n'arrête donc pas la PR.
@@ -60,7 +60,7 @@ done
 for n in "${PRS[@]}"; do [[ "$n" =~ ^[0-9]+$ ]] || { echo "numéro de PR invalide : $n" >&2; exit 2; }; done
 command -v gh >/dev/null && command -v jq >/dev/null || { echo "gh et jq sont requis" >&2; exit 2; }
 
-FIELDS=number,title,state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,labels,autoMergeRequest,reviewDecision,latestReviews,statusCheckRollup
+FIELDS=number,title,author,state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,labels,autoMergeRequest,reviewDecision,latestReviews,statusCheckRollup
 
 # Dernière exécution de chaque contrôle (workflow + nom), puis classement par état.
 JQ_DEFS='
@@ -129,13 +129,15 @@ for n in "${PRS[@]}"; do
     | ([$L[] | select(nm | test("DoD")) | "\(nm) : \(.conclusion // .state // .status)"] | join(" ; ")) as $dod
     | ([.labels[].name | select(startswith("circuit:")) | sub("^circuit:"; "")] | join(",")) as $circuit
     | ([.latestReviews[]? | select(.state == "APPROVED") | .author.login] | unique) as $appr
+    | (any($L[]; nm == "🚦 Circuit de fusion" and .workflowName == nm and .conclusion == "SUCCESS" and .status == "COMPLETED")) as $validated
     | (if .state == "MERGED" then [] else
-        [ (if .state != "OPEN" then "PR fermée" else empty end),
+        [ (if .autoMergeRequest != null then "désactiver la fusion automatique" else empty end),
+          (if .state != "OPEN" then "PR fermée" else empty end),
           (if .isDraft then "brouillon : la passer prête" else empty end),
           (if .mergeable == "CONFLICTING" or .mergeStateStatus == "DIRTY" then "conflit avec \(.baseRefName)" else empty end),
           (if ($red | length) > 0 then "contrôle(s) en échec : " + ($red | join(" ; ")) else empty end),
           (if .mergeStateStatus == "BLOCKED" then "bloquée par la protection de \(.baseRefName)" else empty end),
-          (if $circuit == "eleve" and ($appr | length) == 0 then "circuit élevé : approbation owner absente" else empty end) ] end) as $stop
+          (if $circuit == "eleve" and (if .author.login == "ak125" then ($validated | not) else ($appr | index("ak125")) == null end) then "circuit élevé : approbation owner absente" else empty end) ] end) as $stop
     | (if .state == "MERGED" then [] else
         [ (if ($run | length) > 0 then "contrôle(s) en attente : " + ($run | join(" ; ")) else empty end),
           (if ($missing | length) > 0 then "requis non enregistré(s) : " + ($missing | join(" ; ")) else empty end),
@@ -144,10 +146,10 @@ for n in "${PRS[@]}"; do
     | "#\(.number)  \($v)  — \(.title[0:70])",
       "   tête \(.headRefOid)  base \(.baseRefName) : retard \($behind), avance \($ahead)",
       "   brouillon \(if .isDraft then "oui" else "non" end) · état \(.state) · fusion \(.mergeStateStatus)/\(.mergeable) · circuit \(if $circuit == "" then "-" else $circuit end) · fusion auto \(if .autoMergeRequest then "ARMÉE (\(.autoMergeRequest.mergeMethod))" else "non armée" end)",
-      "   revue \(if (.reviewDecision // "") == "" then "-" else .reviewDecision end) · approbations \(if ($appr | length) == 0 then "aucune" else ($appr | join(",")) end)",
+      "   revue \(if (.reviewDecision // "") == "" then "-" else .reviewDecision end) · approbations GitHub \(if ($appr | length) == 0 then "aucune" else ($appr | join(",")) end)",
       "   contrôles (dernière exécution) : \($cnt.ok) réussis, \($cnt.attente) en attente, \($cnt.echec) en échec, \($cnt.ignore) ignorés ; requis \(($req | length) - ($missing | length))/\($req | length) enregistrés\(if $rawfail > $nfail then " ; \($rawfail - $nfail) échec(s) antérieur(s) remplacé(s)" else "" end)",
       "   DoD : \(if $dod == "" then "absent" else $dod end)",
-      (if .state == "MERGED" then "   manque : rien (déjà fusionnée)" elif ($stop + $wait | length) > 0 then "   manque : " + ($stop + $wait | join(" | ")) else "   manque : rien\(if ($behind | tonumber? // 0) > 0 then " (retard sur la base : le train resynchronise)" else "" end)" end),
+      (if .state == "MERGED" then "   manque : rien (déjà fusionnée)" elif ($stop + $wait | length) > 0 then "   manque : " + ($stop + $wait | join(" | ")) else "   manque : rien\(if ($behind | tonumber? // 0) > 0 then " (retard sur la base : resynchronisation manuelle)" else "" end)" end),
       "@@\($v)"' <<<"$j") || { echo "#$n  ILLISIBLE (jq)"; rc=2; continue; }
   grep -v '^@@' <<<"$out"
   case "$(sed -n 's/^@@//p' <<<"$out")" in

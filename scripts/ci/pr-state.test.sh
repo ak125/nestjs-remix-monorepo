@@ -47,6 +47,14 @@ pr 5 0 '.isDraft=true | .autoMergeRequest={mergeMethod:"SQUASH"}' "[$DOD_OK,$(ck
 # 6 : fusionnée
 pr 6 0 '.state="MERGED"' "[$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)]"
 
+HAUT='.author.login="ak125" | .labels=[{name:"circuit:eleve"}]'
+VERT="$DOD_OK,$(ck A COMPLETED SUCCESS 2026-01-01T01:00:00Z)"
+CIRCUIT=$(ck '🚦 Circuit de fusion' COMPLETED SUCCESS 2026-01-01T01:00:00Z)
+pr 7 0 "$HAUT" "[$VERT,$(jq '.workflowName=.name' <<< "$CIRCUIT")]"
+pr 10 0 "$HAUT" "[$VERT,$CIRCUIT]"
+pr 8 0 "$HAUT" "[$VERT,$(ck '🚦 Circuit de fusion' COMPLETED SKIPPED 2026-01-01T01:00:00Z)]"
+pr 9 0 '.autoMergeRequest={mergeMethod:"SQUASH"}' "[$VERT]"
+
 # LIMITE : secondes avant l'arrêt forcé du script (code 124), pour qu'une boucle sans fin soit un échec
 run() { STUB_STATE=$(mktemp -d -p "$T"); export STUB_STATE; PATH="$D:$PATH" timeout "${LIMITE:-30}" bash "$S" "$@" 2>"$T/err"; echo "rc=$?"; }
 chk() { if grep -qF -- "$2" <<<"$1"; then echo "ok    $3"; else echo "ÉCHEC $3 (attendu : $2)"; printf '%s\n' "$1" | sed 's/^/      /'; fail=1; fi; }
@@ -65,6 +73,11 @@ o=$(run 5);                              chk "$o" "la passer prête" "brouillon"
                                          chk "$o" "ARMÉE" "fusion automatique armée"
 o=$(run 6);                              chk "$o" "rc=0" "fusionnée : code 0"
                                          chk "$o" "rien (déjà fusionnée)" "fusionnée : rien ne manque"
+o=$(run 7); chk "$o" "rc=0" "validation sans revue native sur sa PR"
+            chk "$o" "approbations GitHub aucune" "aucune approbation inventée"
+o=$(run 8); chk "$o" "rc=1" "un contrôle sauté ne valide rien"
+o=$(run 10); chk "$o" "rc=1" "contrôle homonyme dans un autre workflow"
+o=$(run 9); chk "$o" "rc=1" "fusion automatique encore active"
 o=$(run 1 2);                            chk "$o" "rc=1" "plusieurs PR : l'écartée l'emporte"
 o=$(run 4);                              chk "$o" "rc=2" "PR illisible : code 2"
 o=$(run --intervalle 1 1);               chk "$o" "rc=2" "intervalle < 5 : code 2"
