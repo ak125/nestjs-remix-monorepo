@@ -3,6 +3,7 @@ import {
   sanitizePurchaseGuideForR1,
   buildProofData,
   buildGammeJsonLd,
+  stripTags,
 } from "~/utils/r1-builders";
 import { buildR1MicroBlock } from "~/utils/r1-reusable-content";
 import type { GammePagePurchaseGuideData } from "~/types/gamme-page-contract.types";
@@ -240,5 +241,21 @@ describe("buildGammeJsonLd — FAQPage", () => {
 
   it("se replie sur la FAQ du sélecteur sous 3 questions valides", () => {
     expect(faqNames([qa("Seule")])).toEqual(["Question du sélecteur ?"]);
+  });
+});
+
+// ─── stripTags ───────────────────────────────────────────────────
+// Titre principal R1 (complément n° 16 au mandat DS) : valeurs rendues avant la correction.
+
+describe("stripTags", () => {
+  it.each([
+    ["Filtre à huile", "Filtre à huile"],
+    ["Filtre à huile <b>pas cher</b>", "Filtre à huile pas cher"],
+    ['<h1 class="x">Plaquette &amp; disque</h1>', "Plaquette &amp; disque"],
+    ["  Pression < 5 bars  ", "  Pression < 5 bars  "],
+    ["Filtre <<b>script>à huile", "Filtre script>à huile"],
+    ["", ""],
+  ])("%j → %j", (titre, attendu) => {
+    expect(stripTags(titre)).toBe(attendu);
   });
 });

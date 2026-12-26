@@ -359,7 +359,7 @@ export default function TicketDetailPage() {
                 className="px-4 py-2 text-sm font-medium  rounded-md"
                 variant="blue"
               >
-                \n Répondre\n
+                Répondre
               </Button>
             </div>
           </div>

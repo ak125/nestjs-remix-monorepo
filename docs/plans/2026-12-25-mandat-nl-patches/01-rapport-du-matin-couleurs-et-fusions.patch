@@ -1,0 +1,230 @@
+diff --git a/.github/scripts/morning-health-digest.sh b/.github/scripts/morning-health-digest.sh
+index b63d0fb..ffff577 100755
+--- a/.github/scripts/morning-health-digest.sh
++++ b/.github/scripts/morning-health-digest.sh
+@@ -493,6 +493,21 @@ else
+   rm -f "$F_GSC"
+ fi
+ 
++# ---- Colour of a list of GitHub runs — the only rule, for every signal that reads runs ----
++# rouge: a run failed (ko); vert: at least one completed run read, and every completed one
++# succeeded; orange: anything else (cancelled, action_required, no completed run…). A run
++# in progress has an EMPTY conclusion, not null: it is named « en cours » and never makes
++# a green by itself. `ko` also reads the conclusions of a PR's checks (upper case).
++# shellcheck disable=SC2016  # jq program
++RUN_JQ='
++  def ko: (. // "") | ascii_downcase | IN("failure", "timed_out", "startup_failure");
++  def done: map(select(.status == "completed"));
++  def runs_color: (done | map(.conclusion)) as $c
++    | if any($c[]; ko) then "rouge"
++      elif ($c | length) > 0 and all($c[]; . == "success") then "vert"
++      else "orange" end;
++  def run_word: if .status != "completed" then "en cours" else (.conclusion // "" | if . == "" then "conclusion vide" else . end) end;'
++
+ # ---- PROD smoke tests, last completed run ----
+ SMOKE_SRC="runs GitHub de prod-smoke-tests.yml (sans panier, commande ni paiement)"
+ SMOKE=$(gh run list --workflow=prod-smoke-tests.yml --repo "$REPO" --status completed --limit 1 \
+@@ -502,7 +517,7 @@ if [ -z "$SMOKE" ]; then
+ else
+   read -r S_CONC S_AT S_URL <<< "$SMOKE"
+   S_AGE=$(( ( $(date -u +%s) - $(date -u -d "$S_AT" +%s) ) / 3600 ))
+-  case "$S_CONC" in success) S_C=vert ;; failure) S_C=rouge ;; *) S_C=orange ;; esac
++  S_C=$(jq -rn --arg c "$S_CONC" "$RUN_JQ"' [{status: "completed", conclusion: $c}] | runs_color')
+   signal smoke "Tests de fumée PROD" "$S_C" "$S_CONC il y a ${S_AGE} h — $S_URL" "$SMOKE_SRC" "$Q_QUAL" "$S_AT"
+ fi
+ 
+@@ -658,41 +673,51 @@ else
+   signal sitemap "Fraîcheur du sitemap PROD" indisponible "en-tête last-modified illisible" "en-tête HTTP de https://www.automecanik.com/sitemap.xml" "$Q_QUAL" ""
+ fi
+ 
+-# runs_line <lines "YYYY-MM-DDTHH:MM… concl"> → first run date as ISO, for the freshness column
+-first_run_at() { head -n1 <<< "$1" | awk '{print substr($1,1,16) ":00Z"}'; }
++# runs_read <workflow> <limit> [gh args…] → RUNS (JSON, newest first), RUNS_C (colour),
++# RUNS_V (value) and RUNS_AT (date of the newest COMPLETED run: the one the colour is read
++# from). A failed read is « indisponible » with its cause; an empty list is orange, said so.
++runs_read() {
++  local wf="$1" n="$2" f
++  shift 2
++  f=$(mktemp); RUNS='[]'; RUNS_AT=""
++  if gh_read "runs de $wf" 'type == "array"' "$f" run list --workflow="$wf" --repo "$REPO" --limit "$n" \
++       --json databaseId,status,conclusion,createdAt,headSha "$@"; then
++    RUNS=$(jq -c . "$f")
++    RUNS_C=$(jq -r "$RUN_JQ"' runs_color' <<< "$RUNS")
++    RUNS_AT=$(jq -r "$RUN_JQ"' done | .[0].createdAt // ""' <<< "$RUNS")
++    RUNS_V=$(jq -r "$RUN_JQ"' if length == 0 then "aucun run trouvé"
++      else (map("\(.createdAt[:16]) \(.headSha[:7]) \(run_word)") | join(" ; "))
++        + (if (done | length) == 0 then " — aucun run terminé" else "" end) end' <<< "$RUNS")
++  else
++    RUNS_C=indisponible; RUNS_V="lecture en échec ($GH_WHY)"
++  fi
++  rm -f "$f"
++}
+ 
+ # ---- Daily sitemap regeneration (OIDC) ----
+-OIDC=$(gh run list --workflow=sitemap-daily-regen.yml --limit 2 --repo "$REPO" \
+-  --json conclusion,createdAt --jq '.[] | "\(.createdAt[:16]) \(.conclusion // "running")"' 2>/dev/null || echo "")
+-if [ -z "$OIDC" ]; then
+-  signal oidc "Régénération quotidienne du sitemap" orange "aucun run" "runs GitHub de sitemap-daily-regen.yml" "$Q_QUAL" ""
+-else
+-  S=vert; grep -q failure <<< "$OIDC" && S=rouge
+-  signal oidc "Régénération quotidienne du sitemap" "$S" "$(tr '\n' ';' <<< "$OIDC" | sed 's/;$//; s/;/ ; /g')" "runs GitHub de sitemap-daily-regen.yml" "$Q_QUAL" "$(first_run_at "$OIDC")"
+-fi
++runs_read sitemap-daily-regen.yml 2
++signal oidc "Régénération quotidienne du sitemap" "$RUNS_C" "$RUNS_V" "runs GitHub de sitemap-daily-regen.yml" "$Q_QUAL" "$RUNS_AT"
+ 
+ # ---- CI on main ----
+-CI=$(gh run list --repo "$REPO" --branch main --workflow=ci.yml --limit 3 \
+-  --json conclusion,createdAt,headSha --jq '.[] | "\(.createdAt[:16]) \(.headSha[:7]) \(.conclusion // "running")"' 2>/dev/null || echo "")
+-if [ -z "$CI" ]; then
+-  signal ci "CI sur main (3 derniers runs)" indisponible "aucun run lisible" "runs GitHub de ci.yml sur main" "$Q_QUAL" ""
+-else
+-  S=vert; grep -q failure <<< "$CI" && S=rouge
+-  signal ci "CI sur main (3 derniers runs)" "$S" "$(tr '\n' ';' <<< "$CI" | sed 's/;$//; s/;/ ; /g')" "runs GitHub de ci.yml sur main" "$Q_QUAL" "$(first_run_at "$CI")"
+-fi
++runs_read ci.yml 3 --branch main
++signal ci "CI sur main (3 derniers runs)" "$RUNS_C" "$RUNS_V" "runs GitHub de ci.yml sur main" "$Q_QUAL" "$RUNS_AT"
+ 
+ # ---- Open PRs with failing checks (from the PR list read above) ----
+ PRF_SRC="API GraphQL GitHub, contrôles des PR ouvertes ($PR_MAX au plus)"
+ if [ -n "$PRS" ]; then
+-  FAILS=$(jq -c '[.[] | {n: .number, t: (.title[:65]), head: .headRefName, failed: ([.statusCheckRollup[]? | select(.conclusion=="FAILURE") | .name] | unique)} | select((.failed | length) > 0)]' <<< "$PRS")
++  FAILS=$(jq -c "$RUN_JQ"' [.[] | {n: .number, t: (.title[:65]), head: .headRefName, failed: ([.statusCheckRollup[]? | select(.conclusion | ko) | .name] | unique)} | select((.failed | length) > 0)]' <<< "$PRS")
++  # GitHub says the PR is not successful, yet no failed check was named (cancelled check,
++  # commit status, check beyond the first 100): not a counted failure, and not a green.
++  UNNAMED=$(jq -r "$RUN_JQ"' [.[] | select((.headRefName | startswith("dependabot/") | not) and (.rollup | IN("FAILURE", "ERROR"))
++              and .statusCheckRollup != null and ([.statusCheckRollup[] | select(.conclusion | ko)] | length) == 0) | "#\(.number)"] | join(" ")' <<< "$PRS")
+   DEPENDABOT=$(jq '[.[] | select(.head | startswith("dependabot/"))] | length' <<< "$FAILS")
+   OTHER=$(jq '[.[] | select(.head | startswith("dependabot/") | not)] | length' <<< "$FAILS")
+   if [ "$CHK_FAIL" -gt 0 ]; then
+     # Some PRs' checks are unreadable: the counts are a floor, never a green.
+     signal prfail "PR ouvertes en échec" indisponible "lecture partielle : au moins $OTHER hors Dependabot ; contrôles de $CHK_FAIL PR illisibles ($CHK_WHY)" "$PRF_SRC" "$Q_QUAL" ""
+   else
+-    S=vert; [ "$OTHER" -gt 0 ] && S=orange
+-    signal prfail "PR ouvertes en échec" "$S" "$OTHER hors Dependabot ; $DEPENDABOT Dependabot (attendu, PR-9a)" "$PRF_SRC" "$Q_QUAL" direct
++    S=vert; { [ "$OTHER" -gt 0 ] || [ -n "$UNNAMED" ]; } && S=orange
++    signal prfail "PR ouvertes en échec" "$S" "$OTHER hors Dependabot ; $DEPENDABOT Dependabot (attendu, PR-9a)${UNNAMED:+ ; bilan non réussi sans échec nommé (contrôle annulé, statut externe ou au-delà de 100 contrôles) : $UNNAMED}" "$PRF_SRC" "$Q_QUAL" direct
+   fi
+   if [ "$OTHER" -gt 0 ]; then
+     detail "### PR en échec hors Dependabot" ""
+@@ -702,43 +727,81 @@ else
+   signal prfail "PR ouvertes en échec" indisponible "lecture en échec ($PRS_WHY)" "$PRF_SRC" "$Q_QUAL" ""
+ fi
+ 
+-# ---- Audit & drift on main ----
+-AUD=$(gh run list --workflow=audit.yml --limit 3 --repo "$REPO" --branch main \
+-  --json conclusion,createdAt --jq '.[] | "\(.createdAt[:16]) \(.conclusion // "running")"' 2>/dev/null || echo "")
+-DRF=$(gh run list --workflow=contract-drift-observatory.yml --limit 3 --repo "$REPO" --branch main \
+-  --json conclusion,createdAt --jq '.[] | "\(.createdAt[:16]) \(.conclusion // "running")"' 2>/dev/null || echo "")
+-AUD_C=$(awk '{print $2}' <<< "$AUD" | tr '\n' ' ' | sed 's/ *$//'); DRF_C=$(awk '{print $2}' <<< "$DRF" | tr '\n' ' ' | sed 's/ *$//')
+-if [ -z "$AUD$DRF" ]; then
+-  S=indisponible; AUD_F=""
+-else
+-  S=vert; grep -q failure <<< "$AUD_C $DRF_C" && S=rouge
+-  # the older of the two latest runs dates the signal
+-  AUD_F=$(printf '%s\n%s\n' "$(first_run_at "$AUD")" "$(first_run_at "$DRF")" | grep -v '^:00Z$' | sort | head -n1)
++# ---- Contract drift on main ----
++# contract-drift-observatory.yml is warn-only (job in continue-on-error): its conclusion is
++# « success » even when it finds a drift or fails. The measure is the report it uploads, so
++# the colour needs the artifact of the newest successful run. audit.yml is not read: it
++# only runs on pull requests, never on main. The id stays « audit » (department table,
++# colour history).
++DRF_SRC="rapport contract-health.json du dernier run réussi de contract-drift-observatory.yml sur main, et ses 3 derniers runs"
++runs_read contract-drift-observatory.yml 3 --branch main
++DRF_C=$RUNS_C; DRF_V="runs : $RUNS_V"
++DRF_ID=$(jq -r 'map(select(.status == "completed" and .conclusion == "success")) | .[0].databaseId // ""' <<< "$RUNS")
++if [ -n "$DRF_ID" ]; then
++  DRF_DIR=$(mktemp -d); DRF_F="$DRF_DIR/contract-health.json"
++  DRF_BAD="" DRF_READ=""
++  if timeout "$GH_READ_TIMEOUT" gh run download "$DRF_ID" --repo "$REPO" --name contract-drift-observatory --dir "$DRF_DIR" >/dev/null 2>&1 \
++     && jq -e '(.contracts | type == "array" and length > 0) and all(.contracts[]; (.name | type == "string") and (.status | type == "string"))
++               and (.fingerprint.canonical.stale | type == "boolean")' "$DRF_F" >/dev/null 2>&1; then
++    DRF_READ=1
++    DRF_BAD=$(jq -r '[(.contracts[] | select(.status != "ok") | "\(.name) (\(.status))"), (select(.fingerprint.canonical.stale) | "registre canonique incomplet")]
++      | map(gsub("[`|<>\n\r]"; "") | .[0:60]) | join(", ")' "$DRF_F")
++    DRF_V="$(jq -r '"\([.contracts[] | select(.status == "ok")] | length)/\(.contracts | length) contrats lisibles et valides"
++      + ((.ownership.gapCount | numbers | " ; \(.) fichier(s) sans propriétaire (information, sans seuil)") // "")' "$DRF_F")${DRF_BAD:+ ; dérive : $DRF_BAD} ; $DRF_V"
++  else
++    DRF_V="rapport du run $DRF_ID illisible : dérive non mesurée ; $DRF_V"
++  fi
++  if [ "$DRF_C" != rouge ]; then
++    if [ -z "$DRF_READ" ]; then DRF_C=indisponible; elif [ -n "$DRF_BAD" ]; then DRF_C=orange; fi
++  fi
++  rm -rf "$DRF_DIR"
+ fi
+-signal audit "Audit et dérive de contrat sur main" "$S" "audit.yml : ${AUD_C:-aucun run sur main} ; contract-drift-observatory.yml : ${DRF_C:-aucun run sur main}" "runs GitHub (3 derniers de chaque)" "$Q_QUAL" "$AUD_F"
++signal audit "Dérive de contrat sur main" "$DRF_C" "$DRF_V" "$DRF_SRC" "$Q_QUAL" "$RUNS_AT"
+ 
+ # ---- Yesterday's merges (information) ----
+-if MERGED=$(gh pr list --repo "$REPO" --state merged --search "merged:>=$YESTERDAY merged:<$TODAY" \
+-  --json number --jq '[.[].number | "#\(.)"] | join(" ")' 2>/dev/null); then
+-  signal merged "PR fusionnées hier ($YESTERDAY)" info "$(wc -w <<< "$MERGED")${MERGED:+ : $MERGED}" "gh pr list --state merged" "$Q_QUAL" direct
++# Read from the PR connection, like the open PRs above, never from the search: on this job
++# the former search (`gh pr list --search "merged:>=… merged:<…"`) answered an empty list
++# with code 0 every day, written « 0 ». Merged PRs come by update date, newest first; a
++# merge is an update, so the read is complete once a page reaches the day before.
++MERGED_SRC="API GraphQL GitHub, PR fusionnées lues par date de mise à jour"
++MERGED_MAX_PAGES=20
++MERGED_Q='query($owner: String!, $name: String!, $after: String) {
++  repository(owner: $owner, name: $name) {
++    pullRequests(states: MERGED, first: 100, after: $after, orderBy: {field: UPDATED_AT, direction: DESC}) {
++      pageInfo { hasNextPage endCursor }
++      nodes { number mergedAt updatedAt } } } }'
++MG_F=$(mktemp); MG_PAGES=$(mktemp); MG_CUR=null; MG_N=0; MG_WHY="lecture arrêtée à $((MERGED_MAX_PAGES * 100)) PR"
++while [ "$MG_N" -lt "$MERGED_MAX_PAGES" ]; do
++  if ! gh_read "PR fusionnées" '.data.repository.pullRequests.nodes | type == "array"' "$MG_F" \
++       api graphql -f query="$MERGED_Q" -F owner="${REPO%%/*}" -F name="${REPO#*/}" -F after="$MG_CUR"; then
++    MG_WHY="lecture en échec ($GH_WHY)"; break
++  fi
++  MG_N=$((MG_N + 1))
++  jq -c '.data.repository.pullRequests.nodes[]' "$MG_F" >> "$MG_PAGES"
++  if jq -e --arg y "$YESTERDAY" '.data.repository.pullRequests | (.pageInfo.hasNextPage | not) or (.nodes | last | .updatedAt < $y)' "$MG_F" >/dev/null; then
++    MG_WHY=""; break
++  fi
++  MG_CUR=$(jq -r '.data.repository.pullRequests.pageInfo.endCursor' "$MG_F")
++done
++MERGED=$(jq -rs --arg y "$YESTERDAY" 'map(select(.mergedAt | startswith($y)) | .number) | unique | reverse
++  | "\(length)" + (if length > 0 then " : " + (map("#\(.)") | join(" ")) else "" end)' "$MG_PAGES")
++if [ -z "$MG_WHY" ]; then
++  signal merged "PR fusionnées hier ($YESTERDAY)" info "$MERGED" "$MERGED_SRC" "$Q_QUAL" direct
++elif [ "$MG_N" -eq 0 ]; then
++  signal merged "PR fusionnées hier ($YESTERDAY)" indisponible "$MG_WHY" "$MERGED_SRC" "$Q_QUAL" ""
+ else
+-  signal merged "PR fusionnées hier ($YESTERDAY)" indisponible "lecture des PR fusionnées en échec" "gh pr list --state merged" "$Q_QUAL" ""
++  signal merged "PR fusionnées hier ($YESTERDAY)" indisponible "$MG_WHY ; au moins $MERGED" "$MERGED_SRC" "$Q_QUAL" ""
+ fi
++rm -f "$MG_F" "$MG_PAGES"
+ 
+ # ---- Migration ledger freshness ----
+ # Reads only the CONCLUSION of migration-ledger-freshness.yml (04:30 UTC), the only
+ # holder of DATABASE_URL.
+-LEDGER=$(gh run list --workflow=migration-ledger-freshness.yml --limit 2 --repo "$REPO" \
+-  --json conclusion,createdAt --jq '.[] | "\(.createdAt[:16]) \(.conclusion // "running")"' 2>/dev/null || echo "")
+-if [ -z "$LEDGER" ]; then
+-  signal ledger "Registre des migrations" orange "aucun run" "runs GitHub de migration-ledger-freshness.yml" "$Q_QUAL" ""
+-else
+-  S=vert; V="$(tr '\n' ';' <<< "$LEDGER" | sed 's/;$//; s/;/ ; /g')"
+-  if grep -q failure <<< "$LEDGER"; then
+-    S=rouge; V="$V — infra.schema_migrations ne décrit plus la base ; le résumé du run liste la cause"
+-  fi
+-  signal ledger "Registre des migrations" "$S" "$V" "runs GitHub de migration-ledger-freshness.yml" "$Q_QUAL" "$(first_run_at "$LEDGER")"
++runs_read migration-ledger-freshness.yml 2
++if jq -e 'any(.[]; .conclusion == "failure")' <<< "$RUNS" >/dev/null; then
++  RUNS_V="$RUNS_V — infra.schema_migrations ne décrit plus la base ; le résumé du run liste la cause"
+ fi
++signal ledger "Registre des migrations" "$RUNS_C" "$RUNS_V" "runs GitHub de migration-ledger-freshness.yml" "$Q_QUAL" "$RUNS_AT"
+ 
+ # ---- Automation registry freshness ----
+ # Reads the VERDICT LINE of the last completed run on main (04:15 UTC): a green run
+@@ -833,10 +896,10 @@ REPO="$REPO" GITHUB_SERVER_URL="$GH_URL" PUBLISH="$( [ "$MODE" = "--publish" ] &
+ # Migrations: open PRs out of draft touching $MIG_PATH (gh lists 100 files per PR).
+ # Disagreements: issues and PRs labelled $LABEL_ARB. Waiting: issues labelled $LABEL_WAIT.
+ if [ -n "$PRS" ]; then
+-  GEST=$(jq -c --arg mig "$MIG_PATH" --arg arb "$LABEL_ARB" --arg wait "$LABEL_WAIT" --argjson total "$PRS_TOTAL" '
++  GEST=$(jq -c --arg mig "$MIG_PATH" --arg arb "$LABEL_ARB" --arg wait "$LABEL_WAIT" --argjson total "$PRS_TOTAL" "$RUN_JQ"'
+     map(. + {mig: any(.files[]?; .path | startswith($mig)), dep: (.headRefName | startswith("dependabot/")),
+              failed: (if .statusCheckRollup == null then null
+-                      else ([.statusCheckRollup[]? | select(.conclusion == "FAILURE")] | length) end)})
++                      else ([.statusCheckRollup[]? | select(.conclusion | ko)] | length) end)})
+     | {fusions:   [.[] | select((.isDraft | not) and (.dep | not) and (.mig | not))],
+        migrations:[.[] | select((.isDraft | not) and .mig)],
+        mig_draft: ([.[] | select(.isDraft and .mig)] | length),

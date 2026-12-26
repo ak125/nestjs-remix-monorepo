@@ -18,7 +18,10 @@ import {
   type PiecesFilters,
   type SortBy,
 } from "../../types/pieces-route.types";
-import { sortPiecesInPlace } from "../../utils/pieces-filters.utils";
+import {
+  getPriceRange,
+  sortPiecesInPlace,
+} from "../../utils/pieces-filters.utils";
 import { mapApiPieceToData } from "../../utils/pieces-route.utils";
 
 import { PiecesGridView } from "./PiecesGridView";
@@ -85,12 +88,11 @@ function applyFilters(
     }
 
     // Filtre par gamme de prix
-    if (activeFilters.priceRange !== "all") {
-      const price = pieceData.price;
-      if (activeFilters.priceRange === "low" && price >= 50) return false;
-      if (activeFilters.priceRange === "medium" && (price < 50 || price >= 150))
-        return false;
-      if (activeFilters.priceRange === "high" && price < 150) return false;
+    if (
+      activeFilters.priceRange !== "all" &&
+      getPriceRange(pieceData) !== activeFilters.priceRange
+    ) {
+      return false;
     }
 
     // Filtre par disponibilité - DÉSACTIVÉ (flux tendu)

@@ -1,5 +1,6 @@
 import { Phone } from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router";
+import { SITE_CONFIG } from "~/config/site";
 
 /**
  * Layout tunnel auth : header navy premium + footer navy
@@ -31,11 +32,11 @@ export default function AuthLayout() {
 
           <div className="flex items-center gap-5 text-sm">
             <a
-              href="tel:+33148479627"
+              href={`tel:${SITE_CONFIG.contact.phone.raw}`}
               className="hidden sm:flex items-center gap-1.5 text-white/60 hover:text-white transition-colors"
             >
               <Phone className="w-4 h-4" />
-              <span>01 48 47 96 27</span>
+              <span>{SITE_CONFIG.contact.phone.display}</span>
             </a>
             {!isLoginPage && (
               <Link

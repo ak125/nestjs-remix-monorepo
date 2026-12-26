@@ -1,6 +1,6 @@
 ---
 name: wiki-proposal-writer
-description: Génère une fiche `automecanik-wiki/proposals/<slug>.md` au format frontmatter ADR-033 v2.0.0 strict. Mode propose-only (jamais d'écriture canon `wiki/<entity_type>/`, jamais de DB). Lit `automecanik-raw/{sources,recycled,normalized}/` comme source de vérité. Produit coverage manifest AEC obligatoire (contrat en vigueur à la racine du monorepo). Use when user asks to "create a proposal", "draft a wiki gamme", "ajouter une proposal", etc. Pour migration legacy `entity_data.symptoms[]` → `diagnostic_relations[]`, utiliser plutôt le script `scripts/wiki/migrate-symptoms-to-relations.ts` (PR-E ADR-033) — pas ce skill.
+description: Génère une fiche `automecanik-wiki/proposals/<slug>.md` au format frontmatter ADR-033 v2.0.0 strict. Mode propose-only (jamais d'écriture canon `wiki/<entity_type>/`, jamais de DB). Lit `automecanik-raw/{sources,recycled,normalized}/` comme source de vérité. Produit coverage manifest AEC obligatoire (contrat en vigueur à la racine du monorepo). Use when user asks to "create a proposal", "draft a wiki gamme", "ajouter une proposal", etc. La migration de `entity_data.symptoms[]` vers `diagnostic_relations[]` relève d’un lot distinct.
 ---
 
 # Wiki Proposal Writer
@@ -20,7 +20,7 @@ Le skill est **propose-only** : il n'écrit jamais dans `wiki/<entity_type>/` (c
 | ✅ `automecanik-wiki/exports/diag-canon-slugs.json` (FK `__diag_symptom`) | ❌ DB Supabase (toute table `__*`, `kg_*`) |
 | ✅ `automecanik-wiki/wiki/<entity_type>/` (lecture seule, anti-duplication slug) | ❌ `automecanik-rag/knowledge/` (RAG repo, géré par sync-from-wiki Partie 3) |
 | ✅ archive du vault, ADR-031/032/033 (référence historique ; règles en vigueur : P10, P19 du journal) | ❌ `automecanik-wiki/exports/` (auto-généré par PR-D cron) |
-| ✅ source-policy.md (règles `source_type → max_confidence`) | ❌ `_meta/source-catalog.yaml` (modification = PR séparée monorepo) |
+| ✅ source-policy.md (règles `source_type → max_confidence`) | ❌ `automecanik-wiki/_meta/source-catalog.yaml` (toute modification nécessite une PR distincte dans le dépôt Wiki) |
 
 ## Anti-patterns figés (canon ADR-033 §D3)
 
@@ -39,13 +39,13 @@ Si l'utilisateur demande explicitement l'un de ces 3, le skill répond avec verd
 | 1. Lecture matière brute (`automecanik-raw/`) | 0-LLM | `Read`, `Glob`, `Grep` |
 | 2. Détection `entity_type` (gamme/vehicle/constructeur/support) | 0-LLM | heuristique sur path source + naming |
 | 3. Anti-duplication slug | 0-LLM | `Glob automecanik-wiki/wiki/<entity_type>/*.md` |
-| 4. Lecture template canon (`_meta/templates/<entity_type>.md` v2.0.0) | 0-LLM | `Read` |
-| 5. Lecture source-catalog (slugs sources stables) | 0-LLM | `Read _meta/source-catalog.yaml` |
-| 6. Pour entity_type=gamme : lecture `exports/diag-canon-slugs.json` (si présent) | 0-LLM | `Read` (fallback liste hardcoded `brake_*` si absent — cf. PR-D) |
+| 4. Lecture template canon (`automecanik-wiki/_meta/templates/<entity_type>.md` v2.0.0) | 0-LLM | `Read` |
+| 5. Lecture source-catalog (slugs sources stables) | 0-LLM | `Read automecanik-wiki/_meta/source-catalog.yaml` |
+| 6. Pour entity_type=gamme : lecture `automecanik-wiki/exports/diag-canon-slugs.json` (si présent) | 0-LLM | `Read` (fallback liste hardcoded `brake_*` si absent — cf. PR-D) |
 | 7. Génération frontmatter (champs structurés) | 0-LLM | template fill avec valeurs détectées |
-| 8. Calcul `confidence_score` (formule `_meta/quality-gates.md` §4) | 0-LLM | invoque `python3 _scripts/compute-confidence-score.py --check` |
+| 8. Calcul `confidence_score` (formule `automecanik-wiki/_meta/quality-gates.md` §4) | 0-LLM | calcul selon la formule, vérification sur la fiche écrite à l’étape 11 du flux |
 | 9. Rédaction body markdown (sections obligatoires `entity_type`) | **Anthropic** | rédactionnel uniquement (Définition / Fonctionnement / Symptômes / FAQ / etc.) |
-| 10. Validation post-génération via 9 quality gates | 0-LLM | invoque `python3 _scripts/quality-gates.py <fichier>` |
+| 10. Validation de la proposition | 0-LLM | voir les deux commandes de l’étape 11 du flux |
 | 11. Output AEC coverage manifest | 0-LLM | YAML structuré |
 
 **Aucune chaîne LLM custom**, aucun wrapper maison. Anthropic Claude est invoqué **uniquement** pour le rédactionnel (étape 9), pas pour la structure ni pour la validation.
@@ -93,10 +93,9 @@ L'utilisateur fournit au minimum :
    - Pour vehicle : Identité / Spécificités / Pièces fréquentes / FAQ
    - Pour constructeur : Identité / Modèles principaux / Spécificités techniques / FAQ
    - Pour support : Question / Réponse / Cas particuliers / Liens internes
-9. Calculer confidence_score (Python compute-confidence-score.py)
+9. Calculer confidence_score selon la formule de automecanik-wiki/_meta/quality-gates.md §4
 10. Écrire automecanik-wiki/proposals/<slug>.md
-11. Invoquer python3 _scripts/quality-gates.py proposals/<slug>.md
-    → reporter verdict (PASS / FAIL + blocked_reasons[])
+11. Exécuter les deux contrôles de la section « Étape 11 du flux » sur la fiche écrite.
 12. Output AEC coverage manifest (cf. ci-dessous)
 ```
 
@@ -136,11 +135,22 @@ Statuts interdits : `COMPLETE`, `DONE`, `ALL_FIXED`, `NO_ISSUES`, `PATCH_APPLIED
 
 ## Garde-fous absolus
 
-1. **1 fiche par invocation.** Si l'utilisateur demande N proposals, refuser et expliquer que le batch passe par PR-E `migrate-symptoms-to-relations.ts` (mode `--per-system`) ou par invocations séparées.
-2. **Pas d'auto-correction.** Si `quality-gates.py` retourne FAIL avec `blocked_reasons[]`, le skill **propose** la correction dans son output mais n'écrit pas une version "corrigée auto" du fichier. La correction passe par un nouveau commit reviewer.
-3. **Pas d'invention de slug DB.** Si un `symptom_slug` souhaité n'existe pas dans `__diag_symptom.slug` (vérifié via `exports/diag-canon-slugs.json` ou fallback hardcoded), le skill **retire** l'entrée de `diagnostic_relations[]` et trace dans `review_notes` du frontmatter (cf. P0(b) précédent : `distance_freinage_allongee`, `voyant_freinage_allume` retirés faute de slug DB existant).
+1. **1 fiche par invocation.** Pour plusieurs fiches, refuser le traitement groupé et proposer une invocation distincte par fiche.
+2. **Pas d'auto-correction.** Si `automecanik-wiki/_scripts/quality-gates.py` retourne FAIL avec `blocked_reasons[]`, le skill **propose** la correction dans son output mais n'écrit pas une version "corrigée auto" du fichier. La correction passe par un nouveau commit reviewer.
+3. **Pas d'invention de slug DB.** Si un `symptom_slug` souhaité n'existe pas dans `__diag_symptom.slug` (vérifié via `automecanik-wiki/exports/diag-canon-slugs.json` ou fallback hardcoded), le skill **retire** l'entrée de `diagnostic_relations[]` et trace dans `review_notes` du frontmatter (cf. P0(b) précédent : `distance_freinage_allongee`, `voyant_freinage_allume` retirés faute de slug DB existant).
 4. **Pas de scrape OEM externe.** Les sources viennent de `automecanik-raw/{sources,recycled,normalized}/` exclusivement. Si gap, le skill output `INSUFFICIENT_EVIDENCE` et propose à l'utilisateur d'enrichir le raw repo.
-5. **Pas de prédiction LLM des `evidence.confidence`.** Formule déterministe via `compute-symptom-confidence.py` (canon).
+5. **Pas de prédiction LLM des `evidence.confidence`.** Formule déterministe via `automecanik-wiki/_scripts/compute-symptom-confidence.py` (canon).
+
+## Étape 11 du flux dans le dépôt `automecanik-wiki`
+
+À la racine de ce dépôt, affecter à `fiche` le chemin exact de la proposition écrite à l’étape 10. Vérifier son existence avant les deux appels.
+
+```bash
+python3 _scripts/compute-confidence-score.py --check "$fiche"
+python3 _scripts/quality-gates.py "$fiche"
+```
+
+Reporter les deux résultats et les motifs de blocage dans le manifeste. Lire les lignes de la fiche et le bilan. Un code zéro peut accompagner des avertissements. Les citer avec leur nombre réel, même si le bilan indique `PASS`. Ne reprendre `0 WARN` que si le bilan le confirme. Aucun `PASS` si un contrôle manque, échoue ou n’a pas traité la fiche (`No files to process`).
 
 ## Cas d'usage typique
 
@@ -158,7 +168,7 @@ Skill:
 8. ✅ Body rédigé via Anthropic : Définition, Fonctionnement, Symptômes système, Conseil pédagogique, Choix selon véhicule, FAQ
 9. ✅ confidence_score calculé : 0.42 (formule §4)
 10. ✅ proposals/amortisseur.md écrit
-11. ✅ quality-gates.py PASS (0 FAIL, 0 WARN)
+11. ✅ Score vérifié sur la fiche écrite et quality-gates.py PASS (0 FAIL, 0 WARN)
 
 Output AEC :
 final_status: SCOPE_SCANNED
@@ -176,15 +186,7 @@ blocked_reasons: []
 
 ## Promotion vers canon (hors scope du skill)
 
-Pour promouvoir une fiche `proposals/<slug>.md` validée vers `wiki/<entity_type>/<slug>.md` :
-
-1. Reviewer humain valide la diff frontmatter + body
-2. Bumpe `review_status: proposed` → `reviewed` ou `approved`
-3. Renseigne `reviewed_by: <email>`, `reviewed_at: <ISO>`
-4. `git mv proposals/<slug>.md wiki/<entity_type>/<slug>.md`
-5. Commit avec marker `promotion-from-proposals: <slug>` (workflow `wiki-protected-paths.yml`)
-
-Le skill **ne fait jamais** ce mv. C'est une décision humaine.
+Le skill ne déplace aucune fiche. Le décideur Wiki statue sur preuves après revue sémantique automatique, sans relecture humaine systématique (P10). La promotion automatique des fiches de sécurité reste fermée. La revue des relations et des règles de sécurité du diagnostic ainsi que les changements de `reviewed` et `diagnostic_safe` restent humains (P10, P19).
 
 ## Références
 
@@ -195,12 +197,12 @@ Le skill **ne fait jamais** ce mv. C'est une décision humaine.
 - canon templates : `automecanik-wiki/_meta/templates/{gamme,vehicle,constructeur,support}.md`
 - canon source-catalog : `automecanik-wiki/_meta/source-catalog.yaml`
 - canon contract data : `automecanik-rag/docs/GAMME_PAGE_CONTRACT.md` v2.0 (PR-A.rag mergée 2026-04-30 commit `224e4c63`)
-- 9 quality gates Python : `automecanik-wiki/_scripts/quality-gates.py`
-- formule `confidence_score` : `_meta/quality-gates.md` §4
-- workflow `wiki-protected-paths.yml` (4 markers commit message)
+- contrôles Python, dont les 9 motifs ADR-033 du §5.bis de `automecanik-wiki/_meta/quality-gates.md` — `automecanik-wiki/_scripts/quality-gates.py`
+- formule `confidence_score` : `automecanik-wiki/_meta/quality-gates.md` §4
+- workflow `automecanik-wiki/.github/workflows/wiki-protected-paths.yml` (4 markers commit message)
 - mémoire `skills-first-architecture.md` (0-LLM structure, Anthropic seul rédactionnel)
 - mémoire `feedback_wiki_scope_discipline.md` (sas markdown ≠ sas DB)
 - mémoire `diag-symptom-db-convention.md` (slugs anglais snake_case `brake_*`)
 - mémoire `mvp-g6-adr033-handoff.md` (Phase 1 closed 2026-04-30)
 - contrat AEC : `.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo (copie déclarée, contrôlée par hash)
-- workspace rules : `../wiki-batch.md`
+- workspace rules : `../../rules/wiki-batch.md`

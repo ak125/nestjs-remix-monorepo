@@ -14,6 +14,7 @@ import { IsAdminGuard } from '@auth/is-admin.guard';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import {
   CrawlBudgetOrchestratorService,
+  exposeExperiment,
   SitemapGeneratorService,
 } from '../services/crawl-budget-integrations.service';
 import { CrawlBudgetSupabaseService } from '../services/crawl-budget-supabase.service';
@@ -57,7 +58,7 @@ export class CrawlBudgetExperimentController {
     return {
       success: true,
       message: 'Expérience créée avec succès',
-      data: experiment,
+      data: exposeExperiment(experiment),
     };
   }
 
@@ -76,7 +77,7 @@ export class CrawlBudgetExperimentController {
 
     return {
       success: true,
-      data: experiments,
+      data: experiments.map(exposeExperiment),
     };
   }
 
@@ -89,7 +90,7 @@ export class CrawlBudgetExperimentController {
 
     return {
       success: true,
-      data: experiment,
+      data: experiment && exposeExperiment(experiment),
     };
   }
 
@@ -128,18 +129,31 @@ export class CrawlBudgetExperimentController {
     return {
       success: true,
       message: `Expérience ${dto.status === 'paused' ? 'mise en pause' : 'reprise'}`,
-      data: experiment,
+      data: exposeExperiment(experiment),
     };
   }
 
   /**
    * 🗑️ Générer un sitemap filtré pour l'expérience
+   *
+   * Source des URL non branchée : 200, `data: null`, `state: 'WAIT'`, liste
+   * vide — jamais un sitemap bâti sur des URL d'exemple, ni un `<urlset>`
+   * vide qui se lirait comme un sitemap valide.
    */
   @Get('experiments/:id/sitemap.xml')
   async getExperimentSitemap(@Param('id') id: string) {
     const sitemap = await this.sitemapGen.generateFilteredSitemap(id);
+    if (sitemap.state === 'WAIT') {
+      return {
+        success: true,
+        state: sitemap.state,
+        message: sitemap.reason,
+        data: null,
+        urls: sitemap.urls,
+      };
+    }
 
-    return sitemap; // Raw XML
+    return sitemap.xml; // Raw XML
   }
 
   /**
@@ -157,14 +171,19 @@ export class CrawlBudgetExperimentController {
 
   /**
    * 📈 Collecter métriques manuellement
+   *
+   * Mesure manquante : 200, `data: null`, `state: 'WAIT'` (choix du 17 déc. 2026).
    */
   @Post('experiments/:id/collect-metrics')
+  @HttpCode(HttpStatus.OK)
   async collectMetrics(@Param('id') id: string) {
-    const metric = await this.orchestrator.collectDailyMetrics(id);
+    const { state, reason, metric } =
+      await this.orchestrator.collectDailyMetrics(id);
 
     return {
       success: true,
-      message: 'Métriques collectées avec succès',
+      state,
+      message: reason ?? 'Métriques collectées avec succès',
       data: metric,
     };
   }

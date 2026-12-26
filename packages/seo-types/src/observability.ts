@@ -159,13 +159,15 @@ export const GSC_BACKFILL_FLOOR_DATE_DEFAULT = "2026-06-01";
  *
  * Reference: GA4 Default channel group, 19 standard values returned by the
  * Data API dimension `sessionDefaultChannelGroup`. The fetcher service
- * (`ga4-daily-fetcher.service.ts:133`) lowercases the value before insert,
- * so this canon mirrors that normalization.
+ * (`ga4-daily-fetcher.service.ts`) stores `normalizeGa4Channel(value)`
+ * (lowercased), so this canon mirrors that normalization.
  *
  * Schema below stays permissive (`z.string()`) to absorb new channels GA4
  * may add over time — this const is the documented expectation, not a
  * runtime enum gate. Consumers wanting strict validation can build a
- * `z.enum(GA4_CHANNEL_CANON)` schema locally.
+ * `z.enum(GA4_CHANNEL_CANON)` schema locally. Stored values outside this
+ * list exist and are legitimate (`ai assistant`, `(other)`,
+ * `GA4_DIMENSION_ABSENT`) : never drop or remap an unknown channel.
  */
 export const GA4_CHANNEL_CANON = [
   "direct",
@@ -190,16 +192,94 @@ export const GA4_CHANNEL_CANON = [
 ] as const;
 export type GA4ChannelCanon = (typeof GA4_CHANNEL_CANON)[number];
 
+/**
+ * Dimension GA4 absente — représentation interne unique.
+ *
+ * Jusqu'à début 2027 GA4 renvoie le libellé `(not set)` quand il n'a reçu
+ * aucune donnée pour une dimension ; ensuite il renverra une chaîne vide
+ * (annonce Google du 11 déc. 2026). Les deux formes, comme une valeur
+ * manquante de la réponse, désignent la même chose : la dimension est
+ * absente. Elles se stockent sous ce seul libellé, jamais sous un canal réel.
+ */
+export const GA4_DIMENSION_ABSENT = "(not set)";
+
+/** Ligne agrégée par GA4 au-delà de ses limites de cardinalité. */
+export const GA4_DIMENSION_AGGREGATED = "(other)";
+
+/** Vrai pour `null`, `undefined`, `""`, des blancs seuls ou `(not set)`. */
+export function isGa4DimensionAbsent(
+  value: string | null | undefined,
+): boolean {
+  if (value == null) return true;
+  const v = value.trim();
+  return v === "" || v.toLowerCase() === GA4_DIMENSION_ABSENT;
+}
+
+/**
+ * Canal stocké dans `__seo_ga4_daily.channel` : la valeur GA4 en minuscules,
+ * ou `GA4_DIMENSION_ABSENT`. Aucun canal n'est déduit d'une absence et un
+ * canal inconnu du référentiel est conservé tel quel.
+ */
+export function normalizeGa4Channel(value: string | null | undefined): string {
+  return isGa4DimensionAbsent(value)
+    ? GA4_DIMENSION_ABSENT
+    : (value as string).toLowerCase();
+}
+
+/**
+ * Page stockée dans `__seo_ga4_daily.page` : le `pagePath` GA4 inchangé
+ * (`/` reste la page d'accueil), ou `GA4_DIMENSION_ABSENT`.
+ */
+export function normalizeGa4PagePath(value: string | null | undefined): string {
+  return isGa4DimensionAbsent(value) ? GA4_DIMENSION_ABSENT : (value as string);
+}
+
+/**
+ * Vrai quand la valeur désigne une page du site (chemin commençant par `/`).
+ * Faux pour un chemin absent ou agrégé (`(other)`) : ces lignes comptent
+ * dans les totaux tous canaux, jamais dans une décision portant sur une URL.
+ */
+export function isGa4UrlPagePath(value: string | null | undefined): boolean {
+  return typeof value === "string" && value.startsWith("/");
+}
+
+/**
+ * Vrai quand la valeur est une page admise dans `__seo_ga4_daily.page` : un
+ * chemin du site (`/…`) ou l'un des deux marqueurs. Règle unique, appliquée
+ * par le collecteur avant écriture et par `GA4DailyRowSchema` : une autre
+ * valeur (URL absolue, texte libre) n'est pas une absence, elle est rejetée.
+ */
+export function isGa4StoredPage(value: string): boolean {
+  return (
+    isGa4UrlPagePath(value) ||
+    value === GA4_DIMENSION_ABSENT ||
+    value === GA4_DIMENSION_AGGREGATED
+  );
+}
+
 /** One row of GA4 daily data — one (date, page, channel) tuple. */
 export const GA4DailyRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  page: z.string().url(),
   /**
-   * GA4 default channel group, lowercased by the fetcher. Not enum-gated
-   * because GA4 may add new channels (e.g. "audio" was added 2024). See
-   * `GA4_CHANNEL_CANON` for the documented expected values.
+   * GA4 `pagePath` as stored (`/`, `/pieces/...`) — a path, not an absolute
+   * URL — or one of the two explicit markers `GA4_DIMENSION_ABSENT` /
+   * `GA4_DIMENSION_AGGREGATED`. Anything else (empty string, blanks, absolute
+   * URL, free text) is rejected, by the same rule as the collector
+   * (`isGa4StoredPage`).
    */
-  channel: z.string().default("organic"),
+  page: z.string().refine(isGa4StoredPage, {
+    message: "page hors forme stockée (chemin « /… » ou marqueur)",
+  }),
+  /**
+   * GA4 default channel group as stored by `normalizeGa4Channel`. Not
+   * enum-gated because GA4 may add new channels (e.g. "audio" was added
+   * 2024). No default : an absent channel is `GA4_DIMENSION_ABSENT`, never
+   * an organic one. Only the stored form is accepted (lowercase, absence
+   * under its single marker). See `GA4_CHANNEL_CANON` for documented values.
+   */
+  channel: z.string().refine((v) => v === normalizeGa4Channel(v), {
+    message: "canal hors forme stockée (normalizeGa4Channel)",
+  }),
   sessions: z.number().int().nonnegative(),
   conversions: z.number().int().nonnegative(),
   bounce_rate: z.number().min(0).max(1).nullable(),

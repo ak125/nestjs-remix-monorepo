@@ -366,7 +366,7 @@ export class FooterService {
       company: {
         name: 'Automecanik',
         address: '184 avenue Aristide Briand, 93320 Les Pavillons-sous-Bois',
-        phone: '01 77 69 58 92',
+        phone: '01 48 47 96 27',
         email: 'contact@automecanik.com',
       },
       links: [
@@ -376,7 +376,7 @@ export class FooterService {
             { label: 'Nos produits', url: '/products' },
             { label: 'Nouveautés', url: '/new-arrivals' },
             { label: 'Promotions', url: '/sales' },
-            { label: 'Marques', url: '/brands' },
+            { label: 'Marques', url: '/blog-pieces-auto/auto' },
           ],
         },
         {

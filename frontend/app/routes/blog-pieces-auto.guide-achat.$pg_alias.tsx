@@ -51,7 +51,6 @@ import {
   R6InternalLinks,
   R6MediaSlotRenderer,
 } from "~/components/blog/guide-achat";
-import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import { TableOfContents } from "~/components/blog/TableOfContents";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import {
@@ -731,8 +730,6 @@ export default function R6GuidePage() {
           </div>
         </div>
       </div>
-
-      <ScrollToTop />
     </div>
   );
 }

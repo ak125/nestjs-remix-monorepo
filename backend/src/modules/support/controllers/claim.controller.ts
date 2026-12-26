@@ -29,6 +29,7 @@ import {
   DomainValidationException,
   ErrorCodes,
 } from '@common/exceptions';
+import { OrdersService } from '../../orders';
 import { requireSessionUserId } from './session-user';
 
 interface RequestWithUser {
@@ -76,6 +77,7 @@ export class ClaimController {
   constructor(
     private readonly claimService: ClaimService,
     private readonly permissionsService: PermissionsService,
+    private readonly ordersService: OrdersService,
   ) {}
 
   @Post()
@@ -87,12 +89,17 @@ export class ClaimController {
   ): Promise<Claim> {
     const user = req.user;
     this.logger.log('Submitting claim');
+    const customerId = requireSessionUserId(req);
+    const orderId = await this.ordersService.checkOrderNumber(
+      body?.orderId,
+      customerId,
+    );
     return this.claimService.submitClaim({
-      customerId: requireSessionUserId(req),
+      customerId,
       customerName: `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim(),
       customerEmail: user?.email ?? '',
       customerPhone: body?.customerPhone,
-      orderId: body?.orderId,
+      orderId,
       productId: body?.productId,
       type: body?.type as Claim['type'],
       priority: 'normal',

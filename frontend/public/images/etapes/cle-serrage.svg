@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 90"><circle cx="59" cy="44" r="43" fill="#eaf2ff"></circle><ellipse cx="59" cy="77" rx="41" ry="4" fill="#153873" opacity=".14"></ellipse><g transform="rotate(-26 59 43)"><rect x="15" y="50" width="17" height="12" rx="3" fill="#36517c"></rect>
+<rect x="27" y="36" width="65" height="13" rx="5" fill="#5276a3"></rect><rect x="30" y="36" width="51" height="6" rx="2" fill="#a7bfde"></rect><path d="M49 37v7m5-7v4m5-4v7m5-7v4" stroke="#173158" stroke-width="2"></path>
+<rect x="69" y="32" width="40" height="21" rx="8" fill="#103464"></rect><path d="M75 37h26" stroke="#4976a5" stroke-width="3"></path><path d="M70 33v19" stroke="#fb992c" stroke-width="5"></path>
+<ellipse cx="23" cy="45" rx="16" ry="14" fill="#31517c"></ellipse><ellipse cx="23" cy="41" rx="16" ry="13" fill="#a7c0df"></ellipse><ellipse cx="23" cy="41" rx="10" ry="8" fill="#294976"></ellipse><circle cx="23" cy="41" r="4" fill="#d5e8fb"></circle></g>
+<text x="69" y="72" font-size="17" font-family="Outfit" font-weight="700" fill="#24467d">N·m</text></svg>

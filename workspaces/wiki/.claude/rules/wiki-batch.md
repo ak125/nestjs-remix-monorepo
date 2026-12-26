@@ -35,7 +35,7 @@ Tout fichier `automecanik-wiki/proposals/<slug>.md` produit par ce workspace doi
 - `provenance: {ingested_by: human:<email> | skill:wiki-proposal-writer, promoted_from: null}`
 - `review_status: proposed` (par défaut), `reviewed_by: null`, `reviewed_at: null`, `review_notes: <string>`
 - `no_disputed_claims: true`, `exportable: {rag: false, seo: false, support: false}` (canon défaut Partie 3 différée)
-- `confidence_score: <number 0-1>` (calculé par formule §4 `_meta/quality-gates.md`)
+- `confidence_score: <number 0-1>` (calculé par formule §4 `automecanik-wiki/_meta/quality-gates.md`)
 
 **Pour `entity_type: gamme` uniquement** :
 - `diagnostic_relations[]` (canon ADR-033 §D1) : optionnel mais recommandé. Chaque entrée = `{symptom_slug, system_slug, relation_to_part, part_role, evidence{confidence, source_policy, reviewed, diagnostic_safe}, sources[]}`. Defaults conservateurs ADR-033 §D4 : `reviewed: false`, `diagnostic_safe: false`.
@@ -53,10 +53,10 @@ Le validateur Python côté wiki repo implémente 9 `blocked_reasons` enum :
 5. `legacy_symptoms_block` — présence de `entity_data.symptoms[]` ou `diagnostic.symptoms[]` (anti-pattern ADR-033 §D2)
 6. `forbidden_systemes_dir` — fichier sous `wiki/systemes/` (anti-pattern §D3)
 7. `forbidden_per_symptom_file` — fichier `wiki/diagnostic/<symptom>-*.md` matchant pattern `(bruit|grincement|vibration|voyant|fumee|surchauffe|fuite|usure|symptome|claquement|sifflement)-*.md` (anti-pattern §D3)
-8. `source_slug_unknown` — slug cité dans `diagnostic_relations[].sources[]` absent de `_meta/source-catalog.yaml`
+8. `source_slug_unknown` — slug cité dans `diagnostic_relations[].sources[]` absent de `automecanik-wiki/_meta/source-catalog.yaml`
 9. `maintenance_advice_missing` — fiche gamme dont le slug matche un `kg_nodes.MaintenanceInterval` mais sans `entity_data.maintenance.educational_advice`
 
-Le skill `wiki-proposal-writer` doit invoquer `python3 _scripts/quality-gates.py <fichier>` après génération et reporter le verdict + `blocked_reasons` dans son output AEC. **Pas d'auto-correction** — propose-only.
+Le skill `wiki-proposal-writer` doit invoquer depuis le dépôt `automecanik-wiki` la commande `python3 _scripts/quality-gates.py <fichier>` après génération et reporter le verdict + `blocked_reasons` dans son output AEC. **Pas d'auto-correction** — propose-only.
 
 ## 3 anti-patterns figés ADR-033 §D3
 
@@ -79,7 +79,7 @@ WHERE s.active = true
 ORDER BY s.slug;
 ```
 
-## Workflow `wiki-protected-paths.yml` (4 markers commit message)
+## Workflow `automecanik-wiki/.github/workflows/wiki-protected-paths.yml` (4 markers commit message)
 
 Tout commit qui touche `wiki/<entity_type>/*.md` doit inclure dans son message un de ces markers (déployé PR wiki #8) :
 
@@ -112,10 +112,10 @@ Statuts interdits : `COMPLETE`, `DONE`, `ALL_FIXED`, `NO_ISSUES`, `PATCH_APPLIED
 
 - **Pas de skill qui écrit DB** — ce workspace écrit **uniquement** des fichiers `automecanik-wiki/proposals/<slug>.md`. Toute écriture Supabase / `__rag_proposals` / `__seo_*` / `kg_*` est interdite (Partie 3 différée).
 - **Pas de scrape OEM** — sources provenance via `automecanik-raw/{sources,recycled,normalized}/` uniquement. Si gap, ouvrir issue raw repo, ne pas scraper depuis le skill.
-- **Pas de prédiction LLM des `evidence.confidence`** — formule déterministe `_scripts/compute-symptom-confidence.py` (canon).
+- **Pas de prédiction LLM des `evidence.confidence`** — formule déterministe `automecanik-wiki/_scripts/compute-symptom-confidence.py` (canon).
 - **Pas d'invention de slug DB** — si un `symptom_slug` souhaité n'existe pas en `__diag_symptom`, retirer + tracer review_notes (cf. P0(b) session 2026-04-30 : `distance_freinage_allongee`, `voyant_freinage_allume` retirés de `plaquette-de-frein.md` faute de slug DB existant).
 - **Pas de bricolage hybride transitoire** — Partie 3 = consommateurs (DB / RAG / SEO / blog / diagnostic / chatbot) attend `wiki-readiness-check.py = READY` (PR-F). Pas de pipeline custom en attendant. Big-bang quand la chaîne est prête (garde-fou utilisateur #12).
-- **Pas de duplication backend** — les modules NestJS `backend/src/modules/admin/services/rag-proposal.service.ts` (ADR-022 L1) et `backend/src/modules/wiki/` (Partie 3) ne sont **pas** modifiés depuis ce workspace.
+- **Pas de duplication backend** — ne modifier aucun code backend depuis ce workspace, y compris `backend/src/modules/admin/services/rag-proposal.service.ts` (ADR-022 L1). La mention historique d’un module wiki en Partie 3 ne prouve pas son existence.
 
 ## Contrat de sortie agents
 

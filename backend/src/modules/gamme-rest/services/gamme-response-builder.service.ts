@@ -8,6 +8,7 @@ import {
 } from './gamme-data-transformer.service';
 import { GammeRpcService } from './gamme-rpc.service';
 import { BuyingGuideDataService } from './buying-guide-data.service';
+import { isR1NoindexFollow } from '../../seo/services/r1-noindex.config';
 import { ReferenceService } from '../../seo/services/reference.service';
 import { SeoTitleEngineService } from '../../seo/services/seo-title-engine.service';
 import { ResolvedPageSeo } from '../../seo/types/resolved-seo-field';
@@ -15,17 +16,18 @@ import { SeoChainOrchestratorService } from '../../seo/services/chain/seo-chain-
 import { SeoFeatureFlagRegistry } from '../../seo/registries/seo-feature-flag.registry';
 import { buildPieceVehicleUrlRaw } from '../../../common/utils/url-builder.utils';
 import { stripHtmlForMeta } from '../../../utils/html-entities';
+import { readWithImageCredit } from '@common/utils/image-credit.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import {
   buildGammeImageUrl,
   buildModelImageUrl,
   buildProxyImageUrl,
-  buildEquipementierLogoUrl,
   IMAGE_CONFIG,
 } from '../../catalog/utils/image-urls.utils';
 import {
   normalizeR1Images,
   type NormalizeResult,
+  type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
@@ -292,15 +294,23 @@ export class GammeResponseBuilderService {
     let r1Images: NormalizeResult['images'] = {};
     try {
       const sbClient = this.buyingGuideService.getSupabaseClient();
-      const { data: allApproved } = await sbClient
-        .from('__seo_r1_image_prompts')
-        .select(
-          'rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at',
-        )
-        .eq('rip_pg_id', pgIdNum)
-        .eq('rip_status', 'approved')
-        .not('rip_image_url', 'is', null)
-        .order('rip_updated_at', { ascending: false });
+      const { data: allApproved, error: imagesError } =
+        await readWithImageCredit(
+          (creditColumn) =>
+            sbClient
+              .from('__seo_r1_image_prompts')
+              .select<
+                string,
+                RawR1ImageRow
+              >(`rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at${creditColumn}`)
+              .eq('rip_pg_id', pgIdNum)
+              .eq('rip_status', 'approved')
+              .not('rip_image_url', 'is', null)
+              .order('rip_updated_at', { ascending: false }),
+          `R1 pg_id=${pgIdNum}`,
+          this.logger,
+        );
+      if (imagesError) throw new Error(imagesError.message);
 
       const normalized = normalizeR1Images(allApproved ?? [], {
         pgId: pgIdNum,
@@ -407,16 +417,17 @@ export class GammeResponseBuilderService {
       );
     }
 
-    // 🎯 RÈGLE SEO: G1/G2 (pg_level='1') = INDEX, G3 = NOINDEX
-    // pg_level='1' = gammes prioritaires (G1) ou importantes (G2)
-    // pg_level≠'1' = gammes secondaires (G3)
     const seoValidation = (aggregatedData?.seo_validation || {
       family_count: 0,
       gamme_count: 0,
     }) as { family_count: number; gamme_count: number };
-    // pg_level est TEXT en BDD ('1' ou '2'), '1' = INDEX
-    const isG1orG2 = String(pgLevel) === '1';
-    const pageRobots = isG1orG2 ? 'index, follow' : 'noindex, nofollow';
+    const noindexFollow = isR1NoindexFollow(pgIdNum);
+    const isIndexable = !noindexFollow && String(pgLevel) === '1';
+    const pageRobots = noindexFollow
+      ? 'noindex, follow'
+      : isIndexable
+        ? 'index, follow'
+        : 'noindex, nofollow';
     const canonicalLink = `pieces/${pgAlias}-${pgIdNum}.html`;
 
     // Traitement données
@@ -431,30 +442,29 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
-    let equipementiers =
-      this.transformer.processEquipementiers(equipementiersRaw);
-
-    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
-    const topBrands = gammeStats.top_brands || [];
-    if (topBrands.length > equipementiers.length) {
-      const selectedBrands = topBrands
-        .filter((b) => b.name && b.count > 0)
-        .slice(0, 6);
-      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
-      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
-      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
-      const logoMap = await this.rpcService.getEquipementierLogos(
-        selectedBrands.map((b) => b.name),
-      );
-      equipementiers = selectedBrands.map((b) => ({
-        title: b.name,
-        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
-        image: buildEquipementierLogoUrl(
-          logoMap.get(b.name.toUpperCase()) ?? null,
-        ),
-      }));
-    }
+    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
+    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
+    // monte : ils ne servent pas de repli.
+    const offeredBrands = await this.rpcService.getPageBrands(
+      pgIdNum,
+      aggregatedData?.offered_brands,
+    );
+    // Textes par marque : gardés là où la page les servait déjà, c'est-à-dire
+    // quand cette liste n'était pas remplacée par les agrégats.
+    const brandTexts = new Map(
+      (gammeStats.top_brands?.length ?? 0) > equipementiersRaw.length
+        ? []
+        : equipementiersRaw.map((row) => [
+            String(row.seg_pm_id || row.pm_id),
+            row.seg_content || row.content,
+          ]),
+    );
+    const equipementiers = this.transformer.processEquipementiers(
+      (offeredBrands ?? []).map((brand) => ({
+        ...brand,
+        seg_content: brandTexts.get(String(brand.pm_id)),
+      })),
+    );
 
     // ✅ Utilise fonctions centralisées depuis image-urls.utils.ts
 
@@ -1072,7 +1082,7 @@ export class GammeResponseBuilderService {
         familyCount: seoValidation.family_count,
         gammeCount: seoValidation.gamme_count,
         relfollow: String(pgRelfollow) === '1' ? 1 : 0,
-        isIndexable: isG1orG2,
+        isIndexable,
         robots: pageRobots,
         pgLevel: pageData.pg_level,
         pgRelfollow: pageData.pg_relfollow,
@@ -1106,6 +1116,7 @@ export class GammeResponseBuilderService {
         motorisations_blog_count: motorisationsBlog.length,
         catalogue_famille_count: catalogueFiltres.length,
         equipementiers_count: equipementiers.length,
+        equipementiers_degraded: offeredBrands === null ? 1 : 0,
         conseils_count: conseils.length,
         informations_count: informations.length,
         guide_available: guideAchat ? 1 : 0,

@@ -248,6 +248,7 @@ beforeEach(() => {
     pieces: [],
     minPrice: 0,
     maxPrice: 0,
+    seo: { title: "t", h1: "h", description: "d" },
     seoContent: { h1: "h", longDescription: "d" },
     faqItems: [],
     buyingGuide: { title: "Guide", content: "", tips: [], warnings: [] },
@@ -699,4 +700,237 @@ describe("R2 — confiance et cache des alternatives", () => {
       ).toEqual(gammes);
     },
   );
+});
+
+describe("R2 — ancien numéro de motorisation (>= 100000) : correspondance resolve-remap", () => {
+  // Les anciens numéros TecDoc ont été renumérotés ; la correspondance est lue
+  // par GET /api/vehicles/types/:typeId/resolve-remap. Le loader part du nouveau
+  // véhicule : la redirection canonique existante émet le 301, en un saut.
+  const LEGACY_PATH =
+    "/pieces/filtre-a-huile-7/renault-140/clio-iii-140004/1-5-dci-123456.html";
+  const REMAP = {
+    found: true,
+    newId: VEHICLE.typeId,
+    canonicalUrl:
+      "/constructeurs/renault-140/clio-iii-140004/1-5-dci-12345.html",
+    marqueAlias: "renault",
+    marqueId: 140,
+    modeleAlias: "clio-iii",
+    modeleId: 140004,
+    typeAlias: "1-5-dci",
+    typeName: "1.5 dCi",
+  };
+  const served = {
+    success: true,
+    count: 1,
+    duration_ms: 1,
+    cacheHit: true,
+    vehicleInfo: {},
+    gamme: { pg_name: GAMME.name },
+    products: [{ piece_id: 1, price_ttc: 10, stock_status: "IN_STOCK" }],
+    grouped_pieces: [],
+    filters: null,
+    validation: { valid: true, dataQuality: { quality: 100 } },
+    seo: { title: "t", h1: "h", description: "d" },
+  };
+  const empty = {
+    success: true,
+    count: 0,
+    products: [],
+    validation: { valid: false },
+    vehicleInfo: {},
+    gamme: {},
+  };
+
+  /** Simule le backend ; rend la liste des appels resolve-remap reçus. */
+  function stubBackend(remap: () => Response | Promise<Response>) {
+    const backend = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("/resolve-remap")
+        ? remap()
+        : new Response(
+            JSON.stringify({
+              success: true,
+              alternativeGammes: [],
+              alternativeVehicles: [],
+              relatedModels: [],
+            }),
+          ),
+    );
+    vi.stubGlobal("fetch", backend);
+    return () =>
+      backend.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.includes("/resolve-remap"));
+  }
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status });
+
+  beforeEach(() => {
+    // Les appels des tests précédents ne comptent pas dans les assertions.
+    vi.mocked(fetchRmPageV2).mockClear();
+    // Le numéro résolu est celui de l'adresse demandée.
+    vi.mocked(resolveVehicleIds).mockImplementation((async (
+      _marque: string,
+      _modele: string,
+      type: string,
+    ) => ({
+      marqueId: VEHICLE.marqueId,
+      modeleId: VEHICLE.modeleId,
+      typeId: Number(/(\d+)(?:\.html)?$/.exec(type)?.[1] ?? 0),
+    })) as never);
+    // Catalogue : des pièces pour le nouveau véhicule, combinaison absente
+    // (page-v2 404) pour l'ancien numéro.
+    vi.mocked(fetchRmPageV2).mockImplementation((async (
+      _gammeId: number,
+      vehicleId: number,
+    ) => {
+      if (vehicleId === VEHICLE.typeId) return served;
+      throw new ApiError("RM Page V2 API failed: 404", 404);
+    }) as never);
+  });
+
+  it("correspondance, pièces servies → 301 en un saut vers le canonique du nouveau véhicule", async () => {
+    const remapCalls = stubBackend(() => json(REMAP));
+    const res = await get(LEGACY_PATH);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}${CANONICAL_PATH}`);
+    expect(remapCalls()).toEqual([
+      expect.stringMatching(/\/api\/vehicles\/types\/123456\/resolve-remap$/),
+    ]);
+    expect(fetchRmPageV2).toHaveBeenCalledWith(GAMME.id, VEHICLE.typeId, 200);
+
+    // Un seul saut, aucune boucle : la cible est servie sans redirection et
+    // sans nouvel appel de résolution.
+    const next = await get(new URL(res.headers.get("Location")!).pathname);
+    expect(next.status).toBe(200);
+    expect(next.headers.get("Location")).toBeNull();
+    expect(remapCalls()).toHaveLength(1);
+  });
+
+  it("paramètres conservés, ancien paramètre r retiré", async () => {
+    stubBackend(() => json(REMAP));
+    const res = await get(`${LEGACY_PATH}?utm_source=a%20b&r=1&gclid=g`);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      `${ORIGIN}${CANONICAL_PATH}?utm_source=a+b&gclid=g`,
+    );
+  });
+
+  it("navigation client (single-fetch) : même cible", async () => {
+    stubBackend(() => json(REMAP));
+    const res = await get(`${LEGACY_PATH}.data`);
+    expect(res.status).toBe(202);
+    expect(singleFetchRedirect(await decodeSingleFetch(res))).toEqual(
+      expect.objectContaining({
+        redirect: `${ORIGIN}${CANONICAL_PATH}`,
+        status: 301,
+      }),
+    );
+  });
+
+  it.each([
+    ["sans pièce pour la gamme", () => Promise.resolve(empty)],
+    [
+      "absent du catalogue pour la gamme (page-v2 404)",
+      () => Promise.reject(new ApiError("RM Page V2 API failed: 404", 404)),
+    ],
+  ])(
+    "correspondance, nouveau véhicule %s → 301 vers la même gamme et le nouveau véhicule",
+    async (_label, catalogue) => {
+      stubBackend(() => json(REMAP));
+      vi.mocked(fetchRmPageV2).mockImplementation(catalogue as never);
+      const res = await get(`${LEGACY_PATH}?r=1&brand=bosch`);
+      expect(res.status).toBe(301);
+      expect(res.headers.get("Location")).toBe(
+        `${ORIGIN}${CANONICAL_PATH}?brand=bosch`,
+      );
+
+      const next = await get(new URL(res.headers.get("Location")!).pathname);
+      expect(next.status).toBe(200);
+      expect(next.headers.get("Location")).toBeNull();
+      expect(next.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+    },
+  );
+
+  it("sans correspondance : réponse actuelle inchangée (200, noindex, follow)", async () => {
+    const remapCalls = stubBackend(() => json({ found: false }));
+    const res = await get(LEGACY_PATH);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Location")).toBeNull();
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+    expect(fetchRmPageV2).toHaveBeenCalledWith(GAMME.id, 123456, 200);
+    expect(remapCalls().length).toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    ["vers un numéro de l'ancienne numérotation", 200000],
+    ["vers lui-même", 123456],
+    ["vers un numéro nul", 0],
+  ])(
+    "correspondance %s : ignorée, aucune redirection (pas de boucle)",
+    async (_label, newId) => {
+      stubBackend(() => json({ ...REMAP, newId }));
+      const res = await get(LEGACY_PATH);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Location")).toBeNull();
+      expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+    },
+  );
+
+  it.each([500, 502, 503, 429, 408])(
+    "résolution en panne (HTTP %i) : 503 non mis en cache, ni 301 ni 404 ni 410",
+    async (status) => {
+      stubBackend(() => json({ statusCode: status }, status));
+      const res = await get(LEGACY_PATH);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("300");
+      expect(res.headers.get("Cache-Control")).toContain("no-store");
+      expect(res.headers.get("Location")).toBeNull();
+      expect(res.headers.get("X-Robots-Tag")).toBeNull();
+      expect(fetchRmPageV2).not.toHaveBeenCalled();
+    },
+  );
+
+  it("résolution injoignable ou hors délai : 503 non mis en cache", async () => {
+    stubBackend(() => Promise.reject(new Error("The operation timed out")));
+    const res = await get(LEGACY_PATH);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("300");
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(res.headers.get("Location")).toBeNull();
+  });
+
+  it.each([
+    ["sans segments du véhicule", { marqueAlias: undefined, modeleId: undefined }],
+    ["avec un alias de marque vide", { marqueAlias: "" }],
+  ])(
+    "correspondance illisible (%s), nouveau véhicule sans pièce : ignorée, aucune adresse devinée",
+    async (_label, defect) => {
+      stubBackend(() => json({ ...REMAP, ...defect }));
+      vi.mocked(fetchRmPageV2).mockResolvedValue(empty as never);
+      const res = await get(LEGACY_PATH);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Location")).toBeNull();
+      expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+      expect(fetchRmPageV2).toHaveBeenCalledWith(GAMME.id, 123456, 200);
+    },
+  );
+
+  it("numéro < 100000 : aucun appel de résolution", async () => {
+    const remapCalls = stubBackend(() => json(REMAP));
+    const res = await get(CANONICAL_PATH);
+    expect(res.status).toBe(200);
+    expect(remapCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    "/pieces/filtre-a-huile-7/renault-140/clio-iii-140004/type-123456.html",
+    "/pieces/filtre-a-huile-7/renault-140/clio-iii-140004/123456-123456.html",
+  ])("adresse mal formée %s : reste 410, sans appel de résolution", async (path) => {
+    const remapCalls = stubBackend(() => json(REMAP));
+    const res = await get(path);
+    expect(res.status).toBe(410);
+    expect(res.headers.get("Location")).toBeNull();
+    expect(remapCalls()).toHaveLength(0);
+  });
 });

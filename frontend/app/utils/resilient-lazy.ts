@@ -36,7 +36,7 @@ import { type ComponentType, type LazyExoticComponent, lazy } from "react";
 import { reportChunkResolvedInvalid } from "~/utils/runtime-errors.client";
 
 /** Forme de module que `React.lazy` sait rendre. */
-export type DefaultModule<T extends ComponentType<unknown>> = { default: T };
+export type DefaultModule<T extends ComponentType<any>> = { default: T };
 
 export interface SafeLazyOptions {
   /** Libellé diagnostic (balise meta + warn boundary). Aucune PII. */
@@ -64,7 +64,7 @@ export function isValidDefaultModule(
  * factory, valide la forme, émet la balise sur échec, puis jette. Un seul appel
  * de factory (aucun retry).
  */
-export async function loadSafeModule<T extends ComponentType<unknown>>(
+export async function loadSafeModule<T extends ComponentType<any>>(
   factory: () => Promise<unknown>,
   opts: SafeLazyOptions,
 ): Promise<DefaultModule<T>> {
@@ -99,7 +99,7 @@ export async function loadSafeModule<T extends ComponentType<unknown>>(
  * l'appelant ; à protéger par `<LazyBoundary>` pour dégrader la classe
  * fulfill-with-undefined au lieu de la faire remonter à l'ErrorBoundary de route.
  */
-export function safeLazy<T extends ComponentType<unknown>>(
+export function safeLazy<T extends ComponentType<any> = ComponentType<unknown>>(
   factory: () => Promise<unknown>,
   opts: SafeLazyOptions,
 ): LazyExoticComponent<T> {

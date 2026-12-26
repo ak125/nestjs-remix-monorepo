@@ -1,3 +1,8 @@
+import {
+  type ImageCredit,
+  readWithImageCredit,
+  withImageCredits,
+} from '@common/utils/image-credit.util';
 import { TABLES } from '@repo/database-types';
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { SupabaseIndexationService } from '../../search/services/supabase-indexation.service';
@@ -13,6 +18,17 @@ import {
   humanizeProvenance,
   humanizeProvenanceRef,
 } from '../utils/source-provenance.util';
+
+interface ApprovedR3ImageRow {
+  rip_slot_id: string;
+  rip_section_id: string;
+  rip_image_url: string;
+  rip_alt_text: string | null;
+  rip_caption: string | null;
+  rip_aspect_ratio: string | null;
+  /** Absent si la colonne manque en base (photos servies sans crédit). */
+  rip_credit?: unknown;
+}
 
 /**
  * 🔍 BlogSeoService - SEO et liens internes du blog
@@ -329,12 +345,12 @@ export class BlogSeoService {
   }
 
   /** Convert internal source metadata into user-facing labels (shared util). */
-  private humanizeSource(s: { type?: string; ref?: string }): string {
+  private humanizeSource(s: { type?: string; ref?: string }): string | null {
     return humanizeProvenance(s);
   }
 
   /** Convert raw string source refs into user-facing labels (shared util). */
-  private humanizeSourceRef(ref: string): string {
+  private humanizeSourceRef(ref: string): string | null {
     return humanizeProvenanceRef(ref);
   }
 
@@ -350,29 +366,48 @@ export class BlogSeoService {
       alt: string;
       caption: string | null;
       aspectRatio: '16:9' | '4:3';
+      credits: ImageCredit[];
     }>
   > {
     try {
-      const { data, error } = await this.supabaseService.client
-        .from('__seo_r3_image_prompts')
-        .select(
-          'rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio',
-        )
-        .eq('rip_pg_id', pgId)
-        .eq('rip_selected', true)
-        .not('rip_image_url', 'is', null)
-        .in('rip_status', ['approved', 'exported']);
+      const { data, error } = await readWithImageCredit(
+        (creditColumn) =>
+          this.supabaseService.client
+            .from('__seo_r3_image_prompts')
+            .select<string, ApprovedR3ImageRow>(
+              `rip_slot_id, rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio${creditColumn}`,
+            )
+            .eq('rip_pg_id', pgId)
+            .eq('rip_selected', true)
+            .not('rip_image_url', 'is', null)
+            .in('rip_status', ['approved', 'exported'])
+            // Plusieurs photos pour une section : le rang fixe leur ordre à l'écran.
+            .order('rip_priority_rank')
+            .order('rip_id'),
+        `R3 pg_id=${pgId}`,
+        this.logger,
+      );
 
-      if (error || !data) return [];
+      if (error || !data) {
+        this.logger.warn(
+          `[R3-IMG] lecture impossible pg_id=${pgId}: ${error?.message}`,
+        );
+        return [];
+      }
 
-      return data.map((row) => ({
-        sectionId: row.rip_section_id,
-        src: row.rip_image_url,
-        alt: row.rip_alt_text || '',
-        caption: row.rip_caption || null,
-        aspectRatio:
-          row.rip_aspect_ratio === '4:3' ? ('4:3' as const) : ('16:9' as const),
-      }));
+      return withImageCredits(data, `R3 pg_id=${pgId}`, this.logger).map(
+        (row) => ({
+          sectionId: row.rip_section_id,
+          src: row.rip_image_url,
+          alt: row.rip_alt_text || '',
+          caption: row.rip_caption || null,
+          aspectRatio:
+            row.rip_aspect_ratio === '4:3'
+              ? ('4:3' as const)
+              : ('16:9' as const),
+          credits: row.credits,
+        }),
+      );
     } catch {
       return [];
     }

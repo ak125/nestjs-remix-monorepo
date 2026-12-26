@@ -1,20 +1,15 @@
-import { type RagData, type BuilderResult, NEG_SCHEMA } from './types';
+import { type RagData, type BuilderResult, NEG_PHOTO } from './types';
 import { scoreComparisonAb } from './in-article-selection';
 
 /**
- * COMPARISON_AB — Schéma comparatif A vs B (salvage R3 buildComparisonPrompt).
+ * COMPARISON_AB — Photo comparative A et B (salvage R3 buildComparisonPrompt).
  *
- * Côté A vs côté B résolu depuis domain.confusion_with (gamme vs terme
+ * Côté A et côté B résolus depuis domain.confusion_with (gamme et terme
  * confondu), sinon variantes extraites de selection.criteria, sinon
  * « Type A » / « Type B » générique.
  *
- * [A] schéma technique / pédagogie anti-confusion
- * [B] fond blanc pur, style dessin d'ingénierie
- * [C] deux variantes côte à côte, différences fléchées
- * [D] illustration technique propre, pas de photoréalisme
- * [E] side-by-side symétrique, annotations en français
- * [F] no photo, no studio lighting, no logo
- * [G] choix éclairé, lever la confusion entre deux pièces proches
+ * Une vraie photo, sans texte ni flèche dans l'image : les différences sont
+ * écrites dans la page.
  *
  * RAG : domain.confusion_with[], selection.criteria[]
  */
@@ -65,12 +60,10 @@ export function buildComparisonAbPrompt(
     .join(', ');
 
   const prompt = [
-    `Illustration technique, fond blanc pur, schéma précis et annoté, style dessin d'ingénierie automobile, professionnel, sans photoréalisme.`,
-    `Schéma comparatif côte à côte de « ${variantA} » vs « ${variantB} »${pgName !== variantA ? ` (${pgName})` : ''}.`,
-    criteriaLabels
-      ? `Flèches annotées montrant les différences clés : ${criteriaLabels}.`
-      : '',
-    `Vue en coupe ou écorché si pertinent, traits propres, annotations en français.`,
+    `Photo autorisée de deux pièces réelles, « ${variantA} » et « ${variantB} »${pgName !== variantA ? ` (${pgName})` : ''}, côte à côte.`,
+    `Même angle, même échelle, même fond clair uni, contours entiers.`,
+    criteriaLabels ? `Différences à rendre visibles : ${criteriaLabels}.` : '',
+    `Aucun texte, aucune flèche, aucun véhicule.`,
     `Format 4:3.`,
   ]
     .filter(Boolean)
@@ -78,9 +71,9 @@ export function buildComparisonAbPrompt(
 
   return {
     prompt,
-    neg: NEG_SCHEMA,
-    alt: `Schéma comparatif ${pgName.toLowerCase()}`,
-    caption: `${variantA} vs ${variantB} — schéma comparatif`,
+    neg: NEG_PHOTO,
+    alt: `${variantA} et ${variantB} côte à côte`,
+    caption: `${variantA} et ${variantB} : à comparer avant montage`,
     ragFieldsUsed: fieldsUsed,
     richnessScore: scoreComparisonAb(rag),
   };

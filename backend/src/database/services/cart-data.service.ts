@@ -9,6 +9,7 @@ import {
   ErrorCodes,
 } from '@common/exceptions';
 import { buildRackImageUrl } from '../../modules/catalog/utils/image-urls.utils';
+import { metropolitanShippingFeeTTC } from '../../modules/cart/config/shipping-policy.config';
 import { PiecePriceDataService } from './piece-price-data.service';
 
 /**
@@ -243,10 +244,14 @@ export class CartDataService extends SupabaseBaseService {
           (sum, item) => sum + item.quantity,
           0,
         ),
-        subtotal: enrichedItems.reduce(
-          (sum, item) => sum + item.price * item.quantity,
-          0,
-        ),
+        // Arrondi au centime : le seuil de port offert se compare à ce montant.
+        subtotal:
+          Math.round(
+            enrichedItems.reduce(
+              (sum, item) => sum + item.price * item.quantity,
+              0,
+            ) * 100,
+          ) / 100,
         consigne_total: consigneTotal,
         total: 0,
         hasPromo: !!appliedPromo,
@@ -780,7 +785,8 @@ export class CartDataService extends SupabaseBaseService {
       );
 
       const tax = subtotal * 0.2; // TVA 20%
-      const shipping = subtotal >= 50 ? 0 : 6.9; // Gratuit > 50€
+      // Politique de port (source unique) : forfait métropole sous le seuil.
+      const shipping = subtotal > 0 ? metropolitanShippingFeeTTC(subtotal) : 0;
       const total = subtotal + tax + shipping;
 
       return {
@@ -866,6 +872,7 @@ export class CartDataService extends SupabaseBaseService {
       cost: number;
       estimated_days: number;
       postal_code?: string;
+      country?: string;
       address?: string;
     },
   ): Promise<void> {
@@ -897,6 +904,26 @@ export class CartDataService extends SupabaseBaseService {
       this.logger.error(`❌ Erreur récupération shipping:`, error);
       return null;
     }
+  }
+
+  /**
+   * Code postal et pays de la fiche client, l'adresse que le tunnel propose.
+   * `null` si la fiche est illisible : le panier se tait, et la création de
+   * commande vérifie de toute façon l'adresse livrée.
+   */
+  async getSavedAddress(
+    customerId: string,
+  ): Promise<{ zipCode?: string; country?: string } | null> {
+    const { data, error } = await this.supabase
+      .from(TABLES.xtr_customer)
+      .select('cst_zip_code, cst_country')
+      .eq('cst_id', customerId)
+      .maybeSingle();
+    if (error) {
+      this.logger.warn(`Adresse enregistrée illisible : ${error.message}`);
+      return null;
+    }
+    return data && { zipCode: data.cst_zip_code, country: data.cst_country };
   }
 
   /**

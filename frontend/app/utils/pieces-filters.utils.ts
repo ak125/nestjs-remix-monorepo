@@ -3,11 +3,32 @@
  * Fonctions de conversion et validation centralisées
  */
 import { type PieceData, type SortBy } from "../types/pieces-route.types";
+import { isSellable } from "./stock.utils";
 
 const pieceCollator = new Intl.Collator("fr", {
   numeric: true,
   sensitivity: "base",
 });
+
+type PricedPiece = Pick<PieceData, "price" | "stockStatus">;
+
+/** Tranche de prix du filtre. `null` : pièce sans prix, dans aucune tranche. */
+export function getPriceRange(
+  piece: PricedPiece,
+): "low" | "medium" | "high" | null {
+  if (!isSellable(piece.price, piece.stockStatus)) return null;
+  if (piece.price < 50) return "low";
+  if (piece.price < 150) return "medium";
+  return "high";
+}
+
+/** Tri par prix : une pièce sans prix va en fin de liste, dans les deux sens. */
+function comparePrices(a: PricedPiece, b: PricedPiece, sens: 1 | -1): number {
+  const aPriced = isSellable(a.price, a.stockStatus);
+  const bPriced = isSellable(b.price, b.stockStatus);
+  if (aPriced !== bPriced) return aPriced ? -1 : 1;
+  return aPriced ? sens * (a.price - b.price) : 0;
+}
 
 /** Sort a newly filtered array, never the source catalogue. Shared by both views. */
 export function sortPiecesInPlace(
@@ -24,9 +45,9 @@ export function sortPiecesInPlace(
         pieceCollator.compare(a.brand || "", b.brand || ""),
       );
     case "price-asc":
-      return pieces.sort((a, b) => (a.price || 0) - (b.price || 0));
+      return pieces.sort((a, b) => comparePrices(a, b, 1));
     case "price-desc":
-      return pieces.sort((a, b) => (b.price || 0) - (a.price || 0));
+      return pieces.sort((a, b) => comparePrices(a, b, -1));
   }
 }
 

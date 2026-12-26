@@ -6,11 +6,13 @@ import {
   Body,
   Param,
   Query,
+  Req,
   UseGuards,
   HttpCode,
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { PermissionsGuard } from '@auth/guards/permissions.guard';
@@ -20,6 +22,27 @@ import {
   ContactFormData,
   ContactTicket,
 } from '../services/contact.service';
+
+/** Session posée sur la requête par l'authentification ; absente pour un visiteur. */
+interface RequestWithSessionUser {
+  user?: {
+    id?: string | number | null;
+    authSource?: 'admin' | 'customer';
+  };
+}
+
+/**
+ * Client à rattacher à une demande : celui de la session, et seulement pour
+ * une session client. Ni le corps de la requête ni l'adresse saisie ne
+ * désignent un client.
+ */
+function sessionCustomerId(req: RequestWithSessionUser): string | null {
+  const user = req?.user;
+  if (!user || user.authSource !== 'customer') return null;
+  const id = user.id;
+  if (id === undefined || id === null || String(id) === '') return null;
+  return String(id);
+}
 
 /**
  * Accès : dépôt du formulaire public ; lecture des demandes réservée à
@@ -32,13 +55,24 @@ export class ContactController {
 
   constructor(private readonly contactService: ContactService) {}
 
+  // Limite propre au dépôt du formulaire, par visiteur : valeurs posées sur
+  // les tiers déclarés dans src/config/throttler-tiers.config.ts
+  // (`medium` : par minute, `long` : par heure).
+  @Throttle({
+    medium: { limit: 3, ttl: 60_000 },
+    long: { limit: 10, ttl: 3_600_000 },
+  })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async submitContactForm(
     @Body() contactData: ContactFormData,
+    @Req() req: RequestWithSessionUser,
   ): Promise<ContactTicket> {
     this.logger.log('Submitting contact form');
-    return this.contactService.submitContactForm(contactData);
+    return this.contactService.submitContactForm(
+      contactData,
+      sessionCustomerId(req),
+    );
   }
 
   @Get('tickets')

@@ -15,6 +15,7 @@ import {
   type PieceData,
   type VehicleData,
 } from "../../types/pieces-route.types";
+import { isSellable } from "../../utils/stock.utils";
 
 interface SeoSwitches {
   verbs?: Array<{ id: number; content: string }>;
@@ -97,7 +98,9 @@ export const PiecesRecommendedSection = memo(function PiecesRecommendedSection({
             <div className="text-sm text-gray-600 mb-2">{piece.brand}</div>
             <div className="flex items-center justify-between">
               <div className="text-lg font-bold text-blue-600">
-                {piece.priceFormatted}€
+                {isSellable(piece.price, piece.stockStatus)
+                  ? `${piece.priceFormatted}€`
+                  : "Indisponible"}
               </div>
               <span className="text-xs text-orange-600 font-medium">
                 {getPieceAnchorText(seoSwitches, index)}

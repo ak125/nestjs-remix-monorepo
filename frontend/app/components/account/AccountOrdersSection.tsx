@@ -146,7 +146,8 @@ export function AccountOrdersSection({
                         className="flex-1 text-[12px] font-semibold rounded-lg"
                       >
                         <Link to={`/account/orders/${o.id}/invoice`}>
-                          <FileText size={13} className="mr-1.5" /> Facture
+                          <FileText size={13} className="mr-1.5" />{" "}
+                          Récapitulatif
                         </Link>
                       </Button>
                     </div>

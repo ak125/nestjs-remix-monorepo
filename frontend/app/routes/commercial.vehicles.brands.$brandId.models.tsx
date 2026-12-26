@@ -68,7 +68,7 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
   try {
     // Récupérer les modèles de la marque
     const modelsResponse = await fetch(
-      `${baseUrl}/api/vehicles/brands/${brandId}/models`,
+      `${baseUrl}/api/vehicles/brands/${brandId}/models?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },

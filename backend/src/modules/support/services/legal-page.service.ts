@@ -1,6 +1,28 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
+import {
+  type ImageCredit,
+  mergeImageCredits,
+  withImageCredits,
+} from '@common/utils/image-credit.util';
 import type { LegalDocument } from './legal.service';
+
+/** Auteurs à citer pour les photos d'une gamme. */
+export interface GammePhotoCredits {
+  pgId: number;
+  gamme: string;
+  credits: ImageCredit[];
+}
+
+interface CreditedPhotoRow {
+  rip_pg_id: number;
+  rip_gamme_name: string;
+  rip_slot_id: string;
+  rip_credit: unknown;
+}
+
+/** PostgREST ne rend pas plus de 1 000 lignes par lecture. */
+const CREDIT_PAGE_SIZE = 1000;
 
 /**
  * Service de gestion des pages légales (couche de compatibilité legacy).
@@ -118,6 +140,64 @@ export class LegalPageService extends SupabaseBaseService {
         (error as Error).message,
       );
       return [];
+    }
+  }
+
+  /**
+   * Auteurs des photos en ligne sur les pages gamme (R1) et conseil (R3), par gamme.
+   * Mêmes conditions que ces pages : R1 approuvée, R3 retenue et approuvée ou exportée.
+   * Une lecture impossible lève une erreur : une liste vide ferait croire que personne n'est à citer.
+   */
+  async getPhotoCredits(): Promise<GammePhotoCredits[]> {
+    const rows = [
+      ...(await this.readCreditedPhotos('__seo_r1_image_prompts', [
+        'approved',
+      ])),
+      ...(await this.readCreditedPhotos(
+        '__seo_r3_image_prompts',
+        ['approved', 'exported'],
+        true,
+      )),
+    ];
+
+    const gammes = new Map<number, GammePhotoCredits>();
+    for (const row of withImageCredits(rows, 'mentions légales', this.logger)) {
+      const known = gammes.get(row.rip_pg_id);
+      const credits = mergeImageCredits([known?.credits, row.credits]);
+      if (credits.length === 0) continue;
+      gammes.set(row.rip_pg_id, {
+        pgId: row.rip_pg_id,
+        gamme: known?.gamme ?? row.rip_gamme_name,
+        credits,
+      });
+    }
+    return [...gammes.values()].sort((a, b) =>
+      a.gamme.localeCompare(b.gamme, 'fr'),
+    );
+  }
+
+  private async readCreditedPhotos(
+    table: '__seo_r1_image_prompts' | '__seo_r3_image_prompts',
+    statuses: string[],
+    selectedOnly = false,
+  ): Promise<CreditedPhotoRow[]> {
+    const rows: CreditedPhotoRow[] = [];
+    for (let from = 0; ; from += CREDIT_PAGE_SIZE) {
+      let query = this.supabase
+        .from(table)
+        .select('rip_pg_id, rip_gamme_name, rip_slot_id, rip_credit')
+        .in('rip_status', statuses)
+        .not('rip_image_url', 'is', null)
+        .not('rip_credit', 'is', null);
+      if (selectedOnly) query = query.eq('rip_selected', true);
+      const { data, error } = await query
+        .order('rip_id', { ascending: true })
+        .range(from, from + CREDIT_PAGE_SIZE - 1);
+      if (error) {
+        throw new Error(`Crédits photos, ${table} : ${error.message}`);
+      }
+      rows.push(...((data ?? []) as CreditedPhotoRow[]));
+      if ((data ?? []).length < CREDIT_PAGE_SIZE) return rows;
     }
   }
 

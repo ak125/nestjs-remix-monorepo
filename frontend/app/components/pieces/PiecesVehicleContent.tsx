@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { Await, Link, useLoaderData, useLocation } from "react-router";
-import { ScrollToTop } from "~/components/blog/ScrollToTop";
 import {
   MobileBottomBar,
   MobileBottomBarSpacer,
@@ -250,12 +249,12 @@ export function PiecesVehicleContent() {
       {/* Header moderne */}
       <div className="relative z-10">
         <PiecesHeader
+          h1={data.seo.h1}
           vehicle={data.vehicle}
           gamme={data.gamme}
           count={data.count}
           minPrice={data.minPrice}
           performance={data.performance}
-          compSwitch2={data.seo?.compSwitch2}
         />
       </div>
       {/* Fil d'ariane SEO optimise - Reutilisation composant Breadcrumbs */}
@@ -280,7 +279,7 @@ export function PiecesVehicleContent() {
         </div>
       </div>
       {/* Conteneur principal */}
-      <div className="max-w-7xl mx-auto px-4 py-8 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 py-8 relative z-10 lg:max-[1423px]:pr-22">
         {/* Badge vehicule actuel avec lien pour changer */}
         {/* Vehicle badge - full-width mobile, compact desktop */}
         <div className="mb-6 sticky top-0 md:top-4 z-20 animate-in fade-in slide-in-from-top duration-500 -mx-4 md:mx-0">
@@ -318,10 +317,10 @@ export function PiecesVehicleContent() {
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col lg:flex-row gap-8 lg:max-xl:gap-4">
           {/* Sidebar filtres et catalogue — hidden on mobile, toggle via MobileBottomBar */}
           <aside
-            className={`lg:w-80 shrink-0 space-y-6 lg:animate-in lg:fade-in lg:slide-in-from-left lg:duration-700 ${showFilters ? "block" : "hidden lg:block"}`}
+            className={`lg:w-72 xl:w-80 shrink-0 space-y-6 lg:animate-in lg:fade-in lg:slide-in-from-left lg:duration-700 ${showFilters ? "block" : "hidden lg:block"}`}
           >
             {/* Filtres */}
             <div className="sticky top-24">
@@ -561,8 +560,6 @@ export function PiecesVehicleContent() {
           />
         </div>
       </div>
-      {/* Bouton retour en haut */}
-      <ScrollToTop />
       {/* Mobile bottom bar : Panier + Filtrer */}
       <MobileBottomBarSpacer />
       <MobileBottomBar>

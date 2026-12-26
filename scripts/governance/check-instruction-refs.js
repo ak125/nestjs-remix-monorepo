@@ -15,7 +15,8 @@
  *   [ETAPE]     étape ou job attribué nommément à un workflow qui ne le contient pas, job ou
  *               workflow désigné par son nom et présent dans aucun workflow
  *   [COPIE]     AGENTS.md qui recopie le CLAUDE.md voisin, ou qui n'y renvoie pas
- *   [SKILL]     skill qu'aucun outil ne découvre au démarrage depuis la racine
+ *   [SKILL]     skill invisible à la racine ou, dans un workspace déclaré, contrat de démarrage
+ *               manquant ou source non partagée entre les deux outils
  *
  * Non signalés : prose sans accents graves ; URL ; chemins hors du dépôt (/…, ~, C:\…) ; motifs
  * (*, <…>, $VAR, …) ; citation que la phrase dit elle-même absente (« X n'existe plus », « X,
@@ -38,6 +39,9 @@
  *
  * Ce qu'elle ne prouve pas : qu'une commande réussit, qu'une étape de workflow s'exécute, ni
  * qu'une consigne est juste. Elle prouve qu'une chose citée est présente dans l'index git.
+ *
+ * Avis non bloquants (avis en JSON, stderr en mode texte) : règles de workspace,
+ * liens, homonymes et déclarations de hooks de projet. Jamais gelés dans la baseline.
  *
  * Usage :
  *   node scripts/governance/check-instruction-refs.js [--root <dossier>] [--baseline <fichier>]
@@ -795,16 +799,45 @@ const nomLanceur = (l) => l || "racine";
 const decrire = (liste) =>
   liste.length ? liste.map(nomLanceur).join(", ") : "nulle part";
 
-function controlerSkills(visibilite, ecarts) {
+// La première colonne de la carte existante désigne les répertoires de départ.
+// Sans déclaration, le contrôle racine reste applicable.
+function controlerSkills(index, visibilite, ecarts) {
+  const carte = ".claude/knowledge/workspaces.md";
+  const texte = index.fichiers.has(carte) ? lire(index, carte) : "";
+  const declares = new Set(
+    [...texte.matchAll(/^\|[ \t]*`(workspaces\/[\w.-]+)\/?`[ \t]*\|/gm)].map(
+      (m) => m[1],
+    ),
+  );
   for (const v of visibilite) {
-    if (v.claude.includes("") || v.codex.includes("")) continue;
+    const ws = v.skill.match(/^(workspaces\/[^/]+)\//)?.[1];
+    let motif;
+    if (declares.has(ws)) {
+      const prioritaire = ws + "/AGENTS.override.md";
+      const agents = index.fichiers.has(prioritaire)
+        ? prioritaire
+        : ws + "/AGENTS.md";
+      const manquant = [agents, ws + "/CLAUDE.md"].find(
+        (f) => !index.fichiers.has(f) || !lire(index, f).trim(),
+      );
+      const lien = ws + "/.agents/skills";
+      if (manquant) motif = "contrat absent ou vide : " + manquant;
+      else if (!index.fichiers.has(lien)) motif = "lien non suivi : " + lien;
+      else if (!v.claude.includes(ws) || !v.codex.includes(ws))
+        motif = "source locale commune introuvable depuis " + ws;
+      else continue;
+    } else {
+      if (v.claude.includes("") || v.codex.includes("")) continue;
+      motif = "invisible depuis la racine";
+    }
     ecarts.push({
       controle: "SKILL",
       fichier: v.skill,
-      cible: "racine",
+      cible: declares.has(ws) ? ws : "racine",
       ligne: 1,
       message:
-        "invisible depuis la racine ; Claude Code : " +
+        motif +
+        " ; Claude Code : " +
         decrire(v.claude) +
         " ; Codex : " +
         decrire(v.codex),
@@ -822,11 +855,16 @@ function lireBaseline(chemin) {
   const contenu = JSON.parse(fs.readFileSync(chemin, "utf8"));
   if (!Array.isArray(contenu.ecarts))
     throw new Error("ligne de base sans tableau « ecarts » : " + chemin);
+  const vues = new Set();
   for (const e of contenu.ecarts) {
     if (!e.controle || !e.fichier || !e.cible)
       throw new Error(
         "entrée incomplète dans " + chemin + " : " + JSON.stringify(e),
       );
+    const identite = cle(e);
+    if (vues.has(identite))
+      throw new Error("doublon dans " + chemin + " : " + identite);
+    vues.add(identite);
   }
   return contenu.ecarts;
 }
@@ -847,6 +885,151 @@ function ecrireBaseline(chemin, ecarts) {
   fs.writeFileSync(chemin, JSON.stringify(contenu, null, 2) + "\n");
 }
 
+// Avis uniquement : aucune extension de la baseline ni des critères bloquants.
+// Ne jamais afficher le texte d'une commande (y compris les hooks en ligne).
+function avisLocaux(index, paquets, skills) {
+  const avis = [];
+  const sources = new Map();
+  for (const dossier of new Set(skills.flatMap((v) => v.claude))) {
+    const contrat = path.posix.join(dossier, "AGENTS.md");
+    const cible = path.posix.join(dossier, ".agents/skills");
+    const prioritaire = path.posix.join(dossier, "AGENTS.override.md");
+    if (!index.fichiers.has(contrat) && !index.fichiers.has(prioritaire))
+      continue;
+    // Un alias du dossier entier est déjà vérifié plus bas, une seule fois.
+    if (index.fichiers.has(cible)) continue;
+    if (!index.dossiers.has(cible)) {
+      avis.push({
+        controle: "LIEN",
+        fichier: index.fichiers.has(prioritaire) ? prioritaire : contrat,
+        cible,
+        message: "Point de découverte local absent de l’index.",
+      });
+      continue;
+    }
+    // Un dossier de liens individuels peut être incomplet ou pointer sur une
+    // autre source. Le gel de la visibilité racine ne couvre pas ce cas local.
+    for (const { skill, claude, codex } of skills) {
+      if (!claude.includes(dossier) || codex.includes(dossier)) continue;
+      const nom = path.posix.basename(path.posix.dirname(skill));
+      avis.push({
+        controle: "LIEN",
+        fichier: skill,
+        cible: path.posix.join(cible, nom, "SKILL.md"),
+        message: "Source locale introuvable à cet emplacement pour Codex.",
+      });
+    }
+  }
+  for (const { skill } of skills) {
+    // Alias comme keyword-planner → kp. Lire uniquement les noms simples du
+    // frontmatter. La validation YAML complète reste au validateur du registre.
+    const entete = /^---\r?\n([\s\S]*?)\r?\n---\s*(?:\n|$)/.exec(
+      lire(index, skill),
+    )?.[1];
+    const nom =
+      /^name:[ \t]*["']?([\w.-]+)["']?[ \t]*(?:#.*)?$/m.exec(entete)?.[1] ??
+      path.basename(path.dirname(skill));
+    const source = fs.realpathSync(path.join(index.racine, skill));
+    if (!sources.has(nom)) sources.set(nom, new Map());
+    sources.get(nom).set(source, skill);
+  }
+  for (const [nom, fichiers] of sources) {
+    if (fichiers.size > 1)
+      avis.push({
+        controle: "HOMONYME",
+        fichier: [...fichiers.values()].join(", "),
+        cible: nom,
+        message: "Sources distinctes. Vérifier la variante et son périmètre.",
+      });
+  }
+  for (const fichier of index.fichiers) {
+    if (
+      /^workspaces\/[^/]+\/\.claude\/rules\/[^/]+\.md$/.test(fichier) ||
+      /^(workspaces\/[^/]+\/)?AGENTS\.override\.md$/.test(fichier)
+    ) {
+      controlerFichier(index, paquets, fichier, avis);
+    }
+    if (/^(workspaces\/[^/]+\/)?\.agents\/skills$/.test(fichier)) {
+      const cible = path.posix.join(
+        path.posix.dirname(fichier),
+        "../.claude/skills",
+      );
+      try {
+        if (
+          fs.realpathSync(path.join(index.racine, fichier)) ===
+          fs.realpathSync(path.join(index.racine, cible))
+        )
+          continue;
+      } catch {
+        // Cible absente ou illisible.
+      }
+      avis.push({
+        controle: "LIEN",
+        fichier,
+        cible,
+        message: "Alias de skills non résolu vers la source locale.",
+      });
+    }
+    if (!/^(workspaces\/[^/]+\/)?\.claude\/settings\.json$/.test(fichier))
+      continue;
+    // Les réglages des workspaces sont distincts. Comparer par événement et matcher.
+    const actions = new Map();
+    try {
+      const document = lire(index, fichier);
+      for (const [event, groupes] of Object.entries(
+        JSON.parse(document).hooks ?? {},
+      )) {
+        for (const groupe of groupes) {
+          for (const hook of groupe.hooks) {
+            if (hook.type !== "command") continue;
+            if (typeof hook.command !== "string" || !hook.command.trim())
+              throw new Error("commande absente");
+            const script =
+              /^(?:(?:bash\s+)?(?:\/opt\/automecanik\/app\/|\.\/)?|r=\/opt\/automecanik\/app; \[ -d "\$r" \] \|\| r="\$\{CLAUDE_PROJECT_DIR:\?\}"(?:\/\.\.\/\.\.)?; bash "\$r"\/)(scripts\/claude-hooks\/[\w.-]+\.sh)$/.exec(
+                hook.command,
+              )?.[1];
+            if (script && !index.fichiers.has(script))
+              avis.push({
+                controle: "HOOK",
+                fichier,
+                cible: script,
+                message: "Script non suivi dans le checkout.",
+              });
+            const cle = JSON.stringify([
+              event,
+              groupe.matcher ?? "",
+              groupe.if,
+              hook.if,
+              hook.command,
+            ]);
+            if (!actions.has(cle)) actions.set(cle, { event, occurrences: 0 });
+            actions.get(cle).occurrences++;
+          }
+        }
+      }
+    } catch {
+      avis.push({
+        controle: "CONFIG",
+        fichier,
+        cible: "hooks",
+        message: "Configuration illisible, vérifier la syntaxe.",
+      });
+    }
+    for (const { event, occurrences } of actions.values()) {
+      if (occurrences > 1)
+        avis.push({
+          controle: "DOUBLON",
+          fichier,
+          cible: event,
+          occurrences,
+          message:
+            "Improvement Check — vérifier les appels identiques et ne conserver qu'un branchement après validation.",
+        });
+    }
+  }
+  return avis;
+}
+
 function analyser(racine) {
   const index = lireIndex(racine);
   const consignes = [...index.fichiers]
@@ -862,12 +1045,13 @@ function analyser(racine) {
       controlerAgents(index, f, ecarts);
   }
   const skills = visibiliteSkills(index);
-  controlerSkills(skills, ecarts);
+  controlerSkills(index, skills, ecarts);
   ecarts.sort((a, b) => (cle(a) < cle(b) ? -1 : cle(a) > cle(b) ? 1 : 0));
   return {
     consignes,
     ecarts,
     skills,
+    avis: avisLocaux(index, paquets, skills),
     mesures: index.mesures,
     nonMesurables: [...index.nonMesurables].sort(),
     autresDepots: [...index.autresDepots.values()],
@@ -931,6 +1115,7 @@ function main() {
           nouveaux,
           anciens,
           resorbes,
+          avis: r.avis,
           skills: r.skills,
           mesures: r.mesures,
           nonMesurables: r.nonMesurables,
@@ -942,6 +1127,17 @@ function main() {
     );
     return code;
   }
+  for (const a of r.avis)
+    console.error(
+      "[avis " +
+        a.controle +
+        "] " +
+        a.fichier +
+        " — " +
+        a.cible +
+        " : " +
+        a.message,
+    );
   if (o.skills) {
     for (const v of r.skills)
       console.log(
@@ -951,7 +1147,7 @@ function main() {
           " ; Codex : " +
           decrire(v.codex),
       );
-    return 0;
+    return code;
   }
   const ligne = (e) =>
     "  [" +

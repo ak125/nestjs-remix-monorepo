@@ -35,6 +35,8 @@ export interface HtmlContentProps {
   className?: string;
   /** Enable link click tracking (default: true) */
   trackLinks?: boolean;
+  mode?: "guide-faq";
+  summaryIcon?: (text: string) => React.ReactNode;
   /** Custom link click handler */
   onLinkClick?: (href: string, linkType: string, formula?: string) => void;
 }
@@ -108,6 +110,8 @@ export const HtmlContent = memo(function HtmlContent({
   html,
   className,
   trackLinks = true,
+  mode,
+  summaryIcon,
   onLinkClick,
 }: HtmlContentProps) {
   const location = useLocation();
@@ -121,6 +125,20 @@ export const HtmlContent = memo(function HtmlContent({
         return;
       }
 
+      if (
+        domNode.name === "summary" &&
+        mode === "guide-faq" &&
+        summaryIcon &&
+        !Object.keys(domNode.attribs).length
+      ) {
+        const children = domNode.children as DOMNode[];
+        return (
+          <summary>
+            {summaryIcon(getTextContent(children))}
+            {domToReact(children, options)}
+          </summary>
+        );
+      }
       // Only process <a> tags
       if (domNode.name !== "a") {
         return;
@@ -205,9 +223,7 @@ export const HtmlContent = memo(function HtmlContent({
   }
 
   // Clean + sanitize HTML (Word junk, XSS) via the shared editorial sanitizer.
-  const cleanedHtml = sanitizeEditorialHtml(html);
+  const cleanedHtml = sanitizeEditorialHtml(html, mode);
 
   return <div className={className}>{parse(cleanedHtml, options)}</div>;
 });
-
-export default HtmlContent;

@@ -25,6 +25,13 @@
 #       (disponibilité, temps par étape p50/p95/max/dernier, dernier passage et nombre
 #       d'échecs consécutifs), lu par le rapport unique : .github/scripts/
 #       morning-health-digest.sh (mandat AM), qui télécharge l'artefact du dernier run.
+#       Disponibilité = parcours réussis / parcours ayant un verdict (result.json), et
+#       non runs verts / runs (mandat IO, rapport IB § 3). Sont comptés à part :
+#       runs_install_failed, parcours jamais lancé (étape JOURNEY_STEP sautée) ;
+#       runs_without_detail, résultat absent ou illisible pour une autre raison.
+#       version_reloads : passages où l'ouverture du panier, coupée par un rechargement
+#       de version du site, a été reprise (champ version_reload du résultat).
+#       Le même bilan est affiché dans le résumé du run (GITHUB_STEP_SUMMARY).
 #
 # Environnement :
 #   GH_TOKEN, REPO (owner/nom)                        requis
@@ -57,6 +64,8 @@ set -euo pipefail
 : "${PROBE_GH_RETRY_DELAY:=10}"
 SERVER="${GITHUB_SERVER_URL:-https://github.com}"
 INCIDENT_PREFIX="🔴 Parcours d'achat PROD en échec"
+# Nom de l'étape qui lance le parcours dans purchase-path-probe.yml (contrôlé par le test).
+JOURNEY_STEP="Parcours d'achat (PROD, sans payer)"
 
 die() { echo "[purchase-path-probe] $*" >&2; exit 3; }
 log() { echo "[purchase-path-probe] $*" >&2; }
@@ -149,6 +158,11 @@ run_verdict() {
   fi
   rm -rf "$dir"
   echo "$verdict"
+}
+
+# Résultat de parcours lisible : schéma v1 et verdict booléen.
+result_readable() {
+  [ -n "$1" ] && jq -e '.schema == "purchase-path-probe/v1" and (.ok | type == "boolean")' "$1" >/dev/null 2>&1
 }
 
 # ------------------------------------------------------------------------------
@@ -283,45 +297,77 @@ cmd_report() {
     "[.[] | select(.databaseId != \$cur) | $DECISIVE] | sort_by(.createdAt) | reverse" <<<"$runs" >"$tmp/runs.json"
 
   # Détail des passages précédents : un artefact par passage (rétention courte),
-  # 8 téléchargements en parallèle, avec les tentatives de gh_retry. Un artefact
-  # absent ou non téléchargé compte dans runs_without_detail.
+  # 8 téléchargements en parallèle, avec les tentatives de gh_retry.
   export -f gh_retry log
   export GH_TRANSIENT_RE GH_TRANSIENT_EXHAUSTED PROBE_GH_ATTEMPTS PROBE_GH_RETRY_DELAY
   jq -r '.[].databaseId' "$tmp/runs.json" \
     | xargs -r -P 8 -I{} bash -c 'gh_retry run download "$1" --repo "$2" -n "$3" -D "$4/$1" >/dev/null 2>&1 || true' \
         _ {} "$REPO" "$PROBE_ARTIFACT" "$tmp"
-  find "$tmp" -name result.json -exec cat {} + | jq -s '[.[] | select(.schema == "purchase-path-probe/v1")]' >"$tmp/prev.json"
 
-  # Passage courant : fichier absent ou illisible = échec de la sonde elle-même.
-  if [ -n "$current" ] && jq -e '.schema == "purchase-path-probe/v1"' "$current" >/dev/null 2>&1; then
-    jq -c . "$current" >"$tmp/cur.json"
+  # Passages avec un verdict de parcours (verdicts) ou sans (noverdict).
+  local id
+  : >"$tmp/verdicts"
+  : >"$tmp/noverdict"
+  for id in $(jq -r '.[].databaseId' "$tmp/runs.json"); do
+    if result_readable "$tmp/$id/result.json"; then
+      jq -c . "$tmp/$id/result.json" >>"$tmp/verdicts"
+    else
+      echo "$id" >>"$tmp/noverdict"
+    fi
+  done
+
+  # Passage courant : fichier absent ou illisible = échec de la sonde elle-même
+  # (last_run), sans verdict de parcours (hors disponibilité).
+  if result_readable "$current"; then
+    jq -c . "$current" | tee -a "$tmp/verdicts" >"$tmp/cur.json"
   else
     jq -cn --arg now "$now" '{schema:"purchase-path-probe/v1", ok:false, failed_step:"sonde", finished_at:$now, steps:[]}' >"$tmp/cur.json"
+    echo "$GITHUB_RUN_ID" >>"$tmp/noverdict"
   fi
+  jq -s . "$tmp/verdicts" >"$tmp/verdicts.json"
+
+  # Sans verdict : panne d'installation si GitHub dit que l'étape du parcours a été
+  # sautée (une étape d'avant a échoué). Parcours lancé sans résultat, ou état non lu :
+  # inconnu, jamais une panne d'installation (elle masquerait un échec du parcours).
+  xargs -r -P 8 -I{} bash -c 'gh_retry api "repos/$2/actions/runs/$1/jobs" >"$3/$1.jobs" 2>/dev/null || true' \
+    _ {} "$REPO" "$tmp" <"$tmp/noverdict"
+  local install_failed=0 unknown=0
+  while read -r id; do
+    if jq -e --arg step "$JOURNEY_STEP" \
+      '[.jobs[].steps[]? | select(.name == $step) | .conclusion] | length > 0 and all(. == "skipped")' "$tmp/$id.jobs" >/dev/null 2>&1; then
+      install_failed=$((install_failed + 1))
+    else
+      unknown=$((unknown + 1))
+    fi
+  done <"$tmp/noverdict"
 
   # Format parcours-achat.v1, lu par .github/scripts/morning-health-digest.sh (mandat AM).
   # consecutive_failures : échecs décisifs consécutifs jusqu'au passage courant compris
-  # (0 s'il a réussi) ; l'alerte part à 2 (décision 67). Agrégats seulement : aucun texte
-  # d'erreur, aucune donnée client (le rapport est une issue publique).
+  # (0 s'il a réussi) ; l'alerte part à 2 (décision 67) ; calcul inchangé, sur les runs.
+  # runs_total : passages ayant un verdict. Aucun verdict sur 24 h : 0 %, jamais 100.
+  # Agrégats seulement : aucun texte d'erreur, aucune donnée client (issue publique).
   # --slurpfile lie un tableau des valeurs du fichier : [0] rend la valeur unique.
-  jq -n --slurpfile cur "$tmp/cur.json" --slurpfile prev "$tmp/prev.json" --slurpfile runs "$tmp/runs.json" \
+  jq -n --slurpfile cur "$tmp/cur.json" --slurpfile verdicts "$tmp/verdicts.json" --slurpfile runs "$tmp/runs.json" \
         --argjson steps "$STEPS_JSON" --argjson expected "$PROBE_EXPECTED_RUNS_24H" \
+        --argjson install_failed "$install_failed" --argjson unknown "$unknown" \
         --arg now "$now" --arg url "$(run_url "$GITHUB_RUN_ID")" '
-    $cur[0] as $cur | $prev[0] as $prev | $runs[0] as $runs
+    $cur[0] as $cur | $verdicts[0] as $verdicts | $runs[0] as $runs
     | def pct(p): sort | .[((length * p) | ceil) - 1];
     def stat(p): if length > 0 then pct(p) else null end;
-    ($runs | length + 1) as $total
-    | (([$runs[] | select(.conclusion == "success")] | length) + (if $cur.ok == true then 1 else 0 end)) as $ok
-    | ([$prev[], $cur] | [.[] | (.steps // [])[]]) as $all
+    ($verdicts | length) as $total
+    | ([$verdicts[] | select(.ok)] | length) as $ok
+    | [$verdicts[] | (.steps // [])[]] as $all
     | {
         schema: "parcours-achat.v1",
         generated_at: $now,
         window_hours: 24,
-        availability_pct: (($ok * 1000 / $total | floor) / 10),
+        availability_pct: (if $total == 0 then 0 else ($ok * 1000 / $total | floor) / 10 end),
         runs_total: $total,
         runs_ok: $ok,
         runs_expected: $expected,
-        runs_without_detail: (($runs | length) - ($prev | length) | if . < 0 then 0 else . end),
+        runs_install_failed: $install_failed,
+        runs_without_detail: $unknown,
+        version_reloads: ([$verdicts[] | select(.version_reload | type == "object")] | length),
         steps: [
           $steps[] as $s
           | ([($cur.steps // [])[] | select(.step == $s)] | first) as $c
@@ -340,7 +386,14 @@ cmd_report() {
           url: $url
         }
       }' >"$out"
-  log "rapport écrit : $(jq -c '{availability_pct, runs_ok, runs_total, last: .last_run.ok, cf: .last_run.consecutive_failures}' "$out")"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    jq -r '"### Parcours d’achat simulé, \(.window_hours) h", "",
+      "- Disponibilité : \(.availability_pct) % (\(.runs_ok)/\(.runs_total) parcours réussis)",
+      "- Rechargements de version repris au panier : \(.version_reloads)",
+      "- Pannes d’installation (parcours non lancé, hors disponibilité) : \(.runs_install_failed)",
+      "- Passages sans résultat lisible (hors disponibilité) : \(.runs_without_detail)"' "$out" >>"$GITHUB_STEP_SUMMARY"
+  fi
+  log "rapport écrit : $(jq -c '{availability_pct, runs_ok, runs_total, version_reloads, runs_install_failed, runs_without_detail, last: .last_run.ok, cf: .last_run.consecutive_failures}' "$out")"
 }
 
 case "${1:-}" in

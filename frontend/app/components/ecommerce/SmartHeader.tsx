@@ -17,6 +17,7 @@
 
 import { useState, useEffect } from "react";
 import { BrandLogo } from "~/components/ui/ResponsiveImage";
+import { SITE_CONFIG } from "~/config/site";
 
 // Types
 export interface Vehicle {
@@ -46,7 +47,7 @@ export function SmartHeader({
   onVehicleSelect: _onVehicleSelect,
   onSearch,
   cartItemCount = 0,
-  logoUrl = "/logo.svg",
+  logoUrl = SITE_CONFIG.logo.path,
   companyName = "AutoPieces Pro",
 }: SmartHeaderProps) {
   // State

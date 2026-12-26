@@ -9,11 +9,25 @@ export const TABLES = {
   xtr_order: 'xtr_order',
   xtr_order_line: 'xtr_order_line',
   xtr_customer: 'xtr_customer',
+  xtr_invoice: 'xtr_invoice',
+  xtr_invoice_line: 'xtr_invoice_line',
+  xtr_customer_billing_address: 'xtr_customer_billing_address',
+  xtr_customer_delivery_address: 'xtr_customer_delivery_address',
+  xtr_msg: '___xtr_msg',
   xtr_product: 'xtr_product',
   ic_postback: 'ic_postback',
   pieces: 'pieces',
   pieces_marque: 'pieces_marque',
+  auto_marque: 'auto_marque',
+  auto_modele: 'auto_modele',
+  auto_type: 'auto_type',
 } as Record<string, string>;
+
+// Plancher du catalogue véhicules : la vraie valeur, jamais une copie.
+export { VEHICLE_CATALOG_MIN_YEAR } from '../../../../packages/database-types/src/constants';
+
+// Contrôle du nom du formulaire de contact : la vraie règle, jamais une copie.
+export { contactNameError } from '../../../../packages/database-types/src/leads';
 
 // Re-export empty placeholders for other named exports
 export const COLUMNS = {} as Record<string, Record<string, string>>;

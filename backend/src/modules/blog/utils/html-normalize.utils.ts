@@ -103,27 +103,3 @@ export function calcReadingTime(sections: Array<{ html: string }>): number {
   const words = totalText.split(/\s+/).filter((w) => w.length > 0).length;
   return Math.max(1, Math.ceil(words / 200));
 }
-
-// --- Difficulty derivation ---
-
-/**
- * Difficulté et durée restent nulles : aucune métadonnée sourcée ne les porte,
- * et le nombre d'étapes S4_DEPOSE n'en est pas une mesure (l'ancienne règle
- * « 5 min par étape, minimum 30 » affichait une durée inventée). Seul le niveau
- * de sécurité reste déduit de la présence des sections S4_DEPOSE / S5.
- */
-export function deriveDifficulty(
-  sections: Array<{ sectionType: string | null; html: string }>,
-): {
-  difficulty: 'facile' | 'moyen' | 'difficile' | null;
-  durationMin: number | null;
-  safetyLevel: 'faible' | 'moyen' | 'élevé' | null;
-} {
-  const hasDepose = sections.some((s) => s.sectionType === 'S4_DEPOSE');
-  const hasS5 = sections.some((s) => s.sectionType === 'S5');
-
-  let safetyLevel: 'faible' | 'moyen' | 'élevé' = hasS5 ? 'moyen' : 'faible';
-  if (hasDepose) safetyLevel = hasS5 ? 'élevé' : 'moyen';
-
-  return { difficulty: null, durationMin: null, safetyLevel };
-}

@@ -113,6 +113,15 @@ export class LegalController {
   }
 
   /**
+   * Auteurs des photos en ligne, par gamme (section « Crédits photos » des mentions légales)
+   * GET /api/support/legal/photo-credits
+   */
+  @Get('photo-credits')
+  async getPhotoCredits() {
+    return this.legalService.getPhotoCredits();
+  }
+
+  /**
    * 📄 Récupère une page légale depuis ___META_TAGS_ARIANE par alias
    * GET /api/support/legal/ariane/:alias
    * Alias disponibles: cgv, cdu, cpuc, liv, gcrg, faq, contact, concept, us

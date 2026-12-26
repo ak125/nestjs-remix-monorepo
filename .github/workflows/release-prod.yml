@@ -83,6 +83,9 @@ jobs:
       - name: Verify Caddy config sync (Caddy stays up) before any PROD mutation
         run: node --test scripts/ci/prod-caddy-config.test.mjs
 
+      - name: Verify previous scripts are kept before any PROD mutation
+        run: node --test scripts/ci/prod-previous-assets.test.mjs
+
       - name: 🧪 PREPROD evidence gate — Deploy PREPROD + E2E Smoke + Lighthouse green for this commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -421,6 +424,13 @@ jobs:
           # current app serves while Caddy is recreated. Past the point of no
           # return: a failure rolls back.
           bash "$GITHUB_WORKSPACE/scripts/ci/prod-caddy-config.sh" "$GITHUB_WORKSPACE/config/caddy/Caddyfile"
+
+          # Pages cached by Cloudflare still ask for the scripts of the version
+          # being replaced: keep them 48 h. Read-only on the container; a failure
+          # warns and never blocks the deploy.
+          if ! bash "$GITHUB_WORKSPACE/scripts/ci/prod-previous-assets.sh"; then
+            echo "::warning::Scripts of the replaced version not kept: pages cached before this deploy will not react."
+          fi
 
           docker stop nestjs-remix-monorepo-prod 2>/dev/null || true
           docker rm nestjs-remix-monorepo-prod 2>/dev/null || true

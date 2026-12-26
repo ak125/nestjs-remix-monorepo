@@ -59,6 +59,10 @@ devient une archive.
 
 ## Exécution, autonomie et fin
 
+- Audit seul en lecture. Pour un prompt, rendre un mandat unique prêt à copier
+  pour la cible, sans l’exécuter. Adapter expertise, contexte, objectif,
+  contraintes, méthode, livrable et preuve à la demande, sans plan imposé.
+  Respecter modèle et effort. Vérifier les sources avant toute question.
 - Exécuter les tâches simples et réversibles déjà autorisées jusqu'à vérification.
   Planifier les changements complexes ; demander une décision seulement si un choix
   incertain ou une action sensible dépasse le mandat. Pas de refactor, cleanup,
@@ -104,12 +108,22 @@ devient une archive.
   `security-hooks.md` pour les avertissements du plugin advisory ;
   `context7.md` pour une API externe incertaine ; `agent-doc-search.md` pour la recherche.
   Les hooks de protection du dépôt restent distincts du plugin advisory.
-- Skills : lire le `SKILL.md` pertinent et ses références requises, pas un pack entier.
-  Les revues ne sont pas systématiques ; les validations imposées restent applicables.
-  `code-auto-review` sert une demande explicite de relecture/correction.
-- Reprise : `git log`, les PR et le rapport du mandat concerné. `log.md` est figé
-  depuis le 2026-10-26 (historique, ne plus y écrire). Une timeline ou une mémoire
-  ne remplace pas l'état du checkout.
+- **Revue des médias R1/R3.** Pour créer, améliorer ou relire un article R1 ou R3,
+  même « améliore cet article » ou « prépare un visuel », charger
+  `automecanik-digital-intelligence` et lire [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
+  avant le plan. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+  avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
+  Aucun rendu automatique. Une correction technique relève du domaine de code
+  concerné. Clarifier si le périmètre reste ambigu.
+  Charger uniquement le skill pertinent et ses références requises. Appel explicite
+  seul pour `amk-no-prose`, `no-prose` et la relecture corrective `code-auto-review`.
+  Garder les validations obligatoires, sans revue systématique.
+- Écart récurrent. Une proposition par cause dans Improvement Check de la PR,
+  avec preuves, qualité, conformité, reprises et coût observé. Aucun changement
+  automatique des règles.
+- Reprise. Retenir décisions actives, chemins et essais utiles du rapport de lot,
+  des PR et de `git log`. Revalider Git avant écriture. Ne plus écrire dans
+  `log.md` (figé depuis le 2026-10-26).
 - Workspaces et chargement Claude/Codex/Hermes :
   `.claude/knowledge/workspaces.md`. Rôles Paperclip (historiques, décision 69) :
   `agents/*/AGENTS.md`, sans exécution ; ne pas les suivre comme instructions.

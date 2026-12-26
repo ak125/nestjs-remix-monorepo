@@ -442,6 +442,20 @@ test("la ligne de base vaut pour un fichier donné, pas pour la même cible aill
   );
 });
 
+test("la ligne de base refuse deux entrées pour la même identité", (t) => {
+  const r = garde(
+    t,
+    { "CLAUDE.md": "`docs/absent.md`" },
+    {
+      baseline: [ABSENT, { ...ABSENT, ligne: 42 }],
+    },
+  );
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /doublon.*docs\/absent\.md/i);
+  const autre = { ...ABSENT, fichier: "AGENTS.md" };
+  vert(garde(t, {}, { baseline: [ABSENT, autre] }));
+});
+
 test("une entrée sans écart correspondant est signalée à retirer, sans échec", (t) => {
   const r = garde(t, {}, { baseline: [ABSENT] });
   vert(r);
@@ -451,7 +465,14 @@ test("une entrée sans écart correspondant est signalée à retirer, sans éche
 test("--write-baseline gèle l'existant, et la garde passe ensuite", (t) => {
   const r = garde(t, { "CLAUDE.md": "`docs/absent.md`\n" });
   rouge(r, ["CHEMIN docs/absent.md"]);
+  const fichier = path.join(
+    r.racine,
+    "audit/baselines/instruction-refs-baseline.json",
+  );
   assert.equal(r.lancer("--write-baseline").status, 0);
+  const premier = fs.readFileSync(fichier);
+  assert.equal(r.lancer("--write-baseline").status, 0);
+  assert.deepEqual(fs.readFileSync(fichier), premier);
   assert.equal(r.lancer().status, 0);
 });
 
@@ -465,4 +486,404 @@ test("contrôle impossible : code 2, jamais un succès", (t) => {
       .status,
     2,
   );
+});
+
+// Nouveaux diagnostics consultatifs. Les gardes bloquantes gardent leur périmètre.
+test("un alias interne est unique, un lien rompu est signalé", (t) => {
+  const valide = garde(t, {});
+  vert(valide);
+  assert.deepEqual(valide.json.avis, []);
+  const casse = garde(t, {}, { liens: { ".agents/skills": "../absent" } });
+  vert(casse);
+  assert.deepEqual(
+    casse.json.avis.map((a) => a.controle),
+    ["LIEN"],
+  );
+});
+
+test("deux sources homonymes restent distinctes, même à contenu égal", (t) => {
+  const r = garde(t, { "workspaces/x/.claude/skills/demo/SKILL.md": SKILL });
+  assert.equal(r.json.avis.filter((a) => a.controle === "HOMONYME").length, 1);
+  assert.equal(r.json.nouveaux.length, 1); // visibilité antérieure inchangée
+});
+
+test("règle de workspace et script de hook absents, sans nouvelle exemption", (t) => {
+  const r = garde(t, {
+    "workspaces/x/.claude/rules/x.md": "Lire `scripts/introuvable.sh`.",
+    "workspaces/x/.claude/settings.json": JSON.stringify({
+      hooks: {
+        Stop: [
+          {
+            hooks: [
+              {
+                type: "command",
+                command:
+                  "bash /opt/automecanik/app/scripts/claude-hooks/absent.sh",
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  });
+  vert(r);
+  assert.deepEqual(r.json.avis.map((a) => a.controle).sort(), [
+    "CHEMIN",
+    "HOOK",
+  ]);
+});
+
+// Les deux formes des réglages : racine du dépôt, et workspace (deux dossiers plus haut).
+const reglagesPreToolUse = (...commandes) =>
+  JSON.stringify({
+    hooks: {
+      PreToolUse: commandes.map((command) => ({
+        hooks: [{ type: "command", command }],
+      })),
+    },
+  });
+
+test("commande à racine portable : script absent signalé, script suivi accepté", (t) => {
+  const commande = (script, remontee = "") =>
+    `r=/opt/automecanik/app; [ -d "$r" ] || r="\${CLAUDE_PROJECT_DIR:?}"${remontee}; bash "$r"/scripts/claude-hooks/${script}`;
+  const r = garde(t, {
+    "scripts/claude-hooks/present.sh": "exit 0\n",
+    ".claude/settings.json": reglagesPreToolUse(
+      commande("present.sh"),
+      commande("absent-racine.sh"),
+    ),
+    "workspaces/x/.claude/settings.json": reglagesPreToolUse(
+      commande("present.sh", "/../.."),
+      commande("absent-workspace.sh", "/../.."),
+    ),
+  });
+  vert(r);
+  const hooks = r.json.avis.filter((a) => a.controle === "HOOK");
+  assert.deepEqual(hooks.map((a) => [a.fichier, a.cible]).sort(), [
+    [".claude/settings.json", "scripts/claude-hooks/absent-racine.sh"],
+    [
+      "workspaces/x/.claude/settings.json",
+      "scripts/claude-hooks/absent-workspace.sh",
+    ],
+  ]);
+});
+
+test("préfixe autre que les deux formes des réglages : commande non reconnue, aucun avis HOOK", (t) => {
+  const r = garde(t, {
+    ".claude/settings.json": reglagesPreToolUse(
+      'r=/opt/automecanik/app; :; bash "$r"/scripts/claude-hooks/absent.sh',
+    ),
+  });
+  vert(r);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "HOOK"),
+    [],
+  );
+});
+
+test("même commande trois fois, une proposition stable, périmètres séparés", (t) => {
+  const h = { type: "command", command: "echo fixture" };
+  const groupe = { matcher: "Write", hooks: [h] };
+  const r = garde(t, {
+    ".claude/settings.json": JSON.stringify({
+      hooks: {
+        PostToolUse: [groupe, groupe, groupe, { ...groupe, matcher: "Edit" }],
+        Stop: [groupe],
+      },
+    }),
+    "workspaces/x/.claude/settings.json": JSON.stringify({
+      hooks: { PostToolUse: [groupe] },
+    }),
+  });
+  vert(r);
+  assert.equal(r.json.avis.length, 1);
+  assert.equal(r.json.avis[0].occurrences, 3);
+  assert.match(r.json.avis[0].message, /Improvement Check/);
+  assert.equal(r.lancer("--json").stdout, r.stdout);
+});
+
+function preCommit(t) {
+  // Isoler le branchement réel sans exécuter lint-staged ni les autres outils du monorepo.
+  const hook = fs.readFileSync(
+    path.resolve(here, "../../../.husky/pre-commit"),
+    "utf8",
+  );
+  const bloc = hook.match(
+    /^bash scripts\/governance\/check-skills\.sh --staged \|\| \{\n[^}]+\}/gm,
+  );
+  assert.equal(bloc?.length, 1);
+  const r = garde(t, {
+    "scripts/governance/check-skills.sh": fs.readFileSync(
+      path.resolve(here, "../check-skills.sh"),
+    ),
+    "scripts/governance/check-instruction-refs.js": fs.readFileSync(SCRIPT),
+  });
+  const git = (...args) => {
+    const run = spawnSync("git", ["-C", r.racine, ...args], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout + run.stderr;
+  };
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "test: consignes",
+    );
+  commit();
+  fs.writeFileSync(
+    path.join(r.racine, ".git/hooks/pre-commit"),
+    "#!/bin/sh\n" + bloc[0] + "\n",
+    { mode: 0o755 },
+  );
+  const changer = (fichier, contenu) => {
+    fs.writeFileSync(path.join(r.racine, fichier), contenu);
+    git("add", "--", fichier);
+    return commit();
+  };
+  const verifier = (fichier, casse, motif, valide = PROPRE[fichier]) => {
+    const erreur = changer(fichier, casse);
+    assert.equal(erreur.match(/check-skills —/g)?.length, 1, erreur);
+    assert.match(erreur, motif);
+    assert.match(erreur, /Avis consignes \(code 1\)/);
+    const ok = changer(fichier, valide);
+    assert.match(ok, /1\/1 contrôles ok/);
+    assert.doesNotMatch(ok, /ÉCHEC|frontmatter|test de hook/);
+  };
+  return { ...r, git, commit, changer, verifier };
+}
+
+test("pré-commit : règle cassée, correction, puis aucun contrôle hors sujet", (t) => {
+  const { changer, verifier } = preCommit(t);
+  verifier(
+    ".claude/rules/regle.md",
+    "Lire `scripts/manquant.sh`.",
+    /manquant\.sh/,
+  );
+  assert.doesNotMatch(
+    changer("docs/guide.md", "Guide"),
+    /check-skills|Avis consignes/,
+  );
+});
+
+test("pré-commit : scripts npm cités à la racine et dans un paquet", (t) => {
+  const { changer, verifier } = preCommit(t);
+  verifier("package.json", '{"name":"x"}', /lint.*package\.json/);
+  changer(".claude/rules/regle.md", "Lancer `npm run dev -w @x/backend`.");
+  verifier(
+    "backend/package.json",
+    '{"name":"@x/backend"}',
+    /dev.*backend\/package\.json/,
+  );
+});
+
+test("pré-commit : job renommé dans un workflow autre que ci.yml", (t) => {
+  const { changer, verifier } = preCommit(t);
+  const fichier = ".github/workflows/verification.yaml";
+  const workflow = PROPRE[".github/workflows/ci.yml"];
+  changer(fichier, workflow);
+  changer(
+    ".claude/rules/regle.md",
+    "Le job `verifier` de `verification.yaml`.",
+  );
+  verifier(
+    fichier,
+    workflow.replace("verifier", "renomme"),
+    /verifier.*verification\.yaml/,
+    workflow,
+  );
+});
+
+test("pré-commit : une modification isolée du gel des écarts déclenche la garde", (t) => {
+  const { racine, changer } = preCommit(t);
+  const fichier = "audit/baselines/instruction-refs-baseline.json";
+  fs.mkdirSync(path.join(racine, path.dirname(fichier)), { recursive: true });
+  const erreur = changer(fichier, "{");
+  assert.match(erreur, /Avis consignes \(code 1\)/);
+  assert.match(changer(fichier, '{"ecarts":[]}'), /1\/1 contrôles ok/);
+});
+
+test("pré-commit : règle accentuée et commande retirée sans modifier la consigne", (t) => {
+  const { changer, git, commit } = preCommit(t);
+  const fichier = ".claude/rules/références.md";
+  assert.match(changer(fichier, "Lire `scripts/absent.sh`."), /absent\.sh/);
+  assert.match(changer(fichier, "Lire `scripts/ok.sh`."), /1\/1 contrôles ok/);
+  git("mv", "scripts/ok.sh", "scripts/autre.sh");
+  const renomme = commit();
+  assert.match(renomme, /scripts\/ok\.sh/);
+  assert.equal(renomme.match(/check-skills —/g)?.length, 1);
+});
+
+test("override cassé et configuration illisible restent consultatifs", (t) => {
+  const r = garde(t, {
+    "AGENTS.override.md": "Lire `scripts/manquant.sh`.",
+    ".claude/settings.json": "{",
+  });
+  vert(r);
+  assert.deepEqual(r.json.avis.map((a) => a.controle).sort(), [
+    "CHEMIN",
+    "CONFIG",
+  ]);
+});
+
+test("nom déclaré : alias de dossier et variante réellement distincte", (t) => {
+  const r = garde(t, {
+    "workspaces/x/.claude/skills/autre/SKILL.md": SKILL,
+    "workspaces/y/.claude/skills/demo/SKILL.md": SKILL.replace(
+      "name: demo",
+      "name: variante",
+    ),
+  });
+  const avis = r.json.avis.filter((a) => a.controle === "HOMONYME");
+  assert.equal(avis.length, 1);
+  assert.match(avis[0].fichier, /workspaces\/x/);
+  assert.doesNotMatch(avis[0].fichier, /workspaces\/y/);
+});
+
+test("un workspace avec contrat et skills locaux signale une seule fois son lien absent", (t) => {
+  const r = garde(t, {
+    "workspaces/x/AGENTS.md": "# X\n",
+    "workspaces/x/.claude/skills/a/SKILL.md": SKILL.replace("demo", "a"),
+    "workspaces/x/.claude/skills/b/SKILL.md": SKILL.replace("demo", "b"),
+  });
+  rouge(r, ["SKILL racine", "SKILL racine"]);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "LIEN").map((a) => a.cible),
+    ["workspaces/x/.agents/skills"],
+  );
+});
+
+test("un dossier Codex partiel signale le seul skill local inaccessible malgré le gel racine", (t) => {
+  const a = "workspaces/x/.claude/skills/a/SKILL.md";
+  const b = "workspaces/x/.claude/skills/b/SKILL.md";
+  const r = garde(
+    t,
+    {
+      "workspaces/x/AGENTS.override.md": "# X\n",
+      [a]: SKILL.replace("demo", "a"),
+      [b]: SKILL.replace("demo", "b"),
+    },
+    {
+      liens: { "workspaces/x/.agents/skills/a": "../../.claude/skills/a" },
+      baseline: [a, b].map((fichier) => ({
+        controle: "SKILL",
+        fichier,
+        cible: "racine",
+      })),
+    },
+  );
+  assert.equal(r.status, 0);
+  assert.deepEqual(
+    r.json.avis.map(({ controle, fichier, cible }) => [
+      controle,
+      fichier,
+      cible,
+    ]),
+    [["LIEN", b, "workspaces/x/.agents/skills/b/SKILL.md"]],
+  );
+});
+
+test("un alias de dossier cassé produit un seul avis pour tous les skills du workspace", (t) => {
+  const r = garde(
+    t,
+    {
+      "workspaces/x/AGENTS.md": "# X\n",
+      "workspaces/x/.claude/skills/a/SKILL.md": SKILL.replace("demo", "a"),
+      "workspaces/x/.claude/skills/b/SKILL.md": SKILL.replace("demo", "b"),
+    },
+    { liens: { "workspaces/x/.agents/skills": "../absent" } },
+  );
+  rouge(r, ["SKILL racine", "SKILL racine"]);
+  assert.deepEqual(
+    r.json.avis.map((a) => a.fichier),
+    ["workspaces/x/.agents/skills"],
+  );
+});
+
+const carte = ".claude/knowledge/workspaces.md";
+const locaux = {
+  [carte]: "| `workspaces/w/` | Équipe locale |\n",
+  "workspaces/w/AGENTS.md": "Lire CLAUDE.md.\n",
+  "workspaces/w/CLAUDE.md": "Règles de l’équipe.\n",
+  "workspaces/w/.claude/skills/local/SKILL.md": SKILL.replace("demo", "local"),
+};
+const aliasLocal = "workspaces/w/.agents/skills";
+const liensLocaux = { [aliasLocal]: "../.claude/skills" };
+
+test("skill du workspace déclaré visible des deux outils, sans copie racine", (t) => {
+  const r = garde(t, locaux, { liens: liensLocaux });
+  vert(r);
+  assert.deepEqual(r.json.avis, []);
+  assert.deepEqual(r.json.skills[1].codex, ["workspaces/w"]);
+  assert.deepEqual(r.json.skills[1].claude, ["workspaces/w"]);
+});
+
+test("la carte et les deux contrats sont nécessaires au démarrage local", (t) => {
+  for (const f of ["workspaces/w/AGENTS.md", "workspaces/w/CLAUDE.md"]) {
+    rouge(garde(t, { ...locaux, [f]: null }, { liens: liensLocaux }), [
+      "SKILL workspaces/w",
+    ]);
+  }
+  rouge(
+    garde(
+      t,
+      { ...locaux, [carte]: "| `workspaces/ww/` | voisin |" },
+      {
+        liens: liensLocaux,
+      },
+    ),
+    ["SKILL racine"],
+  );
+  vert(
+    garde(
+      t,
+      {
+        ...locaux,
+        "workspaces/w/AGENTS.md": null,
+        "workspaces/w/AGENTS.override.md": "Lire CLAUDE.md.\n",
+      },
+      { liens: liensLocaux },
+    ),
+  );
+});
+
+test("un lien absent, cassé ou vers la racine ne remplace pas la source locale", (t) => {
+  for (const liens of [
+    {},
+    { [aliasLocal]: "../absent" },
+    { [aliasLocal]: "../../../.claude/skills" },
+    { ".claude/skills/local": "../../workspaces/w/.claude/skills/local" },
+  ]) {
+    const r = garde(t, locaux, { liens });
+    rouge(r, ["SKILL workspaces/w"]);
+    assert.equal(r.lancer("--skills").status, 1);
+  }
+});
+
+test("un lien présent sur disque mais absent de Git ne vaut pas pour la CI", (t) => {
+  const r = garde(t, locaux, { liens: liensLocaux });
+  vert(r);
+  assert.equal(
+    spawnSync("git", ["-C", r.racine, "rm", "--cached", aliasLocal]).status,
+    0,
+  );
+  assert.equal(r.lancer().status, 1);
+});
+
+test("pré-commit : un changement de la carte seule déclenche la garde une fois", (t) => {
+  const { racine, changer } = preCommit(t);
+  fs.mkdirSync(path.join(racine, path.dirname(carte)), { recursive: true });
+  const sortie = changer(carte, locaux[carte]);
+  assert.equal(sortie.match(/check-skills —/g)?.length, 1);
+  assert.match(sortie, /1\/1 contrôles ok/);
 });

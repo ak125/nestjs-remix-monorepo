@@ -8,6 +8,7 @@ import type {
   R3FallbackReason,
   R3ProjectionStatus,
   R3ServedBodySource,
+  R3SheetDates,
 } from '../services/r3-projection-decision.service';
 
 export interface R3GuidePage {
@@ -20,7 +21,14 @@ export interface R3GuidePage {
   keywords: string[];
   publishedAt: string;
   updatedAt: string;
+  /** Dates de la fiche WIKI servie ; absent quand la page vient de l'ancien texte. */
+  sheetDates?: R3SheetDates;
+  /** Image de partage et des données structurées ; affichée en haut s'il n'y a pas de `heroImage`. */
   featuredImage: string | null;
+  /** Photo du haut de page (emplacement HERO approuvé) ; null = image du catalogue. */
+  heroImage: Pick<R3GuideSectionImage, 'src' | 'alt' | 'caption'> | null;
+  /** Une photo affichée a un auteur à citer. Son nom n'est servi que par les mentions légales. */
+  hasImageCredits: boolean;
   viewsCount: number;
   readingTime: number;
   difficulty: 'facile' | 'moyen' | 'difficile' | null;
@@ -52,6 +60,8 @@ export interface R3GuideSection {
   sources: string[];
   qualityScore: number | null;
   image?: R3GuideSectionImage | null;
+  /** Autres photos de la section, sous la première, dans l'ordre de leur rang. */
+  moreImages?: R3GuideSectionImage[];
 }
 
 /**

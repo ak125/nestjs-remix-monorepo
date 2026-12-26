@@ -80,7 +80,7 @@ scope: Contrat visuel — regle les choix image pour chaque type de page
 1. Si `og_policy = derived-from-pg_img` et `pg_img` existe et != 'no.webp' → imgproxy transform
 2. Si `og_policy = derived-from-model` et image modele existe → imgproxy transform
 3. Si `og_policy = asset` → image statique `/images/og/{intent-class}.webp`
-4. Fallback ultime → `https://www.automecanik.com/logo-og.webp`
+4. Fallback ultime → `https://www.automecanik.com/logo-og-v2.webp`
 
 ### Assets statiques OG (8 fichiers)
 ```
@@ -170,4 +170,4 @@ Quand aucune image specifique n'est disponible :
 | Vehicule sans image modele | Gradient + logo marque |
 | Famille sans SVG | `default.svg` (a completer — top 20 familles en priorite) |
 | OG sans image derivable | Asset statique par intent class |
-| Asset OG manquant | `logo-og.webp` |
+| Asset OG manquant | `logo-og-v2.webp` |

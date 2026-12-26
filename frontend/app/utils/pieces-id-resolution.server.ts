@@ -98,7 +98,7 @@ async function fetchVehicleList(
   const rows: Record<string, unknown>[] = [];
   for (let page = 0; page < RESOLUTION_MAX_PAGES; page++) {
     const body = await fetchResolutionJson(
-      `${path}?limit=${RESOLUTION_PAGE_SIZE}&page=${page}`,
+      `${path}?limit=${RESOLUTION_PAGE_SIZE}&page=${page}&includeHistorical=true`,
       "vehicle",
     );
     if (body === null) return rows; // demande refusée (4xx) : rien à lire
@@ -281,4 +281,105 @@ export async function resolveGammeId(gammeParam: string): Promise<number> {
     `⚠️ [GAMME-ID] Gamme inconnue: ${gamme.alias} - retour 0 pour validation RM V2`,
   );
   return 0;
+}
+
+/**
+ * Premier numéro de l'ancienne numérotation TecDoc des motorisations. Les
+ * véhicules renumérotés gardent leur ancien numéro (>= 100000) dans les adresses
+ * historiques ; la correspondance est lue par `resolveRemappedVehicle`.
+ */
+export const LEGACY_TYPE_ID_MIN = 100000;
+
+/** Véhicule actuel d'un ancien numéro de motorisation. */
+export interface RemappedVehicle {
+  marqueId: number;
+  marqueAlias: string;
+  modeleId: number;
+  modeleAlias: string;
+  typeId: number;
+  typeAlias: string | null;
+  typeName: string | null;
+}
+
+const isSegmentAlias = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
+const isPositiveId = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value > 0;
+
+/**
+ * Véhicule actuel d'un ancien numéro de motorisation, ou `null` s'il n'a pas de
+ * correspondance. Aucun appel réseau sous `LEGACY_TYPE_ID_MIN`.
+ *
+ * Même lecture que la page véhicule (`/api/vehicles/types/:id/resolve-remap`,
+ * réponse gardée 24 h en cache par le backend). L'appel n'emporte aucun en-tête
+ * de la requête entrante : c'est un appel de boucle locale, que la limite de
+ * débit ne compte pas.
+ *
+ * Une correspondance inutilisable (nouveau numéro hors de la numérotation
+ * actuelle, véhicule illisible) est ignorée : jamais de redirection vers une
+ * adresse devinée, ni vers un autre ancien numéro (boucle).
+ * Lève `IdResolutionUnavailableError` quand l'API n'a pas pu répondre.
+ */
+export async function resolveRemappedVehicle(
+  typeId: number,
+): Promise<RemappedVehicle | null> {
+  if (!Number.isInteger(typeId) || typeId < LEGACY_TYPE_ID_MIN) return null;
+
+  const result = await fetchResolutionJson(
+    `/api/vehicles/types/${typeId}/resolve-remap`,
+    "vehicle",
+  );
+  if (result?.found !== true) return null;
+
+  if (
+    !isPositiveId(result.newId) ||
+    result.newId >= LEGACY_TYPE_ID_MIN ||
+    !isPositiveId(result.marqueId) ||
+    !isPositiveId(result.modeleId) ||
+    !isSegmentAlias(result.marqueAlias) ||
+    !isSegmentAlias(result.modeleAlias)
+  ) {
+    logger.warn(
+      `[RESOLVE] Correspondance inutilisable pour le type ${typeId}, ignorée`,
+    );
+    return null;
+  }
+
+  return {
+    marqueId: result.marqueId,
+    marqueAlias: result.marqueAlias,
+    modeleId: result.modeleId,
+    modeleAlias: result.modeleAlias,
+    typeId: result.newId,
+    typeAlias: isSegmentAlias(result.typeAlias) ? result.typeAlias : null,
+    typeName: isSegmentAlias(result.typeName) ? result.typeName : null,
+  };
+}
+
+/**
+ * Gamme affichée au catalogue sous cet alias exact, ou `null`.
+ *
+ * Même lecture que le repli de `resolveGammeId`
+ * (`/api/catalog/gammes/by-alias/:alias`, gammes affichées seulement) ; elle
+ * rend aussi l'alias, pour construire l'adresse de la page de la gamme.
+ * Lève `IdResolutionUnavailableError` quand l'API n'a pas pu répondre : une
+ * panne n'est pas une gamme absente.
+ */
+export async function findDisplayedGamme(
+  alias: string,
+): Promise<{ id: number; alias: string } | null> {
+  if (!alias) return null;
+  const result = await fetchResolutionJson(
+    `/api/catalog/gammes/by-alias/${encodeURIComponent(alias)}`,
+    "gamme",
+  );
+  const id = toPositiveId(result?.data?.id);
+  if (
+    result?.success !== true ||
+    id <= 0 ||
+    !isSegmentAlias(result.data.alias)
+  ) {
+    return null;
+  }
+  return { id, alias: result.data.alias };
 }

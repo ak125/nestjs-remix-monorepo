@@ -22,6 +22,7 @@ import { SupabaseBaseService } from '../../database/services/supabase-base.servi
 import { getAppConfig } from '../../config/app.config';
 import { FeatureFlagsService } from '../../config/feature-flags.service';
 import { getErrorMessage } from '@common/utils/error.utils';
+import { requiresR3Proof, verifyR3Wiki } from './projection-r3.wiki';
 import { SeoProjectionGateService } from './seo-projection-gate.service';
 import {
   buildAndPublishSnapshot,
@@ -112,6 +113,10 @@ export function mapExportBlockToDbBlock(
   if (b.applies_to != null) content.applies_to = b.applies_to;
   if (b.last_verified_at != null) content.last_verified_at = b.last_verified_at;
   if (b.consumer_pages != null) content.consumer_pages = b.consumer_pages;
+  // Étapes par montage : clés omises si absentes, donc hash inchangé pour les autres blocs.
+  if (b.mountings != null) content.mountings = b.mountings;
+  if (b.warning_md != null) content.warning_md = b.warning_md;
+  if (b.checklist_md != null) content.checklist_md = b.checklist_md;
 
   // Hash déterministe = sha256 sur une sérialisation à ordre de clés STABLE
   // (`fast-json-stable-stringify`, convention repo cf. seo-control.service.ts). Remplace
@@ -131,6 +136,16 @@ export function mapExportBlockToDbBlock(
       typeof b.confidence_base === 'number' ? b.confidence_base : null,
     kindFallback,
   };
+}
+
+/**
+ * Dates propres de la fiche (`updated_at`, `reviewed_at`), recopiées telles quelles parmi ses facts.
+ * Absentes de l'export ⇒ absentes ici : jamais remplacées par `generated_at`.
+ */
+function sheetDateFacts(exp: SeoProjectionExport): unknown[] {
+  return (['updated_at', 'reviewed_at'] as const)
+    .filter((key) => exp[key] !== undefined)
+    .map((key) => ({ key, value: exp[key] }));
 }
 
 @Injectable()
@@ -198,7 +213,8 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
 
     // Versions semver résolues depuis l'export + composants writer (jamais le `pipeline_version`
     // non-semver historique du feeder). Seed = 1er export lisible (best-effort, fail-open sur meta).
-    const seed = await this.readExportMeta(exportPaths[0]);
+    const first = await fs.readFile(exportPaths[0]).catch(() => undefined);
+    const seed = this.readExportMeta(first);
     const versions = this.resolveRunVersions(seed, runMeta);
     const wikiCommitSha = seed.wikiCommitSha ?? runMeta.wiki_commit_sha ?? null;
     const runId = await this.openRun(triggeredBy, versions, wikiCommitSha);
@@ -227,10 +243,19 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
     // ne déclenche AUCUN refresh MV (guard `entitiesWritten|rolesWritten>0`) → jamais de contenu actif
     // orphelin de son snapshot. (Régression corrigée : l'ordre write-puis-snapshot flippait l'actif
     // même quand le snapshot échouait ensuite.)
+    // Même capture pour la provenance, le snapshot durable et la projection.
+    const entries: SnapshotEntry[] = [];
     let snapshot: { hash: string; uri: string };
     try {
+      if (!first) throw new Error('Premier export illisible');
+      for (const [i, p] of exportPaths.entries()) {
+        entries.push({
+          name: path.basename(p),
+          data: i === 0 ? first : await fs.readFile(p),
+        });
+      }
       snapshot = await this.buildSnapshotForRun(
-        exportPaths,
+        entries,
         runId,
         wikiCommitSha,
         versions,
@@ -268,8 +293,10 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
 
     // Snapshot durable garanti → on peut écrire (flip des versions actives) en sûreté.
     const outcomes: EntityWriteOutcome[] = [];
-    for (const p of exportPaths) {
-      outcomes.push(await this.projectOne(p, runId, projectionRole));
+    for (const [i, p] of exportPaths.entries()) {
+      outcomes.push(
+        await this.projectOne(p, runId, projectionRole, entries[i].data),
+      );
     }
 
     const entitiesWritten = outcomes.filter(
@@ -311,13 +338,12 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
   private async projectOne(
     exportPath: string,
     runId: string | null,
-    role?: string,
+    role: string | undefined,
+    captured: Buffer,
   ): Promise<EntityWriteOutcome> {
     let exp: SeoProjectionExport;
     try {
-      exp = JSON.parse(
-        await fs.readFile(exportPath, 'utf-8'),
-      ) as SeoProjectionExport;
+      exp = JSON.parse(captured.toString('utf-8')) as SeoProjectionExport;
     } catch (e) {
       await this.recordConflict(
         '?',
@@ -376,7 +402,14 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
       };
     }
 
-    const { ok, verdicts } = this.gate.evaluate(exp);
+    const wikiErrors = requiresR3Proof(exp, role)
+      ? await verifyR3Wiki(
+          exp,
+          this.configService?.get<string>('SEO_PROJECTION_EXPORTS_ROOT') ??
+            'content/automecanik-wiki/exports/seo',
+        )
+      : undefined;
+    const { ok, verdicts } = this.gate.evaluate(exp, role, wikiErrors);
     if (!ok) {
       const reasons = verdicts.flatMap((v) => v.reasons);
       await this.recordConflict(
@@ -507,7 +540,7 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
         entity_id: exp.entity_id,
         status: 'active',
         content_hash: exp.content_hash,
-        facts: exp.facts,
+        facts: [...exp.facts, ...sheetDateFacts(exp)],
         run_id: runId,
       })
       .select('version_id')
@@ -900,13 +933,11 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
   }
 
   /** Best-effort (fail-open sur la META uniquement) : lit versions + wiki_commit du 1er export. */
-  private async readExportMeta(
-    firstPath: string | undefined,
-  ): Promise<ExportSeedMeta> {
-    if (!firstPath) return {};
+  private readExportMeta(first: Buffer | undefined): ExportSeedMeta {
+    if (!first) return {};
     try {
       const exp = JSON.parse(
-        await fs.readFile(firstPath, 'utf-8'),
+        first.toString('utf8'),
       ) as Partial<SeoProjectionExport>;
       return {
         projectionContractVersion: exp.projection_contract_version,
@@ -927,19 +958,15 @@ export class SeoProjectionWriterService extends SupabaseBaseService {
   }
 
   /**
-   * Lit les octets bruts des exports + publie le snapshot tar.zst durable (délègue au builder
+   * À partir des octets capturés, publie le snapshot tar.zst durable (délègue au builder
    * reproductible). Fail-loud : toute erreur d'I/O remonte → run marqué `failed` par l'appelant.
    */
   private async buildSnapshotForRun(
-    exportPaths: string[],
+    entries: SnapshotEntry[],
     runId: string,
     wikiCommitSha: string | null,
     versions: RunVersions,
   ): Promise<{ hash: string; uri: string }> {
-    const entries: SnapshotEntry[] = [];
-    for (const p of exportPaths) {
-      entries.push({ name: path.basename(p), data: await fs.readFile(p) });
-    }
     const published = await buildAndPublishSnapshot({
       objectStoreRoot: this.getObjectStoreRoot(),
       entries,

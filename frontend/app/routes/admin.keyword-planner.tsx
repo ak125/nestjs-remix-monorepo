@@ -11,7 +11,6 @@ import {
   Database,
   ExternalLink,
   FileUp,
-  ImageIcon,
   Loader2,
   MoreVertical,
   Sparkles,
@@ -26,9 +25,7 @@ import {
   type MetaFunction,
   useFetcher,
   useLoaderData,
-  useRevalidator,
 } from "react-router";
-import { toast } from "sonner";
 import { GammeActionBar } from "~/components/admin/GammeActionBar";
 import {
   DashboardShell,
@@ -435,11 +432,6 @@ export default function KeywordPlannerPage() {
       ? contentFetcher.data
       : null;
 
-  // ── Centralized handlers (shared between ActionBar and row actions) ──
-  const revalidator = useRevalidator();
-  const [isGenImages, setIsGenImages] = useState(false);
-  const [activePgId, setActivePgId] = useState<number | null>(null);
-
   // Résoudre la gamme sélectionnée (pas de lookup dans GammeActionBar)
   const selectedGamme = useMemo(
     () => gammes.find((g) => g.pg_id === Number(selectedPgId)) ?? null,
@@ -448,32 +440,6 @@ export default function KeywordPlannerPage() {
 
   function buildGammeUrl(alias: string, pgId: number): string {
     return `/pieces/${alias}-${pgId}.html`;
-  }
-
-  async function handleGenerateImages(pgId: number, alias: string) {
-    if (isGenImages) return;
-    setIsGenImages(true);
-    setActivePgId(pgId);
-    try {
-      const resp = await fetch(
-        `/api/admin/r1-image-prompts/generate/${alias}`,
-        { method: "POST", credentials: "include" },
-      );
-      if (resp.ok) {
-        const data = await resp.json();
-        toast.success(
-          `${data.generated ?? 0} prompts image générés (pg_id=${activePgId})`,
-        );
-        revalidator.revalidate();
-      } else {
-        toast.error(`Erreur ${resp.status}`);
-      }
-    } catch {
-      toast.error("Erreur réseau");
-    } finally {
-      setIsGenImages(false);
-      setActivePgId(null);
-    }
   }
 
   function handleGenerate() {
@@ -601,16 +567,11 @@ export default function KeywordPlannerPage() {
       <div className="mt-6">
         <GammeActionBar
           gamme={selectedGamme}
-          onGenerateImages={() =>
-            selectedGamme &&
-            handleGenerateImages(selectedGamme.pg_id, selectedGamme.pg_alias)
-          }
           gammeUrl={
             selectedGamme
               ? buildGammeUrl(selectedGamme.pg_alias, selectedGamme.pg_id)
               : null
           }
-          isGeneratingImages={isGenImages}
           contentResult={contentResult}
         />
       </div>
@@ -1002,13 +963,7 @@ export default function KeywordPlannerPage() {
         </CardContent>
       </Card>
       {/* ── FAMILLES — Vue par systeme avec recommandations ── */}
-      <FamilyOverview
-        gammes={gammes}
-        onGenImages={handleGenerateImages}
-        buildUrl={buildGammeUrl}
-        isGenImages={isGenImages}
-        activePgId={activePgId}
-      />
+      <FamilyOverview gammes={gammes} buildUrl={buildGammeUrl} />
     </DashboardShell>
   );
 }
@@ -1037,16 +992,10 @@ interface FamilyStats {
 
 function FamilyOverview({
   gammes,
-  onGenImages,
   buildUrl,
-  isGenImages,
-  activePgId,
 }: {
   gammes: GammeRow[];
-  onGenImages: (pgId: number, alias: string) => void;
   buildUrl: (alias: string, pgId: number) => string;
-  isGenImages: boolean;
-  activePgId: number | null;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [ragFilter, setRagFilter] = useState("all");
@@ -1470,9 +1419,7 @@ function FamilyOverview({
                         <GammeAuditRow
                           key={g.pg_id}
                           g={g}
-                          onGenImages={onGenImages}
                           buildUrl={buildUrl}
-                          isGenImages={isGenImages && activePgId === g.pg_id}
                         />
                       ))}
                     </TableBody>
@@ -1517,7 +1464,6 @@ function ImagePromptsSection({
 }) {
   const [prompts, setPrompts] = useState<ImagePrompt[]>([]);
   const [loading, setLoading] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [copiedSlot, setCopiedSlot] = useState<string | null>(null);
 
@@ -1535,7 +1481,8 @@ function ImagePromptsSection({
       if (resp.ok) {
         const data = await resp.json();
         setPrompts(data);
-        if (data.length === 0) setMessage("Aucun prompt — cliquer Générer");
+        if (data.length === 0)
+          setMessage("Aucune consigne enregistrée pour cette gamme.");
       } else {
         setMessage(`Erreur ${resp.status}`);
       }
@@ -1543,50 +1490,6 @@ function ImagePromptsSection({
       setMessage(String(e));
     }
     setLoading(false);
-  }
-
-  async function generatePrompts() {
-    if (!gamme) return;
-    setGenerating(true);
-    setMessage(null);
-    try {
-      const resp = await fetch(
-        `/api/admin/r1-image-prompts/generate/${gamme.pg_alias}`,
-        { method: "POST", credentials: "include" },
-      );
-      if (resp.ok) {
-        await loadPrompts();
-      } else {
-        setMessage(`Erreur génération ${resp.status}`);
-      }
-    } catch (e) {
-      setMessage(String(e));
-    }
-    setGenerating(false);
-  }
-
-  async function generateAll() {
-    setGenerating(true);
-    setMessage(null);
-    try {
-      const resp = await fetch(`/api/admin/r1-image-prompts/generate-all`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ force: false }),
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        setMessage(
-          `${data.generated} générés, ${data.skipped} existants, ${data.failed} erreurs`,
-        );
-      } else {
-        setMessage(`Erreur ${resp.status}`);
-      }
-    } catch (e) {
-      setMessage(String(e));
-    }
-    setGenerating(false);
   }
 
   async function handleUpload(ripId: number, file: File) {
@@ -1627,8 +1530,7 @@ function ImagePromptsSection({
           Image Prompts R1
         </CardTitle>
         <CardDescription>
-          Prompts image pour chaque emplacement de la page gamme. Copier dans
-          Midjourney / DALL-E / ComfyUI.
+          Consultez les consignes existantes et les images de la gamme.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -1647,31 +1549,6 @@ function ImagePromptsSection({
             {gamme
               ? `Charger — ${gamme.pg_name}`
               : "Sélectionner une gamme ci-dessus"}
-          </Button>
-          <Button
-            size="sm"
-            onClick={generatePrompts}
-            disabled={!gamme || generating}
-          >
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Sparkles className="h-4 w-4 mr-1" />
-            )}
-            Générer cette gamme
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={generateAll}
-            disabled={generating}
-          >
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Zap className="h-4 w-4 mr-1" />
-            )}
-            Générer toutes les gammes
           </Button>
         </div>
 
@@ -1864,14 +1741,10 @@ interface AuditData {
 
 function GammeAuditRow({
   g,
-  onGenImages,
   buildUrl,
-  isGenImages,
 }: {
   g: GammeRow;
-  onGenImages: (pgId: number, alias: string) => void;
   buildUrl: (alias: string, pgId: number) => string;
-  isGenImages: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [audit, setAudit] = useState<AuditData | null>(null);
@@ -1970,12 +1843,6 @@ function GammeAuditRow({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => onGenImages(g.pg_id, g.pg_alias)}
-                disabled={isGenImages}
-              >
-                <ImageIcon className="h-3 w-3 mr-2" /> Générer images
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a
                   href={buildUrl(g.pg_alias, g.pg_id)}

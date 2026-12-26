@@ -9,14 +9,20 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
+import { type GammePhotoCredits } from "~/components/content/ImageCredits";
+import { PhotoCreditsSection } from "~/components/content/PhotoCreditsSection";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
+import { SITE_CONFIG } from "~/config/site";
+import { getRemixApplicationPort } from "~/server/remix-api.server";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { type ReturnPolicyResult } from "~/utils/remix-application-port";
+import { returnRulesParagraphs } from "~/utils/return-policy-wording";
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -68,6 +74,20 @@ const routeToAliasMap: Record<string, string> = {
   avis: "avis",
 };
 
+/**
+ * Droit de rétractation des CGV de secours : même texte que la page en base,
+ * délais lus dans la politique de retour. Sans politique, le droit reste écrit,
+ * sans délai.
+ */
+function withdrawalRight(policy: ReturnPolicyResult | null): string {
+  const paragraphs = policy
+    ? returnRulesParagraphs(policy)
+    : ["Après réception, vous pouvez changer d'avis sans donner de motif."];
+  return paragraphs.map((text) => `<p>${text}</p>`).join("\n");
+}
+
+const WITHDRAWAL_RIGHT_SLOT = "{{droit-de-retractation}}";
+
 // Contenu statique de fallback si l'API échoue
 const staticPages: Record<string, LegalPageStatic> = {
   cgv: {
@@ -82,7 +102,7 @@ const staticPages: Record<string, LegalPageStatic> = {
 <h2>3. Garantie</h2>
 <p>Nos produits bénéficient de la garantie légale de conformité (2 ans).</p>
 <h2>4. Droit de rétractation</h2>
-<p>Vous disposez d'un délai de 14 jours pour exercer votre droit de rétractation.</p>
+${WITHDRAWAL_RIGHT_SLOT}
 <h2>5. Contact</h2>
 <p>Pour toute question, contactez-nous à contact@automecanik.com</p>`,
   },
@@ -197,10 +217,10 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
       "@type": "Organization",
       name: "AUTO PIÈCES EQUIPEMENTS",
       url: "https://www.automecanik.com",
-      logo: "https://www.automecanik.com/logo.png",
+      logo: SITE_CONFIG.logo.url,
       contactPoint: {
         "@type": "ContactPoint",
-        telephone: "+33177695892",
+        telephone: SITE_CONFIG.contact.phone.raw,
         contactType: "customer service",
         availableLanguage: "French",
       },
@@ -265,7 +285,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
   ];
 };
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, context }: LoaderFunctionArgs) {
   const pageKey = params.pageKey;
 
   if (!pageKey) {
@@ -312,11 +332,27 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Page légale non trouvée", { status: 404 });
   }
 
+  let content = staticPage.content;
+  if (content.includes(WITHDRAWAL_RIGHT_SLOT)) {
+    const returnPolicy = await Promise.resolve()
+      .then(() => getRemixApplicationPort(context).getReturnPolicy())
+      .catch((error) => {
+        logger.error(
+          "[legal] Politique de retour indisponible, délai non affiché:",
+          error,
+        );
+        return null;
+      });
+    content = content.replace(WITHDRAWAL_RIGHT_SLOT, () =>
+      withdrawalRight(returnPolicy),
+    );
+  }
+
   return {
     page: {
       key: staticPage.key,
       title: staticPage.title,
-      content: staticPage.content,
+      content,
       description: "",
       keywords: "",
       breadcrumb: staticPage.title,
@@ -326,8 +362,13 @@ export async function loader({ params }: LoaderFunctionArgs) {
   };
 }
 
+/** /mentions-legales réutilise cette page et y joint les auteurs des photos. */
+type LegalPageData = Awaited<ReturnType<typeof loader>> & {
+  photoCredits?: GammePhotoCredits[] | null;
+};
+
 export default function LegalPage() {
-  const { page } = useLoaderData<typeof loader>();
+  const { page, photoCredits } = useLoaderData() as LegalPageData;
   const params = useParams();
 
   return (
@@ -365,6 +406,10 @@ export default function LegalPage() {
           />
         </div>
 
+        {photoCredits !== undefined && (
+          <PhotoCreditsSection gammes={photoCredits} />
+        )}
+
         {/* Section Contact */}
         <div className="bg-blue-50 rounded-xl p-6 mb-8 border border-blue-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -376,10 +421,10 @@ export default function LegalPage() {
               <div>
                 <p className="text-sm text-gray-500">Téléphone</p>
                 <a
-                  href="tel:+33177695892"
+                  href={`tel:${SITE_CONFIG.contact.phone.raw}`}
                   className="font-semibold text-blue-600 hover:underline"
                 >
-                  01 77 69 58 92
+                  {SITE_CONFIG.contact.phone.display}
                 </a>
               </div>
             </div>
@@ -399,7 +444,9 @@ export default function LegalPage() {
               <span className="text-2xl">🕐</span>
               <div>
                 <p className="text-sm text-gray-500">Horaires</p>
-                <p className="font-semibold text-gray-900">Lun-Ven : 8h-18h</p>
+                <p className="font-semibold text-gray-900">
+                  {SITE_CONFIG.contact.phone.hours}
+                </p>
               </div>
             </div>
           </div>

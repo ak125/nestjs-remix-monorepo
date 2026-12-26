@@ -2,7 +2,7 @@
 module: users
 sources:
 - backend/src/modules/users
-last_scan: '2026-07-02'
+last_scan: '2026-12-24'
 primary_files:
 - backend/src/modules/users/controllers/addresses.controller.ts
 - backend/src/modules/users/controllers/password.controller.ts
@@ -16,7 +16,6 @@ depends_on:
 - ConfigModule
 - DatabaseModule
 - AuthModule
-- MessagesModule
 - JwtModule
 ---
 

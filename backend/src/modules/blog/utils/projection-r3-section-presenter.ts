@@ -14,6 +14,10 @@
  *     contenu legacy ; le maillage du contenu projeté passe par les liens Markdown `[t](/…)`) ;
  *   - provenance non affichée (`sources: []`) : les `source_ids` sont des références internes
  *     (RAW, DB), pas des citations publiques (D8) ;
+ *   - `before_replacement` a sa propre section en tête de page, de type S1 : il garde son titre et
+ *     son ancre, sans devenir une étape de procédure ;
+ *   - `related` ne porte que des alias de gamme : la section S7 sort avec des liens sans libellé,
+ *     que le service de page résout (nom et adresse lus au catalogue) avant de servir ;
  *   - ordre = `CANONICAL_ORDER` de la page ; S1 séparée du corps, comme en legacy.
  *
  * Exhaustivité : le mapper n'émet de slot que pour une entrée `component` de la table, et la table
@@ -25,6 +29,8 @@ import type { PlannableSection } from '@config/keyword-plan.constants';
 import {
   R3_RENDER_CONTRACT,
   type R3Slot,
+  type R3Mounting,
+  type R3SlotComponent,
   type R3WikiSection,
 } from '@modules/seo-projection/projection-r3.mapper';
 import { renderProjectionMarkdown } from '@modules/seo-projection/projection-markdown.renderer';
@@ -47,11 +53,21 @@ export const R3_PROJECTED_SECTION_TITLES: Readonly<
   Record<R3ProjectedSection, string>
 > = {
   S1: 'Rôle de la pièce',
-  S2: "Entretien et signes d'usure",
+  S2: 'Quand prévoir le remplacement',
+  S2_DIAG: 'Reconnaître les symptômes',
+  S3: 'Vérifier la pièce avant le remontage',
   S4_DEPOSE: 'Démontage',
   S4_REPOSE: 'Remontage',
-  S6: 'Vérifications après montage',
+  S6: 'Vérifications après remontage',
+  S5: 'Erreurs à éviter',
+  S_GARAGE: "Quand confier l'intervention à un professionnel",
+  S7: "Pièces de la même famille d'entretien",
   S8: 'Questions fréquentes',
+};
+
+/** Composants servis dans leur propre section, sous leur titre, à la suite de celle du slot. */
+const STANDALONE_TITLES: Partial<Record<R3WikiSection, string>> = {
+  before_replacement: 'Avant de remplacer',
 };
 
 const PROJECTED_SECTIONS_IN_PAGE_ORDER = (
@@ -63,15 +79,84 @@ export interface PresentedR3Sections {
   bodySections: R3GuideSection[];
 }
 
-/** HTML d'un slot : encadrés d'abord (avertissements avant la procédure), puis composants. */
-function slotHtml(slot: R3Slot): string {
+/** Forme écrite par l'export WIKI pour `related_parts` : « … : alias, alias. » */
+const RELATED_ALIASES_RE = /^[^:]+:\s*([a-z0-9-]+(?:,\s*[a-z0-9-]+)*)\.?\s*$/;
+
+/** Liste d'alias → un lien de gamme par ligne, sans libellé. Autre forme : Markdown ordinaire. */
+function relatedHtml(content_md: string): string {
+  const aliases = RELATED_ALIASES_RE.exec(content_md)?.[1].split(/,\s*/);
+  if (!aliases) return renderProjectionMarkdown(content_md);
+  const items = aliases.map((a) => `<li><a href="/pieces/${a}"></a></li>`);
+  return `<ul>${items.join('')}</ul>`;
+}
+
+/** Texte simple d'une fiche, sûr dans un élément comme dans un attribut. */
+const escapeText = (text: string) =>
+  text
+    .trim()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * Étapes séparées par montage : une `<section data-mounting>` par montage, puis l'encart et la
+ * liste à cocher. Le HTML reste l'unique porteur du texte : les règles de liens et l'affichage
+ * lisent la même chose. Un seul montage sourcé donne une seule section, sous son nom.
+ */
+function mountingsHtml(
+  component: R3SlotComponent,
+  mountings: R3Mounting[],
+): string {
+  const { warning_md, checklist_md } = component;
+  return [
+    ...mountings.map(({ name, hint, content_md }) => {
+      const attribute = hint ? ` data-hint="${escapeText(hint)}"` : '';
+      return `<section data-mounting${attribute}><h3>${escapeText(name)}</h3>${renderProjectionMarkdown(content_md)}</section>`;
+    }),
+    warning_md && `<aside>${renderProjectionMarkdown(warning_md)}</aside>`,
+    checklist_md &&
+      `<section data-checklist>${renderProjectionMarkdown(checklist_md)}</section>`,
+  ]
+    .filter(Boolean)
+    .join('');
+}
+
+function componentHtml(component: R3SlotComponent): string {
+  if (component.mountings) return mountingsHtml(component, component.mountings);
+  return component.wiki_section === 'related'
+    ? relatedHtml(component.content_md)
+    : renderProjectionMarkdown(component.content_md);
+}
+
+/**
+ * Sections d'un slot : les composants ordinaires ensemble, puis chaque composant à titre propre.
+ * Les encadrés ouvrent la dernière, la plus proche du geste.
+ */
+function slotSections(
+  section: R3ProjectedSection,
+  slot: R3Slot,
+): Array<{ title: string; html: string }> {
+  const shared = slot.components.filter(
+    (c) => !STANDALONE_TITLES[c.wiki_section],
+  );
+  const groups = [
+    { title: R3_PROJECTED_SECTION_TITLES[section], components: shared },
+    ...slot.components.flatMap((c) => {
+      const title = STANDALONE_TITLES[c.wiki_section];
+      return title ? [{ title, components: [c] }] : [];
+    }),
+  ].filter(({ components }) => components.length > 0);
   const callouts = slot.callouts.map(
     (c) => `<blockquote>${renderProjectionMarkdown(c.content_md)}</blockquote>`,
   );
-  const components = slot.components.map((c) =>
-    renderProjectionMarkdown(c.content_md),
-  );
-  return [...callouts, ...components].join('');
+  return groups.map(({ title, components }, index) => ({
+    title,
+    html: [
+      ...(index === groups.length - 1 ? callouts : []),
+      ...components.map(componentHtml),
+    ].join(''),
+  }));
 }
 
 export function presentR3Projection(
@@ -83,17 +168,18 @@ export function presentR3Projection(
   for (const section of PROJECTED_SECTIONS_IN_PAGE_ORDER) {
     const slot = slots[section];
     if (!slot) continue;
-    const title = R3_PROJECTED_SECTION_TITLES[section];
     const target = section === 'S1' ? s1Sections : bodySections;
-    target.push({
-      sectionType: section,
-      title,
-      anchor: slugifyTitle(title),
-      order: target.length,
-      html: slotHtml(slot),
-      sources: [],
-      qualityScore: null,
-    });
+    for (const { title, html } of slotSections(section, slot)) {
+      target.push({
+        sectionType: section,
+        title,
+        anchor: slugifyTitle(title),
+        order: target.length,
+        html,
+        sources: [],
+        qualityScore: null,
+      });
+    }
   }
 
   return { s1Sections, bodySections };

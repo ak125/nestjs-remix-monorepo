@@ -51,3 +51,26 @@ export function isValidLeadTransition(
   if (from === to) return true; // no-op = autorisé
   return LEAD_TRANSITIONS[from].includes(to);
 }
+
+/** Longueur maximale du nom saisi dans le formulaire de contact. */
+const CONTACT_NAME_MAX_LENGTH = 100;
+
+/**
+ * Contrôle du nom saisi dans le formulaire de contact, commun à la page et au
+ * backend. Rend le message à afficher, ou `null` si le nom est accepté.
+ *
+ * Un nom de société qui ressemble à un domaine (« pieces-auto.fr ») est
+ * accepté : seuls un protocole ou un « www. » désignent une adresse de site.
+ */
+export function contactNameError(name: string): string | null {
+  if (/:\/\/|www\./i.test(name)) {
+    return 'Indiquez votre nom, sans adresse de site.';
+  }
+  if (/[\r\n]/.test(name)) {
+    return 'Le nom doit tenir sur une seule ligne.';
+  }
+  if (name.trim().length > CONTACT_NAME_MAX_LENGTH) {
+    return `Le nom doit contenir au plus ${CONTACT_NAME_MAX_LENGTH} caractères.`;
+  }
+  return null;
+}

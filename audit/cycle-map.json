@@ -126,8 +126,8 @@
     },
     {
       "members": [
-        "frontend/app/root.tsx",
-        "frontend/app/hooks/useRootData.ts"
+        "frontend/app/hooks/useRootData.ts",
+        "frontend/app/root.tsx"
       ],
       "domain": "frontend-shared",
       "suggested_fix": "invert-dep",

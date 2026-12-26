@@ -17,15 +17,21 @@ import { PieceDetailModal } from "~/components/pieces/PieceDetailModal";
  * verrouillent le CONTRAT (dialog natif piloté par pieceId, fetch détail,
  * fermeture) et l'absence de retour à Radix Dialog.
  */
+const { addToCart, openCartSidebar, trackAddToCart } = vi.hoisted(() => ({
+  addToCart: vi.fn(),
+  openCartSidebar: vi.fn(),
+  trackAddToCart: vi.fn(),
+}));
+vi.mock("~/hooks/useCartSidebar", () => ({ openCartSidebar }));
 vi.mock("~/hooks/useCart", () => ({
-  useCart: () => ({ addToCart: vi.fn().mockResolvedValue(true) }),
+  useCart: () => ({ addToCart }),
 }));
 vi.mock("~/utils/logger", () => ({
   logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock("~/utils/analytics", () => ({
   trackViewItem: vi.fn(),
-  trackAddToCart: vi.fn(),
+  trackAddToCart,
 }));
 vi.mock("~/components/ui/BrandLogo", () => ({ BrandLogo: () => null }));
 
@@ -45,6 +51,8 @@ describe("PieceDetailModal — <dialog> natif", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    vi.clearAllMocks();
+    addToCart.mockResolvedValue(true);
     document.body.style.overflow = "";
     showModal = vi.fn(function (this: HTMLDialogElement) {
       this.setAttribute("open", "");
@@ -85,7 +93,8 @@ describe("PieceDetailModal — <dialog> natif", () => {
   it("pieceId défini → showModal() + fetch du détail + rendu du contenu", async () => {
     render(<PieceDetailModal pieceId={123} onClose={vi.fn()} />);
 
-    expect(showModal).toHaveBeenCalledTimes(1);
+    // Ouverture après l'image suivante (afterPaint), pas dans le toucher.
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
     expect(document.body.style.overflow).toBe("hidden");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/catalog/pieces/123",
@@ -93,6 +102,99 @@ describe("PieceDetailModal — <dialog> natif", () => {
     );
     await waitFor(() =>
       expect(screen.getByText("Compresseur de climatisation")).toBeTruthy(),
+    );
+  });
+
+  it("signale un refus dans la fiche puis ouvre le panier après confirmation", async () => {
+    addToCart.mockResolvedValueOnce(false);
+    const { container } = render(
+      <PieceDetailModal
+        pieceId={123}
+        typeId={19052}
+        onClose={vi.fn()}
+        listingPiece={{
+          id: 123,
+          name: "Filtre",
+          brand: "BOSCH",
+          reference: "F",
+          price: 10.56,
+          priceFormatted: "10,56",
+          stock: "",
+        }}
+      />,
+    );
+    const [desktop, mobile] = await screen.findAllByRole("button", {
+      name: /Ajouter au panier/,
+    });
+    expect(screen.getByText("10,56")).toBeTruthy();
+    fireEvent.click(desktop);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "non confirmé",
+    );
+    expect(addToCart).toHaveBeenCalledWith(123, 1, 19052, 1056);
+    expect(container.querySelector("dialog")?.open).toBe(true);
+    expect(trackAddToCart).not.toHaveBeenCalled();
+    expect(openCartSidebar).not.toHaveBeenCalled();
+    fireEvent.click(mobile);
+    fireEvent.click(desktop);
+    await waitFor(() => expect(openCartSidebar).toHaveBeenCalledTimes(1));
+    expect(addToCart).toHaveBeenCalledTimes(2);
+    expect(trackAddToCart).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("dialog")?.open).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("le détail en cache ne peut pas remettre en vente une pièce sans TTC", async () => {
+    render(
+      <PieceDetailModal
+        pieceId={123}
+        onClose={vi.fn()}
+        listingPiece={{
+          id: 123,
+          name: "Filtre",
+          brand: "BOSCH",
+          reference: "F",
+          price: 0,
+          priceFormatted: "0,00",
+          stock: "",
+        }}
+      />,
+    );
+    await screen.findByText("Indisponible");
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
+    const button = screen.getByRole("button", { name: /Ajouter au panier/ });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(addToCart).not.toHaveBeenCalled();
+  });
+
+  it("une réponse tardive ne remplace pas la nouvelle référence", async () => {
+    let finish!: (response: unknown) => void;
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: { ...pieceFixture, id: 456, nom: "Nouveau filtre" },
+      }),
+    });
+    const { rerender } = render(
+      <PieceDetailModal pieceId={123} onClose={vi.fn()} />,
+    );
+    rerender(<PieceDetailModal pieceId={456} onClose={vi.fn()} />);
+    await screen.findByText("Nouveau filtre");
+    finish({ ok: true, json: async () => ({ data: pieceFixture }) });
+    await waitFor(() =>
+      expect(screen.getByText("Nouveau filtre")).toBeTruthy(),
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Ajouter au panier/ })[0],
+    );
+    await waitFor(() =>
+      expect(addToCart).toHaveBeenCalledWith(456, 1, undefined, 24990),
     );
   });
 
@@ -125,14 +227,14 @@ describe("PieceDetailModal — <dialog> natif", () => {
     const { rerender } = render(
       <PieceDetailModal pieceId={123} onClose={onClose} />,
     );
-    expect(showModal).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
 
     rerender(<PieceDetailModal pieceId={null} onClose={onClose} />);
     expect(closeFn).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1); // event close natif, une seule fois
 
     rerender(<PieceDetailModal pieceId={456} onClose={onClose} />);
-    expect(showModal).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(2));
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/api/catalog/pieces/456",
       expect.objectContaining({ credentials: "include" }),
@@ -149,6 +251,7 @@ describe("PieceDetailModal — <dialog> natif", () => {
         screen.getByText("Impossible de charger les details de la piece"),
       ).toBeTruthy(),
     );
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
 
     // Deux boutons matchent le nom "Fermer" (X via aria-label + bouton texte) :
     // cibler le bouton texte de l'état erreur.

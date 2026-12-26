@@ -47,6 +47,8 @@ export const BrandMaintenanceTipSchema = z.object({
   interval_km: z.number().int().positive().optional(),
   interval_years: z.number().int().positive().optional(),
   note: z.string().max(300).optional(),
+  // Sans source, l'intervalle n'est pas affiché sur la page constructeur (R7_S8).
+  source: z.string().max(300).optional(),
 });
 
 export const BrandSourceOfTruthSchema = z.object({

@@ -37,8 +37,9 @@ describe("useNativeDialog", () => {
     close = vi.fn(function (this: HTMLDialogElement) {
       this.removeAttribute("open");
     });
-    (HTMLDialogElement.prototype as unknown as Record<string, unknown>).showModal =
-      showModal;
+    (
+      HTMLDialogElement.prototype as unknown as Record<string, unknown>
+    ).showModal = showModal;
     (HTMLDialogElement.prototype as unknown as Record<string, unknown>).close =
       close;
   });
@@ -46,6 +47,37 @@ describe("useNativeDialog", () => {
   afterEach(() => {
     document.body.replaceChildren();
     document.body.style.overflow = "";
+  });
+
+  it("afterPaint : le toucher rend la main avant showModal(), close() annule", () => {
+    vi.useFakeTimers({
+      toFake: [
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    try {
+      const { result } = renderHook(() =>
+        useNativeDialog({ afterPaint: true }),
+      );
+      attachDialog(result.current.ref);
+
+      act(() => result.current.open());
+      expect(showModal).not.toHaveBeenCalled();
+      act(() => result.current.close());
+      act(() => void vi.advanceTimersByTime(100));
+      expect(showModal).not.toHaveBeenCalled();
+      expect(document.body.style.overflow).toBe("");
+
+      act(() => result.current.open());
+      act(() => void vi.advanceTimersByTime(100));
+      expect(showModal).toHaveBeenCalledTimes(1);
+      expect(document.body.style.overflow).toBe("hidden");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("open() ouvre via showModal et verrouille le scroll du body", () => {

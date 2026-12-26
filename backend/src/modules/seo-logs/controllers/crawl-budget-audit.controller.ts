@@ -2,7 +2,10 @@ import { Controller, Get, Query, Logger, UseGuards } from '@nestjs/common';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
-import { CrawlBudgetAuditService } from '../services/crawl-budget-audit.service';
+import {
+  CrawlBudgetAuditService,
+  fictitiousAuditNotice,
+} from '../services/crawl-budget-audit.service';
 
 /**
  * 🔍 CONTRÔLEUR AUDIT CRAWL BUDGET
@@ -174,8 +177,25 @@ export class CrawlBudgetAuditController {
         com_urls_in_fr_gsc: comResults.comparison.domain_mismatch.length,
         fr_urls_in_com_gsc: frResults.comparison.domain_mismatch.length,
       },
+      fictitious_sources: [
+        ...new Set([
+          ...comResults.fictitious_sources,
+          ...frResults.fictitious_sources,
+        ]),
+      ],
       recommendations: [] as string[],
     };
+
+    // Source fictive : les taux ci-dessus ne mesurent rien, aucune recommandation.
+    if (report.fictitious_sources.length > 0) {
+      report.recommendations.push(
+        fictitiousAuditNotice(report.fictitious_sources),
+      );
+      return {
+        success: true,
+        data: report,
+      };
+    }
 
     // Recommandations
     if (report.com_domain.match_rate < 50) {
@@ -221,6 +241,9 @@ export class CrawlBudgetAuditController {
       - sessions : Trafic organique (GA4)
       - crawl_rate : % URLs crawlées (GSC)
       - urls_count : Nombre URLs générées
+
+      Classement non branché : la réponse est vide (results: []) avec
+      state = WAIT.
     `,
   })
   @ApiQuery({
@@ -248,46 +271,17 @@ export class CrawlBudgetAuditController {
   ) {
     this.logger.log(`📊 Top gammes par ${metric}...`);
 
-    // TODO: Implémenter logique de ranking
-    // Pour l'instant, retourne structure exemple
-
-    const mockResults = [
-      {
-        gamme_id: 1234,
-        gamme_name: 'Filtres à huile',
-        urls_count: 8500,
-        crawl_rate: 85.2,
-        sessions_30d: 12500,
-        recommendation: 'include',
-        priority: 'high',
-      },
-      {
-        gamme_id: 5678,
-        gamme_name: 'Pneus anciens',
-        urls_count: 12000,
-        crawl_rate: 22.5,
-        sessions_30d: 850,
-        recommendation: 'exclude',
-        priority: 'low',
-      },
-      {
-        gamme_id: 9012,
-        gamme_name: 'Pièces moteur standard',
-        urls_count: 15000,
-        crawl_rate: 65.8,
-        sessions_30d: 8500,
-        recommendation: 'reduce',
-        priority: 'medium',
-      },
-    ];
-
     return {
       success: true,
       data: {
         metric,
         limit: parseInt(limit),
         order,
-        results: mockResults,
+        // TODO: Implémenter la logique de ranking. D'ici là, aucun chiffre ni
+        // recommandation : liste vide et état explicite.
+        state: 'WAIT',
+        reason: 'Classement des gammes non branché : non mesuré',
+        results: [],
       },
     };
   }

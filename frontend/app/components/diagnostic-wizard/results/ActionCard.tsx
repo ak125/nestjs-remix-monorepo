@@ -18,7 +18,7 @@ import {
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { emitHandoff } from "./v1a-handoff-client";
+import { diagnosticContactState, emitHandoff } from "./v1a-handoff-client";
 import { type ActionType, type RecommendedAction } from "./v1a-intent-types";
 
 const ICONS: Record<ActionType, React.ComponentType<{ className?: string }>> = {
@@ -39,7 +39,8 @@ const DEFAULT_LABELS: Record<ActionType, string> = {
   devis: "Demander un devis",
   appel: "Appeler un conseiller",
   garage: "Trouver un garage",
-  guide: "Consulter le guide",
+  // La cible est l'index des conseils (mandat GE, F02), pas un guide précis.
+  guide: "Voir les conseils et guides",
   entretien_pack: "Pack entretien",
   faq: "FAQ associée",
   assistant_diagnostic: "Affiner le diagnostic",
@@ -99,7 +100,12 @@ export function ActionCard({
         {isExternal ? (
           <a href={action.target}>Aller</a>
         ) : (
-          <Link to={action.target}>Aller</Link>
+          <Link
+            to={action.target}
+            state={diagnosticContactState(action.target, sessionId)}
+          >
+            Aller
+          </Link>
         )}
       </Button>
     </Card>

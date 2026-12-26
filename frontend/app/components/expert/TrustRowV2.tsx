@@ -27,7 +27,12 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { forwardRef, useState, memo } from "react";
+import { useReturnPolicy } from "~/hooks/useRootData";
 import { cn } from "~/lib/utils";
+import {
+  returnFeesWording,
+  returnWindowLabel,
+} from "~/utils/return-policy-wording";
 
 // ============================================================================
 // Design System Tokens
@@ -68,7 +73,7 @@ const TRUST_COLORS = {
 // Types
 // ============================================================================
 
-export interface TrustBadgeV2 {
+interface TrustBadgeV2 {
   type:
     | "warranty"
     | "returns"
@@ -85,7 +90,7 @@ export interface TrustBadgeV2 {
   highlighted?: boolean;
 }
 
-export interface TrustRowV2Props {
+interface TrustRowV2Props {
   badges?: TrustBadgeV2[];
   rating?: number;
   reviewCount?: number;
@@ -411,7 +416,7 @@ const TrustRowV2 = memo(
           computedBadges.push({
             type: "returns",
             label: `Retour ${returnDays}j`,
-            sublabel: "Satisfait ou remboursé",
+            sublabel: "Sans donner de motif",
           });
         }
 
@@ -494,10 +499,11 @@ export const ProductTrustRowV2 = memo(function ProductTrustRowV2({
   rating,
   reviewCount,
   warrantyYears = 2,
-  returnDays = 30,
   isOemQuality = false,
   className,
-}: Partial<TrustRowV2Props>) {
+}: Partial<Omit<TrustRowV2Props, "returnDays">>) {
+  // Délai lu dans la politique servie ; badge absent si elle n'a pas pu l'être.
+  const returnDays = useReturnPolicy()?.returnWindowDays;
   return (
     <TrustRowV2
       rating={rating}
@@ -538,6 +544,7 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
 }: {
   className?: string;
 }) {
+  const returnPolicy = useReturnPolicy();
   const badges: TrustBadgeV2[] = [
     {
       type: "secure",
@@ -547,13 +554,19 @@ export const FooterTrustRowV2 = memo(function FooterTrustRowV2({
     {
       type: "delivery",
       label: "Livraison rapide",
-      sublabel: "48h en France",
+      sublabel: "Expédié sous 24-48h",
     },
-    {
-      type: "returns",
-      label: "Retour gratuit",
-      sublabel: "30 jours",
-    },
+    // Délai et frais lus dans la politique servie ; badge absent si elle
+    // n'a pas pu être lue.
+    ...(returnPolicy
+      ? [
+          {
+            type: "returns" as const,
+            label: returnWindowLabel(returnPolicy),
+            sublabel: returnFeesWording(returnPolicy),
+          },
+        ]
+      : []),
     {
       type: "warranty",
       label: "Garantie",

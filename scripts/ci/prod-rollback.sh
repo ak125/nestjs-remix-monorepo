@@ -44,6 +44,8 @@ if [ -z "${ROLLBACK_IMAGE_ID:-}" ]; then
 fi
 
 echo "⏪ Rolling back to pinned known-good image ID $ROLLBACK_IMAGE_ID ..."
+# Pages rendered by the withdrawn version may be cached: keep its scripts too.
+bash "$SCRIPT_DIR/prod-previous-assets.sh" || echo "::warning::Scripts of the withdrawn version not kept."
 docker stop "$CONTAINER" 2>/dev/null || true
 docker rm "$CONTAINER" 2>/dev/null || true
 

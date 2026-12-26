@@ -59,14 +59,11 @@ export class SupportConfigService {
         'SUPPORT_EMAIL',
         'support@automecanik.com',
       ),
-      supportPhone: this.configService.get(
-        'SUPPORT_PHONE',
-        '+33 1 23 45 67 89',
-      ),
+      supportPhone: this.configService.get('SUPPORT_PHONE', '01 48 47 96 27'),
 
       businessHours: {
         start: this.configService.get('BUSINESS_HOURS_START', '09:00'),
-        end: this.configService.get('BUSINESS_HOURS_END', '17:00'),
+        end: this.configService.get('BUSINESS_HOURS_END', '18:00'),
         timezone: this.configService.get('BUSINESS_TIMEZONE', 'Europe/Paris'),
         workdays: this.configService
           .get('BUSINESS_WORKDAYS', 'monday,tuesday,wednesday,thursday,friday')

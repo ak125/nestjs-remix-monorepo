@@ -151,6 +151,47 @@ describe('CartItemsController — ajout (POST /api/cart/items)', () => {
     expect(erreur.message).not.toContain('Redis');
   });
 
+  it('remplace la quantité du panier invité et renvoie les exemplaires confirmés avec leur véhicule', async () => {
+    const { controller, cartDataService } = sujet();
+    const ligne = {
+      id: 'ligne-1',
+      product_id: '123',
+      quantity: 2,
+      type_id: 19052,
+    };
+    cartDataService.addCartItem.mockResolvedValue(ligne);
+    cartDataService.getCartWithMetadata.mockResolvedValue({
+      items: [ligne],
+      stats: { ...PANIER.stats, totalQuantity: 2, subtotal: 20, total: 20 },
+    });
+
+    // Le panier envoie la quantité finale sans recréer l’association au véhicule.
+    const reponse = await controller.addItem(
+      { product_id: 123, quantity: 2, replace: true },
+      req,
+    );
+    expect(cartDataService.addCartItem).toHaveBeenCalledWith(
+      'session-test',
+      123,
+      2,
+      undefined,
+      true,
+      undefined,
+      undefined,
+    );
+    expect(cartDataService.getCartWithMetadata).toHaveBeenCalledWith(
+      'session-test',
+    );
+    expect(reponse).toMatchObject({
+      success: true,
+      cart: {
+        items: [ligne],
+        totals: { total_items: 2, subtotal: 20 },
+        summary: { total_items: 2, subtotal: 20 },
+      },
+    });
+  });
+
   it('renvoie le panier quand l’ajout réussit', async () => {
     const { controller, cartDataService } = sujet();
 

@@ -31,6 +31,7 @@ import {
 } from './r4-consolidation-policy.service';
 import { SitemapV10XmlService } from './sitemap-v10-xml.service';
 import { type SitemapUrl, STATIC_PAGES } from './sitemap-v10.types';
+import { isR1NoindexFollow } from './r1-noindex.config';
 import { excludeR4NoindexReferences } from './r4-noindex.config';
 
 /**
@@ -123,9 +124,7 @@ export class SitemapV10StaticService extends SupabaseBaseService {
    */
   async generateCategoriesSitemap(): Promise<string | null> {
     try {
-      // pg_level = '1' : même règle que le rendu R1, qui sert
-      // `noindex, nofollow` à toute gamme dont pg_level ≠ '1'
-      // (gamme-response-builder.service.ts, RÈGLE SEO G1/G2).
+      // Le niveau 1 ne suffit pas si la R1 a une directive noindex explicite.
       const { data: gammes, error } = await this.supabase
         .from('pieces_gamme')
         .select('pg_alias, pg_id')
@@ -140,12 +139,13 @@ export class SitemapV10StaticService extends SupabaseBaseService {
         return null;
       }
 
-      if (!gammes || gammes.length === 0) {
+      const indexable = gammes?.filter((g) => !isR1NoindexFollow(g.pg_id));
+      if (!indexable?.length) {
         this.logger.warn('⚠️ No categories found');
         return null;
       }
 
-      const urls: SitemapUrl[] = gammes.map((g) => ({
+      const urls: SitemapUrl[] = indexable.map((g) => ({
         url: `/pieces/${g.pg_alias}-${g.pg_id}.html`,
         page_type: 'category',
         changefreq: 'weekly',

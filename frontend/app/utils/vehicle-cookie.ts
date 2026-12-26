@@ -8,6 +8,7 @@
 import { parse, serialize } from "cookie";
 import { logger } from "~/utils/logger";
 import { normalizeTypeAlias } from "./url-builder.utils";
+import { formatVehicleTypeLabel } from "./vehicle-type-label";
 
 // ========================================
 // 📋 TYPES
@@ -22,7 +23,9 @@ export interface VehicleCookie {
   modele_alias: string;
   type_id: number;
   type_name: string;
+  type_power_ps?: number;
   type_alias: string;
+  year?: number; // Les sélections antérieures ne précisent pas l’année.
   selected_at: string; // ISO timestamp
 }
 
@@ -192,7 +195,13 @@ export async function getVehicleIds(
  * Formater le nom complet du véhicule
  */
 export function formatVehicleName(vehicle: VehicleCookie): string {
-  return `${vehicle.marque_name} ${vehicle.modele_name} ${vehicle.type_name}`;
+  return [
+    vehicle.marque_name,
+    vehicle.modele_name,
+    formatVehicleTypeLabel(vehicle),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**

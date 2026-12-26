@@ -49,6 +49,16 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
 - **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch sur
   Google.fr, forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
+- **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
+  en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
+  les images et nos vidéos.
+  Le relevé s'arrête quand une vidéo de plus n'apporte ni question, ni geste, ni erreur nouvelle ;
+  écrire cette raison. Une vidéo non vue se note `inaccessible`, jamais décrite d'après son titre ou
+  sa miniature.
+- **Comparer le relevé à la fiche WIKI** : chaque question, geste ou erreur est `couvert` (champ de
+  la fiche), `à sourcer` ou `écarté` (motif). « À sourcer » ouvre une recherche de source d'autorité ;
+  sans source, le sujet reste hors du texte. Une vidéo ne prouve jamais un fait technique, même très
+  vue, même quand plusieurs disent la même chose. Un geste contraire à une source se signale au 11.
 - **Sources d'autorité** : équipementiers de la gamme (ceux du catalogue, pas de mémoire),
   constructeurs (notices), normes et textes réglementaires. Les blogs de distributeurs ne
   comptent pas comme preuve d'un fait.
@@ -103,6 +113,11 @@ sources, **nombre de domaines indépendants**, statut.
 Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 
 ## 5. Rédiger, puis relire
+
+Pour R1 et R3, reprendre l’examen [médias §6](medias.md) du relevé initial avec
+les preuves de la table avant la rédaction. Contrôler chaque usage au retour de
+la relecture. Reporter le verdict dans la remise du 06, y compris pour le texte seul.
+Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche WIKI.
 
 - Rédiger **d'après la table seulement** (`04-contenu.md`). Chaque paragraphe porte en
   commentaire les identifiants des faits qu'il utilise. Une consigne de prudence générale

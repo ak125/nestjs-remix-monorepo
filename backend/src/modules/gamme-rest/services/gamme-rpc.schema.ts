@@ -62,6 +62,18 @@ const PageInfoSchema = z
   })
   .passthrough();
 
+/** Marques en vente, préparées en base avec les autres données de la gamme. */
+export const OfferedBrandsSchema = z.array(
+  z.object({
+    pm_id: z.union([z.string(), z.number()]).transform(String),
+    pm_name: z.string().min(1),
+    pm_logo: z
+      .string()
+      .nullish()
+      .transform((logo) => logo ?? undefined),
+  }),
+);
+
 /**
  * Schema top-level de la reponse RPC aggregee.
  *

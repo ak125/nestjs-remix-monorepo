@@ -68,7 +68,7 @@ export default function GammeFamilleGrid({
                   {c.name}
                 </div>
                 <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-[11px] text-slate-400 font-normal">
+                  <span className="text-[11px] text-slate-500 font-normal">
                     {familleName}
                   </span>
                   <ArrowRight

@@ -59,8 +59,8 @@ describe.each(['v1', 'v2'] as const)(
         });
 
         expect(payload.sourceVerified).toBe(false);
-        // Le guide reste servi, avec son libellé de source.
-        expect(payload.sourceType).not.toBeNull();
+        // Le guide reste servi, sans libellé : `gammes/` n'est pas une source réelle.
+        expect(payload.sourceType).toBeNull();
       },
     );
 

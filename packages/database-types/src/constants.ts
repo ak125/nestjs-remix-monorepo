@@ -384,3 +384,9 @@ export type FmLevel = typeof LEVELS.FM[keyof typeof LEVELS.FM];
  */
 export type TableNames = typeof TABLES;
 export type ColumnNames = typeof COLUMNS;
+
+/**
+ * Première année du catalogue véhicules (décision 324) : janvier 2000 inclus.
+ * Seul endroit où ce plancher est écrit, lu par l'API et par le sélecteur.
+ */
+export const VEHICLE_CATALOG_MIN_YEAR = 2000;

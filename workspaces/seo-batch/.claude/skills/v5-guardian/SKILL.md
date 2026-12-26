@@ -204,7 +204,7 @@ dans le rapport. Ne jamais inventer ni « corriger » une valeur — signaler un
 
 ### Check vocabulaire cross-rôle R1 (plafonne le verdict)
 
-> Origine : salvage du script archivé `generate-content-r1.py` (PR #954). La liste vit dans
+> Origine : reprise de l’ancien script de génération R1, retiré depuis (PR #954). La liste vit dans
 > un seul fichier — **pointer, pas duplication**.
 
 Pour du contenu destiné à une page **R1** (routage gamme) : scanner contre les listes

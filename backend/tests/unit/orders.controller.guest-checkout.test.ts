@@ -108,6 +108,7 @@ function makeController(
   const ordersService = {
     getSupabaseClient: jest.fn(() => supabase.client),
     // Lignes vérifiées (article, quantité, tarif) avant la création du compte.
+    assertDeliverable: jest.fn(),
     lignesAuTarifEnVigueur: opts.linesRefusal
       ? jest.fn().mockRejectedValue(opts.linesRefusal)
       : jest.fn().mockResolvedValue([]),
@@ -132,6 +133,7 @@ function makeController(
     authService as never,
     mailService as never,
     cacheService as never,
+    { isEnabled: () => false } as never, // facturation éteinte
   );
   return {
     controller,

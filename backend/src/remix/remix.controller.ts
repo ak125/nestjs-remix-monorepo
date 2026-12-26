@@ -129,6 +129,10 @@ export function enforceSessionedDataCachePrivacy(
   request: CachePrivacyRequest,
   response: Response,
 ): boolean {
+  // Avant le premier ajout, une réponse publique peut contenir un panier
+  // vide. Dès que connect.sid apparaît, le navigateur doit refaire la lecture.
+  // Conserver les autres dimensions (Accept-Encoding, etc.) et le TTL public.
+  if (isSingleFetchDataRequest(request.path)) response.vary('Cookie');
   if (!requiresSessionedDataPrivacy(request.path, request.headers.cookie)) {
     return false;
   }
@@ -179,7 +183,7 @@ export class RemixController {
     // entry.server document arbiter. Arm the sessioned-`.data` privacy guard
     // BEFORE the RR handler runs so a session-bearing `.data` for a public route
     // can never ship `public, s-maxage` over a body embedding the root
-    // { user, cart }. No-op for documents and anonymous `.data`.
+    // { user, cart }. Anonymous data retains its TTL, varying by cookie.
     enforceSessionedDataCachePrivacy(request, response);
 
     try {

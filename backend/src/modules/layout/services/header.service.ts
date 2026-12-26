@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CacheService } from '@cache/cache.service';
 import { createClient } from '@supabase/supabase-js';
+import { SITE_LOGO_PATH } from '../../../config/site.constants';
 
 export interface HeaderData {
   title: string;
@@ -119,7 +120,7 @@ export class HeaderService {
     return {
       title: this.getContextTitle(type),
       logo: {
-        url: '/images/logo.svg',
+        url: SITE_LOGO_PATH,
         alt: 'Logo Application',
         link: '/',
       },
@@ -151,7 +152,7 @@ export class HeaderService {
     return {
       title: context.charAt(0).toUpperCase() + context.slice(1),
       logo: {
-        url: '/images/logo.png',
+        url: SITE_LOGO_PATH,
         alt: 'Logo',
         link: '/',
       },

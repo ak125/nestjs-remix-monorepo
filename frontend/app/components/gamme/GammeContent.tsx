@@ -19,7 +19,7 @@ const FAMILY_TIPS: Record<string, { type: "info" | "warning"; text: string }> =
     },
     moteur: {
       type: "info",
-      text: `<b class="font-semibold">Astuce carte grise :</b> Case D.2 identifie votre motorisation exacte. En cas de doute, notre équipe vérifie avant expédition.`,
+      text: `<b class="font-semibold">Astuce carte grise :</b> Case D.2 identifie votre motorisation exacte. En cas de doute, contactez-nous avant de commander.`,
     },
     suspension: {
       type: "info",

@@ -261,17 +261,34 @@ export class VehicleRpcService extends SupabaseBaseService {
 
   /**
    * 🔄 Résout un ancien type_id TecDoc (>= 100K) vers le nouveau massdoc.
+   *
+   * `canonicalUrl` est l'adresse de la page véhicule. Les segments du véhicule,
+   * lus par la même RPC, permettent à un consommateur de composer l'adresse
+   * d'une autre page du même véhicule (page pièces) sans seconde lecture.
+   * `typeAlias` est l'alias brut de la base : le repli sur le nom appartient à
+   * celui qui compose l'adresse.
+   *
+   * `null` = aucune correspondance. Une erreur de la RPC est levée : elle n'est
+   * pas la preuve qu'aucune correspondance n'existe.
    */
-  async resolveRemappedTypeId(
-    oldTypeId: number,
-  ): Promise<{ newId: number; canonicalUrl: string } | null> {
+  async resolveRemappedTypeId(oldTypeId: number): Promise<{
+    newId: number;
+    canonicalUrl: string;
+    marqueAlias: string;
+    marqueId: number;
+    modeleAlias: string;
+    modeleId: number;
+    typeAlias: string | null;
+    typeName: string | null;
+  } | null> {
     if (oldTypeId < 100000) return null;
 
-    const cacheKey = `remap:type:${oldTypeId}`;
-    const cached = await this.cacheService.get<{
-      newId: number;
-      canonicalUrl: string;
-    }>(cacheKey);
+    // v2 : la forme mise en cache porte les segments du véhicule.
+    const cacheKey = `remap:type:v2:${oldTypeId}`;
+    const cached =
+      await this.cacheService.get<
+        NonNullable<Awaited<ReturnType<typeof this.resolveRemappedTypeId>>>
+      >(cacheKey);
     if (cached) return cached;
 
     const { data, error } = await this.callRpc<any[]>(
@@ -279,7 +296,8 @@ export class VehicleRpcService extends SupabaseBaseService {
       { p_old_id: oldTypeId },
       { source: 'api' },
     );
-    if (error || !data || data.length === 0) return null;
+    if (error) throw error;
+    if (!data || data.length === 0) return null;
 
     const row = data[0];
     const typeAlias =
@@ -293,7 +311,16 @@ export class VehicleRpcService extends SupabaseBaseService {
             .replace(/^-|-$/g, '') || 'type';
 
     const canonicalUrl = `/constructeurs/${row.marque_alias}-${row.marque_id}/${row.modele_alias}-${row.modele_id}/${typeAlias}-${row.new_id}.html`;
-    const result = { newId: row.new_id, canonicalUrl };
+    const result = {
+      newId: row.new_id,
+      canonicalUrl,
+      marqueAlias: row.marque_alias,
+      marqueId: row.marque_id,
+      modeleAlias: row.modele_alias,
+      modeleId: row.modele_id,
+      typeAlias: row.type_alias ?? null,
+      typeName: row.type_name ?? null,
+    };
 
     await this.cacheService.set(cacheKey, result, 86400);
     return result;

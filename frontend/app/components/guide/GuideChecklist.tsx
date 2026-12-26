@@ -1,99 +1,178 @@
 /**
- * GuideChecklist — "Avant de commencer" (S1) or "Après montage" (S6).
- * variant="before" → blue info checklist with s1-prose
- * variant="after" → sky checklist with rodage-prose
+ * GuideChecklist — section S6 : contrôles après le remontage, à cocher. Sans liste
+ * claire dans le contenu reçu, le texte est affiché tel quel, sans case.
  */
 
-import { Info, ClipboardCheck, Clipboard, Check } from "lucide-react";
-import { useState } from "react";
+import { Check, Clipboard, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import {
-  type GammeConseil,
-  stripHtml,
-} from "~/components/blog/conseil/section-config";
-import { HtmlContent } from "~/components/seo/HtmlContent";
+  type GuideItem,
+  parseList,
+} from "~/components/blog/conseil/section-blocks";
+import { type GammeConseil } from "~/components/blog/conseil/section-config";
+import {
+  Drawing,
+  DRAWING_ASIDE,
+  ITEM_TITLE,
+  ItemProse,
+  Notice,
+  Prose,
+} from "./GuideBlocks";
 import { GuideCard } from "./GuideCard";
+import { ByMounting, mountingCard, type MountingChoice } from "./GuideMounting";
+import { topicDrawings } from "./step-drawings";
 
-interface GuideChecklistProps {
-  section: GammeConseil;
-  variant: "before" | "after";
+/** Liste à cocher ; l'état reste dans la page, rien n'est enregistré. */
+export function TickList({
+  title,
+  items,
+  help = "Cochez chaque contrôle effectué.",
+}: {
+  title: string;
+  items: GuideItem[];
+  help?: string;
+}) {
+  const listId = useId();
+  const [checked, setChecked] = useState<number[]>([]);
+  const drawings = topicDrawings(items.map((item) => item.title));
+  return (
+    <div className="overflow-hidden rounded-xl border border-neutral-100">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-navy-100 bg-navy-50 px-4 py-3">
+        <p className="font-heading text-lg font-bold text-navy">{title}</p>
+        <output
+          aria-live="polite"
+          className="shrink-0 rounded-md bg-white px-2 py-1 text-sm font-bold tabular-nums text-navy"
+        >
+          {checked.length} / {items.length}
+        </output>
+      </div>
+      <ul className="divide-y divide-neutral-100">
+        {items.map((item, index) => (
+          <li key={index} className="flex gap-3 px-4 py-3">
+            <input
+              type="checkbox"
+              id={`${listId}-${index}`}
+              className="mt-0.5 size-6 shrink-0 cursor-pointer accent-navy"
+              checked={checked.includes(index)}
+              onChange={(e) =>
+                setChecked(
+                  e.target.checked
+                    ? [...checked, index]
+                    : checked.filter((i) => i !== index),
+                )
+              }
+            />
+            <label
+              htmlFor={`${listId}-${index}`}
+              className="min-w-0 flex-1 cursor-pointer"
+            >
+              {drawings[index] && (
+                <Drawing src={drawings[index]} className={DRAWING_ASIDE} />
+              )}
+              {item.title && (
+                <span className={`block ${ITEM_TITLE}`}>{item.title}</span>
+              )}
+              <ItemProse
+                html={item.fix ? `${item.html} → ${item.fix}` : item.html}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-neutral-100 bg-neutral-50 px-4 py-1 text-sm text-neutral-600">
+        <p>{help}</p>
+        <button
+          type="button"
+          disabled={!checked.length}
+          onClick={() => setChecked([])}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium hover:text-navy disabled:cursor-not-allowed"
+        >
+          <RotateCcw aria-hidden="true" className="size-4" />
+          Tout décocher
+        </button>
+      </div>
+    </div>
+  );
 }
 
-const CONFIG = {
-  before: {
-    icon: Info,
-    gradient: "from-blue-600",
-    border: "border-blue-200",
-    labelColor: "text-blue-100",
-    label: "Avant de commencer",
-    bodyBg: "bg-blue-50/50",
-    proseClass: "s1-prose",
-    htmlClass: `text-sm text-gray-700 leading-relaxed
-      [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline [&_a]:underline-offset-2
-      [&_strong]:font-semibold [&_strong]:text-gray-900`,
-  },
-  after: {
-    icon: ClipboardCheck,
-    gradient: "from-sky-500 to-blue-500",
-    border: "border-sky-200",
-    labelColor: "text-sky-100",
-    label: "Après montage",
-    bodyBg: "bg-sky-50",
-    proseClass: "rodage-prose",
-    htmlClass: `text-sm text-sky-900 leading-relaxed
-      [&_p]:mb-3 [&_strong]:font-semibold [&_strong]:text-sky-800`,
-  },
-} as const;
+/** Texte de la section, une ligne par paragraphe ou par contrôle. */
+function checklistText(html: string) {
+  const marked = html
+    .replace(/<li\b[^>]*>/gi, "$&- ")
+    .replace(/<\/(?:p|li|div|h[1-6])>|<br\s*\/?>/gi, "\n$&");
+  const { body } = new DOMParser().parseFromString(marked, "text/html");
+  return (body.textContent ?? "")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
 
-export function GuideChecklist({ section, variant }: GuideChecklistProps) {
-  const c = CONFIG[variant];
+function CopyChecklist({ html }: { html: string }) {
   const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    const text = stripHtml(section.content);
-    navigator.clipboard.writeText(text);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(checklistText(html));
+    } catch {
+      toast.error("Copie impossible sur ce navigateur");
+      return;
+    }
     setCopied(true);
     toast.success("Checklist copiée !", { duration: 2000 });
     setTimeout(() => setCopied(false), 2000);
   };
-
+  const Icon = copied ? Check : Clipboard;
   return (
-    <GuideCard
-      title={section.title}
-      anchor={section.anchor}
-      icon={c.icon}
-      label={c.label}
-      gradient={c.gradient}
-      border={c.border}
-      labelColor={c.labelColor}
-      bodyBg={c.bodyBg}
-      sources={section.sources}
-      subHeader={
-        variant === "after" ? (
-          <div className="flex justify-end px-5 py-2 bg-sky-50/80 border-b border-sky-100">
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-700 bg-white border border-sky-200 rounded-md hover:bg-sky-50 transition-colors"
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5" />
-              ) : (
-                <Clipboard className="w-3.5 h-3.5" />
-              )}
-              {copied ? "Copié !" : "Copier la checklist"}
-            </button>
-          </div>
-        ) : undefined
-      }
-    >
-      <div className={c.proseClass}>
-        <HtmlContent
-          html={section.content}
-          className={c.htmlClass}
-          trackLinks={true}
-        />
-      </div>
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={copy}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-navy-100 bg-white px-4 text-sm font-medium text-navy hover:bg-navy-50"
+      >
+        <Icon aria-hidden="true" className="size-4" />
+        {copied ? "Copié\u{a0}!" : "Copier la checklist"}
+      </button>
+    </div>
+  );
+}
+
+function Checks({ html }: { html: string }) {
+  const list = parseList(html);
+  return (
+    <div className="space-y-4">
+      {list && list.items.length > 1 ? (
+        <>
+          <Prose html={list.before} />
+          <TickList
+            title="Mes contrôles après le remontage"
+            items={list.items}
+          />
+          <Prose html={list.after} />
+        </>
+      ) : (
+        <Prose html={html} />
+      )}
+      <CopyChecklist html={html} />
+    </div>
+  );
+}
+
+export function GuideChecklist({
+  section,
+  choice,
+}: {
+  section: GammeConseil;
+  choice?: MountingChoice;
+}) {
+  return (
+    <GuideCard {...mountingCard(section, choice)}>
+      <ByMounting
+        html={section.content}
+        choice={choice}
+        before={({ warning }) => warning && <Notice html={warning} />}
+        render={(html) => <Checks html={html} />}
+      />
     </GuideCard>
   );
 }

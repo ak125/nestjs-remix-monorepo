@@ -1,8 +1,14 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PiecesHeader } from "~/components/pieces/PiecesHeader";
 import { type GammeData, type VehicleData } from "~/types/pieces-route.types";
 import { buildHeroImagePreload } from "~/utils/seo/pieces-schema.utils";
+
+// PiecesHeader lit la politique de retour du loader racine ; hors sujet ici.
+vi.mock("~/hooks/useRootData", () => ({
+  useReturnPolicy: () => null,
+  useShippingPolicy: () => null,
+}));
 
 const storage =
   "https://cxpojprgwgubzjyqzmoq.supabase.co/storage/v1/object/public";
@@ -55,7 +61,12 @@ function verifyHero(
   expectedSource: string,
 ) {
   const { container, unmount } = render(
-    <PiecesHeader vehicle={selectedVehicle} gamme={selectedGamme} count={3} />,
+    <PiecesHeader
+      h1="Titre"
+      vehicle={selectedVehicle}
+      gamme={selectedGamme}
+      count={3}
+    />,
   );
   const img = container.querySelector("picture img");
   const preload = buildHeroImagePreload(selectedVehicle, selectedGamme)[0];
@@ -107,7 +118,12 @@ describe("R2 hero image and preload source parity", () => {
   ])("does not preload a missing hero: %s", (image) => {
     const selectedGamme = { ...gamme, image };
     const { container, unmount } = render(
-      <PiecesHeader vehicle={vehicle} gamme={selectedGamme} count={3} />,
+      <PiecesHeader
+        h1="Titre"
+        vehicle={vehicle}
+        gamme={selectedGamme}
+        count={3}
+      />,
     );
     expect(container.querySelector("picture")).toBeNull();
     expect(buildHeroImagePreload(vehicle, selectedGamme)).toEqual([]);

@@ -526,11 +526,9 @@ export default function AdminPaymentDetail() {
                     type="submit"
                     disabled={navigation.state === "submitting"}
                   >
-                    \n{" "}
                     {navigation.state === "submitting"
                       ? "Traitement..."
                       : "Rembourser"}
-                    \n
                   </Button>
                 </div>
               </Form>

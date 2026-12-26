@@ -336,6 +336,46 @@ describe('SeoControlService — attribution des commandes aux pages', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('chemin GA4 absent ou agrégé → ni ligne ni décision ; l’accueil « / » reste une page', async () => {
+    // Formes de l'absence : libellé d'avant 2027, chaîne vide d'après, valeur nulle.
+    const noPage = (page: unknown) => ({
+      ...zeroOrderRow,
+      page,
+      sessions: 5000,
+      business_impact_score: 50,
+    });
+    const { service, warn } = makeService({
+      paidOrderIds: ['ORD-1', 'ORD-2'],
+      lines: [
+        { orl_ord_id: 'ORD-1', orl_website_url: '/pieces/alternateur-4.html' },
+        { orl_ord_id: 'ORD-2', orl_website_url: '/pieces/alternateur-4.html' },
+      ],
+      conversionRows: [
+        noPage('(not set)'),
+        noPage(''),
+        noPage('(other)'),
+        noPage(null),
+        { ...zeroOrderRow, page: '/' },
+        convertingRow,
+      ],
+    });
+    const snap = await service.getSnapshot('28d', 'admin-1');
+
+    expect(snap.conversionAttribution.measured).toBe(true);
+    expect(snap.conversionGap?.map((r) => r.page)).toEqual([
+      '/',
+      '/pieces/alternateur-4.html',
+    ]);
+    expect(snap.conversionGap?.[0].decisions.decision_rule_ids).toEqual([
+      'CONV_CRITICAL_FUNNEL_BLOCK_V1',
+    ]);
+    expect(JSON.stringify(snap.conversionGap)).not.toContain('5000');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]).toEqual([
+      'Conversion (28d) : 4 ligne(s) GA4 sans page écartée(s)',
+    ]);
+  });
+
   it('attribution partielle → mesuré, comptages publiés', async () => {
     const { service } = makeService({
       paidOrderIds: ['ORD-1', 'ORD-2', 'ORD-3'],

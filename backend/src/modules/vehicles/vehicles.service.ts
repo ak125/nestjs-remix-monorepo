@@ -4,6 +4,12 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { VehicleResponseDto } from './dto/vehicles.dto';
+import {
+  BELOW_CATALOG_FLOOR,
+  isBelowCatalogFloor,
+  isModelInCatalog,
+  readCatalogPage,
+} from './utils/production-period';
 import { buildBrandLogoUrl } from '../catalog/utils/image-urls.utils';
 
 /**
@@ -51,7 +57,16 @@ export class VehiclesService extends SupabaseBaseService {
    * Recherche avancée simplifiée — signature (searchTerm, limit) utilisée par les forms controllers.
    * Note : VehicleSearchService.searchAdvanced() a une signature différente (SearchCriteria + AdvancedSearchOptions).
    */
-  async searchAdvanced(searchTerm: string, limit: number = 20) {
+  async searchAdvanced(searchTerm: string, limit: number = 20, year?: number) {
+    if (isBelowCatalogFloor(year))
+      return {
+        brands: [],
+        models: [],
+        types: [],
+        total: 0,
+        searchTerm,
+        ...BELOW_CATALOG_FLOOR,
+      };
     try {
       const brandsResult = await this.client
         .from(TABLES.auto_marque)
@@ -66,28 +81,30 @@ export class VehiclesService extends SupabaseBaseService {
         throw brandsResult.error;
       }
 
-      const modelsResult = await this.client
-        .from(TABLES.auto_modele)
-        .select(
-          'modele_id, modele_name, modele_alias, modele_ful_name, modele_marque_id',
-        )
-        .eq('modele_display', 1)
-        .ilike('modele_name', `%${searchTerm}%`)
-        .order('modele_name')
-        .limit(Math.min(limit, 20));
-
-      if (modelsResult.error) {
-        this.logger.error('Erreur recherche modèles:', modelsResult.error);
-        throw modelsResult.error;
-      }
+      const models = await readCatalogPage(
+        (from, to) =>
+          this.client
+            .from(TABLES.auto_modele)
+            .select(
+              'modele_id, modele_name, modele_alias, modele_ful_name, modele_marque_id, modele_year_from, modele_year_to',
+            )
+            .eq('modele_display', 1)
+            .ilike('modele_name', `%${searchTerm}%`)
+            .order('modele_name')
+            .order('modele_id')
+            .range(from, to),
+        (model) => isModelInCatalog(model, year),
+        { limit: Math.min(limit, 20), year },
+      );
+      const brands = brandsResult.data || [];
 
       return {
-        brands: brandsResult.data || [],
-        models: modelsResult.data || [],
+        brands,
+        models: models.data,
         types: [],
-        total:
-          (brandsResult.data?.length || 0) + (modelsResult.data?.length || 0),
+        total: brands.length + models.data.length,
         searchTerm,
+        ...(models.code && !brands.length ? BELOW_CATALOG_FLOOR : {}),
       };
     } catch (error) {
       this.logger.error('Exception searchAdvanced:', error);

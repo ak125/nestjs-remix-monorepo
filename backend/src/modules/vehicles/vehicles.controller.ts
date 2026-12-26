@@ -20,7 +20,9 @@ import { Request, Response } from 'express';
 import { VehiclesService } from './vehicles.service';
 import { VehiclePaginationDto } from './dto/vehicles.dto';
 import {
+  VehicleYearQuerySchema,
   VehiclesQuerySchema,
+  type VehicleYearQueryDto,
   type VehiclesQueryDto,
 } from './dto/vehicles-query.schema';
 
@@ -29,6 +31,9 @@ import {
 // (NaN, format invalide, hors borne) → 400 Bad Request. Voir
 // `./dto/vehicles-query.schema.ts` pour le contrat de validation.
 const vehiclesQueryPipe = new StrictZodQueryValidationPipe(VehiclesQuerySchema);
+const vehicleYearPipe = new StrictZodQueryValidationPipe(
+  VehicleYearQuerySchema,
+);
 import { VehicleBrandsService } from './services/data/vehicle-brands.service';
 import { VehicleModelsService } from './services/data/vehicle-models.service';
 import { VehicleTypesService } from './services/data/vehicle-types.service';
@@ -75,6 +80,7 @@ export class VehiclesController {
       limit: query.limit,
       page: query.page,
       includeAll: query.includeAll,
+      includeHistorical: query.includeHistorical,
     };
   }
 
@@ -141,22 +147,29 @@ export class VehiclesController {
   async searchAdvanced(
     @Query('q') searchTerm: string,
     @Query('limit') limit?: number,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
   ) {
     if (!searchTerm) {
       return { brands: [], models: [], types: [], total: 0, searchTerm: '' };
     }
     // Use VehiclesService for now - searchAdvanced has different signature in VehicleSearchService
-    return this.vehiclesService.searchAdvanced(searchTerm, limit || 20);
+    return this.vehiclesService.searchAdvanced(searchTerm, limit || 20, year);
   }
 
   @Get('search/mine/:code')
-  async searchByMineCode(@Param('code') mineCode: string) {
-    return this.vehicleMineService.searchByMineCode(mineCode);
+  async searchByMineCode(
+    @Param('code') mineCode: string,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    return this.vehicleMineService.searchByMineCode(mineCode, { year });
   }
 
   @Get('search/cnit/:code')
-  async searchByCnit(@Param('code') cnitCode: string) {
-    return this.vehicleSearchService.searchByCnit(cnitCode);
+  async searchByCnit(
+    @Param('code') cnitCode: string,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    return this.vehicleSearchService.searchByCnit(cnitCode, { year });
   }
 
   @Get('types/:typeId')
@@ -165,8 +178,11 @@ export class VehiclesController {
   }
 
   @Get('mines/model/:id')
-  async getMinesByModel(@Param('id', PositiveIntParamPipe) modelId: number) {
-    return this.vehicleMineService.getMinesByModel(modelId);
+  async getMinesByModel(
+    @Param('id', PositiveIntParamPipe) modelId: number,
+    @Query(vehicleYearPipe) { year }: VehicleYearQueryDto = {},
+  ) {
+    return this.vehicleMineService.getMinesByModel(modelId, { year });
   }
 
   @Get('test-mines')

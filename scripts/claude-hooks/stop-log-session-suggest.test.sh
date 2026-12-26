@@ -175,7 +175,7 @@ else
   mkdir -p "$FIX/nogit" "$FIX/gitshim" "$FIX/home"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s"\nfor a in "$@"; do [ "$a" = rev-parse ] && exec "%s" "$@"; done\nexit 1\n' \
     "$FIX/git-calls" "$(command -v git)" > "$FIX/gitshim/git"; chmod +x "$FIX/gitshim/git"
-  rc=$(cd "$FIX/nogit" && env HOME="$FIX/home" PATH="$FIX/gitshim:$FIX/bin:$PATH" FAKE_GH_PRS="$OPEN7" bash "$HOOK" </dev/null >"$FIX/out" 2>"$FIX/err"; echo $?)
+  rc=$(cd "$FIX/nogit" && env GIT_CEILING_DIRECTORIES="$FIX" HOME="$FIX/home" PATH="$FIX/gitshim:$FIX/bin:$PATH" FAKE_GH_PRS="$OPEN7" bash "$HOOK" </dev/null >"$FIX/out" 2>"$FIX/err"; echo $?)
   check "T8 code de sortie" 0 "$rc"
   check "T8 rien écrit dans le dossier courant" "" "$(ls -A "$FIX/nogit")"
   check "T8 un seul appel git (rev-parse), aucun repli vers un autre dépôt" 1 "$(wc -l < "$FIX/git-calls" 2>/dev/null || echo 0)"
@@ -247,6 +247,16 @@ check "T15 suggestion du compagnon sur stderr" 1 "$(md_suggested)"
 check "T15 aucune suggestion /log-session" 0 "$(suggested)"
 check "T15 compagnon du dépôt de session jamais appelé depuis T1" 0 "$(repo_companion_calls)"
 check "T15 stdout vide" "" "$(cat "$FIX/out")"
+
+check "T15 sujets distincts, aucune proposition automatique" 0 "$(command grep -c 'Improvement Check' "$FIX/err")"
+git -C "$W" commit --allow-empty -qm "fix: correction a"
+S0="$(snap)"; rc=$(run "$W" FAKE_GH_PRS="$OPEN7")
+check "T15b une proposition pour deux occurrences" 1 "$(command grep -c 'Improvement Check' "$FIX/err")"
+check "T15b aucun sujet brut" 0 "$(command grep -c 'correction a' "$FIX/err")"
+PROPOSITION=$(cat "$FIX/err")
+rc=$(run "$W" FAKE_GH_PRS="$OPEN7")
+check "T15b même clé de proposition" "$PROPOSITION" "$(cat "$FIX/err")"
+check "T15b aucun état ajouté" "$S0" "$(snap)"
 
 echo "== T16 marqueur existant sur une autre tête : suggestion, marqueur inchangé"
 setup; fixes; mkdir -p "$W/.claude/.session-log-state"; git -C "$W" rev-parse HEAD~1 > "$W/$MARKER"; OLD="$(cat "$W/$MARKER")"

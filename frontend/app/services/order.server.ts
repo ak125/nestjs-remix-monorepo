@@ -126,7 +126,7 @@ export async function createCheckoutOrder(
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set(
           "message",
-          "Vous devez etre connecte pour passer commande",
+          "Vous devez être connecté pour passer commande",
         );
         loginUrl.searchParams.set("redirectTo", "/checkout");
         return {
@@ -150,7 +150,7 @@ export async function createCheckoutOrder(
           success: false,
           error:
             errorData.message ||
-            "Un compte existe deja avec cet email. Connectez-vous pour continuer.",
+            "Un compte existe déjà avec cet email. Connectez-vous pour continuer.",
           status: 409,
           emailConflict: true,
           conflictEmail: payload.guestEmail,
@@ -159,7 +159,7 @@ export async function createCheckoutOrder(
 
       return {
         success: false,
-        error: errorData.message || "Erreur lors de la creation de la commande",
+        error: errorData.message || "Erreur lors de la création de la commande",
         status: response.status,
       };
     }
@@ -171,7 +171,7 @@ export async function createCheckoutOrder(
       // Fallback: order created but no ID returned
       return {
         success: false,
-        error: "Commande creee mais ID manquant",
+        error: "Commande créée mais ID manquant",
         status: 200,
         redirect: "/account/orders?created=true",
       };

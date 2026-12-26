@@ -243,7 +243,7 @@ export class SeoV4MonitoringService extends SupabaseBaseService {
       typeId,
       variant: 'creative',
       title: `⚡ ${variables.gamme} ${variables.marque} ${variables.modele} ${variables.type} ${variables.minPrice ? `dès ${variables.minPrice}€` : '- Meilleurs Prix'} ✅`,
-      description: `🚗 Votre ${variables.marque} ${variables.modele} mérite les meilleures ${variables.gamme.toLowerCase()} ! ✅ Qualité certifiée ⚡ Livraison 24h 💰 ${variables.articlesCount > 0 ? `${variables.articlesCount}+ références` : 'Stock disponible'}.`,
+      description: `🚗 Votre ${variables.marque} ${variables.modele} mérite les meilleures ${variables.gamme.toLowerCase()} ! ✅ Qualité certifiée ⚡ Expédié sous 24-48h 💰 ${variables.articlesCount > 0 ? `${variables.articlesCount}+ références` : 'Stock disponible'}.`,
       h1: `<b>⚡ ${variables.gamme} Premium</b> ${variables.marque} ${variables.modele}`,
       impressions: 0,
       clicks: 0,

@@ -39,6 +39,10 @@ export interface ProjectionBlock {
     truth_level?: string;
     section?: string;
     usefulness_target?: string;
+    /** Étapes par montage, brutes : validées par le mapper R3. */
+    mountings?: unknown;
+    warning_md?: unknown;
+    checklist_md?: unknown;
   } | null;
 }
 

@@ -3,6 +3,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { getErrorMessage } from '@common/utils/error.utils';
+import { DomainValidationException } from '@common/exceptions';
+import { SITE_ORIGIN } from '@config/site.constants';
+import {
+  isSiteDestination,
+  REDIRECT_RULE_SUBJECT,
+} from '../utils/redirect-rule.util';
 
 export interface RedirectEntry {
   old_path: string;
@@ -58,8 +64,11 @@ export class RedirectService extends SupabaseBaseService {
   private cacheExpiry = 5 * 60 * 1000; // 5 minutes
   private lastCacheUpdate = 0;
 
+  private readonly siteOrigin: string;
+
   constructor(configService: ConfigService) {
     super(configService);
+    this.siteOrigin = configService.get<string>('BASE_URL') || SITE_ORIGIN;
     // Charger les règles de redirection au démarrage
     this.loadRedirectRules().catch((error) => {
       this.logger.error('Erreur lors du chargement initial des règles:', error);
@@ -79,11 +88,15 @@ export class RedirectService extends SupabaseBaseService {
       // Recherche exacte d'abord
       if (this.redirectCache.has(path)) {
         const rule = this.redirectCache.get(path)!;
-        // Fire and forget pour le compteur
-        this.incrementHitCount(rule.id || rule.msg_id!).catch((err) =>
-          this.logger.debug('incrementHitCount failed:', err),
-        );
-        return this.convertToRedirectEntry(rule);
+        if (
+          this.isUsable(rule.msg_id, rule.destination_path, rule.status_code)
+        ) {
+          // Fire and forget pour le compteur
+          this.incrementHitCount(rule.id || rule.msg_id!).catch((err) =>
+            this.logger.debug('incrementHitCount failed:', err),
+          );
+          return this.convertToRedirectEntry(rule);
+        }
       }
 
       // Recherche par regex et patterns
@@ -95,14 +108,26 @@ export class RedirectService extends SupabaseBaseService {
         try {
           const regex = new RegExp(rule.source_path);
           if (regex.test(path)) {
+            const processedRule = {
+              ...rule,
+              // Sans adresse d'arrivée (410), il n'y a rien à remplacer
+              destination_path: rule.destination_path
+                ? path.replace(regex, rule.destination_path)
+                : rule.destination_path,
+            };
+            if (
+              !this.isUsable(
+                rule.msg_id,
+                processedRule.destination_path,
+                rule.status_code,
+              )
+            ) {
+              continue;
+            }
             // Fire and forget pour le compteur
             this.incrementHitCount(rule.id || rule.msg_id!).catch((err) =>
               this.logger.debug('incrementHitCount failed:', err),
             );
-            const processedRule = {
-              ...rule,
-              destination_path: path.replace(regex, rule.destination_path),
-            };
             return this.convertToRedirectEntry(processedRule);
           }
         } catch (error) {
@@ -133,7 +158,8 @@ export class RedirectService extends SupabaseBaseService {
           const { data: redirects, error } = await this.supabase
             .from(TABLES.xtr_msg)
             .select('*')
-            .eq('msg_subject', 'REDIRECT_RULE')
+            .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+            .is('msg_cst_id', null)
             .eq('msg_open', '1') // Actif
             .like('msg_content', '%*%'); // Contient des wildcards
 
@@ -152,11 +178,6 @@ export class RedirectService extends SupabaseBaseService {
               const regex = new RegExp(`^${pattern}$`);
 
               if (regex.test(url)) {
-                // Ne pas attendre l'incrément du compteur (fire and forget)
-                this.incrementHitCount(redirect.msg_id).catch((err) =>
-                  this.logger.debug('incrementHitCount failed:', err),
-                );
-
                 // Remplacer les wildcards dans destination_path
                 const newPath = metadata.destination_path?.replace(
                   /\$(\d+)/g,
@@ -166,10 +187,21 @@ export class RedirectService extends SupabaseBaseService {
                   },
                 );
 
+                const destination = newPath || metadata.destination_path;
+                const statusCode = metadata.status_code || 301;
+                if (!this.isUsable(redirect.msg_id, destination, statusCode)) {
+                  continue;
+                }
+
+                // Ne pas attendre l'incrément du compteur (fire and forget)
+                this.incrementHitCount(redirect.msg_id).catch((err) =>
+                  this.logger.debug('incrementHitCount failed:', err),
+                );
+
                 return {
                   old_path: metadata.source_path,
-                  new_path: newPath || metadata.destination_path,
-                  redirect_type: metadata.status_code || 301,
+                  new_path: destination,
+                  redirect_type: statusCode,
                   reason: metadata.description,
                 };
               }
@@ -202,6 +234,39 @@ export class RedirectService extends SupabaseBaseService {
       redirect_type: rule.status_code,
       reason: rule.description,
     };
+  }
+
+  /** Adresse du site, ou aucune adresse pour une page supprimée (410). */
+  private isAcceptedDestination(destination: unknown, statusCode: unknown) {
+    return (
+      (destination === '' && Number(statusCode) === 410) ||
+      isSiteDestination(destination, this.siteOrigin)
+    );
+  }
+
+  private assertDestination(rule: {
+    destination_path?: unknown;
+    status_code?: unknown;
+  }): void {
+    if (!this.isAcceptedDestination(rule.destination_path, rule.status_code)) {
+      throw new DomainValidationException({
+        message: "L'adresse d'arrivée doit être une adresse du site",
+        field: 'destination_path',
+      });
+    }
+  }
+
+  /** À l'usage, une règle non conforme est écartée et signalée au journal. */
+  private isUsable(
+    ruleId: string | undefined,
+    destination: unknown,
+    statusCode: unknown,
+  ): boolean {
+    if (this.isAcceptedDestination(destination, statusCode)) return true;
+    this.logger.warn(
+      `Règle de redirection ${ruleId} écartée : adresse d'arrivée non conforme`,
+    );
+    return false;
   }
 
   /**
@@ -241,13 +306,14 @@ export class RedirectService extends SupabaseBaseService {
         created_by: rule.msg_cnfa_id,
         created_at: new Date().toISOString(),
       };
+      this.assertDestination(redirectMetadata);
 
       const newRule = {
         msg_cst_id: null, // Pas de client pour les redirections
         msg_cnfa_id: rule.msg_cnfa_id || null,
         msg_ord_id: null, // Pas de commande pour les redirections
         msg_date: new Date().toISOString(),
-        msg_subject: 'REDIRECT_RULE',
+        msg_subject: REDIRECT_RULE_SUBJECT,
         msg_content: JSON.stringify(redirectMetadata),
         msg_parent_id: rule.msg_parent_id || null,
         msg_open: redirectMetadata.is_active ? '1' : '0',
@@ -291,6 +357,7 @@ export class RedirectService extends SupabaseBaseService {
         created_at: new Date(redirectMetadata.created_at),
       };
     } catch (error) {
+      if (error instanceof DomainValidationException) throw error;
       this.logger.error('Erreur dans createRedirectRule:', error);
       return null;
     }
@@ -309,7 +376,8 @@ export class RedirectService extends SupabaseBaseService {
         .from(TABLES.xtr_msg)
         .select('*')
         .eq('msg_id', id)
-        .eq('msg_subject', 'REDIRECT_RULE')
+        .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+        .is('msg_cst_id', null)
         .single();
 
       if (fetchError || !existing) {
@@ -325,6 +393,7 @@ export class RedirectService extends SupabaseBaseService {
         updated_by: updates.msg_cnfa_id,
         updated_at: new Date().toISOString(),
       };
+      this.assertDestination(updatedMetadata);
 
       const { error } = await this.supabase
         .from(TABLES.xtr_msg)
@@ -333,7 +402,9 @@ export class RedirectService extends SupabaseBaseService {
           msg_open: updatedMetadata.is_active ? '1' : '0',
           msg_cnfa_id: updates.msg_cnfa_id || existing.msg_cnfa_id,
         })
-        .eq('msg_id', id);
+        .eq('msg_id', id)
+        .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+        .is('msg_cst_id', null);
 
       if (error) {
         this.logger.error('Erreur lors de la mise à jour:', error);
@@ -343,6 +414,7 @@ export class RedirectService extends SupabaseBaseService {
       await this.loadRedirectRules(); // Recharger le cache
       return true;
     } catch (error) {
+      if (error instanceof DomainValidationException) throw error;
       this.logger.error('Erreur dans updateRedirectRule:', error);
       return false;
     }
@@ -361,7 +433,8 @@ export class RedirectService extends SupabaseBaseService {
           msg_close: '1', // Fermé/archivé
         })
         .eq('msg_id', id)
-        .eq('msg_subject', 'REDIRECT_RULE');
+        .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+        .is('msg_cst_id', null);
 
       if (error) {
         this.logger.error('Erreur lors de la suppression:', error);
@@ -384,7 +457,8 @@ export class RedirectService extends SupabaseBaseService {
       const { data, error } = await this.supabase
         .from(TABLES.xtr_msg)
         .select('*')
-        .eq('msg_subject', 'REDIRECT_RULE')
+        .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+        .is('msg_cst_id', null)
         .order('msg_date', { ascending: false });
 
       if (error) {
@@ -544,6 +618,8 @@ export class RedirectService extends SupabaseBaseService {
         .from(TABLES.xtr_msg)
         .select('msg_content')
         .eq('msg_id', ruleId)
+        .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+        .is('msg_cst_id', null)
         .single();
 
       if (currentRule) {
@@ -556,7 +632,9 @@ export class RedirectService extends SupabaseBaseService {
           .update({
             msg_content: JSON.stringify(metadata),
           })
-          .eq('msg_id', ruleId);
+          .eq('msg_id', ruleId)
+          .eq('msg_subject', REDIRECT_RULE_SUBJECT)
+          .is('msg_cst_id', null);
       }
     } catch (error) {
       // Ne pas logger cette erreur en ERROR car ce n'est pas critique

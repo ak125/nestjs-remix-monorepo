@@ -5,7 +5,6 @@
  * ⚠️ URLS PRÉSERVÉES - Breadcrumb et navigation inchangés
  */
 
-import { buildR2H1Emitted } from "@repo/seo-types/build-r2-h1";
 import { Car } from "lucide-react";
 import { useState, memo } from "react";
 
@@ -23,16 +22,12 @@ import {
 import { PiecesHeroTrustStrip } from "./hero";
 
 interface PiecesHeaderProps {
+  /** H1 composé côté serveur (`resolveR2H1`, rm-mapper) : titre + années. */
+  h1: string;
   vehicle: VehicleData;
   gamme: GammeData;
   count: number;
   minPrice?: number;
-  prixPasCherText?: string; // Texte dynamique "pas cher" (legacy override)
-  /** Per-pg_id technique variations (__seo_gamme_car_switch.sgcs_alias=2) :
-   * pool de suffixes H1 gamme-specific (ex. "synchroniser les soupapes" pour
-   * pg_id=307 kit-distribution). Rotation déterministe par (typeId+pgId)
-   * via @repo/seo-types pickH1Suffix. Vide → fallback SEO_PRICE_VARIATIONS. */
-  compSwitch2?: readonly string[];
   performance?: PerformanceInfo;
 }
 
@@ -41,22 +36,14 @@ interface PiecesHeaderProps {
  * ⚠️ URLs breadcrumb strictement préservées
  */
 export const PiecesHeader = memo(function PiecesHeader({
+  h1,
   vehicle,
   gamme,
   count,
   minPrice,
-  prixPasCherText,
-  compSwitch2,
   performance,
 }: PiecesHeaderProps) {
   const [imageError, setImageError] = useState(false);
-
-  // H1 R2 = builder partagé @repo/seo-types `buildR2H1Emitted` (PR-D2). L'assemblage
-  // (rotation suffixe compSwitch2 → SEO_PRICE_VARIATIONS → "au meilleur prix" legacy
-  // #763 ; enrichissement type powerPs/fuel anti-collision ambiguïté, audit 2026-05-26)
-  // vit désormais DANS le builder, rendu ici ET hashé par le fingerprint anti-duplicate
-  // → divergence impossible. Byte-identique au JSX précédent (golden #1178 +
-  // pieces-header-h1-parity.test.tsx).
 
   // Récupérer le gradient de la marque du véhicule
   const brandGradient = vehicle.marqueAlias
@@ -66,6 +53,9 @@ export const PiecesHeader = memo(function PiecesHeader({
   // Convertir le gradient CSS en classes Tailwind (approximation)
   // On garde la logique de gradient CSS inline pour plus de flexibilité
   const gradientStyle = brandGradient;
+  const titleStyle = brandColorsService.getBrandTitleStyle(
+    vehicle.marqueAlias || vehicle.marque,
+  );
 
   return (
     <>
@@ -91,24 +81,14 @@ export const PiecesHeader = memo(function PiecesHeader({
 
         <div className="relative z-10 container mx-auto px-4 max-w-7xl">
           {/* Hero Grid - Layout optimal */}
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
             {/* Zone de contenu principale */}
             <div className="space-y-5">
               {/* Header typographique optimisé - animations retirées pour LCP */}
-              <header>
+              <header className="w-fit" style={titleStyle}>
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-tight mb-3 tracking-tight">
-                  <span className="text-foreground from-white via-white to-white/90 drop-shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-                    {buildR2H1Emitted({
-                      gammeName: gamme.name,
-                      marque: vehicle.marque,
-                      modele: vehicle.modele,
-                      typeName: vehicle.typeName || vehicle.type,
-                      typePowerPs: vehicle.typePowerPs,
-                      typeFuel: vehicle.typeFuel,
-                      ctx: { typeId: vehicle.typeId, pgId: gamme.id },
-                      compSwitch2,
-                      literalFallback: prixPasCherText,
-                    })}
+                  <span className="drop-shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+                    {h1}
                   </span>
                 </h1>
               </header>

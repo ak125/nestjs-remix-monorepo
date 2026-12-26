@@ -27,7 +27,8 @@ export interface HubConfig {
 
 export interface SubCategory {
   name: string;
-  gamme_names: string[];
+  /** pieces_gamme.pg_id. Jamais pg_name : renommer une gamme la sortirait de la liste. */
+  gamme_ids: number[];
 }
 
 export interface FamilyClusterConfig {
@@ -54,7 +55,6 @@ export interface HubGenerationResult {
 export interface ClusterConfig {
   title: string;
   description: string;
-  gamme_slugs: string[];
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -118,7 +118,8 @@ export const HUB_CONFIGS: Record<HubType, HubConfig> = {
  * - Crawl budget optimal
  * - Autorité thématique forte
  *
- * Source: catalog_family → pieces_gamme
+ * Source: catalog_family → pieces_gamme, clé pg_id (relevé du 2026-12-24).
+ * « Sans gamme en base » : libellé qui ne correspondait déjà à aucun pg_name.
  */
 export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
   // ═══════════════════════════════════════════════════════════════════
@@ -129,11 +130,11 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     description:
       'Tous les filtres automobile: huile, air, habitacle, carburant',
     subcategories: [
-      { name: 'Filtre à huile', gamme_names: ['Filtre à huile'] },
-      { name: 'Filtre à air', gamme_names: ['Filtre à air'] },
-      { name: 'Filtre à carburant', gamme_names: ['Filtre à carburant'] },
-      { name: "Filtre d'habitacle", gamme_names: ["Filtre d'habitacle"] },
-      { name: 'Filtre de boîte auto', gamme_names: ['Filtre de boîte auto'] },
+      { name: 'Filtre à huile', gamme_ids: [7] },
+      { name: 'Filtre à air', gamme_ids: [8] },
+      { name: 'Filtre à carburant', gamme_ids: [9] },
+      { name: "Filtre d'habitacle", gamme_ids: [424] },
+      { name: 'Filtre de boîte auto', gamme_ids: [416] },
     ],
   },
 
@@ -145,29 +146,29 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     description:
       'Système de freinage complet: plaquettes, disques, étriers, flexibles',
     subcategories: [
-      { name: 'Plaquettes de frein', gamme_names: ['Plaquette de frein'] },
-      { name: 'Disques de frein', gamme_names: ['Disque de frein'] },
-      { name: 'Étriers de frein', gamme_names: ['Étrier de frein'] },
+      { name: 'Plaquettes de frein', gamme_ids: [402] },
+      { name: 'Disques de frein', gamme_ids: [82] },
+      { name: 'Étriers de frein', gamme_ids: [78] },
       {
         name: 'Mâchoires et kits arrière',
-        gamme_names: ['Mâchoires de frein', 'Kit de freins arrière'],
+        // Mâchoires de frein, Kit de freins arrière
+        gamme_ids: [70, 3859],
       },
-      { name: 'Capteurs ABS', gamme_names: ['Capteur ABS'] },
+      { name: 'Capteurs ABS', gamme_ids: [412] },
       {
         name: 'Flexibles et câbles',
-        gamme_names: ['Flexible de frein', 'Câble de frein à main'],
+        // Flexible de frein, Câble de frein à main
+        gamme_ids: [83, 124],
       },
       {
         name: 'Maître cylindre et servo',
-        gamme_names: [
-          'Maître cylindre de frein',
-          'Servo frein',
-          'Cylindre de roue',
-        ],
+        // Maître cylindre de frein, Servo frein, Cylindre de roue
+        gamme_ids: [258, 74, 277],
       },
       {
         name: 'Tambours et témoins',
-        gamme_names: ['Tambour de frein', "Témoin d'usure"],
+        // Tambour de frein, Témoin d'usure
+        gamme_ids: [123, 407],
       },
     ],
   },
@@ -179,21 +180,20 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Distribution - Automecanik',
     description: 'Kits distribution, courroies, chaînes et pompes à eau',
     subcategories: [
-      { name: 'Kit de distribution', gamme_names: ['Kit de distribution'] },
-      {
-        name: 'Courroie de distribution',
-        gamme_names: ['Courroie de distribution'],
-      },
+      { name: 'Kit de distribution', gamme_ids: [307] },
+      { name: 'Courroie de distribution', gamme_ids: [306] },
       {
         name: 'Chaîne de distribution',
-        gamme_names: [
-          'Chaîne de distribution',
-          'Kit de chaîne de distribution',
-        ],
+        // Chaîne de distribution, Kit de chaîne de distribution
+        gamme_ids: [1123, 1389],
       },
-      { name: "Courroie d'accessoire", gamme_names: ["Courroie d'accessoire"] },
-      { name: 'Galet tendeur', gamme_names: ['Galet tendeur'] },
-      { name: 'Pompe à eau', gamme_names: ['Pompe à eau'] },
+      { name: "Courroie d'accessoire", gamme_ids: [10] },
+      {
+        name: 'Galet tendeur',
+        // Sans gamme en base : Galet tendeur
+        gamme_ids: [],
+      },
+      { name: 'Pompe à eau', gamme_ids: [1260] },
     ],
   },
 
@@ -204,13 +204,14 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Allumage et Préchauffage - Automecanik',
     description: 'Bougies, bobines, faisceaux et préchauffage diesel',
     subcategories: [
-      { name: "Bougies d'allumage", gamme_names: ["Bougie d'allumage"] },
+      { name: "Bougies d'allumage", gamme_ids: [686] },
       {
         name: 'Bougies de préchauffage',
-        gamme_names: ['Bougie de préchauffage', 'Boîtier de préchauffage'],
+        // Bougie de préchauffage, Boîtier de préchauffage
+        gamme_ids: [243, 1750],
       },
-      { name: "Bobines d'allumage", gamme_names: ["Bobine d'allumage"] },
-      { name: "Faisceaux d'allumage", gamme_names: ["Faisceau d'allumage"] },
+      { name: "Bobines d'allumage", gamme_ids: [689] },
+      { name: "Faisceaux d'allumage", gamme_ids: [685] },
     ],
   },
 
@@ -223,25 +224,22 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     subcategories: [
       {
         name: 'Rotules',
-        gamme_names: ['Rotule de direction', 'Rotule de suspension'],
+        // Rotule de direction, Rotule de suspension
+        gamme_ids: [2066, 2462],
       },
-      { name: 'Bras de suspension', gamme_names: ['Bras de suspension'] },
+      { name: 'Bras de suspension', gamme_ids: [273] },
       {
         name: 'Biellettes stabilisatrices',
-        gamme_names: [
-          'Biellette de barre stabilisatrice',
-          'Barre stabilisatrice',
-        ],
+        // Biellette de barre stabilisatrice, Barre stabilisatrice
+        gamme_ids: [3230, 274],
       },
       {
         name: 'Roulements de roue',
-        gamme_names: ['Roulement de roue', 'Moyeu de roue'],
+        // Roulement de roue, Moyeu de roue
+        gamme_ids: [655, 653],
       },
-      {
-        name: 'Crémaillère de direction',
-        gamme_names: ['Crémaillière de direction'],
-      },
-      { name: 'Barres de direction', gamme_names: ['Barre de direction'] },
+      { name: 'Crémaillère de direction', gamme_ids: [286] },
+      { name: 'Barres de direction', gamme_ids: [285] },
     ],
   },
 
@@ -252,17 +250,12 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Amortisseurs et Suspension - Automecanik',
     description: 'Amortisseurs, butées et ressorts de suspension',
     subcategories: [
-      { name: 'Amortisseurs', gamme_names: ['Amortisseur'] },
-      {
-        name: 'Ressorts de suspension',
-        gamme_names: ['Ressort de suspension'],
-      },
+      { name: 'Amortisseurs', gamme_ids: [854] },
+      { name: 'Ressorts de suspension', gamme_ids: [188] },
       {
         name: 'Butées de suspension',
-        gamme_names: [
-          'Kit de butée de suspension',
-          "Butée élastique d'amortisseur",
-        ],
+        // Kit de butée de suspension, Butée élastique d'amortisseur
+        gamme_ids: [1632, 1182],
       },
     ],
   },
@@ -274,11 +267,8 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Support moteur - Automecanik',
     description: 'Supports moteur et boîte de vitesses',
     subcategories: [
-      { name: 'Supports moteur', gamme_names: ['Support moteur'] },
-      {
-        name: 'Supports boîte de vitesse',
-        gamme_names: ['Support de boîte vitesse'],
-      },
+      { name: 'Supports moteur', gamme_ids: [247] },
+      { name: 'Supports boîte de vitesse', gamme_ids: [249] },
     ],
   },
 
@@ -289,16 +279,13 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Embrayage - Automecanik',
     description: 'Kits embrayage, butées, volants moteur et commandes',
     subcategories: [
-      { name: "Kit d'embrayage", gamme_names: ["Kit d'embrayage"] },
-      { name: 'Volant moteur', gamme_names: ['Volant moteur'] },
-      { name: "Butée d'embrayage", gamme_names: ["Butée d'embrayage"] },
+      { name: "Kit d'embrayage", gamme_ids: [479] },
+      { name: 'Volant moteur', gamme_ids: [577] },
+      { name: "Butée d'embrayage", gamme_ids: [48] },
       {
         name: 'Commande embrayage',
-        gamme_names: [
-          "Emetteur d'embrayage",
-          "Récepteur d'embrayage",
-          "Câble d'embrayage",
-        ],
+        // Emetteur d'embrayage, Récepteur d'embrayage, Câble d'embrayage
+        gamme_ids: [234, 620, 478],
       },
     ],
   },
@@ -310,10 +297,11 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Transmission - Automecanik',
     description: 'Cardans, soufflets et transmissions',
     subcategories: [
-      { name: 'Cardans', gamme_names: ['Cardan'] },
+      { name: 'Cardans', gamme_ids: [13] },
       {
         name: 'Soufflets de cardan',
-        gamme_names: ['Soufflet de Cardan', "Bague d'étanchéité cardan"],
+        // Soufflet de Cardan, Bague d'étanchéité cardan
+        gamme_ids: [193, 624],
       },
     ],
   },
@@ -325,9 +313,9 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Système électrique - Automecanik',
     description: 'Alternateurs, démarreurs et neimans',
     subcategories: [
-      { name: 'Alternateurs', gamme_names: ['Alternateur'] },
-      { name: 'Démarreurs', gamme_names: ['Démarreur'] },
-      { name: 'Neimans', gamme_names: ['Neiman'] },
+      { name: 'Alternateurs', gamme_ids: [4] },
+      { name: 'Démarreurs', gamme_ids: [2] },
+      { name: 'Neimans', gamme_ids: [1367] },
     ],
   },
 
@@ -338,36 +326,30 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Capteurs - Automecanik',
     description: 'Tous les capteurs: ABS, vitesse, température, pression',
     subcategories: [
-      { name: 'Capteurs vilebrequin', gamme_names: ['Capteur de vilebrequin'] },
       {
-        name: 'Capteurs arbre à cames',
-        gamme_names: ["Capteur d'arbre à cames"],
+        name: 'Capteurs vilebrequin',
+        // Sans gamme en base : Capteur de vilebrequin
+        gamme_ids: [],
       },
-      { name: 'Capteurs ABS', gamme_names: ['Capteur ABS'] },
+      { name: 'Capteurs arbre à cames', gamme_ids: [3946] },
+      { name: 'Capteurs ABS', gamme_ids: [412] },
       {
         name: 'Capteurs température',
-        gamme_names: [
-          "Capteur température d'eau",
-          "Capteur température d'air admission",
-          'Capteur température huile',
-        ],
+        // Capteur température d'air admission
+        // Sans gamme en base : Capteur température d'eau, Capteur température huile
+        gamme_ids: [3939],
       },
       {
         name: 'Capteurs pression',
-        gamme_names: [
-          'Capteur de pression de suralimentation',
-          'Capteur de pression Common Rail',
-          "Capteur pression du tuyau d'admission",
-        ],
+        // Capteur de pression Common Rail, Capteur pression du tuyau d'admission
+        // Sans gamme en base : Capteur de pression de suralimentation
+        gamme_ids: [3996, 3947],
       },
       {
         name: 'Autres capteurs',
-        gamme_names: [
-          'Capteur de cognement',
-          "Capteur de pédale d'accélérateur",
-          'Capteur position papillon',
-          'Capteur de vitesse',
-        ],
+        // Capteur de cognement, Capteur de pédale d'accélérateur, Capteur position papillon
+        // Sans gamme en base : Capteur de vitesse
+        gamme_ids: [3921, 3908, 3940],
       },
     ],
   },
@@ -379,13 +361,14 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: "Système d'alimentation - Automecanik",
     description: 'Débitmètres, vannes EGR, pompes et injecteurs',
     subcategories: [
-      { name: 'Injecteurs', gamme_names: ['Injecteur'] },
-      { name: 'Vannes EGR', gamme_names: ['Vanne EGR'] },
+      { name: 'Injecteurs', gamme_ids: [3902] },
+      { name: 'Vannes EGR', gamme_ids: [1145] },
       {
         name: 'Pompes à carburant',
-        gamme_names: ['Pompe à carburant', 'Pompe à injection'],
+        // Pompe à carburant, Pompe à injection
+        gamme_ids: [458, 3904],
       },
-      { name: "Débitmètres d'air", gamme_names: ["Débitmètre d'air"] },
+      { name: "Débitmètres d'air", gamme_ids: [3927] },
     ],
   },
 
@@ -396,24 +379,19 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Moteur - Automecanik',
     description: 'Joints, culasses, carters et pièces moteur',
     subcategories: [
-      { name: 'Joints de culasse', gamme_names: ['Joint de culasse'] },
-      { name: "Carters d'huile", gamme_names: ["Carter d'huile"] },
+      { name: 'Joints de culasse', gamme_ids: [318] },
+      { name: "Carters d'huile", gamme_ids: [592] },
       {
         name: 'Joints et couvercles',
-        gamme_names: [
-          'Joint de cache culbuteurs',
-          'Couvre culasse',
-          'Joint cache culbuteur',
-        ],
+        // Joint de cache culbuteurs
+        // Sans gamme en base : Couvre culasse, Joint cache culbuteur
+        gamme_ids: [321],
       },
       {
         name: 'Pièces moteur',
-        gamme_names: [
-          'Arbre à came',
-          'Culasse',
-          'Chemise de cylindre',
-          'Poussoir',
-        ],
+        // Arbre à came, Chemise de cylindre
+        // Sans gamme en base : Culasse, Poussoir
+        gamme_ids: [566, 589],
       },
     ],
   },
@@ -425,18 +403,19 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Refroidissement - Automecanik',
     description: 'Pompes à eau, radiateurs, thermostats et durits',
     subcategories: [
-      { name: 'Pompes à eau', gamme_names: ['Pompe à eau'] },
-      { name: 'Radiateurs', gamme_names: ['Radiateur de refroidissement'] },
-      { name: 'Thermostats', gamme_names: ['Thermostat'] },
+      { name: 'Pompes à eau', gamme_ids: [1260] },
+      { name: 'Radiateurs', gamme_ids: [470] },
+      { name: 'Thermostats', gamme_ids: [316] },
       {
         name: 'Durits et vases',
-        gamme_names: [
-          'Durite de refroidissement',
-          "Vase d'expansion",
-          'Bouchon de radiateur',
-        ],
+        // Durite de refroidissement, Vase d'expansion, Bouchon de radiateur
+        gamme_ids: [475, 397, 548],
       },
-      { name: 'Motoventilateurs', gamme_names: ['Motoventilateur'] },
+      {
+        name: 'Motoventilateurs',
+        // Sans gamme en base : Motoventilateur
+        gamme_ids: [],
+      },
     ],
   },
 
@@ -447,15 +426,13 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Climatisation - Automecanik',
     description: 'Compresseurs, condenseurs, évaporateurs et détendeurs',
     subcategories: [
-      {
-        name: 'Compresseurs de clim',
-        gamme_names: ['Compresseur de climatisation'],
-      },
-      { name: 'Condenseurs', gamme_names: ['Condenseur de climatisation'] },
-      { name: 'Évaporateurs', gamme_names: ['Evaporateur de climatisation'] },
+      { name: 'Compresseurs de clim', gamme_ids: [447] },
+      { name: 'Condenseurs', gamme_ids: [448] },
+      { name: 'Évaporateurs', gamme_ids: [471] },
       {
         name: 'Détendeurs et bouteilles',
-        gamme_names: ['Détendeur de climatisation', 'Bouteille déshydratante'],
+        // Détendeur de climatisation, Bouteille déshydratante
+        gamme_ids: [183, 851],
       },
     ],
   },
@@ -467,12 +444,13 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Échappement - Automecanik',
     description: 'Silencieux, catalyseurs, FAP et sondes lambda',
     subcategories: [
-      { name: 'Catalyseurs', gamme_names: ['Catalyseur'] },
-      { name: 'FAP', gamme_names: ['FAP'] },
-      { name: 'Sondes lambda', gamme_names: ['Sonde lambda'] },
+      { name: 'Catalyseurs', gamme_ids: [429] },
+      { name: 'FAP', gamme_ids: [1256] },
+      { name: 'Sondes lambda', gamme_ids: [3922] },
       {
         name: 'Silencieux et tubes',
-        gamme_names: ['Silencieux', "Tube d'échappement"],
+        // Silencieux, Tube d'échappement
+        gamme_ids: [26, 17],
       },
     ],
   },
@@ -484,10 +462,10 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Éclairage - Automecanik',
     description: 'Feux avant, arrière, clignotants et commandes',
     subcategories: [
-      { name: 'Phares et feux avant', gamme_names: ['Feu avant'] },
-      { name: 'Feux arrière', gamme_names: ['Feu arrière'] },
-      { name: 'Clignotants', gamme_names: ['Feu clignotant'] },
-      { name: "Commandes d'éclairage", gamme_names: ["Commande d'éclairage"] },
+      { name: 'Phares et feux avant', gamme_ids: [259] },
+      { name: 'Feux arrière', gamme_ids: [290] },
+      { name: 'Clignotants', gamme_ids: [62] },
+      { name: "Commandes d'éclairage", gamme_ids: [809] },
     ],
   },
 
@@ -498,10 +476,14 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Accessoires - Automecanik',
     description: 'Balais essuie-glace, rétroviseurs, lève-vitres et attelages',
     subcategories: [
-      { name: 'Essuie-glaces', gamme_names: ["Balais d'essuie-glace"] },
-      { name: 'Rétroviseurs', gamme_names: ['Rétroviseur extérieur'] },
-      { name: 'Lève-vitres', gamme_names: ['Lève-vitre'] },
-      { name: 'Attelages', gamme_names: ['Attelage'] },
+      { name: 'Essuie-glaces', gamme_ids: [298] },
+      {
+        name: 'Rétroviseurs',
+        // Sans gamme en base : Rétroviseur extérieur (pg_id 50 porte un double espace dans pg_name)
+        gamme_ids: [],
+      },
+      { name: 'Lève-vitres', gamme_ids: [1561] },
+      { name: 'Attelages', gamme_ids: [39] },
     ],
   },
 
@@ -512,8 +494,8 @@ export const FAMILY_CLUSTERS: Record<string, FamilyClusterConfig> = {
     title: 'Turbo - Automecanik',
     description: 'Turbos et intercoolers',
     subcategories: [
-      { name: 'Turbos', gamme_names: ['Turbo'] },
-      { name: 'Intercoolers', gamme_names: ['Intercooler'] },
+      { name: 'Turbos', gamme_ids: [2234] },
+      { name: 'Intercoolers', gamme_ids: [468] },
     ],
   },
 };
@@ -526,7 +508,6 @@ export const CLUSTER_CONFIGS: Record<string, ClusterConfig> =
       {
         title: config.title,
         description: config.description,
-        gamme_slugs: config.subcategories.flatMap((sub) => sub.gamme_names),
       },
     ]),
   );

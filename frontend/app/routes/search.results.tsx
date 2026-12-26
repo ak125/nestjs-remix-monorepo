@@ -281,7 +281,7 @@ export default function SearchResults() {
                               className="px-4 py-2  rounded-lg"
                               variant="blue"
                             >
-                              \n Ajouter au panier\n
+                              Ajouter au panier
                             </Button>
                           </div>
                         )}

@@ -35,6 +35,10 @@ if [[ -n "${FAKE_ERR_CMD:-}" && "${a[0]} ${a[1]}" == "$FAKE_ERR_CMD" ]]; then
   fi
 fi
 case "${a[0]} ${a[1]}" in
+  "api repos/$REPO/actions/runs/"*/jobs) # étapes du run : jobs/<id>.json, sinon 404
+    id="${a[1]%/jobs}"; id="${id##*/}"
+    [[ -f "$FAKE_DIR/jobs/$id.json" ]] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+    cat "$FAKE_DIR/jobs/$id.json" ;;
   "issue list") cat "$FAKE_DIR/issues.json" ;;
   "run list") cat "$FAKE_DIR/runs.json" ;;
   "run download")
@@ -222,25 +226,36 @@ echo "report (parcours-achat.v1, lu par le rapport unique)"
 DIGEST="$ICI/../../.github/scripts/morning-health-digest.sh"
 PA_VALID=$(sed -n "/^PA_VALID='/,/'\$/p" "$DIGEST" 2>/dev/null | sed "1s/^PA_VALID='//; \$s/'\$//")
 check "contrôle PA_VALID lu dans le digest" "1" "$([[ -n "$PA_VALID" ]] && echo 1 || echo 0)"
+# Conclusion de l'étape du parcours pour un run, au format de l'API (relevé du run
+# 48683681659, panne d'installation : étape « skipped »). Le nom est celui du workflow.
+ETAPE="Parcours d'achat (PROD, sans payer)"
+etape() { # scénario id conclusion
+  mkdir -p "$FIX/$1/jobs"
+  jq -n --arg n "$ETAPE" --arg c "$3" '{total_count:1,jobs:[{name:"Accueil → paiement (sans payer)",conclusion:"failure",steps:[
+    {name:"Installer Playwright",conclusion:(if $c == "skipped" then "failure" else "success" end)},{name:$n,conclusion:$c}]}]}' > "$FIX/$1/jobs/$2.json"
+}
+# Ne pas écrire dans le résumé du job qui lance ce test.
+unset GITHUB_STEP_SUMMARY
 report() { # nom runs-json résultat-courant|"" [id=artefact]... → out.json, code
   local dir="$FIX/$1"; mkdir -p "$dir/artifacts"
   echo '[]' > "$dir/issues.json"; echo "$2" > "$dir/runs.json"; : > "$dir/writes"
   local res=""; if [[ -n "$3" ]]; then res="$dir/result.json"; echo "$3" > "$res"; fi
   shift 3
-  local pair; for pair in "$@"; do echo "${pair#*=}" > "$dir/artifacts/${pair%%=*}.json"; done
+  artefacts "$dir" "$@"
   FAKE_DIR="$dir" FAKE_WRITES="$dir/writes" bash "$SCRIPT" report "$res" "$dir/out.json" 2> "$dir/stderr"
   echo $? > "$dir/code"
 }
 val() { jq -r "$2" "$FIX/$1/out.json" 2>/dev/null; }
 valide() { jq -e "$PA_VALID" "$FIX/$1/out.json" >/dev/null 2>&1 && echo oui || echo non; }
 
-# r1 : passage courant réussi ; 4 décisifs avant (dont 1 échec), 1 annulé ignoré, 1 artefact absent.
+# r1 : passage courant réussi ; 4 décisifs avant (dont 1 échec), 1 annulé ignoré, 1 artefact
+# absent : sans verdict, il n'entre pas dans le taux, même si son run est vert (mandat IO).
 report r1 "$(runs 1:success 2:success 3:failure 4:success 5:cancelled)" "$(ok_result)" \
   "1=$(ok_result)" "2=$(ok_result)" "3=$(ko_result ajout_panier)"
 check "r1 : code 0" "0" "$(cat "$FIX/r1/code")"
 check "r1 : accepté par le contrôle du digest" "oui" "$(valide r1)"
-check "r1 : 4/5 passages, annulé ignoré" "4/5" "$(val r1 '"\(.runs_ok)/\(.runs_total)"')"
-check "r1 : disponibilité" "80" "$(val r1 .availability_pct)"
+check "r1 : 3 parcours réussis sur 4 verdicts, annulé ignoré" "3/4" "$(val r1 '"\(.runs_ok)/\(.runs_total)"')"
+check "r1 : disponibilité" "75" "$(val r1 .availability_pct)"
 check "r1 : artefact manquant compté" "1" "$(val r1 .runs_without_detail)"
 check "r1 : dernier passage réussi, 0 échec consécutif" "true 0" "$(val r1 '"\(.last_run.ok) \(.last_run.consecutive_failures)"')"
 check "r1 : p50 accueil sur les étapes réussies (900,900,1000,900)" "900" "$(val r1 '.steps[] | select(.name=="accueil") | .p50_ms')"
@@ -264,7 +279,7 @@ check "r3 : 1 échec consécutif" "1" "$(val r3 .last_run.consecutive_failures)"
 # r4 : résultat absent → échec de la sonde ; tout premier passage.
 report r4 "[]" ""
 check "r4 : accepté par le contrôle du digest" "oui" "$(valide r4)"
-check "r4 : sonde en échec, 0/1" "false sonde 0/1 0" "$(val r4 '"\(.last_run.ok) \(.last_run.failed_step) \(.runs_ok)/\(.runs_total) \(.availability_pct)"')"
+check "r4 : sonde en échec, aucun verdict : 0 %, jamais 100" "false sonde 0/0 0" "$(val r4 '"\(.last_run.ok) \(.last_run.failed_step) \(.runs_ok)/\(.runs_total) \(.availability_pct)"')"
 
 # r5/r6 : « run list » du rapport en 504 (mandat HT).
 export FAKE_ERR_CMD="run list" FAKE_ERR_TIMES=1
@@ -276,7 +291,47 @@ check "r6 : 504 persistant, code 4" "4" "$(cat "$FIX/r6/code")"
 contient "r6 : message explicite" "ÉCHEC de l'API GitHub sur « gh run list »" "$FIX/r6/stderr"
 unset FAKE_ERR_CMD FAKE_ERR_TIMES
 
-for d in r1 r2 r3 r4 r5 r6; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
+echo "report — taux sur le verdict du parcours, rechargements, installation (mandat IO)"
+check "nom de l'étape du parcours : le même dans le workflow et dans le script" "1 1" \
+  "$(grep -cF -- "- name: $ETAPE" "$ICI/../../.github/workflows/purchase-path-probe.yml") $(grep -cxF -- "JOURNEY_STEP=\"$ETAPE\"" "$SCRIPT")"
+recharge() { jq -c '.version_reload = {step:"panier",error:"page.goto: net::ERR_ABORTED",reloaded_path:"/pieces/x.html"}'; }
+compte() { val "$1" '"\(.runs_ok)/\(.runs_total) \(.availability_pct) recharge=\(.version_reloads) installation=\(.runs_install_failed) inconnu=\(.runs_without_detail)"'; }
+
+# v1 : deux runs rouges pour une autre raison (alerte en 504) mais parcours réussis ; un run
+# vert dont le parcours a échoué : seul le verdict compte (les couleurs donneraient 2/4).
+report v1 "$(runs 1:failure 2:failure 3:success)" "$(ok_result)" "1=$(ok_result)" "2=$(ok_result)" "3=$(ko_result panier)"
+check "v1 : verdict du parcours, pas couleur du run" "3/4 75 recharge=0 installation=0 inconnu=0" "$(compte v1)"
+
+# v2 : rechargements comptés, réussis ou non après la reprise ; null et champ absent ignorés.
+report v2 "$(runs 1:success 2:failure 3:success)" "$(ok_result | recharge)" \
+  "1=$(ok_result | recharge)" "2=$(ko_result panier | recharge)" "3=$(ok_result | jq -c '.version_reload = null')"
+check "v2 : 3 rechargements affichés, un panier en échec après reprise reste un échec" "3/4 75 recharge=3 installation=0 inconnu=0" "$(compte v2)"
+
+# v3 : 1 = panne d'installation ; 2 = parcours lancé, aucun résultat écrit ; 3 = résultat
+# tronqué ; 4 = étapes illisibles (404). Seul 1 est une panne d'installation.
+etape v3 1 skipped; etape v3 2 failure; etape v3 3 failure
+report v3 "$(runs 1:failure 2:failure 3:failure 4:failure 5:success)" "$(ok_result)" \
+  "1=@installation" "2=@installation" "3=@illisible" "5=$(ok_result)"
+check "v3 : panne d'installation à part, le reste inconnu, hors du taux" "2/2 100 recharge=0 installation=1 inconnu=3" "$(compte v3)"
+check "v3 : accepté par le contrôle du digest" "oui" "$(valide v3)"
+
+# v4 : le passage courant lui-même en panne d'installation ; échecs consécutifs inchangés
+# (couleur des runs), donc alerte du rapport unique inchangée.
+etape v4 1000 skipped
+report v4 "$(runs 1:failure 2:success)" "" "1=$(ko_result panier)" "2=$(ok_result)"
+check "v4 : courant en panne d'installation" "1/2 50 recharge=0 installation=1 inconnu=0" "$(compte v4)"
+check "v4 : dernier passage et échecs consécutifs inchangés" "false sonde 2" "$(val v4 '"\(.last_run.ok) \(.last_run.failed_step) \(.last_run.consecutive_failures)"')"
+
+# v5 : résumé du run.
+export GITHUB_STEP_SUMMARY="$FIX/resume.md"
+etape v5 1 skipped
+report v5 "$(runs 1:failure 2:success)" "$(ok_result | recharge)" "1=@installation" "2=$(ok_result)"
+unset GITHUB_STEP_SUMMARY
+contient "v5 : résumé, disponibilité" "Disponibilité : 100 % (2/2 parcours réussis)" "$FIX/resume.md"
+contient "v5 : résumé, nombre de rechargements" "Rechargements de version repris au panier : 1" "$FIX/resume.md"
+contient "v5 : résumé, pannes d'installation" "hors disponibilité) : 1" "$FIX/resume.md"
+
+for d in r1 r2 r3 r4 r5 r6 v1 v2 v3 v4 v5; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done
 
 echo "report — volume (mandat EY : aucune donnée de taille variable en argument de jq)"
 # Résultat au format d'un artefact réel (indenté, libellés, requêtes bloquées) : ~2,9 Ko
@@ -333,14 +388,14 @@ check "v200 : accepté par le contrôle du digest" "oui" "$(valide v200)"
 check "v200 : 198/201, 98.5 %, tous détaillés" "198/201 98.5 0" "$(val v200 '"\(.runs_ok)/\(.runs_total) \(.availability_pct) \(.runs_without_detail)"')"
 check "v200 : 3 échecs consécutifs, étape nommée" "false 3 panier" "$(val v200 '"\(.last_run.ok) \(.last_run.consecutive_failures) \(.last_run.failed_step)"')"
 
-# g1 : sortie identique, champ pour champ, à celle du script d'origine (origin/main
-# 1d15ecf1ba51, avant le passage par fichier) sur un même petit jeu d'entrées ;
-# generated_at (heure du passage) seul exclu.
+# g1 : sortie complète sur un petit jeu d'entrées ; generated_at (heure du passage) seul
+# exclu. Temps par étape identiques à ceux du script d'origine (1d15ecf1ba51, mandat EY) ;
+# taux sur les 4 verdicts et compteurs du mandat IO.
 report g1 "$(runs 1:success 2:failure 3:timed_out 4:cancelled 5:success)" "$(realiste 0 panier)" \
   "1=$(realiste 1)" "2=$(realiste 2 ajout_panier)" "5=$(realiste 5)"
 G1_ATTENDU=$(cat <<'JSON'
 {
-  "availability_pct": 40,
+  "availability_pct": 50,
   "last_run": {
     "at": "2026-11-25T06:26:09.278Z",
     "consecutive_failures": 1,
@@ -349,8 +404,9 @@ G1_ATTENDU=$(cat <<'JSON'
     "url": "https://github.com/exemple/depot/actions/runs/1000"
   },
   "runs_expected": 96,
+  "runs_install_failed": 0,
   "runs_ok": 2,
-  "runs_total": 5,
+  "runs_total": 4,
   "runs_without_detail": 1,
   "schema": "parcours-achat.v1",
   "steps": [
@@ -427,12 +483,13 @@ G1_ATTENDU=$(cat <<'JSON'
       "p95_ms": 661
     }
   ],
+  "version_reloads": 0,
   "window_hours": 24
 }
 JSON
 )
 check "g1 : code 0" "0" "$(cat "$FIX/g1/code")"
-check "g1 : parcours-achat.v1 identique à celui du script d'origine" "$(jq -cS . <<<"$G1_ATTENDU")" \
+check "g1 : parcours-achat.v1 complet, champ pour champ" "$(jq -cS . <<<"$G1_ATTENDU")" \
   "$(jq -cS 'del(.generated_at)' "$FIX/g1/out.json" 2>/dev/null)"
 
 for d in v96 v200 g1; do absent "$d : aucune commande gh interdite" "INTERDIT" "$FIX/$d/writes"; done

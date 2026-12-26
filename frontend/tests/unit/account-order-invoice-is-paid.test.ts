@@ -4,7 +4,7 @@
  * et booléenne déjà reconnues restent reconnues. Valeurs fictives uniquement. */
 
 import { type LoaderFunctionArgs } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { loader } from "~/routes/account_.orders.$orderId.invoice";
 
@@ -23,13 +23,9 @@ function orderApiAnswers(ordIsPay: unknown) {
   };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string | URL | Request) => {
-      const body = String(input).includes("___xtr_order_line?") ? [] : [order];
-      return new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }),
+    vi.fn(async () =>
+      Response.json({ success: true, data: { ...order, lines: [] } }),
+    ),
   );
 }
 
@@ -46,14 +42,7 @@ async function loadIsPaid(ordIsPay: unknown) {
 }
 
 describe("facture client — commande réglée", () => {
-  beforeEach(() => {
-    vi.stubEnv("SUPABASE_URL", "http://supabase.invalid");
-    vi.stubEnv("SUPABASE_ANON_KEY", "cle-fictive");
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("ord_is_pay = '1' (format de la colonne) : facture réglée", async () => {
     expect(await loadIsPaid("1")).toBe(true);

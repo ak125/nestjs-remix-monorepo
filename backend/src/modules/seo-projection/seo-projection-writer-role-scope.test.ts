@@ -8,7 +8,7 @@
  * et résout les versions "active" depuis un état pilotable. On appelle directement `writeEntity`
  * (le cœur du découplage) sans I/O.
  */
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SeoProjectionWriterService } from './seo-projection-writer.service';
@@ -285,6 +285,36 @@ const regressExport = (): SeoProjectionExport => ({
 });
 
 describe('writeEntity — facts/role decouple + role-scoping (non-negotiable)', () => {
+  it.each([
+    [
+      'les deux dates',
+      { updated_at: '2026-12-24', reviewed_at: '2026-12-24T09:00:00Z' },
+      [
+        { key: 'updated_at', value: '2026-12-24' },
+        { key: 'reviewed_at', value: '2026-12-24T09:00:00Z' },
+      ],
+    ],
+    [
+      'fiche non relue',
+      { updated_at: '2026-12-24' },
+      [{ key: 'updated_at', value: '2026-12-24' }],
+    ],
+    ['aucune date : jamais generated_at', {}, []],
+  ])('dates de la fiche dans les facts : %s', async (_, dates, added) => {
+    const { client, ops } = makeSupabase({
+      factsActive: new Map(),
+      blocksActive: new Map(),
+    });
+    await makeWriter(client).writeEntity(
+      { ...exportFixture(), ...dates },
+      'run-1',
+    );
+    expect(factVersionInserts(ops)[0].payload.facts).toEqual([
+      { k: 'v' },
+      ...added,
+    ]);
+  });
+
   it('trigger R3 (entité neuve) → facts written + SEULS blocs R3 écrits (jamais R4)', async () => {
     const state: MockState = {
       factsActive: new Map(),
@@ -516,7 +546,8 @@ describe('allowlist d’écriture — appliquée au seul point d’écriture (wr
   type ProjectOneFn = (
     p: string,
     r: string | null,
-    role?: string,
+    role: string | undefined,
+    captured: Buffer,
   ) => Promise<{
     roleOutcome: string;
     factsOutcome: string;
@@ -543,7 +574,12 @@ describe('allowlist d’écriture — appliquée au seul point d’écriture (wr
         projectOne: ProjectOneFn;
       };
       writer.gate = { evaluate: () => ({ ok: true, verdicts: [] }) };
-      const out = await writer.projectOne(exportPath, 'run-scope', role);
+      const out = await writer.projectOne(
+        exportPath,
+        'run-scope',
+        role,
+        readFileSync(exportPath),
+      );
       return { out, ops };
     } finally {
       rmSync(dir, { recursive: true, force: true });

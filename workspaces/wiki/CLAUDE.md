@@ -16,10 +16,10 @@ Héritage des instructions, skills et mémoire : [carte des workspaces](../../.c
 Voir `.claude/rules/wiki-batch.md` pour :
 - Sas markdown `automecanik-wiki/proposals/` ≠ sas DB `__rag_proposals` (ADR-022 L1, NE PAS confondre)
 - Schema frontmatter v2.0.0 strict (canon `automecanik-wiki/_meta/schema/frontmatter.schema.json`)
-- 9 quality gates Python (`_scripts/quality-gates.py` côté wiki repo)
+- Contrôles Python de `automecanik-wiki/_scripts/quality-gates.py`, dont les neuf contrôles spécifiques à ADR-033
 - Anti-patterns figés ADR-033 §D3 (3 interdits absolus)
 - Convention slug DB `__diag_symptom.slug` (anglais snake_case `brake_*`)
-- Workflow `wiki-protected-paths.yml` (4 markers `metadata-backfill: | template-migration: | promotion-from-proposals: | rollback:`)
+- Workflow `automecanik-wiki/.github/workflows/wiki-protected-paths.yml` (4 markers `metadata-backfill: | template-migration: | promotion-from-proposals: | rollback:`)
 
 Voir `.claude/canon-mirrors/agent-exit-contract.md` à la racine du monorepo pour le contrat de sortie obligatoire (AEC : coverage manifest, 5 états séparés, statuts autorisés ; version dans son en-tête). C'est la copie déclarée, générée depuis sa source et contrôlée par hash. La copie locale `.claude/canon-mirrors/agent-exit-contract.md` du workspace (v1.0.0) est périmée et ne fait pas foi ; son retrait attend la décision de l'owner (question D16, `docs/audit/mandat-bc-20261116/etape-2.md`).
 

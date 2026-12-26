@@ -79,13 +79,7 @@ export const SLOT_IDS = Object.keys(SLOT_BUILDERS);
 
 // ── Slots in-article (salvage R3 pré-purge RAG) ──
 //
-// VOLONTAIREMENT séparés de SLOT_BUILDERS : SLOT_IDS dérive de SLOT_BUILDERS
-// et pilote la boucle de génération live de r1-image-prompt.service.ts — les
-// y ajouter changerait les écritures DB des consommateurs existants
-// (admin.r1-images / r1-qa). Le câblage runtime de ces slots est une décision
-// future (consommation via facts exports-seo, ADR-059), gouvernée par
-// l'heuristique de in-article-selection.ts (max 2 images, skip score 0).
-//
+// Builders isolés conservés pour la conception et les tests. Aucun accès DB.
 // Sections/aspects : fidèles à MEDIA_LAYOUT_CONTRACT
 // (config/media-slots.constants.ts — S2_SYMPTOM_IMAGE, S3_SCHEMA_IMAGE,
 // S4D_SCHEMA_IMAGE).

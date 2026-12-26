@@ -80,6 +80,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       getSeoFragmentsByTypeId: jest.fn(() => ({ fragment1: '', fragment2: '' })),
       getTechnicalCodesByTypeIds: jest.fn(async () => []),
       getGammeThumbnails: jest.fn(async () => new Map()),
+      getPageBrands: jest.fn(async () => []),
     }) as any;
 
   const makeAutoGuide = () => ({
@@ -362,14 +363,21 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // « Liens utiles » (ADR-103 D5, consolidation active) : le lien conseils
   // (conseilsHref) n'est rendu que si la page sert guideAchat. Le compter comme
   // déjà lié sans ce bloc retirait aussi le lien guide (doublon supposé).
-  describe('lien guide des « Liens utiles »', () => {
+  describe('directives R1 et lien guide des « Liens utiles »', () => {
     const conseilsPath = '/blog-pieces-auto/conseils/disque-de-frein';
 
-    const buildWithBlog = (blog: Record<string, string | null> | null) => {
+    const buildWithBlog = (
+      blog: Record<string, string | null> | null,
+      page: { pg_alias: string; pg_level: string } | null = null,
+    ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
         const payload = makeBaseRpcPayload();
-        return { ...payload, aggregatedData: { ...payload.aggregatedData, blog } };
+        return {
+          ...payload,
+          pageData: { ...payload.pageData, ...page },
+          aggregatedData: { ...payload.aggregatedData, blog },
+        };
       });
       const buyingGuideService = {
         getBuyingGuideContractV1: jest.fn(async () => null),
@@ -402,6 +410,19 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         r4ConsolidationOff,
       );
     };
+
+    it.each([
+      ['1182', 'butee-elastique-d-amortisseur', '1', 'noindex, follow', false],
+      ['1182', 'butee-elastique-d-amortisseur', '2', 'noindex, follow', false],
+      ['854', 'amortisseur', '1', 'index, follow', true],
+      ['854', 'amortisseur', '2', 'noindex, nofollow', false],
+    ] as const)('R1 %s (%s), niveau %s', async (id, alias, level, robots, indexable) => {
+      const service = buildWithBlog(null, { pg_alias: alias, pg_level: level });
+      const result = await service.buildRpcV2Response(id);
+      expect(result.meta.robots).toBe(robots);
+      expect(result.meta.canonical).toBe(`pieces/${alias}-${id}.html`);
+      expect(result.seoValidation).toMatchObject({ robots, isIndexable: indexable });
+    });
 
     it('conseils non servi par la page : le lien guide mène aux conseils', async () => {
       const result = await buildWithBlog(null).buildRpcV2Response('479');
@@ -528,6 +549,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     rpcService.getGammeThumbnails = jest.fn(
       async () => new Map([[424, 'filtre-d-habitacle.webp']]),
     );
+    rpcService.getPageBrands = jest.fn(async () => []);
     const transformer = makeTransformerMock();
     const service = new GammeResponseBuilderService(
       transformer,
@@ -571,6 +593,180 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // CT-01 : la FAQ d'un guide entièrement issue du gabarit de repli
   // (« Comment choisir X compatible ? », « Quand remplacer X ? »…) était
   // transmise à la page R1, qui l'affichait et la balisait en FAQPage.
+  // KE-75 : photos de la page, filtre à huile et une autre gamme.
+  describe('photos sans colonne de crédit, marques en retard', () => {
+    const CREDIT = {
+      auteur: 'Auteur',
+      source: 'https://exemple.test/photo',
+      licence: 'CC BY',
+      lien_licence: 'https://exemple.test/licence',
+      retouchee: false,
+    };
+    const COLONNE_ABSENTE = {
+      code: '42703',
+      message: 'column __seo_r1_image_prompts.rip_credit does not exist',
+    };
+    const photo = {
+      rip_slot_id: 'HERO',
+      rip_image_url: 'https://exemple.test/uploads/articles/hero.webp',
+      rip_alt_text: 'Photo',
+      rip_caption: null,
+      rip_aspect_ratio: '16:9',
+      rip_selected: true,
+      rip_updated_at: '2026-12-24T00:00:00Z',
+    };
+
+    const build = async (
+      pgId: string,
+      lire: (colonnes: string) => { data: unknown; error: unknown },
+      brands: unknown = null,
+      aggregated: Record<string, unknown> = {},
+    ) => {
+      const lectures: string[] = [];
+      const from = (table: string) => {
+        let colonnes = '';
+        const q: any = {
+          select: (c: string) => ((colonnes = c), q),
+          eq: () => q,
+          not: () => q,
+          single: async () => ({ data: null, error: null }),
+          order: async () => {
+            if (table !== '__seo_r1_image_prompts') return { data: [], error: null };
+            lectures.push(colonnes);
+            return lire(colonnes);
+          },
+        };
+        return q;
+      };
+      const rpcService = makeRpcServiceMock();
+      rpcService.getPageBrands = jest.fn(async () => brands);
+      const payload = makeBaseRpcPayload();
+      rpcService.getPageDataRpcV2 = jest.fn(async () => ({
+        ...payload,
+        aggregatedData: { ...payload.aggregatedData, ...aggregated },
+      }));
+      const transformer = makeTransformerMock();
+      const service = new GammeResponseBuilderService(
+        transformer,
+        rpcService,
+        {
+          getSupabaseClient: () => ({ from }),
+          getBuyingGuideContractV1: jest.fn(async () => null),
+          toBuyingGuideV1: jest.fn(),
+          passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+          buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
+        } as any,
+        { getByPgId: jest.fn().mockResolvedValue(null) } as any,
+        {
+          resolve: jest.fn(() => ({
+            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+          })),
+        } as any,
+        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        { run: jest.fn() } as any,
+        { mode: jest.fn(() => 'off') } as any,
+        {
+          getSnapshot: jest.fn(async () => ({
+            consolidationEnabled: false,
+            publishedGuideAliases: new Set<string>(),
+            conseilsAliases: new Set<string>(),
+          })),
+        } as any,
+        internalLinking,
+        r4ConsolidationOff,
+      );
+      const erreur = jest.fn();
+      const alerte = jest.fn();
+      Object.assign(service, {
+        logger: { log() {}, debug() {}, warn: alerte, error: erreur },
+      });
+      const result: any = await service.buildRpcV2Response(pgId);
+      const journal = (spy: jest.Mock) => spy.mock.calls.map((c) => String(c[0]));
+      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService, transformer };
+    };
+    const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
+
+    it.each(['7', '8'])('gamme %s, colonne absente : photo servie, incident au journal', async (pgId) => {
+      const { result, lectures, erreurs } = await build(pgId, (colonnes) =>
+        colonnes.includes('rip_credit')
+          ? { data: null, error: COLONNE_ABSENTE }
+          : { data: [photo], error: null },
+      );
+      expect(photos(result)).toContain('hero.webp');
+      expect(photos(result)).toContain('"credited":false');
+      expect(lectures).toHaveLength(2);
+      expect(erreurs).toContainEqual(expect.stringContaining('colonne rip_credit absente'));
+    });
+
+    it.each(['7', '8'])('gamme %s, crédit vide puis rempli : une seule lecture', async (pgId) => {
+      for (const [rip_credit, credited, signale] of [
+        [null, false, true],
+        [[], false, false],
+        [[CREDIT], true, false],
+      ] as const) {
+        const { result, lectures, erreurs, alertes } = await build(pgId, () => ({
+          data: [{ ...photo, rip_credit }],
+          error: null,
+        }));
+        expect(photos(result)).toContain(`"credited":${credited}`);
+        expect(lectures).toHaveLength(1);
+        expect(erreurs.join()).not.toContain('[IMG-CREDIT]');
+        expect(alertes.join().includes('crédit non renseigné')).toBe(signale);
+      }
+    });
+
+    it.each(['7', '8'])('gamme %s, autre panne : traitement inchangé, pas de relecture', async (pgId) => {
+      const { result, lectures, alertes } = await build(pgId, () => ({
+        data: null,
+        error: { code: '57014', message: 'canceling statement due to statement timeout' },
+      }));
+      expect(photos(result)).not.toContain('hero.webp');
+      expect(lectures).toHaveLength(1);
+      expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
+    });
+
+    it.each(['7', '8', '416'])('gamme %s, marques : liste reçue, vide, puis en retard', async (pgId) => {
+      const vide = () => ({ data: [], error: null });
+      for (const [marques, attendu] of [
+        [[{ pm_id: '1', pm_name: 'BOSCH' }], 0],
+        [[], 0],
+        [null, 1],
+      ] as const) {
+        const { result, rpcService } = await build(pgId, vide, marques);
+        expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
+        expect(result.performance.equipementiers_degraded).toBe(attendu);
+      }
+    });
+
+    it('marques : jamais le top SEO, et le texte d’une marque reste où il était servi', async () => {
+      const vide = () => ({ data: [], error: null });
+      const vendues = [
+        { pm_id: '1', pm_name: 'ATE' },
+        { pm_id: '2', pm_name: 'NPS' },
+      ];
+      const equipementiers = [
+        { pm_id: '1', pm_name: 'ATE', seg_content: 'Texte ATE' },
+        { pm_id: '9', pm_name: 'AISIN', seg_content: 'Texte AISIN' },
+      ];
+      const top = (n: number) => ({
+        gamme_stats: {
+          top_brands: Array.from({ length: n }, (_, i) => ({
+            name: `KNECHT ${i}`, count: 9, top: '1', stars: '6',
+          })),
+        },
+      });
+      for (const [n, texte] of [[2, 'Texte ATE'], [3, undefined]] as const) {
+        const { transformer } = await build('402', vide, vendues, { equipementiers, ...top(n) });
+        expect(transformer.processEquipementiers).toHaveBeenCalledWith([
+          { pm_id: '1', pm_name: 'ATE', seg_content: texte },
+          { pm_id: '2', pm_name: 'NPS', seg_content: undefined },
+        ]);
+      }
+      const sans = await build('402', vide, [], { equipementiers, ...top(3) });
+      expect(sans.result.equipementiers?.items ?? []).toEqual([]);
+    });
+  });
+
   describe('FAQ publiée dans purchaseGuideData', () => {
     const dbFaq = [
       {

@@ -9,6 +9,7 @@ import {
   ModernMessage,
   MessageFilters,
 } from './repositories/message-data.service';
+import { assertMessageFields } from './message-fields.util';
 
 @Injectable()
 export class MessagesService {
@@ -54,16 +55,22 @@ export class MessagesService {
   }
 
   /**
-   * Créer un nouveau message
+   * Créer un nouveau message. `senderId` : le client de la session quand il
+   * écrit lui-même ; sinon l'expéditeur est le membre de l'équipe.
    */
-  async createMessage(messageData: {
+  async createMessage({
+    senderId,
+    ...messageData
+  }: {
+    senderId?: string;
     customerId: string;
-    staffId: string;
+    staffId?: string | null;
     orderId?: string;
     subject: string;
     content: string;
     priority?: 'low' | 'normal' | 'high';
   }): Promise<ModernMessage> {
+    assertMessageFields(messageData);
     this.logger.log(`Creating message for customer: ${messageData.customerId}`);
 
     const message = await this.messageDataService.createMessage(messageData);
@@ -72,7 +79,7 @@ export class MessagesService {
     this.eventEmitter.emit('message.created', {
       message,
       recipientId: messageData.customerId,
-      senderId: messageData.staffId,
+      senderId: senderId ?? messageData.staffId,
     });
 
     return message;
@@ -202,6 +209,7 @@ export class MessagesService {
     messageId: string,
     userId: string,
     replyContent: string,
+    senderId?: string,
   ): Promise<ModernMessage> {
     this.logger.log(`Replying to message: ${messageId} by user ${userId}`);
 
@@ -213,6 +221,7 @@ export class MessagesService {
 
     // Créer la réponse
     const replyMessage = await this.createMessage({
+      senderId,
       customerId: userId,
       staffId: originalMessage.staffId,
       orderId: originalMessage.orderId,

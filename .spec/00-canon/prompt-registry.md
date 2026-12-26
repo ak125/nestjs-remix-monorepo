@@ -147,7 +147,7 @@ Ce registre est la table de vérité reliant chaque rôle canonique à son tripl
 | Support validator | `workspaces/seo-batch/.claude/agents/r6-support-validator.md` (hors matrice cœur) |
 | Content batch | — retiré 2026-12-11 (mandat HH ; `r6-content-batch` neutralisé depuis le 2026-07-19) |
 | Keyword planner | `workspaces/seo-batch/.claude/agents/r6-keyword-planner.md` |
-| Image prompt | `workspaces/seo-batch/.claude/agents/r6-image-prompt.md` |
+| Image prompt | — retiré 2026-12-23 (mandat LR, décision 92) |
 | Skill reference | — retirée 2026-12-11 avec le skill `seo-content-architect` (mandat HH) ; rôle canon : `.spec/00-canon/role-matrix.md` §R6 |
 | Page contract | `backend/src/config/page-contract-r6.schema.ts` |
 | Keyword plan | `backend/src/config/r6-keyword-plan.constants.ts` |

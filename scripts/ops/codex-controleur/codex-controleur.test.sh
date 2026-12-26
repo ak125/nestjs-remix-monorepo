@@ -65,7 +65,7 @@ esac
 EOF
 cat > "$FIX/bin/codex" <<'EOF'
 #!/usr/bin/env bash
-if [[ "${1:-}" == "--version" ]]; then echo "codex-cli ${FAUX_VERSION:-0.170.0}"; exit 0; fi
+if [[ "${1:-}" == "--version" ]]; then echo "codex-cli ${FAUX_VERSION:-0.177.1}"; exit 0; fi
 out=""; prev=""; for a in "$@"; do [[ "$prev" == "-o" ]] && out="$a"; prev="$a"; done
 prompt="${*: -1}"
 objet="$(sed -n 's/^PR #\([0-9]*\) fusionnée.*/\1/p;s/.*lot « \([^»]*\) ».*/lot-\1/p' <<< "$prompt" | head -n1)"
@@ -122,7 +122,7 @@ check "init deux fois" "$(lance "$E" init --depuis 2026-11-18T00:00:00Z)" 1
 check "curseur intact" "$(jq -r .depuis "$E/curseur.json")" "2026-11-19T06:30:00Z"
 
 # 3. Version inattendue : code 4, rien relu, état « error ».
-FAUX=(FAUX_VERSION=0.171.0)
+FAUX=(FAUX_VERSION=0.170.0)
 check "version" "$(lance "$E" quotidien)" 4
 contient "version, message" "$E.out" "version de Codex inattendue"
 check "version, rien relu" "$(faites "$E")" "[]"
@@ -164,7 +164,7 @@ check "cadre, passage" "$(lance "$E2" quotidien --max 1)" 0
 cp "$FIX/codex.log" "$L"
 for opt in "-s" "read-only" "--ignore-user-config" "--ignore-rules" "--ephemeral" "--json" \
   'default_permissions="controleur"' "shell_environment_policy.inherit=\"core\"" "--output-schema" \
-  "--disable" "plugins" "hooks" "gpt-6.2-astra" 'model_reasoning_effort="high"'; do
+  "--disable" "plugins" "hooks" "gpt-6.3-astra" 'model_reasoning_effort="high"'; do
   contient "cadre, option $opt" "$L" "$opt"
 done
 absent "cadre, GH_TOKEN retiré" "$L" "GH_TOKEN=présent"
@@ -500,7 +500,7 @@ contient "ancien dossier relancé, résumé" "$E15/resume-$(date -u +%Y-%m-%d).m
 
 # 25. Commande Codex effective : même modèle, effort high.
 check "commande" "$(lance "$E2" commande)" 0
-contient "commande, modèle" "$E2.out" "gpt-6.2-astra"
+contient "commande, modèle" "$E2.out" "gpt-6.3-astra"
 contient "commande, effort high" "$E2.out" 'model_reasoning_effort=\"high\"'
 contient "commande, lecture seule" "$E2.out" "read-only"
 

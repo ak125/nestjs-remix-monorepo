@@ -35,8 +35,8 @@ Skill opérationnel pour le système RAG AutoMecanik. Gère le debug, l'ingestio
 
 ```
 ┌─────────────────┐     SSE/HTTP     ┌──────────────────────┐     HTTP      ┌──────────────┐
-│   ChatWidget    │ ───────────────→ │  NestJS rag-proxy    │ ──────────→  │  FastAPI RAG  │
-│   (frontend)    │                  │  - Circuit breaker   │              │  (externe)    │
+│   Client HTTP   │ ───────────────→ │  NestJS rag-proxy    │ ──────────→  │  FastAPI RAG  │
+│   (API)         │                  │  - Circuit breaker   │              │  (externe)    │
 │                 │ ←─────────────── │  - Intent classify   │ ←────────── │  - Embeddings │
 └─────────────────┘   metadata →     │  - Ingestion orch.   │   response   │  - Vector DB  │
                       chunk →        └──────────┬───────────┘              │  - Guardrails │
@@ -54,9 +54,7 @@ Skill opérationnel pour le système RAG AutoMecanik. Gère le debug, l'ingestio
 **Composants :**
 | Couche | Fichiers | Responsabilite |
 |--------|----------|----------------|
-| Frontend Chat | `components/rag/ChatWidget.tsx`, `ChatMessage.tsx` | SSE streaming, vehicle context, UI |
 | Frontend Admin | `routes/admin.rag*.tsx` (layout + 6 routes) | Dashboard, documents, images, outil PDF → RAG Merge, webhook monitor |
-| Frontend Utils | `utils/chat-intent.utils.ts` | Classification intent cote client |
 | Backend Proxy | `modules/rag-proxy/` (controller, service, DTOs) | Circuit breaker, intent, ingestion |
 | External RAG | FastAPI sur serveur separe | Embeddings, vector search, LLM, guardrails |
 | Knowledge | `/opt/automecanik/rag/knowledge/` | 280+ .md, L1-L4, 7 domaines scores |
@@ -191,7 +189,7 @@ Produire le rapport au format defini dans "Format de sortie".
 |----------|---------------|-----|----------|
 | Toutes requetes 503 | Circuit breaker open | Redemarrer le service RAG externe | CRITIQUE |
 | Confidence < 0.5 système | Corpus insuffisant pour le domaine | Faire entrer des sources L1/L2 dans le WIKI (RAW → WIKI), puis synchroniser WIKI → RAG (voir « Workflow: Ingest ») | HAUTE |
-| Intent mal classifie | Regex manquant ou trop generique | Modifier patterns dans `rag-proxy.service.ts` + `chat-intent.utils.ts` | HAUTE |
+| Intent mal classifie | Regex manquant ou trop generique | Modifier `classifyIntent()` dans `backend/src/modules/rag-proxy/services/rag-chat.service.ts` | HAUTE |
 | Reponse >5s | RAG service lent | Verifier charge serveur, taille des embeddings | MOYENNE |
 | Sources vides | Pas de documents pertinents | Verifier le domaine du corpus, ajouter du contenu | HAUTE |
 | Off-topic reponse | Guardrails bypasses ou mal configures | Verifier `queryType` et `passedGuardrails` dans la reponse | HAUTE |
@@ -587,10 +585,9 @@ Le workflow Diagnose et l'audit `--score` produisent un rapport structure :
    - Confidence < 0.5 = gap de connaissances OU probleme de retrieval
    - Investiguer avant de re-run
 
-10. **JAMAIS modifier les intent patterns sans synchroniser frontend ET backend**
-    - Backend: `rag-proxy.service.ts` (classifyIntent)
-    - Frontend: `chat-intent.utils.ts` (classifyChatIntent)
-    - Les deux DOIVENT rester en miroir
+10. **JAMAIS dupliquer les intent patterns hors du backend**
+    - Source unique: `backend/src/modules/rag-proxy/services/rag-chat.service.ts` (classifyIntent)
+    - Le frontend ne classe pas les messages
 
 ---
 
@@ -610,9 +607,6 @@ Le workflow Diagnose et l'audit `--score` produisent un rapport structure :
 - `frontend/app/routes/admin.rag.documents.tsx` — Browser documents avec filtres
 - `frontend/app/routes/admin.rag.documents.$docId.tsx` — Detail document (Preview, Source, Metadata)
 - `frontend/app/routes/admin.rag.ingest.tsx` — Outil PDF → RAG Merge (`/api/admin/rag/pdf-merge`) ; plus aucun formulaire d'ingestion
-- `frontend/app/components/rag/ChatWidget.tsx` — Widget flottant, SSE streaming, vehicle context
-- `frontend/app/components/rag/ChatMessage.tsx` — Bulles messages, confidence bar, sources
-- `frontend/app/utils/chat-intent.utils.ts` — 9 intents, regex patterns, fallback: choose
 - `frontend/app/utils/page-role.types.ts` — Types: UserIntent, IntentFamily, PageIntent, mappings
 
 ### Knowledge Corpus

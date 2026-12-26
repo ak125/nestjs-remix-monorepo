@@ -28,6 +28,7 @@ import {
   addDaysIso,
   assessPeriodComparability,
   computeDayCoverage,
+  isGa4UrlPagePath,
   LowCtrCoverageSchema,
   SeoControlSnapshotSchema,
   type ConversionAttribution,
@@ -195,6 +196,21 @@ export class SeoControlService extends SupabaseBaseService {
       );
     }
 
+    // Garde défensive : un chemin GA4 absent (`(not set)`, chaîne vide à partir
+    // de 2027) ou agrégé (`(other)`) n'est pas une page. Elle empêche de le
+    // publier, mais agit après le LIMIT de la RPC : la place prise par une telle
+    // ligne n'est pas rendue à une vraie page. Le correctif est le prédicat
+    // `page LIKE '/%'` avant agrégation et LIMIT dans rpc_seo_conversion_v1
+    // (migration 20261213_seo_conversion_rpc_url_pages_only).
+    const conversionRows = (conversionArr ?? []).filter((r: any) =>
+      isGa4UrlPagePath(r?.page),
+    );
+    if (conversionArr != null && conversionRows.length < conversionArr.length) {
+      this.logger.warn(
+        `Conversion (${range}) : ${conversionArr.length - conversionRows.length} ligne(s) GA4 sans page écartée(s)`,
+      );
+    }
+
     const enriched = {
       gscComparability,
       conversionAttribution,
@@ -215,7 +231,7 @@ export class SeoControlService extends SupabaseBaseService {
       conversionGap:
         conversionArr == null || !conversionAttribution.measured
           ? null
-          : conversionArr.map((r: any) => ({
+          : conversionRows.map((r: any) => ({
               ...r,
               decisions: this.decisions.deriveConversion(r),
             })),

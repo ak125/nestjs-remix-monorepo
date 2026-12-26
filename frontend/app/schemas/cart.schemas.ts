@@ -101,6 +101,21 @@ export const cartSummarySchema = z.object({
   discount_amount: moneySchema.optional(),
   total_price: moneySchema,
   currency: currencySchema,
+  // Zone pour laquelle `shipping_cost` a été calculé, et son seuil de gratuité
+  // (`null` : zone sans port offert, Corse et DOM-TOM).
+  // Absent : aucune adresse connue, le port est celui de la métropole.
+  delivery: z
+    .object({
+      zone: z.string(),
+      // « en Corse », « à La Réunion »… ; `null` : destination inconnue.
+      destination: z.string().nullable(),
+      free_from_subtotal: moneySchema.nullable(),
+      // Adresse non servie : motif à afficher tel quel, aucun port à annoncer.
+      refusal: z.string().nullish(),
+      // Dates de livraison (AAAA-MM-JJ) ; `null` : aucune date à annoncer.
+      estimate: z.object({ from: z.string(), to: z.string() }).nullish(),
+    })
+    .optional(),
 });
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { pluralizePieceName } from "~/lib/seo-utils";
+import { elidePieceName, pluralizePieceName } from "~/lib/seo-utils";
 
 interface UseCase {
   id: string;
@@ -75,8 +75,8 @@ export const DecisionGridSection = memo(function DecisionGridSection({
                   <Target className="w-5 h-5" />
                 </span>
                 <h2 className="text-xl sm:text-2xl md:text-[28px] font-bold tracking-tight text-slate-900">
-                  Quel type {/^[aeiouhAEIOUH]/.test(pluralName) ? "d'" : "de "}
-                  {pluralName} selon votre usage ?
+                  Quel type {elidePieceName("de", pluralName)} selon votre usage
+                  ?
                 </h2>
               </div>
             </CardHeader>

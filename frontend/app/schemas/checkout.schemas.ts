@@ -24,31 +24,106 @@ const trimmedString = (label: string, min = 1) =>
 // Regex V1
 // ---------------------------------------------------------------------------
 
-const frenchZipCodeRegex = /^[0-9]{4,10}$/;
+/**
+ * Pays proposés dans l'adresse de livraison : ceux que le site livre. Le serveur
+ * seul décide si l'adresse est servie : cette liste ne sert qu'à la saisie. Tous
+ * ont un code postal à cinq chiffres ; la France métropolitaine est le choix par
+ * défaut. L'outre-mer n'est pas livré (24 décembre 2026, mandat IC-8) : un
+ * territoire enregistré reste affiché tel quel, et le serveur le refuse.
+ */
+export const DEFAULT_COUNTRY = "France";
+export const OTHER_COUNTRY = "Autre pays";
+export const DELIVERY_COUNTRIES = [DEFAULT_COUNTRY, "Corse", "Monaco"] as const;
+
+const countryKey = (country: string) =>
+  country
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[\s-]+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/**
+ * Pays enregistré → valeur du choix. Vide, `FR` ou sans lettre (« 1 » sur des
+ * fiches anciennes) : France. Un pays inconnu reste tel quel : le serveur juge.
+ */
+export function toCountryChoice(country?: string | null): string {
+  const key = countryKey(country ?? "");
+  if (key === "fr" || !/\p{L}/u.test(key)) return DEFAULT_COUNTRY;
+  return (
+    DELIVERY_COUNTRIES.find((choice) => countryKey(choice) === key) ??
+    (country ?? "").trim()
+  );
+}
+
+export const hasFiveDigitZipCode = (country: string): boolean =>
+  (DELIVERY_COUNTRIES as readonly string[]).includes(toCountryChoice(country));
+
+/** Code complet pour ce pays ; « 6000 » en France a perdu son zéro initial. */
+export function isUsableZipCode(zipCode: string, country: string): boolean {
+  const zip = zipCode.trim();
+  return hasFiveDigitZipCode(country) ? /^\d{5}$/.test(zip) : zip !== "";
+}
+
+/**
+ * Code enregistré à quatre chiffres en France : le zéro initial est perdu
+ * (« 6000 » pour Nice). Les départements 01 à 09 seuls commencent par un zéro ;
+ * tout autre code ou pays reste tel quel. À n'appliquer qu'à une adresse déjà
+ * enregistrée, jamais à une saisie : « 7500 » y précède « 75001 ».
+ */
+export function restoreLeadingZero(zipCode: string, country: string): string {
+  const zip = zipCode.trim();
+  return toCountryChoice(country) === DEFAULT_COUNTRY &&
+    /^[1-9]\d{3}$/.test(zip)
+    ? `0${zip}`
+    : zipCode;
+}
+
+const zipCodeRule = {
+  path: ["zipCode"],
+  message: "Code postal invalide : 5 chiffres attendus.",
+  // Signalé avec les autres champs en erreur, pas après eux.
+  when: ({ value }: { value: unknown }) => {
+    const address = value as { zipCode?: unknown; country?: unknown } | null;
+    return (
+      typeof address?.zipCode === "string" &&
+      address.zipCode.trim() !== "" &&
+      typeof address.country === "string"
+    );
+  },
+};
+const zipCodeMatchesCountry = (address: { zipCode: string; country: string }) =>
+  isUsableZipCode(address.zipCode, address.country);
 const phoneCharsRegex = /^[0-9+\s().-]+$/;
 
 // ---------------------------------------------------------------------------
 // Shipping address schema
 // ---------------------------------------------------------------------------
 
-export const shippingAddressSchema = z.object({
+const shippingAddressFields = z.object({
   civility: z.enum(["M.", "Mme", "Societe"], {
     error: (iss) =>
-      iss.input === undefined ? "Civilite requise." : "Civilite invalide.",
+      iss.input === undefined ? "Civilité requise." : "Civilité invalide.",
   }),
-  firstName: trimmedString("Prenom", 2).max(100, "Prenom trop long."),
+  firstName: trimmedString("Prénom", 2).max(100, "Prénom trop long."),
   lastName: trimmedString("Nom", 2).max(100, "Nom trop long."),
   address: trimmedString("Adresse", 5).max(255, "Adresse trop longue."),
   zipCode: z
     .string({ error: "Code postal requis." })
     .trim()
-    .regex(frenchZipCodeRegex, "Code postal invalide."),
+    .min(1, "Code postal requis.")
+    .max(10, "Code postal invalide."),
   city: trimmedString("Ville", 2).max(120, "Ville trop longue."),
   country: trimmedString("Pays", 2).max(120, "Pays trop long."),
-  phone: trimmedString("Telephone", 6)
-    .max(20, "Telephone trop long.")
-    .regex(phoneCharsRegex, "Telephone invalide."),
+  phone: trimmedString("Téléphone", 6)
+    .max(20, "Téléphone trop long.")
+    .regex(phoneCharsRegex, "Téléphone invalide."),
 });
+
+export const shippingAddressSchema = shippingAddressFields.refine(
+  zipCodeMatchesCountry,
+  zipCodeRule,
+);
 
 // ---------------------------------------------------------------------------
 // Payment method
@@ -59,8 +134,8 @@ export const paymentMethodSchema = z.enum(
   {
     error: (iss) =>
       iss.input === undefined
-        ? "Methode de paiement requise."
-        : "Methode de paiement invalide.",
+        ? "Méthode de paiement requise."
+        : "Méthode de paiement invalide.",
   },
 );
 
@@ -68,18 +143,20 @@ export const paymentMethodSchema = z.enum(
 // Main checkout submit schema (used in action)
 // ---------------------------------------------------------------------------
 
-export const checkoutSubmitSchema = shippingAddressSchema.extend({
-  guestEmail: z
-    .string({ error: "Email invalide." })
-    .trim()
-    .email("Email invalide.")
-    .optional()
-    .or(z.literal("")),
-  paymentMethod: paymentMethodSchema,
-  acceptTerms: z.literal("on", {
-    error: "Vous devez accepter les conditions generales de vente.",
-  }),
-});
+export const checkoutSubmitSchema = shippingAddressFields
+  .extend({
+    guestEmail: z
+      .string({ error: "Email invalide." })
+      .trim()
+      .email("Email invalide.")
+      .optional()
+      .or(z.literal("")),
+    paymentMethod: paymentMethodSchema,
+    acceptTerms: z.literal("on", {
+      error: "Vous devez accepter les conditions générales de vente.",
+    }),
+  })
+  .refine(zipCodeMatchesCountry, zipCodeRule);
 
 // ---------------------------------------------------------------------------
 // Error codes metier

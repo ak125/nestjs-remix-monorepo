@@ -28,6 +28,7 @@ import {
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { AuthSource, STAFF_LEVEL } from '@auth/session-privilege';
+import { OrdersService } from '../orders';
 import { MessagesService } from './messages.service';
 import {
   MESSAGE_STATUS_FILTERS,
@@ -148,7 +149,10 @@ function assertHolder(caller: Caller, message: { customerId: string }): void {
 export class MessagesController {
   private readonly logger = new Logger(MessagesController.name);
 
-  constructor(private readonly messagesService: MessagesService) {}
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly ordersService: OrdersService,
+  ) {}
 
   /**
    * Récupérer la liste des messages avec filtres
@@ -346,7 +350,7 @@ export class MessagesController {
     @Body()
     messageData: {
       customerId?: string;
-      staffId: string;
+      staffId?: string;
       orderId?: string;
       subject: string;
       content: string;
@@ -355,15 +359,29 @@ export class MessagesController {
   ) {
     this.logger.log('API Messages: POST /api/messages');
 
+    const caller = resolveCaller(request);
     const customerId = requireActingCustomerId(
-      resolveCaller(request),
+      caller,
       messageData?.customerId,
       'customerId',
     );
+    // Un client n'affecte pas son message : l'expéditeur vient de la session.
+    // Hors du `try` : un refus ne doit pas devenir une erreur serveur.
+    const checked = caller.isAdmin
+      ? { senderId: undefined }
+      : {
+          staffId: undefined,
+          senderId: caller.id,
+          orderId: await this.ordersService.checkOrderNumber(
+            messageData?.orderId,
+            customerId,
+          ),
+        };
 
     try {
       const newMessage = await this.messagesService.createMessage({
         ...messageData,
+        ...checked,
         customerId,
       });
 
@@ -374,6 +392,7 @@ export class MessagesController {
         message: 'Message créé avec succès',
       };
     } catch (error: unknown) {
+      if (hasHttpStatus(error, 400)) throw error;
       this.logger.error(`API Messages Error: ${getErrorMessage(error)}`);
       throw new OperationFailedException({
         message: 'Erreur serveur lors de la création du message',
@@ -420,14 +439,15 @@ export class MessagesController {
     this.logger.log(`API Messages: PUT /api/messages/${messageId}/read`);
 
     const caller = resolveCaller(request);
-    if (!caller.isAdmin) {
-      assertHolder(
-        caller,
-        await this.messagesService.getMessageById(messageId),
-      );
-    }
 
     try {
+      if (!caller.isAdmin) {
+        assertHolder(
+          caller,
+          await this.messagesService.getMessageById(messageId),
+        );
+      }
+
       // Le lecteur d'un client est le client de la session.
       const readerId = caller.isAdmin
         ? body?.readerId || caller.id || 'unknown'
@@ -447,6 +467,13 @@ export class MessagesController {
       };
     } catch (error: unknown) {
       this.logger.error(`API Messages Error: ${getErrorMessage(error)}`);
+
+      if (hasHttpStatus(error, 404)) {
+        throw new DomainNotFoundException({
+          message: 'Message non trouvé',
+        });
+      }
+
       throw new OperationFailedException({
         message: 'Erreur serveur lors du marquage du message',
       });
@@ -551,11 +578,8 @@ export class MessagesController {
   ) {
     this.logger.log(`API Messages: POST /api/messages/${messageId}/reply`);
 
-    const userId = requireActingCustomerId(
-      resolveCaller(request),
-      body?.userId,
-      'userId',
-    );
+    const caller = resolveCaller(request);
+    const userId = requireActingCustomerId(caller, body?.userId, 'userId');
     const content = body?.content;
     if (typeof content !== 'string' || content === '') {
       throw new DomainValidationException({
@@ -569,6 +593,7 @@ export class MessagesController {
         messageId,
         userId,
         content,
+        caller.isAdmin ? undefined : caller.id,
       );
 
       this.logger.log(
@@ -580,6 +605,7 @@ export class MessagesController {
         message: 'Réponse envoyée avec succès',
       };
     } catch (error: unknown) {
+      if (hasHttpStatus(error, 400)) throw error;
       this.logger.error(`API Messages Error: ${getErrorMessage(error)}`);
 
       if (hasHttpStatus(error, 404)) {

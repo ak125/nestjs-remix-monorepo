@@ -858,6 +858,15 @@ jobs:
         if: steps.changed-sql.outputs.files != ''
         run: python3 scripts/ci/apply-supabase-migration.py --lint-markers ${{ steps.changed-sql.outputs.files }}
 
+      # Tout texte affiché est en français (Marwane, 25 déc. 2026). Exceptions et
+      # mots à remplacer : scripts/seo/langue-francaise.json, liste unique.
+      - name: Tests du contrôle du français
+        run: python3 scripts/seo/rag-lint.test.py
+
+      - name: Français obligatoire dans les textes écrits en base
+        if: steps.changed-sql.outputs.files != ''
+        run: python3 scripts/seo/rag-lint.py --francais ${{ steps.changed-sql.outputs.files }}
+
       # squawk lit un DO comme une chaîne opaque et le dry-run du moteur ne fait
       # que lister : une erreur de syntaxe PL/pgSQL n'apparaissait qu'à
       # l'application réelle (run 44334611333, lot F1, `IF … CASE … THEN`).

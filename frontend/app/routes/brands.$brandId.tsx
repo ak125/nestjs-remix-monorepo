@@ -20,6 +20,7 @@ import {
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { Alert } from "~/components/ui/alert";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
+import { redirectLegacyBrandPath } from "~/utils/legacy-brands-redirect.server";
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { BrandLogoClient } from "../components/BrandLogoClient";
@@ -40,7 +41,10 @@ export const handle = {
 /**
  * 🔍 SEO Meta Tags
  */
-export const meta: MetaFunction<typeof loader> = ({ loaderData: data, location }) => {
+export const meta: MetaFunction<typeof loader> = ({
+  loaderData: data,
+  location,
+}) => {
   const brandName = data?.brand?.marque_name || "Marque";
   const modelsCount = data?.models?.length || 0;
   const canonicalUrl = `https://www.automecanik.com${location.pathname}`;
@@ -84,10 +88,16 @@ interface LoaderData {
   error?: string;
 }
 
-export async function loader({ params }: LoaderFunctionArgs) {
-  const { brandId } = params;
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const { brandId, modelId } = params;
   if (!brandId) {
     throw new Response("Brand ID manquant", { status: 400 });
+  }
+
+  // Ce loader tourne aussi pour l'adresse d'un modèle : c'est alors la route
+  // des motorisations qui décide du renvoi.
+  if (modelId === undefined) {
+    await redirectLegacyBrandPath(brandId, undefined, request);
   }
 
   const baseUrl = getInternalApiUrl("");
@@ -95,7 +105,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   try {
     // Récupérer les modèles de la marque (utilise l'API existante optimisée)
     const modelsResponse = await fetch(
-      `${baseUrl}/api/vehicles/brands/${brandId}/models`,
+      `${baseUrl}/api/vehicles/brands/${brandId}/models?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },
@@ -151,7 +161,7 @@ export default function BrandPage() {
       <Container className="mb-4">
         <PublicBreadcrumb
           items={[
-            { label: "Marques", href: "/brands" },
+            { label: "Marques", href: "/blog-pieces-auto/auto" },
             { label: brand?.marque_name || `Marque #${params.brandId}` },
           ]}
         />
@@ -179,7 +189,7 @@ export default function BrandPage() {
             </div>
           </div>
 
-          <Link to="/brands">
+          <Link to="/blog-pieces-auto/auto">
             <Button variant="outline" className="flex items-center space-x-2">
               <ArrowLeft className="h-4 w-4" />
               <span>Retour aux marques</span>

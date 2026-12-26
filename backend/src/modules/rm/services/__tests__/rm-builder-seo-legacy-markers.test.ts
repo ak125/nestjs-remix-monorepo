@@ -188,7 +188,12 @@ describe('RmBuilderService.getPageCompleteV2 — échec SEO sans contenu de repl
           : jest.fn().mockResolvedValue({ ...processedSeo, success: false });
       const { service, callRpc } = buildService(processTemplates);
       callRpc.mockResolvedValue({ data: rpcData({}), error: null });
-      const controller = new RmController(service, {} as never, {} as never);
+      const controller = new RmController(
+        service,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
 
       const error = await controller
         .getPageV2(params.gamme_id, params.vehicle_id, 200)

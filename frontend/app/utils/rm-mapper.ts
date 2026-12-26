@@ -8,6 +8,8 @@
  * - 2026-01-17 v1: Fix images - utiliser imgproxy au lieu de Supabase /render/image/ (supprimé car payant)
  */
 
+import { buildR2H1Emitted, buildR2VehicleLabel } from "@repo/seo-types";
+
 import {
   type RmProduct,
   type RmPageV2Response,
@@ -27,6 +29,7 @@ import {
   type GuideContent,
 } from "~/types/pieces-route.types";
 import { ImageOptimizer } from "~/utils/image-optimizer";
+import { calculatePriceStats } from "~/utils/pieces-route.utils";
 
 function formatPrice(price: number): string {
   return price.toFixed(2).replace(".", ",");
@@ -169,15 +172,38 @@ function mapSeoContent(rmV2: RmPageV2Response): SEOEnrichedContent {
 }
 
 /**
+ * H1 affiché : titre servi + années du véhicule. Gamme sans gabarit de titre :
+ * mêmes éléments, assemblés par `buildR2VehicleLabel`.
+ */
+export function resolveR2H1(
+  rmV2: Pick<RmPageV2Response, "seo" | "gamme" | "vehicleInfo">,
+): string {
+  const vi = rmV2.vehicleInfo;
+  return buildR2H1Emitted({
+    title:
+      rmV2.seo?.title ||
+      buildR2VehicleLabel({
+        gammeName: rmV2.gamme.pg_name || "",
+        marque: vi.marqueName || "",
+        modele: vi.modeleName || "",
+        typeName: vi.typeName || "",
+        powerPs: vi.typePowerPs,
+        fuel: vi.typeFuel,
+      }),
+    yearFrom: vi.typeYearFrom,
+    yearTo: vi.typeYearTo,
+  });
+}
+
+/**
  * Map SEO info for meta tags
  */
 function mapSeoInfo(rmV2: RmPageV2Response): SEOInfo {
   const seo = rmV2.seo;
   return {
     title: seo.title || "",
-    h1: seo.h1 || "",
+    h1: resolveR2H1(rmV2),
     description: seo.description || "",
-    compSwitch2: seo.compSwitch2 ?? [],
   };
 }
 
@@ -262,9 +288,10 @@ export function mapRmV2ToLoaderData(
   const compatibilityInfo = mapCompatibilityInfo(rmV2);
 
   // Calculate prices
-  const prices = pieces.map((p) => p.price);
-  const minPrice = rmV2.minPrice || (prices.length ? Math.min(...prices) : 0);
-  const maxPrice = prices.length ? Math.max(...prices) : 0;
+  // 0 = aucun prix : l'en-tête et la barre d'outils n'affichent alors aucun « dès ».
+  const priceStats = calculatePriceStats(pieces);
+  const minPrice = rmV2.minPrice || (priceStats.minPrice ?? 0);
+  const maxPrice = priceStats.maxPrice ?? 0;
 
   // Default performance
   const performance: PerformanceInfo = {

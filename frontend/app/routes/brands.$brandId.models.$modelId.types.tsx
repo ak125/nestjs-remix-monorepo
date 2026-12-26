@@ -23,6 +23,7 @@ import {
 } from "react-router";
 import { Alert } from "~/components/ui/alert";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
+import { redirectLegacyBrandPath } from "~/utils/legacy-brands-redirect.server";
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { BrandLogoClient } from "../components/BrandLogoClient";
@@ -95,6 +96,7 @@ interface Model {
 
 interface Brand {
   marque_id: number;
+  marque_alias: string;
   marque_name: string;
 }
 
@@ -111,19 +113,21 @@ interface LoaderData {
   error?: string;
 }
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   const { brandId, modelId } = params;
 
   if (!brandId || !modelId) {
     throw new Response("Brand ID et Model ID requis", { status: 400 });
   }
 
+  await redirectLegacyBrandPath(brandId, modelId, request);
+
   const baseUrl = getInternalApiUrl("");
 
   try {
     // Récupérer les types du modèle
     const typesResponse = await fetch(
-      `${baseUrl}/api/vehicles/models/${modelId}/types`,
+      `${baseUrl}/api/vehicles/models/${modelId}/types?includeHistorical=true`,
       {
         headers: { "internal-call": "true" },
       },
@@ -219,6 +223,9 @@ export async function loader({ params }: LoaderFunctionArgs) {
 export default function BrandModelTypes() {
   const { types, model, brand, stats, error } = useLoaderData<typeof loader>();
   const params = useParams();
+  const brandPath = brand
+    ? `/constructeurs/${brand.marque_alias}-${brand.marque_id}.html`
+    : "/blog-pieces-auto/auto";
 
   // Fonction pour obtenir l'icône de carburant
   const getFuelIcon = (fuelType: string) => {
@@ -242,14 +249,14 @@ export default function BrandModelTypes() {
       {/* Breadcrumb */}
       <PublicBreadcrumb
         items={[
-          { label: "Marques", href: "/brands" },
+          { label: "Marques", href: "/blog-pieces-auto/auto" },
           {
             label: brand?.marque_name || `Marque #${params.brandId}`,
-            href: `/brands/${params.brandId}`,
+            href: brandPath,
           },
           {
             label: model?.modele_name || "Modèle",
-            href: `/brands/${params.brandId}`,
+            href: brandPath,
           },
           { label: "Motorisations" },
         ]}
@@ -276,7 +283,7 @@ export default function BrandModelTypes() {
           </div>
         </div>
 
-        <Link to={`/brands/${params.brandId}`}>
+        <Link to={brandPath}>
           <Button variant="outline" className="flex items-center space-x-2">
             <ArrowLeft className="h-4 w-4" />
             <span>Retour au modèle</span>

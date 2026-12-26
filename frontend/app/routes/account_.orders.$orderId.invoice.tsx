@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -7,25 +6,59 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
-import { toast } from "sonner";
+import {
+  BillingDocumentSheet,
+  type Seller,
+  type SheetLine,
+  type SheetRow,
+} from "~/components/account/BillingDocumentSheet";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { formatPrice } from "~/utils/format";
+import { getInternalApiUrlFromRequest } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
+import { getProxyHeaders } from "~/utils/proxy-headers.server";
 import { requireAuth } from "../auth/unified.server";
 
-export const meta: MetaFunction = () => createNoIndexMeta("Facture");
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) =>
+  createNoIndexMeta(
+    loaderData?.document
+      ? `${loaderData.document.title} ${loaderData.document.number}`
+      : "Récapitulatif de commande",
+  );
+
+/** Facture ou avoir émis, prêt à afficher (`buildDocumentView`, backend). */
+export interface BillingDocument {
+  kind: "invoice" | "credit_note";
+  title: string;
+  number: string;
+  meta: SheetRow[];
+  seller: Seller;
+  parties: Array<{ title: string; lines: string[] }>;
+  lines: SheetLine[];
+  totals: { ttc: string; tvaLabel: string; tva: string; ht: string };
+  settlement: { strong: string; text: string | null };
+  notes: string[];
+}
+
+interface CustomerDocuments {
+  seller: Seller | null;
+  documents: BillingDocument[];
+  /** Vrai si le backend n'a pas répondu : ce n'est pas « aucune facture ». */
+  unavailable: boolean;
+}
 
 // Types
 interface InvoiceAddress {
-  civility?: string;
-  name: string;
-  firstName?: string;
-  address: string;
-  zipCode: string;
-  city: string;
-  country: string;
+  civility: string | null;
+  lastName: string | null;
+  firstName: string | null;
+  address: string | null;
+  zipCode: string | null;
+  city: string | null;
+  country: string | null;
 }
 
 interface InvoiceOrderLine {
@@ -37,33 +70,56 @@ interface InvoiceOrderLine {
 }
 
 interface InvoiceOrder {
-  id: number;
-  orderId: string; // ORD_PARENT/A
+  id: string;
   date: string;
   datePay?: string;
-  info?: string;
+  // Montants enregistrés dans la commande, jamais recalculés ici.
   amountTTC: number;
-  depositTTC: number;
   shippingFeeTTC: number;
-  totalTTC: number;
+  depositTTC: number;
+  totalTTC: number; // le montant que le paiement utilise
+  hasAmountDetail: boolean; // false si le détail ne donne pas le total
   isPaid: boolean;
   isSupplementOrder: boolean; // true si ORD_PARENT != 0
   parentOrderId?: string;
 
-  // Customer
-  customer: {
-    id: number;
-    email: string;
-    phone?: string;
-    mobile?: string;
-  };
-
   // Addresses
-  billingAddress: InvoiceAddress;
-  deliveryAddress: InvoiceAddress;
+  billingAddress: InvoiceAddress | null;
+  deliveryAddress: InvoiceAddress | null;
 
   // Lines
   lines: InvoiceOrderLine[];
+}
+
+/** Facture et avoirs de la commande ; le backend vérifie le propriétaire. */
+async function loadDocuments(
+  orderId: string,
+  request: Request,
+  headers: HeadersInit,
+): Promise<CustomerDocuments> {
+  try {
+    const response = await fetch(
+      getInternalApiUrlFromRequest(
+        `/api/orders/${encodeURIComponent(orderId)}/invoice`,
+        request,
+      ),
+      { headers },
+    );
+    if (response.ok) {
+      const body = await response.json();
+      return {
+        seller: body.seller ?? null,
+        documents: body.documents ?? [],
+        unavailable: false,
+      };
+    }
+    logger.error(
+      `Documents de la commande ${orderId} : réponse ${response.status}`,
+    );
+  } catch (error) {
+    logger.error(`Documents de la commande ${orderId} :`, error);
+  }
+  return { seller: null, documents: [], unavailable: true };
 }
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -74,63 +130,57 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw new Response("Order ID manquant", { status: 400 });
   }
 
-  // Récupérer les données de la commande avec JOIN sur les adresses
+  const headers = {
+    Accept: "application/json",
+    Cookie: request.headers.get("Cookie") || "",
+    ...getProxyHeaders(request),
+  };
+  // Le backend vérifie que la commande appartient au client connecté.
   const response = await fetch(
-    `${process.env.SUPABASE_URL}/rest/v1/___xtr_order?select=*,___xtr_customer!inner(*),___xtr_customer_billing_address!inner(*),___xtr_customer_delivery_address!inner(*),___xtr_order_line(*)&ord_id=eq.${orderId}`,
-    {
-      headers: {
-        apikey: process.env.SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${process.env.SUPABASE_ANON_KEY!}`,
-      },
-    },
+    getInternalApiUrlFromRequest(
+      `/api/orders/${encodeURIComponent(orderId)}?view=invoice`,
+      request,
+    ),
+    { headers },
   );
 
+  if (response.status === 404) {
+    throw new Response("Commande non trouvée", { status: 404 });
+  }
   if (!response.ok) {
     throw new Response("Erreur lors de la récupération de la commande", {
       status: 500,
     });
   }
 
-  const orders = await response.json();
+  const { data: orderData } = await response.json();
 
-  if (!orders || orders.length === 0) {
-    throw new Response("Commande non trouvée", { status: 404 });
+  const amountTTC = parseFloat(orderData.ord_amount_ttc || 0);
+  const shippingFeeTTC = parseFloat(orderData.ord_shipping_fee_ttc || 0);
+  const depositTTC = parseFloat(orderData.ord_deposit_ttc || 0);
+  const totalTTC = parseFloat(orderData.ord_total_ttc || 0);
+
+  // Quelques commandes de 2025 portent un détail qui ne donne pas leur total :
+  // la page montre alors le seul total enregistré, pas une addition fausse.
+  const hasAmountDetail =
+    Math.round((amountTTC + shippingFeeTTC + depositTTC) * 100) ===
+    Math.round(totalTTC * 100);
+  if (!hasAmountDetail) {
+    logger.warn(
+      `Récapitulatif : articles, port et consignes ne donnent pas le total enregistré de la commande ${orderData.ord_id}`,
+    );
   }
-
-  const orderData = orders[0];
-
-  // Vérifier que la commande appartient au client connecté
-  if (orderData.ord_cst_id !== user.id) {
-    throw new Response("Accès non autorisé", { status: 403 });
-  }
-
-  // Récupérer les lignes de commande
-  const linesResponse = await fetch(
-    `${process.env.SUPABASE_URL}/rest/v1/___xtr_order_line?orl_ord_id=eq.${orderId}`,
-    {
-      headers: {
-        apikey: process.env.SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${process.env.SUPABASE_ANON_KEY!}`,
-      },
-    },
-  );
-
-  const lines = linesResponse.ok ? await linesResponse.json() : [];
 
   // Mapper les données
   const invoice: InvoiceOrder = {
     id: orderData.ord_id,
-    orderId:
-      orderData.ord_parent && orderData.ord_parent !== "0"
-        ? `${orderData.ord_id}/A`
-        : `${orderData.ord_id}/A`,
     date: orderData.ord_date,
     datePay: orderData.ord_date_pay,
-    info: orderData.ord_info,
-    amountTTC: parseFloat(orderData.ord_amount_ttc || 0),
-    depositTTC: parseFloat(orderData.ord_deposit_ttc || 0),
-    shippingFeeTTC: parseFloat(orderData.ord_shipping_fee_ttc || 0),
-    totalTTC: parseFloat(orderData.ord_total_ttc || 0),
+    amountTTC,
+    shippingFeeTTC,
+    depositTTC,
+    totalTTC,
+    hasAmountDetail,
     // `ord_is_pay` est une colonne texte ('1' / '0').
     isPaid:
       orderData.ord_is_pay === "1" ||
@@ -142,34 +192,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         ? orderData.ord_parent
         : undefined,
 
-    customer: {
-      id: orderData.___xtr_customer?.cst_id,
-      email: orderData.___xtr_customer?.cst_mail,
-      phone: orderData.___xtr_customer?.cst_tel,
-      mobile: orderData.___xtr_customer?.cst_gsm,
-    },
+    billingAddress: orderData.billing_address,
+    deliveryAddress: orderData.delivery_address,
 
-    billingAddress: {
-      civility: orderData.___xtr_customer_billing_address?.cba_civility,
-      name: orderData.___xtr_customer_billing_address?.cba_name,
-      firstName: orderData.___xtr_customer_billing_address?.cba_fname,
-      address: orderData.___xtr_customer_billing_address?.cba_address,
-      zipCode: orderData.___xtr_customer_billing_address?.cba_zip_code,
-      city: orderData.___xtr_customer_billing_address?.cba_city,
-      country: orderData.___xtr_customer_billing_address?.cba_country,
-    },
-
-    deliveryAddress: {
-      civility: orderData.___xtr_customer_delivery_address?.cda_civility,
-      name: orderData.___xtr_customer_delivery_address?.cda_name,
-      firstName: orderData.___xtr_customer_delivery_address?.cda_fname,
-      address: orderData.___xtr_customer_delivery_address?.cda_address,
-      zipCode: orderData.___xtr_customer_delivery_address?.cda_zip_code,
-      city: orderData.___xtr_customer_delivery_address?.cda_city,
-      country: orderData.___xtr_customer_delivery_address?.cda_country,
-    },
-
-    lines: lines.map((line: any) => ({
+    lines: (orderData.lines ?? []).map((line: any) => ({
       id: line.orl_id,
       productName: line.orl_pg_name,
       unitPriceTTC: parseFloat(line.orl_art_price_sell_unit_ttc || 0),
@@ -178,331 +204,234 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     })),
   };
 
-  return { invoice, user };
+  const { seller, documents, unavailable } = await loadDocuments(
+    orderId,
+    request,
+    headers,
+  );
+  const asked = new URL(request.url).searchParams.get("document");
+  const document =
+    documents.find((d) => d.number === asked) ?? documents[0] ?? null;
+
+  return { invoice, user, seller, documents, document, unavailable };
+}
+
+function addressLines(address: InvoiceAddress | null): string[] {
+  if (!address) return ["Adresse non enregistrée"];
+  return [
+    [address.civility, address.firstName, address.lastName],
+    [address.address],
+    [address.zipCode, address.city],
+    [address.country],
+  ]
+    .map((parts) => parts.filter(Boolean).join(" "))
+    .filter(Boolean);
+}
+
+const frDate = (value: string) => new Date(value).toLocaleDateString("fr-FR");
+
+/** Facture ou avoir émis : la même vue que le PDF. */
+function IssuedDocument({ document }: { document: BillingDocument }) {
+  const { totals } = document;
+  return (
+    <BillingDocumentSheet
+      {...document}
+      totalTtc={totals.ttc}
+      after={[
+        { label: totals.tvaLabel, value: totals.tva },
+        { label: "Total HT", value: totals.ht },
+      ]}
+    />
+  );
+}
+
+/**
+ * Commande sans facture émise. Le mot « Facture » n'y figure pas : il est
+ * réservé à un document qui porte un vrai numéro.
+ */
+function OrderSummary({
+  invoice,
+  seller,
+}: {
+  invoice: InvoiceOrder;
+  seller: Seller | null;
+}) {
+  const title = invoice.isSupplementOrder
+    ? invoice.isPaid
+      ? "Supplément payé"
+      : "Supplément à payer"
+    : invoice.isPaid
+      ? "Commande payée"
+      : "Bon de commande";
+  const meta = [
+    { label: "Commande", value: String(invoice.id) },
+    ...(invoice.parentOrderId
+      ? [{ label: "Commande d'origine", value: String(invoice.parentOrderId) }]
+      : []),
+    { label: "Date de commande", value: frDate(invoice.date) },
+    ...(invoice.isPaid && invoice.datePay
+      ? [{ label: "Date de paiement", value: frDate(invoice.datePay) }]
+      : []),
+  ];
+  return (
+    <BillingDocumentSheet
+      title={title}
+      meta={meta}
+      seller={seller}
+      parties={[
+        {
+          title: "Adresse de facturation",
+          lines: addressLines(invoice.billingAddress),
+        },
+        {
+          title: "Adresse de livraison",
+          lines: addressLines(invoice.deliveryAddress),
+        },
+      ]}
+      lines={invoice.lines.map((line) => ({
+        label: line.productName,
+        quantity: String(line.quantity),
+        unitTtc: formatPrice(line.unitPriceTTC),
+        totalTtc: formatPrice(line.totalPriceTTC),
+      }))}
+      before={
+        invoice.hasAmountDetail
+          ? [
+              {
+                label: "Sous-total articles",
+                value: formatPrice(invoice.amountTTC),
+              },
+              {
+                label: "Frais de port",
+                value: formatPrice(invoice.shippingFeeTTC),
+              },
+              ...(invoice.depositTTC > 0
+                ? [
+                    {
+                      label: "Consignes",
+                      value: formatPrice(invoice.depositTTC),
+                    },
+                  ]
+                : []),
+            ]
+          : []
+      }
+      totalTtc={formatPrice(invoice.totalTTC)}
+    />
+  );
 }
 
 export default function OrderInvoice() {
-  const { invoice } = useLoaderData<typeof loader>();
-  const [paymentMethod, setPaymentMethod] = useState<"PAYBOX" | "PAYPAL">(
-    "PAYBOX",
-  );
-
-  // Calculer le total des lignes
-  const linesTotal = invoice.lines.reduce(
-    (sum, line) => sum + line.totalPriceTTC,
-    0,
-  );
+  const { invoice, seller, documents, document, unavailable } =
+    useLoaderData<typeof loader>();
+  const pdfHref =
+    document &&
+    `/api/orders/${encodeURIComponent(invoice.id)}/${
+      document.kind === "invoice"
+        ? "invoice"
+        : `credit-notes/${document.number}`
+    }.pdf`;
 
   return (
     <div className="container-fluid invoice-page bg-white">
-      <div className="max-w-5xl mx-auto p-8">
-        {/* En-tête avec logo et informations commande */}
-        <div className="grid grid-cols-12 gap-6 mb-8">
-          <div className="col-span-12 md:col-span-3">
-            <div className="border p-4 rounded">
-              <img
-                src="/assets/img/automecanik.png"
-                alt="AutoMecanik"
-                className="w-full h-auto"
-              />
-            </div>
-          </div>
-
-          <div className="col-span-12 md:col-span-4">{/* Espace vide */}</div>
-
-          <div className="col-span-12 md:col-span-5">
-            <div className="border border-gray-300 rounded-lg p-4 space-y-2">
-              {/* Titre selon le type et statut */}
-              <div className="flex justify-between">
-                <span className="font-semibold">
-                  {invoice.isPaid
-                    ? "Facture n°"
-                    : invoice.isSupplementOrder
-                      ? "Supplément n°"
-                      : "Bon de commande n°"}
-                </span>
-                <span>{invoice.orderId}</span>
-              </div>
-
-              {/* Date de commande */}
-              <div className="flex justify-between">
-                <span className="font-semibold">Date</span>
-                <span>
-                  {new Date(invoice.date).toLocaleDateString("fr-FR")}
-                </span>
-              </div>
-
-              {/* Date de paiement si payé */}
-              {invoice.isPaid && invoice.datePay && (
-                <div className="flex justify-between">
-                  <span className="font-semibold">Date de paiement</span>
-                  <span>
-                    {new Date(invoice.datePay).toLocaleDateString("fr-FR")}
-                  </span>
-                </div>
-              )}
-
-              {/* Référence commande parent si supplément */}
-              {invoice.isSupplementOrder && invoice.parentOrderId && (
-                <div className="flex justify-between">
-                  <span className="font-semibold">Commande parente n°</span>
-                  <span>{invoice.parentOrderId}/A</span>
-                </div>
-              )}
-
-              {/* Total */}
-              <div className="flex justify-between border-t pt-2 mt-2">
-                <span className="font-semibold">Total TTC</span>
-                <span className="font-bold">
-                  {invoice.totalTTC.toFixed(2)} €
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Adresses facturation et livraison */}
-        <div className="grid grid-cols-2 gap-6 mb-6">
-          <div className="border border-gray-200 rounded p-4">
-            <h3 className="font-semibold mb-2 underline">Facturée à :</h3>
-            <p>
-              {invoice.billingAddress.civility} {invoice.billingAddress.name}{" "}
-              {invoice.billingAddress.firstName}
-            </p>
-            <p>{invoice.billingAddress.address}</p>
-            <p>
-              {invoice.billingAddress.zipCode} {invoice.billingAddress.city},{" "}
-              {invoice.billingAddress.country}
-            </p>
-          </div>
-
-          <div className="border border-gray-200 rounded p-4">
-            <h3 className="font-semibold mb-2 underline">Livrée à :</h3>
-            <p>
-              {invoice.deliveryAddress.civility} {invoice.deliveryAddress.name}{" "}
-              {invoice.deliveryAddress.firstName}
-            </p>
-            <p>{invoice.deliveryAddress.address}</p>
-            <p>
-              {invoice.deliveryAddress.zipCode} {invoice.deliveryAddress.city},{" "}
-              {invoice.deliveryAddress.country}
-            </p>
-          </div>
-        </div>
-
-        {/* Tableau des produits */}
-        <div className="border border-gray-300 rounded-lg overflow-hidden mb-6">
-          <div className="grid grid-cols-12 bg-gray-100 border-b border-gray-300 font-semibold p-3 text-center">
-            <div className="col-span-5">Désignation</div>
-            <div className="col-span-3">PU TTC</div>
-            <div className="col-span-1">QTE</div>
-            <div className="col-span-3">PT TTC</div>
-          </div>
-
-          {invoice.lines.map((line) => (
-            <div
-              key={line.id}
-              className="grid grid-cols-12 border-b border-gray-200 p-3 text-sm"
-            >
-              <div className="col-span-5">{line.productName}</div>
-              <div className="col-span-3 text-right">
-                {line.unitPriceTTC.toFixed(2)} €
-              </div>
-              <div className="col-span-1 text-center">{line.quantity}</div>
-              <div className="col-span-3 text-right font-semibold">
-                {line.totalPriceTTC.toFixed(2)} €
-              </div>
-            </div>
-          ))}
-
-          {/* Total */}
-          <div className="grid grid-cols-12 bg-gray-50 p-4">
-            <div className="col-span-7 md:col-span-9"></div>
-            <div className="col-span-5 md:col-span-3">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">Total TTC</span>
-                <span className="text-lg font-bold">
-                  {linesTotal.toFixed(2)} €
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Section paiement (uniquement pour suppléments non payés) */}
-        {invoice.isSupplementOrder && !invoice.isPaid && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="border border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors">
-                <img
-                  src="/assets/img/pay-paybox.jpg"
-                  alt="Paybox"
-                  className="w-full max-w-xs mx-auto mb-3"
-                />
-                <p className="mb-3">Carte bancaire</p>
-                <input
-                  type="radio"
-                  name="paymethod"
-                  value="PAYBOX"
-                  checked={paymentMethod === "PAYBOX"}
-                  onChange={(e) => setPaymentMethod(e.target.value as "PAYBOX")}
-                  className="w-4 h-4"
-                />
-              </div>
-
-              <div className="border border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors">
-                <img
-                  src="/assets/img/pay-paypal.jpg"
-                  alt="PayPal"
-                  className="w-full max-w-xs mx-auto mb-3"
-                />
-                <p className="mb-3">PayPal</p>
-                <input
-                  type="radio"
-                  name="paymethod"
-                  value="PAYPAL"
-                  checked={paymentMethod === "PAYPAL"}
-                  onChange={(e) => setPaymentMethod(e.target.value as "PAYPAL")}
-                  className="w-4 h-4"
-                />
-              </div>
-            </div>
-
-            <div className="border border-primary bg-primary/10 rounded-lg p-4">
-              <p className="text-sm">
-                En cliquant sur le bouton « Payer maintenant », vous acceptez de
-                vous conformer aux{" "}
-                <a
-                  href="/conditions-generales-de-vente.html"
-                  target="_blank"
-                  className="text-blue-600 underline hover:text-blue-800"
-                >
-                  Conditions générales de vente
-                </a>{" "}
-                que vous reconnaissez avoir lues, comprises et acceptées dans
-                leur intégralité.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <form
-                method="post"
-                action="/api/payments/proceed-supplement"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-
-                  try {
-                    const response = await fetch(
-                      "/api/payments/proceed-supplement",
-                      {
-                        method: "POST",
-                        credentials: "include",
-                        headers: {
-                          "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                          orderId: invoice.id,
-                          paymentMethod: paymentMethod,
-                        }),
-                      },
-                    );
-
-                    if (response.ok) {
-                      const result = await response.json();
-                      // Rediriger vers la passerelle de paiement
-                      if (result.data?.redirectUrl) {
-                        toast.loading("Redirection vers le paiement...", {
-                          duration: 2000,
-                        });
-                        window.location.href = result.data.redirectUrl;
-                      }
-                    } else {
-                      toast.error("Erreur d'initialisation du paiement", {
-                        description: "Veuillez réessayer plus tard",
-                        duration: 4000,
-                      });
+      <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:p-8">
+        {documents.length > 1 && (
+          <nav aria-label="Documents de la commande" className="no-print">
+            <ul className="flex flex-wrap gap-2 text-sm">
+              {documents.map((d) => (
+                <li key={d.number}>
+                  <Link
+                    to={`?document=${d.number}`}
+                    aria-current={
+                      d.number === document?.number ? "page" : undefined
                     }
-                  } catch (error) {
-                    // Propager les Response HTTP (404, etc.) telles quelles
-                    if (error instanceof Response) {
-                      throw error;
-                    }
-                    logger.error("Payment error:", error);
-                    toast.error("Erreur de paiement", {
-                      description:
-                        "Une erreur est survenue lors de l'initialisation",
-                      duration: 4000,
-                    });
-                  }
-                }}
-              >
-                <Button
-                  className="font-bold py-3 px-8 rounded-lg text-lg"
-                  variant="green"
-                  type="submit"
-                >
-                  \n Payer maintenant\n
-                </Button>
-              </form>
-            </div>
-          </div>
+                    className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+                  >
+                    {d.title} {d.number}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
 
-        {/* Message si déjà payé */}
-        {invoice.isPaid && (
-          <Alert intent="success">
+        {document ? (
+          <IssuedDocument document={document} />
+        ) : (
+          <OrderSummary invoice={invoice} seller={seller} />
+        )}
+
+        {unavailable && (
+          <Alert intent="warning">
             <p>
-              ✓ Cette commande a été payée le{" "}
-              {invoice.datePay
-                ? new Date(invoice.datePay).toLocaleDateString("fr-FR")
-                : "N/A"}
+              Les documents comptables de cette commande sont momentanément
+              indisponibles. Réessayez dans quelques minutes.
             </p>
           </Alert>
         )}
 
-        {/* Pied de page */}
-        <div className="border-t border-gray-300 pt-6 mt-8 text-center text-sm text-gray-600">
-          <p className="mb-1">AUTO PIECES EQUIPEMENTS</p>
-          <p className="mb-1">
-            184 AVENUE ARISTIDE BRIAND 93320 LES PAVILLONS SOUS BOIS
-          </p>
-          <p className="mb-1">TEL 0177695892 SASU au capital de 10000 euro</p>
-          <p className="mb-1">
-            RCS Bobigny siret 82049999400010 N° tva FR58820499994 CODE APE4531Z
-          </p>
-          <p>WWW.AUTOMECANIK.COM</p>
-        </div>
+        {/* Message si déjà payé ; une facture porte déjà son règlement */}
+        {!document && invoice.isPaid && (
+          <Alert intent="success">
+            <p>
+              {invoice.datePay
+                ? `✓ Cette commande a été payée le ${frDate(invoice.datePay)}`
+                : "✓ Cette commande a été payée"}
+            </p>
+          </Alert>
+        )}
 
         {/* Boutons d'action */}
-        <div className="flex gap-4 justify-center mt-8">
-          <Link
-            to={`/account/orders/${invoice.id}`}
-            className="bg-gray-600 hover:bg-gray-700 text-white py-2 px-6 rounded transition-colors"
-          >
-            ← Retour à la commande
-          </Link>
-
-          <button
-            onClick={() => window.print()}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground py-2 px-6 rounded transition-colors"
-          >
-            🖨️ Imprimer
-          </button>
+        <div className="no-print flex flex-col justify-center gap-3 sm:flex-row">
+          {pdfHref && document && (
+            <Button asChild>
+              <a href={pdfHref} download>
+                {document.kind === "invoice"
+                  ? "Télécharger la facture (PDF)"
+                  : "Télécharger l'avoir (PDF)"}
+              </a>
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => window.print()}>
+            Imprimer
+          </Button>
+          <Button asChild variant="outline">
+            <Link to={`/account/orders/${invoice.id}`}>
+              Retour à la commande
+            </Link>
+          </Button>
         </div>
       </div>
 
-      {/* Styles pour l'impression */}
+      {/* Impression : la feuille seule. Le bandeau, le pied de page et les
+          éléments flottants viennent de la racine du site, hors de cette route :
+          tout ce qui ne contient pas la page est masqué. */}
       <style>{`
+        @page {
+          size: A4;
+          margin: 12mm;
+        }
         @media print {
-          .no-print {
+          .no-print,
+          body *:not(.invoice-page, .invoice-page *, :has(.invoice-page)) {
             display: none !important;
           }
-          body {
+          body,
+          body :has(.invoice-page) {
             background: white !important;
+            min-height: 0 !important;
           }
           .invoice-page {
             max-width: 100% !important;
             padding: 0 !important;
+          }
+          .invoice-page > div {
+            max-width: none !important;
+            padding: 0 !important;
+          }
+          .invoice-page tr,
+          .invoice-page dl {
+            break-inside: avoid;
           }
         }
       `}</style>

@@ -46,7 +46,10 @@ const SafeCompatTable = memo(function SafeCompatTable({
   const displayRows =
     rows && rows.length > 0
       ? rows.slice(0, 6)
-      : getDefaultSafeTableRows(inferFamilyKey(gammeName || "", familleName));
+      : getDefaultSafeTableRows(
+          inferFamilyKey(gammeName || "", familleName),
+          gammeName || "",
+        );
 
   return (
     <div className="bg-blue-50/50 border border-blue-200 rounded-xl overflow-hidden">

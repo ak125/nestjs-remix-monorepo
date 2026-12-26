@@ -149,11 +149,6 @@ const MAPPING: MigrationEntry[] = [
     rationale: 'R6_GUIDE_ACHAT validator (suffix match)',
   },
   {
-    filename: 'r6-image-prompt.md',
-    role: RoleId.R6_GUIDE_ACHAT,
-    rationale: 'ADR-037: ambiguous R6 prefix, generates buying guide images',
-  },
-  {
     filename: 'r6-keyword-planner.md',
     role: RoleId.R6_GUIDE_ACHAT,
     rationale: 'ADR-037: ambiguous R6 prefix, plans buying guide KWs',

@@ -2,8 +2,6 @@ import {
   Image,
   ExternalLink,
   AlertTriangle,
-  RefreshCw,
-  Loader2,
   CheckCircle,
   XCircle,
   ChevronDown,
@@ -209,20 +207,6 @@ function GammeDetail({
   score: QAScore;
   onScoreChange: (s: QAScore) => void;
 }) {
-  const [generating, setGenerating] = useState(false);
-
-  const handleGenerate = async () => {
-    setGenerating(true);
-    await fetch(
-      `/api/admin/r1-image-prompts/generate/${encodeURIComponent(data.alias)}`,
-      {
-        method: "POST",
-      },
-    );
-    setGenerating(false);
-    window.location.reload();
-  };
-
   const staleCount = data.prompts.filter((p) => p.rip_stale).length;
   const avgRichness =
     data.prompts.length > 0
@@ -253,25 +237,12 @@ function GammeDetail({
               <ExternalLink className="h-3 w-3 mr-1" /> Page
             </a>
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleGenerate}
-            disabled={generating}
-          >
-            {generating ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
-            ) : (
-              <RefreshCw className="h-3 w-3 mr-1" />
-            )}
-            Générer prompts
-          </Button>
         </div>
       </div>
       {/* Status badges */}
       <div className="flex gap-3 text-xs">
         <span>
-          RAG richness: <strong>{avgRichness.toFixed(1)}</strong>
+          Ancien score RAG <strong>{avgRichness.toFixed(1)}</strong>
         </span>
         {staleCount > 0 && (
           <Badge variant="destructive" className="text-[10px]">
@@ -427,7 +398,7 @@ export default function AdminR1QA() {
                 <th className="text-left p-3">Gamme</th>
                 <th className="text-center p-3">Images</th>
                 <th className="text-center p-3">Blocs</th>
-                <th className="text-center p-3">RAG</th>
+                <th className="text-center p-3">RAG historique</th>
                 <th className="text-center p-3">Score QA</th>
                 <th className="text-center p-3">Actions</th>
               </tr>

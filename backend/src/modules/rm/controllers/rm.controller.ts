@@ -13,6 +13,7 @@ import {
   Req,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { PiecePriceDataService } from '../../../database/services/piece-price-data.service';
 import type { Request } from 'express';
 import {
   OperationFailedException,
@@ -25,7 +26,10 @@ import {
 import { RmAlternativesService } from '../services/rm-alternatives.service';
 import { RmSoft404TrackerService } from '../services/rm-soft404-tracker.service';
 import { TrackSoft404BodySchema } from '../dto/alternatives-v2.dto';
-import { classifyPageV2Result } from '../utils/page-v2-response';
+import {
+  classifyPageV2Result,
+  withSellablePrices,
+} from '../utils/page-v2-response';
 
 /**
  * 🏗️ RM Controller
@@ -46,6 +50,7 @@ export class RmController {
     private readonly rmBuilder: RmBuilderService,
     private readonly rmAlternatives: RmAlternativesService,
     private readonly rmTracker: RmSoft404TrackerService,
+    private readonly prices: PiecePriceDataService,
   ) {}
 
   /**
@@ -189,8 +194,19 @@ export class RmController {
           `page-v2 empty combo gamme_id=${gamme_id} vehicle_id=${vehicle_id} -> soft-404`,
         );
         return result;
-      default:
-        return result;
+      case 'ok':
+        // Le cache de la RPC peut contenir des prix arrondis à l'euro.
+        // Relire les mêmes lignes que le panier, y compris sur cache hit.
+        try {
+          return await withSellablePrices(result, this.prices);
+        } catch {
+          this.logger.error(
+            `Tarifs indisponibles gamme_id=${gamme_id} vehicle_id=${vehicle_id}`,
+          );
+          throw new ServiceUnavailableException(
+            'Tarifs temporairement indisponibles',
+          );
+        }
     }
   }
 

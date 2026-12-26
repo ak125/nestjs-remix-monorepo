@@ -13,6 +13,7 @@
  */
 
 import { SITE_ORIGIN } from '../../../config/app.config';
+import { SITE_OG_IMAGE_PATH } from '../../../config/site.constants';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎯 CONFIGURATION CENTRALISÉE - À UTILISER PARTOUT
@@ -497,11 +498,11 @@ export function buildProxyImageUrl(bucket: string, path: string): string {
  * // → 'https://www.automecanik.com/imgproxy/rs:fit:1200:630/q:85/plain/https://www.automecanik.com/storage/v1/object/public/uploads/articles/gammes-produits/catalogue/disque-frein.jpg@webp'
  *
  * @example
- * buildOgImageUrl(null) // → 'https://www.automecanik.com/logo-og.webp'
+ * buildOgImageUrl(null) // → 'https://www.automecanik.com/logo-og-v2.webp'
  */
 export function buildOgImageUrl(sourcePath?: string | null): string {
   if (!sourcePath || sourcePath === 'no.webp') {
-    return `${IMAGE_CONFIG.DOMAIN}/logo-og.webp`;
+    return `${IMAGE_CONFIG.DOMAIN}${SITE_OG_IMAGE_PATH}`;
   }
 
   // Si deja une URL absolue, l'utiliser directement comme source
