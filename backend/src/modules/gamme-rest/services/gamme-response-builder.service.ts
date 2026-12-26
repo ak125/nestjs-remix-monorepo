@@ -29,6 +29,12 @@ import {
   type NormalizeResult,
   type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
+import {
+  MAX_BLOCKS,
+  MAX_LINKS_PER_BLOCK,
+  type R1RelatedBlocksPayload,
+  type R1RelatedLink,
+} from '../types/r1-related-links.types';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
   R6GuideLinkPolicyService,
@@ -323,19 +329,7 @@ export class GammeResponseBuilderService {
     }
 
     // ── R1 Related Resources: maillage contextuel ──
-    let relatedResources: {
-      blocks: Array<{
-        kind: string;
-        heading: string;
-        items: Array<{
-          kind: string;
-          title: string;
-          href: string;
-          reason: string;
-          score: number;
-        }>;
-      }>;
-    } = { blocks: [] };
+    let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
       relatedResources = await this.relatedResources.buildRelatedBlocks(
         pgIdNum,
@@ -415,6 +409,15 @@ export class GammeResponseBuilderService {
       this.logger.log(
         `[R6-LINKS] pg_id=${pgIdNum} consolidation=${guideLinkSnapshot.consolidationEnabled} contenu=${guideLinksChanged} lien(s) modifié(s), maillage=${itemsRemoved} lien(s) retiré(s)`,
       );
+    }
+
+    // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
+    if (
+      pgIdNum === 188 &&
+      pgAlias === 'ressort-de-suspension' &&
+      guideLinkSnapshot.conseilsAliases.has('amortisseur')
+    ) {
+      this.addAmortisseurLink(relatedResources, guideLinkCtx.linkedPaths);
     }
 
     const seoValidation = (aggregatedData?.seo_validation || {
@@ -1134,6 +1137,44 @@ export class GammeResponseBuilderService {
         gamme_links_degraded: gammeLinksDegraded ? 1 : 0,
       },
     };
+  }
+
+  private addAmortisseurLink(
+    { blocks }: R1RelatedBlocksPayload,
+    linkedPaths: ReadonlySet<string>,
+  ): void {
+    const href = '/blog-pieces-auto/conseils/amortisseur';
+    if (
+      linkedPaths.has(href) ||
+      blocks.some((block) =>
+        block.items.some(
+          (item) => item.href.split(/[?#]/)[0].replace(/\/$/, '') === href,
+        ),
+      )
+    ) {
+      return;
+    }
+
+    const link: R1RelatedLink = {
+      kind: 'avoid-confusion',
+      title: 'Consulter le guide de l’amortisseur',
+      href,
+      reason:
+        'Comparez le rôle de chaque pièce et les points à contrôler avant de choisir.',
+      score: 0,
+    };
+    const existing = blocks.find((block) => block.kind === link.kind);
+    if (existing) {
+      if (existing.items.length < MAX_LINKS_PER_BLOCK) {
+        existing.items.push(link);
+      }
+    } else if (blocks.length < MAX_BLOCKS) {
+      blocks.push({
+        kind: link.kind,
+        heading: 'Ressort de suspension ou amortisseur ?',
+        items: [link],
+      });
+    }
   }
 
   /**
