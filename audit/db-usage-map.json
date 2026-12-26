@@ -21,8 +21,8 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 566,
-    "backend_files_scanned": 1633
+    "migrations_scanned": 574,
+    "backend_files_scanned": 1636
   },
   "tables": {
     "___config": {
@@ -5959,7 +5959,9 @@
       "called_by": [],
       "called_by_count": 0,
       "defined_in_migrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20260518_seo_control_002_rpcs.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.down.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "is_trigger_function": false
     },
@@ -10057,7 +10059,9 @@
         "no-rpc-callsite"
       ],
       "defined_in_migrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20260518_seo_control_002_rpcs.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.down.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -15973,7 +15977,7 @@
     },
     {
       "file": "backend/src/modules/admin/services/seo-control.service.ts",
-      "line": 618,
+      "line": 634,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"

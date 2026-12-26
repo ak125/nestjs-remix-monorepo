@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44736,
+      "loc_total": 44752,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116701,
+      "loc_total": 116811,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -603,8 +603,8 @@
       "dirs": [
         "packages/seo-types/src"
       ],
-      "files_count": 20,
-      "loc_total": 4255,
+      "files_count": 21,
+      "loc_total": 4499,
       "has_barrel": true
     },
     "pkg-seo-url-contract": {
@@ -798,8 +798,8 @@
         "backend/src/modules/seo-logs/dto",
         "backend/src/modules/seo-logs/services"
       ],
-      "files_count": 18,
-      "loc_total": 5216,
+      "files_count": 20,
+      "loc_total": 6050,
       "has_barrel": false
     },
     "seo-monitoring": {
@@ -812,8 +812,8 @@
         "backend/src/modules/seo-monitoring/processors",
         "backend/src/modules/seo-monitoring/services"
       ],
-      "files_count": 52,
-      "loc_total": 11580,
+      "files_count": 53,
+      "loc_total": 13256,
       "has_barrel": false
     },
     "seo-projection": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 121966,
+      "loc_total": 122211,
       "has_barrel": true
     },
     "upload": {

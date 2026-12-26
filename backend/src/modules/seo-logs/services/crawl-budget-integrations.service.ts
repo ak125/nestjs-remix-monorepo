@@ -1,9 +1,65 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SITE_ORIGIN } from '../../../config/app.config';
-import { CrawlBudgetSupabaseService } from './crawl-budget-supabase.service';
+import {
+  CrawlBudgetSupabaseService,
+  type CrawlBudgetExperiment,
+} from './crawl-budget-supabase.service';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { CreateCrawlBudgetExperimentDto } from '../dto/crawl-budget-experiment.dto';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
+
+/** Motif rendu tant que la collecte GSC/GA4 de ce module n'est pas branchée. */
+export const CRAWL_BUDGET_NOT_MEASURED =
+  'Collecte GSC/GA4 du crawl budget non branchée : non mesuré';
+
+/** Motif rendu tant que la liste des URL du sitemap d'expérience n'est pas branchée. */
+export const CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED =
+  "Source des URL du sitemap d'expérience non branchée : aucun sitemap filtré";
+
+/** URL candidate au sitemap filtré d'une expérience. */
+type ExperimentSitemapUrl = {
+  url: string;
+  familyCode: string;
+  priority: number;
+};
+
+/**
+ * Sitemap filtré d'une expérience. Sans URL de départ réelle : état `WAIT`,
+ * liste vide et pas de XML, jamais un sitemap bâti sur des URL d'exemple.
+ */
+type ExperimentSitemap =
+  | { state: 'WAIT'; reason: string; urls: []; xml: null }
+  | {
+      state: 'BUILT';
+      reason: null;
+      urls: Array<{ url: string; priority: number }>;
+      xml: string;
+    };
+
+/** Baseline mesurée : les deux sources le déclarent, sinon ce n'est pas une mesure. */
+function isMeasuredBaseline(
+  baseline: CrawlBudgetExperiment['baseline'],
+): boolean {
+  return (
+    baseline?.measured?.crawl === true && baseline?.measured?.traffic === true
+  );
+}
+
+/**
+ * Expérience telle que l'API la rend. Une baseline sans provenance mesurée
+ * (dont celles écrites avec les valeurs d'exemple d'avant le marqueur
+ * `measured`) sort vide, avec un état explicite ; la ligne en base n'est pas
+ * modifiée.
+ */
+export function exposeExperiment(experiment: CrawlBudgetExperiment) {
+  const measured = isMeasuredBaseline(experiment.baseline);
+  return {
+    ...experiment,
+    baseline: measured ? experiment.baseline : null,
+    baseline_state: measured ? ('MEASURED' as const) : ('WAIT' as const),
+    baseline_reason: measured ? null : CRAWL_BUDGET_NOT_MEASURED,
+  };
+}
 
 /**
  * 🔌 Intégration Google Search Console API
@@ -19,6 +75,8 @@ export class GoogleSearchConsoleService {
    * - Nombre de pages crawlées
    * - Fréquence de crawl
    * - Indexation status
+   *
+   * Non branchée : rend `null` (non mesuré), jamais de valeurs d'exemple.
    */
   async getCrawlStats(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -33,19 +91,13 @@ export class GoogleSearchConsoleService {
     avgCrawlRate: number;
     indexedUrls: number;
     indexationRate: number;
-  }> {
+  } | null> {
     // TODO: Implémenter avec googleapis
     // Requires: OAuth2 credentials + Search Console API enabled
 
-    this.logger.warn('🚧 GSC API not yet implemented, returning mock data');
+    this.logger.warn('🚧 GSC API not yet implemented: no crawl stats (null)');
 
-    return {
-      totalCrawledUrls: 1200,
-      crawlRequestsCount: 450,
-      avgCrawlRate: 1.5,
-      indexedUrls: 1050,
-      indexationRate: 87.5,
-    };
+    return null;
   }
 
   /**
@@ -69,6 +121,8 @@ export class GoogleAnalyticsService {
 
   /**
    * 🔍 Récupérer le trafic organique via GA4 API
+   *
+   * Non branchée : rend `null` (non mesuré), jamais de valeurs d'exemple.
    */
   async getOrganicTraffic(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -81,17 +135,13 @@ export class GoogleAnalyticsService {
     organicSessions: number;
     organicConversions: number;
     organicRevenue?: number;
-  }> {
+  } | null> {
     // TODO: Implémenter avec @google-analytics/data
     // Requires: Service Account credentials + GA4 API enabled
 
-    this.logger.warn('🚧 GA4 API not yet implemented, returning mock data');
+    this.logger.warn('🚧 GA4 API not yet implemented: no traffic (null)');
 
-    return {
-      organicSessions: 4500,
-      organicConversions: 125,
-      organicRevenue: 15000,
-    };
+    return null;
   }
 }
 
@@ -106,8 +156,13 @@ export class SitemapGeneratorService {
 
   /**
    * 🏗️ Générer un sitemap filtré basé sur l'expérience
+   *
+   * Sans lien avec le sitemap servi (`sitemap-v10-pieces.service.ts` lit
+   * `min_items_threshold` en base, sans passer par ici).
    */
-  async generateFilteredSitemap(experimentId: string): Promise<string> {
+  async generateFilteredSitemap(
+    experimentId: string,
+  ): Promise<ExperimentSitemap> {
     const experiment = await this.supabase.getExperiment(experimentId);
 
     if (!experiment) {
@@ -117,10 +172,18 @@ export class SitemapGeneratorService {
       });
     }
 
-    // TODO: Récupérer toutes les URLs depuis Supabase
-    // SELECT url FROM products WHERE gamme_code NOT IN (experiment.target_families)
-
     const allUrls = await this.getAllProductUrls();
+    if (allUrls.length === 0) {
+      this.logger.warn(
+        `🚧 Sitemap filtré de l'expérience ${experimentId} : ${CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED}`,
+      );
+      return {
+        state: 'WAIT',
+        reason: CRAWL_BUDGET_SITEMAP_SOURCE_NOT_WIRED,
+        urls: [],
+        xml: null,
+      };
+    }
     const filteredUrls = this.applyFilter(
       allUrls,
       experiment.action,
@@ -132,38 +195,29 @@ export class SitemapGeneratorService {
       `🗺️ Sitemap filtré généré: ${filteredUrls.length} URLs (${experiment.action})`,
     );
 
-    return this.buildSitemapXml(filteredUrls);
+    return {
+      state: 'BUILT',
+      reason: null,
+      urls: filteredUrls,
+      xml: this.buildSitemapXml(filteredUrls),
+    };
   }
 
   /**
-   * 📦 Récupérer toutes les URLs produits depuis Supabase
+   * 📦 URL produits de départ du sitemap filtré.
+   *
+   * Non branchée : liste vide, jamais d'URL d'exemple. Le branchement lira
+   * les URL réelles du catalogue (TODO), sans en construire ni en deviner.
    */
-  private async getAllProductUrls(): Promise<
-    Array<{ url: string; familyCode: string; priority: number }>
-  > {
-    // TODO: Query Supabase
-    // const { data } = await this.supabase.from(TABLES.products).select('url, gamme_code, views_count');
-
-    // Mock data
-    return [
-      {
-        url: `${SITE_ORIGIN}/products/piece-1`,
-        familyCode: 'PIECE_MOTEUR',
-        priority: 0.8,
-      },
-      {
-        url: `${SITE_ORIGIN}/products/piece-2`,
-        familyCode: 'PNEU_VIEUX',
-        priority: 0.5,
-      },
-    ];
+  private async getAllProductUrls(): Promise<ExperimentSitemapUrl[]> {
+    return [];
   }
 
   /**
    * 🎯 Appliquer le filtre selon l'action
    */
   private applyFilter(
-    urls: Array<{ url: string; familyCode: string; priority: number }>,
+    urls: ExperimentSitemapUrl[],
     action: string,
     targetFamilies: string[],
     reductionPercent?: number,
@@ -287,12 +341,18 @@ export class CrawlBudgetOrchestratorService {
       families,
       crawl: gscStats,
       traffic: gaStats,
+      // Provenance : sans `measured` à true, la baseline n'alimente aucune
+      // recommandation (y compris les baselines écrites avant ce marqueur).
+      measured: { crawl: gscStats !== null, traffic: gaStats !== null },
       collectedAt: new Date().toISOString(),
     };
   }
 
   /**
    * 📈 Collecter métriques quotidiennes
+   *
+   * Mesure manquante : état `WAIT`, valeur `null`, aucune ligne écrite (un 0
+   * ou une valeur d'exemple en base serait lu comme un vrai résultat).
    */
   async collectDailyMetrics(experimentId: string) {
     const today = new Date().toISOString().split('T')[0];
@@ -309,7 +369,15 @@ export class CrawlBudgetOrchestratorService {
       today,
     );
 
-    return this.supabase.addMetric({
+    if (gscStats === null || gaStats === null) {
+      return {
+        state: 'WAIT' as const,
+        reason: `${CRAWL_BUDGET_NOT_MEASURED}, aucune métrique écrite`,
+        metric: null,
+      };
+    }
+
+    const metric = await this.supabase.addMetric({
       experiment_id: experimentId,
       date: today,
       total_crawled_urls: gscStats.totalCrawledUrls,
@@ -320,6 +388,7 @@ export class CrawlBudgetOrchestratorService {
       organic_sessions: gaStats.organicSessions,
       organic_conversions: gaStats.organicConversions,
     });
+    return { state: 'MEASURED' as const, reason: null, metric };
   }
 
   /**
@@ -342,6 +411,18 @@ export class CrawlBudgetOrchestratorService {
         {
           action: 'WAIT',
           reason: 'Pas encore de données collectées',
+          confidence: 1.0,
+        },
+      ];
+    }
+
+    // Baseline sans provenance mesurée (dont celles écrites avec les valeurs
+    // d'exemple d'avant ce marqueur) : aucun delta, aucune recommandation.
+    if (!isMeasuredBaseline(experiment.baseline)) {
+      return [
+        {
+          action: 'WAIT',
+          reason: `${CRAWL_BUDGET_NOT_MEASURED} (baseline), aucune recommandation calculée`,
           confidence: 1.0,
         },
       ];

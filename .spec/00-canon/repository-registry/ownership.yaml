@@ -2036,6 +2036,26 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Mandat JD (13/12/2026) : rpc_seo_conversion_v1 ne rend plus comme « page » une
+  # valeur GA4 absente ou agrégée ((not set), '', (other)). CREATE OR REPLACE gardé par
+  # md5 du corps relevé ; même famille que 20260518_seo_control_002_rpcs.sql
+  # (glob *seo_control*, D8, @ak125/admin-team), consommée par
+  # backend/src/modules/admin/services/seo-control.service.ts. Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261213_seo_conversion_rpc_url_pages_only*.sql
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: high
+    risk: medium
+  # Mandat JD (13/12/2026) : retrait du défaut 'organic' de __seo_ga4_daily.channel
+  # (table parente et partitions). Table écrite par
+  # backend/src/modules/seo-monitoring (D3, @ak125/seo-team), comme
+  # *seo_observability_partition*. Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default*.sql
+    domain: D3
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: medium
   # Textes des pages légales, téléphone de ___config et règle de marque
   # delivery_claims (mandat LR). Couvre .sql + .down.sql. Lot transverse
   # support / config / marketing : D15 / @ak125, comme #1619.
