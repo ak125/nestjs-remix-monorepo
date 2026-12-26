@@ -79,6 +79,21 @@ describe('Complément propre à l’accueil', () => {
       gammes: [{ pg_name: 'B' }, { pg_name: 'A' }],
     });
   });
+  it('convertit un identifiant texte en entier et rejette les valeurs hors plage', async () => {
+    const { controller, callRpc } = setup();
+    const gamme = { pg_name: 'Filtre', pg_alias: 'filtre' };
+    callRpc
+      .mockResolvedValueOnce({ data: [{ ...gamme, pg_id: '7' }] })
+      .mockResolvedValueOnce({
+        data: [{ ...gamme, pg_id: '9007199254740992' }],
+      });
+    await expect(
+      controller.getFamilyGammes('13', 'homepage'),
+    ).resolves.toMatchObject({ gammes: [{ pg_id: 7 }] });
+    await expect(
+      controller.getFamilyGammes('13', 'homepage'),
+    ).rejects.toMatchObject({ status: 503 });
+  });
   it('accepte une liste réellement vide', async () => {
     const { controller, callRpc } = setup();
     callRpc.mockResolvedValueOnce({ data: [], error: null });

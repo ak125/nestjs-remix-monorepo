@@ -17,9 +17,13 @@ import {
 
 const homepageGammes = z.array(
   z.object({
-    pg_id: z
-      .union([z.number(), z.string().regex(/^[1-9][0-9]*$/)])
-      .pipe(z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)),
+    pg_id: z.union([
+      z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .refine((id) => Number.isSafeInteger(Number(id))),
+    ]),
     pg_name: z.string().trim().min(1),
     pg_alias: z.string().regex(/^[a-zA-Z0-9_-]+$/),
     pg_img: z.string().nullish(),
@@ -176,6 +180,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     }
     const gammes = result.data.map(({ pg_img, ...g }) => ({
       ...g,
+      pg_id: Number(g.pg_id),
       pg_img: pg_img ?? undefined,
     }));
     if (gammes.length)
