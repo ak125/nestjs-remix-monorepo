@@ -85818,7 +85818,7 @@
         "~/components/ui/tabs"
       ],
       "kind": "config",
-      "loc": 389,
+      "loc": 332,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -86091,7 +86091,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 386,
+      "loc": 389,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -100687,7 +100687,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 249,
+      "loc": 246,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -105233,7 +105233,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 145,
+      "loc": 180,
       "owner": "@ak125",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
@@ -117450,11 +117450,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3b3f9fbd7c78d0dce90814d514272002c5dcc9b244f96cac2c9449dca5b1c045",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "150f05616c0e58b65d3d85e8e70f9c536ebfa765437c2a3006d382d8d08a1dd9",
+      "audit/registry/files.json": "d02785ba1e2f5d886fc67ae7578b8b71d990c7ad959476c11080b2cadde09320",
       "audit/registry/rpc.json": "0be44536868bb63ab5ac6c19d7b7d83d9282dcb6bf68d9298b22ced92cdf8877",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "daeb82f7a559"
+    "sotFingerprint": "68754a69ddf9"
   },
   "runtime": [
     {

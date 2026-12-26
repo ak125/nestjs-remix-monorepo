@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 610,
-      "loc_total": 119397,
+      "loc_total": 119340,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 122211,
+      "loc_total": 122246,
       "has_barrel": true
     },
     "upload": {
