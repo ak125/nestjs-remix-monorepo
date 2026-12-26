@@ -329,14 +329,18 @@ export class GammeResponseBuilderService {
     }
 
     // ── R1 Related Resources: maillage contextuel ──
+    const isSpringPage = pgIdNum === 188 && pgAlias === 'ressort-de-suspension';
+    let relatedBlocksDegraded = false;
     let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
       relatedResources = await this.relatedResources.buildRelatedBlocks(
         pgIdNum,
         pgAlias,
         pgNameSite,
+        { throwOnReadError: isSpringPage },
       );
     } catch (e) {
+      relatedBlocksDegraded = isSpringPage;
       this.logger.warn(
         `[R1-LINKS] related blocks failed pg_id=${pgIdNum}: ${e}`,
       );
@@ -413,8 +417,8 @@ export class GammeResponseBuilderService {
 
     // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
     if (
-      pgIdNum === 188 &&
-      pgAlias === 'ressort-de-suspension' &&
+      isSpringPage &&
+      !relatedBlocksDegraded &&
       guideLinkSnapshot.conseilsAliases.has('amortisseur')
     ) {
       this.addAmortisseurLink(relatedResources, guideLinkCtx.linkedPaths);
@@ -1134,7 +1138,8 @@ export class GammeResponseBuilderService {
           : antiWikiGate.reasons.join(','),
         // 1 : liens de gamme non vérifiés (repli) ou garde R4 en panne —
         // réponse à ne pas cacher.
-        gamme_links_degraded: gammeLinksDegraded ? 1 : 0,
+        gamme_links_degraded:
+          gammeLinksDegraded || relatedBlocksDegraded ? 1 : 0,
       },
     };
   }

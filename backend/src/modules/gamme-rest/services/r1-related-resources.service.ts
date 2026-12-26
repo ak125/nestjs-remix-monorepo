@@ -27,7 +27,7 @@ export class R1RelatedResourcesService extends SupabaseBaseService {
     pgId: number,
     _pgAlias: string,
     _pgName: string,
-    _options?: { referenceSlug?: string | null },
+    options?: { referenceSlug?: string | null; throwOnReadError?: boolean },
   ): Promise<R1RelatedBlocksPayload> {
     try {
       const { data: cachedPayload, error } =
@@ -44,12 +44,23 @@ export class R1RelatedResourcesService extends SupabaseBaseService {
       ) {
         return cachedPayload;
       }
+      // Une absence normale autorise les liens complémentaires. En cas de
+      // panne, le demandeur peut suspendre ces ajouts et la mise en cache.
+      if (
+        options?.throwOnReadError &&
+        cachedPayload != null &&
+        !Array.isArray(cachedPayload.blocks)
+      ) {
+        throw new Error('Invalid related blocks payload');
+      }
       if (error) {
+        if (options?.throwOnReadError) throw new Error(error.message);
         this.logger.warn(
           `[R1-related-cache] read error pg_id=${pgId}, serving empty blocks: ${error.message ?? error}`,
         );
       }
     } catch (e) {
+      if (options?.throwOnReadError) throw e;
       this.logger.warn(
         `[R1-related-cache] read failed pg_id=${pgId}, serving empty blocks: ${e instanceof Error ? e.message : e}`,
       );

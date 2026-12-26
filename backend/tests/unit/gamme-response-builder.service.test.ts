@@ -1,3 +1,4 @@
+import { R1RelatedResourcesService } from '../../src/modules/gamme-rest/services/r1-related-resources.service';
 import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/services/gamme-response-builder.service';
 import { BuyingGuideDataService } from '../../src/modules/gamme-rest/services/buying-guide-data.service';
 import { R4_CONSOLIDATION_OFF } from '../../src/modules/seo/services/r4-consolidation-policy.service';
@@ -373,6 +374,9 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       aliases: readonly string[] = ['disque-de-frein'],
       blocks: unknown[] = [],
       content = '',
+      related = {
+        buildRelatedBlocks: jest.fn().mockResolvedValue({ blocks }),
+      } as unknown as R1RelatedResourcesService,
     ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
@@ -426,11 +430,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
             content: '',
           })),
         } as any,
-        {
-          buildRelatedBlocks: jest.fn().mockResolvedValue({ blocks }),
-        } as unknown as ConstructorParameters<
-          typeof GammeResponseBuilderService
-        >[5],
+        related,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
         guideLinkPolicy,
@@ -441,6 +441,35 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
 
     const ressort = { pg_alias: 'ressort-de-suspension', pg_level: '1' };
     const guide = '/blog-pieces-auto/conseils/amortisseur';
+
+    it('R1 188 : ne conserve pas un maillage partiel en cas de panne du cache', async () => {
+      const callRpc = jest
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { message: 'timeout' } })
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce({ data: null, error: null });
+      const related: R1RelatedResourcesService = Object.assign(
+        Object.create(R1RelatedResourcesService.prototype),
+        { callRpc, logger: { warn: jest.fn() } },
+      );
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '<p>Suspension</p>',
+        related,
+      );
+      for (let i = 0; i < 2; i++) {
+        const response = await service.buildRpcV2Response('188');
+        expect(response.performance.gamme_links_degraded).toBe(1);
+        expect(response.relatedResources).toBeUndefined();
+      }
+      const recovered = await service.buildRpcV2Response('188');
+      expect(recovered.performance.gamme_links_degraded).toBe(0);
+      expect(recovered.relatedResources?.blocks[0].items[0].href).toBe(guide);
+      expect(callRpc).toHaveBeenCalledTimes(3);
+    });
 
     it('R1 188 : oriente vers le conseil 854 sans annoncer un guide Ressort', async () => {
       const result = await buildWithBlog(null, ressort, [
