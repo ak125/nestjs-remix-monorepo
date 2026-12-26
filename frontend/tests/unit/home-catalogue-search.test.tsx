@@ -43,11 +43,11 @@ const pieceLinks = () =>
     .queryAllByRole("link")
     .map((link) => [link.textContent, link.getAttribute("href")]);
 
-const renderCatalogue = () =>
+const renderCatalogue = (raw = RAW) =>
   render(
     <MemoryRouter>
       <CatalogueSection
-        families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        families={mapFamiliesToCatalog(mapFamiliesFromSplit(raw))}
       />
     </MemoryRouter>,
   );
@@ -71,13 +71,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ success: true, gammes: FILTRES }),
-    })),
-  );
+  vi.stubGlobal("fetch", vi.fn());
 });
 
 afterEach(() => {
@@ -141,4 +135,45 @@ describe("catalogue de l'accueil sans recherche", () => {
       ["Plaquette de frein", "/pieces/plaquette-de-frein-402.html"],
     ]);
   });
+});
+
+describe("dépliage des familles du catalogue", () => {
+  it.each([1, 3, 4, 5, 10, 17])(
+    "affiche les %i liens dans l'ordre fourni, sans nouvelle requête",
+    (size) => {
+      const gammes = Array.from({ length: size }, (_, i) =>
+        gamme(i + 1, `Pièce ${i + 1}`, `piece-${i + 1}`),
+      );
+      renderCatalogue({
+        catalog: { families: [{ mf_id: 13, mf_name: "Alimentation", gammes }] },
+      });
+      const links = gammes.map((g) => [
+        g.pg_name,
+        `/pieces/${g.pg_alias}-${g.pg_id}.html`,
+      ]);
+      const preview = links.slice(0, 3);
+      expect(pieceLinks()).toEqual(preview);
+      expect(
+        screen.getByText(size === 1 ? "1 gamme" : `${size} gammes`),
+      ).toBeTruthy();
+
+      const hidden = size - preview.length;
+      if (hidden === 0) {
+        expect(
+          screen.queryByRole("button", { name: /autre.*gamme/ }),
+        ).toBeNull();
+        return;
+      }
+      const name = hidden === 1 ? "+1 autre gamme" : `+${hidden} autres gammes`;
+      const button = screen.getByRole("button", { name });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(button);
+      expect(pieceLinks()).toEqual(links);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "Voir moins" }));
+      expect(pieceLinks()).toEqual(preview);
+      expect(screen.getByRole("button", { name })).toBe(button);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 });
