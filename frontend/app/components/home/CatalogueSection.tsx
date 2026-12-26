@@ -183,7 +183,7 @@ export default function CatalogueSection({
     source: CatalogFamily[];
     list: CatalogFamily[];
     state: "pending" | "finished";
-    progressed?: boolean;
+    updated?: boolean;
     target: number;
   }>();
   // Homepage remappe les mêmes données à chaque rendu. Comparer les valeurs
@@ -234,7 +234,7 @@ export default function CatalogueSection({
             list,
             state: "finished",
             target,
-            progressed: list.some((cat, i) => cat !== families[i]),
+            updated: list.some((cat, i) => cat !== families[i]),
           }
         : previous,
     );
@@ -408,8 +408,8 @@ export default function CatalogueSection({
                   {current?.state === "finished" &&
                     current.target === cat.mf_id && (
                       <p role="status">
-                        {current.progressed
-                          ? "De nouveaux liens sont disponibles. La liste reste incomplète."
+                        {current.updated
+                          ? "Liste mise à jour. Le nombre de gammes publiées diffère du total annoncé."
                           : "Impossible de compléter cette famille. Les liens disponibles restent accessibles."}
                       </p>
                     )}

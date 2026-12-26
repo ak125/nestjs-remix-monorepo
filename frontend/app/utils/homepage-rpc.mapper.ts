@@ -194,7 +194,7 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
 }
 
 // Le complément filtré peut être plus court que le total annoncé par le RPC.
-// Accepter une progression pour la même famille sans perdre de lien connu.
+// Le RPC renvoie la liste publiée, pas un delta. Une gamme peut avoir été retirée.
 export function completeCatalogFamily(
   cat: CatalogFamily,
   raw: unknown,
@@ -210,8 +210,7 @@ export function completeCatalogFamily(
     data?.success !== true ||
     !Array.isArray(gammes) ||
     data.scope !== "homepage" ||
-    data.familyId !== cat.mf_id ||
-    gammes.length <= (cat.searchGammes ?? cat.gammes).length
+    data.familyId !== cat.mf_id
   )
     return cat;
   const ids = new Set<string>();
@@ -229,8 +228,14 @@ export function completeCatalogFamily(
     ids.add(String(g.pg_id));
   }
   const searchGammes = gammes.map(toGammeLink);
-  const links = new Set(searchGammes.map((g) => g.link));
-  if (!(cat.searchGammes ?? cat.gammes).every((g) => links.has(g.link)))
+  const previous = cat.searchGammes ?? cat.gammes;
+  if (
+    previous.length === searchGammes.length &&
+    previous.every(
+      (g, i) =>
+        g.link === searchGammes[i].link && g.name === searchGammes[i].name,
+    )
+  )
     return cat;
   return {
     ...cat,

@@ -454,10 +454,48 @@ describe("récupération des listes tronquées par famille publiée", () => {
       "/api/catalog/family-gammes/1?scope=homepage",
     );
   });
+  it.each([4, 3, 2])(
+    "remplace les liens retirés par la liste publiée de %i gammes, même sans gain de taille",
+    async (size) => {
+      renderCatalogue(partial);
+      search("habitacle");
+      const updated = [FILTRES[3], FILTRES[1], FILTRES[2], FILTRES[4]].slice(
+        0,
+        size,
+      );
+      vi.mocked(fetch).mockResolvedValueOnce(published(updated));
+      fireEvent.click(recover());
+      await screen.findByRole("link", { name: "Filtre d'habitacle" });
+      expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+      search("");
+      expect(screen.getByText(new RegExp(size + " gammes sur 5"))).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Filtre à huile" })).toBeNull();
+      search("filtre à huile");
+      expect(pieceLinks().some(([name]) => name === "Filtre à huile")).toBe(
+        false,
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("retire les liens si la liste publiée est vide puis accepte un nouvel essai", async () => {
+    renderCatalogue(partial);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(published([]))
+      .mockResolvedValueOnce(published());
+    fireEvent.click(recover());
+    await screen.findByText(/0 gammes sur 5/);
+    expect(pieceLinks()).toHaveLength(0);
+    fireEvent.click(recover());
+    await screen.findByRole("button", { name: /2 autres gammes/ });
+    expect(pieceLinks()).toHaveLength(3);
+  });
   it.each([
     ["liste courte", FILTRES.slice(0, 3)],
     ["doublon", [...FILTRES.slice(0, 4), FILTRES[0]]],
-    ["liens différents", [gamme(11, "Autre", "autre"), ...FILTRES.slice(1)]],
+    [
+      "identifiant non entier",
+      [...FILTRES.slice(0, 4), gamme(1.1, "Autre", "autre")],
+    ],
     ["alias absent", [...FILTRES.slice(0, 4), gamme(11, "Autre", "")]],
   ] as const)(
     "conserve les liens et autorise un nouvel essai en cas de %s",
