@@ -243,6 +243,57 @@ describe('dates GA4 partielles lues au journal', () => {
     ).toBe('cli');
   });
 
+  describe('écriture en échec : l’absence en base n’est plus prouvée → « à reprendre par la CLI »', () => {
+    const DATE = '2026-12-01';
+    const failed = [{ date: DATE, error_class: 'db_constraint' }];
+    const proof = { backfill: [DATE], ingested: [], partial: [DATE] };
+    const cli = {
+      date: DATE,
+      run_id: 'r-18',
+      seen_at: '2026-12-18T04:00:00Z',
+      resume: 'cli',
+      resume_label: 'à reprendre par la CLI',
+      dry_run_command: `${DRY} --from ${DATE} --to ${DATE} --refresh`,
+    };
+
+    it('date dans `failed` du run qui décide', () => {
+      // Lot 1 écrit, lot 2 en échec : planifiée en rattrapage, pas « ingérée ».
+      expect(
+        summarizeGa4PartialDates(
+          [run('2026-12-18T04:00:00Z', 'r-18', { ...proof, failed })],
+          ctx,
+        ),
+      ).toEqual([cli]);
+    });
+
+    it('date dans `failed` d’un run plus récent que la preuve ; un échec plus ancien ne la retire pas', () => {
+      const proven = run('2026-12-18T04:00:00Z', 'r-18', {
+        ...proof,
+        failed: [],
+      });
+      const failure = (created_at: string) =>
+        run(created_at, 'r-ko', {
+          backfill: [DATE],
+          ingested: [],
+          partial: [],
+          failed,
+        });
+      expect(
+        summarizeGa4PartialDates(
+          [failure('2026-12-19T04:00:00Z'), proven],
+          ctx,
+        ),
+      ).toEqual([cli]);
+      // Échec du 17, puis base relue le 18 : absente, la preuve tient.
+      expect(
+        summarizeGa4PartialDates(
+          [proven, failure('2026-12-17T04:00:00Z')],
+          ctx,
+        ).map((d) => d.resume),
+      ).toEqual(['backfill']);
+    });
+  });
+
   it('run limité à des segments de pages : ne lève jamais un état partiel, même s’il a écrit des lignes', () => {
     const partialRun = run('2026-12-10T04:00:00Z', 'r-10', {
       ingested: ['2026-12-07'],

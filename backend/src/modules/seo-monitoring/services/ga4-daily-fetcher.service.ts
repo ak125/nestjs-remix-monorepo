@@ -258,16 +258,22 @@ export class Ga4DailyFetcherService {
       const message = err instanceof Error ? err.message : String(err);
       result.durationSeconds = (Date.now() - startedAt) / 1000;
       if (!dryRun) {
+        const errorClass = classifyIngestionError(err);
         await this.runsService.logFailed(this.supabase, {
           runId,
           source: 'ga4',
-          errorClass: classifyIngestionError(err),
+          errorClass,
           errorMessage: message,
           partialRowsInserted: result.rowsInserted,
           retryScheduled: false,
           extra: {
             anchor_date: options.date,
-            dates: { partial: result.partial ? [options.date] : [] },
+            // Un premier lot a pu être écrit : la date reste au journal.
+            dates: {
+              ...(fullRead ? {} : { segment: [options.date] }),
+              partial: result.partial ? [options.date] : [],
+              failed: [{ date: options.date, error_class: errorClass }],
+            },
           },
         });
       }

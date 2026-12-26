@@ -24,6 +24,8 @@ const mockGa4Db: {
   rows: Map<string, Row>;
   upserts: Row[][];
   presenceReads: string[];
+  /** Rang (à partir de 1) du lot dont l'écriture échoue. */
+  failUpsertNo?: number;
 } = { rows: new Map(), upserts: [], presenceReads: [] };
 
 jest.mock('@supabase/supabase-js', () => ({
@@ -49,6 +51,8 @@ jest.mock('@supabase/supabase-js', () => ({
       },
       upsert: async (batch: Row[]) => {
         mockGa4Db.upserts.push(batch);
+        if (mockGa4Db.upserts.length === mockGa4Db.failUpsertNo)
+          return { error: { code: '23514', message: 'lot refusé' } };
         for (const r of batch)
           mockGa4Db.rows.set(`${r.date}|${r.page}|${r.channel}`, r);
         return { error: null };
@@ -681,6 +685,58 @@ describe('Ga4DailyFetcherService — dimension absente, avant et après 2027', (
       ).toEqual([]);
     }
   });
+
+  it.each([
+    ['par segment', { pagePathPatterns: ['/pieces'] }, { segment: [GA4_DAY] }],
+    ['complet', {}, {}],
+  ])(
+    'run %s en échec après un premier lot écrit : date au journal, la preuve d’absence antérieure ne vaut plus',
+    async (_label, opts, segment) => {
+      const rows = Array.from({ length: 1001 }, (_, i) =>
+        ga4Cell(`/pieces/${i}`, 'Direct'),
+      );
+      const { service, runs } = await buildService(
+        jest.fn().mockResolvedValue([{ rows, rowCount: rows.length }]),
+      );
+      mockGa4Db.failUpsertNo = 2;
+      try {
+        await expect(
+          service.fetchAndPersist({ date: GA4_DAY, ...opts }),
+        ).rejects.toThrow('lot refusé');
+      } finally {
+        mockGa4Db.failUpsertNo = undefined;
+      }
+      expect(storedRows()).toHaveLength(1000);
+      const { dates } = runs.logFailed.mock.calls[0][1].extra;
+      const event = (created_at: string, run_id: string, d: unknown) => ({
+        created_at,
+        payload: { source: 'ga4', run_id, dates: d },
+      });
+      expect(
+        summarizeGa4PartialDates(
+          [
+            event('2027-01-19T09:00:00Z', 'r-ko', dates),
+            event('2027-01-18T04:00:00Z', 'r-18', {
+              backfill: [GA4_DAY],
+              ingested: [],
+              partial: [GA4_DAY],
+            }),
+          ],
+          {
+            todayUtc: '2027-01-20',
+            rollingDays: 1,
+            lookbackDays: 120,
+            floorDate: '2026-06-01',
+          },
+        ).map((d) => [d.date, d.run_id, d.resume]),
+      ).toEqual([[GA4_DAY, 'r-18', 'cli']]);
+      expect(dates).toEqual({
+        ...segment,
+        partial: [],
+        failed: [{ date: GA4_DAY, error_class: expect.any(String) }],
+      });
+    },
+  );
 
   it('chemin atypique (ni « /… » ni marqueur) : rejeté et journalisé, date partielle ; toute ligne écrite passe GA4DailyRowSchema', async () => {
     const { result, runs } = await ingest([

@@ -136,7 +136,9 @@ const isoDates = (v: unknown): string[] =>
  * sans descendre sous `floorDate`, les dates absentes de la base
  * (« rattrapage »). L'absence en base est prouvée par le run qui décide : il a
  * planifié la date en rattrapage (`backfill`) et n'en a écrit aucune ligne.
- * Sans cette preuve, une date hors fenêtre glissante n'est relue par aucun
+ * Une écriture en échec (`failed`) a pu laisser un premier lot en base : dans ce
+ * run ou un run plus récent, comme un run par segment plus récent, elle retire
+ * la preuve. Sans preuve, une date hors fenêtre glissante n'est relue par aucun
  * passage à venir : « à reprendre par la CLI ». Aucune reprise n'est lancée
  * d'ici.
  */
@@ -154,8 +156,8 @@ export function summarizeGa4PartialDates(
   const backfillFrom =
     lookbackFrom < ctx.floorDate ? ctx.floorDate : lookbackFrom;
   const latest = new Map<string, Ga4PartialDate | null>();
-  // Dates écrites par un run par segment plus récent : présence en base inconnue.
-  const segmentWritten = new Set<string>();
+  // Dates d'un run plus récent, par segment ou en échec : présence en base inconnue.
+  const presenceUnknown = new Set<string>();
   for (const event of events) {
     const payload = (event.payload ?? {}) as {
       run_id?: unknown;
@@ -166,6 +168,11 @@ export function summarizeGa4PartialDates(
     const ingested = new Set(isoDates(dates.ingested));
     const backfill = new Set(isoDates(dates.backfill));
     const segment = new Set(isoDates(dates.segment));
+    const failed = new Set(
+      isoDates(
+        Array.isArray(dates.failed) ? dates.failed.map((f) => f?.date) : [],
+      ),
+    );
     for (const date of [...partial, ...ingested]) {
       if (latest.has(date)) continue;
       if (!partial.has(date)) {
@@ -173,7 +180,10 @@ export function summarizeGa4PartialDates(
         continue;
       }
       const absentFromBase =
-        backfill.has(date) && !ingested.has(date) && !segmentWritten.has(date);
+        backfill.has(date) &&
+        !ingested.has(date) &&
+        !failed.has(date) &&
+        !presenceUnknown.has(date);
       const resume: Ga4PartialDate['resume'] =
         date >= rollingFrom
           ? 'rolling_window'
@@ -189,7 +199,7 @@ export function summarizeGa4PartialDates(
         dry_run_command: resume === 'cli' ? ga4RereadDryRunCommand(date) : null,
       });
     }
-    for (const date of segment) segmentWritten.add(date);
+    for (const date of [...segment, ...failed]) presenceUnknown.add(date);
   }
   return [...latest.values()]
     .filter((d): d is Ga4PartialDate => d !== null)
