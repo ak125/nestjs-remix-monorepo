@@ -4,6 +4,11 @@ description: >-
   Validator canonique R4_REFERENCE. Vérifie la pureté encyclopédique, la
   stabilité définitionnelle et l'absence de dérive procédurale, diagnostique ou
   transactionnelle.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R4_REFERENCE
 ---
 

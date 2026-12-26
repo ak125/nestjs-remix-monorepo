@@ -92,20 +92,56 @@ REPO_ROOT=$(git -C "${PWD:-$SCRIPT_ROOT}" rev-parse --show-toplevel 2>/dev/null 
 KNOW="$REPO_ROOT/.claude/knowledge"
 MEM="${HOME:-}/.claude/projects/-opt-automecanik-app/memory"
 
+# --- Corps utile d'un fichier -------------------------------------------------
+# Retiré avant le plafond, sinon ces lignes occupent la place des règles et des pièges :
+#   - le frontmatter YAML, dont seule la ligne `description:` est gardée ;
+#   - commentaires HTML et placeholders des fiches générées ;
+#   - la liste « ### Fichiers primaires » (chemins déjà donnés par la fiche elle-même,
+#     à lire à la demande).
+# Frontmatter jamais refermé => fichier rendu tel quel (fail vers l'injection).
+useful_body() {
+  local fm=0
+  [ "$(head -n 1 "$1" 2>/dev/null)" = "---" ] \
+    && sed -n '2,$p' "$1" 2>/dev/null | grep -q '^---[[:space:]]*$' && fm=1
+  awk -v fm="$fm" '
+    fm && NR == 1 { next }
+    fm && /^---[[:space:]]*$/ { fm = 0; next }
+    fm { if (/^description:/) print; next }
+    /^### Fichiers primaires[[:space:]]*$/ { liste = 1; next }
+    liste && (/^- \[/ || /^[[:space:]]*$/) { next }
+    { liste = 0 }
+    /^[[:space:]]*<!--.*-->[[:space:]]*$/ || /Section à rédiger|À compléter/ { next }
+    /^[[:space:]]*$/ { if (vide++) next; print; next }
+    { vide = 0; print }
+  ' "$1" 2>/dev/null
+}
+
+# Fiche générée dont le « ## Rôle » n'est pas encore rédigé : elle n'apporte que des noms
+# de classes. Elle redevient injectable dès que cette section est écrite.
+is_stub() {
+  awk '
+    /^## Rôle[[:space:]]*$/ { role = 1; next }
+    role && (/^[[:space:]]*$/ || /^[[:space:]]*<!--/) { next }
+    role { stub = /^_Section à rédiger\._/; exit }
+    END { exit !stub }
+  ' "$1" 2>/dev/null
+}
+
 # --- Mapping domaine -> patterns + fichiers (allowlist) -----------------------
 DOMAINS=(pricing supplier seo wiki pr deployment)
 
 pat_pricing='pricing|prix|marge|remise|tarif|achat|px_base|vente.{0,4}perte|vendre.{0,4}perte'
 pat_supplier='supplier|fournisseur|districash|inoshop|\bdca\b|\bcal\b|\bsbs\b|rupture|disponib|availability|spl_id'
 pat_seo='\bseo\b|indexation|indexing|\bgsc\b|canonical|noindex|sitemap|\br2\b|\br8\b|meta.?title|m[ée]ta|\bgamme'
-pat_wiki='\bwiki\b|raw.?wiki|[ée]ditorial|knowledge.?bootstrap|\brag\b|contenu'
+pat_wiki='\bwiki\b|raw.?wiki|[ée]ditorial|knowledge.?bootstrap|\brag\b|contenus?[[:space:]]+(\br[0-8]\b|seo|web|(de|du|des)[[:space:]]+(la[[:space:]]+|les[[:space:]]+)?(gamme|page|fiche|conseil|guide|blog|site))'
 pat_pr='github|pull.?request|\bpr\b|\bmerge\b|\brebase\b|\bci\b|gh pr|workflow run'
 pat_deployment='deploy|d[ée]ploie|preprod|\bprod\b|production|release|container|docker.?compose|tag v'
 
 files_pricing="$MEM/feedback_pricing_is_economic_governance_not_engine.md $MEM/reference_supplier_remise_per_brand_per_subfamily.md $MEM/feedback_never_sell_at_loss_pricing_invariant.md"
 files_supplier="$KNOW/modules/suppliers.md $MEM/project_supplier_truth_v1_20260520.md $MEM/reference_supplier_source_files_live_in_data_tecdoc.md"
 files_seo="$KNOW/modules/seo-control-plane.md $MEM/feedback_seo_keywords_table_contaminated.md $MEM/feedback_no_url_changes_ever.md"
-files_wiki="$KNOW/modules/rag-knowledge-bootstrap.md $MEM/feedback_seo_content_pipeline_scrape_raw_wiki_kw.md $MEM/feedback_no_rag_for_content_legacy_code_is_not_strategy.md"
+# Aucune fiche du RAG ici : il n'a pas d'autorité sur le contenu (CLAUDE.md, invariant 4).
+files_wiki="$MEM/feedback_seo_content_pipeline_scrape_raw_wiki_kw.md $MEM/feedback_no_rag_for_content_legacy_code_is_not_strategy.md"
 files_pr="$MEM/feedback_verify_pr_checks_not_handoff_claim.md $MEM/feedback_auto_merge_beats_rebase_loop.md $MEM/feedback_branch_scope_discipline.md"
 files_deployment="$MEM/deployment_topology_canonical.md $MEM/feedback_prod_deploy_tag_requires_explicit_owner_go.md $MEM/feedback_prod_tag_pin_sha_and_assert_head.md"
 
@@ -141,7 +177,13 @@ EXIST=()
 for f in "${CANDS[@]}"; do
   [ -n "${SEEN[$f]:-}" ] && continue
   SEEN[$f]=1
-  [ -f "$f" ] && EXIST+=("$f")
+  [ -f "$f" ] || continue
+  if is_stub "$f"; then
+    printf '%s [STUB-SKIP %s]\n' "$(date -Iseconds 2>/dev/null || echo now)" "$(basename "$f")" \
+      >> "$LOG" 2>/dev/null || true
+    continue
+  fi
+  EXIST+=("$f")
 done
 [ ${#EXIST[@]} -eq 0 ] && exit 0
 
@@ -232,12 +274,11 @@ trap 'rm -f "$OUT"' EXIT
     esac
     echo "### $label"
     echo '~~~'
-    # SECRET_RE = redaction ; second filtre = drop des lignes-déchet des stubs
-    # knowledge auto-générés (commentaires HTML + placeholders "à rédiger/compléter")
-    # — on garde le contenu AUTO-GENERATED utile (exports/providers/fichiers).
-    head -c "$PERFILE" "$f" | grep -aviE "$SECRET_RE" \
-      | grep -avE '^[[:space:]]*<!--|Section à rédiger|À compléter' || true
-    [ "$(wc -c < "$f")" -gt "$PERFILE" ] && printf '\n…[tronqué à %d o — Read le fichier pour le détail complet]\n' "$PERFILE"
+    # Corps utile d'abord, redaction ensuite (SECRET_RE), plafond en dernier : le
+    # plafond porte sur ce qui est réellement émis.
+    body=$(useful_body "$f" | grep -aviE "$SECRET_RE" || true)
+    printf '%s\n' "$body" | head -c "$PERFILE"
+    [ "$(printf '%s\n' "$body" | LC_ALL=C wc -c)" -gt "$PERFILE" ] && printf '\n…[tronqué à %d o — Read le fichier pour le détail complet]\n' "$PERFILE"
     echo '~~~'
     echo
   done

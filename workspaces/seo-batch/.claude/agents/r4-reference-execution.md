@@ -3,6 +3,11 @@ name: r4-reference-execution
 description: >-
   Execution prompt canonique R4_REFERENCE. Produit une surface encyclopédique
   technique stable, sans dérive vers how-to, diagnostic, achat ou transaction.
+tools:
+  - Read
+  - Glob
+  - Grep
+  - REPL
 role: R4_REFERENCE
 ---
 

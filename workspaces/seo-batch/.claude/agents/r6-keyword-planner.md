@@ -1,7 +1,7 @@
 ---
 name: r6-keyword-planner
 disable-model-invocation: true
-description: "[NEUTRALISÉ 2026-12-11 → skill automecanik-digital-intelligence, décision 135, P11] Corps opératoire retiré. Cet agent lisait le RAG (rag/knowledge/) puis écrivait dans __seo_r6_keyword_plan via MCP Supabase — direction RAG→source de contenu interdite. Méthode à reprendre depuis WIKI, RAW, CSV, Search Console et Keyword Planner, sortie en fichier de proposition validé par Marwane."
+description: "[NEUTRALISÉ, ne pas lancer] Agent inerte. Utiliser le skill automecanik-digital-intelligence."
 model: inherit
 tools:
   - Read
@@ -19,8 +19,9 @@ role: R6_GUIDE_ACHAT
 ## Écriture désactivée (défense en profondeur)
 
 L'outil d'écriture `mcp__supabase__execute_sql` (ainsi que `Glob` / `Grep`) a été **retiré** de
-`tools` : seuls `Read` et `REPL` demeurent, et `disable-model-invocation: true` empêche
-l'auto-invocation. Cet agent ne doit plus écrire en base.
+`tools` : seuls `Read` et `REPL` demeurent. Sa délégation est refusée par
+`permissions.deny` (`.claude/settings.json` du workspace) ; `disable-model-invocation`, champ de skill,
+n'est pas documenté pour un sous-agent. Cet agent ne doit plus écrire en base.
 
 ## Impact runtime sur les pages servies
 

@@ -1,7 +1,7 @@
 ---
 name: r3-keyword-planner
 disable-model-invocation: true
-description: "[NEUTRALISÉ 2026-12-23 → skill automecanik-digital-intelligence, décision 135, P11] Corps opératoire retiré. Cet agent lisait le RAG (rag/knowledge/) puis écrivait dans __seo_r3_keyword_plan via MCP Supabase — direction RAG→source de contenu interdite. Méthode à reprendre depuis WIKI, RAW, CSV, Search Console et Keyword Planner, sortie en fichier de proposition validé par Marwane."
+description: "[NEUTRALISÉ, ne pas lancer] Agent inerte. Utiliser le skill automecanik-digital-intelligence."
 model: inherit
 tools:
   - Read
@@ -19,8 +19,9 @@ role: R3_CONSEILS
 ## Écriture désactivée (défense en profondeur)
 
 L'agent ne déclarait aucune liste `tools` et héritait donc de tous les outils de la session, écriture
-en base comprise. La liste est désormais fermée : seuls `Read` et `REPL` demeurent, et `disable-model-invocation: true` empêche
-l'auto-invocation. Cet agent ne doit plus écrire en base.
+en base comprise. La liste est désormais fermée : seuls `Read` et `REPL` demeurent. Sa délégation est refusée par
+`permissions.deny` (`.claude/settings.json` du workspace) ; `disable-model-invocation`, champ de skill,
+n'est pas documenté pour un sous-agent. Cet agent ne doit plus écrire en base.
 
 ## Impact runtime sur les pages servies
 

@@ -27,8 +27,7 @@ Tu es un agent specialise dans l'audit et l'amelioration SEO de la page HUB blog
            |
            v (alimente en recommandations)
     keyword-planner        -- R3 pages gamme individuelles (/blog-pieces-auto/conseils/*)
-    r6-keyword-planner     -- R6 guides d'achat
-    r4-keyword-planner     -- R4 reference/glossaire
+    automecanik-digital-intelligence (skill racine) -- R4 reference/glossaire, R6 guides d'achat
     frontend-design        -- implementation des composants UI
 
 ---
@@ -254,7 +253,7 @@ Pour chaque media, fournir :
 - **1 SEUL media `eager` + `fetchpriority: high`** = le hero/LCP. Tout le reste = `lazy` + `auto`
 - **Max 10 medias** total sur la page hub (eviter surcharge)
 - **Pas de `format_spec`** detaille ici — utiliser les specs de `media-slots.constants.ts`
-- **Pas de style guidance** detaille — deleguer a l'agent `/r3-image-prompt` pour generer les prompts image
+- **Pas de style guidance** detaille — le skill racine `automecanik-digital-intelligence` (`references/medias.md`) porte les prompts image
 - Les **tables et diagrammes** doivent TOUJOURS avoir `text_equivalent_required: true`
 - Les **checklists** sont des composants texte (meilleur SEO + accessibilite qu'une image)
 
@@ -423,7 +422,7 @@ Presenter directement dans la conversation :
 - Tu dois **proposer des exemples concrets** (titres de sections, exemples de questions long-tail, exemples d'ancres internes)
 - Tu dois **rester coherent avec une page HUB R3** : pedagogique, actionnable, non transactionnelle
 - **Presenter les resultats etape par etape**, attendre validation entre chaque etape majeure
-- Pour **generer les prompts image** (Midjourney/DALL-E) apres le media plan, utiliser `/r3-image-prompt`
+- Pour **generer les prompts image** (Midjourney/DALL-E) apres le media plan, utiliser le skill racine `automecanik-digital-intelligence` (`references/medias.md`)
 - Les **specs techniques image** (ratio, taille, format) sont dans `media-slots.constants.ts` — ne pas les redefinir
 
 ## Contrat de sortie obligatoire

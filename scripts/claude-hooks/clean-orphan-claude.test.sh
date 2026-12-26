@@ -10,7 +10,9 @@ MARKER="orphan-cleaner-test-$$"
 LOG=$(mktemp)
 FAIL=0
 
-cleanup() { pkill -f "$MARKER" 2>/dev/null || true; rm -f "$LOG"; }
+COUNTS=$(mktemp -d)
+
+cleanup() { pkill -f "$MARKER" 2>/dev/null || true; rm -rf "$LOG" "$COUNTS"; }
 trap cleanup EXIT
 
 check() { # check <description> <attendu: vivant|mort> <pid>
@@ -42,12 +44,32 @@ sleep 0.5
 PID_RELIE=$(pgrep -f "$MARKER-relie" | head -1)
 
 echo "PID orphelin=$PID_ORPHELIN vivant=$PID_VIVANT relié=$PID_RELIE"
-CLAUDE_ORPHAN_PATTERN="$MARKER" CLAUDE_ORPHAN_LOG="$LOG" bash "$SCRIPT"
+
+# D. Compteurs de sous-agents, dans un dossier de test (jamais ceux de /tmp).
+PID_MORT=$(bash -c 'echo $$')
+SESSION=11111111-2222-3333-4444-555555555555
+for id in "$SESSION" session-reprenable ancienne-session "$PID_MORT" "$PID_VIVANT"; do echo 10 > "$COUNTS/claude-agent-count-$id"; done
+touch -d '13 days ago' "$COUNTS/claude-agent-count-session-reprenable"
+touch -d '15 days ago' "$COUNTS/claude-agent-count-ancienne-session"
+
+CLAUDE_AGENT_COUNT_DIR="$COUNTS" CRON_STATE_DIR="$COUNTS/state" \
+  CLAUDE_ORPHAN_PATTERN="$MARKER" CLAUDE_ORPHAN_LOG="$LOG" bash "$SCRIPT"
 sleep 0.5
 
 check "un vrai orphelin (entrée fermée, PPID 1) est supprimé" mort "$PID_ORPHELIN"
 check "une session vivante avec --resume est préservée"      vivant "$PID_VIVANT"
 check "un processus PPID 1 encore relié est préservé"         vivant "$PID_RELIE"
+
+compteur() { # compteur <description> <attendu: gardé|supprimé> <identifiant>
+  local actual=supprimé; [[ -f "$COUNTS/claude-agent-count-$3" ]] && actual=gardé
+  if [[ "$actual" == "$2" ]]; then echo "  ok   — $1 ($actual)"
+  else echo "  ÉCHEC — $1 : attendu $2, obtenu $actual"; FAIL=1; fi
+}
+compteur "compteur d'une session récente"            gardé    "$SESSION"
+compteur "compteur d'une session de 13 j, reprenable"  gardé    session-reprenable
+compteur "compteur d'une session de 15 j"            supprimé ancienne-session
+compteur "compteur d'un PID mort"                    supprimé "$PID_MORT"
+compteur "compteur d'un PID vivant"                  gardé    "$PID_VIVANT"
 
 if [[ "$FAIL" == "0" ]]; then echo "TOUS LES TESTS PASSENT"; else echo "TESTS EN ÉCHEC"; fi
 exit "$FAIL"

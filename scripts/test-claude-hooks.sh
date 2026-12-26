@@ -102,12 +102,52 @@ echo '{"tool_name":"Edit","tool_input":{"file_path":"/opt/automecanik/app/log.md
 assert_exit "posttool non-matching file → exit 0" "0" "$?"
 
 # Cas 5 : édition d'un SKILL.md → le validateur tourne sur CE skill (`--skill <nom>`,
-# racine lue dans le chemin). Avant : argument positionnel ignoré, clé lue hors `tool_input`.
-rm -f /tmp/skills-frontmatter.log
-echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$REPO_ROOT/.claude/skills/db-migration/SKILL.md\"}}" \
-  | bash scripts/claude-hooks/posttool-lint-check.sh > /tmp/h1e-out 2> /tmp/h1e-err
+# racine lue dans le chemin), et son verdict atteint Claude. Validateur factice en échec :
+# l'ancien cas lisait /tmp/skills-frontmatter.log, que le hook n'écrit plus.
+SF=$(mktemp -d)
+mkdir -p "$SF/.claude/skills/essai" "$SF/scripts/governance"
+echo x > "$SF/.claude/skills/essai/SKILL.md"
+echo 'console.log("args:" + process.argv.slice(2).join(" ")); process.exit(1);' > "$SF/scripts/governance/validate-skills-frontmatter.js"
+OUT=$(jq -nc --arg p "$SF/.claude/skills/essai/SKILL.md" '{tool_name: "Edit", tool_input: {file_path: $p}}' \
+  | bash scripts/claude-hooks/posttool-lint-check.sh 2>/dev/null)
 assert_exit "posttool SKILL.md edit → exit 0 (warn-only)" "0" "$?"
-assert_contains "posttool SKILL.md edit → validateur lancé sur 1 skill" "evaluating 1 skill" "$(cat /tmp/skills-frontmatter.log 2>/dev/null)"
+assert_contains "posttool SKILL.md edit → validateur lancé sur ce skill, verdict transmis à Claude" "args:--skill essai" \
+  "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$OUT")"
+rm -rf "$SF"
+
+# Cas 6 : TypeScript. L'avis doit atteindre Claude (JSON additionalContext) ; avant, la
+# dernière ligne d'ESLint étant vide, aucune erreur n'était jamais signalée.
+LINT_ROOT=/opt/automecanik/app
+if [ -x "$LINT_ROOT/node_modules/.bin/eslint" ]; then
+  LF=$(mktemp -d)
+  git init -q "$LF"
+  mkdir -p "$LF/backend/src" "$LF/frontend/app"
+  printf 'const x: number = 1;\nif (x) {\n' | tee "$LF/backend/src/casse.ts" > "$LF/frontend/app/casse.tsx"
+  printf "import { x } from './y';\nexport const a = 1;\n" > "$LF/backend/src/import-inutilise.ts"
+  lint_ctx() { # lint_ctx <fichier> → texte transmis à Claude
+    jq -nc --arg p "$LF/$1" '{tool_name: "Edit", tool_input: {file_path: $p}}' \
+      | bash scripts/claude-hooks/posttool-lint-check.sh 2>/dev/null \
+      | jq -r '.hookSpecificOutput.additionalContext // empty'
+  }
+  assert_contains "posttool backend cassé → avis transmis à Claude" "Parsing error" "$(lint_ctx backend/src/casse.ts)"
+  assert_contains "posttool frontend cassé → avis transmis à Claude" "Parsing error" "$(lint_ctx frontend/app/casse.tsx)"
+  assert_contains "posttool import inutilisé seul → aucun avis" "^vide$" "$(lint_ctx backend/src/import-inutilise.ts | grep . || echo vide)"
+  printf 'a { color: red; }\n' > "$LF/frontend/app/style.css"
+  echo '{"a": 1}' > "$LF/backend/src/donnees.json"
+  assert_contains "posttool CSS → ESLint non lancé" "^vide$" "$(lint_ctx frontend/app/style.css | grep . || echo vide)"
+  assert_contains "posttool JSON → ESLint non lancé" "^vide$" "$(lint_ctx backend/src/donnees.json | grep . || echo vide)"
+  jq -nc --arg p "$LF/backend/src/casse.ts" '{tool_input: {file_path: $p}}' \
+    | bash scripts/claude-hooks/posttool-lint-check.sh >/dev/null 2>&1
+  assert_exit "posttool TypeScript cassé → exit 0 (warn-only)" "0" "$?"
+  # Worktree avec ses propres dépendances : son ESLint, factice ici et en panne, est préféré.
+  mkdir -p "$LF/node_modules/.bin"
+  printf '#!/bin/sh\nexit 2\n' > "$LF/node_modules/.bin/eslint"
+  chmod +x "$LF/node_modules/.bin/eslint"
+  assert_contains "posttool ESLint du worktree préféré, panne signalée" "non exécuté.*code 2" "$(lint_ctx backend/src/casse.ts)"
+  rm -rf "$LF"
+else
+  echo "  NON EXÉCUTÉ : cas TypeScript, ESLint absent de $LINT_ROOT"
+fi
 
 # ============================================================
 # Hook 2 : sessionstart-workspace-context.sh
@@ -259,7 +299,7 @@ CB=$(mktemp -d)
 mkdir -p "$CB/home/.claude/ide" "$CB/state"
 run_orphan() { # run_orphan <state_dir> <journal> [args…]
   local dir="$1" log="$2"; shift 2
-  HOME="$CB/home" CRON_STATE_DIR="$dir" CLAUDE_ORPHAN_LOG="$log" \
+  HOME="$CB/home" CRON_STATE_DIR="$dir" CLAUDE_ORPHAN_LOG="$log" CLAUDE_AGENT_COUNT_DIR="$CB" \
     CLAUDE_ORPHAN_PATTERN="zz-aucun-processus-$$" \
     bash scripts/claude-hooks/clean-orphan-claude.sh "$@" >/dev/null 2>&1
 }
@@ -1236,28 +1276,52 @@ assert_contains "bash-guard 5b: cible du lien intacte" "keep" "$(ls "$G5/shared/
 rm -rf "$G5"
 
 # ============================================================
-# Guard : pretool-supabase-guard.sh — Guard 6 (DML direct sur tables gouvernées)
+# Agents neutralisés : délégation refusée par les réglages de leur workspace
 # ============================================================
 
 echo ""
-echo "=== pretool-supabase-guard.sh (Guard 6 DML) ==="
+echo "=== agents neutralisés : permissions.deny ==="
+
+for ws in workspaces/*/; do
+  [ -d "$ws.claude/agents" ] || continue
+  NEUTRALISES=$(grep -l '^description: "\[NEUTRALISÉ' "$ws".claude/agents/*.md 2>/dev/null \
+    | xargs -r sed -n 's/^name: \(.*\)$/Agent(\1)/p' | sort)
+  REFUSES=$(jq -r '.permissions.deny // [] | .[] | select(startswith("Agent("))' "$ws.claude/settings.json" | sort)
+  assert_contains "$ws : agents neutralisés = agents refusés" "^identiques$" \
+    "$(diff <(echo "$NEUTRALISES") <(echo "$REFUSES") && echo identiques)"
+done
+
+# Un agent sans liste `tools` hérite de tous les outils, écriture et base comprises. Ceux qui
+# ne rendent qu'un verdict ou un JSON gardent une liste fermée, en lecture.
+OUVERTS=""
+for f in workspaces/seo-batch/.claude/agents/*-{validator,execution}.md; do
+  OUTILS=$(sed -n '2,/^---$/p' "$f" | awk '/^tools:/ { l = 1; next } l && /^  - / { print $2; next } { l = 0 }' | xargs)
+  [ "$OUTILS" = "Read Glob Grep REPL" ] || OUVERTS="$OUVERTS $(basename "$f")=[$OUTILS]"
+done
+assert_contains "agents validator et execution : outils en lecture seule" "^aucun$" "${OUVERTS:-aucun}"
+
+# ============================================================
+# Guard : pretool-supabase-guard.sh — base en lecture seule pour les agents
+# ============================================================
+
+echo ""
+echo "=== pretool-supabase-guard.sh (lecture seule) ==="
 
 run_sql_guard() {
   echo "{\"tool_name\":\"mcp__supabase__execute_sql\",\"tool_input\":{\"query\":\"$1\"}}" | bash scripts/claude-hooks/pretool-supabase-guard.sh >/dev/null 2>&1
   echo $?
 }
 
-# BLOCK : DML brut sur pieces / pieces_price / __seo_*
+# BLOCK : toute écriture, quelle que soit la table (#2240 ; cas détaillés dans
+# scripts/claude-hooks/pretool-supabase-guard.test.sh)
 assert_exit "sql-guard: UPDATE pieces_price → BLOCK"           "2" "$(run_sql_guard 'UPDATE pieces_price SET pri_dispo=1')"
 assert_exit "sql-guard: UPDATE pieces → BLOCK"                 "2" "$(run_sql_guard 'UPDATE pieces SET x=1 WHERE id=1')"
 assert_exit "sql-guard: DELETE FROM __seo_keywords → BLOCK"    "2" "$(run_sql_guard 'DELETE FROM __seo_keywords WHERE id=1')"
 assert_exit "sql-guard: lowercase update public.pieces_price → BLOCK" "2" "$(run_sql_guard 'update public.pieces_price set x=1')"
-# ALLOW : pas de faux positif (autre table pieces_*, SELECT, INSERT hors scope owner)
-assert_exit "sql-guard: UPDATE pieces_relation_type → allow"  "0" "$(run_sql_guard 'UPDATE pieces_relation_type SET x=1')"
+assert_exit "sql-guard: UPDATE pieces_relation_type → BLOCK"  "2" "$(run_sql_guard 'UPDATE pieces_relation_type SET x=1')"
 assert_exit "sql-guard: SELECT FROM pieces → allow"           "0" "$(run_sql_guard 'SELECT * FROM pieces')"
-assert_exit "sql-guard: INSERT pieces_price → allow (scope=UPDATE/DELETE)" "0" "$(run_sql_guard 'INSERT INTO pieces_price (id) VALUES (1)')"
-# Sanity : guard existant (Guard 1) toujours actif
-assert_exit "sql-guard: DROP TABLE foo (no IF EXISTS) → BLOCK (G1)" "2" "$(run_sql_guard 'DROP TABLE foo')"
+assert_exit "sql-guard: INSERT pieces_price → BLOCK"          "2" "$(run_sql_guard 'INSERT INTO pieces_price (id) VALUES (1)')"
+assert_exit "sql-guard: DROP TABLE foo → BLOCK" "2" "$(run_sql_guard 'DROP TABLE foo')"
 
 # Enveloppe illisible → BLOCK (échec fermé ; avant : exit 0, toutes les gardes muettes)
 run_sql_guard_raw() {
@@ -1276,13 +1340,14 @@ assert_exit "sql-guard: deux enveloppes concaténées → BLOCK"        "2" "$(r
 assert_contains "sql-guard: motif de refus explicite" "enveloppe PreToolUse illisible" \
   "$(printf 'not json' | bash scripts/claude-hooks/pretool-supabase-guard.sh 2>&1)"
 assert_exit "sql-guard: enveloppe execute_sql complète → allow"      "0" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__execute_sql","tool_input":{"project_id":"p","query":"SELECT 1"}}')"
-assert_exit "sql-guard: enveloppe apply_migration complète → allow"  "0" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__apply_migration","tool_input":{"project_id":"p","name":"add_idx","query":"CREATE INDEX IF NOT EXISTS i ON t (c)"}}')"
+assert_exit "sql-guard: enveloppe apply_migration complète → BLOCK"  "2" "$(run_sql_guard_raw '{"session_id":"s","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"mcp__supabase__apply_migration","tool_input":{"project_id":"p","name":"add_idx","query":"CREATE INDEX IF NOT EXISTS i ON t (c)"}}')"
 
-# Migration longue : instruction en ligne 1, ~1 Mo de lignes ensuite (même défaut
-# SIGPIPE que bash-guard). Les cas allow vérifient que la correction ne bloque pas à tort.
+# Requête longue : instruction en ligne 1, ~1 Mo de lignes ensuite (même défaut SIGPIPE que
+# bash-guard). Par execute_sql : apply_migration est refusé d'office, la longueur n'y serait
+# pas testée. Le cas allow vérifie que la correction ne bloque pas à tort.
 LONG_SQL_PAD=$(awk 'BEGIN { for (i = 0; i < 100000; i++) print "-- padding" }')
 run_sql_guard_long() {
-  jq -Rsc '{tool_name:"mcp__supabase__apply_migration",tool_input:{name:"m",query:.}}' <<<"$1"$'\n'"$LONG_SQL_PAD" \
+  jq -Rsc '{tool_name:"mcp__supabase__execute_sql",tool_input:{query:.}}' <<<"$1"$'\n'"$LONG_SQL_PAD" \
     | bash scripts/claude-hooks/pretool-supabase-guard.sh >/dev/null 2>&1
   echo $?
 }
@@ -1290,7 +1355,7 @@ assert_exit "sql-guard: DROP TABLE foo + 1 Mo → BLOCK"         "2" "$(run_sql_
 assert_exit "sql-guard: TRUNCATE foo + 1 Mo → BLOCK"           "2" "$(run_sql_guard_long 'TRUNCATE foo;')"
 assert_exit "sql-guard: DISABLE RLS + 1 Mo → BLOCK"            "2" "$(run_sql_guard_long 'ALTER TABLE foo DISABLE ROW LEVEL SECURITY;')"
 assert_exit "sql-guard: UPDATE pieces_price + 1 Mo → BLOCK"    "2" "$(run_sql_guard_long 'UPDATE pieces_price SET pri_dispo=1;')"
-assert_exit "sql-guard: DROP TABLE IF EXISTS + 1 Mo → allow"   "0" "$(run_sql_guard_long 'DROP TABLE IF EXISTS foo;')"
+assert_exit "sql-guard: DROP TABLE IF EXISTS + 1 Mo → BLOCK"   "2" "$(run_sql_guard_long 'DROP TABLE IF EXISTS foo;')"
 assert_exit "sql-guard: SELECT 1 + 1 Mo → allow"               "0" "$(run_sql_guard_long 'SELECT 1;')"
 
 # ============================================================
