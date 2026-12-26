@@ -185,11 +185,28 @@ export default function CatalogueSection({
     state: "pending" | "finished";
     target: number;
   }>();
-  const current = recovery?.source === initial ? recovery : undefined;
+  // Homepage remappe les mêmes données à chaque rendu. Comparer les valeurs
+  // sérialisables uniquement si une récupération existe et que la source change.
+  const source = recovery?.source;
+  const sameSource = useMemo(
+    () =>
+      !source ||
+      source === initial ||
+      JSON.stringify(source) === JSON.stringify(initial),
+    [source, initial],
+  );
+  const current = sameSource ? recovery : undefined;
+  if (recovery && !sameSource) setRecovery(undefined);
   const families = current?.list ?? initial;
   async function recover(target: number) {
     if (!Number.isSafeInteger(target) || target <= 0) return;
-    setRecovery({ source: initial, list: families, state: "pending", target });
+    const pending = {
+      source: initial,
+      list: families,
+      state: "pending" as const,
+      target,
+    };
+    setRecovery(pending);
     let list = families;
     try {
       const response = await fetch(`/api/catalog/family-gammes/${target}`, {
@@ -207,7 +224,7 @@ export default function CatalogueSection({
       // Une panne de la famille ne doit pas retirer les liens déjà visibles.
     }
     setRecovery((previous) =>
-      previous?.source === initial
+      previous === pending
         ? { source: initial, list, state: "finished", target }
         : previous,
     );

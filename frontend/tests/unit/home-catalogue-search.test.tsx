@@ -372,6 +372,47 @@ describe("récupération des listes tronquées par famille publiée", () => {
       }),
     ).toBeTruthy();
   });
+  const refresh = (view: ReturnType<typeof renderCatalogue>, raw = partial) =>
+    view.rerender(
+      <MemoryRouter>
+        <CatalogueSection
+          families={mapFamiliesToCatalog(mapFamiliesFromSplit(raw))}
+        />
+      </MemoryRouter>,
+    );
+  it.each(["pendant", "après"])(
+    "conserve la recherche et la réponse %s la requête si l'accueil recrée les mêmes données",
+    async (when) => {
+      const view = renderCatalogue(partial);
+      search("habitacle");
+      vi.mocked(fetch).mockResolvedValueOnce(published());
+      fireEvent.click(recover());
+      if (when === "pendant") refresh(view);
+      await screen.findByRole("link", { name: "Filtre d'habitacle" });
+      refresh(view);
+      expect(pieceLinks()).toEqual([HABITACLE]);
+      expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("écarte une réponse périmée après un changement des données, même si la liste initiale revient", async () => {
+    const view = renderCatalogue(partial);
+    search("habitacle");
+    vi.mocked(fetch).mockResolvedValueOnce(published());
+    fireEvent.click(recover());
+    refresh(view, {
+      catalog: {
+        families: [{ ...partial.catalog.families[0], gammes_count: 6 }],
+      },
+    });
+    refresh(view);
+    expect(recover()).toBeTruthy();
+    vi.mocked(fetch).mockResolvedValueOnce(published(FILTRES.slice(0, 3)));
+    fireEvent.click(recover());
+    await screen.findByText(/Impossible de compléter/);
+    expect(pieceLinks()).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
   it("rétablit les liens absents sans perdre la recherche, puis déplie localement", async () => {
     renderCatalogue(partial);
     search("habitacle");
