@@ -177,3 +177,37 @@ describe("dépliage des familles du catalogue", () => {
     },
   );
 });
+
+describe("liste de gammes incomplète", () => {
+  it.each([0, 1, 3, 5])(
+    "signale %i gammes reçues sur 10 et ne déplie que les liens disponibles",
+    (received) => {
+      const gammes = FILTRES.slice(0, received);
+      const family = {
+        mf_id: 1,
+        mf_name: "Filtres",
+        gammes_count: 10,
+        gammes,
+      };
+      renderCatalogue({ catalog: { families: [family] } });
+
+      const label = received === 1 ? "1 gamme" : `${received} gammes`;
+      expect(screen.getByText(`${label} sur 10`)).toBeTruthy();
+      expect(screen.getByText(/Liste incomplète/)).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Recharger la page" }),
+      ).toBeTruthy();
+      const more = screen.queryByRole("button", { name: /autre.*gamme/ });
+      if (received > 3) {
+        expect(more?.textContent).toContain("+2 autres gammes");
+        fireEvent.click(more!);
+      } else {
+        expect(more).toBeNull();
+      }
+      expect(pieceLinks()).toEqual(
+        gammes.map((g) => [g.pg_name, `/pieces/${g.pg_alias}-${g.pg_id}.html`]),
+      );
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+});

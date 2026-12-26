@@ -41,14 +41,16 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
   onToggle,
   className,
 }: CatalogCardProps) {
-  // Une seule liste donne le compteur, l'aperçu, la liste dépliée et la
-  // recherche : le nombre annoncé est toujours celui des gammes affichables.
+  // Le total annoncé peut dépasser les liens reçus. Ne jamais promettre
+  // de déplier des gammes absentes de la réponse.
   const allGammes = cat.searchGammes ?? cat.gammes;
   const previewGammes = allGammes.slice(0, HOME_GAMMES_PREVIEW);
   const displayedGammes = matchedGammes ?? (isOpen ? allGammes : previewGammes);
   const pop = isPopular(cat.n);
-  const totalGammes = allGammes.length;
-  const hiddenGammes = totalGammes - previewGammes.length;
+  const received = allGammes.length;
+  const announced = Number(cat.gammes_count);
+  const incomplete = Number.isSafeInteger(announced) && announced > received;
+  const hiddenGammes = received - previewGammes.length;
   const hasMore = !matchedGammes && hiddenGammes > 0;
 
   const isAboveFold = index < 4;
@@ -82,7 +84,8 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
           )}
           {/* Gamme count chip */}
           <span className="absolute bottom-2.5 right-2.5 text-[11px] font-semibold text-white/90 bg-neutral-900/30 backdrop-blur-xs px-2 py-0.5 rounded-md z-10">
-            {totalGammes} {totalGammes === 1 ? "gamme" : "gammes"}
+            {received} {received === 1 ? "gamme" : "gammes"}
+            {incomplete && ` sur ${announced}`}
           </span>
         </div>
 
@@ -134,6 +137,20 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
                 )}
               </button>
             )}
+            {incomplete && (
+              <div className="mt-2 text-sm text-slate-700">
+                <p>
+                  Liste incomplète. Certaines gammes n’ont pas pu être chargées.
+                </p>
+                <button
+                  type="button"
+                  className="py-2 font-semibold text-cta underline"
+                  onClick={() => window.location.reload()}
+                >
+                  Recharger la page
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -150,8 +167,7 @@ export default function CatalogueSection({
   const [catSearch, setCatSearch] = useState("");
   const [showAllFamilies, setShowAllFamilies] = useState(false);
   const [_activeTab, setActiveTab] = useState("Tout");
-  // Opening a card needs no request: every gamme of the family is already in
-  // the loader data (searchGammes), the same list the counter is read from.
+  // Le dépliage reste local, même en cas de réponse partielle.
   const toggleCat = useCallback((name: string) => {
     setExpandedCats((prev) => {
       const next = new Set(prev);
