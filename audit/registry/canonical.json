@@ -48946,7 +48946,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1465,
+      "loc": 1469,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -63143,7 +63143,7 @@
         "backend/src/modules/seo/validation/purchase-guide-validator.service.ts"
       ],
       "kind": "service",
-      "loc": 26,
+      "loc": 24,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/index.ts",
       "risk": "high",
@@ -117826,11 +117826,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "b35c8ee48d86fd54d9d9f2f88797c135f0a1d88c02fefd29e062253ab9e48883",
+      "audit/registry/files.json": "bdbaec2aecfbf0ed957fa1ca5d8642c2b0437d173feddb904b5ab401da573117",
       "audit/registry/rpc.json": "3aec1dd7712533b6c1099f0180a1db90eb64de41839344d6b6f0f90f8ad495ef",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "e1c884f0d7da"
+    "sotFingerprint": "703e2dbed955"
   },
   "runtime": [
     {
