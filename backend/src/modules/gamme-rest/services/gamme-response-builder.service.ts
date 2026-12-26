@@ -333,12 +333,16 @@ export class GammeResponseBuilderService {
     let relatedBlocksDegraded = false;
     let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
-      relatedResources = await this.relatedResources.buildRelatedBlocks(
+      const resources = await this.relatedResources.buildRelatedBlocks(
         pgIdNum,
         pgAlias,
         pgNameSite,
         { throwOnReadError: isSpringPage },
       );
+      if (isSpringPage && !this.hasUsableRelatedBlocks(resources)) {
+        throw new Error('Invalid R1 related links');
+      }
+      relatedResources = resources;
     } catch (e) {
       relatedBlocksDegraded = isSpringPage;
       this.logger.warn(
@@ -1142,6 +1146,32 @@ export class GammeResponseBuilderService {
           gammeLinksDegraded || relatedBlocksDegraded ? 1 : 0,
       },
     };
+  }
+
+  // Le cache RPC peut contenir un JSON incomplet malgré son type déclaré.
+  // Vérifier avant le décompte et la résolution de chaque adresse.
+  private hasUsableRelatedBlocks(payload: R1RelatedBlocksPayload): boolean {
+    const text = (value: unknown) =>
+      typeof value === 'string' && value.trim().length > 0;
+    return (
+      Array.isArray(payload?.blocks) &&
+      payload.blocks.length <= MAX_BLOCKS &&
+      payload.blocks.every(
+        (block) =>
+          text(block?.kind) &&
+          text(block.heading) &&
+          Array.isArray(block.items) &&
+          block.items.length <= MAX_LINKS_PER_BLOCK &&
+          block.items.every(
+            (item) =>
+              text(item?.href) &&
+              text(item.kind) &&
+              text(item.title) &&
+              typeof item.reason === 'string' &&
+              Number.isFinite(item.score),
+          ),
+      )
+    );
   }
 
   private addAmortisseurLink(

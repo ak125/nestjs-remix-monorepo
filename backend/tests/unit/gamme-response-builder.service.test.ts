@@ -552,6 +552,23 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       })),
     });
 
+    it.each([
+      { blocks: [{ ...relatedBlock('avoid-confusion'), items: [{}] }] },
+      { blocks: [{ items: [{ href: 7 }] }] },
+      { blocks: [{ items: [null] }] },
+      { blocks: [{ items: null }] },
+      { blocks: [null] },
+    ])(
+      'R1 188 : ignore le maillage invalide %j sans cacher la réponse',
+      async ({ blocks }) => {
+        const service = buildWithBlog(null, ressort, ['amortisseur'], blocks);
+        const result = await service.buildRpcV2Response('188');
+        expect(result.performance.gamme_links_degraded).toBe(1);
+        expect(result.relatedResources).toBeUndefined();
+        expect(result.meta.robots).toBe('index, follow');
+      },
+    );
+
     it('complète le bloc existant sans modifier sa version en cache', async () => {
       const block = relatedBlock('avoid-confusion');
       const service = buildWithBlog(null, ressort, ['amortisseur'], [block]);
