@@ -335,3 +335,65 @@ describe("catalogue indisponible", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("récupération des listes tronquées depuis la hiérarchie", () => {
+  const family = RAW.catalog.families[0];
+  const partial = {
+    catalog: {
+      families: [{ ...family, gammes: FILTRES.slice(0, 3), gammes_count: 5 }],
+    },
+  };
+  const recover = () =>
+    screen.getByRole("button", { name: "Compléter le catalogue" });
+  const hierarchy = (gammes = FILTRES) =>
+    Response.json({
+      success: true,
+      catalog: {
+        families: [{ ...family, gammes, gammes_count: gammes.length }],
+      },
+    });
+  it("rétablit les liens absents sans perdre la recherche, puis déplie localement", async () => {
+    renderCatalogue(partial);
+    search("habitacle");
+    vi.mocked(fetch).mockResolvedValueOnce(hierarchy());
+    fireEvent.click(recover());
+    await screen.findByRole("link", { name: "Filtre d'habitacle" });
+    expect(screen.queryByText(/Résultats partiels/)).toBeNull();
+    search("");
+    fireEvent.click(screen.getByRole("button", { name: /2 autres gammes/ }));
+    expect(pieceLinks()).toHaveLength(5);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
+      "/api/catalog/homepage-families",
+    );
+  });
+  it.each([
+    ["liste courte", FILTRES.slice(0, 3)],
+    ["doublon", [...FILTRES.slice(0, 4), FILTRES[0]]],
+    ["liens différents", [gamme(11, "Autre", "autre"), ...FILTRES.slice(1)]],
+    ["alias absent", [...FILTRES.slice(0, 4), gamme(11, "Autre", "")]],
+  ] as const)(
+    "conserve les liens et autorise un nouvel essai en cas de %s",
+    async (_, gammes) => {
+      renderCatalogue(partial);
+      const before = pieceLinks();
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(hierarchy([...gammes]))
+        .mockResolvedValueOnce(hierarchy());
+      fireEvent.click(recover());
+      await screen.findByText(/Impossible de compléter/);
+      expect(pieceLinks()).toEqual(before);
+      fireEvent.click(recover());
+      await screen.findByRole("button", { name: /2 autres gammes/ });
+      expect(screen.queryByText(/Liste incomplète/)).toBeNull();
+    },
+  );
+  it("préserve le catalogue après une erreur réseau", async () => {
+    renderCatalogue(partial);
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("hors ligne"));
+    fireEvent.click(recover());
+    await screen.findByText(/Impossible de compléter/);
+    expect(pieceLinks()).toHaveLength(3);
+    expect(recover()).toBeTruthy();
+  });
+});

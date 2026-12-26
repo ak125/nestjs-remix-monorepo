@@ -12,6 +12,8 @@ import { Reveal, Section, SectionHeader } from "~/components/layout";
 import { Input } from "~/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
+import { completeCatalogFamily } from "~/utils/homepage-rpc.mapper";
+
 // Check if a family is popular
 function isPopular(name: string): boolean {
   const pop = [
@@ -173,10 +175,39 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
 });
 
 export default function CatalogueSection({
-  families,
+  families: initial,
 }: {
   families: CatalogFamily[];
 }) {
+  const [recovery, setRecovery] = useState<{
+    source: CatalogFamily[];
+    list: CatalogFamily[];
+    state: "pending" | "finished";
+  }>();
+  const current = recovery?.source === initial ? recovery : undefined;
+  const families = current?.list ?? initial;
+  async function recover() {
+    setRecovery({ source: initial, list: families, state: "pending" });
+    let list = families;
+    try {
+      const response = await fetch("/api/catalog/homepage-families", {
+        signal: AbortSignal.timeout(10000),
+      });
+      if (response.ok) {
+        const raw: unknown = await response.json();
+        list = families.map((cat) =>
+          isIncomplete(cat) ? completeCatalogFamily(cat, raw) : cat,
+        );
+      }
+    } catch {
+      // Une panne de la hiérarchie ne doit pas retirer les liens déjà visibles.
+    }
+    setRecovery((previous) =>
+      previous?.source === initial
+        ? { source: initial, list, state: "finished" }
+        : previous,
+    );
+  }
   const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
   const [catSearch, setCatSearch] = useState("");
   const searching = catSearch.trim() !== "";
@@ -319,9 +350,10 @@ export default function CatalogueSection({
           const inDomain = (cat: CatalogFamily) =>
             domain.familyIds === null || domain.familyIds.includes(cat.mf_id);
           // Une famille absente des résultats peut contenir la gamme recherchée.
-          const partialSearch =
-            searching &&
-            families.some((cat) => inDomain(cat) && isIncomplete(cat));
+          const incompleteDomain = families.some(
+            (cat) => inDomain(cat) && isIncomplete(cat),
+          );
+          const partialSearch = searching && incompleteDomain;
           const filtered = searchResults.filter(({ cat }) => inDomain(cat));
           return (
             <TabsContent
@@ -329,6 +361,26 @@ export default function CatalogueSection({
               value={domain.label}
               className="mt-0"
             >
+              {incompleteDomain && (
+                <div className="mb-3 text-sm">
+                  <button
+                    type="button"
+                    className="py-2 font-semibold text-cta underline"
+                    onClick={recover}
+                    disabled={current?.state === "pending"}
+                  >
+                    {current?.state === "pending"
+                      ? "Chargement des gammes…"
+                      : "Compléter le catalogue"}
+                  </button>
+                  {current?.state === "finished" && (
+                    <p role="status">
+                      Impossible de compléter toutes les familles. Les liens
+                      disponibles restent accessibles.
+                    </p>
+                  )}
+                </div>
+              )}
               {partialSearch && (
                 <CatalogueNotice message="Résultats partiels. Certaines gammes n’ont pas pu être chargées." />
               )}

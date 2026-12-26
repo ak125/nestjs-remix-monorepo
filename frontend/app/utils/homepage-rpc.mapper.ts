@@ -193,6 +193,61 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
   }));
 }
 
+// La hiérarchie et le RPC d'accueil regroupent les gammes par mc_mf_prime.
+// Leurs caches sont distincts. N'accepter qu'un complément complet de la même
+// famille qui conserve chaque lien déjà reçu, y compris en cas de cache décalé.
+export function completeCatalogFamily(
+  cat: CatalogFamily,
+  raw: unknown,
+): CatalogFamily {
+  const data = raw as {
+    success?: boolean;
+    catalog?: {
+      families?: Array<{
+        mf_id: number | string;
+        gammes_count: number;
+        gammes: Parameters<typeof toGammeLink>[0][];
+      }>;
+    };
+  };
+  if (data?.success !== true || !Array.isArray(data.catalog?.families))
+    return cat;
+  const rows = data.catalog.families.filter(
+    (f) => Number(f?.mf_id) === cat.mf_id,
+  );
+  if (rows.length !== 1) return cat;
+  const { gammes, gammes_count } = rows[0];
+  if (
+    !Array.isArray(gammes) ||
+    gammes.length !== Number(cat.gammes_count) ||
+    Number(gammes_count) !== gammes.length
+  )
+    return cat;
+  const ids = new Set<string>();
+  for (const g of gammes) {
+    if (
+      !g ||
+      !/^[1-9][0-9]*$/.test(String(g.pg_id)) ||
+      ids.has(String(g.pg_id)) ||
+      typeof g.pg_name !== "string" ||
+      !g.pg_name.trim() ||
+      typeof g.pg_alias !== "string" ||
+      !/^[a-zA-Z0-9_-]+$/.test(g.pg_alias)
+    )
+      return cat;
+    ids.add(String(g.pg_id));
+  }
+  const searchGammes = gammes.map(toGammeLink);
+  const links = new Set(searchGammes.map((g) => g.link));
+  if (!(cat.searchGammes ?? cat.gammes).every((g) => links.has(g.link)))
+    return cat;
+  return {
+    ...cat,
+    searchGammes,
+    gammes: searchGammes.slice(0, HOME_GAMMES_PREVIEW),
+  };
+}
+
 // ─── Brands fallback ────────────────────────────────────
 export function mapBrandsWithFallback(brands: BrandItem[]): BrandItem[] {
   if (brands.length > 0) return brands;
