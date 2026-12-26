@@ -256,7 +256,10 @@ export class CatalogController {
     if (
       isNaN(id) ||
       id <= 0 ||
-      (homepage && (!Number.isSafeInteger(id) || String(id) !== familyId))
+      (homepage &&
+        (id > 2147483647 ||
+          !Number.isSafeInteger(id) ||
+          String(id) !== familyId))
     ) {
       return { success: false, gammes: [], error: 'Invalid familyId' };
     }
