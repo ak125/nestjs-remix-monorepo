@@ -1351,6 +1351,84 @@ assert_exit "agent-guard: 2e subagent, même session, autre parent → BLOCK"   
 comm -13 <(printf '%s\n' "$AG_BEFORE") <(ls /tmp/claude-agent-count-* 2>/dev/null | sort) | xargs -r rm -f
 
 # ============================================================
+# Réglages : onFailure "block" sur les gardes PreToolUse (contrôle statique)
+# ============================================================
+
+echo ""
+echo "=== settings.json : onFailure \"block\" sur les gardes PreToolUse ==="
+
+# Sans cette clé, une garde qui ne démarre pas, plante (code autre que 0 ou 2) ou dépasse
+# son délai laisse passer l'action. Contrôle statique des fichiers suivis seulement : il
+# ne prouve pas le comportement de Claude Code, qui n'est pas exercé par cette suite.
+PRETOOL_GUARDS="pretool-agent-guard.sh pretool-bash-guard.sh pretool-file-guard.sh pretool-supabase-guard.sh"
+SETTINGS_SEEN=0
+while IFS= read -r settings_file; do
+  SETTINGS_SEEN=$((SETTINGS_SEEN+1))
+  assert_exit "$settings_file : les 4 gardes PreToolUse portent onFailure block" "$PRETOOL_GUARDS" \
+    "$(jq -r '[.hooks.PreToolUse[]?.hooks[]? | select(.onFailure == "block") | .command | split("/") | last] | sort | join(" ")' "$settings_file" 2>&1)"
+  assert_exit "$settings_file : aucun hook PreToolUse sans onFailure block" "0" \
+    "$(jq -r '[.hooks.PreToolUse[]?.hooks[]? | select(.onFailure != "block")] | length' "$settings_file" 2>&1)"
+done < <(git ls-files -- '.claude/settings.json' 'workspaces/*/.claude/settings.json')
+assert_exit "settings.json suivis contrôlés : racine et 3 workspaces" "4" "$SETTINGS_SEEN"
+
+# Racine des gardes : checkout de confiance de DEV s'il existe, sinon checkout de la session
+# (runner CI, clone du PC, session cloud). Les commandes sont exécutées telles qu'écrites dans
+# les réglages ; seul le chemin de DEV y est remplacé par "$RP_DEV", variable lue dans
+# l'environnement. Elle désigne un dossier jetable dont le nom contient un espace : un chemin
+# temporaire à espace (TMPDIR) ne peut donc ni couper la commande ni en changer le sens.
+echo ""
+echo "=== settings.json : racine portable des gardes PreToolUse ==="
+RP_TMP=$(mktemp -d); RP="$RP_TMP/racine avec espace"; mkdir "$RP"
+RP_DEV_CITE='"$RP_DEV"'
+rp_garde() { # rp_garde <racine> <code de sortie> : 4 gardes factices, qui notent leur appel
+  mkdir -p "$1/scripts/claude-hooks"
+  for g in $PRETOOL_GUARDS; do printf 'echo "$0" >> "%s/appels"\nexit %s\n' "$RP" "$2" > "$1/scripts/claude-hooks/$g"; done
+}
+rp_garde "$RP/session" 41; rp_garde "$RP/dev" 42; mkdir -p "$RP/vide"
+rp_codes() { # rp_codes <réglages> <dossier mis à la place de DEV> <CLAUDE_PROJECT_DIR>
+  local c
+  while IFS= read -r c; do
+    c=${c//\/opt\/automecanik\/app/"$RP_DEV_CITE"}
+    RP_DEV=$2 CLAUDE_PROJECT_DIR=$3 sh -c "$c" </dev/null >/dev/null 2>&1
+    printf '%s ' "$?"
+  done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
+}
+# Sans racine connue (CLAUDE_PROJECT_DIR absente, ou définie à vide), la commande part d'un
+# dossier où ./ et ./../.. portent des gardes qui acceptent. Elle doit s'arrêter sur son
+# expansion de CLAUDE_PROJECT_DIR, sous sh comme sous bash, sans appeler de garde. Le code de
+# sortie ne suffit pas : bash rend 127 pour cet arrêt comme pour un script introuvable. La cause
+# se lit dans la sortie d'erreur, qui doit être celle que le même shell rend, dans le même
+# environnement, pour cette expansion rejouée seule (témoin). Aucun libellé de shell n'est écrit
+# ici ; une expansion qui, seule, n'arrête pas le shell fait échouer le cas.
+rp_garde "$RP/libre" 0; rp_garde "$RP/libre/a/b" 0
+rp_sans_racine() { # rp_sans_racine <réglages> <absente|vide> : un mot par shell et par commande
+  local c s x code temoin etat=(-u CLAUDE_PROJECT_DIR)
+  [ "$2" = vide ] && etat=(CLAUDE_PROJECT_DIR=)
+  for s in sh bash; do
+    printf '%s: ' "$s"
+    while IFS= read -r c; do
+      x=$(printf '%s\n' "$c" | grep -o '\${CLAUDE_PROJECT_DIR[^}]*}' | head -n 1)
+      c=${c//\/opt\/automecanik\/app/"$RP_DEV_CITE"}; : > "$RP/appels"
+      (cd "$RP/libre/a/b" && env "${etat[@]}" RP_DEV="$RP/absent" LC_ALL=C "$s" -c "$c" </dev/null >/dev/null 2>"$RP/err"); code=$?
+      (cd "$RP/libre/a/b" && env "${etat[@]}" LC_ALL=C "$s" -c "r=\"$x\"" </dev/null >/dev/null 2>"$RP/temoin"); temoin=$?
+      if [ -s "$RP/appels" ]; then printf 'appel '
+      elif [ "$code" -eq 0 ]; then printf 'passe '
+      elif [ "$temoin" -ne 0 ] && [ -s "$RP/temoin" ] && cmp -s "$RP/err" "$RP/temoin"; then printf 'variable '
+      else printf 'autre:%s ' "$code"; fi
+    done < <(jq -r '.hooks.PreToolUse[].hooks[].command' "$1")
+  done
+}
+while IFS= read -r settings_file; do
+  rp_projet="$RP/session/${settings_file%.claude/settings.json}"; mkdir -p "$rp_projet"
+  assert_exit "$settings_file : DEV présent → gardes de DEV, jamais celles de la session" "42 42 42 42 " "$(rp_codes "$settings_file" "$RP/dev" "$rp_projet")"
+  assert_exit "$settings_file : DEV absent → gardes du checkout de la session" "41 41 41 41 " "$(rp_codes "$settings_file" "$RP/absent" "$rp_projet")"
+  assert_exit "$settings_file : DEV présent sans script → échec, pas de repli" "127 127 127 127 " "$(rp_codes "$settings_file" "$RP/vide" "$rp_projet")"
+  assert_exit "$settings_file : aucune racine connue → arrêt sur la variable manquante, aucune garde appelée" "sh: variable variable variable variable bash: variable variable variable variable " "$(rp_sans_racine "$settings_file" absente)"
+  assert_exit "$settings_file : CLAUDE_PROJECT_DIR définie à vide → même arrêt, aucune garde appelée" "sh: variable variable variable variable bash: variable variable variable variable " "$(rp_sans_racine "$settings_file" vide)"
+done < <(git ls-files -- '.claude/settings.json' 'workspaces/*/.claude/settings.json')
+rm -rf "$RP_TMP"
+
+# ============================================================
 # Résumé
 # ============================================================
 
