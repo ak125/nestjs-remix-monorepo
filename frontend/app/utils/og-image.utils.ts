@@ -4,7 +4,7 @@
  * Résolution :
  *  1. Si pgImg fourni et valide → imgproxy 1200x630 absolu
  *  2. Si intentClass fourni → asset statique /images/og/{class}.webp
- *  3. Fallback → logo-og.webp
+ *  3. Fallback → logo-og-v2.webp
  *
  * @see .spec/00-canon/image-matrix-v1.md §3
  */

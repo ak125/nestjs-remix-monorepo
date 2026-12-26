@@ -20,8 +20,11 @@ import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import {
   IdResolutionUnavailableError,
+  LEGACY_TYPE_ID_MIN,
   resolveGammeId,
+  resolveRemappedVehicle,
   resolveVehicleIds,
+  type RemappedVehicle,
 } from "~/utils/pieces-id-resolution.server";
 import {
   buildCataloguePromise,
@@ -81,6 +84,213 @@ async function notify503ToErrorLog(
   } catch {
     // best-effort, jamais bloquant
   }
+}
+
+/**
+ * API de résolution indisponible : une panne n'est pas la preuve que la page
+ * n'existe pas. 503 non mis en cache, jamais un 404/410 (désindexation) ni une
+ * redirection.
+ */
+export async function resolutionUnavailableResponse(
+  pathname: string,
+  err: IdResolutionUnavailableError,
+): Promise<Response> {
+  logger.error(
+    `❌ [LOADER] ID resolution unavailable for ${pathname}:`,
+    err.message,
+  );
+  await notify503ToErrorLog(
+    pathname,
+    "LOADER_503_ID_RESOLUTION_UNAVAILABLE",
+    err.message,
+    { target: err.target },
+  );
+  return new Response("Service temporairement indisponible", {
+    status: 503,
+    headers: {
+      "Retry-After": "300",
+      "Cache-Control": "no-store, must-revalidate",
+    },
+  });
+}
+
+/** Lecture du catalogue en panne : 503 non mis en cache, même politique. */
+const catalogueUnavailableResponse = () =>
+  new Response("Service temporairement indisponible", {
+    status: 503,
+    headers: {
+      "Retry-After": "300",
+      "Cache-Control": "no-store, must-revalidate",
+    },
+  });
+
+type RmPageV2Result = Awaited<ReturnType<typeof fetchRmPageV2>>;
+
+type CatalogueRead =
+  | { absentFromCatalogue: false; response: RmPageV2Result }
+  | { absentFromCatalogue: true; response: null };
+
+/**
+ * Lecture page-v2 d'une gamme pour une motorisation, réduite à ses deux issues
+ * exploitables : un résultat cohérent, ou une combinaison absente du catalogue.
+ * Toute autre issue est une panne : 503 non mis en cache, signalé au journal
+ * d'erreurs, jamais présentée comme un catalogue vide.
+ */
+async function settleCatalogueRead(
+  pathname: string,
+  read: Promise<RmPageV2Result>,
+): Promise<CatalogueRead> {
+  let response: RmPageV2Result;
+  try {
+    response = await read;
+  } catch (err) {
+    // Contrat page-v2 (#690) : 404 = combinaison gamme × véhicule absente du
+    // catalogue (VEHICLE_NOT_FOUND / GAMME_NOT_FOUND). État permanent, pas une
+    // panne : il suit la politique « 0 produit » de l'appelant, jamais un 503.
+    if (err instanceof ApiError && err.status === 404) {
+      logger.warn(
+        `[RM V2] Combinaison absente du catalogue (404) pour ${pathname}`,
+      );
+      return { absentFromCatalogue: true, response: null };
+    }
+    logger.error(
+      `❌ [RM V2] Failed:`,
+      err instanceof Error ? err.message : err,
+    );
+    await notify503ToErrorLog(
+      pathname,
+      "LOADER_503_BACKEND_RPC_ERROR",
+      `RM V2 fetch failed: ${err instanceof Error ? err.message : String(err)}`,
+      { error_name: err instanceof Error ? err.name : "unknown" },
+    );
+    // A failed catalogue read is not evidence of zero products. Do not emit
+    // an indexation decision or let the alternatives cache prolong the outage.
+    throw catalogueUnavailableResponse();
+  }
+
+  // A 200 transport response may still carry an upstream error or an invalid
+  // payload. Only a successful, coherent zero count is an empty catalogue.
+  // Keep the existing usable-data predicate for positive results; a genuine
+  // empty result may legitimately have validation.valid=false (no relations).
+  if (
+    !response ||
+    response.success !== true ||
+    !Number.isInteger(response.count) ||
+    response.count < 0 ||
+    !Array.isArray(response.products) ||
+    (response.count === 0) !== (response.products.length === 0) ||
+    (response.count > 0 && !isRmV2DataUsable(response, 1))
+  ) {
+    logger.error(`[RM V2] Invalid catalogue payload for ${pathname}`);
+    await notify503ToErrorLog(
+      pathname,
+      "LOADER_503_RPC_INVALID_PAYLOAD",
+      "RM V2 did not return a successful, coherent catalogue result",
+    );
+    throw catalogueUnavailableResponse();
+  }
+  return { absentFromCatalogue: false, response };
+}
+
+type R2PageData = ReturnType<typeof mapRmV2ToLoaderData>;
+
+/**
+ * Adresse canonique d'une page pièce + véhicule, calculée depuis les données
+ * du Read Model (jamais depuis l'adresse demandée).
+ */
+function buildR2CanonicalPath(
+  gamme: R2PageData["gamme"],
+  vehicle: R2PageData["vehicle"],
+): string {
+  const correctGammeSlug = `${gamme.alias}-${gamme.id}`;
+  const correctBrandSlug = `${vehicle.marqueAlias || normalizeAlias(vehicle.marque)}-${vehicle.marqueId}`;
+  const correctModelSlug = `${vehicle.modeleAlias || normalizeAlias(vehicle.modele)}-${vehicle.modeleId}`;
+  const correctTypeSlug = buildTypeSlug({
+    type_alias: vehicle.typeAlias,
+    type_name: vehicle.type,
+    type_id: vehicle.typeId,
+  });
+  return `/pieces/${correctGammeSlug}/${correctBrandSlug}/${correctModelSlug}/${correctTypeSlug}.html`;
+}
+
+/**
+ * Adresse canonique de la page pièce + véhicule qui sert des pièces pour cette
+ * gamme et cette motorisation, ou `null` si aucune page n'en sert (combinaison
+ * absente du catalogue, aucune pièce, gamme ou véhicule absents du résultat).
+ *
+ * Pour les anciennes adresses qui désignent cette page sans en avoir la forme
+ * (route `pieces.$.tsx`) : mêmes lectures et mêmes règles que le loader de la
+ * page — correspondance des anciens numéros, page-v2, adresse canonique — pour
+ * qu'une redirection y arrive en un seul saut. Une panne lève le même 503 non
+ * mis en cache que le loader, jamais `null`.
+ */
+export async function resolveServedR2Path(
+  pathname: string,
+  gammeId: number,
+  typeId: number,
+): Promise<string | null> {
+  let servedTypeId = typeId;
+  if (typeId >= LEGACY_TYPE_ID_MIN) {
+    try {
+      servedTypeId = (await resolveRemappedVehicle(typeId))?.typeId ?? typeId;
+    } catch (remapErr) {
+      if (remapErr instanceof IdResolutionUnavailableError) {
+        throw await resolutionUnavailableResponse(pathname, remapErr);
+      }
+      throw remapErr;
+    }
+  }
+
+  // Même lecture que la page (même limite) : son cache sert la page demandée
+  // juste après la redirection.
+  const { absentFromCatalogue, response } = await settleCatalogueRead(
+    pathname,
+    fetchRmPageV2(gammeId, servedTypeId, INITIAL_PRODUCTS_LIMIT),
+  );
+  if (
+    absentFromCatalogue ||
+    response.count === 0 ||
+    !response.vehicleInfo ||
+    !response.gamme
+  ) {
+    return null;
+  }
+
+  let canonicalPath: string;
+  try {
+    const page = mapRmV2ToLoaderData(response);
+    canonicalPath = buildR2CanonicalPath(page.gamme, page.vehicle);
+  } catch (mapErr) {
+    logger.error(
+      `❌ [LOADER] mapRmV2ToLoaderData failed for ${pathname}:`,
+      mapErr instanceof Error ? mapErr.message : mapErr,
+    );
+    await notify503ToErrorLog(
+      pathname,
+      "LOADER_503_RPC_INVALID_PAYLOAD",
+      `mapRmV2ToLoaderData failed: ${mapErr instanceof Error ? mapErr.message : String(mapErr)}`,
+      { error_name: mapErr instanceof Error ? mapErr.name : "unknown" },
+    );
+    throw catalogueUnavailableResponse();
+  }
+
+  // Jamais de redirection vers une adresse que la page refuserait (segment
+  // sans alias, segment en trop) : le catalogue est alors inexploitable.
+  const segments = canonicalPath
+    .slice("/pieces/".length, -".html".length)
+    .split("/");
+  if (segments.length !== 4 || detectMalformedSegment(...segments)) {
+    logger.error(
+      `[RM V2] Adresse canonique inutilisable pour ${pathname}: ${canonicalPath}`,
+    );
+    await notify503ToErrorLog(
+      pathname,
+      "LOADER_503_RPC_INVALID_PAYLOAD",
+      "RM V2 returned a vehicle or gamme without a usable URL segment",
+    );
+    throw catalogueUnavailableResponse();
+  }
+  return canonicalPath;
 }
 
 export async function piecesVehicleLoader({
@@ -175,26 +385,8 @@ export async function piecesVehicleLoader({
       ]),
     );
   } catch (resolveErr) {
-    // API de résolution indisponible : une panne n'est pas la preuve que la page
-    // n'existe pas. 503 non mis en cache, jamais un 404/410 (désindexation).
     if (resolveErr instanceof IdResolutionUnavailableError) {
-      logger.error(
-        `❌ [LOADER] ID resolution unavailable for ${url.pathname}:`,
-        resolveErr.message,
-      );
-      await notify503ToErrorLog(
-        url.pathname,
-        "LOADER_503_ID_RESOLUTION_UNAVAILABLE",
-        resolveErr.message,
-        { target: resolveErr.target },
-      );
-      throw new Response("Service temporairement indisponible", {
-        status: 503,
-        headers: {
-          "Retry-After": "300",
-          "Cache-Control": "no-store, must-revalidate",
-        },
-      });
+      throw await resolutionUnavailableResponse(url.pathname, resolveErr);
     }
     // Paramètres invalides : 404
     logger.error(
@@ -263,6 +455,31 @@ export async function piecesVehicleLoader({
     );
   }
 
+  // Ancien numéro de motorisation (>= 100000) : le véhicule a été renuméroté et
+  // sa page vit sous le nouveau numéro. Le loader repart du véhicule actuel : la
+  // redirection canonique plus bas émet alors le 301, en un seul saut. Sans
+  // correspondance, la suite est inchangée. Aucun appel sous ce seuil.
+  let remappedVehicle: RemappedVehicle | null = null;
+  if (vehicleIds.typeId >= LEGACY_TYPE_ID_MIN) {
+    try {
+      remappedVehicle = await timed("r2_remap", () =>
+        resolveRemappedVehicle(vehicleIds.typeId),
+      );
+    } catch (remapErr) {
+      if (remapErr instanceof IdResolutionUnavailableError) {
+        throw await resolutionUnavailableResponse(url.pathname, remapErr);
+      }
+      throw remapErr;
+    }
+    if (remappedVehicle) {
+      vehicleIds = {
+        marqueId: remappedVehicle.marqueId,
+        modeleId: remappedVehicle.modeleId,
+        typeId: remappedVehicle.typeId,
+      };
+    }
+  }
+
   // RM API V2 - Complete Read Model (single source of truth)
   // Returns: products, grouped_pieces, vehicleInfo, gamme, seo, oemRefs, crossSelling, filters
 
@@ -278,77 +495,33 @@ export async function piecesVehicleLoader({
   const seoSwitchesPromise = fetchSeoSwitches(gammeId, 3000);
 
   // RM V2: Single RPC for ALL data (~400ms, cached in Redis)
-  const rmV2Promise = timed("r2_catalogue", () =>
-    fetchRmPageV2(gammeId, vehicleIds.typeId, INITIAL_PRODUCTS_LIMIT),
-  ).then(
-    (response) => ({ absentFromCatalogue: false as const, response }),
-    async (err) => {
-      // Contrat page-v2 (#690) : 404 = combinaison gamme × véhicule absente du
-      // catalogue (VEHICLE_NOT_FOUND / GAMME_NOT_FOUND). État permanent, pas une
-      // panne : il suit la politique « 0 produit » ci-dessous, jamais un 503.
-      if (err instanceof ApiError && err.status === 404) {
-        logger.warn(
-          `[RM V2] Combinaison absente du catalogue (404) pour ${url.pathname}`,
-        );
-        return { absentFromCatalogue: true as const, response: null };
-      }
-      logger.error(
-        `❌ [RM V2] Failed:`,
-        err instanceof Error ? err.message : err,
-      );
-      await notify503ToErrorLog(
-        url.pathname,
-        "LOADER_503_BACKEND_RPC_ERROR",
-        `RM V2 fetch failed: ${err instanceof Error ? err.message : String(err)}`,
-        { error_name: err instanceof Error ? err.name : "unknown" },
-      );
-      // A failed catalogue read is not evidence of zero products. Do not emit
-      // an indexation decision or let the alternatives cache prolong the outage.
-      throw new Response("Service temporairement indisponible", {
-        status: 503,
-        headers: {
-          "Retry-After": "300",
-          "Cache-Control": "no-store, must-revalidate",
-        },
-      });
-    },
-  );
-
   // LCP V9: seoSwitches deferred (below-fold only, has fallback anchors)
-  const { absentFromCatalogue, response: rmV2Response } = await rmV2Promise;
-
-  // A 200 transport response may still carry an upstream error or an invalid
-  // payload. Only a successful, coherent zero count is an empty catalogue.
-  // Keep the existing usable-data predicate for positive results; a genuine
-  // empty result may legitimately have validation.valid=false (no relations).
-  if (
-    !absentFromCatalogue &&
-    (!rmV2Response ||
-      rmV2Response.success !== true ||
-      !Number.isInteger(rmV2Response.count) ||
-      rmV2Response.count < 0 ||
-      !Array.isArray(rmV2Response.products) ||
-      (rmV2Response.count === 0) !== (rmV2Response.products.length === 0) ||
-      (rmV2Response.count > 0 && !isRmV2DataUsable(rmV2Response, 1)))
-  ) {
-    logger.error(`[RM V2] Invalid catalogue payload for ${url.pathname}`);
-    await notify503ToErrorLog(
+  const { absentFromCatalogue, response: rmV2Response } =
+    await settleCatalogueRead(
       url.pathname,
-      "LOADER_503_RPC_INVALID_PAYLOAD",
-      "RM V2 did not return a successful, coherent catalogue result",
+      timed("r2_catalogue", () =>
+        fetchRmPageV2(gammeId, vehicleIds.typeId, INITIAL_PRODUCTS_LIMIT),
+      ),
     );
-    throw new Response("Service temporairement indisponible", {
-      status: 503,
-      headers: {
-        "Retry-After": "300",
-        "Cache-Control": "no-store, must-revalidate",
-      },
-    });
-  }
 
   // Genuine zero products, or a combination absent from the catalogue (404):
   // preserve the governed alternatives/noindex policy.
   if (absentFromCatalogue || rmV2Response.count === 0) {
+    // Ancien numéro avec correspondance : même sans pièce, la page de cette
+    // gamme pour ce véhicule vit sous le nouveau numéro. Le segment gamme est
+    // celui de l'adresse demandée, le véhicule celui de la correspondance.
+    if (remappedVehicle) {
+      const remappedUrl = new URL(documentUrl);
+      remappedUrl.pathname = `/pieces/${rawGamme}/${remappedVehicle.marqueAlias}-${remappedVehicle.marqueId}/${remappedVehicle.modeleAlias}-${remappedVehicle.modeleId}/${buildTypeSlug(
+        {
+          type_alias: remappedVehicle.typeAlias,
+          type_name: remappedVehicle.typeName,
+          type_id: remappedVehicle.typeId,
+        },
+      )}.html`;
+      remappedUrl.searchParams.delete("r");
+      return redirect(remappedUrl.toString(), 301);
+    }
     // Retirer l'ancien paramètre interne même sur les pages alternatives.
     // Aucun alias catalogue n'est inventé sur cette branche vide.
     if (documentUrl.searchParams.has("r")) {
@@ -557,15 +730,7 @@ export async function piecesVehicleLoader({
   try {
     // SEO: Canonical URL calculee depuis les donnees RM V2 (pas location.pathname)
     // Corrige les ~1.4k pages "Page en double" dans Google Search Console
-    const correctGammeSlug = `${gamme.alias}-${gamme.id}`;
-    const correctBrandSlug = `${vehicle.marqueAlias || normalizeAlias(vehicle.marque)}-${vehicle.marqueId}`;
-    const correctModelSlug = `${vehicle.modeleAlias || normalizeAlias(vehicle.modele)}-${vehicle.modeleId}`;
-    const correctTypeSlug = buildTypeSlug({
-      type_alias: vehicle.typeAlias,
-      type_name: vehicle.type,
-      type_id: vehicle.typeId,
-    });
-    const canonicalPath = `/pieces/${correctGammeSlug}/${correctBrandSlug}/${correctModelSlug}/${correctTypeSlug}.html`;
+    const canonicalPath = buildR2CanonicalPath(gamme, vehicle);
 
     // 301 redirect si l'URL courante ne correspond pas a l'URL canonique
     // Normalisation URI pour eviter les faux positifs (encoding, trailing slash)
@@ -698,15 +863,11 @@ export async function piecesVehicleLoader({
                 fuel: vehicle.typeFuel,
               }).value
             } | Pièces Auto`,
-          h1: rmV2Response.seo?.h1 || loaderData.seoContent.h1,
+          h1: loaderData.seo.h1,
           description: stripHtmlForMeta(
             rmV2Response.seo?.description ||
               loaderData.seoContent.longDescription,
           ),
-          // Per-pg_id technique variations (sgcs_alias=2) pour rotation H1
-          // suffix côté PiecesHeader (audit 2026-05-26 : "au meilleur prix"
-          // figé partout, restaurer le pattern legacy PHP #CompSwitch_2#).
-          compSwitch2: rmV2Response.seo?.compSwitch2 ?? [],
         },
         performance: {
           loadTime: Math.round(performance.now() - startTime),

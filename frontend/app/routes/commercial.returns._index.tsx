@@ -565,7 +565,7 @@ export default function ReturnsManagement() {
                     variant="green"
                     type="submit"
                   >
-                    \n Approuver ({selectedReturns.length})\n
+                    Approuver ({selectedReturns.length})
                   </Button>
                 </Form>
               </div>

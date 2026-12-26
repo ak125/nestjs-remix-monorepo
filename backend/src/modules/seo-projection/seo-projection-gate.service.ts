@@ -13,6 +13,7 @@
  * Fail-closed : la moindre violation → verdict ok=false → l'entité N'EST PAS projetée, un conflit
  * observable est tracé (jamais de fallback silencieux, ADR-059 §Interdictions).
  */
+import { requiresR3Proof } from './projection-r3.wiki';
 import { Injectable } from '@nestjs/common';
 import {
   type GateVerdict,
@@ -77,7 +78,11 @@ export class SeoProjectionGateService {
   }
 
   /** QualityGate — intégrité du contrat exports-seo (champs requis + content_hash). */
-  qualityGate(exp: SeoProjectionExport): GateVerdict {
+  qualityGate(
+    exp: SeoProjectionExport,
+    role?: string,
+    wikiErrors?: string[],
+  ): GateVerdict {
     const reasons: string[] = [];
     for (const f of REQUIRED_EXPORT_FIELDS) {
       const v = exp[f];
@@ -95,13 +100,23 @@ export class SeoProjectionGateService {
     ) {
       reasons.push('content_hash vide (no-op detection impossible)');
     }
-    // Un export sans aucun bloc projetable n'est pas une régression mais n'apporte rien : noop aval, pas un fail.
+    if (requiresR3Proof(exp, role)) {
+      reasons.push(...(wikiErrors ?? ['WIKI_PROOF_MISSING']));
+    }
+    // Hors demande explicite R3, un export sans blocs reste un no-op.
     return { gate: 'quality', ok: reasons.length === 0, reasons };
   }
 
   /** Exécute les 2 portes ; ok ssi les deux passent (fail-closed). */
-  evaluate(exp: SeoProjectionExport): { ok: boolean; verdicts: GateVerdict[] } {
-    const verdicts = [this.canonGate(exp), this.qualityGate(exp)];
+  evaluate(
+    exp: SeoProjectionExport,
+    role?: string,
+    wikiErrors?: string[],
+  ): { ok: boolean; verdicts: GateVerdict[] } {
+    const verdicts = [
+      this.canonGate(exp),
+      this.qualityGate(exp, role, wikiErrors),
+    ];
     return { ok: verdicts.every((v) => v.ok), verdicts };
   }
 }

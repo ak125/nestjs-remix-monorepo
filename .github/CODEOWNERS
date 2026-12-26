@@ -61,6 +61,19 @@
 /backend/src/modules/cart/                           @ak125
 /backend/src/modules/orders/                         @ak125
 /backend/src/database/services/cart-data.service.ts  @ak125
+/frontend/app/components/cart/                       @ak125
+/frontend/app/components/checkout/                   @ak125
+/frontend/app/components/ecommerce/QuickCartDrawer.tsx  @ak125
+/frontend/app/components/layout/CartButton.tsx       @ak125
+/frontend/app/components/navbar/CartSidebarSimple.tsx  @ak125
+/frontend/app/hooks/useCart.ts                       @ak125
+/frontend/app/hooks/useCartSidebar.ts                @ak125
+/frontend/app/hooks/usePieceCart.ts                  @ak125
+/frontend/app/routes/api.cart.tsx                    @ak125
+/frontend/app/routes/cart.tsx                        @ak125
+/frontend/app/routes/checkout*                       @ak125
+/frontend/app/routes/panier.*                        @ak125
+/frontend/app/services/cart.*                        @ak125
 
 # Migrations de base
 /backend/supabase/migrations/                     @ak125
@@ -90,6 +103,7 @@
 /.spec/00-canon/                                     @ak125
 /.github/scripts/medium_review.py                   @ak125
 /.github/scripts/test_medium_review.py              @ak125
+/.github/scripts/revue-exclusions.json             @ak125
 /scripts/ci/merge-circuit.mjs                        @ak125
 /scripts/ci/merge-train.mjs                          @ak125
 /scripts/registry/check-new-files.js                 @ak125

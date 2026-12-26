@@ -582,7 +582,8 @@ describe("VehicleSelector – marques", () => {
       .fn()
       .mockResolvedValueOnce(
         Response.json({
-          data: [{ year: 1899 }, { year: 2011 }, { year: 2101 }],
+          // 1999 sous le plancher du catalogue, 2000 incluse.
+          data: [1899, 1999, 2000, 2011, 2101].map((year) => ({ year })),
         }),
       )
       .mockResolvedValueOnce(
@@ -617,7 +618,7 @@ describe("VehicleSelector – marques", () => {
       );
     vi.stubGlobal("fetch", request);
     try {
-      await expect(api.getYearsByBrand(140)).resolves.toEqual([2011]);
+      await expect(api.getYearsByBrand(140)).resolves.toEqual([2000, 2011]);
       const types = await api.getTypes(140003, { year: 2011 });
       expect(types.map((t) => t.type_id)).toEqual([2, 3, 5, 7, 8, 9, 12]);
       expect(types.find((t) => t.type_id === 12)).toMatchObject({

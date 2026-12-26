@@ -383,3 +383,69 @@ test.describe('8. Homepage', () => {
     });
   }
 });
+
+// ============================================
+// TEST 9: Sélecteur de véhicule jamais recouvert
+// ============================================
+test.describe('9. Sélecteur de véhicule', () => {
+  for (const name of ['iphone', 'desktop'] as const) {
+    for (const path of ['/', R1_GAMME, '/constructeurs/renault-140.html']) {
+      test(`[${name}] rien ne recouvre le sélecteur sur ${path}`, async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize(viewports[name]);
+        await gotoServed(page, path);
+        const lists = page.locator('select:visible');
+        await expect(lists).toHaveCount(4);
+        const submit = page.getByRole('button', { name: 'Rechercher des pièces' }).filter({ visible: true }).first();
+        await expect(submit).toBeVisible();
+        // L'effacement du menu du bas demande JavaScript : attendre l'hydratation.
+        await page.waitForFunction(() =>
+          Object.keys(document.querySelector('nav[data-bottom-nav]') ?? {}).some((key) => key.startsWith('__react')));
+
+        // Points du cadre masqués par un autre élément, à chaque position de défilement.
+        // Le cadre qui sort de l'écran sous l'en-tête fixe et son filet de lecture
+        // (2 px) n'est pas compté.
+        const covered = () => page.evaluate(async () => {
+          const visible = (selector: string) =>
+            [...document.querySelectorAll(selector)].filter((e) => e.getClientRects().length > 0);
+          const button = visible('button').find((e) => /Rechercher des pièces/.test(e.textContent ?? ''));
+          let frame = visible('select')[0].parentElement!;
+          while (frame.querySelectorAll('select').length < 4 || !frame.contains(button!)) frame = frame.parentElement!;
+          let header: Element | null = document.querySelector('nav[aria-label="Navigation principale"]');
+          while (header && !['fixed', 'sticky'].includes(getComputedStyle(header).position)) header = header.parentElement;
+          const found = new Set<string>();
+          const end = scrollY + frame.getBoundingClientRect().bottom;
+          for (let top = 0; top <= end; top += 90) {
+            scrollTo({ top, behavior: 'instant' });
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            const box = frame.getBoundingClientRect();
+            const from = Math.max(box.top + 2, (header?.getBoundingClientRect().bottom ?? 0) + 4);
+            for (let y = from; y < Math.min(innerHeight, box.bottom - 2); y += 10) {
+              for (let x = box.left + 2; x < box.right - 2; x += 14) {
+                const over = document.elementFromPoint(x, y);
+                if (over && !frame.contains(over) && !over.contains(frame)) {
+                  found.add(`${top}px: <${over.tagName.toLowerCase()} class="${over.getAttribute('class')}">`);
+                }
+              }
+            }
+          }
+          scrollTo({ top: 0, behavior: 'instant' });
+          return [...found];
+        });
+
+        expect(await covered(), 'à l\'ouverture et au défilement').toEqual([]);
+        // Rempli : les listes s'ouvrent l'une après l'autre, le message « Ma version » s'ajoute.
+        for (let i = 0; i < 4; i++) {
+          const list = lists.nth(i);
+          await expect.poll(() => list.locator('option').count(), { timeout: 15_000 }).toBeGreaterThan(1);
+          const value = await list.locator('option').evaluateAll((options) =>
+            (options as HTMLOptionElement[]).find((o) => o.value && !o.disabled)?.value ?? '');
+          await list.selectOption(value);
+        }
+        await expect(submit).toBeEnabled();
+        expect(new URL(page.url()).pathname, 'choisir la motorisation ne change pas de page').toBe(path);
+        expect(await covered(), 'une fois rempli').toEqual([]);
+      });
+    }
+  }
+});

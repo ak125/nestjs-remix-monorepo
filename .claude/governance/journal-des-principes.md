@@ -550,6 +550,51 @@ hors admin sauf mention.
   et « Enforcement automatique » de la DoD citent `weekly-vault-lint.yml` et `vault-governance.yml`,
   absents de ce dépôt (question D19). Aucune garde ne vérifie qu'un test de la DoD nomme une
   mesure existante : intention seulement.
+- **P58.** Les seuils de la Definition of Done sont ceux du tableau ci-dessous, et eux seuls. Un
+  seuil se change par une PR sur ce journal, qui aligne dans le même lot la règle ou le code cité.
+  Une PR ne fixe pas son propre seuil et ne discute pas ceux du tableau. « Aucun » veut dire que la
+  source ne donne pas de valeur : l'exigence reste, elle se juge à la revue (P33), et personne n'en
+  invente une.
+
+  | Item | Seuil | Valeur | Source |
+  |---|---|---|---|
+  | DoD1 | Checks requis de `main` | tous verts sur la tête finale ; 15 au relevé | règle, DoD1, test 1 ; protection de branche |
+  | DoD1 | `.only`, `.skip`, `@ts-ignore` ou `eslint-disable` sans motif, ajoutés | 0 | règle, DoD1, tests 2 et 3 |
+  | DoD1 | Couverture globale du backend | 2 % au moins : lignes, branches, fonctions, instructions | `backend/jest.config.js`, `coverageThreshold` |
+  | DoD1 | Couverture globale du frontend | 0 % : aucun plancher effectif | `frontend/vitest.config.ts`, `coverage.thresholds` |
+  | DoD1 | Couverture d'un fichier modifié | pas de baisse ; aucun écart toléré chiffré | règle, DoD1, test 4 |
+  | DoD2 | Assignation | 1 personne au moins | `scripts/ci/pr-dod-gate.mjs`, `evaluateDoD` |
+  | DoD2 | Enregistrement de revue | 1, qui nomme le SHA de tête (40 caractères) ; niveau A, B ou C selon le fichier le plus risqué | règle, DoD2, tests 2 à 4 |
+  | DoD2 | Approbation humaine | 1 au moins ; en avis, non bloquant | `pr-dod-gate.mjs`, `OWNERSHIP_MIN_APPROVALS` ; `pr-dod-gate.yml`, `DOD_ADVISORY_ITEMS` |
+  | DoD3 | Plan de retour écrit avant la fusion | 1 ; aucune durée maximale de retour | règle, DoD3 |
+  | DoD4 | Latence d'un endpoint nouveau ou modifié | p50, p95 et p99 suivis ; aucune valeur limite | règle, DoD4, test 2 |
+  | DoD5 | Registre des migrations | 0 `pending`, `drift`, `orphan`, `applying` et `failed` | règle, DoD5, test 3 |
+  | DoD5 | Âge d'une migration `pending` qui fait échouer le contrôle | plus de 30 jours | `migration-ledger-freshness.yml`, `--max-pending-age-days` |
+  | DoD5 | Objets déclarés absents de la base | 0 hors `audit/baselines/ledger-catalog-baseline.json` | règle, DoD5, test 4 |
+  | DoD6 | Documentation | aucun | règle, DoD6 |
+  | DoD7 | Personne qui surveille | 1, nommée, de T+0 à T+48h | règle, DoD7, test 1 |
+  | DoD7 | Fenêtre d'observation | T+1h, T+24h, T+48h ou T+7j, selon le risque ; aucune correspondance fixée entre risque et durée | règle, DoD7, test 3 |
+  | DoD7 | Critère d'abandon | 1, écrit dans la PR ; aucune valeur commune | règle, DoD7, test 4 |
+  | DoD8 | TODO sans issue | daté, moins de 30 jours | règle, DoD8 |
+  | DoD8 | TODO ancien dans un fichier touché | plus de 30 jours : migré ou supprimé | règle, DoD8, test 3 |
+  | DoD9 | Désactivation sans trace | 0 | règle, DoD9 |
+  | Exception | Approbations pour `dod-skip-justified` | 2 personnes distinctes au moins | règle, « Escape hatch » ; `pr-dod-gate.mjs`, `SKIP_MIN_APPROVALS` |
+  | Exception | Remédiation après un saut | 7 jours | règle, « Escape hatch » |
+  | Exception | Sauts qui déclenchent une alerte | plus de 2 par semaine | règle, « Escape hatch » |
+
+  « Règle » désigne `.spec/00-canon/canon-distribution/rules-engineering-definition-of-done.md`,
+  version 1.4.0.
+  Source : demande de Marwane du 19 décembre 2026 à 21:30 UTC ; valeurs reprises telles quelles des
+  fichiers cités, sans changement.
+  Application, relevé du 2026-12-19 sur `main` `7c31fb060`. Contrôlés par un check requis : checks
+  requis verts, couvertures globales, approbations de l'exception (`🧾 DoD self-evaluation
+  present`). Contrôlés hors de la PR, chaque jour sur `main` : registre des migrations et objets
+  déclarés. Le check de la DoD lit une case cochée ou `N/A` ; il ne vérifie ni le contenu de la
+  ligne, ni la durée de DoD7, ni l'âge d'un TODO : intention seulement pour les autres lignes.
+  Écarts : l'alerte des sauts cite `weekly-vault-lint`, absent de ce dépôt (P33) ; la règle dit
+  DoD7 non négociable pour `runtime-critical` et `seo-runtime`, mais le check accepte `N/A` pour
+  tous les types de travail ; la règle remplace l'approbation GitHub de DoD2 par l'enregistrement
+  de revue, mais le check compte l'approbation et ne lit pas l'enregistrement.
 
 ## Méthode
 

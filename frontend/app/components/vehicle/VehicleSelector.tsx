@@ -18,6 +18,7 @@ import { memo, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { logger } from "~/utils/logger";
 import { enhancedVehicleApi } from "../../services/api/enhanced-vehicle.api";
+import { keepClearOfBottomNav } from "../../utils/clear-bottom-nav";
 import { normalizeAlias } from "../../utils/url-builder.utils";
 import {
   clearVehicleClient,
@@ -587,16 +588,30 @@ const VehicleSelector = memo(function VehicleSelector({
     window.dispatchEvent(new Event(RESET_VEHICLE));
   };
 
-  const searchSelected = selectedType && (
+  // ⚙️ Choisir une motorisation ne fait que la retenir : aucun changement de page
+  // sur un simple choix de liste (WCAG 3.2.2). L'envoi se fait par le bouton.
+  const handleTypeChange = useCallback(
+    (typeId: string) => {
+      restoring.current = null;
+      setSelectedType(
+        types.find((t) => t.type_id.toString() === typeId) ?? null,
+      );
+    },
+    [types],
+  );
+
+  // Bouton de validation, commun aux trois modes : inactif tant qu'aucune
+  // motorisation n'est choisie. Texte navy sur orange (principe P44).
+  const validateButton = (
     <Button
       type="button"
-      onClick={() => handleTypeSelect(selectedType)}
-      className="col-span-2 bg-cta text-black"
-      aria-label="Voir les pièces du véhicule sélectionné"
-      title="Voir les pièces du véhicule sélectionné"
+      onClick={() => {
+        if (selectedType) handleTypeSelect(selectedType);
+      }}
+      disabled={!selectedType}
+      className="w-full h-12 bg-cta rounded-2xl text-navy text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
     >
-      <Search className="h-4 w-4" aria-hidden="true" />
-      <span>Voir les pièces</span>
+      Rechercher des pièces
     </Button>
   );
 
@@ -648,11 +663,12 @@ const VehicleSelector = memo(function VehicleSelector({
   if (mode === "compact") {
     return (
       <div
+        ref={keepClearOfBottomNav}
         className={`vehicle-selector-compact ${containerClass}`}
         data-nosnippet
         data-noindex
       >
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3 sm:items-center">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3 sm:items-center">
           <Car className="hidden sm:block w-5 h-5 text-cta shrink-0" />
 
           {/* Marque */}
@@ -712,12 +728,7 @@ const VehicleSelector = memo(function VehicleSelector({
           {/* Type */}
           <select
             value={selectedType?.type_id || ""}
-            onChange={(e) => {
-              const selectedType = types.find(
-                (t) => t.type_id.toString() === e.target.value,
-              );
-              if (selectedType) handleTypeSelect(selectedType);
-            }}
+            onChange={(e) => handleTypeChange(e.target.value)}
             ref={typeRef}
             disabled={!selectedModel || loadingTypes || !types.length}
             className="sm:flex-1 sm:w-0 sm:min-w-40 py-3 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-cta/20 focus:border-cta transition-all disabled:bg-slate-100 disabled:text-slate-400"
@@ -731,7 +742,6 @@ const VehicleSelector = memo(function VehicleSelector({
             ))}
           </select>
 
-          {searchSelected}
           <Button
             onClick={handleReset}
             variant="outline"
@@ -741,6 +751,9 @@ const VehicleSelector = memo(function VehicleSelector({
           >
             <RotateCcw className="w-4 h-4" />
           </Button>
+
+          {/* Passe sous les listes quand la carte est trop étroite. */}
+          <div className="col-span-2 sm:flex-1">{validateButton}</div>
         </div>
         {allTypesHelp}
         {errorMessage && (
@@ -782,18 +795,21 @@ const VehicleSelector = memo(function VehicleSelector({
       return `${fieldBase} ${fieldNeutral}`;
     };
 
-    const canSearch = !!selectedType;
-
     const labelClass = (disabled: boolean) =>
       `mb-1.5 block text-[13px] font-semibold ${disabled ? "text-slate-400" : "text-slate-800"}`;
 
     return (
-      <div className="space-y-3" data-nosnippet data-noindex>
+      <div
+        ref={keepClearOfBottomNav}
+        className="space-y-3"
+        data-nosnippet
+        data-noindex
+      >
         <div className="grid grid-cols-2 gap-2.5">
           {/* Marque */}
           <label className="block">
             <span className={labelClass(false)}>Marque</span>
-            <div className="relative">
+            <span className="relative block">
               <Car
                 size={14}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none"
@@ -815,7 +831,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   </option>
                 ))}
               </select>
-            </div>
+            </span>
           </label>
 
           {/* Annee */}
@@ -879,12 +895,7 @@ const VehicleSelector = memo(function VehicleSelector({
             </span>
             <select
               value={selectedType?.type_id || ""}
-              onChange={(e) => {
-                const t = types.find(
-                  (t) => t.type_id.toString() === e.target.value,
-                );
-                if (t) handleTypeSelect(t);
-              }}
+              onChange={(e) => handleTypeChange(e.target.value)}
               ref={typeRef}
               disabled={!selectedModel || loadingTypes || !types.length}
               className={getFieldClass(3, !selectedModel && !loadingTypes)}
@@ -903,16 +914,7 @@ const VehicleSelector = memo(function VehicleSelector({
         </div>
 
         {allTypesHelp}
-        {/* CTA */}
-        <Button
-          onClick={() => {
-            if (selectedType) handleTypeSelect(selectedType);
-          }}
-          disabled={!canSearch}
-          className="w-full h-12 bg-cta rounded-2xl text-black text-[16px] font-semibold shadow-[0_12px_24px_rgba(249,115,22,0.28)] hover:bg-cta-hover active:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-        >
-          Rechercher des pièces
-        </Button>
+        {validateButton}
 
         {errorMessage && (
           <p
@@ -938,6 +940,7 @@ const VehicleSelector = memo(function VehicleSelector({
   // 🎨 Mode full (vertical) - Design moderne avec Card + onglets
   return (
     <Card
+      ref={keepClearOfBottomNav}
       className={`bg-white/95 backdrop-blur-xs shadow-2xl border-0 ${className}`}
       data-nosnippet
       data-noindex
@@ -1089,12 +1092,7 @@ const VehicleSelector = memo(function VehicleSelector({
                   <select
                     id="type-v2"
                     value={selectedType?.type_id || ""}
-                    onChange={(e) => {
-                      const selectedType = types.find(
-                        (t) => t.type_id.toString() === e.target.value,
-                      );
-                      if (selectedType) handleTypeSelect(selectedType);
-                    }}
+                    onChange={(e) => handleTypeChange(e.target.value)}
                     ref={typeRef}
                     disabled={!selectedModel || loadingTypes || !types.length}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base text-gray-900 bg-white disabled:bg-gray-100 disabled:text-gray-500"
@@ -1118,7 +1116,7 @@ const VehicleSelector = memo(function VehicleSelector({
               </div>
 
               {allTypesHelp}
-              {searchSelected}
+              {validateButton}
               {/* Indicateur de chargement */}
               {(loadingBrands ||
                 loadingYears ||

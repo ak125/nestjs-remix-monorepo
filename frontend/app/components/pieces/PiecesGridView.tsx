@@ -310,7 +310,7 @@ const PieceCard = memo(function PieceCard({
             {hasStock && (
               <div className="flex items-center gap-1 text-xs text-emerald-600 mt-0.5">
                 <Truck className="w-3 h-3" />
-                <span>Livré 24-48h</span>
+                <span>Expédié sous 24-48h</span>
               </div>
             )}
           </div>
