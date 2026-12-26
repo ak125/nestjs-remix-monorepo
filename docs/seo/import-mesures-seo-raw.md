@@ -77,6 +77,20 @@ python3 -m pytest scripts/seo/__tests__/test_seo_keywords_import.py -q
 npx tsx --test scripts/seo/__tests__/refus-import-hors-raw.test.ts
 ```
 
+Le banc importe toutes les gammes du commit indiqué dans une base jetable. Il compare
+l'inventaire Git, les lignes acceptées des dérivés et les mesures écrites, puis exige
+un rejeu sans modification. Il isole les huit exports historiques dans une copie pour
+les scénarios de régression. Les gammes de la fixture viennent du référentiel du
+26 décembre 2026. Toute nouvelle gamme absente de la fixture doit être vérifiée
+dans le catalogue avant ajout. Les modèles et motorisations ne couvrent qu'un échantillon.
+
+Pour figer la taille du lot du 26 décembre, ajouter les deux variables facultatives
+`SEO_EXPECTED_EXPORTS=43` et `SEO_EXPECTED_OBSERVATIONS=30312` à la commande du banc.
+Utiliser le SHA complet dans un dépôt avec historique et référence `origin/main` à jour.
+Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
+confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
+Après fusion, refaire le test sur le SHA intégré, sans cette option.
+
 Le banc utilise par défaut les deux fichiers de `backend/supabase/migrations/`.
 La variable `MIGRATION` permet de tester une autre version avec le retour arrière associé
 sur une base jetable. Aucun de ces trois contrôles ne tourne en CI.

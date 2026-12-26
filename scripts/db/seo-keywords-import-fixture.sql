@@ -6,7 +6,7 @@
 --   * gamme_aggregates, auto_*, pieces_* : seulement les colonnes lues ou écrites ici ;
 --   * check_agent_write_allowed : réduite au cas sans en-tête d'agent (écriture admise) ;
 --   * __seo_keyword_type_mapping : sans index secondaire.
--- Le petit référentiel en fin de fichier reprend des lignes réelles de la base partagée (30 gammes,
+-- Le petit référentiel en fin de fichier reprend des lignes réelles de la base partagée (65 gammes,
 -- 25 modèles, 274 motorisations, 36 mots-clés) : il suffit aux cas du banc, pas à un import réel.
 -- À charger avec psql (COPY ... FROM stdin).
 
@@ -451,6 +451,45 @@ COPY public.pieces_gamme (pg_id, pg_alias, pg_name, pg_level, pg_display, pg_top
 696	fiche-bougie-d-allumage	Fiche bougie d'allumage	4	0	0	696	0
 698	fiche-bobine-d-allumage	Fiche bobine d'allumage	4	0	0	698	0
 762	relais-abs	Relais ABS	4	0	0	762	0
+\.
+
+-- 35 gammes complémentaires relues le 2026-12-26 pour le lot RAW complet.
+COPY public.pieces_gamme (pg_id, pg_alias, pg_name, pg_level, pg_display) FROM stdin;
+2	demarreur	Démarreur	1	1
+4	alternateur	Alternateur	1	1
+12	pompe-de-direction-assistee	Pompe de direction assistée	1	1
+13	cardan	Cardan	1	1
+48	butee-d-embrayage	Butée d'embrayage	1	1
+130	amortisseur-de-direction	Amortisseur de direction	2	1
+158	corps-papillon	Boîtier papillon	1	1
+188	ressort-de-suspension	Ressort de suspension	1	1
+191	soufflet-de-direction	Soufflet de direction	1	1
+193	soufflet-de-cardan	Soufflet de Cardan	1	1
+234	emetteur-d-embrayage	Emetteur d'embrayage	1	1
+247	support-moteur	Support moteur	1	1
+249	support-de-boite-vitesse	Support de boîte vitesse	1	1
+273	bras-de-suspension	Bras de suspension	1	1
+274	barre-stabilisatrice	Barre stabilisatrice	1	1
+285	barre-de-direction	Barre de direction	1	1
+286	cremailliere-de-direction	Crémaillière de direction	1	1
+458	pompe-a-carburant	Pompe à carburant	1	1
+478	cable-d-embrayage	Câble d'embrayage	1	1
+479	kit-d-embrayage	Kit d'embrayage	1	1
+577	volant-moteur	Volant moteur	1	1
+620	recepteur-d-embrayage	Récepteur d'embrayage	1	1
+624	bague-d-etancheite-cardan	Bague d'étanchéité cardan	1	1
+653	moyeu-de-roue	Moyeu de roue	1	1
+655	roulement-de-roue	Roulement de roue	1	1
+682	contacteur-demarreur	Contacteur démarreur	2	1
+805	pressostat-d-huile	Pressostat d'huile	1	1
+817	capteur-pression-de-carburant	Capteur pression de carburant	1	1
+830	sonde-de-refroidissement	Sonde de refroidissement	1	1
+854	amortisseur	Amortisseur	1	1
+1145	vanne-egr	Vanne EGR	1	1
+1211	colonne-de-direction	Colonne de direction	1	1
+1289	capteur-niveau-d-huile-moteur	Capteur niveau d'huile moteur	1	1
+1298	valve-de-reglage-du-ralenti	Valve de réglage du ralenti	1	1
+1367	neiman	Neiman	1	1
 \.
 
 COPY public.auto_marque (marque_id, marque_alias, marque_name, marque_display) FROM stdin;

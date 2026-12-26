@@ -6,7 +6,7 @@
 # [n] renvoient aux 32 cas du mandat JC.
 #
 # Fixtures : schéma et petit référentiel réels (scripts/db/seo-keywords-import-fixture.sql) ; lot RAW
-# réel extrait du commit demandé dans un dépôt git temporaire, où le banc committe des copies altérées.
+# complet lu au commit demandé, puis copie temporaire des huit exports de régression pour les altérations.
 # Le dépôt RAW est privé : il est lu, jamais modifié, et ce banc ne tourne pas en CI publique.
 #
 # Environnement : docker (image locale, port 127.0.0.1 seulement), git, python3 + psycopg2 + PyYAML +
@@ -35,10 +35,11 @@ python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "modul
 [ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
 [ -x "$TSX" ] || insuffisant "tsx absent : renseigner TSX"
 [ -n "${SEO_RAW_REPO:-}" ] && [ -n "${SEO_RAW_COMMIT:-}" ] || insuffisant "SEO_RAW_REPO et SEO_RAW_COMMIT exigés"
+[[ $SEO_RAW_COMMIT =~ ^[0-9a-f]{40}$ ]] || insuffisant "SHA complet RAW exigé"
 git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "commit RAW introuvable"
 
 CONTENEUR="seo-import-banc-$$"
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)" || insuffisant "dossier temporaire"
 nettoyer() { docker rm -f "$CONTENEUR" >/dev/null 2>&1; rm -rf "$TMP"; }
 trap nettoyer EXIT
 
@@ -51,6 +52,7 @@ egal() { if [ "$2" = "$3" ]; then passe "$1"; else echec "$1" "attendu : $2" "ob
 docker run -d --rm --name "$CONTENEUR" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust "$IMAGE" -c fsync=off -c full_page_writes=off >/dev/null || insuffisant "conteneur"
 PORT="$(docker port "$CONTENEUR" 5432/tcp | head -1 | sed 's/.*://')"
+[[ $PORT =~ ^[0-9]+$ ]] || insuffisant "port jetable introuvable"
 url() { echo "postgresql://postgres@127.0.0.1:$PORT/$1"; }
 for _ in $(seq 60); do psql "$(url postgres)" -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
 sleep 1
@@ -59,7 +61,7 @@ fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt"
 base() { q postgres "CREATE DATABASE $1 TEMPLATE modele" && q postgres "COMMENT ON DATABASE $1 IS '$MARQUEUR'"; }
 # Nombre de lignes et empreinte de chaque table : une ligne par table.
 tables() {
-  psql "$(url "$1")" -X -Atq <<'SQL'
+  psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 <<'SQL'
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, ''|'' ORDER BY t::text), '''')) FROM public.%I t',
   relname, relname) FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
 SQL
@@ -70,12 +72,135 @@ schema() { docker exec "$CONTENEUR" pg_dump -U postgres -s "$1" | grep -vE '^\\(
 q postgres "CREATE DATABASE avant" ; fichier avant "$FIXTURE" || insuffisant "fixture : $(cat "$TMP/psql.txt")"
 q postgres "CREATE DATABASE modele TEMPLATE avant"
 fichier modele "$MIGRATION" && passe "migration appliquée" || { echec "migration" "$(cat "$TMP/psql.txt")"; exit 1; }
-schema modele >"$TMP/schema1"; fichier modele "$MIGRATION"; schema modele >"$TMP/schema2"
+schema modele >"$TMP/schema1" && fichier modele "$MIGRATION" && schema modele >"$TMP/schema2" ||
+  { echec "rejeu migration" "$(cat "$TMP/psql.txt")"; exit 1; }
 egal "migration rejouée sans effet" "" "$(diff "$TMP/schema1" "$TMP/schema2" | head -5)"
+
+plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
+
+# Le lot complet vient du vrai commit, sans passer par les variantes du banc.
+echo "── Lot RAW complet $SEO_RAW_COMMIT"
+base lot || insuffisant "création de la base lot"
+options=()
+if [[ ${SEO_ALLOW_UNMERGED:-0} == 1 ]]; then options+=(--autoriser-raw-non-fusionne); fi
+importer_lot() {
+  local bilan="$1"; shift
+  SEO_IMPORT_DATABASE_URL="$(url lot)" python3 "$IMPORTEUR" --raw-repo "$SEO_RAW_REPO" \
+    --raw-commit "$SEO_RAW_COMMIT" "${options[@]}" --json "$TMP/$bilan.json" "$@" >"$TMP/sortie" 2>&1 ||
+    { echec "lot complet ($bilan)" "$(tail -5 "$TMP/sortie")"; exit 1; }
+}
+tables lot >"$TMP/l0" || exit 1
+importer_lot simulation
+tables lot >"$TMP/l1" || exit 1
+egal "simulation sans écriture" "" "$(diff "$TMP/l0" "$TMP/l1")"
+PLAN_LOT="$(plan)"
+[[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
+importer_lot import --executer --plan-empreinte "$PLAN_LOT"
+tables lot >"$TMP/l2" || exit 1
+egal "lot complet, seules les deux tables de mesures changent" \
+  "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
+importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
+tables lot >"$TMP/l3" || exit 1
+egal "rejeu intégral sans modification" "" "$(diff "$TMP/l2" "$TMP/l3")"
+
+if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" <<'PY'
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import psycopg2
+
+raw, commit, dsn, dossier = sys.argv[1:]
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", raw, *args])
+
+
+def exiger(condition, message):
+    if not condition:
+        sys.exit(message)
+
+
+simulation, ecriture, rejeu = [
+    json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
+    for nom in ("simulation", "import", "rejeu")
+]
+sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
+                         "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
+exiger(sources, "aucun CSV de gamme")
+plan = simulation["plan_empreinte"]
+for bilan in (simulation, ecriture, rejeu):
+    exiger(bilan["commit_raw"] == commit and bilan["plan_empreinte"] == plan, "plan ou commit différent")
+    exiger(bilan["exports_verifies"] == len(sources) and not bilan["exports_en_attente"], "lot incomplet")
+exiger(ecriture["exports_par_etat"] == {"importe": len(sources)}, "import incomplet")
+exiger(rejeu["exports_par_etat"] == {"deja_present": len(sources)}, "rejeu incomplet")
+
+conn = psycopg2.connect(dsn)
+conn.set_session(readonly=True)
+cur = conn.cursor()
+cur.execute("""SELECT id, target_pg_id, raw_path, raw_commit, source_sha256, accepted_lines,
+                      derived_path, derived_sha256, batch_raw_commit, batch_raw_merged, plan_sha256
+               FROM __seo_keyword_measure_exports""")
+exports = cur.fetchall()
+exiger(len(exports) == len(sources) and {r[2] for r in exports} == sources, "inventaire RAW différent")
+volumes = Counter()
+mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
+           "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
+for cle, pg, chemin, origine, sha, nombre, derive, empreinte, lot, fusion, preuve in exports:
+    exiger((lot, fusion, preuve) == (commit, simulation["commit_raw_fusionne"], plan), chemin)
+    octets = git("show", f"{commit}:{chemin}")
+    exiger(octets == git("show", f"{origine}:{chemin}") and hashlib.sha256(octets).hexdigest() == sha, chemin)
+    contenu = git("show", f"{commit}:{derive}")
+    exiger(hashlib.sha256(contenu).hexdigest() == empreinte, derive)
+    entete, *lignes = map(json.loads, contenu.decode().splitlines())
+    exiger(entete["source"] == chemin and not entete["compteurs"]["rejetees"], derive)
+    attendues = {r["ligne"]: r for r in lignes if r["statut"] == "acceptee"}
+    texte = octets.decode("utf-16").split("\n")
+    cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures
+                   FROM __seo_keyword_observations WHERE export_id = %s""", (cle,))
+    observations = cur.fetchall()
+    exiger(len(observations) == nombre == len(attendues) and {r[0] for r in observations} == set(attendues), chemin)
+    for numero, mot, volume, statut, gamme, forme, valeurs in observations:
+        cellules = next(csv.reader([texte[numero - 1]], delimiter="\t"))
+        ligne = attendues[numero]
+        exiger(gamme == pg == int(Path(chemin).parent.name) and cellules[0] == mot == ligne["keyword"]
+               and cellules[2] == ("" if volume is None else str(volume)) and volume == ligne["volume"]
+               and statut == ligne["volume_statut"] and forme == ligne["keyword_normalise"]
+               and valeurs == {k: ligne[k] for k in mesures if k in ligne}, f"{chemin} ligne {numero}")
+        volumes[statut] += 1
+
+total = sum(volumes.values())
+for bilan in (simulation, ecriture):
+    exiger(bilan["totaux"]["observations_nouvelles"] == total, "nombre de mesures différent")
+exiger(rejeu["totaux"]["observations_nouvelles"] == 0
+       and rejeu["totaux"]["observations_deja_presentes"] == total, "doublons au rejeu")
+for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(exports)), ("SEO_EXPECTED_OBSERVATIONS", total)):
+    if variable in os.environ:
+        exiger(valeur == int(os.environ[variable]), f"{variable} différent du lot réel ({valeur})")
+print(f"{len(exports)} exports, {total} observations, {dict(volumes)}, plan {plan}")
+PY
+then passe "[29] lot complet vérifié ligne par ligne dans RAW et en base"
+else echec "écart sur le lot complet"; exit 1; fi
 
 # ── Dépôt RAW d'essai ────────────────────────────────────────────────────────
 RAW="$TMP/raw"; mkdir "$RAW"
-git -C "$SEO_RAW_REPO" archive "$SEO_RAW_COMMIT" sources/seo-keywords normalized/seo-keywords manifests _scripts _schemas \
+# Les scénarios destructifs et les assertions métier portent sur ces huit exports fixes.
+# Une nouvelle période de la même gamme reste couverte par le lot complet.
+historiques=()
+for id_date in 1067/20261205T212303Z 1123/20261205T205900Z 243/20261205T214258Z 402/20261205T135143Z \
+               412/20261205T184500Z 685/20261205T215117Z 686/20261205T214743Z 689/20261205T215752Z; do
+  csv="sources/seo-keywords/gammes/$id_date-google-ads-keyword-planner.csv"
+  historiques+=("$csv" "$csv.manifest.yaml")
+done
+# La gate K exige aussi les anciens CSV inventoriés à la racine, hors import.
+git -C "$SEO_RAW_REPO" archive "$SEO_RAW_COMMIT" "${historiques[@]}" \
+  ':(glob)sources/seo-keywords/*.csv' normalized/seo-keywords/.gitkeep manifests _scripts _schemas \
   | tar -x -C "$RAW" || insuffisant "extraction du commit RAW"
 g() { git -C "$RAW" -c user.name=banc -c user.email=banc@example.invalid "$@"; }
 cat >"$TMP/atelier.py" <<'PY'
@@ -167,7 +292,10 @@ if action not in ("sha_different",):
 PY
 atelier() { python3 "$TMP/atelier.py" "$RAW" "$1"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
-g init -q -b main; atelier inventaires; BASE="$(commit base)"; g update-ref refs/remotes/origin/main "$BASE"
+g init -q -b main && atelier inventaires && BASE="$(commit base)" && g update-ref refs/remotes/origin/main "$BASE" \
+  || insuffisant "initialisation de la copie de régression"
+(cd "$RAW" && python3 _scripts/normalize-seo-keywords.py --check) >"$TMP/normalisation" 2>&1 ||
+  { echec "normalisation de la copie de régression" "$(head -5 "$TMP/normalisation")"; exit 1; }
 # variante <action> : committe une altération sur une branche à part, rend le commit, revient à la base.
 variante() { g checkout -q -b "v-$1" "$BASE" && atelier "$1" && commit "$1"; g checkout -q main; }
 
@@ -181,7 +309,6 @@ imp() {
   SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
     --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1; code=$?
 }
-plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
 champ() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
 for c in sys.argv[2].split("."): v=v.get(c, "absent") if isinstance(v, dict) else "absent"
 print(v)' "$TMP/bilan.json" "$1" 2>/dev/null || echo "bilan absent"; }
@@ -299,7 +426,7 @@ q postgres "CREATE ROLE supabase_admin"
 cible "[27] base Supabase derrière un hôte local" base_non_jetable "$(url refus)"
 q postgres "DROP ROLE supabase_admin"
 
-echo "── Les 8 exports réels"
+echo "── Régression des huit exports historiques"
 base tout; tables tout >"$TMP/a0"; niveaux="$(q tout "SELECT md5(string_agg(id || coalesce(v_level, '-'), '|' ORDER BY id)) FROM __seo_keywords")"
 ecrire tout "$BASE"; tables tout >"$TMP/a1"
 egal "huit exports, 5 318 observations" "0 8 5318" "$code $(champ exports_verifies) $(champ totaux.observations_nouvelles)"
