@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   CATALOG_DOMAINS,
+  CATS,
   HOME_GAMMES_PREVIEW,
   type CatalogFamily,
 } from "~/components/home/constants";
@@ -31,13 +32,10 @@ function isIncomplete(cat: CatalogFamily): boolean {
   );
 }
 
-function IncompleteNotice({ searching = false }: { searching?: boolean }) {
+function CatalogueNotice({ message }: { message: string }) {
   return (
     <div role="status" className="my-2 text-sm text-slate-700">
-      <p>
-        {searching ? "Résultats partiels." : "Liste incomplète."} Certaines
-        gammes n’ont pas pu être chargées.
-      </p>
+      <p>{message}</p>
       <button
         type="button"
         className="py-2 font-semibold text-cta underline"
@@ -164,7 +162,9 @@ const CatalogFamilyCard = memo(function CatalogFamilyCard({
                 )}
               </button>
             )}
-            {incomplete && !searching && <IncompleteNotice />}
+            {incomplete && !searching && (
+              <CatalogueNotice message="Liste incomplète. Certaines gammes n’ont pas pu être chargées." />
+            )}
           </div>
         </div>
       </div>
@@ -209,6 +209,29 @@ export default function CatalogueSection({
       return matches(cat.n) || matches(cat.desc) ? [{ cat }] : [];
     });
   }, [families, catSearch, searching]);
+
+  // Sans données du chargeur, les exemples ne sont ni des liens ni des résultats.
+  if (families.length === 0) {
+    return (
+      <Section variant="white" spacing="md" id="catalogue">
+        <SectionHeader title="Catalogue pièces auto" />
+        <CatalogueNotice message="Catalogue temporairement indisponible. Les familles de pièces n’ont pas pu être chargées." />
+        <details className="mt-4 text-sm text-slate-700">
+          <summary className="cursor-pointer py-2 font-semibold">
+            Exemples de pièces par famille
+          </summary>
+          <ul className="grid gap-3 py-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CATS.map((cat) => (
+              <li key={cat.mf_id}>
+                <strong className="block">{cat.n}</strong>
+                {cat.sub.join(", ")}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </Section>
+    );
+  }
 
   return (
     <Section variant="white" spacing="md" id="catalogue">
@@ -306,7 +329,9 @@ export default function CatalogueSection({
               value={domain.label}
               className="mt-0"
             >
-              {partialSearch && <IncompleteNotice searching />}
+              {partialSearch && (
+                <CatalogueNotice message="Résultats partiels. Certaines gammes n’ont pas pu être chargées." />
+              )}
               {filtered.length === 0 ? (
                 <div className="py-8 text-center">
                   <Search size={24} className="text-slate-300 mx-auto mb-2" />

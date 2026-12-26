@@ -286,3 +286,52 @@ describe("recherche avec une liste incomplète", () => {
     expect(retries()).toHaveLength(1);
   });
 });
+
+describe("catalogue indisponible", () => {
+  it.each([null, {}, { catalog: { families: [] } }])(
+    "ne propose ni lien fictif ni recherche sur les exemples de secours (%j)",
+    (raw) => {
+      const families = mapFamiliesToCatalog(mapFamiliesFromSplit(raw));
+      render(
+        <MemoryRouter>
+          <CatalogueSection families={families} />
+        </MemoryRouter>,
+      );
+      expect(pieceLinks()).toEqual([]);
+      expect(screen.getByRole("status").textContent).toContain(
+        "Catalogue temporairement indisponible",
+      );
+      expect(
+        screen.getByRole("button", { name: "Recharger la page" }),
+      ).toBeTruthy();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: /autre.*gamme/ })).toBeNull();
+      expect(screen.queryByText(/Aucune famille trouvée/)).toBeNull();
+      expect(screen.getByText(/Exemples de pièces/)).toBeTruthy();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rétablit la recherche et les liens quand les données reviennent", () => {
+    const view = renderCatalogue({ catalog: { families: [] } });
+    expect(screen.getByRole("status").textContent).toContain(
+      "Catalogue temporairement indisponible",
+    );
+    view.rerender(
+      <MemoryRouter>
+        <CatalogueSection
+          families={mapFamiliesToCatalog(mapFamiliesFromSplit(RAW))}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByText(/Catalogue temporairement indisponible/),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Recharger la page" }),
+    ).toBeNull();
+    search("filtre d'habitacle");
+    expect(pieceLinks()).toEqual([HABITACLE]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
