@@ -137,17 +137,32 @@ export class CatalogHierarchyService extends SupabaseBaseService {
    * Toutes les gammes d'une famille (pour expand on-demand)
    * Cache Redis 30min par famille
    */
-  async getGammesByFamilyId(familyId: number): Promise<CatalogGamme[]> {
-    const cacheKey = `catalog:family-gammes:${familyId}`;
+  async getGammesByFamilyId(
+    familyId: number,
+    scope: 'catalog' | 'homepage' = 'catalog',
+  ): Promise<CatalogGamme[]> {
+    const homepage = scope === 'homepage';
+    const cacheKey = homepage
+      ? `catalog:homepage-family-gammes:${familyId}`
+      : `catalog:family-gammes:${familyId}`;
 
     const cached = await this.cacheService.get<CatalogGamme[]>(cacheKey);
     if (cached) return cached;
 
-    // Get gamme links for this family
+    // Le RPC get_homepage_families regroupe par mc_mf_prime.
+    if (homepage) {
+      const { data: visible, error } = await this.supabase
+        .from(TABLES.catalog_family)
+        .select('mf_id')
+        .eq('mf_id', familyId.toString())
+        .eq('mf_display', '1')
+        .maybeSingle();
+      if (error || !visible) return [];
+    }
     const { data: linkData, error: linkError } = await this.supabase
       .from(TABLES.catalog_gamme)
       .select('mc_pg_id, mc_sort')
-      .eq('mc_mf_id', familyId.toString());
+      .eq(homepage ? 'mc_mf_prime' : 'mc_mf_id', familyId.toString());
 
     if (linkError || !linkData?.length) return [];
 

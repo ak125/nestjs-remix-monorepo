@@ -193,21 +193,25 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
   }));
 }
 
-// Le point d'entrée par famille filtre pg_display et pg_level. Refuser une
-// réponse partielle ou incohérente au lieu de perdre les liens du chargeur.
+// Le complément filtré peut être plus court que le total annoncé par le RPC.
+// Accepter une progression pour la même famille sans perdre de lien connu.
 export function completeCatalogFamily(
   cat: CatalogFamily,
   raw: unknown,
 ): CatalogFamily {
   const data = raw as {
     success?: boolean;
+    scope?: string;
+    familyId?: number;
     gammes?: Parameters<typeof toGammeLink>[0][];
   };
   const gammes = data?.gammes;
   if (
     data?.success !== true ||
     !Array.isArray(gammes) ||
-    gammes.length !== Number(cat.gammes_count)
+    data.scope !== "homepage" ||
+    data.familyId !== cat.mf_id ||
+    gammes.length <= (cat.searchGammes ?? cat.gammes).length
   )
     return cat;
   const ids = new Set<string>();

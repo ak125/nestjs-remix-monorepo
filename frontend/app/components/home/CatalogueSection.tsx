@@ -183,6 +183,7 @@ export default function CatalogueSection({
     source: CatalogFamily[];
     list: CatalogFamily[];
     state: "pending" | "finished";
+    progressed?: boolean;
     target: number;
   }>();
   // Homepage remappe les mêmes données à chaque rendu. Comparer les valeurs
@@ -209,9 +210,12 @@ export default function CatalogueSection({
     setRecovery(pending);
     let list = families;
     try {
-      const response = await fetch(`/api/catalog/family-gammes/${target}`, {
-        signal: AbortSignal.timeout(10000),
-      });
+      const response = await fetch(
+        `/api/catalog/family-gammes/${target}?scope=homepage`,
+        {
+          signal: AbortSignal.timeout(10000),
+        },
+      );
       if (response.ok) {
         const raw: unknown = await response.json();
         list = families.map((cat) =>
@@ -225,7 +229,13 @@ export default function CatalogueSection({
     }
     setRecovery((previous) =>
       previous === pending
-        ? { source: initial, list, state: "finished", target }
+        ? {
+            source: initial,
+            list,
+            state: "finished",
+            target,
+            progressed: list.some((cat, i) => cat !== families[i]),
+          }
         : previous,
     );
   }
@@ -398,8 +408,9 @@ export default function CatalogueSection({
                   {current?.state === "finished" &&
                     current.target === cat.mf_id && (
                       <p role="status">
-                        Impossible de compléter cette famille. Les liens
-                        disponibles restent accessibles.
+                        {current.progressed
+                          ? "De nouveaux liens sont disponibles. La liste reste incomplète."
+                          : "Impossible de compléter cette famille. Les liens disponibles restent accessibles."}
                       </p>
                     )}
                 </div>

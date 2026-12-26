@@ -237,14 +237,31 @@ export class CatalogController {
     example: '1',
   })
   @ApiResponse({ status: 200, description: 'Gammes récupérées avec succès' })
-  async getFamilyGammes(@Param('familyId') familyId: string) {
+  @ApiQuery({
+    name: 'scope',
+    required: false,
+    enum: ['homepage'],
+    description: 'Regroupement des familles visibles de l’accueil',
+  })
+  async getFamilyGammes(
+    @Param('familyId') familyId: string,
+    @Query('scope') scope?: string,
+  ) {
+    const homepage = scope === 'homepage';
     const id = parseInt(familyId, 10);
-    if (isNaN(id) || id <= 0) {
+    if (
+      isNaN(id) ||
+      id <= 0 ||
+      (homepage && (!Number.isSafeInteger(id) || String(id) !== familyId))
+    ) {
       return { success: false, gammes: [], error: 'Invalid familyId' };
     }
-    const gammes = await this.catalogHierarchyService.getGammesByFamilyId(id);
+    const gammes = homepage
+      ? await this.catalogHierarchyService.getGammesByFamilyId(id, 'homepage')
+      : await this.catalogHierarchyService.getGammesByFamilyId(id);
     return {
       success: true,
+      ...(homepage ? { scope: 'homepage', familyId: id } : {}),
       gammes: gammes.map((g) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,

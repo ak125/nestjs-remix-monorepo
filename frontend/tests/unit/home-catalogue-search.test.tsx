@@ -346,7 +346,33 @@ describe("récupération des listes tronquées par famille publiée", () => {
   const recover = () =>
     screen.getByRole("button", { name: "Compléter la famille Filtres" });
   const published = (gammes = FILTRES) =>
-    Response.json({ success: true, gammes });
+    Response.json({ success: true, scope: "homepage", familyId: 1, gammes });
+  it("retrouve une gamme publiée même si la liste reste partielle", async () => {
+    renderCatalogue(partial);
+    search("habitacle");
+    vi.mocked(fetch).mockResolvedValueOnce(published(FILTRES.slice(0, 4)));
+    fireEvent.click(recover());
+    await screen.findByRole("link", { name: "Filtre d'habitacle" });
+    expect(screen.getByText(/Résultats partiels/)).toBeTruthy();
+    search("");
+    expect(screen.getByText(/4 gammes sur 5/)).toBeTruthy();
+    vi.mocked(fetch).mockResolvedValueOnce(published());
+    fireEvent.click(recover());
+    await screen.findByRole("button", { name: /2 autres gammes/ });
+    expect(screen.queryByText(/Liste incomplète/)).toBeNull();
+  });
+  it.each([{}, { scope: "homepage", familyId: 2 }])(
+    "ignore une réponse de l’ancien circuit ou d’une autre famille %j",
+    async (meta) => {
+      renderCatalogue(partial);
+      vi.mocked(fetch).mockResolvedValueOnce(
+        Response.json({ success: true, gammes: FILTRES, ...meta }),
+      );
+      fireEvent.click(recover());
+      await screen.findByText(/Impossible de compléter/);
+      expect(pieceLinks()).toHaveLength(3);
+    },
+  );
   it("ignore une hiérarchie non filtrée et interroge uniquement la famille demandée", async () => {
     const other = { ...RAW.catalog.families[1], gammes_count: 7 };
     renderCatalogue({
@@ -363,7 +389,7 @@ describe("récupération des listes tronquées par famille publiée", () => {
     await screen.findByText(/Impossible de compléter/);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
-      "/api/catalog/family-gammes/1",
+      "/api/catalog/family-gammes/1?scope=homepage",
     );
     expect(pieceLinks()).toEqual(before);
     expect(
@@ -425,7 +451,7 @@ describe("récupération des listes tronquées par famille publiée", () => {
     expect(pieceLinks()).toHaveLength(5);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
-      "/api/catalog/family-gammes/1",
+      "/api/catalog/family-gammes/1?scope=homepage",
     );
   });
   it.each([
