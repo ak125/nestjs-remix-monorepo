@@ -1,4 +1,4 @@
--- R3 577 et 479. Après OC puis 20261227_seo_r3_kit_embrayage_butee_479.
+-- R3 577 et 479. Après OC et OI puis 20261227_seo_r3_kit_embrayage_butee_479.
 -- Retour atomique. L’article 103 rend les sections 577 accessibles par la route existante.
 -- L’accentuation native change « endommage » dans deux anciens textes au retour.
 -- Les deux empreintes de départ sont explicites. Aucune désactivation de déclencheur.
@@ -10,7 +10,10 @@ SET LOCAL DateStyle = 'ISO, YMD';
 DO $volant$
 DECLARE
   v_retour constant boolean := true;
-  v_article constant jsonb := $txt${"ba_id":"103","ba_pg_id":"577","ba_alias":"volant-moteur-hs-ou-embrayage-use","ba_h1":"Volant moteur HS ou embrayage usé ? Les contrôles à demander","ba_title":"Volant moteur HS ou embrayage usé ? Symptômes et contrôle","ba_descrip":"Claquement au démarrage, vibrations ou embrayage qui patine ? Découvrez comment faire contrôler le volant bimasse et comparer deux devis de remplacement.","ba_preview":"Vous entendez un claquement quand le moteur s’arrête. Ou bien le moteur monte dans les tours, mais la voiture accélère à peine. Ces deux observations orientent le contrôle vers des pistes différentes. Avant d’accepter un devis pour un kit d’embrayage et un volant moteur, demandez ce qui justifie le remplacement de chaque pièce.","ba_content":"<p>Vous entendez un claquement quand le moteur s’arrête. Ou bien le moteur monte dans les tours, mais la voiture accélère à peine. Ces deux observations orientent le contrôle vers des pistes différentes. Avant d’accepter un devis pour un kit d’embrayage et un volant moteur, demandez ce qui justifie le remplacement de chaque pièce.</p>","ba_primary_gamme_slug":"volant-moteur","ba_content_type":"DIAGNOSTIC","ba_cta_link":"https://www.automecanik.com/pieces/volant-moteur-577.html","ba_cta_anchor":"Trouver un volant moteur compatible","ba_visit":"0","ba_tools_count":0}$txt$::jsonb;
+  v_article constant jsonb := $txt${"ba_id":"103","ba_pg_id":"577","ba_alias":"volant-moteur-hs-ou-embrayage-use","ba_h1":"Volant moteur HS ou embrayage usé ? Les contrôles à demander","ba_title":"Volant moteur HS ou embrayage usé ? Symptômes et contrôle","ba_descrip":"Claquement au démarrage, vibrations ou embrayage qui patine ? Découvrez comment faire contrôler le volant bimasse et comparer deux devis de remplacement.","ba_preview":"Vous entendez un claquement quand le moteur s’arrête. Ou bien le moteur monte dans les tours, mais la voiture accélère à peine. Ces deux observations orientent le contrôle vers des pistes différentes. Avant d’accepter un devis pour un kit d’embrayage et un volant moteur, demandez ce qui justifie le remplacement de chaque pièce.","ba_content":"<p>Pour comparer deux devis, repérez la ligne du volant moteur. Demandez au garage quel défaut il a constaté et combien coûterait la pose du kit seul si le volant pouvait être conservé.</p>","ba_primary_gamme_slug":"volant-moteur","ba_content_type":"DIAGNOSTIC","ba_cta_link":"https://www.automecanik.com/pieces/volant-moteur-577.html","ba_cta_anchor":"Trouver un volant moteur compatible","ba_visit":"0","ba_tools_count":0}$txt$::jsonb;
+  v_kit_initial constant jsonb := $txt${"ba_title":"Changer un kit d'embrayage et volant moteur : guide complet [2026]","ba_h1":"Changer un kit d'embrayage et volant moteur","ba_descrip":"Comment remplacer un kit d'embrayage et volant moteur ? Dépose boîte, outils, couple de serrage, erreurs à éviter. Guide étape par étape [2026].","ba_h2":"Comment changer un kit d'embrayage","ba_preview":"Un kit d’embrayage usé ne transfèrent pas correctement la puissance du moteur a la boîte de vitesses, le passage des vitesses sera difficile voir impossible et le véhicule n’avancera plus","ba_content":"Un <strong>kit d'embrayage</strong> usé ne transfèrent pas correctement la puissance du moteur a la boîte de vitesses, le passage des vitesses sera difficile voir impossible et le véhicule n'avancera plus<br>\n<h3>Pour aller plus loin</h3>\n<ul>\n<li><a href=\"/reference-auto/kit-d-embrayage\">En savoir plus : kit d'embrayage — définition et rôle mécanique</a></li>\n<li><a href=\"/blog-pieces-auto/guide-achat/kit-d-embrayage\">Guide d’achat kit d'embrayage : choisir la bonne référence</a></li>\n<li><a href=\"/pieces/kit-d-embrayage-479.html\">Trouver votre kit d'embrayage compatible avec votre véhicule</a></li>\n</ul>","ba_cta_anchor":"Acheter un kit d'embrayage à prix pas cher"}$txt$::jsonb;
+  v_kit_final constant jsonb := $txt${"ba_title":"Kit d’embrayage : symptômes et remplacement","ba_h1":"Kit d’embrayage : quand le changer et que vérifier sur le devis ?","ba_descrip":"Votre embrayage patine ou les vitesses passent mal ? Identifiez les contrôles à demander au garage et comparez les pièces incluses dans chaque devis.","ba_h2":"Comment choisir le kit adapté à votre véhicule ?","ba_preview":"Votre embrayage patine ou les vitesses passent mal ? Identifiez les contrôles à demander au garage et comparez les pièces incluses dans chaque devis.","ba_content":"<p>Votre embrayage patine ou les vitesses passent mal ? Identifiez les contrôles à demander au garage et comparez les pièces incluses dans chaque devis.</p>\n<h3>Pour aller plus loin</h3>\n<ul>\n<li><a href=\"/reference-auto/kit-d-embrayage\">En savoir plus : kit d'embrayage — définition et rôle mécanique</a></li>\n<li><a href=\"/blog-pieces-auto/guide-achat/kit-d-embrayage\">Guide d’achat kit d'embrayage : choisir la bonne référence</a></li>\n<li><a href=\"/pieces/kit-d-embrayage-479.html\">Trouver votre kit d'embrayage compatible avec votre véhicule</a></li>\n</ul>","ba_cta_anchor":"Trouver un kit d’embrayage compatible"}$txt$::jsonb;
+  v_kit jsonb;
   v_avant constant jsonb := $txt${"meta_title":"Volant Moteur : Guide Symptomes Bimasse ou Rigide","meta_description":"Bruit au ralenti ou vibrations ? Decouvrez les 6 symptomes d un volant moteur use, bimasse vs rigide, et les erreurs critiques a eviter au remplacement."}$txt$::jsonb;
   v_apres constant jsonb := $txt${"meta_title":"Volant moteur HS ou embrayage usé ? Symptômes et contrôle","meta_description":"Claquement au démarrage, vibrations ou embrayage qui patine ? Découvrez comment faire contrôler le volant bimasse et comparer deux devis de remplacement."}$txt$::jsonb;
   v_date text := to_char(transaction_timestamp(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
@@ -32,6 +35,7 @@ BEGIN
      OR EXISTS (SELECT FROM public.__blog_guide WHERE bg_alias = v_article->>'ba_alias')
      OR EXISTS (SELECT FROM public.__blog_advice_h2 WHERE ba2_ba_id = '103')
      OR EXISTS (SELECT FROM public.__blog_advice_cross WHERE bac_ba_id='103' OR bac_ba_id_cross='103')
+     OR (SELECT count(*) FROM public.__seo_gamme_conseil WHERE sgc_pg_id = '479') <> 12
      OR (SELECT count(*) FROM public.__seo_gamme_conseil WHERE sgc_pg_id = '577') <> 11
      OR NOT EXISTS (SELECT FROM public.__seo_gamme_conseil WHERE sgc_pg_id = '577'
           AND sgc_id = '415' AND sgc_section_type = 'META' AND md5(sgc_content) = 'e422a40ddf764b56dc1c6e59ecf9c349') THEN
@@ -53,6 +57,12 @@ BEGIN
           RAISE EXCEPTION 'R3 577 : article tiers, modifié ou collision';
         END IF;
       END IF;
+      IF NOT EXISTS (SELECT FROM public.__blog_advice AS b
+            WHERE ba_id='33' AND ba_pg_id='479'
+              AND ba_alias='changement-kit-embrayage-et-volant-moteur-use' AND ba_primary_gamme_slug='kit-d-embrayage'
+              AND to_jsonb(b) @> (CASE WHEN v_present THEN v_kit_final ELSE v_kit_initial END)) THEN
+        RAISE EXCEPTION 'R3 479 : article ou titre modifié';
+      END IF;
       SELECT jsonb_build_object('meta_title', skp_seo_brief->'meta_title',
                'meta_description', skp_seo_brief->'meta_description')
         INTO STRICT v_meta FROM public.__seo_r3_keyword_plan
@@ -66,8 +76,58 @@ BEGIN
     END IF;
 
     FOR r IN SELECT * FROM (VALUES
+    ('804', '479', 'S6',
+     '0f710967bdb2ac82c55d4f95974525f6', '0f710967bdb2ac82c55d4f95974525f6', '20f86fa96107f5fa3f41b47d552f4f9a',
+     $txt$Durée de vie et bonnes pratiques d'entretien$txt$, $txt$<h2>Durée de vie et bonnes pratiques d'entretien</h2>
+
+<p>Un kit d'embrayage dure <b>80 000 à 150 000 km</b> selon le style de conduite, le type de véhicule et les conditions d'utilisation. La conduite urbaine intensive, les remorquages fréquents et les montées répétées raccourcissent significativement cette durée. À l'inverse, une conduite souple sur route peut repousser le remplacement au-delà de 120 000 km.</p>
+
+<h3>Conduire pour préserver l'embrayage</h3>
+<ul>
+  <li><b>Éviter le semi-embrayage prolongé</b> : tenir la pédale à mi-course pendant plusieurs secondes (manœuvres en côte, embouteillages) chauffe le disque de friction et accélère l'usure. Utiliser le frein à main en côte plutôt que l'embrayage.</li>
+  <li><b>Ne pas rester le pied sur la pédale d'embrayage</b> : même une légère pression permanente maintient la butée en contact avec le mécanisme et l'use prématurément.</li>
+  <li><b>Ne pas bloquer en 1ère au feu rouge</b> : attendre en point mort plutôt qu'en 1ère avec l'embrayage enfoncé. La butée supporte alors la charge du ressort de pression en continu.</li>
+  <li><b>Rétrograder plutôt que freiner avec l'embrayage</b> : utiliser le frein moteur correctement réduit les sollicitations sur le disque.</li>
+</ul>
+
+<h3>Reconnaître l'usure progressive</h3>
+<ul>
+  <li><b>Glissement en côte</b> : le régime monte sans que la vitesse suive — signe que le disque ne transmet plus le couple correctement.</li>
+  <li><b>Point de patinage qui monte</b> : si le point d'engagement de la pédale remonte progressivement vers le haut, le disque est usé.</li>
+  <li><b>Odeur de brûlé</b> après une côte ou un démarrage sportif : signe de friction excessive sur un disque en fin de vie.</li>
+  <li><b>Vibrations ou à-coups au démarrage</b> : peuvent indiquer un disque voilé ou un mécanisme affaibli.</li>
+</ul>
+
+<h3>Disque seul ou kit complet ?</h3>
+<p>Le remplacement du <b>disque seul</b> n'est justifié que si le mécanisme (plateau de pression) est encore en parfait état et que le kilométrage est faible. Dans la grande majorité des cas, le remplacement du <b>kit complet (disque + mécanisme + butée)</b> est recommandé pour deux raisons :</p>
+<ul>
+  <li>Le coût de main-d'œuvre est identique que l'on change une ou trois pièces (dépose boîte obligatoire).</li>
+  <li>Monter un disque neuf sur un mécanisme usé annule le bénéfice du remplacement.</li>
+</ul>
+
+<div class="callout-warning">
+  <strong>Butée d'embrayage : toujours la changer</strong><br>
+  Même si la butée semble encore en état, sa durée de vie est identique à celle du disque. Ne pas la remplacer lors d'un remplacement de kit complet est une économie risquée : une butée défaillante nécessite une nouvelle dépose boîte complète. Le surcoût de la pièce seule est négligeable.
+</div>$txt$, 6, 82, $txt$[{"type": "rag", "ref": "gammes/kit-d-embrayage.md", "field": "maintenance.good_practices"}, {"type": "rag", "ref": "gammes/kit-d-embrayage.md", "field": "maintenance.wear_signs"}]$txt$, $txt$conseil-batch-agent$txt$, $txt$2026-04-04T21:40:00.238495+00:00$txt$, $txt$standard$txt$),
+    ('390', '479', 'S1',
+     '37bebc252130306656f7fe4e4a4bcdba', '37bebc252130306656f7fe4e4a4bcdba', '28a9abd88f38f41459fd730d6827c47e',
+     $txt$Fonction des kit d'embrayage :$txt$, $txt$Le kit d'embrayage transmet le couple moteur à la boîte de vitesses et permet la séparation temporaire lors des changements de rapport. Il se compose de trois pièces principales : le <b>disque d'embrayage</b> (garniture de friction), le <b>mécanisme</b> (plateau de pression + diaphragme) et la <b>butée d'embrayage</b>.<br><br><b>Niveau de difficulté :</b> Avance — impose la dépose de la boîte de vitesses, qui représente l'essentiel du temps de travail. Comptez 4 à 8 h selon le véhicule (traction avant = plus complexe que propulsion).<br><b>Outils nécessaires :</b><br><ul><li>Cric de boîte de vitesses ou cric hydraulique rouleur</li><li>Chandelles de sécurité</li><li>Jeu de clés/douilles 10-19 mm + Torx selon véhicule</li><li>Mandrin de centrage d'embrayage (outil d'alignement du disque)</li><li>Repousse-piston ou outil de réglage de la butée hydraulique</li></ul><br>Pièces liées : <b>butée d'embrayage</b>, <b>volant moteur</b>, <b>émetteur d'embrayage</b>, <b>récepteur d'embrayage</b>, <b>câble d'embrayage</b>.$txt$, 10, 80, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"domain.role"}]$txt$, $txt$pipeline-v5-legacy-enrich$txt$, $txt$2026-03-28T18:58:49.462+00:00$txt$, NULL),
+    ('391', '479', 'S2',
+     '39b30b7031a06d2d3f0eba052de8a2d3', '39b30b7031a06d2d3f0eba052de8a2d3', '984a45b05c77e2f78d7a88f54322cca4',
+     $txt$Quand changer les kit d'embrayage :$txt$, $txt$<p>Le kit d'embrayage regroupe le disque de friction, le mécanisme (plateau de pression) et la butée d'embrayage. Ces trois composants s'usent solidairement et se remplacent toujours ensemble. L'usure dépend fortement du style de conduite (conduite urbaine avec embrayage fréquent) et des kilométrages parcourus. Un embrayage défaillant peut rendre le véhicule non manœuvrable ou endommager la boîte de vitesses si l'on tarde à intervenir.</p>
+<ul>
+  <li><strong>Patinage de l'embrayage — le régime monté mais la vitesse n'augmente pas</strong> — En accélération franche, notamment en montée, le régime moteur s'emballe mais la voiture n'accélère pas de manière proportionnelle. C'est le signe le plus caractéristique d'un disque d'embrayage usé jusqu'à la garniture. Cause : garniture de friction consumée, surface du disque vitrifiée par le glissement excessif. Action : tester en 4e ou 5e vitesse en accélération progressive sur route dégagée ; si le régime monté sans que la voiture suive, l'embrayage doit être remplacé sans délai pour éviter la casse du mécanisme.</li>
+  <li><strong>Odeur de brûlé après une côte ou un démarrage en charge</strong> — Odeur caractéristique de friction brûlée (proche de l'odeur de caoutchouc ou de garniture chaude) après une manœuvre demandant un usage intensif de la pédale. Cause : glissement prolongé du disque contre le plateau pendant le passage en douceur. Action : aérer et laisser refroidir ; l'odeur ponctuelle n'est pas forcément critique, mais si elle devient fréquente elle signale une usure avancée.</li>
+  <li><strong>Pédale d'embrayage anormalement haute ou qui accroche</strong> — Le point d'engagement de l'embrayage se déplace : soit la pédale engage très haut (disque usé, câble allongé ou circuit hydraulique mal réglé), soit elle accroche brutalement (plateau voilé ou butée défaillante). Action : observer à quel point de course la voiture commence à partir ; un point d'engagement très haut indique une usure avancée du disque ; une pédale qui accroche ou vibre pendant le dégagement peut signaler un plateau déformé.</li>
+  <li><strong>Vibrations ou à-coups au démarrage et en insertion des vitesses</strong> — La voiture repart par saccades plutôt que de démarrer progressivement, ou les passages de vitesses s'accompagnent de tremblements perceptibles dans l'habitacle. Cause : disque voilé, garniture à usure inégale, ou plateau présentant des points durs. Action : tester le démarrage en 1re vitesse sur sol plat sans accélération ; des vibrations à ce moment signalent un disque à remplacer.</li>
+  <li><strong>Difficulté à passer les vitesses, craquements au dégagement</strong> — Les vitesses passent mal ou avec un craquement même lorsque la pédale est complètement enfoncée. Cause : butée d'embrayage usée ou bloquée qui ne dégage pas complètement le disque, ou fourchette de débrayage défaillante. Action : essayer de passer en 1re à l'arrêt avec le moteur tournant ; si la boîte résiste, c'est la confirmation d'un dégagement incomplet.</li>
+  <li><strong>Kilométrage supérieur à 150 000 km ou utilisation intensive en ville</strong> — Même sans symptôme manifeste, un embrayage proche ou dépassant ce kilométrage (variable selon constructeur et usage) est en fin de vie statistique. La conduite urbaine avec nombreux démarrages et embrayages fréquents accélère significativement l'usure. Action : à l'occasion d'une révision ou d'un démontage de boîte, faire inspecter l'épaisseur de la garniture ; le remplacement préventif est économique comparé à une panne en route.</li>
+</ul>$txt$, 20, 87, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"maintenance.interval"}]$txt$, $txt$content-gen-skill$txt$, $txt$2026-04-11T10:27:18.497957+00:00$txt$, NULL),
+    ('conseil-479-S2_DIAG-1774724235817', '479', 'S2_DIAG',
+     'a16a27ab8542405d9478495b2a7cd974', 'a16a27ab8542405d9478495b2a7cd974', 'e50fdb5374d982b44d0d1a4209a8cdb4',
+     $txt$Diagnostic rapide des kit d'embrayage :$txt$, $txt$$txt$, 25, 85, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"diagnostic.symptoms"}]$txt$, $txt$content-gen-skill$txt$, $txt$2026-04-04T21:43:49.246+00:00$txt$, NULL),
     ('392', '479', 'S3',
-     '81d8203ad297077b7a17dfcb9b63472b', '81d8203ad297077b7a17dfcb9b63472b', '1010fbeb9ce749da0d5458d8a92647f8',
+     '81d8203ad297077b7a17dfcb9b63472b', '81d8203ad297077b7a17dfcb9b63472b', '2f18d5e298767e62d4d20ed0812957fa',
      $txt$Comment choisir vos kit d'embrayage :$txt$, $txt$<p>Le kit d'embrayage transmet le couple moteur à la boîte de vitesses et permet la séparation temporaire pour changer de rapport. Un kit inadapté — diamètre de disque incorrect, mécanisme trop souple ou trop dur — provoque patinage, vibrations ou difficulté de passage des vitesses dès la mise en route.</p>
 
 <h4>Critères de sélection</h4>
@@ -90,12 +150,16 @@ BEGIN
 <h3>Le kit contient-il la bonne butée d’embrayage ?</h3>
 <p>Sur un montage classique, une fourchette actionne la butée. La <strong>butée hydraulique concentrique</strong> intègre le récepteur et fonctionne sans fourchette.</p>
 <p>Avant de commander, comparez le montage prévu pour votre véhicule avec la liste des pièces fournies. Si la fiche indique seulement « kit complet », faites confirmer que la butée adaptée est bien incluse.</p>$txt$, 30, 87, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"selection.criteria"}]$txt$, $txt$content-gen-skill$txt$, $txt$2026-04-11T10:48:08.745986+00:00$txt$, $txt$standard$txt$),
+    ('393', '479', 'S4_DEPOSE',
+     '1d24cbf898ccfa790eab40eca59c776d', '1d24cbf898ccfa790eab40eca59c776d', '0222ef55a739330cca8619a05354ac2d',
+     $txt$Démontage du kit d'embrayage$txt$, $txt$<p class="text-sm mb-3">📖 Avant de démonter, consultez la <a href="/reference-auto/kit-d-embrayage">fiche technique Kit d'embrayage</a> pour connaître les spécifications.</p>
+- Débranchez la <b>batterie</b>.<br>- Levez et calez le véhicule.<br>- Vidangez la boîte de vitesses.<br>- Démontez la <b><a href="/pieces/tringle-de-vitesses-1650.html">tringle de vitesses</a></b>.<br>- Démontez la commande d'embrayage.<br>Note&nbsp;: la commande peut être mécanique par <b>câble d'embrayage</b> ou hydraulique suivant le niveau d'équipement du véhicule. Dans le montage hydraulique seulement le <b>récepteur d'embrayage</b>&nbsp;doit être démontez.<br>- Démontez le <b><a href="/pieces/demarreur-2.html">démarreur #LinkGamme_2#</a></b>.<br>- Démontez les <b>cardans</b>.<br>- Débranchez les capteurs de boîte de vitesse (capteur de feu de recule, capteur de vitesses, capteur point mort haut...).<br>- Soutenez le moteur avec crique ou un palan ou une chèvre ou barre de fer et un crochet avant de démontez les supports de la boîte de vitesses.<br>- Démontez les <b>supports de la boîte de vitesse</b>.<br>- Démontez les fixations de la boîte de vitesses.<br>- Immobilisez le <b>volant moteur</b> à l'aide d'un outil approprié.<br>- Démontez les vis de fixation du <b>kit d'embrayage</b> sur le <b>volant moteur</b>.<br>- Démontez le <b><a href="/pieces/mecanisme-d-embrayage-261.html">mécanisme d'embrayage #LinkGamme_261#</a></b> et le <b><a href="/pieces/disque-d-embrayage-262.html">disque d'embrayage</a></b>.<br>- Démontez la <b>butée d'embrayage #LinkGamme_48#</b>.$txt$, 40, 85, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"diagnostic.causes"}]$txt$, $txt$content-gen-skill$txt$, NULL, NULL),
     ('394', '479', 'S4_REPOSE',
-     '43ae0136d54591455e6c510855b0008b', '43ae0136d54591455e6c510855b0008b', 'b0ada33eb8c5cf605b741ab851c76701',
+     '43ae0136d54591455e6c510855b0008b', '43ae0136d54591455e6c510855b0008b', '0e9a686a1f531c5bd431825af21b51c7',
      $txt$Remontage du kit d'embrayage$txt$, $txt$- Vérifier que le <b>kit d'embrayage</b> neuf est identique à celui démonté (diamètre de <b>disque d'embrayage</b>, le type de la <b>butée</b> et les fixations du <b>mécanisme</b>).<br>- Contrôlez le joint d'étanchéité de la boîte de vitesses et le remplacée si nécessaire.<br>- Contrôlez la <b><a href="/pieces/bague-d-etancheite-cardan #LinkGamme_13#-624.html">bague d'étanchéité de cardan</a></b> et la remplacée si nécessaire.<br>- Contrôlez le <b>volant moteur</b> et le remplacée si volantbi-masse.<br>- Graissez la <b>butée d'embrayage #LinkGamme_48#</b> et l'arbre primaire.<br>- Mettre en place la <b>butée d'embrayage</b>.<br>- Remontez le <b>disque d'embrayage</b> en utilisant un centreur d'embrayage.<br>- Remontez le <b>mécanisme d'embrayage</b>.<br>- Serrez dans l'ordre préconisé les vis de fixation du <b>mécanisme d'embrayage</b>.<br>- Remontez la boîte de vitesses.<br>- Serrez les vis de fixation de la boîte de vitesses sur le moteur.<br>- Remontez les <b>supports de la boîte de vitesse</b>.<br>- Rebranchez les capteurs de la boîte de vitesse.<br>- Remontez les <b>cardans</b>.<br>- Remontez le <b>démarreur #LinkGamme_2#</b>.<br>- Remontez la commande d'embrayage (<b>câble d'embrayage</b> ou&nbsp;<b>récepteur d'embrayage</b>).<br>- Remontez la <b>tringle de vitesses</b>.<br>- Rebranchez la <b>batterie</b>.<br>- Faire l'appoint d'huile de la boîte de vitesses.<br>- Purgez l'embrayage si le système d'embrayage est hydraulique.<br>- Contrôlez le passage des rapports de vitesses en appuyant sur la <b>pédale d'embrayage</b>.<br>- Démarrez le moteur.<br>- Vérifiez le bonfonctionnement de l'<b>embrayage</b>.
 <p class="text-sm mt-3">✅ Après remontage, vérifiez les spécifications dans la <a href="/reference-auto/kit-d-embrayage">fiche technique Kit d'embrayage</a>.</p>$txt$, 50, 85, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"installation.steps"}]$txt$, $txt$content-gen-skill$txt$, NULL, NULL),
     ('803', '479', 'S5',
-     '463f572f7e871aedb02580df7953ffce', '463f572f7e871aedb02580df7953ffce', 'd9e331e502ffa0e2e5eb6d333ee24352',
+     '463f572f7e871aedb02580df7953ffce', '463f572f7e871aedb02580df7953ffce', '6d7af24f1968d2bed7da5ddd14153079',
      $txt$Erreurs à éviter avec les kit d'embrayage :$txt$, $txt$<p>Le kit d'embrayage est une intervention lourde qui ne se refait pas facilement. Des erreurs lors du remplacement peuvent condamner des pièces neuves dès les premiers kilomètres.</p>
 <ol>
   <li><strong>Oubli de remplacer la butée d'embrayage en même temps que le kit</strong> — une butée usée sur un kit neuf se détériore rapidement → le kit complet inclut disque + mécanisme + butée, toujours remplacer les trois en même temps</li>
@@ -104,11 +168,14 @@ BEGIN
   <li><strong>Remplacement du kit sans vérifier l'état du volant moteur</strong> — un volant moteur voilé ou rayé détruit le disque neuf rapidement → mesurer le voile du volant et l'état de sa surface avant de reposer le kit</li>
   <li><strong>Oubli de la purge hydraulique sur embrayage à commande hydraulique</strong> — un circuit hydraulique avec de l'air rend la commande d'embrayage inefficace → purger intégralement le circuit émetteur-récepteur après tout remplacement</li>
 </ol>$txt$, 60, 87, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"selection.anti_mistakes"}]$txt$, $txt$content-gen-skill$txt$, $txt$2026-04-04T21:43:49.246+00:00$txt$, $txt$standard$txt$),
+    ('conseil-479-S_GARAGE-1774724235817', '479', 'S_GARAGE',
+     '3252f890f6f85be29b65d5ccd1e6a4fb', '3252f890f6f85be29b65d5ccd1e6a4fb', '04c842c21b383e3a04af46902a75a3ba',
+     $txt$Quand confier le remplacement des kit d'embrayage à un professionnel :$txt$, $txt$<div class="garage-callout"><p><strong>Nous vous recommandons de confier cette intervention à un professionnel :</strong></p><br>- Plusieurs causes possibles de défaillance (4 identifiées) nécessitent un diagnostic professionnel<br><br><p>Un garagiste qualifié dispose de l'outillage et de l'expérience nécessaires pour effectuer cette opération en toute sécurité.</p></div>$txt$, 67, 70, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"installation.difficulty"}]$txt$, NULL, $txt$2026-04-04T21:43:49.246+00:00$txt$, NULL),
     ('805', '479', 'S7',
-     'ff96d1c4b0d4565286794098f4f7b21e', 'ff96d1c4b0d4565286794098f4f7b21e', 'bebed3f320aabcba87a71e83c44d2eee',
+     'ff96d1c4b0d4565286794098f4f7b21e', 'ff96d1c4b0d4565286794098f4f7b21e', 'ac20b20b10794b25b5811c7bfb81b403',
      $txt$Pièces à contrôler et à remplacer avec les kit d'embrayage :$txt$, $txt$- <b><a href="/pieces/butee-d-embrayage">butée d'embrayage</a></b><br>- <b><a href="/pieces/cable-d-embrayage">câble d'embrayage</a></b><br>- <b><a href="/pieces/emetteur-d-embrayage">émetteur d'embrayage</a></b><br>- <b><a href="/pieces/recepteur-d-embrayage">récepteur d'embrayage</a></b><br>- <b><a href="/pieces/volant-moteur">volant moteur</a></b>$txt$, 80, 84, $txt$[{"type":"rag","ref":"gammes/kit-d-embrayage.md","field":"domain.related_parts"}]$txt$, $txt$conseil-batch-agent$txt$, $txt$2026-04-04T21:43:49.246+00:00$txt$, $txt$standard$txt$),
     ('806', '479', 'S8',
-     '201a082d12995e0dd7198689b3e2e41d', '201a082d12995e0dd7198689b3e2e41d', 'f2b9ea4acb038d07b2bbc3b332201b23',
+     '201a082d12995e0dd7198689b3e2e41d', '201a082d12995e0dd7198689b3e2e41d', '087d99e707f51b1a7a8ba4deaad173d5',
      $txt$Questions fréquentes sur les kit d'embrayage :$txt$, $txt$<details><summary><b>Kit embrayage OE ou OES : que choisir ?</b></summary><p>Les kits OES (Sachs, LuK, Valeo) sont de qualité équivalente à l'OE et moins chers. Ces équipementiers fournissent les constructeurs. Évitez les kits premiers prix.</p></details>
 <details><summary><b>Comment savoir si mon embrayage est usé ?</b></summary><p>Embrayage qui patine (régime monté sans accélération), pédale haute, odeur de brûlé, difficulté à passer les vitesses, vibrations au démarrage.</p></details>
 <details><summary><b>Tous les combien changer le kit d'embrayage ?</b></summary><p>Entre 120 000 et 200 000 km selon conduite. Usage urbain ou remorquage l'use plus vite. Pas de périodicité fixe, c'est l'usure qui décide.</p></details>
@@ -165,13 +232,11 @@ BEGIN
      '6e93dd50c1973cc758f22176ce1dce47', '6e93dd50c1973cc758f22176ce1dce47', 'e88474599335996648c0a9619bd06726',
      $txt$Symptômes et pannes d'un volant moteur :$txt$, $txt$Un <b>volant moteur</b> défaillant présente plusieurs symptômes&nbsp;:<br>- Passage difficile des vitesses.<br>- Vibration lors du changement des rapports de vitesses.<br>- A coups de transmission.<br>- Claquements du moteur.<br>Un <b>volant moteur</b> défectueux et qu'il n'est pas remplacé à temps peut causer plusieurs problèmes&nbsp;:<br>- Usure du <b>kit d'embrayage #LinkGamme_479#</b>.<br>- Usure du <b>démarreur #LinkGamme_2#</b>.<br>- Usure du vilebrequin.<br>- Usure de la boîte de vitesses.<br><br><a href="/diagnostic-auto/bruit-volant-moteur">Diagnostic complet : identifier une panne de volant moteur</a>$txt$, 20, 85, $txt$[{"type":"rag","ref":"gammes/volant-moteur.md","field":"maintenance.interval"}]$txt$, $txt$content-gen-skill$txt$, NULL, NULL),
     ('conseil-577-S2_DIAG-1774143138', '577', 'S2_DIAG',
-     '23aee4407084e53306b03907730fe986', '23aee4407084e53306b03907730fe986', '06a6d6cab07644aefcae2e8b55dcc537',
+     'e4b0b6bf28caafd020f71d7bdba1414b', 'e4b0b6bf28caafd020f71d7bdba1414b', '06a6d6cab07644aefcae2e8b55dcc537',
      $txt$Diagnostic rapide des volant moteur :$txt$, $txt$<table><thead><tr><th>Symptôme</th><th>Cause probable</th><th>Action</th></tr></thead><tbody>
 <tr><td>Claquement ou cognement sourd au ralenti (moteur chaud)</td><td>Volant bimasse usé — ressorts amortisseurs internes dégradés, jeu angulaire entre les deux masses</td><td>Écouter au ralenti fenêtre ouverte : claquement sourd et régulier synchronisé avec le moteur = volant bimasse à diagnostiquer. Mesurer le jeu angulaire au démontage (seuil : 20-25 mm sur le bord)</td></tr>
 <tr><td>Vibrations anormales transmises à l'habitacle</td><td>Volant bimasse en fin de vie — amortissement insuffisant des acyclismes diesel</td><td>Vibrations ressenties au plancher et au levier de vitesses au ralenti et à bas régime. Un volant simple en remplacement d'un bimasse aggrave les vibrations — vérifier la compatibilité boîte</td></tr>
-<tr><td>Craquement au démarrage ou à l'arrêt du moteur</td><td>Ressorts internes du bimasse brisés ou ressort de couronne de démarrage</td><td>Craquement isolé au démarrage/arrêt = ressort de couronne. Craquement répété en roulant = ressort interne bimasse cassé → remplacement urgent</td></tr>
 <tr><td>Jeu angulaire perceptible, volant déposé à la main</td><td>Usure des ressorts amortisseurs — jeu excessif entre masse primaire et secondaire</td><td>Déposer le volant et contrôler manuellement : saisir les deux masses et tester la rotation relative. Jeu > 25 mm sur la périphérie = seuil dépassé</td></tr>
-<tr><td>Remplacement d'embrayage prévu</td><td>Volant bimasse à inspecter systématiquement lors du remplacement embrayage</td><td>Mesurer le jeu angulaire et l'état de la surface de friction lors de l'accès embrayage. Ne pas remonter un embrayage neuf sur un volant usé — durée de vie divisée par 2</td></tr>
 </tbody></table>$txt$, 25, 90, $txt$[{"type":"observable","ref":"__seo_observable","field":"observable_fallback"}]$txt$, $txt$content-gen-skill$txt$, $txt$2026-03-22T01:32:18.035128+00:00$txt$, NULL),
     ('conseil-577-S3-1771509197605', '577', 'S3',
      'fdfbbbc2683e0effc0eab47d82e110aa', 'fdfbbbc2683e0effc0eab47d82e110aa', '01951ee4ef924a3664dc677e3689a71d',
@@ -261,6 +326,17 @@ $txt$, 45, 100, $txt$[{"type":"rag","ref":"gammes/volant-moteur.md","field":"dia
     END LOOP;
     IF v_pass = 1 AND v_present <> v_retour THEN RETURN; END IF;
     IF v_pass = 2 THEN
+      v_kit := CASE WHEN v_retour THEN v_kit_initial ELSE v_kit_final END;
+      UPDATE public.__blog_advice
+         SET ba_title = v_kit->>'ba_title',
+             ba_h1 = v_kit->>'ba_h1',
+             ba_descrip = v_kit->>'ba_descrip',
+             ba_h2 = v_kit->>'ba_h2',
+             ba_preview = v_kit->>'ba_preview',
+             ba_content = v_kit->>'ba_content',
+             ba_cta_anchor = v_kit->>'ba_cta_anchor'
+       WHERE ba_id = '33' AND ba_pg_id = '479';
+      IF NOT FOUND THEN RAISE EXCEPTION 'R3 479 : article absent'; END IF;
       UPDATE public.__seo_r3_keyword_plan
          SET skp_seo_brief = skp_seo_brief || (CASE WHEN v_retour THEN v_avant ELSE v_apres END)
        WHERE skp_id = 66 AND skp_pg_id = 577;
