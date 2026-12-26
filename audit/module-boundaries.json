@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 610,
-      "loc_total": 119507,
+      "loc_total": 119397,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -708,7 +708,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 246,
-      "loc_total": 68355,
+      "loc_total": 68370,
       "has_barrel": true
     },
     "search": {
@@ -774,8 +774,8 @@
         "scripts/seo/__tests__/fixtures/r-seo-09/positive/05-loader-non-canonical",
         "scripts/seo/lib"
       ],
-      "files_count": 303,
-      "loc_total": 65544,
+      "files_count": 305,
+      "loc_total": 65652,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 572,
-      "loc_total": 122527,
+      "loc_total": 122211,
       "has_barrel": true
     },
     "upload": {

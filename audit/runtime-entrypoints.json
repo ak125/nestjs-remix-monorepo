@@ -2917,6 +2917,8 @@
       "backend/supabase/migrations/20261213_seo_conversion_rpc_url_pages_only.sql",
       "backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default.down.sql",
       "backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default.sql",
+      "backend/supabase/migrations/20261213_seo_keyword_measure_provenance.down.sql",
+      "backend/supabase/migrations/20261213_seo_keyword_measure_provenance.sql",
       "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
       "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
       "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
@@ -3214,7 +3216,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1790,
+  "runtime_files_count": 1792,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4563,6 +4565,8 @@
     "backend/supabase/migrations/20261213_seo_conversion_rpc_url_pages_only.sql",
     "backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default.down.sql",
     "backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default.sql",
+    "backend/supabase/migrations/20261213_seo_keyword_measure_provenance.down.sql",
+    "backend/supabase/migrations/20261213_seo_keyword_measure_provenance.sql",
     "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.down.sql",
     "backend/supabase/migrations/20261223_legal_pages_port_telephone_horaires_mandat_lr.sql",
     "backend/supabase/migrations/20261223_seo_conseils_couples_et_fautes_mandat_lt.down.sql",
