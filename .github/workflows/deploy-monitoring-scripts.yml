@@ -14,13 +14,6 @@ name: 📟 Deploy monitoring scripts
 # NI `/etc/cron.d/*` (planification, décision opérateur).
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/monitoring/*.sh'
-  # Indispensable : le merge de CE workflow ne modifie aucun `scripts/monitoring/*.sh`,
-  # donc le filtre `paths` ci-dessus ne se déclenchera pas. Le premier déploiement —
-  # et toute resynchronisation après une dérive — passe par un run manuel.
   workflow_dispatch:
 
 permissions:
@@ -32,6 +25,7 @@ concurrency:
 
 jobs:
   install:
+    if: github.repository == 'ak125/nestjs-remix-monorepo' && github.actor_id == '46747147' && github.triggering_actor == 'ak125' && github.ref == 'refs/heads/main'
     name: 📟 Installer sur /usr/local/bin (49.12.233.2)
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 5
