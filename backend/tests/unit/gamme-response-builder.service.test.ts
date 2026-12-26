@@ -379,6 +379,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       } as unknown as R1RelatedResourcesService,
       redirects = new Map<string, string>(),
       reference: { slug: string; definition: string } | null = null,
+      degraded = false,
     ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
@@ -437,12 +438,12 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         { mode: jest.fn(() => 'off') } as any,
         guideLinkPolicy,
         internalLinking,
-        redirects.size
+        redirects.size || degraded
           ? ({
               getSnapshot: async () => ({
                 enabled: true,
                 redirects,
-                degraded: false,
+                degraded,
               }),
             } as typeof r4ConsolidationOff)
           : r4ConsolidationOff,
@@ -599,6 +600,49 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         href: '/autre-' + kind + i,
         score: 1,
       })),
+    });
+
+    it.each([true, false])(
+      'R1 188 : compte le lien R4 du bloc si redirection active (%s)',
+      async (enabled) => {
+        const block = relatedBlock('understand-maintain');
+        block.items[0].href = '/reference-auto/amortisseur/?a=1#guide';
+        const redirects = new Map<string, string>();
+        if (enabled) redirects.set('amortisseur', guide);
+        const service = buildWithBlog(
+          null,
+          ressort,
+          ['amortisseur'],
+          [block],
+          '',
+          undefined,
+          redirects,
+        );
+        const response = await service.buildRpcV2Response('188');
+        const blocks = response.relatedResources?.blocks;
+        expect(blocks?.[0]).toEqual(block);
+        expect(blocks).toHaveLength(enabled ? 1 : 2);
+        if (!enabled) expect(blocks?.[1].items[0].href).toBe(guide);
+      },
+    );
+
+    it('R1 188 : suspend le renvoi si la garde R4 du bloc est en panne', async () => {
+      const block = relatedBlock('understand-maintain');
+      block.items[0].href = '/reference-auto/amortisseur';
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [block],
+        '',
+        undefined,
+        new Map(),
+        null,
+        true,
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.relatedResources?.blocks).toEqual([block]);
+      expect(response.performance.gamme_links_degraded).toBe(1);
     });
 
     it.each([

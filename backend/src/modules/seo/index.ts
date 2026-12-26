@@ -10,6 +10,8 @@ export {
   R4_CONSOLIDATION_OFF,
   applyReferenceLinkRuleToHtml,
   referenceLinkPath,
+  referenceSlugFromHref,
+  r4RedirectTarget,
   type R4ConsolidationSnapshot,
 } from './services/r4-consolidation-policy.service';
 export {

@@ -46,6 +46,9 @@ import {
   resolveGuideLink,
 } from '../../seo/services/r6-guide-link-policy.service';
 import {
+  referenceSlugFromHref,
+  r4RedirectTarget,
+  type R4ConsolidationSnapshot,
   InternalLinkingService,
   R4ConsolidationPolicyService,
   applyReferenceLinkRuleToHtml,
@@ -370,6 +373,7 @@ export class GammeResponseBuilderService {
       ? resolveGuideLink(pgAlias, guideLinkSnapshot, guideLinkCtx)
       : null;
     if (buyingGuideHref) guideLinkCtx.linkedPaths.add(buyingGuideHref);
+    let relatedR4: R4ConsolidationSnapshot | undefined;
     let guideLinksChanged = 0;
     let gammeLinksDegraded = false;
     if (pageContent) {
@@ -394,6 +398,7 @@ export class GammeResponseBuilderService {
       // Liens vers les pages R4 redirigées (mandat ER) : vers leur page conseils.
       // Garde en panne : même marqueur que les liens de gamme, réponse non cachée.
       const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       const r4Links = applyReferenceLinkRuleToHtml(
         pageContent,
@@ -905,7 +910,9 @@ export class GammeResponseBuilderService {
     const ref = await referencePromise;
     if (ref && ref.definition) {
       // Page R4 redirigée (mandat ER) : lien vers sa page conseils.
-      const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      const r4Snapshot =
+        relatedR4 ?? (await this.r4Consolidation.getSnapshot());
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       referenceData = {
         slug: ref.slug,
@@ -928,12 +935,25 @@ export class GammeResponseBuilderService {
       !relatedBlocksDegraded &&
       guideLinkSnapshot.conseilsAliases.has('amortisseur')
     ) {
-      this.addAmortisseurLink(
-        relatedResources,
-        guideLinkCtx.linkedPaths,
-        pageContent,
-        referenceData?.canonicalUrl,
-      );
+      // Sans texte ni encart, un bloc peut être le seul lien vers une R4.
+      if (
+        !relatedR4 &&
+        relatedResources.blocks.some((block) =>
+          block.items.some((item) => referenceSlugFromHref(item.href) !== null),
+        )
+      ) {
+        relatedR4 = await this.r4Consolidation.getSnapshot();
+        if (relatedR4.degraded) gammeLinksDegraded = true;
+      }
+      if (!relatedR4?.degraded) {
+        this.addAmortisseurLink(
+          relatedResources,
+          guideLinkCtx.linkedPaths,
+          pageContent,
+          relatedR4,
+          referenceData?.canonicalUrl,
+        );
+      }
     }
 
     // 🔧 Await CNIT/Type Mine codes and build technicalCodes
@@ -1195,6 +1215,7 @@ export class GammeResponseBuilderService {
     { blocks }: R1RelatedBlocksPayload,
     linkedPaths: ReadonlySet<string>,
     html: string | null | undefined,
+    snapshot: R4ConsolidationSnapshot | undefined,
     referenceHref?: string | null,
   ): void {
     const href = '/blog-pieces-auto/conseils/amortisseur';
@@ -1202,7 +1223,13 @@ export class GammeResponseBuilderService {
       if (!value) return false;
       const origin = 'https://www.automecanik.com';
       const url = URL.parse(value, origin);
-      return url?.origin === origin && url.pathname.replace(/\/$/, '') === href;
+      if (url?.origin !== origin) return false;
+      const path = url.pathname.replace(/\/$/, '');
+      if (path === href) return true;
+      const slug = referenceSlugFromHref(path);
+      return (
+        !!snapshot && slug !== null && r4RedirectTarget(slug, snapshot) === href
+      );
     };
     if (
       linkedPaths.has(href) ||
