@@ -101082,7 +101082,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 281,
+      "loc": 286,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -105628,7 +105628,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 487,
+      "loc": 525,
       "owner": "@ak125",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
@@ -117885,11 +117885,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "e4e084bbfb37a3be25798a19ce2751e4c6a72c79b359493abc25a8fe1522ecca",
+      "audit/registry/files.json": "b6b3317ca307947b542773a8e6469fe86e4d56da4d671ff07e80da4f30990162",
       "audit/registry/rpc.json": "a58fc3f751ff37f05b6a3ad2452d021dd49740cde97ed05626766a3b1916a003",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "2bc9d4ca6219"
+    "sotFingerprint": "61e20ce0e869"
   },
   "runtime": [
     {

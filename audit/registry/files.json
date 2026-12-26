@@ -68708,7 +68708,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 281,
+      "loc": 286,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "low",
@@ -73044,7 +73044,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 487,
+      "loc": 525,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "low",
