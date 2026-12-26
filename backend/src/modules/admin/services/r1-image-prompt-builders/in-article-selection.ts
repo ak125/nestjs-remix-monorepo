@@ -57,7 +57,7 @@ export function scoreComparisonAb(rag: RagData | null): number {
 }
 
 /**
- * EXPLODED_VIEW — richesse du contexte « vue éclatée / montage ».
+ * EXPLODED_VIEW — richesse du contexte « pièce déposée / montage ».
  * +1 ≥5 étapes d'installation, +1 outils présents, +1 difficulté non triviale.
  */
 export function scoreExplodedView(rag: RagData | null): number {

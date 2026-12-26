@@ -197,6 +197,43 @@ check "lecteur qui plante : code retour 0, aucune écriture" '[ "$(cat $T/crash.
 run readerok THRESHOLD_MAP="$T/map-wired.yaml" THRESHOLD_READER="$T/reader-ok"
 check "lecteur qui répond : lecture prise, seuil évalué" 'contient $T/readerok.md "Lecture des indicateurs : lecteur exécuté." && contient $T/readerok.md "— seuils : sales.payments-kept 🔴 franchi"'
 
+# 16. KPI du contrat (mandat LA) : état seul sur la ligne du département dont le registre déclare
+#     le producteur ; jamais la valeur ; une mesure qui n'est pas le KPI du contrat ne change rien.
+python3 - "$MAP" "$T/map-kpi.yaml" "$PRODUCER" <<'PY'
+import sys, yaml
+carte = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
+for d in carte["departments"]:
+    if d["business_number"] in (15, 17):
+        d["contract"]["kpi"] = {"producer": sys.argv[3], "definition": "essai"}
+    if d["business_number"] == 12:
+        d["contract"]["kpi"] = {"definition": "essai", "producer_pending": "essai"}
+yaml.safe_dump(carte, open(sys.argv[2], "w", encoding="utf-8"), allow_unicode=True, sort_keys=False)
+PY
+kpis() { # <fichier> <json des états de KPI>
+  printf '{"read_at":"2026-12-22T07:00:00.000Z","indicators":{},"kpis":%s}' "$2" > "$1"
+}
+dept() { grep -E "^- $2 " "$1"; } # <section.md> <numéro> — la ligne du département
+kpis "$T/kpi.json" "{\"delays_and_returns\":{\"producer\":\"$PRODUCER\",\"measured\":true,\"certified\":true,\"window_days\":30,\"value\":98765},\"billing_integrity\":{\"producer\":\"$PRODUCER\",\"unmeasured\":\"accès refusé à la source\"},\"paid_lines_without_supplier\":{\"producer\":\"$PRODUCER\",\"measured\":true,\"certified\":true,\"window_days\":30}}"
+run kpi THRESHOLD_MAP="$T/map-kpi.yaml" THRESHOLD_READINGS="$T/kpi.json"
+check "KPI du contrat lu : « mesuré » sur la ligne du département 15" 'dept $T/kpi.md 15 | grep -qF -- "— KPI du contrat delays_and_returns : mesuré"'
+check "KPI du contrat lu : plus de « pas de mesure » sur cette ligne" '! dept $T/kpi.md 15 | grep -qF "pas de mesure"'
+check "KPI du contrat non lu : « pas de mesure » avec la cause, jamais zéro" 'dept $T/kpi.md 17 | grep -qF -- "— pas de mesure (KPI du contrat billing_integrity non mesuré : accès refusé à la source"'
+check "mesure hors KPI du contrat : ligne du département 12 inchangée" 'dept $T/kpi.md 12 | grep -qF -- "— pas de mesure" && absent $T/kpi.md "paid_lines_without_supplier"'
+check "KPI du contrat : valeur jamais publiée" 'absent $T/kpi.md "98765" && absent $T/kpi.out "98765"'
+check "KPI du contrat : aucune écriture, aucun seuil ouvert" '[ ! -s "$(W kpi)" ]'
+kpis "$T/kpi-uncertified.json" "{\"delays_and_returns\":{\"producer\":\"$PRODUCER\",\"measured\":true,\"certified\":false,\"window_days\":30}}"
+run kpiunc THRESHOLD_MAP="$T/map-kpi.yaml" THRESHOLD_READINGS="$T/kpi-uncertified.json"
+check "KPI du contrat non certifié : dit sur la ligne" 'dept $T/kpiunc.md 15 | grep -qF "KPI du contrat delays_and_returns : mesuré, non certifié par le producteur"'
+check "KPI du contrat absent des lectures : « pas de mesure » sans invention" 'dept $T/kpiunc.md 17 | grep -qF -- "— pas de mesure" && ! dept $T/kpiunc.md 17 | grep -qF "KPI du contrat"'
+kpis "$T/kpi-other.json" "{\"delays_and_returns\":{\"producer\":\"backend/src/autre.ts\",\"measured\":true,\"certified\":true,\"window_days\":30}}"
+run kpisrc THRESHOLD_MAP="$T/map-kpi.yaml" THRESHOLD_READINGS="$T/kpi-other.json"
+check "KPI du contrat lu par une autre source que le producteur déclaré : ignoré" 'dept $T/kpisrc.md 15 | grep -qF -- "— pas de mesure" && ! dept $T/kpisrc.md 15 | grep -qF "mesuré"'
+run kpioff THRESHOLD_ISSUES_MODE=off THRESHOLD_MAP="$T/map-kpi.yaml" THRESHOLD_READINGS="$T/kpi.json"
+check "mode off : aucune lecture, KPI du contrat non affiché" '! grep -E "^- [0-2][0-9] " $T/kpioff.md | grep -qF "KPI du contrat"'
+# Registre réel : les contrats 15 et 17 déclarent leur producteur, 12 garde producer_pending.
+run kpireel THRESHOLD_READINGS="$T/kpi.json"
+check "registre réel : contrats 15 et 17 rattachés au producteur" 'dept $T/kpireel.md 15 | grep -qF "KPI du contrat delays_and_returns : mesuré" && dept $T/kpireel.md 17 | grep -qF "KPI du contrat billing_integrity non mesuré"'
+
 echo ""
 echo "$((N - FAIL))/$N vérifications passées"
 [ "$FAIL" = 0 ]

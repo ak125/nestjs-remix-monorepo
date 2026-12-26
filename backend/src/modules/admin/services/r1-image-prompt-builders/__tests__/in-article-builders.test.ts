@@ -7,7 +7,13 @@ import {
   computeInArticleRichnessScores,
   selectInArticleSlots,
 } from '../in-article-selection';
-import { SLOT_BUILDERS, SLOT_IDS, SLOT_META } from '../index';
+import {
+  IN_ARTICLE_SLOT_BUILDERS,
+  SLOT_BUILDERS,
+  SLOT_IDS,
+  SLOT_META,
+} from '../index';
+import { MEDIA_LAYOUT_CONTRACT } from '../../../../../config/media-slots.constants';
 import { type RagData } from '../types';
 
 const RICH_RAG: RagData = {
@@ -83,10 +89,10 @@ describe('In-article builders (salvage R3)', () => {
     it('builds A-vs-B from confusion_with (gamme vs confused term)', () => {
       const result = buildComparisonAbPrompt('Plaquette de frein', RICH_RAG);
       expect(result.prompt).toContain(
-        '« Plaquette de frein » vs « machoire de frein »',
+        '« Plaquette de frein » et « machoire de frein »',
       );
       expect(result.caption).toBe(
-        'Plaquette de frein vs machoire de frein — schéma comparatif',
+        'Plaquette de frein et machoire de frein : à comparer avant montage',
       );
       // Criteria labels (text before colon)
       expect(result.prompt).toContain('Épaisseur');
@@ -104,12 +110,12 @@ describe('In-article builders (salvage R3)', () => {
         'Plaquette de frein',
         ragNoConfusion,
       );
-      expect(result.prompt).toContain('« organique » vs « semi-métallique »');
+      expect(result.prompt).toContain('« organique » et « semi-métallique »');
     });
 
     it('degrades cleanly without RAG (generic Type A/B, score 0)', () => {
       const result = buildComparisonAbPrompt('Plaquette de frein', null);
-      expect(result.prompt).toContain('« Type A » vs « Type B »');
+      expect(result.prompt).toContain('« Type A » et « Type B »');
       expect(result.ragFieldsUsed).toEqual([]);
       expect(result.richnessScore).toBe(0);
     });
@@ -201,5 +207,34 @@ describe('In-article builders (salvage R3)', () => {
         expect(SLOT_META[slotId]).toBeUndefined();
       }
     });
+  });
+
+  // Question 92 (23 déc. 2026) : une seule règle d'images, de vraies photos.
+  describe('de vraies photos, jamais un schéma', () => {
+    const DRAWING =
+      /sch[eé]ma|illustration|dessin|infograph|diagram|vue éclatée|écorché|vue en coupe/i;
+
+    it.each(
+      Object.values(MEDIA_LAYOUT_CONTRACT)
+        .flat()
+        .filter((slot) => slot.type === 'image')
+        .map((slot) => [slot.slot_id, slot] as const),
+    )('emplacement R3 %s', (_id, slot) => {
+      const spec = slot.image_spec;
+      expect(slot.purpose).toMatch(/^photo /);
+      expect(
+        `${slot.purpose} ${spec?.topic} ${spec?.alt_template}`,
+      ).not.toMatch(DRAWING);
+    });
+
+    it.each(Object.entries({ ...SLOT_BUILDERS, ...IN_ARTICLE_SLOT_BUILDERS }))(
+      'consigne %s',
+      (_id, build) => {
+        for (const rag of [RICH_RAG, null]) {
+          const { prompt, alt, caption } = build('Plaquette de frein', rag);
+          expect(`${prompt} ${alt} ${caption}`).not.toMatch(DRAWING);
+        }
+      },
+    );
   });
 });

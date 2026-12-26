@@ -23,7 +23,7 @@
  * </MobileBottomBar>
  */
 
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { cn } from "~/lib/utils";
 
 export interface MobileBottomBarProps {
@@ -42,14 +42,34 @@ export const MobileBottomBar = memo(function MobileBottomBar({
   border = true,
   variant = "solid",
 }: MobileBottomBarProps) {
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // Expose la hauteur réelle (même pattern que --bottom-nav-height) : la réserve
+  // de fin de page et les boutons flottants (--floating-bottom) la suivent.
+  useEffect(() => {
+    const bar = barRef.current;
+    // La barre porte le bouton « Payer » : sans mesure possible, elle s'affiche.
+    if (!bar || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() => {
+      root.setProperty("--mobile-bottom-bar-height", `${bar.offsetHeight}px`);
+    });
+    observer.observe(bar, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      root.removeProperty("--mobile-bottom-bar-height");
+    };
+  }, []);
+
   return (
     <div
+      ref={barRef}
       className={cn(
         // Base: fixed bottom, full width, only on mobile
         "fixed left-0 right-0 z-[45]",
         "md:hidden",
-        // Padding with safe area (pb-safe pour iPhone home indicator quand bottom=0)
-        "px-4 py-3 pb-safe",
+        // Padding, au moins la zone de l'indicateur iPhone en bas
+        "px-4 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom,0px))]",
         // Background
         variant === "solid" && "bg-white",
         variant === "blur" && "bg-white/95 backdrop-blur-xs",
@@ -86,8 +106,11 @@ export const MobileBottomBarSpacer = memo(function MobileBottomBarSpacer({
   return (
     <div
       className={cn("md:hidden", className)}
-      // Hauteur dynamique : BottomNav + ~64px pour la MobileBottomBar elle-même
-      style={{ height: "calc(var(--bottom-nav-height, 0px) + 4rem)" }}
+      // Hauteur dynamique : BottomNav + MobileBottomBar (~64px avant sa mesure)
+      style={{
+        height:
+          "calc(var(--bottom-nav-height, 0px) + var(--mobile-bottom-bar-height, 4rem))",
+      }}
       aria-hidden="true"
     />
   );

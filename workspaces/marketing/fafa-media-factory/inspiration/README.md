@@ -16,6 +16,8 @@
 | ✅ Anonymiser la source dans le brief Fafa | ❌ Reprendre branding concurrent (logos, jingles, mascotte, habillage) |
 | ✅ Marquer `do_not_copy_visuals`, `do_not_reuse_script`, `reference_analysis_only` | ❌ Reproduire l'**expression** d'une source (même rebrandée AutoMecanik) |
 
+Seule exception, une image fixe d'une vidéo sous licence libre : voir le skill `creative-pattern-extractor`, « Périmètre INTERDIT ».
+
 ### Enforcement — analyse en entrée ≠ copie en sortie (anti-loophole)
 
 `/watch` (claude-video) est autorisé **uniquement comme entrée d'analyse**. Son output (frames, transcript, timing) :

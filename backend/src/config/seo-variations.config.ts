@@ -122,12 +122,12 @@ export const SEO_R8_FAQ_OPENING_VARIATIONS = [
 /**
  * Variations trust signals (bloc S_TRUST — atténue boilerplate).
  * Size = 5 (stable, bloc moins différenciant par nature).
- * Placeholders : {brand} {model}
+ * Placeholders : {brand} {model} {return_days} (politique de retour)
  */
 export const SEO_R8_TRUST_SIGNAL_VARIATIONS = [
   'AutoMecanik garantit la conformité des pièces {brand} {model} avec les standards constructeur, expédiées sous 24-48h.',
-  'Toutes les pièces {brand} {model} sont vérifiées, référencées par équipementier reconnu, expédiées rapidement partout en France.',
-  'Commandez vos pièces {brand} {model} en toute confiance : garantie constructeur, paiement sécurisé, retours acceptés 30 jours.',
+  'Toutes les pièces {brand} {model} sont vérifiées, référencées par équipementier reconnu, expédiées rapidement en France métropolitaine, en Corse et à Monaco.',
+  'Commandez vos pièces {brand} {model} en toute confiance : garantie constructeur, paiement sécurisé, retours sous {return_days} jours.',
   "Notre équipe sélectionne pour {brand} {model} des pièces d'origine et compatibles validées, avec livraison express.",
   'Qualité OEM et compatibles pour {brand} {model} — stock professionnel, assistance téléphonique, expédition 24h ouvrées.',
 ] as const;

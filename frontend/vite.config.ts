@@ -37,7 +37,6 @@ export default defineConfig({
       "@repo/database-types/family-registry",
       "@repo/registry",
       "@repo/seo-types",
-      "@repo/seo-types/build-r2-h1",
       "@repo/seo-url-contract",
       "@sentry/react",
       "class-variance-authority",

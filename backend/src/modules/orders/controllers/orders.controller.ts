@@ -59,8 +59,10 @@ import {
   OrderFilters,
   computeOrderFingerprint,
   getCustomerCancelRefusal,
+  isOrderOwnedBy,
 } from '../services/orders.service';
-import type { OrderStatusCode } from '@repo/domain-commerce';
+import { OrderBillingService } from '../services/order-billing.service';
+import { orderFulfilment, type OrderStatusCode } from '@repo/domain-commerce';
 
 /** Query parameters for order listing */
 interface OrderListQuery {
@@ -121,6 +123,16 @@ const CUSTOMER_LINE_FIELDS = [
   'orl_orls_id',
 ] as const;
 
+/**
+ * Colonnes ajoutées par `GET /api/orders/:id?view=invoice` : la facture les
+ * affiche. Aucune autre route du client ne les rend.
+ */
+const CUSTOMER_INVOICE_FIELDS = [
+  'ord_parent',
+  'ord_date_pay',
+  'ord_deposit_ttc',
+] as const;
+
 function pickFields(
   source: unknown,
   fields: readonly string[],
@@ -170,6 +182,7 @@ export class OrdersController {
     private readonly authService: AuthService,
     private readonly mailService: MailService,
     private readonly cacheService: CacheService,
+    private readonly billing: OrderBillingService,
   ) {}
 
   /**
@@ -332,7 +345,20 @@ export class OrdersController {
       };
 
       const { data, pagination } = await this.ordersService.listOrders(filters);
-      return { data: data.map(toCustomerOrderView), pagination };
+      if (!this.billing.isEnabled())
+        return { data: data.map(toCustomerOrderView), pagination };
+      return {
+        data: data.map((o) => ({
+          ...toCustomerOrderView(o),
+          // Mandat BM : « Expédiée » / « Livrée » lus par ORDER_FULFILMENT_STATUS.
+          fulfilment: orderFulfilment(
+            o as Parameters<typeof orderFulfilment>[0],
+          ),
+        })),
+        pagination,
+        // La page du compte filtre et compte alors sur les statuts 7 et 8.
+        fulfilmentStatuses: true,
+      };
     } catch (error) {
       this.logger.error('Error listing user orders:', error);
       throw error;
@@ -348,11 +374,17 @@ export class OrdersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Récupérer une commande par ID' })
   @ApiParam({ name: 'id', description: 'ID de la commande (string)' })
+  @ApiQuery({
+    name: 'view',
+    required: false,
+    description: "'invoice' : ajoute les champs affichés par la facture",
+  })
   @ApiResponse({ status: 200, description: 'Détails de la commande' })
   @ApiResponse({ status: 404, description: 'Commande non trouvée' })
   async getOrderById(
     @Param('id') orderId: string,
     @Req() req: AuthenticatedRequest,
+    @Query('view') view?: string,
   ) {
     try {
       const userId = getUserId(req);
@@ -368,11 +400,9 @@ export class OrdersController {
 
       // Ownership check: user must own the order
       if (userId) {
-        const orderCustomerId = String(order.ord_cst_id);
-        const requestUserId = String(userId);
-        if (orderCustomerId !== requestUserId) {
+        if (!isOrderOwnedBy(order, userId)) {
           this.logger.warn(
-            `Access denied: user ${requestUserId} tried to access order ${orderId} owned by ${orderCustomerId}`,
+            `Access denied: user ${userId} tried to access order ${orderId} owned by ${order.ord_cst_id}`,
           );
           throw new NotFoundException('Commande non trouvée');
         }
@@ -384,7 +414,18 @@ export class OrdersController {
       const data: Record<string, unknown> = {
         ...toCustomerOrderView(order),
         customer_can_cancel: getCustomerCancelRefusal(order) === null,
+        // Mandat BM : « Expédiée » / « Livrée » lus par ORDER_FULFILMENT_STATUS.
+        ...(this.billing.isEnabled()
+          ? { fulfilment: orderFulfilment(order) }
+          : {}),
       };
+      if (view === 'invoice') {
+        Object.assign(
+          data,
+          pickFields(order, CUSTOMER_INVOICE_FIELDS),
+          await this.ordersService.getInvoiceAddresses(order),
+        );
+      }
       return {
         success: true,
         data,
@@ -412,6 +453,8 @@ export class OrdersController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { idempotencyKey, gaClientId } = orderData;
+    // Avant le `try` : une adresse refusée n'écrit rien, idempotence comprise.
+    this.ordersService.assertDeliverable(orderData.shippingAddress);
     try {
       const userId = getUserId(req);
       if (!userId) {
@@ -516,6 +559,8 @@ export class OrdersController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { idempotencyKey, gaClientId } = body;
+    // Avant le `try` : une adresse refusée ne crée ni compte ni idempotence.
+    this.ordersService.assertDeliverable(body.shippingAddress);
     try {
       // Si déjà authentifié, déléguer au flow normal
       const existingUserId = getUserId(req);
@@ -729,7 +774,7 @@ export class OrdersController {
 
       // Propriétaire seulement — même réponse que GET et DELETE /api/orders/:id.
       const order = await this.ordersService.getOrderById(String(orderId));
-      if (!order.ord_cst_id || String(order.ord_cst_id) !== String(userId)) {
+      if (!isOrderOwnedBy(order, userId)) {
         this.logger.warn(
           `Update denied: user ${userId} tried to update order ${orderId} owned by ${order.ord_cst_id}`,
         );
@@ -794,7 +839,7 @@ export class OrdersController {
 
       // Ownership check (même règle que GET :id) — une commande sans client
       // rattaché n'appartient à personne.
-      if (!order.ord_cst_id || String(order.ord_cst_id) !== String(userId)) {
+      if (!isOrderOwnedBy(order, userId)) {
         this.logger.warn(
           `Cancel denied: user ${userId} tried to cancel order ${orderId} owned by ${order.ord_cst_id}`,
         );

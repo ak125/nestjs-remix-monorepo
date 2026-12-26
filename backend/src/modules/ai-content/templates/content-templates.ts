@@ -1,4 +1,6 @@
+import { RoleId } from '@repo/seo-roles';
 import { ContentType, Tone } from '../dto/generate-content.dto';
+import { freeShippingWording } from '../../cart';
 
 export interface PromptTemplate {
   system: string;
@@ -247,7 +249,7 @@ RÈGLES STRICTES :
 - INTERDICTION d'inclure : procédures de montage, étapes 1/2/3, outils nécessaires, couple de serrage, tutoriel, pas-à-pas
 - INTERDICTION d'inclure : définition encyclopédique, glossaire, "qu'est-ce que", "se compose de"
 - INTERDICTION d'inclure : diagnostic de panne, symptôme, bruit anormal, voyant moteur
-- INTERDICTION d'inclure : comparatif détaillé de qualité, guide d'achat complet (angle R6_GUIDE_ACHAT)
+- INTERDICTION d'inclure : comparatif détaillé de qualité, guide d'achat complet
 - Les termes techniques doivent apparaître naturellement, PAS en bourrage
 - Les preuves doivent être intégrées dans le texte, PAS en liste brute
 - NE PAS dépasser la longueur originale de plus de 20%
@@ -289,8 +291,8 @@ RÈGLES STRICTES :
 - INTERDICTION d'inclure : comparaison de prix entre marques, catalogue produits, call-to-action d'achat direct
 - INTERDICTION d'inclure : ajouter au panier, commander, achetez, tarif, promotion
 - INTERDICTION d'inclure : définition encyclopédique comme angle principal, glossaire, "qu'est-ce que"
-- INTERDICTION d'inclure : diagnostic approfondi comme angle principal (symptôme → R5_DIAGNOSTIC)
-- INTERDICTION d'inclure : guide d'achat/comparatif qualité (angle R6_GUIDE_ACHAT)
+- INTERDICTION d'inclure : diagnostic approfondi comme angle principal
+- INTERDICTION d'inclure : guide d'achat/comparatif qualité
 - Privilégier les explications "pourquoi" et "comment savoir si"
 - Les preuves techniques doivent être contextualisées (pas juste des chiffres bruts)
 - NE PAS dépasser la longueur originale de plus de 20%
@@ -435,7 +437,7 @@ REGLES STRICTES :
 - Francais uniquement, pas d'anglicismes
 - JAMAIS mentionner de concurrents ni de claims non prouves
 - Si prix : uniquement si source DB fournie
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "${freeShippingWording()}" (formulation exacte)
 SORTIE : JSON {"caption":"...","hashtags":["#automecanik",...],"format":"carrousel|post|reel|story","visual_brief":"..."}`,
     user: (ctx) => {
       const brief = ctx.brief || {};
@@ -471,7 +473,7 @@ REGLES STRICTES :
 - Francais uniquement
 - JAMAIS mentionner de concurrents ni de claims non prouves
 - Si prix : uniquement si source DB fournie
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "${freeShippingWording()}" (formulation exacte)
 SORTIE : JSON {"caption":"...","hashtags":["#automecanik",...],"format":"post|story|reel","link_preview":true}`,
     user: (ctx) => {
       const brief = ctx.brief || {};
@@ -505,7 +507,7 @@ REGLES STRICTES :
 - Video longue (5-15min) : Hook → Chapitres → Outro + CTA
 - Francais uniquement
 - JAMAIS mentionner de concurrents
-- Livraison : "Livraison gratuite des 150€" (formulation exacte)
+- Livraison : "${freeShippingWording()}" (formulation exacte)
 SORTIE : JSON {"title":"...","description":"...","tags":["automecanik","pieces auto",...],"format":"short|video_long","hook_script":"...","thumbnail_brief":"..."}`,
     user: (ctx) => {
       const brief = ctx.brief || {};
@@ -569,20 +571,21 @@ Tu sais structurer un email pour maximiser les taux d'ouverture et de clic.`,
   // ============================================================================
 
   // ══════════════════════════════════════════════════════════════════
-  // R1 Content Pipeline — 4 prompts RAG-first
-  // Principe : RAG = source de verite. Le LLM reformule, il n'invente RIEN.
+  // Modèles R1 conservés pour le contrat. Génération suspendue dans
+  // AiContentService tant que la source WIKI qualifiée est absente.
+  // Principe : WIKI validé = source de verite. Le LLM reformule, il n'invente RIEN.
   // ══════════════════════════════════════════════════════════════════
 
   r1_intent_lock: {
     system: `Tu es un architecte SEO specialise en pages transactionnelles e-commerce automobile.
 Ta mission : verrouiller l'intention de recherche d'une page categorie (gamme de pieces auto).
 
-REGLE FONDAMENTALE — RAG = SOURCE DE VERITE :
-- TOUTE information technique doit provenir EXCLUSIVEMENT du corpus RAG fourni ci-dessous.
-- Si une donnee n'est pas dans le corpus RAG, ecris "NON_DISPONIBLE" pour ce champ.
+REGLE FONDAMENTALE — WIKI validé = SOURCE DE VERITE :
+- TOUTE information technique doit provenir EXCLUSIVEMENT du corpus WIKI validé fourni ci-dessous.
+- Si une donnee n'est pas dans le corpus WIKI validé, ecris "NON_DISPONIBLE" pour ce champ.
 - Tu ne dois JAMAIS inventer de chiffres, normes, certifications ou statistiques.
-- Les termes techniques doivent apparaitre textuellement dans le corpus RAG.
-- Les preuves doivent etre extraites du corpus RAG (pas inventees).
+- Les termes techniques doivent apparaitre textuellement dans le corpus WIKI validé.
+- Les preuves doivent etre extraites du corpus WIKI validé (pas inventees).
 
 REGLES SUPPLEMENTAIRES :
 - L'intention est TOUJOURS transactionnelle (achat de pieces).
@@ -593,9 +596,6 @@ REGLES SUPPLEMENTAIRES :
 - Reponds UNIQUEMENT en JSON valide, sans markdown ni commentaire.`,
     user: (ctx) => {
       let prompt = `Gamme : ${ctx.gammeName}\n\n`;
-      if (ctx.ragContent) {
-        prompt += `=== CORPUS RAG (source de verite) ===\n${ctx.ragContent}\n\n`;
-      }
       if (ctx.frontmatter) {
         const fm = ctx.frontmatter;
         if (fm.domain_role) prompt += `Role du domaine : ${fm.domain_role}\n`;
@@ -631,7 +631,7 @@ REGLES SUPPLEMENTAIRES :
         prompt += `=== TERMES R3 A EVITER (anti-cannibalisation) ===\n`;
         prompt += `${(ctx.r3RiskTerms as string[]).join(', ')}\n\n`;
       }
-      prompt += `Extrais du corpus RAG ci-dessus un JSON avec ces champs exactement :\n`;
+      prompt += `Sans corpus WIKI validé, ne produis rien. Sinon extrais un JSON avec ces champs exactement :\n`;
       prompt += `{
   "gamme": "string — nom de la gamme",
   "primary_intent": "string — intention principale en 1 phrase transactionnelle (min 20 chars)",
@@ -639,10 +639,10 @@ REGLES SUPPLEMENTAIRES :
   "allowed_subintents": ["string[3-6] — choisis parmi: compatibility_checks, mounting_variants, identifier_check, exchange_standard, consigne, delivery_returns_support"],
   "forbidden_topics": ["string[12-24] — sujets strictement interdits sur cette page R1 : montage, diagnostic, comparatif, reparation, entretien, demontage, symptome, panne, voyant, tutoriel, avis, occasion..."],
   "interest_nuggets": [
-    { "angle": "string — ex: compatibilite_vehicule, pieces_associees, reference_oe", "hook": "string — 1-2 phrases accrocheuses EXTRAITES du RAG (min 10 chars)", "rag_source": "string — reference RAG tracable ex: rag:gammes/xxx.md#section" }
+    { "angle": "string — ex: compatibilite_vehicule, pieces_associees, reference_oe", "hook": "string — 1-2 phrases accrocheuses EXTRAITES du WIKI validé (min 10 chars)", "rag_source": "string — reference WIKI validé tracable ex: wiki/gamme/<slug>.md#section avec version" }
   ],
   "forbidden_lexicon": ["string[25-35] — mots/expressions interdits : diagnostic, symptome, tuto, montage, universel, homologue CT, garanti a vie, etape, demonter, visser..."],
-  "allowed_lexicon": ["string[12-16] — mots autorises : nom gamme, pieces associees, equipementiers, termes techniques du RAG, reference, compatible, vehicule..."],
+  "allowed_lexicon": ["string[12-16] — mots autorises : nom gamme, pieces associees, equipementiers, termes techniques du WIKI validé, reference, compatible, vehicule..."],
   "confusion_pairs": [{ "term": "string", "confused_with": "string", "distinction": "string (min 10 chars)" }],
   "writing_constraints": {
     "max_words": 520,
@@ -673,10 +673,10 @@ REGLES SUPPLEMENTAIRES :
     system: `Tu es un redacteur SEO expert en titres et meta-descriptions pour e-commerce automobile.
 Ta mission : generer le pack SERP (title, meta, H1, H2s) pour une page categorie transactionnelle.
 
-REGLE FONDAMENTALE — RAG = SOURCE DE VERITE :
-- Les mots-cles du title et de la meta-description DOIVENT apparaitre dans le corpus RAG.
-- Le H1 doit utiliser le vocabulaire technique du corpus RAG, pas des synonymes inventes.
-- Les H2s doivent correspondre aux sections effectivement couvertes par le corpus RAG.
+REGLE FONDAMENTALE — WIKI validé = SOURCE DE VERITE :
+- Les mots-cles du title et de la meta-description DOIVENT apparaitre dans le corpus WIKI validé.
+- Le H1 doit utiliser le vocabulaire technique du corpus WIKI validé, pas des synonymes inventes.
+- Les H2s doivent correspondre aux sections effectivement couvertes par le corpus WIKI validé.
 
 REGLES SEO :
 - Title : max 60 caracteres, inclure nom gamme + "compatible vehicule" + valeur (prix/livraison).
@@ -696,11 +696,8 @@ REGLES SEO :
         prompt += `Lexique autorise : ${(ctx.intentLock.allowed_lexicon || ctx.intentLock.termes_techniques || []).join(', ')}\n`;
         prompt += `Interdit : ${(ctx.intentLock.forbidden_lexicon || ctx.intentLock.forbidden_overlap || []).join(', ')}\n\n`;
       }
-      if (ctx.ragContent) {
-        prompt += `=== CORPUS RAG (mots-cles a utiliser) ===\n${ctx.ragContent}\n\n`;
-      }
       if (ctx.selectionCriteria?.length) {
-        prompt += `=== CRITERES DE SELECTION (RAG) ===\n${ctx.selectionCriteria.join('\n')}\n\n`;
+        prompt += `=== CRITERES DE SELECTION À VÉRIFIER ===\n${ctx.selectionCriteria.join('\n')}\n\n`;
       }
       if (
         ctx.headingPlan &&
@@ -742,7 +739,7 @@ REGLES SEO :
       prompt += `Genere un JSON avec ces champs exactement :\n`;
       prompt += `{
   "gamme": "string — nom de la gamme",
-  "title_main": "string — title tag principal max 60 chars (mots-cles du RAG)",
+  "title_main": "string — title tag principal max 60 chars (mots-cles du WIKI validé)",
   "title_variants": ["string[] — 2 variantes du title tag pour A/B test"],
   "meta_main": "string — meta description max 155 chars",
   "meta_variants": ["string[] — 1-2 variantes meta description"],
@@ -758,10 +755,10 @@ REGLES SEO :
     system: `Tu es un copywriter e-commerce automobile expert en conversion.
 Ta mission : rediger le contenu court de chaque section d'une page categorie transactionnelle R1.
 
-REGLE FONDAMENTALE — RAG = SOURCE DE VERITE :
-- Tu REFORMULES le contenu du corpus RAG fourni. Tu n'inventes RIEN.
-- Chaque affirmation technique doit etre tracable au corpus RAG.
-- Si le RAG ne couvre pas un sujet, ecris une phrase neutre sans inventer de details.
+REGLE FONDAMENTALE — WIKI validé = SOURCE DE VERITE :
+- Tu REFORMULES le contenu du corpus WIKI validé fourni. Tu n'inventes RIEN.
+- Chaque affirmation technique doit etre tracable au corpus WIKI validé.
+- Si le WIKI validé ne couvre pas un sujet, ecris une phrase neutre sans inventer de details.
 
 BUDGET MOTS : 350-520 mots total
 - micro_seo_block : 140-170 mots
@@ -772,12 +769,12 @@ REGLES PAR CHAMP :
 - hero_subtitle : 1 phrase max 80 chars, renforce la promesse du H1.
 - proof_badges : exactement 4 badges courts (max 25 chars chacun).
 - selector_microcopy : 2 phrases d'aide max 60 chars chacune.
-- micro_seo_block : 2-3 phrases (max 200 chars total) sur la gamme, REFORMULANT le RAG.
+- micro_seo_block : 2-3 phrases (max 200 chars total) sur la gamme, REFORMULANT le WIKI validé.
 - compatibilities_intro : 1 phrase presentant la section compatibilites.
 - equipementiers_line : 1 phrase presentant les equipementiers.
 - faq_selector : 4 questions/reponses liees au selecteur vehicule et a l'achat.
 - family_cross_sell_intro : 1 phrase de transition vers le catalogue famille.
-- hero_cta_helper_line : 1 phrase (max 180 chars) expliquant le CTA hero "Utiliser le selecteur vehicule". Contextualiser avec la gamme. Reformuler depuis le RAG.
+- hero_cta_helper_line : 1 phrase (max 180 chars) expliquant le CTA hero "Utiliser le selecteur vehicule". Contextualiser avec la gamme. Reformuler depuis le WIKI validé.
 - safe_table_rows : array de 4-6 lignes de verification compatibilite. Chaque ligne = { element, how, icon }.
   SUGGESTIONS (choisir 4-6 parmi + 1-2 custom si pertinent) :
   * Montage / version vehicule → Selectionner marque, modele et motorisation
@@ -796,11 +793,8 @@ REGLES PAR CHAMP :
         prompt += `Nombre de produits dans la gamme : ${ctx.productCount}\n`;
       }
       prompt += '\n';
-      if (ctx.ragContent) {
-        prompt += `=== CORPUS RAG (source de verite — reformule, n'invente pas) ===\n${ctx.ragContent}\n\n`;
-      }
       if (ctx.htmlDraft) {
-        prompt += `=== SQUELETTE HTML (compile depuis le RAG — a reformuler et enrichir) ===\n${ctx.htmlDraft}\n\n`;
+        prompt += `=== SQUELETTE HTML (brouillon à contrôler — a reformuler et enrichir) ===\n${ctx.htmlDraft}\n\n`;
       }
       if (ctx.intentLock) {
         prompt += `=== INTENT LOCK ===\nIntention : ${ctx.intentLock.primary_intent}\n`;
@@ -857,16 +851,16 @@ REGLES PAR CHAMP :
         }
         prompt += '\n';
       }
-      prompt += `Ta mission : REFORMULER et ENRICHIR le squelette HTML en respectant le brief et le corpus RAG.\n\n`;
+      prompt += `Ta mission : REFORMULER et ENRICHIR le squelette HTML en respectant le brief et le corpus WIKI validé.\n\n`;
       prompt += `Genere un JSON avec ces champs exactement :\n`;
       prompt += `{
   "hero_subtitle": "string — max 80 chars",
   "proof_badges": ["string[4] — exactement 4 badges max 25 chars"],
   "selector_microcopy": ["string[2] — 2 phrases d'aide max 60 chars"],
-  "micro_seo_block": "string — 140-170 mots REFORMULANT le corpus RAG",
+  "micro_seo_block": "string — 140-170 mots REFORMULANT le corpus WIKI validé",
   "compatibilities_intro": "string — 1 phrase",
   "equipementiers_line": "string — 1 phrase",
-  "faq_selector": [{ "question": "string", "answer": "string — 30-45 mots, TRACABLE au RAG" }],
+  "faq_selector": [{ "question": "string", "answer": "string — 30-45 mots, TRACABLE au WIKI validé" }],
   "family_cross_sell_intro": "string — 1 phrase",
   "hero_cta_helper_line": "string — 1 phrase max 180 chars, aide contextuelle CTA hero selecteur vehicule",
   "safe_table_rows": [{ "element": "string", "how": "string", "icon": "string|null" }]
@@ -880,11 +874,11 @@ REGLES PAR CHAMP :
 Ta mission : valider le contenu genere pour une page categorie R1.
 Tu ne produis pas de contenu. Tu juges uniquement.
 
-REGLE FONDAMENTALE — TRACABILITE RAG :
-- Verifie que chaque affirmation technique du contenu P3 est TRACABLE au corpus RAG.
-- Compare les citations RAG fournies avec le contenu genere.
-- Si une affirmation n'a pas de source RAG correspondante → flag "unverified_claim".
-- Score < 80 automatiquement si des claims ne sont pas verifiables dans le RAG.
+REGLE FONDAMENTALE — TRACABILITE WIKI validé :
+- Verifie que chaque affirmation technique du contenu P3 est TRACABLE au corpus WIKI validé.
+- Compare les citations WIKI validé fournies avec le contenu genere.
+- Si une affirmation n'a pas de source WIKI validé correspondante → flag "unverified_claim".
+- Score < 80 automatiquement si des claims ne sont pas verifiables dans le WIKI validé.
 
 PURETE DE ROLE :
 - R1 = routage/selection piece-vehicule. Promesse : trouver la bonne piece pour le bon vehicule.
@@ -894,7 +888,7 @@ PURETE DE ROLE :
 - Contenu guide d'achat detaille (comparatif qualite, criteres de choix) = flag "ROLE_LEAK_R6"
 
 CRITERES DE SCORING (0-100) :
-- Tracabilite RAG : chaque fait technique doit avoir une source (0-30)
+- Tracabilite WIKI validé : chaque fait technique doit avoir une source (0-30)
 - Coherence avec l'intention transactionnelle (0-20)
 - Respect des contraintes de longueur et budget mots (0-20)
 - Absence de contenu hors-role — ROLE_LEAK = penalite immediate (0-15)
@@ -907,7 +901,7 @@ DECISION (au lieu de PASS/WARN/FAIL simple) :
 - ESCALATE : signaux contradictoires non tranchables
 
 FLAGS possibles :
-- "unverified_claim" — affirmation technique sans source RAG
+- "unverified_claim" — affirmation technique sans source WIKI validé
 - "ROLE_LEAK_R3" — contenu how-to detecte (montage, demontage, tutoriel)
 - "ROLE_LEAK_R4" — contenu encyclopedique detecte (definition, glossaire)
 - "ROLE_LEAK_R5" — contenu diagnostic detecte (symptome, panne, voyant)
@@ -939,13 +933,6 @@ Reponds UNIQUEMENT en JSON valide, sans markdown ni commentaire.`,
         }
         prompt += '\n';
       }
-      if (ctx.ragCitationsUsed?.length) {
-        prompt += `=== CITATIONS RAG DISPONIBLES (source de verite) ===\n`;
-        ctx.ragCitationsUsed.forEach((citation: string, i: number) => {
-          prompt += `[${i + 1}] ${citation}\n`;
-        });
-        prompt += `\nVerifie que chaque affirmation technique du contenu ci-dessus est tracable a l'une de ces citations.\n\n`;
-      }
       prompt += `Genere un JSON avec ces champs exactement :\n`;
       prompt += `{
   "gamme": "string — nom de la gamme",
@@ -963,7 +950,7 @@ Reponds UNIQUEMENT en JSON valide, sans markdown ni commentaire.`,
     "hard_rules_check": { "status": "PASS|WARN|FAIL", "howto_found": [], "absolutes_found": [], "price_push_found": [] },
     "content_contract_check": { "status": "PASS|WARN|FAIL", "total_words": "number", "target": [350, 520] }
   },
-  "reroute": "null | R3_CONSEILS | R4_REFERENCE | R5_DIAGNOSTIC | R6_GUIDE_ACHAT",
+  "reroute": "null | R3_CONSEILS",
   "fixes_applied": [{ "field": "string", "before": "string", "after": "string" }],
   "version_clean": "string — ex: v1.0 — no fixes needed"
 }\n`;
@@ -1131,6 +1118,31 @@ export const TONE_MODIFIERS: Record<Tone, string> = {
     "Concentre-toi sur la transmission d'informations claires et objectives.",
 };
 
+// Résumé exécutable de la revue du 06. Le modèle ne lit pas les fichiers du dossier.
+const articleRoles: Partial<
+  Record<ContentType, RoleId.R1_ROUTER | RoleId.R3_CONSEILS>
+> = {
+  seo_content_R1: RoleId.R1_ROUTER,
+  seo_content_R3: RoleId.R3_CONSEILS,
+  r1_intent_lock: RoleId.R1_ROUTER,
+  r1_serp_pack: RoleId.R1_ROUTER,
+  r1_section_copy: RoleId.R1_ROUTER,
+  r1_gatekeeper: RoleId.R1_ROUTER,
+};
+
+export function articleReview(type: ContentType): string {
+  const role = articleRoles[type];
+  if (!role) return '';
+  const purpose =
+    role === RoleId.R1_ROUTER
+      ? 'Après le sélecteur, montrer le critère distinctif prouvé et le doute. Préserver le véhicule. Une photo ne prouve aucune compatibilité. R2 seulement après sélection.'
+      : 'Près du contrôle, distinguer observation, hypothèses, vérification et limites. Garder les alertes lisibles sans vidéo. Respecter #diagnostic-rapide et /diagnostic-auto, sans pousser à l’achat.';
+  return `Examen média interne ${role}, même en révision. ${purpose}
+Pour chaque passage, comparer au texte seul la question, le détail visible, l’erreur évitée et l’action possible. Contrôler les faits WIKI validés et projections autorisées, les restrictions catalogue et la provenance. Sans preuve, ne rien inventer. Les clés historiques rag_* ne donnent aucune autorité.
+Réutiliser uniquement les actifs justifiés du dossier, droits et lecteur vérifiés. Ne pas modifier un refus, une attente ou une approbation. Sans gain, conserver le texte seul. Photo autorisée de la référence ou illustration générique signalée. Aucune variante inventée. Emplacement ou geste seulement pour une application identifiée, vue large avec repère fixe et détail du même montage. Sinon brief privé. Préserver contours et cadrage mobile. Annotations accessibles hors image.
+Vidéo seulement pour une évolution ou un geste utile, jamais un diaporama décoratif. Problème, choix ou geste, détail, doute et suite. Vérifier durée, vue, texte, preuve et droits par scène, affiche, lecture volontaire, commandes, mobile, sens sans son, transcription, sous-titres si paroles et texte autonome. Ni production ni diffusion. Décision réservée au dossier du 06. Ne jamais ajouter de champ, balise, URL média ou note de production à la réponse.`;
+}
+
 export function buildPrompt(
   type: ContentType,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1139,7 +1151,10 @@ export function buildPrompt(
 ): { system: string; user: string } {
   const template = CONTENT_TEMPLATES[type];
 
-  let systemPrompt = template.system;
+  const review = articleReview(type);
+  let systemPrompt = review
+    ? template.system + '\n\n' + review
+    : template.system;
 
   if (tone && TONE_MODIFIERS[tone]) {
     systemPrompt += `\n\n${TONE_MODIFIERS[tone]}`;

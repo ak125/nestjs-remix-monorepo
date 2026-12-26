@@ -595,6 +595,11 @@ export class LegalService extends SupabaseBaseService {
     return this.legalPageService.getAllLegalPagesFromAriane();
   }
 
+  /** Auteurs des photos en ligne, par gamme. */
+  async getPhotoCredits() {
+    return this.legalPageService.getPhotoCredits();
+  }
+
   /**
    * Méthode legacy pour récupérer une page légale (compatibilité)
    */

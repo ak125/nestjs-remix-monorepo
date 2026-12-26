@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import EquipementiersSection from "~/components/pieces/EquipementiersSection";
@@ -44,6 +44,64 @@ describe("EquipementiersSection — aucune URL inventée", () => {
         />
       </MemoryRouter>,
     );
+
+  it("affiche toutes les marques même sans texte qualifié, sans lien ni paragraphe vide", () => {
+    const items = Array.from({ length: 13 }, (_, i) => ({
+      pm_id: i + 1,
+      pm_name: `Marque ${i + 1}`,
+      pm_logo: i ? "/logos/filter.webp" : "/logos/default.webp",
+      title: `Marque ${i + 1}`,
+      image: "",
+      description: "",
+    }));
+    const { container } = render(
+      <EquipementiersSection
+        hideTitle
+        equipementiers={{ title: "Marques", items }}
+      />,
+    );
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(
+      items.map((item) => item.pm_name),
+    );
+    expect(container.querySelectorAll("a, p")).toHaveLength(0);
+    expect(container.querySelectorAll("img")).toHaveLength(12);
+    expect(container.querySelector('img[src$="/default.webp"]')).toBeNull();
+  });
+
+  it("réserve le détail aux marques documentées et garde toute la grille", () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      pm_id: i + 1,
+      pm_name: `Marque ${i + 1}`,
+      pm_logo: "/logos/filter.webp",
+      title: `Marque ${i + 1}`,
+      image: "",
+      description: i === 10 ? "Exemple A" : i === 11 ? "Exemple B" : "   ",
+    }));
+    const { container } = render(
+      <EquipementiersSection
+        expertiseGamme="Filtre à huile"
+        hideTitle
+        equipementiers={{ title: "Marques", items }}
+      />,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getAllByRole("heading")).toHaveLength(12);
+    expect(screen.queryByText("Exemple A")).toBeNull();
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /Marque 11/ }));
+    expect(
+      screen.getByRole("dialog", { name: "Marque 11" }).textContent,
+    ).toContain("Exemple A");
+    expect(screen.queryByText("Exemple B")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Marque 12/ }));
+    expect(
+      screen.getByRole("dialog", { name: "Marque 12" }).textContent,
+    ).toContain("Exemple B");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 
   it("ne rend aucun lien", () => {
     const { container } = renderSection();

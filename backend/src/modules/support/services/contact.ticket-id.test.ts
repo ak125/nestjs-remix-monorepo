@@ -8,7 +8,7 @@
  * Le faux client reproduit les deux propriétés en cause : plafond de lecture
  * sans ordre garanti et unicité de msg_id. Aucune base n'est contactée.
  */
-import { BadRequestException } from '@nestjs/common';
+import { InternalServerErrorException } from '@nestjs/common';
 import { ContactService, type ContactRequest } from './contact.service';
 
 const MAX_ROWS = 1000;
@@ -48,7 +48,10 @@ function makeTable(ids: string[], options: { readError?: DbError } = {}) {
 
 function makeService(supabase: unknown) {
   const service = Object.create(ContactService.prototype) as ContactService;
-  const mailService = { sendMail: jest.fn().mockResolvedValue(undefined) };
+  const mailService = {
+    sendMail: jest.fn().mockResolvedValue(undefined),
+    sendContactRequestNotice: jest.fn().mockResolvedValue('test-transport'),
+  };
   const logger = { error: jest.fn(), warn: jest.fn(), log: jest.fn() };
   Object.assign(service, {
     supabase,
@@ -127,7 +130,7 @@ describe('ContactService.submitContactForm — identifiant du ticket', () => {
 
     const row = table.insert.mock.calls[0][0];
     expect(row).toMatchObject({
-      msg_cst_id: '80001',
+      msg_cst_id: null,
       msg_ord_id: 'CMD-TEST',
       msg_subject: 'Question sur une commande',
       msg_open: '1',
@@ -153,7 +156,7 @@ describe('ContactService.submitContactForm — identifiant du ticket', () => {
     ['23505', 'duplicate key value violates unique constraint'],
     ['57014', 'canceling statement due to statement timeout'],
   ])(
-    'insertion refusée (%s) → 400, une seule tentative, ni ticket ni mail',
+    'insertion refusée (%s) → 500, une seule tentative, ni ticket ni mail',
     async (code, message) => {
       const table = makeTable([]);
       table.insert.mockImplementation(() => ({
@@ -170,8 +173,8 @@ describe('ContactService.submitContactForm — identifiant du ticket', () => {
         .submitContactForm(contact())
         .catch((e: unknown) => e);
 
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe(
+      expect(error).toBeInstanceOf(InternalServerErrorException);
+      expect((error as InternalServerErrorException).message).toBe(
         'Impossible de créer le ticket',
       );
       expect(table.insert).toHaveBeenCalledTimes(1);

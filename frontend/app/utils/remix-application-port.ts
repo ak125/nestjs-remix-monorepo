@@ -86,6 +86,50 @@ export interface HomepageBelowFoldResult {
   blog_articles: ReadonlyArray<Record<string, unknown>>;
 }
 
+/* ── Frais de port (PUBLIC) ────────────────────────────────────────────────
+ * Règle de la France métropolitaine hors Corse, servie par le backend depuis sa
+ * source unique (`backend/src/modules/cart/config/shipping-policy.config.ts`).
+ * Le frontend n'en porte aucune valeur : il affiche ce qu'il reçoit. La Corse et
+ * les DOM-TOM paient une grille au poids, sans port offert.
+ */
+export interface ShippingPolicyResult {
+  /** Port facturé sous le seuil, en euros TTC. */
+  flatFeeTTC: number;
+  /** Sous-total TTC à partir duquel le port est offert (borne incluse). */
+  freeShippingThresholdTTC: number;
+  /**
+   * Périmètre de la gratuité, à écrire à la suite de toute promesse de port
+   * offert : « en France métropolitaine, hors Corse ».
+   */
+  freeShippingScope: string;
+  /** Régions ISO 3166-2:FR (sans préfixe) où la gratuité vaut, pour le JSON-LD. */
+  freeShippingRegions: readonly string[];
+}
+
+/* ── Politique de retour (PUBLIC) ──────────────────────────────────────────
+ * Servie par le backend depuis sa source unique, à côté de la politique de port
+ * (`backend/src/modules/cart/config/return-policy.config.ts`). Le frontend n'en
+ * porte aucune valeur.
+ */
+export interface ReturnPolicyResult {
+  /** Pays où la politique s'applique (ISO 3166-1 alpha-2). */
+  country: "FR";
+  /** Jours, comptés à partir de la réception, pour retourner un produit. */
+  returnWindowDays: number;
+  /** Jours pour renvoyer la pièce après nous avoir prévenus. */
+  returnShipmentDays: number;
+  /** Jours pour rembourser après la demande du client. */
+  refundDays: number;
+  /** Comment le produit revient : envoi postal au service retour. */
+  returnMethod: "by_mail";
+  /** Qui paie le retour dans le cas général. */
+  returnFeesPaidBy: "customer";
+  /** Cas où le retour n'est pas à la charge du client. */
+  returnFeesWaivedFor: Array<"item_defect" | "seller_error">;
+  /** Moyen de remboursement. */
+  refundMethod: "original_payment_method";
+}
+
 /* ── Admin orders (ADMIN — re-authorized server-side) ──────────────────────── */
 export interface AdminOrdersQuery {
   page?: number;
@@ -144,6 +188,10 @@ export interface AdminStaffStatistics {
  * No `[key: string]: unknown` escape hatch, no `any`, no optional-everything.
  */
 export interface RemixApplicationPort {
+  /** PUBLIC. */
+  getShippingPolicy(): Promise<ShippingPolicyResult>;
+  /** PUBLIC. */
+  getReturnPolicy(): Promise<ReturnPolicyResult>;
   /** PUBLIC. */
   getHomepageFamilies(): Promise<HomepageFamiliesResult>;
   /** PUBLIC. */
