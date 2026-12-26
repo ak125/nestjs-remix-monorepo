@@ -1,0 +1,17 @@
+{
+  "slug": "filtre-a-air",
+  "pg_id": 8,
+  "debut_utc": "2026-12-22T14:47:00Z",
+  "fin_utc": "2026-12-22T15:48:06Z",
+  "sources": 12,
+  "editeurs": 9,
+  "faits_retenus": 30,
+  "faits_a_confirmer": 16,
+  "faits_ecartes": 16,
+  "unite_des_faits": "ancres de la carte de couverture (retenus, à confirmer) ; affirmations de la fiche promue et des pages servies (écartés)",
+  "mots_fiche": 3113,
+  "score": 0.9,
+  "pr_wiki": 156,
+  "pr_raw": 95,
+  "note": "mesures de la version du 2026-12-22, avant réécriture de la fiche"
+}

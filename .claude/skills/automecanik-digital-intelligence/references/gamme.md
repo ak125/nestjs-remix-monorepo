@@ -1,6 +1,7 @@
 # Dossier de gamme — méthode directe
 
 Mode « dossier de gamme » du skill. Ordre fixe ; chaque étape écrit son fichier du [gabarit](gabarit-dossier.md).
+Lire puis tenir le dossier de la gamme : règle 3 de `docs/gammes/README.md`.
 Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [collecte.md](collecte.md).
 
 ## Arbre de décision
@@ -19,8 +20,10 @@ Les règles de preuve sont dans [preuves.md](preuves.md), la collecte dans [coll
 - Mission demandée par le 06 (le dossier de gamme lui appartient).
 - Entrée : `<slug> <pg_id>` (ex. `filtre-a-huile 7`). Vérifier le couple dans le code ou une page
   servie ; ne jamais le deviner.
-- Dossier de travail hors dépôt : `/home/deploy/mandats/<mandat>/<slug>/`, structure du
-  [gabarit](gabarit-dossier.md). Noter l'heure de début (UTC) dans `mesures.json`.
+- Dossier de la gamme : `docs/gammes/<slug>/` dans le monorepo, emplacement unique et permanent
+  quel que soit le mandat, structure du [gabarit](gabarit-dossier.md) ; il s'écrit par PR en
+  brouillon. Le dossier du mandat sur DEV ne garde que journaux, captures brutes et preuves
+  internes. Noter l'heure de début (UTC) dans `mesures.json`.
 - Écriture dans RAW : worktree neuf sur `origin/main` sous `/home/deploy/worktrees/` ; jamais le checkout partagé.
   « Déjà collecté » se prouve par une version RAW identifiée : un worktree à jour, ou une lecture
   GitHub à un SHA nommé (le noter). Sans l'une ou l'autre, « déjà collecté ou non » reste inconnu :

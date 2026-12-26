@@ -1,0 +1,711 @@
+{
+  "retenus": [
+    {
+      "id": "A1",
+      "text": "Le filtre à huile retient les impuretés de l'huile pour que de l'huile propre circule dans le moteur.",
+      "type": "general",
+      "sids": [
+        "S2",
+        "S6",
+        "S8"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL",
+        "FRAM"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A2",
+      "text": "Il existe deux formes : le filtre vissé (spin-on) et l'élément filtrant (cartouche).",
+      "type": "general",
+      "sids": [
+        "S4",
+        "S6"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A5",
+      "text": "Les clapets et l'intérieur du filtre varient selon le moteur ; deux filtres d'aspect identique peuvent différer : il faut la référence prévue pour le moteur.",
+      "type": "general",
+      "sids": [
+        "S2",
+        "S1",
+        "S9",
+        "S10"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL",
+        "Ryco",
+        "Comline"
+      ],
+      "n": 4,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A6",
+      "text": "Le clapet anti-retour garde l'huile dans le filtre moteur arrêté, ce qui accélère l'arrivée d'huile au démarrage.",
+      "type": "general",
+      "sids": [
+        "S1",
+        "S2",
+        "S9",
+        "S10"
+      ],
+      "groups": [
+        "MANN+HUMMEL",
+        "MAHLE",
+        "Ryco",
+        "Comline"
+      ],
+      "n": 4,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A7",
+      "text": "Le clapet de dérivation (by-pass) s'ouvre quand le filtre est colmaté ou l'huile froide et épaisse ; mieux vaut une huile non filtrée qu'une absence d'huile.",
+      "type": "general",
+      "sids": [
+        "S1",
+        "S10",
+        "S9",
+        "S6"
+      ],
+      "groups": [
+        "MANN+HUMMEL",
+        "Comline",
+        "Ryco"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A39",
+      "text": "Le clapet anti-siphon, côté huile propre, empêche l'huile de quitter le filtre moteur arrêté.",
+      "type": "general",
+      "sids": [
+        "S1",
+        "S10",
+        "S9"
+      ],
+      "groups": [
+        "MANN+HUMMEL",
+        "Comline",
+        "Ryco"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A41",
+      "text": "Le clapet anti-retour sert quand le filtre est monté sur le côté ou en haut du moteur ; filtre tourné vers le haut, il n'est pas nécessaire.",
+      "type": "general",
+      "sids": [
+        "S1",
+        "S10"
+      ],
+      "groups": [
+        "MANN+HUMMEL",
+        "Comline"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A8",
+      "text": "Le filtre se remplace selon le programme d'entretien du constructeur du véhicule.",
+      "type": "general",
+      "sids": [
+        "S2",
+        "S8"
+      ],
+      "groups": [
+        "MAHLE",
+        "FRAM"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "HE-06 : passage S8 (FRAM) déjà collecté ajouté ; Kia S17 porte sur l'huile, cité en contexte, non compté"
+    },
+    {
+      "id": "A31",
+      "text": "La case D.2 de la carte grise indique le type, la variante et la version (TVV) du véhicule.",
+      "type": "general",
+      "sids": [
+        "S18",
+        "S19"
+      ],
+      "groups": [
+        "État français",
+        "carte-grise.org"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A43",
+      "text": "Le remplacement peut être confié à un professionnel ; FRAM le recommande en cas de doute sur ses compétences, Kia recommande un atelier professionnel.",
+      "type": "securite",
+      "sids": [
+        "S8",
+        "S17"
+      ],
+      "groups": [
+        "FRAM",
+        "Hyundai-Kia"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "ajout HE-4 (HE-02), passages déjà collectés"
+    },
+    {
+      "id": "A12",
+      "text": "Filtre vissé : avant montage, retirer l'ancien joint s'il est resté sur la portée et nettoyer la surface d'appui.",
+      "type": "operatoire",
+      "sids": [
+        "S4",
+        "S7",
+        "S8"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL",
+        "FRAM"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": "consigne opératoire bornée au filtre vissé (HE-04), soumise au 11 (HE-07)"
+    },
+    {
+      "id": "A13",
+      "text": "Filtre vissé : huiler le joint du filtre neuf avec de l'huile moteur propre.",
+      "type": "operatoire",
+      "sids": [
+        "S4",
+        "S7",
+        "S8"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL",
+        "FRAM"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": "consigne opératoire bornée au filtre vissé (HE-04), soumise au 11 (HE-07)"
+    },
+    {
+      "id": "A14",
+      "text": "Filtre vissé : visser jusqu'au contact du joint, puis serrer selon les instructions imprimées sur le filtre et les préconisations du constructeur.",
+      "type": "operatoire",
+      "sids": [
+        "S7",
+        "S4"
+      ],
+      "groups": [
+        "MANN+HUMMEL",
+        "MAHLE"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "consigne opératoire bornée au filtre vissé (HE-04), soumise au 11 (HE-07)"
+    },
+    {
+      "id": "A15",
+      "text": "Filtre vissé : ne pas trop serrer le filtre.",
+      "type": "operatoire",
+      "sids": [
+        "S8",
+        "S5"
+      ],
+      "groups": [
+        "FRAM",
+        "MAHLE"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "consigne opératoire bornée au filtre vissé (HE-04), soumise au 11 (HE-07)"
+    },
+    {
+      "id": "A18a",
+      "text": "Après montage, remettre la quantité d'huile prescrite, sans dépasser.",
+      "type": "operatoire",
+      "sids": [
+        "S8",
+        "S16"
+      ],
+      "groups": [
+        "FRAM",
+        "Mazda"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "HE-05 ; Mazda : passage écrit pour un appoint ; aucune quantité universelle"
+    },
+    {
+      "id": "A18b",
+      "text": "Contrôler le niveau d'huile à la jauge ; le moment varie selon la source (FRAM : avant de démarrer ; MAHLE : après le démarrage) : suivre la notice du véhicule.",
+      "type": "operatoire",
+      "sids": [
+        "S8",
+        "S4"
+      ],
+      "groups": [
+        "FRAM",
+        "MAHLE"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "HE-05 : contrôle avant démarrage (FRAM) et après (MAHLE) distingués"
+    },
+    {
+      "id": "A18c",
+      "text": "Démarrer le moteur et vérifier l'absence de fuite autour du filtre.",
+      "type": "operatoire",
+      "sids": [
+        "S8",
+        "S7"
+      ],
+      "groups": [
+        "FRAM",
+        "MANN+HUMMEL"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "HE-05 ; aucune durée de fonctionnement reprise"
+    },
+    {
+      "id": "A20",
+      "text": "Témoin de pression d'huile allumé en roulant : s'arrêter dès que possible en sécurité, couper le moteur, vérifier le niveau.",
+      "type": "securite",
+      "sids": [
+        "S3",
+        "S15",
+        "S16"
+      ],
+      "groups": [
+        "Alliance Renault-Nissan",
+        "Mazda"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A21",
+      "text": "Témoin de pression d'huile toujours allumé alors que le niveau est normal (ou après un appoint) : arrêter le moteur sans attendre et faire appel à un professionnel (réseau du constructeur ou atelier qualifié).",
+      "type": "securite",
+      "sids": [
+        "S16",
+        "S15",
+        "S3"
+      ],
+      "groups": [
+        "Mazda",
+        "Alliance Renault-Nissan"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "HE-01 : arrêt du moteur rétabli ; Renault S3 cité en contexte (« autre cause »)"
+    },
+    {
+      "id": "A42",
+      "text": "Faire tourner le moteur avec une pression d'huile basse (témoin allumé) peut l'endommager gravement.",
+      "type": "securite",
+      "sids": [
+        "S16",
+        "S15"
+      ],
+      "groups": [
+        "Mazda",
+        "Alliance Renault-Nissan"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": "ajout HE-4 (HE-01), passages déjà collectés"
+    },
+    {
+      "id": "A25",
+      "text": "Huile et filtre usagés nuisent à l'environnement et suivent la filière prévue par la réglementation.",
+      "type": "general",
+      "sids": [
+        "S8",
+        "S7",
+        "S13"
+      ],
+      "groups": [
+        "FRAM",
+        "MANN+HUMMEL",
+        "État français"
+      ],
+      "n": 3,
+      "status": "retenu",
+      "note": ""
+    },
+    {
+      "id": "A26",
+      "text": "L'huile de vidange se rapporte dans un point de collecte, en déchèterie notamment.",
+      "type": "general",
+      "sids": [
+        "S11",
+        "S14"
+      ],
+      "groups": [
+        "État français",
+        "Cyclevia"
+      ],
+      "n": 2,
+      "status": "retenu",
+      "note": ""
+    }
+  ],
+  "a_confirmer": [
+    {
+      "id": "A3",
+      "text": "Sur un filtre vissé, boîtier et élément sont indissociables et se changent ensemble.",
+      "type": "general",
+      "sids": [
+        "S2"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe (MAHLE)"
+    },
+    {
+      "id": "A4",
+      "text": "Sur une cartouche, le couvercle du boîtier se desserre avec un outil puis se resserre après remplacement de l'élément.",
+      "type": "general",
+      "sids": [
+        "S4"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe (MAHLE)"
+    },
+    {
+      "id": "A9",
+      "text": "Changer l'huile sans changer le filtre ne suffit pas (filtre à chaque vidange).",
+      "type": "general",
+      "sids": [
+        "S6"
+      ],
+      "groups": [
+        "MANN+HUMMEL"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul domaine ; F-C1 de l'audit du 30-10 toujours non prouvé"
+    },
+    {
+      "id": "A10",
+      "text": "Intervalle moyen d'environ 30 000 km, jusqu'à 50 000 km selon les constructeurs.",
+      "type": "chiffre",
+      "sids": [
+        "S2"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "chiffre, un seul groupe ; texte promotionnel"
+    },
+    {
+      "id": "A16",
+      "text": "Le filtre vissé se serre à la main uniquement, jamais avec un outil.",
+      "type": "operatoire",
+      "sids": [
+        "S4",
+        "S7",
+        "S8"
+      ],
+      "groups": [
+        "MAHLE",
+        "MANN+HUMMEL",
+        "FRAM"
+      ],
+      "n": 3,
+      "status": "a_confirmer",
+      "note": "contradiction : MAHLE (main seule) contre WIX et FRAM (clé possible) ; le texte expose la divergence et renvoie aux instructions imprimées sur le filtre",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A17",
+      "text": "Serrage de ¾ à 1 tour après contact du joint.",
+      "type": "chiffre",
+      "sids": [
+        "S7"
+      ],
+      "groups": [
+        "MANN+HUMMEL"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "chiffre, un seul groupe, limité aux références WIX listées"
+    },
+    {
+      "id": "A19",
+      "text": "Un ancien joint resté collé peut provoquer une fuite et allumer le témoin de pression.",
+      "type": "securite",
+      "sids": [
+        "S5"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe (MAHLE) ; précaution de sécurité gardée dans le texte avec sa portée (HE-4)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A21b",
+      "text": "Selon la notice Mazda, faire remorquer le véhicule jusqu'à un réparateur.",
+      "type": "securite",
+      "sids": [
+        "S16"
+      ],
+      "groups": [
+        "Mazda"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "HE-01 : un seul groupe ; dans le texte avec sa portée (« selon la notice Mazda »)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A22",
+      "text": "Le témoin de pression n'indique pas le niveau ; le niveau se contrôle à la jauge.",
+      "type": "securite",
+      "sids": [
+        "S15"
+      ],
+      "groups": [
+        "Alliance Renault-Nissan"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul domaine ; précaution de sécurité gardée dans le texte avec sa portée (HE-4)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A23",
+      "text": "Porter des gants, des lunettes de protection et un équipement de protection pendant l'intervention (FRAM).",
+      "type": "securite",
+      "sids": [
+        "S8"
+      ],
+      "groups": [
+        "FRAM"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "HE-03 : le passage Kia ne prescrit pas de gants, retiré du compte ; dans le texte avec sa portée (« FRAM recommande »)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A24",
+      "text": "L'huile moteur usagée peut irriter la peau, voire provoquer un cancer de la peau en cas de contact prolongé ; se laver les mains au savon et à l'eau chaude aussitôt après (notice Kia).",
+      "type": "securite",
+      "sids": [
+        "S17"
+      ],
+      "groups": [
+        "Hyundai-Kia"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe ; dans le texte avec sa portée (« selon la notice Kia »)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A38",
+      "text": "Un filtre vissé dont le revêtement protecteur est abîmé peut rouiller rapidement.",
+      "type": "securite",
+      "sids": [
+        "S4"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe (MAHLE) ; « jusqu'à fuir » retiré : le passage ne le dit pas ; précaution de sécurité gardée dans le texte avec sa portée (HE-4)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A40",
+      "text": "Un serrage excessif peut abîmer le filtre et provoquer une fuite.",
+      "type": "securite",
+      "sids": [
+        "S5"
+      ],
+      "groups": [
+        "MAHLE"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "conséquence citée par MAHLE seul ; précaution de sécurité gardée dans le texte avec sa portée (HE-4)",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A44",
+      "text": "L'huile moteur est très chaude après avoir roulé et peut brûler : intervenir une fois l'huile refroidie (notice Kia).",
+      "type": "securite",
+      "sids": [
+        "S17"
+      ],
+      "groups": [
+        "Hyundai-Kia"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "ajout HE-4 (HE-02), un seul groupe ; dans le texte avec sa portée",
+      "in_text": "attribué"
+    },
+    {
+      "id": "A27",
+      "text": "Ne pas mélanger l'huile usagée avec d'autres produits.",
+      "type": "general",
+      "sids": [
+        "S11",
+        "S13"
+      ],
+      "groups": [
+        "État français"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "ADEME et ministère : même groupe (État français)"
+    },
+    {
+      "id": "A28",
+      "text": "Rapporter l'huile dans un récipient fermé et étanche.",
+      "type": "general",
+      "sids": [
+        "S11"
+      ],
+      "groups": [
+        "État français"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul domaine"
+    },
+    {
+      "id": "A29",
+      "text": "La collecte des huiles usagées est sans frais pour leur détenteur.",
+      "type": "general",
+      "sids": [
+        "S13"
+      ],
+      "groups": [
+        "État français"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul groupe (État) ; Cyclevia ne parle de gratuité que pour les professionnels d'outre-mer"
+    },
+    {
+      "id": "A30",
+      "text": "Le filtre usagé se dépose en déchèterie acceptant les déchets dangereux.",
+      "type": "general",
+      "sids": [
+        "S12"
+      ],
+      "groups": [
+        "État français"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul domaine ; l'URL « filtres-a-huile » renvoie à la fiche générique « Produit chimique »"
+    },
+    {
+      "id": "A32",
+      "text": "La case D.2.1 porte le CNIT (code national d'identification du type).",
+      "type": "general",
+      "sids": [
+        "S19"
+      ],
+      "groups": [
+        "carte-grise.org"
+      ],
+      "n": 1,
+      "status": "a_confirmer",
+      "note": "un seul domaine ici"
+    }
+  ],
+  "ecartes": [
+    {
+      "id": "A11",
+      "text": "Remplacement « tous les 15 000 à 30 000 km » (R1) et « 10 000 à 30 000 km » (R3)",
+      "type": "chiffre",
+      "origine": "contenu servi",
+      "raison": "0 source ; les deux pages servies se contredisent"
+    },
+    {
+      "id": "A33",
+      "text": "Code moteur en case D.2 de la carte grise (R1)",
+      "type": "general",
+      "origine": "contenu servi",
+      "raison": "contredit par S18 et S19 (D.2 = type, variante, version)"
+    },
+    {
+      "id": "A34",
+      "text": "Un filtre encrassé réduit la durée de vie du moteur « de 30 à 50 % » (R1)",
+      "type": "chiffre",
+      "origine": "contenu servi",
+      "raison": "0 source"
+    },
+    {
+      "id": "A35",
+      "text": "Norme ISO 4548-12 (R1)",
+      "type": "general",
+      "origine": "contenu servi",
+      "raison": "0 source dans cette session ; déjà retirée de la fiche WIKI faute de preuve"
+    },
+    {
+      "id": "A36",
+      "text": "« Résistance à la pression jusqu'à 2 bars » (R1)",
+      "type": "chiffre",
+      "origine": "contenu servi",
+      "raison": "0 source ; S2 parle d'autre chose (pics de 20 bar sur le boîtier)"
+    },
+    {
+      "id": "A37",
+      "text": "Fourchettes de prix (« dès 5 € »…)",
+      "type": "chiffre",
+      "origine": "contenu servi",
+      "raison": "hors périmètre : prix runtime (zone STOP), pas un fait éditorial"
+    }
+  ],
+  "counts": {
+    "retenus": 22,
+    "a_confirmer": 19,
+    "ecartes": 6
+  },
+  "revision": "HE-4 (2026-12-11) : relecture Codex HE-01 à HE-07 appliquée ; champ in_text=\"attribué\" = précaution à une seule source gardée dans le texte avec sa portée"
+}
