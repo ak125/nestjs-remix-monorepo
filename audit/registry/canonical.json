@@ -48599,6 +48599,7 @@
         "backend/src/modules/gamme-rest/services/gamme-data-transformer.service.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts",
+        "backend/src/modules/gamme-rest/types/r1-related-links.types.ts",
         "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts",
         "backend/src/modules/seo/index.ts",
         "backend/src/modules/seo/registries/seo-feature-flag.registry.ts",
@@ -48611,7 +48612,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1336,
+      "loc": 1377,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -48769,6 +48770,7 @@
       "domain": "D1",
       "id": "backend/src/modules/gamme-rest/types/r1-related-links.types.ts",
       "importedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
         "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts"
       ],
       "imports": [],
@@ -75962,7 +75964,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 968,
+      "loc": 1107,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -117450,11 +117452,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "3b3f9fbd7c78d0dce90814d514272002c5dcc9b244f96cac2c9449dca5b1c045",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "150f05616c0e58b65d3d85e8e70f9c536ebfa765437c2a3006d382d8d08a1dd9",
+      "audit/registry/files.json": "14b79e975df48a97f1bfd5c17eb812118eb3a4528193acf7bf32e0035c4eb310",
       "audit/registry/rpc.json": "0be44536868bb63ab5ac6c19d7b7d83d9282dcb6bf68d9298b22ced92cdf8877",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "daeb82f7a559"
+    "sotFingerprint": "d6281e7358c7"
   },
   "runtime": [
     {
