@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { TABLES } from '@repo/database-types';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
@@ -133,6 +137,15 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     return result;
   }
 
+  private unavailable(familyId: number, stage: string): never {
+    this.logger.error(
+      `Homepage catalogue unavailable for family ${familyId} (${stage})`,
+    );
+    throw new ServiceUnavailableException(
+      'Complément du catalogue indisponible',
+    );
+  }
+
   /**
    * Toutes les gammes d'une famille (pour expand on-demand)
    * Cache Redis 30min par famille
@@ -157,13 +170,16 @@ export class CatalogHierarchyService extends SupabaseBaseService {
         .eq('mf_id', familyId.toString())
         .eq('mf_display', '1')
         .maybeSingle();
-      if (error || !visible) return [];
+      if (error) this.unavailable(familyId, 'family');
+      if (!visible) return [];
     }
     const { data: linkData, error: linkError } = await this.supabase
       .from(TABLES.catalog_gamme)
       .select('mc_pg_id, mc_sort')
       .eq(homepage ? 'mc_mf_prime' : 'mc_mf_id', familyId.toString());
 
+    if (homepage && (linkError || !linkData))
+      this.unavailable(familyId, 'links');
     if (linkError || !linkData?.length) return [];
 
     const pgIds = linkData.map((l) => l.mc_pg_id);
@@ -180,6 +196,8 @@ export class CatalogHierarchyService extends SupabaseBaseService {
       .eq('pg_display', '1')
       .eq('pg_level', '1');
 
+    if (homepage && (gammesError || !gammesData))
+      this.unavailable(familyId, 'gammes');
     if (gammesError) {
       this.logger.error(
         `Gammes query failed for family ${familyId}:`,

@@ -96,6 +96,41 @@ describe('Gammes publiées de la famille de l’accueil', () => {
     expect(links.eq).not.toHaveBeenCalled();
     expect(cache.set).not.toHaveBeenCalled();
   });
+  it.each(['famille', 'liens', 'gammes'])(
+    'signale la panne de lecture %s sans succès vide ni mise en cache',
+    async (step) => {
+      const { family, links, parts, cache, controller } = setup();
+      const failure = {
+        data: null,
+        error: { code: '42501', message: 'lecture refusée' },
+      };
+      if (step === 'famille') family.maybeSingle.mockResolvedValueOnce(failure);
+      if (step === 'liens') links.eq.mockResolvedValueOnce(failure);
+      if (step === 'gammes') Object.assign(parts, failure);
+      await expect(
+        controller.getFamilyGammes('13', 'homepage'),
+      ).rejects.toMatchObject({
+        status: 503,
+        message: 'Complément du catalogue indisponible',
+      });
+      expect(cache.set).not.toHaveBeenCalled();
+    },
+  );
+  it('accepte une liste de liens réellement vide', async () => {
+    const { links, controller } = setup();
+    links.eq.mockResolvedValueOnce({ data: [], error: null });
+    await expect(
+      controller.getFamilyGammes('13', 'homepage'),
+    ).resolves.toMatchObject({ success: true, gammes: [] });
+  });
+  it('conserve le comportement historique hors accueil en cas de refus de lecture', async () => {
+    const { links, controller } = setup();
+    links.eq.mockResolvedValueOnce({ data: null, error: { code: '42501' } });
+    await expect(controller.getFamilyGammes('13')).resolves.toEqual({
+      success: true,
+      gammes: [],
+    });
+  });
   it('rejette un identifiant ambigu côté accueil', async () => {
     const { from, controller } = setup();
     expect(

@@ -237,6 +237,10 @@ export class CatalogController {
     example: '1',
   })
   @ApiResponse({ status: 200, description: 'Gammes récupérées avec succès' })
+  @ApiResponse({
+    status: 503,
+    description: 'Lecture indisponible pour le complément de l’accueil',
+  })
   @ApiQuery({
     name: 'scope',
     required: false,
