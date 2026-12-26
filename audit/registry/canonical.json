@@ -48946,7 +48946,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1377,
+      "loc": 1382,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -49085,7 +49085,7 @@
         "backend/src/modules/gamme-rest/types/r1-related-links.types.ts"
       ],
       "kind": "service",
-      "loc": 97,
+      "loc": 108,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts",
       "risk": "medium",
@@ -76298,7 +76298,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1107,
+      "loc": 1136,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -117826,11 +117826,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "95a4c7f2f71cd2df6702fdd8632e88b64171c8645acc5c4ccdb70c5590110b80",
+      "audit/registry/files.json": "8daab557fc0efc3a47e5b9c6ee89f37aa189e4c20332fa9921692be6ee35f252",
       "audit/registry/rpc.json": "3aec1dd7712533b6c1099f0180a1db90eb64de41839344d6b6f0f90f8ad495ef",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "db84be77c582"
+    "sotFingerprint": "fa05a71871b0"
   },
   "runtime": [
     {
