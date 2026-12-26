@@ -45,7 +45,8 @@ partagé `/opt/automecanik/app` (décision de Marwane du 2026-11-19).
    « Gros diff » ci-dessous), puis un passage `codex exec` en lecture seule. Un diff vide (seuls des
    fichiers générés) est un échec (code 1) : la PR reste en attente. Une PR n'est marquée relue
    que si la sortie est présente, a la forme attendue et ne contient aucun constat sans fichier,
-   ligne, titre, preuve ou correction ; sinon échec (code 1), cause au journal du service.
+   ligne, titre, preuve, correction ou classement valide (gravité, catégorie, confiance) ; sinon
+   échec (code 1), cause au journal du service.
 5. S'arrête au premier échec, sans sauter de PR :
    - quota Codex épuisé (code 5) : état `warn`, reprise au passage suivant à cette PR ;
    - tout autre échec (code 1) : état `error`, même reprise ; une PR qui échoue toujours se
@@ -360,9 +361,9 @@ répertoire du même nom puis l'inverse (plan accepté, descendants exclus, file
 égales au diff filtré) ; ligne plus longue que le seuil (morceau d'une ligne signalé, en-tête et
 note du prompt exacts, autres morceaux ≤ `DIFF_MAX`, lectures égales au diff filtré ; un gros diff
 ordinaire ne porte ni mention ni exclusion). Résultat au 2026-12-10 : 256 contrôles, 0 en échec.
-Cas 31 : constat sans fichier, ligne, titre, preuve ou correction refusé (code 1, curseur intact,
+Cas 31 : constat sans fichier, ligne, titre, preuve, correction ou classement valide refusé (code 1, curseur intact,
 rapport `error`, PR relue au passage suivant), liste vide acceptée, mêmes contraintes dans le schéma.
-Résultat au 2026-12-25 : 281 contrôles, 0 en échec.
+Résultat au 2026-12-25 : 291 contrôles, 0 en échec.
 
 `bash scripts/ops/codex-controleur/codex-tri.test.sh` (mandat FW) couvre :
 - le déclencheur `OnSuccess=` et l'absence de minuteur ;

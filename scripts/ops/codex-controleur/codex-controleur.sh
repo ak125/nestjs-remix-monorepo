@@ -127,11 +127,15 @@ verifier_codex() {
   }
 }
 
-# Sortie exploitable : forme attendue, et chaque constat localisé et motivé (mêmes contraintes que
-# constats.schema.json, vérifiées ici sans dépendre de leur respect par le modèle).
-SORTIE_VALIDE='(.findings|type=="array") and (.files_read|type=="array") and (.notes|type=="string")
-  and all(.findings[]; (.line|type=="number" and . >= 1)
-    and all(.file, .title, .evidence, .proposed_fix; type=="string" and test("\\S")))'
+# Sortie exploitable : forme attendue, et chaque constat localisé, motivé et classé, vérifié ici sans
+# dépendre du respect du schéma par le modèle. $s = constats.schema.json, seule source des valeurs
+# admises pour la gravité, la catégorie et la confiance.
+SORTIE_VALIDE='$s[0].properties.findings.items.properties as $p
+  | (.findings|type=="array") and (.files_read|type=="array") and (.notes|type=="string")
+  and all(.findings[]; (.line|type=="number" and . >= 1 and . == floor)
+    and all(.file, .title, .evidence, .proposed_fix; type=="string" and test("\\S"))
+    and (.severity | IN($p.severity.enum[])) and (.category | IN($p.category.enum[]))
+    and (.confidence | IN($p.confidence.enum[])))'
 
 # --- Gros diff : plan de lecture chemin par chemin, contre le premier parent ---
 # Au-delà de DIFF_MAX, le diff filtré n'est pas joint en bloc : l'entrée liste tous les chemins
@@ -356,10 +360,10 @@ passage() {
   if [[ "$code" -ne 0 || ! -s "$t/last.json" ]] && grep -qiE "$QUOTA_RE" <<< "$erreurs"; then
     rc=5; issue=quota
   elif [[ "$code" -ne 0 || ! -s "$t/last.json" ]] \
-    || ! jq -e "$SORTIE_VALIDE" "$t/last.json" > /dev/null 2>&1; then
+    || ! jq -e --slurpfile s "$SCHEMA" "$SORTIE_VALIDE" "$t/last.json" > /dev/null 2>&1; then
     rc=1; issue=echec
     [[ "$code" -ne 0 || ! -s "$t/last.json" ]] \
-      || echo "codex-controleur : sortie refusée (forme, ou constat sans fichier, ligne, titre, preuve ou correction) : $t/last.json" >&2
+      || echo "codex-controleur : sortie refusée (forme, ou constat sans fichier, ligne, titre, preuve, correction ou classement valide) : $t/last.json" >&2
   else
     rc=0; issue=relue
     texte="$(jq -r '.notes, (.findings[] | tostring)' "$t/last.json")"

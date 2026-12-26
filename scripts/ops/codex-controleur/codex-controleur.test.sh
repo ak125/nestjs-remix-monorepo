@@ -665,7 +665,8 @@ E20="$FIX/e20"; lance "$E20" init --depuis 2026-11-19T21:00:00Z > /dev/null
 AVANT="$(sha256sum < "$E20/curseur.json")"
 for ko_constat in '.findings[0].file=""' '.findings[0].line=0' '.findings[0].line=-3' '.findings[0].line=null' \
   '.findings[0].title=" "' '.findings[0].evidence=""' '.findings[0].proposed_fix="\n"' 'del(.findings[0].evidence)' \
-  '.findings += [.findings[0] | .file=""]'; do
+  '.findings[0].line=1.5' 'del(.findings[0].severity)' '.findings[0].severity="hig"' '.findings[0].category="x"' \
+  '.findings[0].confidence=null' '.findings += [.findings[0] | .file=""]'; do
   echo "$ko_constat" > "$FIX/constat-ko"
   check "constat refusé, $ko_constat" "$(lance "$E20" quotidien)" 1
   contient "constat refusé, message, $ko_constat" "$E20.out" "sortie refusée"
