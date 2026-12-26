@@ -15,7 +15,7 @@ last_scan: 2026-04-24
 | `__seo_gamme_conseil` | Contenu sections conseils (S1–S8) par gamme | RLS active. Pollution OEM scannée par `v5-guardian` (module 1). Jamais caster `sgc_id` → timestamptz. `sg_updated_at` = horodatage. |
 | `__seo_keyword_plan_r1` à `r8` | Keyword plans par rôle R1–R8 | 1 plan par `pg_id` et par rôle. Format JSONB. |
 | `__seo_keyword_results` | Résultats classification Google Ads | Écrit par `/kw-classify`, contient `vol_percentile`. |
-| `__seo_keywords` | Keywords bruts Google Ads KP | Import via `import-gads-kp.py`. |
+| `__seo_keywords` | Keywords bruts Google Ads KP | Aucun import ouvert vers la base partagée (P53). Voie unique, base jetable seulement : `scripts/seo/import_seo_keywords_raw.py` ; mode d'emploi `docs/seo/import-mesures-seo-raw.md`. |
 | `__seo_research_brief` | Briefs recherche Stage 1 pipeline v2 | Écrit par `research-agent`. |
 | `__seo_page_brief` | Briefs de page enrichis Stage 2 | Écrit par `brief-enricher`. |
 | `__seo_r2_keyword_plan` | R2 Product V3 audit-first | 6 phases (P0–P5), 11 quality gates. |

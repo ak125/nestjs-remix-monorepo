@@ -29,7 +29,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
+import { refuserEcritureHorsRaw } from './seo/refus-import-hors-raw';
 import { VLEVEL_V2_CAP } from '@repo/seo-roles';
+
+refuserEcritureHorsRaw('insert-missing-keywords.ts', process.argv.slice(2));
 
 // Load env
 dotenv.config({ path: path.join(__dirname, '../backend/.env') });
@@ -848,6 +851,12 @@ Examples:
     console.log(`   Unmatched: ${totalUnmatched}`);
   }
   } // end of allKeywords.length > 0 block
+
+  // Sans mot-clé nouveau, rien n'a encore arrêté l'essai à blanc : les phases suivantes écrivent.
+  if (dryRun) {
+    console.log('\n🔍 DRY RUN - No changes made to database');
+    return;
+  }
 
   // ── Phase V5: Véhicules DB pas dans le CSV (même modèle a des V3/V4) ──────
   console.log(`\n⚙️  Phase V5: Véhicules DB hors CSV...`);
