@@ -1,13 +1,9 @@
 name: 🤖 Dependabot Claude Review
 
-# Review automatique des PRs Dependabot que les règles déterministes de
-# `dependabot-auto-merge.yml` ne couvrent pas (= dev-majors et runtime-bumps).
-# Pour les patches / dev-minors / GitHub Actions, le job se skip et laisse
-# l'auto-merge déterministe faire son travail.
-#
+# Avis consultatif sur les mises à jour complexes. Toute fusion reste manuelle.
 # Activation contrôlée par deux variables repo (à créer côté Settings) :
 #   - vars.CLAUDE_REVIEW_ENABLED  : kill-switch global (true|false)
-#   - vars.CLAUDE_REVIEW_DRY_RUN  : commenter sans merger (true|false)
+#   - vars.CLAUDE_REVIEW_DRY_RUN  : commenter sans étiquette (true|false)
 # Et le secret repo `CLAUDE_CODE_OAUTH_TOKEN` (mandat AR-5 : `ANTHROPIC_API_KEY` n'existe pas).
 #
 # Voir plan rev 1 : /home/deploy/.claude/plans/aller-au-contenu-utiliser-dapper-rose.md
@@ -29,7 +25,7 @@ jobs:
     # Les bumps du sous-module wiki (écosystème gitsubmodule, branches
     # `dependabot/submodules/…`) ne passent jamais par cette revue : leur diff
     # est du contenu SEO à projeter, pas une dépendance, et la consigne ci-dessous
-    # fusionnerait un SHA sans semver. Filtre sur la branche, pas sur un label :
+    # évaluerait un SHA sans semver. Filtre sur la branche, pas sur un label :
     # le label n'est pas garanti dans la charge utile de l'événement `opened`.
     if: |
       github.actor == 'dependabot[bot]' &&
@@ -49,7 +45,7 @@ jobs:
         id: meta
         uses: dependabot/fetch-metadata@v3
 
-      - name: Skip if already auto-mergeable (deterministic rules)
+      - name: Skip routine changes
         id: skip-check
         run: |
           ut="${{ steps.meta.outputs.update-type }}"
@@ -59,7 +55,7 @@ jobs:
              { [ "$ut" = "version-update:semver-minor" ] && [ "$dt" = "direct:development" ]; } || \
              [ "$eco" = "github_actions" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "✅ Bump couvert par dependabot-auto-merge.yml — Claude review skipped."
+            echo "✅ Mise à jour courante, fusion manuelle — Claude review skipped."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "🔎 Bump non couvert par les règles déterministes — Claude review nécessaire."
@@ -101,15 +97,8 @@ jobs:
                (c) changelog reports no runtime behavior change OR change is opt-in.
 
             ACTIONS
-            - GO + (update-type ≠ semver-major OR dependency-type ≠ direct:production):
-              run
-              `gh pr review ${{ github.event.pull_request.number }} --approve --body "Auto-approved by Claude review (model: claude-opus-5-6)."`
-              then
-              `gh pr merge ${{ github.event.pull_request.number }} --auto --squash`.
-            - GO + (update-type == semver-major AND dependency-type == direct:production):
-              post comment via
-              `gh pr comment ${{ github.event.pull_request.number }} --body "VERDICT: GO (manual approval required for runtime-major bump)\n\nReason: <your reason>"` —
-              DO NOT run `gh pr merge`.
+            Never approve or merge a PR. Never enable auto-merge.
+            - GO: post a comment using `gh pr comment` with the verdict and reason.
             - HOLD: post comment via
               `gh pr comment ${{ github.event.pull_request.number }} --body "VERDICT: HOLD\n\nReason: <your reason>"`
               then run

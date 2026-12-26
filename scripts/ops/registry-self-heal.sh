@@ -22,11 +22,11 @@
 #   3. scope-guard : tout fichier hors des 2 projections → ABORT (jamais de
 #      commit partiel — canon no-silent-fallback)
 #   4. branche fixe chore/registry-self-heal → push → PR (la CI tourne dessus :
-#      gates de fraîcheur + 13 required checks re-valident TOUT) → auto-merge
+#      gates de fraîcheur + 13 required checks re-valident TOUT) → fusion manuelle
 #
 # PHILOSOPHIE : alerter, jamais casser (même contrat que sync-dev-runtime.sh).
 #   Le script n'écrit JAMAIS dans le checkout principal ni sur main directement ;
-#   la seule voie d'entrée vers main est une PR verte auto-mergée.
+#   la seule voie d'entrée vers main est une PR verte fusionnée manuellement.
 #   Le workflow .github/workflows/registry-deps-self-heal.yml reste en place
 #   comme FILET DE DÉTECTION cloud (warn-only sans identité) si cette box dort.
 #
@@ -60,8 +60,7 @@ cd "$APP_DIR" 2>/dev/null || { echo "[$LOG_TAG] FATAL: $APP_DIR introuvable" >&2
 source scripts/cron/lib-supabase-report.sh 2>/dev/null || true
 
 log()   { echo "[$LOG_TAG] $(date -u +%FT%TZ) $1"; }
-# Alertes émises pendant ce run. Une alerte qui ne l'interrompt pas (auto-merge non
-# armable…) passe l'issue enregistrée de `ok` à `warn` — sans quoi seul le log en
+# Alertes émises pendant ce run. Une alerte qui ne l'interrompt pas passe l'issue enregistrée de `ok` à `warn` — sans quoi seul le log en
 # gardait la trace et le hook SessionStart ne la voyait jamais.
 RUN_ALERTS=()
 alert() {
@@ -154,7 +153,7 @@ if [ "$CHECK_ONLY" = "1" ]; then
   exit 0
 fi
 
-# --- Commit + push + PR + auto-merge -------------------------------------------
+# --- Commit + push + PR -------------------------------------------
 # HUSKY=0 : diff JSON-only, hooks lint-staged inutiles ici — la CI de la PR est
 # le vrai gate (même raisonnement que dependency-family-bump.yml step cpr).
 git add -- "$DEPS_FILE" "$INV_FILE"
@@ -185,10 +184,7 @@ else
   log "PR #$PR_NUM déjà ouverte — mise à jour par le push"
 fi
 
-gh pr merge "$PR_NUM" --repo "$REPO_SLUG" --auto --squash >/dev/null 2>&1 \
-  || alert "auto-merge non armable sur #$PR_NUM (à vérifier à la main)"
-
-log "heal en vol : PR #$PR_NUM (auto-merge armé, la CI décide)"
+log "heal en vol : PR #$PR_NUM (fusion manuelle après validation)"
 report_done "{\"drift\":true,\"tip\":\"$TIP\",\"pr\":$PR_NUM}"
 cleanup
 exit 0
