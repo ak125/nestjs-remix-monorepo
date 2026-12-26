@@ -2371,6 +2371,27 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Conseils R3 sur la butée, le kit d’embrayage (479) et le volant moteur (577).
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_embrayage_butee_479.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_embrayage_butee_479.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_volant_moteur_577_kit_479.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_volant_moteur_577_kit_479.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261226_seo_r3_guide_achat_sans_lien_mandat_oc.sql
     domain: D5
     owner: '@ak125/content-team'
