@@ -14248,7 +14248,7 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
       ],
       "kind": "controller",
-      "loc": 601,
+      "loc": 604,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/catalog.controller.ts",
       "risk": "low",
@@ -14869,12 +14869,13 @@
       "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
       "importedBy": [],
       "imports": [
-        "@repo/database-types",
         "backend/src/modules/catalog/catalog.controller.ts",
-        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+        "fs",
+        "path"
       ],
       "kind": "test",
-      "loc": 142,
+      "loc": 165,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
       "risk": "low",
@@ -14902,10 +14903,11 @@
         "@common/exceptions",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 251,
+      "loc": 274,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "low",

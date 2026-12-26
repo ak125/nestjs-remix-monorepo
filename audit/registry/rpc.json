@@ -2775,6 +2775,38 @@
       "args": [
         {
           "mode": "IN",
+          "name": "p_family_id",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261226215500_get_homepage_family_gammes.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_homepage_family_gammes",
+      "language": "sql",
+      "name": "get_homepage_family_gammes",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "pg_catalog",
+        "pg_temp"
+      ],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
           "name": "p_url",
           "type": "TEXT"
         }

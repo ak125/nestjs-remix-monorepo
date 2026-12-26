@@ -2,7 +2,7 @@
   "_generated_by": "scripts/audit/build-db-usage-map.js",
   "note": "Candidates only — never a \"dead\" verdict. A real DROP table/function goes through the RPC Gate + a vault ADR, never from this map.",
   "important_caveats": [
-    "814 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
+    "813 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
     "8 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
@@ -13,15 +13,15 @@
     "tables_with_callsites": 217,
     "candidate_orphan_tables": 79,
     "partitions": 27,
-    "rpc_seen": 291,
-    "rpc_with_callsites": 120,
+    "rpc_seen": 292,
+    "rpc_with_callsites": 121,
     "trigger_functions": 32,
     "candidate_orphan_rpc": 139,
-    "dynamic_from_callsites": 814,
+    "dynamic_from_callsites": 813,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 576,
+    "migrations_scanned": 578,
     "backend_files_scanned": 1637
   },
   "tables": {
@@ -4597,6 +4597,16 @@
       "called_by_count": 1,
       "defined_in_migrations": [
         "20260621_get_homepage_families_definer_rpc.sql"
+      ],
+      "is_trigger_function": false
+    },
+    "get_homepage_family_gammes": {
+      "called_by": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [
+        "20261226215500_get_homepage_family_gammes.sql"
       ],
       "is_trigger_function": false
     },
@@ -11961,42 +11971,35 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 63,
+      "line": 80,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 67,
+      "line": 84,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 82,
+      "line": 99,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 167,
+      "line": 203,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 176,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 190,
+      "line": 215,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
