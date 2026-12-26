@@ -14,7 +14,8 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { CacheInterceptor } from '@nestjs/cache-manager';
+import type { Request, Response } from 'express';
+import { CacheInterceptor, CacheKey } from '@nestjs/cache-manager';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { CatalogService, HomeCatalogData } from './catalog.service';
@@ -225,6 +226,16 @@ export class CatalogController {
    * GET /api/catalog/family-gammes/:familyId
    * Gammes d'une famille pour chargement on-demand (expand catalogue)
    */
+  @CacheKey((context) => {
+    const http = context.switchToHttp();
+    const request = http.getRequest<Request>();
+    if (request.query.scope === 'homepage') {
+      // Un clic explicite doit pouvoir récupérer une publication plus récente.
+      http.getResponse<Response>().setHeader('Cache-Control', 'no-store');
+      return undefined;
+    }
+    return request.method === 'GET' ? request.originalUrl : undefined;
+  })
   @Get('family-gammes/:familyId')
   @ApiOperation({
     summary: 'Gammes par famille (on-demand)',

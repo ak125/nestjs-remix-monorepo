@@ -1,3 +1,4 @@
+import { CACHE_KEY_METADATA } from '@nestjs/cache-manager';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CatalogHierarchyService } from './catalog-hierarchy.service';
@@ -64,20 +65,50 @@ describe('Complément propre à l’accueil', () => {
       { source: 'api', role: 'anon' },
     );
     expect(from).not.toHaveBeenCalled();
-    expect(cache.get).toHaveBeenCalledWith(
-      'catalog:homepage-family-gammes:v2:13',
-    );
-    expect(cache.set).toHaveBeenCalledWith(
-      'catalog:homepage-family-gammes:v2:13',
-      expect.any(Array),
-      1800,
-    );
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       scope: 'homepage',
       familyId: 13,
       success: true,
       gammes: [{ pg_name: 'B' }, { pg_name: 'A' }],
     });
+  });
+  it('redemande les gammes publiables après un retrait, sans réutiliser le résultat précédent', async () => {
+    const { controller, cache, callRpc } = setup();
+    cache.get.mockImplementation(async () => cache.set.mock.calls[0]?.[1]);
+    const first = await controller.getFamilyGammes('13', 'homepage');
+    expect(first.gammes).toHaveLength(2);
+    callRpc.mockResolvedValueOnce({
+      data: [{ pg_id: 1, pg_name: 'A', pg_alias: 'a' }],
+      error: null,
+    });
+    const second = await controller.getFamilyGammes('13', 'homepage');
+    expect(second.gammes.map((g) => g.pg_id)).toEqual([1]);
+    expect(callRpc).toHaveBeenCalledTimes(2);
+  });
+  it('ne conserve pas de réponse HTTP du complément et garde la clé Express habituelle sinon', () => {
+    const { controller } = setup();
+    const key = Reflect.getMetadata(
+      CACHE_KEY_METADATA,
+      controller.getFamilyGammes,
+    );
+    const setHeader = jest.fn();
+    const url = '/api/catalog/family-gammes/13';
+    const ctx = (scope?: string) => ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          query: { scope },
+          originalUrl: url,
+          method: 'GET',
+        }),
+        getResponse: () => ({ setHeader }),
+      }),
+    });
+    expect(key(ctx())).toBe(url);
+    expect(setHeader).not.toHaveBeenCalled();
+    expect(key(ctx('homepage'))).toBeUndefined();
+    expect(setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
   });
   it('convertit un identifiant texte en entier et rejette les valeurs hors plage', async () => {
     const { controller, callRpc } = setup();

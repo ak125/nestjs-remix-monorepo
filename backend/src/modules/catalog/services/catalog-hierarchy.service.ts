@@ -159,10 +159,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
   }
 
   private async getHomepageGammes(familyId: number): Promise<CatalogGamme[]> {
-    const cacheKey = `catalog:homepage-family-gammes:v2:${familyId}`;
-    const cached = await this.cacheService.get<CatalogGamme[]>(cacheKey);
-    if (cached) return cached;
-
+    // Cette récupération doit aussi voir les retraits de publication.
     // Droits publics, y compris pour la préprod READ_ONLY. Aucun repli sur les tables.
     const { data, error } = await this.callRpc<unknown>(
       'get_homepage_family_gammes',
@@ -178,16 +175,11 @@ export class CatalogHierarchyService extends SupabaseBaseService {
         'Complément du catalogue indisponible',
       );
     }
-    const gammes = result.data.map(({ pg_img, ...g }) => ({
+    return result.data.map(({ pg_img, ...g }) => ({
       ...g,
       pg_id: Number(g.pg_id),
       pg_img: pg_img ?? undefined,
     }));
-    if (gammes.length)
-      this.cacheService
-        .set(cacheKey, gammes, this.CACHE_TTL)
-        .catch((err) => this.logger.error('Cache set error:', err));
-    return gammes;
   }
 
   /**
