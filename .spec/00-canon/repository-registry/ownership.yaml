@@ -2429,6 +2429,27 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Pages conseils : titres Google et trois grands titres. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.sql
     domain: D5
     owner: '@ak125/content-team'
