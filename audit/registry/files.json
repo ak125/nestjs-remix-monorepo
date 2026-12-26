@@ -14248,7 +14248,7 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
       ],
       "kind": "controller",
-      "loc": 604,
+      "loc": 615,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/catalog.controller.ts",
       "risk": "low",
@@ -14875,7 +14875,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 180,
+      "loc": 211,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
       "risk": "low",
@@ -14907,7 +14907,7 @@
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 279,
+      "loc": 271,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "low",

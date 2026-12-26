@@ -11992,14 +11992,14 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 208,
+      "line": 200,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 220,
+      "line": 212,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
