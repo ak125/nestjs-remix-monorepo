@@ -122,7 +122,7 @@ nestjs-remix-monorepo/
 | **Orders** | `src/modules/orders/` | Order workflow, invoices | 17 |
 | **Blog** | `src/modules/blog/` | CMS, 85+ articles | 20+ |
 
-**Documentation complète:** [.spec/README.md](./.spec/README.md)
+**Documentation complète:** [REPO_MAP.md](../.claude/knowledge/REPO_MAP.md) (carte générée du dépôt ; `.spec/README.md` a été supprimé par #1081) et les specs de [`features/`](./features/)
 
 ---
 
@@ -682,18 +682,21 @@ grep -r "export class CacheService" backend/src/
 
 | Document | Description | Quand l'utiliser |
 |----------|-------------|------------------|
-| [README.md](./.spec/README.md) | Navigation principale | Vue d'ensemble, modules |
-| [API-ENDPOINTS-INDEX.md](./.spec/API-ENDPOINTS-INDEX.md) | Référence API complète | Chercher un endpoint |
-| [ARCHITECTURE-DIAGRAMS.md](./.spec/ARCHITECTURE-DIAGRAMS.md) | Diagrammes Mermaid | Comprendre les flux |
-| [CRITICAL-MODULES-REPORT.md](./.spec/features/CRITICAL-MODULES-REPORT.md) | Rapport coverage | Voir progression |
+| [REPO_MAP.md](../.claude/knowledge/REPO_MAP.md) | Carte générée du dépôt (remplace `.spec/README.md`, supprimé par #1081) | Vue d'ensemble, modules |
+| [canonical.json](../audit/registry/canonical.json) | Registre généré des endpoints et routes (remplace `API-ENDPOINTS-INDEX.md`, supprimé par #1080) ; filtrer avec `jq` | Chercher un endpoint |
+| [openapi.yaml](./openapi.yaml) | Contrat OpenAPI | Format d'un endpoint |
+| [architecture.md](./00-canon/architecture.md) | Architecture technique | Comprendre les flux |
 
-**Specs par Module (37 specs):**
+`ARCHITECTURE-DIAGRAMS.md` et `CRITICAL-MODULES-REPORT.md` ont été supprimés le 2026-02-28
+(commit `c455d196ba`) sans successeur désigné.
+
+**Specs par Module** (liste complète : dossier [`features/`](./features/)) :
 - Auth: `.spec/features/auth-module.md`
-- Products: `.spec/features/products.md`
-- Cart: `.spec/features/cart.md`
-- Orders: `.spec/features/orders.md`
+- Orders: `.spec/features/order-management.md`
 - Blog: `.spec/features/blog-module.md`
-- ... (34 autres modules)
+
+Les specs `products.md`, `cart.md` et `orders.md` ont été supprimées par le même commit,
+sans successeur désigné : pour ces modules, lire `backend/src/modules/{products,cart,orders}/`.
 
 ---
 
