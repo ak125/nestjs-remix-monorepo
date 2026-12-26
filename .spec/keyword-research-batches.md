@@ -12,8 +12,8 @@
 4. **"Obtenir des resultats"** → attendre le chargement
 5. **"Telecharger"** → CSV → le fichier sort en UTF-16 LE tab-separated
 6. **Nommer** : `{gamme-slug}_{YYYY-MM-DD}.csv` (une gamme = 1 fichier, ou `batch{N}_{date}.csv` si export groupe)
-7. **`scp`** vers VPS : `scp *.csv deploy@46.224.118.55:/opt/automecanik/app/data/keywords/raw/`
-8. **Import** : `python3 scripts/seo/import-gads-kp.py data/keywords/raw/{fichier}.csv --pg-id {id}`
+7. **Dépôt** : déposer le fichier dans `automecanik-raw` avec sa fiche (`docs/seo-keywords-convention.md` de ce dépôt)
+8. **Import** : par `scripts/seo/import_seo_keywords_raw.py` seulement, fermé en base partagée (P53, `docs/seo/import-mesures-seo-raw.md`)
 9. **Classify** : `/kw-classify {gamme}`
 10. **Contenu** : `/automecanik-digital-intelligence {gamme}` (RAW → WIKI → projection)
 
@@ -368,8 +368,8 @@ Ampoule eclairage interieur, Ampoule feu arriere
 
 **Seeds Google Ads KP :** Coller les 10 noms en une fois maximise l'efficacite des suggestions connexes. Google elargit l'univers semantique autour des seeds groupes thematiquement.
 
-**Filtrage post-import :** Le script `import-gads-kp.py` applique le filtre RAG (`must_not_contain`, `confusion_with`, core words). Typiquement 20% des KW sont rejetes automatiquement. Les cas sémantiques restants sont gérés par `/kw-classify`.
+**Filtrage post-import :** Les imports antérieurs au 2026-12-13 (`import-gads-kp.py`, écriture fermée depuis) appliquaient le filtre RAG (`must_not_contain`, `confusion_with`, core words). Typiquement 20% des KW étaient rejetes automatiquement. Les cas sémantiques restants sont gérés par `/kw-classify`.
 
 **Rate limit :** Google Ads KP n'a pas de rate limit strict, mais 1 export/minute max est raisonnable pour éviter les CAPTCHA.
 
-**Mapping slug → pg_id :** Le script détecte automatiquement depuis le nom du fichier OU utilise `--pg-id`. Les IDs sont listés ci-dessus pour chaque batch.
+**Gamme :** elle vient de la fiche RAW (`cible.pg_id`), jamais du nom du fichier. Les IDs sont listés ci-dessus pour chaque batch.
