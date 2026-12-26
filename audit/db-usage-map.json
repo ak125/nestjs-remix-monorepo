@@ -11961,13 +11961,6 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 59,
-      "form": "OBJ.KEY",
-      "resolved_table": null,
-      "refusal": "import-outside-scanned-corpus"
-    },
-    {
-      "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "line": 63,
       "form": "OBJ.KEY",
       "resolved_table": null,
@@ -11975,28 +11968,35 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 78,
+      "line": 67,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 154,
+      "line": 82,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 162,
+      "line": 167,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 174,
+      "line": 176,
+      "form": "OBJ.KEY",
+      "resolved_table": null,
+      "refusal": "import-outside-scanned-corpus"
+    },
+    {
+      "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+      "line": 190,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
