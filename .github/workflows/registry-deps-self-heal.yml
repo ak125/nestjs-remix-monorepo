@@ -12,7 +12,7 @@ name: ♻️ Registry deps self-heal (main)
 # The freshness gates DETECT the resulting drift but don't repair it, and neither
 # is a REQUIRED status check, so drift can reach main ("green but wrong"). This
 # workflow closes the source->projection loop by regenerating the two projections
-# and landing them via an auto-merged PR. Ref audit §3.1.
+# and landing them via a manual-merge PR. Ref audit §3.1.
 #
 # PUSH MODEL — WHY A GITHUB APP (not a direct push, not GITHUB_TOKEN)
 # ------------------------------------------------------------------
@@ -23,7 +23,7 @@ name: ♻️ Registry deps self-heal (main)
 # checks never run and it can never merge. The fix is a GitHub App identity: a PR
 # opened with an App installation token DOES trigger CI, its freshness gates go
 # GREEN (the PR carries the fresh projections), the 13 required checks pass
-# (JSON-only diff), and native auto-merge lands it — no branch-protection bypass
+# (JSON-only diff), and a maintainer merges it — no branch-protection bypass
 # needed, least privilege.
 #
 # BOT IDENTITY — explicit preference chain (never silent)
@@ -41,7 +41,6 @@ name: ♻️ Registry deps self-heal (main)
 #
 # OWNER SETUP for the App (one time): docs/audit/mandat-ar-20261116/commandes-owner.md §15
 # (one App for the three workflows, one key, one place: the `app-actions` environment).
-# "Allow auto-merge" must stay enabled in repo settings (already used here).
 #
 # SCOPE: the two L1 projections + the L3 reprojection they invalidate (4 files).
 #
@@ -91,7 +90,7 @@ on:
   workflow_dispatch:
 
 # Least privilege: the workflow's own token only reads (checkout). All writes
-# (open PR, enable auto-merge) use the short-lived GitHub App installation token.
+# (open PR) use the short-lived GitHub App installation token.
 permissions:
   contents: read
 
@@ -101,7 +100,7 @@ concurrency:
 
 jobs:
   self-heal:
-    name: Regenerate deps.json + modernization inventory, open auto-merge PR
+    name: Regenerate deps.json + modernization inventory, open PR for manual merge
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # App key lives only in this environment (deployment branch: main).
@@ -180,7 +179,7 @@ jobs:
             echo "mode=none" >> "$GITHUB_OUTPUT"
           fi
 
-      # ---- Identity available: open (or update) an auto-merged self-heal PR ----
+      # ---- Identity available: open (or update) a manual-merge self-heal PR ----
       - name: Mint GitHub App installation token
         id: app-token
         if: steps.stage.outputs.status == 'changed' && steps.identity.outputs.mode == 'app'
@@ -222,20 +221,13 @@ jobs:
             without reprojecting leaves canonical stale by construction.
 
             Deterministic, scope-guarded (4 files), derived from `package.json`
-            (ADR-058/062) — safe to auto-merge.
+            (ADR-058/062) — manual merge required.
 
             Scope note: a green run means "the projection matches its inputs on
             main", NOT "the registry matches the live source tree" — that is
             `registry-fresh.yml`'s job.
 
             DO NOT EDIT manually.
-
-      - name: Enable auto-merge on the self-heal PR
-        if: steps.cpr.outputs.pull-request-number != '' && steps.identity.outputs.mode != 'none'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.SELF_HEAL_TOKEN }}
-          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
-        run: gh pr merge "$PR_NUMBER" --auto --squash
 
       # ---- No identity configured: report drift loudly, do not fail ----
       - name: Notice — drift detected but no self-heal identity configured

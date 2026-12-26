@@ -141,9 +141,11 @@ Toute occurrence des patterns ci-dessous dans un fichier `.md` du repo (hors err
 **Règles mnémoniques** :
 
 - Fusion sur `main` = **build + push tag `:preprod` + redéploiement de la pile PREPROD**. **Pas de redéploiement PROD.** `main` est protégée : jamais de push direct.
-- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris celle d'une PR de documentation et celle que fusionne l'App dans un circuit de fusion (P20). Un run encore en attente est remplacé par celui de la fusion suivante.
-- Fusion sur `main` qui modifie `scripts/monitoring/*.sh` = `deploy-monitoring-scripts.yml` installe aussi ces scripts dans `/usr/local/bin` de l'hôte PROD, hors des conteneurs : la fusion modifie alors l'hôte PROD. Ce workflow se lance aussi à la main (`workflow_dispatch`).
-- `git tag v… && git push --tags` = **promotion de l'image du commit → `:production` + redéploiement container PROD**.
+- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris pour la documentation.
+- Le propriétaire lance séparément `deploy-monitoring-scripts.yml` depuis `main` pour installer
+  les exécutables de `scripts/monitoring/` dans `/usr/local/bin` sur l'hôte PROD.
+- Seul le propriétaire publie le tag de version `v*` du commit vérifié, ou relance
+  `release-prod.yml` sur ce tag. Il vérifie ensuite la version réellement servie.
 - Jamais annoncer "déployé en PROD" après un simple merge sur `main`.
 - Jamais écrire « déployé » sans la version servie de l'environnement (tableau ci-dessous).
 - Jamais de tag `latest`. Un alias (`:preprod`, `:production`) ne sert pas de référence de version : citer le commit, le tag `v*` ou `:sha-<commit>`.
@@ -182,13 +184,10 @@ ou si la passerelle accepte une écriture.
 
 ## Workflow nominal — Promote DEV (code) → PROD
 
-1. **La PR est fusionnée** sur `main`, sous sa protection, selon le principe P20 du journal des
-   principes : l'un des trois circuits que calcule `scripts/ci/merge-circuit.mjs`. Seul le circuit
-   faible est déclaré activé (décision 120) : l'App `automecanik-actions` y fusionne. La porte
-   d'ADR-124 est retirée (décision 132). Hors de ce circuit, l'owner fusionne sur une tête
-   épinglée. Un agent ne lance jamais de fusion et n'arme jamais d'auto-fusion (P20, P21) : il
-   remet le numéro de PR, le SHA de tête (40 caractères) et la commande de fusion épinglée. Dans
-   tous les cas la fusion est un push `main` : `ci.yml` déploie la pile PREPROD.
+1. Le contrôle requis `🚦 Circuit de fusion` vérifie la validation selon P20. Le propriétaire
+   décide ensuite de fusionner manuellement la tête validée sous la protection de `main`.
+   L'agent remet le numéro de PR et le SHA complet sans valider, activer la fusion automatique
+   ni fusionner. Le push sur `main` déclenche `ci.yml` pour PREPROD.
 2. Vérifier sur le run `ci.yml` du commit que `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et
    `🔦 Lighthouse Performance Audit` sont en `success` :
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.

@@ -1,13 +1,13 @@
-name: Dependabot Auto-merge
+name: Dependabot — classification des mises à jour
 
 on: pull_request_target
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 jobs:
-  auto-merge:
+  classify:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
@@ -17,14 +17,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Auto-merge minor pour groupes ecosystem coordonnés : ces groupes
-      # (tiptap/storybook/vite, cf. .github/dependabot.yml) garantissent
-      # l'alignement major intra-famille (sinon incompat runtime, cf.
-      # storybook 9 vs addon-onboarding@10 le 2026-05-04). Une minor
-      # groupée a donc un profil de risque ≈ patch isolée. Whitelist
-      # explicite : ajouter un groupe = décision consciente. Retirer un
-      # groupe si une régression silencieuse est observée en post-deploy.
-      - name: Enable auto-merge for safe updates
+      # Conserver la classification des groupes coordonnés, à titre informatif.
+      - name: Signaler une mise à jour courante
         if: |
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
           (steps.meta.outputs.update-type == 'version-update:semver-minor'
@@ -32,7 +26,4 @@ jobs:
           steps.meta.outputs.package-ecosystem == 'github_actions' ||
           (steps.meta.outputs.update-type == 'version-update:semver-minor'
            && contains(fromJSON('["tiptap-ecosystem","storybook-ecosystem","vite-ecosystem"]'), steps.meta.outputs.dependency-group))
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "Mise à jour courante. Fusion manuelle après validation." >> "$GITHUB_STEP_SUMMARY"
