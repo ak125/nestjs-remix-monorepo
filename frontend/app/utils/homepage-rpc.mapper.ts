@@ -193,34 +193,21 @@ export function mapFamiliesToCatalog(families: SlimFamily[]): CatalogFamily[] {
   }));
 }
 
-// La hiérarchie et le RPC d'accueil regroupent les gammes par mc_mf_prime.
-// Leurs caches sont distincts. N'accepter qu'un complément complet de la même
-// famille qui conserve chaque lien déjà reçu, y compris en cas de cache décalé.
+// Le point d'entrée par famille filtre pg_display et pg_level. Refuser une
+// réponse partielle ou incohérente au lieu de perdre les liens du chargeur.
 export function completeCatalogFamily(
   cat: CatalogFamily,
   raw: unknown,
 ): CatalogFamily {
   const data = raw as {
     success?: boolean;
-    catalog?: {
-      families?: Array<{
-        mf_id: number | string;
-        gammes_count: number;
-        gammes: Parameters<typeof toGammeLink>[0][];
-      }>;
-    };
+    gammes?: Parameters<typeof toGammeLink>[0][];
   };
-  if (data?.success !== true || !Array.isArray(data.catalog?.families))
-    return cat;
-  const rows = data.catalog.families.filter(
-    (f) => Number(f?.mf_id) === cat.mf_id,
-  );
-  if (rows.length !== 1) return cat;
-  const { gammes, gammes_count } = rows[0];
+  const gammes = data?.gammes;
   if (
+    data?.success !== true ||
     !Array.isArray(gammes) ||
-    gammes.length !== Number(cat.gammes_count) ||
-    Number(gammes_count) !== gammes.length
+    gammes.length !== Number(cat.gammes_count)
   )
     return cat;
   const ids = new Set<string>();

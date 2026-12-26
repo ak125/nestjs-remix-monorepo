@@ -336,7 +336,7 @@ describe("catalogue indisponible", () => {
   });
 });
 
-describe("récupération des listes tronquées depuis la hiérarchie", () => {
+describe("récupération des listes tronquées par famille publiée", () => {
   const family = RAW.catalog.families[0];
   const partial = {
     catalog: {
@@ -344,18 +344,38 @@ describe("récupération des listes tronquées depuis la hiérarchie", () => {
     },
   };
   const recover = () =>
-    screen.getByRole("button", { name: "Compléter le catalogue" });
-  const hierarchy = (gammes = FILTRES) =>
-    Response.json({
-      success: true,
-      catalog: {
-        families: [{ ...family, gammes, gammes_count: gammes.length }],
-      },
+    screen.getByRole("button", { name: "Compléter la famille Filtres" });
+  const published = (gammes = FILTRES) =>
+    Response.json({ success: true, gammes });
+  it("ignore une hiérarchie non filtrée et interroge uniquement la famille demandée", async () => {
+    const other = { ...RAW.catalog.families[1], gammes_count: 7 };
+    renderCatalogue({
+      catalog: { families: [...partial.catalog.families, other] },
     });
+    const before = pieceLinks();
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        success: true,
+        catalog: { families: [{ ...family, gammes_count: 5 }] },
+      }),
+    );
+    fireEvent.click(recover());
+    await screen.findByText(/Impossible de compléter/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
+      "/api/catalog/family-gammes/1",
+    );
+    expect(pieceLinks()).toEqual(before);
+    expect(
+      screen.getByRole("button", {
+        name: "Compléter la famille Système de freinage",
+      }),
+    ).toBeTruthy();
+  });
   it("rétablit les liens absents sans perdre la recherche, puis déplie localement", async () => {
     renderCatalogue(partial);
     search("habitacle");
-    vi.mocked(fetch).mockResolvedValueOnce(hierarchy());
+    vi.mocked(fetch).mockResolvedValueOnce(published());
     fireEvent.click(recover());
     await screen.findByRole("link", { name: "Filtre d'habitacle" });
     expect(screen.queryByText(/Résultats partiels/)).toBeNull();
@@ -364,7 +384,7 @@ describe("récupération des listes tronquées depuis la hiérarchie", () => {
     expect(pieceLinks()).toHaveLength(5);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
-      "/api/catalog/homepage-families",
+      "/api/catalog/family-gammes/1",
     );
   });
   it.each([
@@ -378,8 +398,8 @@ describe("récupération des listes tronquées depuis la hiérarchie", () => {
       renderCatalogue(partial);
       const before = pieceLinks();
       vi.mocked(fetch)
-        .mockResolvedValueOnce(hierarchy([...gammes]))
-        .mockResolvedValueOnce(hierarchy());
+        .mockResolvedValueOnce(published([...gammes]))
+        .mockResolvedValueOnce(published());
       fireEvent.click(recover());
       await screen.findByText(/Impossible de compléter/);
       expect(pieceLinks()).toEqual(before);

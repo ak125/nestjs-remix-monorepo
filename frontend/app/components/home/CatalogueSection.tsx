@@ -183,28 +183,32 @@ export default function CatalogueSection({
     source: CatalogFamily[];
     list: CatalogFamily[];
     state: "pending" | "finished";
+    target: number;
   }>();
   const current = recovery?.source === initial ? recovery : undefined;
   const families = current?.list ?? initial;
-  async function recover() {
-    setRecovery({ source: initial, list: families, state: "pending" });
+  async function recover(target: number) {
+    if (!Number.isSafeInteger(target) || target <= 0) return;
+    setRecovery({ source: initial, list: families, state: "pending", target });
     let list = families;
     try {
-      const response = await fetch("/api/catalog/homepage-families", {
+      const response = await fetch(`/api/catalog/family-gammes/${target}`, {
         signal: AbortSignal.timeout(10000),
       });
       if (response.ok) {
         const raw: unknown = await response.json();
         list = families.map((cat) =>
-          isIncomplete(cat) ? completeCatalogFamily(cat, raw) : cat,
+          cat.mf_id === target && isIncomplete(cat)
+            ? completeCatalogFamily(cat, raw)
+            : cat,
         );
       }
     } catch {
-      // Une panne de la hiérarchie ne doit pas retirer les liens déjà visibles.
+      // Une panne de la famille ne doit pas retirer les liens déjà visibles.
     }
     setRecovery((previous) =>
       previous?.source === initial
-        ? { source: initial, list, state: "finished" }
+        ? { source: initial, list, state: "finished", target }
         : previous,
     );
   }
@@ -350,10 +354,10 @@ export default function CatalogueSection({
           const inDomain = (cat: CatalogFamily) =>
             domain.familyIds === null || domain.familyIds.includes(cat.mf_id);
           // Une famille absente des résultats peut contenir la gamme recherchée.
-          const incompleteDomain = families.some(
+          const missing = families.filter(
             (cat) => inDomain(cat) && isIncomplete(cat),
           );
-          const partialSearch = searching && incompleteDomain;
+          const partialSearch = searching && missing.length > 0;
           const filtered = searchResults.filter(({ cat }) => inDomain(cat));
           return (
             <TabsContent
@@ -361,26 +365,28 @@ export default function CatalogueSection({
               value={domain.label}
               className="mt-0"
             >
-              {incompleteDomain && (
-                <div className="mb-3 text-sm">
+              {missing.map((cat) => (
+                <div key={cat.mf_id} className="mb-3 text-sm">
                   <button
                     type="button"
                     className="py-2 font-semibold text-cta underline"
-                    onClick={recover}
+                    onClick={() => recover(cat.mf_id)}
                     disabled={current?.state === "pending"}
                   >
-                    {current?.state === "pending"
+                    {current?.state === "pending" &&
+                    current.target === cat.mf_id
                       ? "Chargement des gammes…"
-                      : "Compléter le catalogue"}
+                      : `Compléter la famille ${cat.n}`}
                   </button>
-                  {current?.state === "finished" && (
-                    <p role="status">
-                      Impossible de compléter toutes les familles. Les liens
-                      disponibles restent accessibles.
-                    </p>
-                  )}
+                  {current?.state === "finished" &&
+                    current.target === cat.mf_id && (
+                      <p role="status">
+                        Impossible de compléter cette famille. Les liens
+                        disponibles restent accessibles.
+                      </p>
+                    )}
                 </div>
-              )}
+              ))}
               {partialSearch && (
                 <CatalogueNotice message="Résultats partiels. Certaines gammes n’ont pas pu être chargées." />
               )}
