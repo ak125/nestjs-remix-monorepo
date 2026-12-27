@@ -1,4 +1,5 @@
 """Contrats de la préparation automatique. Aucun accès à la base partagée."""
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,7 +34,7 @@ def test_accord_invalide(accord, champ, valeur):
 
 
 def test_suivi(accord):
-    lignes = {i: (i, "", i, {}, accord["initial"], accord["plan"]) for i in range(43)}
+    lignes = {i: (i, accord["initial"], accord["plan"]) for i in range(43)}
     args = (SimpleNamespace(commit="d"*40), "e"*64, [(object(), {})], lignes)
     with pytest.raises(p.imp.Refus, match="suivi_non_autorise"):
         p.autoriser(accord, *args)
@@ -50,7 +51,65 @@ def test_aucune_surcharge(monkeypatch):
         p.connecter()
 
 
+@pytest.fixture(autouse=True)
+def git_neutre(monkeypatch):
+    for k in list(os.environ):
+        if k.startswith("GIT_"):
+            monkeypatch.delenv(k)
+
+
+def test_suivi_premature(accord):
+    with pytest.raises(p.imp.Refus, match="lot_initial_non_approuve"):
+        initial({**accord, "suivre": True})
+
+
+def test_surcharge_git(monkeypatch):
+    monkeypatch.setenv("GIT_DIR", "/tmp/autre")
+    with pytest.raises(p.imp.Refus, match="surcharge_git"):
+        p.imp.tete_distante(Path("."))
+
+
+def test_accord_expire_avant_recu(accord, monkeypatch, tmp_path):
+    chemin = tmp_path / "accord.json"
+    chemin.write_text(p.json.dumps({**accord, "expiration": 999}))
+    monkeypatch.setattr(p, "protege", lambda _: chemin)
+    monkeypatch.setattr(sys, "argv", ["pilote", ".", "--mode", "automatique"])
+    with pytest.raises(p.imp.Refus, match="accord_invalide"):
+        p.main()
+
+
 def test_origine(monkeypatch):
     monkeypatch.setattr(p.imp, "_git", lambda *a: SimpleNamespace(stdout=b"file:///tmp/faux"))
     with pytest.raises(p.imp.Refus, match="origine_inattendue"):
         p.imp.preparer_main(Path("."))
+
+
+@pytest.mark.parametrize("imbrique", [False, True])
+def test_attributs_avant_extraction(monkeypatch, imbrique):
+    sha = "9" * 40
+    monkeypatch.setattr(p.imp, "tete_distante", lambda depot: sha)
+
+    def git(depot, commande, *args):
+        sortie = b""
+        if commande == "rev-parse":
+            sortie = sha.encode()
+        if commande == "ls-tree" and not imbrique and args[0] == sha:
+            sortie = b"100644 blob autre\t.gitattributes"
+        if commande == "ls-tree" and args[0] == "-rz":
+            sortie = b"100644 blob autre\tmanifests/.gitattributes\0"
+        return SimpleNamespace(stdout=sortie)
+
+    monkeypatch.setattr(p.imp, "_git", git)
+    monkeypatch.setattr(p.imp, "lire_lot", lambda *a: pytest.fail("extraction inattendue"))
+    with pytest.raises(p.imp.Refus, match="attributs_raw"):
+        p.imp.preparer_main(Path("."))
+
+
+def test_mauvais_lien_a_insertion(monkeypatch):
+    ligne = dict(ligne=4, keyword="test", keyword_normalise="test", volume=0, volume_statut="zero")
+    export = SimpleNamespace(pg_id=1, acceptees=[ligne], interpretations=[None])
+    monkeypatch.setattr(p.imp, "_interpretation", lambda _: [])
+    monkeypatch.setattr(p.imp, "_lignes", lambda *a: [(4, "test", "test", None, 0, "zero", {}, 1, 72)])
+    p.rapprocher(None, export, 1, {4: 72})
+    with pytest.raises(p.imp.Refus, match="liens_differents"):
+        p.rapprocher(None, export, 1, {4: 73})

@@ -111,6 +111,8 @@ ANCRE_RAW = "f51102103e9f9494a28f37ec51497434f709e2de"
 
 
 def tete_distante(depot: Path) -> str:
+    if any(k.startswith("GIT_") and (k, v) != ("GIT_TERMINAL_PROMPT", "0") for k, v in os.environ.items()):
+        raise Refus("surcharge_git")
     if _git(depot, "remote", "get-url", "origin").stdout.decode().strip() != URL_RAW:
         raise Refus("origine_inattendue")
     reponse = _git(depot, "ls-remote", "--exit-code", URL_RAW, "refs/heads/main").stdout.decode()
@@ -128,6 +130,9 @@ def preparer_main(depot: Path) -> Lot:
         raise Refus("main_a_change")
     _git(depot, "merge-base", "--is-ancestor", ANCRE_RAW, sha)
     _git(depot, "diff", "--exit-code", "--quiet", ANCRE_RAW, sha, "--", "_scripts", "_schemas")
+    for chemin in (".gitattributes", "sources/.gitattributes", "normalized/.gitattributes"):
+        if _git(depot, "ls-tree", sha, "--", chemin).stdout != _git(depot, "ls-tree", ANCRE_RAW, "--", chemin).stdout:
+            raise Refus("attributs_raw_modifies")
     chemins = set()
     for entree in _git(depot, "ls-tree", "-rz", sha, *DOSSIERS_RAW).stdout.split(b"\0"):
         if not entree:
@@ -136,6 +141,8 @@ def preparer_main(depot: Path) -> Lot:
         if info.split()[0] not in (b"100644", b"100755"):
             raise Refus("objet_raw_non_regulier")
         chemin = nom.decode()
+        if chemin.endswith("/.gitattributes"):
+            raise Refus("attributs_raw_imbriques")
         if chemin.startswith(tuple(f"{DOSSIERS_RAW[0]}/{d}/" for d in ("gammes", "vehicules"))):
             if chemin.lower().endswith(".csv"):
                 chemins.add(chemin)

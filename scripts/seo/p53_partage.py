@@ -9,6 +9,7 @@ import stat
 import sys
 import time
 from contextlib import closing
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,8 +46,10 @@ def connecter():
            "surcharge_postgres")
     secret = protege("mot-de-passe")
     exiger(not secret.stat().st_mode & 0o007, "secret_expose")
+    mdp = secret.read_text().strip()
+    exiger(mdp, "secret_vide")
     return psycopg2.connect(host=HOTE, port=5432, dbname="postgres", user=ROLE,
-                            password=secret.read_text().strip(), sslmode="verify-full",
+                            password=mdp, sslmode="verify-full",
                             sslrootcert=str(protege("ca.pem")), gssencmode="disable",
                             application_name="p53", connect_timeout=10,
                             options="-c search_path=pg_catalog,public,pg_temp -c row_security=on"
@@ -72,6 +75,10 @@ def verifier_droits(conn):
         AND (has_any_column_privilege(c.oid,'INSERT,UPDATE')
              OR has_table_privilege(c.oid,'DELETE,TRUNCATE,TRIGGER')) LIMIT 1""", EXPORTS, LIGNES),
            "ecriture_hors_perimetre")
+    exiger(not sql("""SELECT 1 FROM pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.prorettype NOT IN ('trigger'::regtype,'event_trigger'::regtype)
+        AND p.prosecdef AND has_function_privilege(p.oid,'EXECUTE') LIMIT 1"""),
+           "execution_privilegiee")
     for table in (*LECTURES, EXPORTS, LIGNES):
         cible = table in (EXPORTS, LIGNES)
         exiger(sql("""SELECT 1 FROM pg_class c WHERE oid=%s::regclass AND row_security_active(c.oid)
@@ -95,25 +102,48 @@ def verifier_droits(conn):
                    "gardes_"+table)
 
 
-def rapprocher(conn, export, cle):
+def verifier_provenance(conn, export, cle, *, lot=None, plan=None):
+    fiche = export.fiche
+    lignes = imp._lignes(conn, """SELECT batch_raw_commit, batch_raw_merged, plan_sha256,
+        manifest_id, raw_path, raw_commit, source_sha256, derived_path, derived_sha256,
+        contract_version, rules_version, tool, period_start, period_end, exported_at, export_timezone,
+        country, language, seed_keywords, unknown_reasons, currency, target_type, target_pg_id,
+        target_type_ids, source_lines, accepted_lines, manifest
+        FROM public.__seo_keyword_measure_exports WHERE id=%s""", (cle,))
+    exiger(len(lignes) == 1, "export_introuvable")
+    commit, fusion, preuve, *valeurs = lignes[0]
+    exiger(fusion and (lot is None or (commit, preuve) == (lot.commit, plan)), "lot_different")
+    attendu = [
+        export.manifest_id, export.chemin, export.commit, export.source_sha256, export.derive,
+        export.derive_sha256, imp.VERSION_CONTRAT, imp.regles.REGLES_VERSION, fiche["outil"],
+        date.fromisoformat(fiche["periode"]["debut"]), date.fromisoformat(fiche["periode"]["fin"]),
+        datetime.fromisoformat(fiche["exporte_le_utc"].replace("Z", "+00:00")), fiche["export_local"]["fuseau"],
+        *(imp._connu(fiche[k]) for k in ("pays", "langue", "mots_cles_depart")),
+        fiche.get("motif_inconnu") or {}, fiche.get("devise"), "gamme", export.pg_id, None,
+        len(export.lignes), len(export.acceptees), fiche]
+    exiger(valeurs == attendu, "provenance_differente")
+
+
+def rapprocher(conn, export, cle, liens=None):
     actuel = imp._lignes(conn, """SELECT source_line, keyword, keyword_normalized, variant_of_line,
         volume, volume_status, measures, pg_id, relevance_status, relevance_reason, vehicle_status,
-        vehicle_reason, vehicle_criteria, candidate_modele_ids, candidate_type_ids
-        FROM __seo_keyword_observations WHERE export_id=%s ORDER BY source_line""", (cle,))
+        vehicle_reason, vehicle_criteria, candidate_modele_ids, candidate_type_ids, keyword_id
+        FROM public.__seo_keyword_observations WHERE export_id=%s ORDER BY source_line""", (cle,))
     prevu = [(l["ligne"], l["keyword"], l["keyword_normalise"], l.get("variante_de_ligne"),
               l["volume"], l["volume_statut"], {k: l[k] for k in imp.CHAMPS_MESURE if k in l},
               export.pg_id, *imp._interpretation(i))
              for l, i in zip(export.acceptees, export.interpretations, strict=True)]
-    exiger(actuel == prevu, "mesures_differentes")
+    exiger([r[:-1] for r in actuel] == prevu, "mesures_differentes")
+    if liens is not None:
+        exiger(all(r[-1] == liens.get(r[0]) for r in actuel), "liens_differents")
 
 
 def preparer(conn, lot):
     verifier_droits(conn)
     exiger(lot.fusionne and lot.reference == lot.commit and not lot.en_attente and lot.exports,
            "source_invalide")
-    presents = {r[0]: r[1:] for r in imp._lignes(conn, """SELECT raw_path, id, raw_commit, target_pg_id,
-        manifest, batch_raw_commit, plan_sha256, batch_raw_merged, accepted_lines, source_lines
-        FROM __seo_keyword_measure_exports""")}
+    presents = {r[0]: r[1:] for r in imp._lignes(conn, """SELECT raw_path, id, batch_raw_commit, plan_sha256
+        FROM public.__seo_keyword_measure_exports""")}
     exiger(presents.keys() <= {e.chemin for e in lot.exports}, "retrait_export")
     eligibles = {r[0] for r in imp._lignes(conn, """SELECT pg_id::int FROM pieces_gamme
         WHERE pg_display::text='1' AND pg_level::text IN ('1','2')""")}
@@ -124,10 +154,9 @@ def preparer(conn, lot):
         etat = imp.lire_etat(conn, e)
         exiger(not etat.avertissements and not etat.conflits, "conflit_ou_derive")
         if e.chemin in presents:
-            cle, commit, pg, fiche, _, _, fusion, n, total = presents[e.chemin]
-            exiger(etat.statut == "deja_present" and fusion and commit == e.commit and pg == e.pg_id
-                   and fiche == e.fiche and n == len(e.acceptees) and total == len(e.lignes),
-                   "provenance_differente")
+            cle, _, _ = presents[e.chemin]
+            exiger(etat.statut == "deja_present", "export_incoherent")
+            verifier_provenance(conn, e, cle)
             rapprocher(conn, e, cle)
         else:
             exiger(etat.statut == "a_importer", "ajout_incoherent")
@@ -138,18 +167,22 @@ def preparer(conn, lot):
     return plan, ajouts, presents
 
 
-def autoriser(accord, lot, plan, ajouts, presents):
+def valider_accord(accord):
     exiger(set(accord) == {"hote", "initial", "plan", "expiration", "suivre"}
            and accord["hote"] == HOTE and type(accord["expiration"]) is int
            and time.time() < accord["expiration"] and type(accord["suivre"]) is bool
            and re.fullmatch("[0-9a-f]{64}", accord["plan"]) and accord["initial"] == imp.ANCRE_RAW,
            "accord_invalide")
+
+
+def autoriser(accord, lot, plan, ajouts, presents):
+    valider_accord(accord)
     if not presents:
-        exiger(lot.commit == accord["initial"] and plan == accord["plan"]
+        exiger(not accord["suivre"] and lot.commit == accord["initial"] and plan == accord["plan"]
                and len(ajouts) == 43 and sum(len(e.acceptees) for e, _ in ajouts) == 30312,
                "lot_initial_non_approuve")
     else:
-        exiger(sum(r[4:6] == (accord["initial"], accord["plan"]) for r in presents.values()) == 43,
+        exiger(sum(r[1:] == (accord["initial"], accord["plan"]) for r in presents.values()) == 43,
                "socle_non_approuve")
         if ajouts:
             exiger(accord["suivre"] and lot.commit != accord["initial"], "suivi_non_autorise")
@@ -170,7 +203,10 @@ def traiter(conn, lot, *, ecrire=False, simulation=None, verifier=None):
                 exiger(etat.statut == "importe" and etat.liens == liens, "ecriture_incoherente")
                 cle, = imp._lignes(conn, "SELECT id FROM __seo_keyword_measure_exports WHERE raw_path=%s",
                                    (e.chemin,))[0]
-                rapprocher(conn, e, cle)
+                verifier_provenance(conn, e, cle, lot=lot, plan=plan)
+                rapprocher(conn, e, cle, liens)
+            verifier(lot, plan, ajouts, presents)
+        elif verifier is not None:
             verifier(lot, plan, ajouts, presents)
         return {"commit": lot.commit, "plan": plan, "presents": len(presents),
                 "a_ajouter": len(ajouts), "ajoutes": len(ajouts) if ecrire else 0,
@@ -184,8 +220,11 @@ def main():
     args = parser.parse_args()
     # Le reçu ne remplace jamais l'autorisation. Seul un succès validé reporte un contrôle.
     recu = Path("/var/lib/automecanik-p53/dernier-succes")
+    if args.mode == "automatique":
+        valider_accord(json.loads(protege("accord.json").read_text()))
     if args.mode == "automatique" and recu.exists() and 0 <= time.time()-recu.stat().st_mtime < 86400:
         if recu.read_text().strip() == imp.tete_distante(args.miroir):
+            valider_accord(json.loads(protege("accord.json").read_text()))
             print(json.dumps({"etat": "main_inchange"}))
             return
     lot = imp.preparer_main(args.miroir)
@@ -199,7 +238,7 @@ def main():
         autoriser(json.loads(protege("accord.json").read_text()), lot, *reste)
 
     with closing(connecter()) as conn:
-        simulation = traiter(conn, lot)
+        simulation = traiter(conn, lot, verifier=verifier if args.mode == "automatique" else None)
         print(json.dumps(simulation), flush=True)
         if args.mode == "automatique" and simulation["a_ajouter"]:
             resultat = traiter(conn, lot, ecrire=True, simulation=simulation["plan"], verifier=verifier)
