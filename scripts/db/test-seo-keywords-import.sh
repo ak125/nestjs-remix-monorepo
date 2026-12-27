@@ -235,7 +235,11 @@ from datetime import date, datetime
 import psycopg2
 import yaml
 
-raw, commit, dsn, dossier, reference, fusion_git, plan, phase = sys.argv[1:]
+raw, commit, dsn, dossier, reference, fusion_git, plan, phase, outils = sys.argv[1:]
+sys.path.insert(0, outils)
+from types import SimpleNamespace
+from import_seo_keywords_raw import interpreter_lot
+from seo_keywords_matching import REGLES_VERSION
 
 
 def git(*args):
@@ -290,6 +294,7 @@ exiger(sources, "aucun CSV de gamme")
 def verifier_bilan(nom, etat):
     bilan = json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
     mode = "essai_a_blanc" if nom == "simulation" else "execution"
+    exiger(bilan["version_regles"] == REGLES_VERSION and bilan["version_contrat"] == 1, "version inattendue")
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
     exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
            "ascendance Git incohérente")
@@ -303,10 +308,11 @@ def verifier_bilan(nom, etat):
         attendu = inventaire[chemin]
         exiger(all(e[k] == v for k, v in attendu.items()), f"{nom} : provenance ou compteurs de {chemin}")
         n = attendu["acceptees"]
-        exiger(e["etat"] == etat and not e["conflits"] and e["mises_a_jour_mots_cles"] == 0
+        exiger(e["etat"] == etat and not e["conflits"] and not e["avertissements"] and e["mises_a_jour_mots_cles"] == 0
                and e["observations_nouvelles"] == (0 if nom == "rejeu" else n)
                and e["observations_deja_presentes"] == (n if nom == "rejeu" else 0), f"{nom} : état de {chemin}")
-    for k in ("lignes_lues", "acceptees", "techniques", "rejetees", "observations_nouvelles",
+    for k in ("lignes_lues", "normalisees", "acceptees", "techniques", "rejetees", "variantes", "doublons_exacts",
+              "observations_nouvelles",
               "observations_deja_presentes", "mises_a_jour_mots_cles"):
         exiger(bilan["totaux"][k] == sum(e[k] for e in exports), f"{nom} : total {k}")
     return bilan
@@ -314,7 +320,7 @@ def verifier_bilan(nom, etat):
 
 # Même contrôle des octets et des lignes avant la première écriture, puis au retour.
 inventaire, provenance, lignes_git = {}, {}, {}
-for chemin in sorted(sources):
+for chemin in sorted(sources, key=lambda c: c + ".manifest.yaml"):
     derive = str(Path(chemin.replace("sources/", "normalized/", 1)).with_suffix(".jsonl"))
     octets = git("show", f"{commit}:{chemin}")
     contenu = git("show", f"{commit}:{derive}")
@@ -323,13 +329,14 @@ for chemin in sorted(sources):
     pg = int(Path(chemin).parent.name)
     fiche = json.loads(json.dumps(yaml.safe_load(git("show", f"{commit}:{chemin}.manifest.yaml")), default=str))
     exiger(entete["type"] == "export" and entete["fiche"] == fiche and entete["octets"] == len(octets)
-           and fiche["cible"]["type"] == "gamme", "fiche Git différente")
+           and entete["version_contrat"] == 1 and fiche["cible"]["type"] == "gamme", "fiche Git différente")
     exiger(entete["source"] == chemin and fiche["sha256"] == sha and fiche["cible"]["pg_id"] == pg, chemin)
     acceptees = verifier_lignes(octets, entete, lignes)
     inventaire[chemin] = dict(manifest_id=fiche["manifest_id"], pg_id=pg, sha256=sha,
         commit_raw=git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
         derive_sha256=hashlib.sha256(contenu).hexdigest(), lignes_lues=len(lignes),
-        acceptees=len(acceptees), techniques=len(lignes) - len(acceptees), rejetees=0,
+        acceptees=len(acceptees), normalisees=len(acceptees), doublons_exacts=0,
+        variantes=sum("variante_de_ligne" in r for r in acceptees), techniques=len(lignes) - len(acceptees), rejetees=0,
         volumes=dict(Counter(r["volume_statut"] for r in acceptees)))
     e = inventaire[chemin]
     exiger(git("show", f"{e['commit_raw']}:{chemin}") == octets, "origine CSV différente")
@@ -345,18 +352,39 @@ total_git = sum(e["acceptees"] for e in inventaire.values())
 for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(sources)), ("SEO_EXPECTED_OBSERVATIONS", total_git)):
     if variable in os.environ:
         exiger(valeur == int(os.environ[variable]), f"{variable} différent du lot Git ({valeur})")
-simulation = verifier_bilan("simulation", "a_importer")
-if phase == "simulation":
-    print(f"Simulation vérifiée avant écriture : {len(sources)} exports, {total_git} observations")
-    sys.exit(0)
-ecriture = verifier_bilan("import", "importe")
-exiger(phase in ("import", "rejeu"), "étape inconnue")
-if phase == "rejeu":
-    rejeu = verifier_bilan("rejeu", "deja_present")
+def verifier_empreinte(interpretations):
+    exports = []
+    for chemin, e in inventaire.items():
+        valeurs = interpretations[chemin]
+        exiger(len(valeurs) == e["acceptees"], "interprétations incomplètes")
+        exports.append([e["manifest_id"], chemin, e["commit_raw"], e["sha256"], e["derive_sha256"], valeurs])
+        e.update(pertinence=dict(Counter(i[0] for i in valeurs)), vehicules=dict(Counter(i[2] for i in valeurs)),
+                 vehicules_motifs=dict(Counter(i[3] for i in valeurs if i[3])),
+                 en_attente_de_qualification=sum(i[0] == "a_qualifier" for i in valeurs))
+    document = dict(lot=[commit, fusion_git == "1"], contrat=1, regles=REGLES_VERSION,
+                    avec_mots_cles=False, exports=exports)
+    donnees = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    exiger(hashlib.sha256(donnees).hexdigest() == plan, "empreinte recalculée différente")
+
 
 conn = psycopg2.connect(dsn)
 conn.set_session(readonly=True)
 cur = conn.cursor()
+cur.execute("SET LOCAL ROLE service_role")
+if phase == "simulation":
+    # Réutiliser le moteur métier sur les lignes Git, jamais le plan ni les exports de l'importeur.
+    lot_git = SimpleNamespace(exports=[SimpleNamespace(pg_id=e["pg_id"], acceptees=lignes_git[c])
+                                       for c, e in inventaire.items()])
+    interpreter_lot(conn, lot_git)
+    verifier_empreinte({c: [[i.pertinence, i.pertinence_motif, i.vehicule, i.vehicule_motif,
+                             i.criteres, list(i.modele_ids), list(i.type_ids)] for i in e.interpretations]
+                         for c, e in zip(inventaire, lot_git.exports, strict=True)})
+    verifier_bilan("simulation", "a_importer")
+    print(f"Simulation vérifiée avant écriture : {len(sources)} exports, {total_git} observations")
+    sys.exit(0)
+exiger(phase in ("import", "rejeu"), "étape inconnue")
+
+interpretations_sql = {}
 cur.execute("""SELECT id, raw_path, rules_version, manifest_id, raw_commit, source_sha256,
                       derived_path, derived_sha256, batch_raw_commit, batch_raw_merged, contract_version,
                       plan_sha256, tool, period_start, period_end, exported_at, export_timezone, country,
@@ -370,16 +398,19 @@ mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "c
            "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
 for cle, chemin, version, *stocke in exports:
     # Seul Git détermine le chemin, l'empreinte et les lignes du dérivé attendu.
-    exiger(tuple(stocke) == provenance[chemin] and version == simulation["version_regles"],
+    exiger(tuple(stocke) == provenance[chemin] and version == REGLES_VERSION,
            f"{phase} : provenance SQL différente de Git pour {chemin}")
     attendues = lignes_git[chemin]
     pg = inventaire[chemin]["pg_id"]
-    cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures, variant_of_line
+    cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures, variant_of_line,
+                          relevance_status, relevance_reason, vehicle_status, vehicle_reason,
+                          vehicle_criteria, candidate_modele_ids, candidate_type_ids
                    FROM public.__seo_keyword_observations WHERE export_id = %s ORDER BY source_line""", (cle,))
     observations = cur.fetchall()
     exiger(len(observations) == len(attendues), chemin)
+    interpretations_sql[chemin] = [o[8:] for o in observations]
     for observation, ligne in zip(observations, attendues, strict=True):
-        numero, mot, volume, statut, gamme, forme, valeurs, variante = observation
+        numero, mot, volume, statut, gamme, forme, valeurs, variante = observation[:8]
         exiger(numero == ligne["ligne"] and gamme == pg == int(Path(chemin).parent.name)
                and mot == ligne["keyword"] and volume == ligne["volume"]
                and statut == ligne["volume_statut"] and forme == ligne["keyword_normalise"]
@@ -387,6 +418,11 @@ for cle, chemin, version, *stocke in exports:
                and valeurs == {k: ligne[k] for k in mesures if k in ligne}, f"{chemin} ligne {numero}")
         volumes[statut] += 1
 
+verifier_empreinte(interpretations_sql)
+simulation = verifier_bilan("simulation", "a_importer")
+ecriture = verifier_bilan("import", "importe")
+if phase == "rejeu":
+    rejeu = verifier_bilan("rejeu", "deja_present")
 total = sum(volumes.values())
 for bilan in (simulation, ecriture):
     exiger(bilan["totaux"]["observations_nouvelles"] == total, "nombre de mesures différent")
@@ -400,8 +436,8 @@ for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(exports)), ("SEO_EXPECTED_
 print(f"{len(exports)} exports, {total} observations, {dict(volumes)}, plan {plan}")
 PY
 verifier_lot() {
-  python3 "$TMP/controle-lot.py" "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" \
-    "$reference_initiale" "$fusion_initiale" "$PLAN_LOT" "$1"
+  python3 -I -B "$TMP/controle-lot.py" "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" \
+    "$reference_initiale" "$fusion_initiale" "$PLAN_LOT" "$1" "$ROOT/scripts/seo"
 }
 tables lot >"$TMP/l0" || exit 1
 importer_lot simulation

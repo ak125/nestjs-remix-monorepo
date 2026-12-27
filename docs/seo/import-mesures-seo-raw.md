@@ -90,8 +90,15 @@ Utiliser le SHA complet dans un dépôt avec historique et référence `origin/m
 Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
 confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
 Avant la première écriture, le banc relit les lignes des CSV du commit et vérifie
-la provenance, les compteurs et le statut de chaque export annoncé. L'empreinte
-du plan doit rester identique dans les sorties et les bilans JSON des trois passages.
+la provenance, les compteurs de lignes et le statut de chaque export annoncé.
+Il reconstruit le plan depuis Git et le référentiel jetable en lecture seule.
+Il partage le moteur d’interprétation métier avec l’importeur, puis compose et
+calcule lui-même l’empreinte sans reprendre le plan de la simulation.
+Après écriture et au rejeu, il compare le chemin canonique du dérivé, son empreinte
+et la fiche aux colonnes SQL. Il recalcule aussi le plan avec les interprétations
+stockées. Chaque empreinte doit correspondre à celle des sorties et des bilans JSON.
+Ces contrôles portent sur les mesures et leur provenance. Ils ne valident pas la
+qualité métier des interprétations ni la couverture du catalogue réel.
 Le contrôle a été testé sur six copies altérées du bilan de simulation. Une omission,
 un doublon, un compteur faux, une empreinte erronée, un total incorrect et un conflit
 ont chacun arrêté la validation avant écriture.
