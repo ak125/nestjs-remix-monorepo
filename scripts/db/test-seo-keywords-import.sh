@@ -10,7 +10,7 @@
 # Le dépôt RAW est privé : il est lu, jamais modifié, et ce banc ne tourne pas en CI publique.
 #
 # Environnement : docker (image locale, port 127.0.0.1 seulement), git, python3 + psycopg2 + PyYAML +
-# jsonschema, tsx. Le conteneur et le dossier temporaire sont détruits en sortie.
+# jsonschema, tsx, bubblewrap (bwrap). Le conteneur et le dossier temporaire sont détruits en sortie.
 #
 # Usage : SEO_RAW_REPO=<dépôt RAW> SEO_RAW_COMMIT=<commit> bash scripts/db/test-seo-keywords-import.sh
 #         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
@@ -34,7 +34,7 @@ TSX="${TSX:-$ROOT/node_modules/.bin/tsx}"
 MARQUEUR="automecanik:seo-keywords-import:jetable"
 
 insuffisant() { echo "ENVIRONNEMENT : $1" >&2; exit 2; }
-for outil in docker git python3 psql tar cmp realpath; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
+for outil in docker git python3 psql tar cmp realpath bwrap; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
 docker image inspect "$IMAGE" >/dev/null 2>&1 || insuffisant "image $IMAGE absente (rien n'est téléchargé)"
 python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "module python manquant"
 [ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
@@ -766,11 +766,37 @@ ecrire mots "$BASE"
 egal "[26] migration puis import rejoués après retour arrière" "0 5318" "$code $(champ totaux.observations_nouvelles)"
 
 echo "── Anciennes voies"
+# Le script Python lit un chemin absolu de DEV. Ne monter ni /opt, ni le dépôt,
+# ni les dossiers de configuration. Aucun repli sur une exécution directe.
 echo "Keyword,Volume" >"$TMP/local.csv"
-ancienne() { code=0; "$@" >"$TMP/sortie" 2>&1 || code=$?; egal "[30] $(basename "$2") refuse d'écrire" "2 1" "$code $(grep -q import_seo_keywords_raw.py "$TMP/sortie" && echo 1)"; }
-ancienne "$TSX" "$ROOT/scripts/import-keyword-volume.ts" "$TMP/local.csv" 402
-ancienne "$TSX" "$ROOT/scripts/import-keyword-json.ts" "$TMP/local.csv" 402
-ancienne "$TSX" "$ROOT/scripts/insert-missing-keywords.ts" "$TMP/local.csv" 402
-ancienne python3 "$ROOT/scripts/seo/import-gads-kp.py" "$TMP/local.csv" --pg-id 402
+modules="$(realpath "$(dirname "$TSX")/..")"
+roles="$(realpath "$modules/@repo/seo-roles")"
+isolation=(bwrap --unshare-all --die-with-parent --new-session --clearenv
+  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
+  --proc /proc --dev /dev --tmpfs /tmp --setenv PATH /usr/bin:/bin --setenv HOME /tmp
+  --ro-bind "$TMP/local.csv" /banc/local.csv --chdir /banc)
+typescript=(--ro-bind "$modules" /banc/node_modules
+  --ro-bind "$roles/dist" /banc/packages/seo-roles/dist
+  --ro-bind "$roles/package.json" /banc/packages/seo-roles/package.json
+  --ro-bind "$ROOT/scripts/seo/refus-import-hors-raw.ts" /banc/scripts/seo/refus-import-hors-raw.ts)
+ancienne() {
+  local script="$1" code=0
+  shift
+  local -a commande
+  if [[ $script == *.ts ]]; then
+    commande=("${typescript[@]}" /banc/node_modules/.bin/tsx)
+  else
+    commande=(/usr/bin/python3 -I -B)
+  fi
+  "${isolation[@]}" --ro-bind "$ROOT/scripts/$script" "/banc/scripts/$script" \
+    "${commande[@]}" "/banc/scripts/$script" /banc/local.csv "$@" >"$TMP/sortie" 2>&1 || code=$?
+  if [[ $code == 2 ]] && grep -qF 'import_seo_keywords_raw.py' "$TMP/sortie"; then
+    passe "[30] $script refuse d'écrire"
+  else echec "[30] $script, refus non prouvé en isolation" "code $code"; fi
+}
+ancienne import-keyword-volume.ts 402
+ancienne import-keyword-json.ts 402
+ancienne insert-missing-keywords.ts 402
+ancienne seo/import-gads-kp.py --pg-id 402
 
 if (( ko )); then echo "$ok réussis, $ko en échec"; exit 1; fi

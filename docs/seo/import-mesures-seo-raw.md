@@ -115,6 +115,14 @@ Les sept essais avec ancien dérivé ont vérifié le motif du refus en mode
 dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats
 ne valident pas les droits ou la charge de la base partagée.
 
+Les quatre anciens importeurs sont testés sous Linux avec Bubblewrap (`bwrap`).
+Le banc exige les espaces de noms privés, le répertoire `node_modules` avec
+`.bin/tsx` et le paquet local `@repo/seo-roles` compilé. Les contrôles sont
+exécutés sans réseau externe, sans variables de connexion héritées et sans le
+répertoire `backend`. Une isolation indisponible bloque le test. Les quatre
+refus ont été revérifiés dans cet environnement avec des identifiants fictifs
+dans le processus parent. Les autres scénarios utilisent le PostgreSQL jetable.
+
 Le banc utilise par défaut les deux fichiers de `backend/supabase/migrations/`.
 La variable `MIGRATION` permet de tester une autre version avec le retour arrière associé
 sur une base jetable. Aucun de ces trois contrôles ne tourne en CI.
