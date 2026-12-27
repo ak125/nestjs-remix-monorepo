@@ -565,8 +565,19 @@ refus "[13] inconnu sans motif" 'metadata:/' refus "$CAS" --autoriser-raw-non-fu
 CAS="$(variante encodage)" || insuffisant "échec variante encodage"
 refus "[14] encodage illisible" planner_export_not_decodable refus "$CAS" --autoriser-raw-non-fusionne
 ENTETE="$(variante entete)" || insuffisant "échec variante ENTETE"
+tables refus >"$TMP/entete-avant"
 imp refus "$ENTETE" --autoriser-raw-non-fusionne --export "$P1067"
-egal "[14] en-tête inconnu : jamais importé" "1 1 0" "$code $(grep -c 'entete_non_reconnue' "$TMP/sortie") $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
+egal "[14] en-tête inconnu : simulation en attente" "1 essai_a_blanc 1 0" \
+  "$code $(champ mode) $(grep -c 'entete_non_reconnue' "$TMP/sortie") $(champ exports_verifies)"
+tables refus >"$TMP/entete-simulation"
+identiques "[14] simulation sans effet" "$TMP/entete-avant" "$TMP/entete-simulation"
+plan_entete="$(plan)"
+[[ $plan_entete =~ ^[0-9a-f]{64}$ ]] || insuffisant "empreinte de la variante sans en-tête reconnu"
+imp refus "$ENTETE" --autoriser-raw-non-fusionne --export "$P1067" --executer --plan-empreinte "$plan_entete"
+egal "[14] en-tête inconnu : aucune observation en exécution" "1 execution 1 0 0" \
+  "$code $(champ mode) $(grep -c 'entete_non_reconnue' "$TMP/sortie") $(champ exports_verifies) $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
+tables refus >"$TMP/entete-execution"
+identiques "[14] exécution sans effet" "$TMP/entete-avant" "$TMP/entete-execution"
 refus "CSV local sans rattachement RAW" export_absent_du_lot refus "$ULTERIEUR" --export /tmp/local.csv
 refus "commit RAW abrégé" commit_raw_invalide refus "${BASE:0:12}"
 
