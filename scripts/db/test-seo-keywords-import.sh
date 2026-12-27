@@ -527,13 +527,27 @@ egal "[3] 1er export complet, 2e absent en entier" "1067:47:47" "$(q coupe "SELE
 q coupe "DROP TRIGGER panne ON __seo_keyword_observations; CREATE FUNCTION lent() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN PERFORM pg_sleep(4); RETURN NULL; END \$\$; CREATE TRIGGER lent AFTER INSERT ON __seo_keyword_observations FOR EACH STATEMENT EXECUTE FUNCTION lent()"
 SEO_IMPORT_DATABASE_URL="$(url coupe)" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN" >/dev/null 2>&1 &
 pid=$!
-for _ in $(seq 100); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")" = 1 ] && break; sleep 0.2; done
-egal "[3] processus surpris pendant l'écriture" 1 "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")"
+session_import="datname = current_database() AND application_name = 'import_seo_keywords_raw'"
+attente="SELECT pid FROM pg_stat_activity WHERE $session_import AND wait_event = 'PgSleep' AND xact_start IS NOT NULL"
+for _ in $(seq 100); do
+  serveur="$(q coupe "$attente")" || insuffisant "lecture de la session en écriture"
+  [[ $serveur =~ ^[1-9][0-9]*$ ]] && break
+  sleep 0.2
+done
+[[ $serveur =~ ^[1-9][0-9]*$ ]] || insuffisant "aucune transaction unique observée en écriture"
+passe "[3] processus surpris pendant l'écriture"
 kill -9 "$pid"
 interruption=0
 wait "$pid" 2>/dev/null || interruption=$?
 [[ $interruption == 137 ]] || insuffisant "processus non interrompu par SIGKILL"
-for _ in $(seq 50); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'import_seo_keywords_raw'")" = 0 ] && break; sleep 0.2; done
+# L'arrêt du client ne prouve pas encore la fin de la transaction côté serveur.
+for _ in $(seq 50); do
+  restantes="$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE pid = $serveur OR ($session_import)")" ||
+    insuffisant "lecture des sessions après interruption"
+  [[ $restantes == 0 ]] && break
+  sleep 0.2
+done
+[[ $restantes == 0 ]] || insuffisant "transaction d'import encore visible après interruption"
 egal "[3] processus tué : aucun export partiel" "1 47" "$(q coupe 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
 q coupe "DROP TRIGGER lent ON __seo_keyword_observations"
 imp coupe "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"

@@ -102,7 +102,10 @@ au commit RAW indiqué ci-dessus, sans autoriser de commit non fusionné. Les 43
 ont donné 30 312 observations, dont 195 zéros et 11 volumes absents. Le rejeu n'a
 modifié aucune table. Les essais incluent six sources non conformes sans leur dérivé,
 puis avec le dérivé précédent, et un CSV lisible modifié dont le dérivé est resté
-inchangé. Les sept essais avec ancien dérivé ont vérifié le motif du refus en mode
+inchangé. Après interruption du client, le banc a attendu la disparition de la
+session PostgreSQL avant de compter les lignes. Un export complet persistait,
+aucun export partiel. La reprise a ajouté les deux exports manquants.
+Les sept essais avec ancien dérivé ont vérifié le motif du refus en mode
 écriture et la conservation des tables. Les variables Git et de connexion injectées
 dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats
 ne valident pas les droits ou la charge de la base partagée.
