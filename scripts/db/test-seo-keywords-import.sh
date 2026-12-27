@@ -259,9 +259,17 @@ def poser(csv, octets, fiche):
 
 
 def inventaires():
-    for script in ("regen-manifests.py", "normalize-seo-keywords.py"):
+    # Les cas négatifs visent le rejet de la source, avant la production du dérivé.
+    # Ne jamais conserver le dérivé antérieur ni tolérer une panne de générateur.
+    invalide = action in {"sans_fiche", "manifest_id", "sans_motif", "encodage", "entete", "sha_different"}
+    if invalide:
+        (racine / "normalized" / csv.relative_to(racine / "sources").with_suffix(".jsonl")).unlink()
+    scripts = ["regen-manifests.py"]
+    if not invalide:
+        scripts.append("normalize-seo-keywords.py")
+    for script in scripts:
         subprocess.run([sys.executable, "-I", "-B", f"_scripts/{script}", "--fix"],
-                       cwd=racine, capture_output=True, check=False)
+                       cwd=racine, stdout=subprocess.DEVNULL, check=True)
 
 
 csv = export(1067)
@@ -314,8 +322,7 @@ elif action == "periode":
     poser(csv.with_name("20261212T090000Z-google-ads-keyword-planner.csv"), texte.encode("utf-16"), fiche)
 else:
     sys.exit(f"action inconnue : {action}")
-if action not in ("sha_different",):
-    inventaires()
+inventaires()
 PY
 atelier() { env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B "$TMP/atelier.py" "$RAW" "$1"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
@@ -324,7 +331,9 @@ g init -q -b main && atelier inventaires && BASE="$(commit base)" && g update-re
 (cd "$RAW" && env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B _scripts/normalize-seo-keywords.py --check) >"$TMP/normalisation" 2>&1 ||
   { echec "normalisation de la copie de régression" "$(head -5 "$TMP/normalisation")"; exit 1; }
 # variante <action> : committe une altération sur une branche à part, rend le commit, revient à la base.
-variante() { g checkout -q -b "v-$1" "$BASE" && atelier "$1" && commit "$1"; g checkout -q main; }
+variante() {
+  g checkout -q -b "v-$1" "$BASE" && atelier "$1" && commit "$1" && g checkout -q main
+}
 
 P1067="$(cd "$RAW" && ls sources/seo-keywords/gammes/1067/*.csv)"
 P1123="$(cd "$RAW" && ls sources/seo-keywords/gammes/1123/*.csv)"
@@ -366,11 +375,11 @@ egal "[2] réimport : aucune table modifiée (dates et agrégats compris)" "" "$
 egal "[2] réimport : 0 nouvelle, 171 déjà présentes" "0 171" "$(champ totaux.observations_nouvelles) $(champ totaux.observations_deja_presentes)"
 
 echo "── Autre commit RAW, autre période, conflit"
-(cd "$RAW" && echo "note" >sources/seo-keywords/../../manifests/note-banc.txt); ULTERIEUR="$(commit "commit ultérieur")"
+(cd "$RAW" && echo "note" >sources/seo-keywords/../../manifests/note-banc.txt); ULTERIEUR="$(commit "commit ultérieur")" || insuffisant "commit ultérieur"
 g update-ref refs/remotes/origin/main "$ULTERIEUR"
 ecrire simple "$ULTERIEUR" "${PETIT[@]}"; tables simple >"$TMP/t4"
 egal "[5] même fichier à un commit ultérieur : rien d'écrit" "0 " "$code $(modifiees "$TMP/t3" "$TMP/t4")"
-NEUVE="$(variante periode)"
+NEUVE="$(variante periode)" || insuffisant "échec variante NEUVE"
 refus "commit RAW hors origin/main refusé sans option" commit_raw_non_fusionne simple "$NEUVE"
 P1067B=sources/seo-keywords/gammes/1067/20261212T090000Z-google-ads-keyword-planner.csv
 avant="$(q simple "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keyword_observations t")"
@@ -384,7 +393,7 @@ egal "[15] volume vide : NULL, jamais 0" "vide " "$(q simple "SELECT volume_stat
 egal "[15] volume zéro : 0" "zero 0" "$(q simple "SELECT volume_status, volume FROM __seo_keyword_observations WHERE export_id = $N AND source_line = 6" | tr '|' ' ')"
 egal "[16] doublon exact ignoré, doublon conflictuel rejeté" "1 1" "$(champ totaux.doublons_exacts) $(champ totaux.rejetees)"
 egal "[16] variantes accentuées : 4 lignes reliées à leur forme principale" 4 "$(q simple 'SELECT count(*) FROM __seo_keyword_observations v JOIN __seo_keyword_observations p ON p.export_id = v.export_id AND p.source_line = v.variant_of_line AND p.keyword_normalized = v.keyword_normalized AND p.keyword <> v.keyword WHERE v.export_id <= 3')"
-CHANGE="$(variante octets_changes)"; tables simple >"$TMP/t5"
+CHANGE="$(variante octets_changes)" || insuffisant "échec variante CHANGE"; tables simple >"$TMP/t5"
 ecrire simple "$CHANGE" --autoriser-raw-non-fusionne "${PETIT[@]}"; tables simple >"$TMP/t6"
 egal "octets changés sous le même identifiant : conflit, rien d'écrit" "1 1 " "$code $(champ exports_par_etat.conflit) $(modifiees "$TMP/t5" "$TMP/t6")"
 
@@ -429,15 +438,21 @@ PY
 
 echo "── Lots RAW refusés"
 base refus
-refus "[8] fiche absente" metadata_sidecar_missing refus "$(variante sans_fiche)" --autoriser-raw-non-fusionne
-refus "[9] empreinte différente" sha256_mismatch refus "$(variante sha_different)" --autoriser-raw-non-fusionne
-refus "[10] manifest_id incohérent" manifest_id_expected refus "$(variante manifest_id)" --autoriser-raw-non-fusionne
-refus "[11] gamme inexistante" gamme_inconnue_ou_non_affichee refus "$(variante gamme_inconnue)" --autoriser-raw-non-fusionne
-refus "[13] inconnu sans motif" 'metadata:/' refus "$(variante sans_motif)" --autoriser-raw-non-fusionne
-refus "[14] encodage illisible" planner_export_not_decodable refus "$(variante encodage)" --autoriser-raw-non-fusionne
-ENTETE="$(variante entete)"
+CAS="$(variante sans_fiche)" || insuffisant "échec variante sans_fiche"
+refus "[8] fiche absente" metadata_sidecar_missing refus "$CAS" --autoriser-raw-non-fusionne
+CAS="$(variante sha_different)" || insuffisant "échec variante sha_different"
+refus "[9] empreinte différente" sha256_mismatch refus "$CAS" --autoriser-raw-non-fusionne
+CAS="$(variante manifest_id)" || insuffisant "échec variante manifest_id"
+refus "[10] manifest_id incohérent" manifest_id_expected refus "$CAS" --autoriser-raw-non-fusionne
+CAS="$(variante gamme_inconnue)" || insuffisant "échec variante gamme_inconnue"
+refus "[11] gamme inexistante" gamme_inconnue_ou_non_affichee refus "$CAS" --autoriser-raw-non-fusionne
+CAS="$(variante sans_motif)" || insuffisant "échec variante sans_motif"
+refus "[13] inconnu sans motif" 'metadata:/' refus "$CAS" --autoriser-raw-non-fusionne
+CAS="$(variante encodage)" || insuffisant "échec variante encodage"
+refus "[14] encodage illisible" planner_export_not_decodable refus "$CAS" --autoriser-raw-non-fusionne
+ENTETE="$(variante entete)" || insuffisant "échec variante ENTETE"
 imp refus "$ENTETE" --autoriser-raw-non-fusionne --export "$P1067"
-egal "[14] en-tête inconnu : jamais importé" "non 0" "$([ "$code" = 0 ] && echo oui || echo non) $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
+egal "[14] en-tête inconnu : jamais importé" "1 1 0" "$code $(grep -c 'entete_non_reconnue' "$TMP/sortie") $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
 refus "CSV local sans rattachement RAW" export_absent_du_lot refus "$ULTERIEUR" --export /tmp/local.csv
 refus "commit RAW abrégé" commit_raw_invalide refus "${BASE:0:12}"
 
