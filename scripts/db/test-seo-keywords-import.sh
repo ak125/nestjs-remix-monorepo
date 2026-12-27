@@ -15,7 +15,7 @@
 # Usage : SEO_RAW_REPO=<dépôt RAW> SEO_RAW_COMMIT=<commit> bash scripts/db/test-seo-keywords-import.sh
 #         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
 # Sortie : 0 tout passe, 1 au moins un échec, 2 environnement insuffisant.
-set -uo pipefail
+set -euo pipefail
 export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -64,9 +64,12 @@ for entree in arbre("-r", commit, "--", "sources/seo-keywords", "normalized/seo-
         sys.exit("lien, sous-module ou attributs imbriqués dans le périmètre extrait")
 PY
 
-CONTENEUR="seo-import-banc-$$"
+CONTENEUR=""
 TMP="$(mktemp -d)" || insuffisant "dossier temporaire"
-nettoyer() { docker rm -f "$CONTENEUR" >/dev/null 2>&1; rm -rf "$TMP"; }
+nettoyer() {
+  if [[ $CONTENEUR =~ ^[0-9a-f]{64}$ ]]; then docker rm -f "$CONTENEUR" >/dev/null 2>&1 || true; fi
+  rm -rf "$TMP"
+}
 trap nettoyer EXIT
 
 ok=0; ko=0
@@ -75,12 +78,13 @@ echec() { ko=$((ko + 1)); echo "  KO  $1"; shift; printf '        %s\n' "$@" | h
 egal() { if [ "$2" = "$3" ]; then passe "$1"; else echec "$1" "attendu : $2" "obtenu  : $3"; fi; }
 
 # ── Base jetable ─────────────────────────────────────────────────────────────
-docker run -d --rm --name "$CONTENEUR" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
-  -e POSTGRES_HOST_AUTH_METHOD=trust "$IMAGE" -c fsync=off -c full_page_writes=off >/dev/null || insuffisant "conteneur"
+CONTENEUR="$(docker run -d --rm --name "seo-import-banc-$$" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_HOST_AUTH_METHOD=trust "$IMAGE" -c fsync=off -c full_page_writes=off)" || insuffisant "conteneur"
+[[ $CONTENEUR =~ ^[0-9a-f]{64}$ ]] || insuffisant "identifiant du conteneur"
 PORT="$(docker port "$CONTENEUR" 5432/tcp | head -1 | sed 's/.*://')"
 [[ $PORT =~ ^[0-9]+$ ]] || insuffisant "port jetable introuvable"
 url() { echo "postgresql://postgres@127.0.0.1:$PORT/$1"; }
-for _ in $(seq 60); do psql "$(url postgres)" -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+for _ in $(seq 60); do psql "$(url postgres)" -X -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
 sleep 1
 q() { psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 -c "$2" 2>&1; }
 fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt" 2>&1; }
@@ -409,19 +413,27 @@ P685="$(cd "$RAW" && ls sources/seo-keywords/gammes/685/*.csv)"
 PETIT=(--export "$P1067" --export "$P1123" --export "$P685")
 # imp <base> <commit> <options…> : sortie dans $TMP/sortie, code dans $code, bilan dans $TMP/bilan.json.
 imp() {
-  local b="$1" c="$2"; shift 2; rm -f "$TMP/bilan.json"
+  local b="$1" c="$2"; code=0; shift 2; rm -f "$TMP/bilan.json"
   SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
-    --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1; code=$?
+    --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1 || code=$?
 }
 champ() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
 for c in sys.argv[2].split("."): v=v.get(c, "absent") if isinstance(v, dict) else "absent"
 print(v)' "$TMP/bilan.json" "$1" 2>/dev/null || echo "bilan absent"; }
 # ecrire <base> <commit> <options…> : essai à blanc, puis exécution du même plan.
-ecrire() { imp "$@" ; local p; p="$(plan)"; imp "$@" --executer --plan-empreinte "${p:-aucun}"; }
+ecrire() {
+  local p
+  imp "$@"
+  [[ $code == "${simulation_attendue:-0}" ]] || { echec "simulation" "code $code"; exit 1; }
+  p="$(plan)"
+  [[ $p =~ ^[0-9a-f]{64}$ ]] || { echec "plan de simulation invalide"; exit 1; }
+  imp "$@" --executer --plan-empreinte "$p"
+  [[ $code == "${simulation_attendue:-0}" ]] || { echec "exécution" "code $code"; exit 1; }
+}
 # refus <libellé> <motif> <base> <commit> <options…> : sortie 2, motif annoncé, aucune table modifiée.
 refus() {
   local lib="$1" motif="$2" b="$3"; shift 2; tables "$b" >"$TMP/r1"; imp "$@"; tables "$b" >"$TMP/r2"
-  if [ "$code" = 2 ] && grep -q "$motif" "$TMP/sortie" && cmp -s "$TMP/r1" "$TMP/r2"; then passe "$lib"
+  if [ "$code" = 2 ] && grep -q "$motif" "$TMP/sortie" && [ -s "$TMP/r1" ] && cmp -s "$TMP/r1" "$TMP/r2"; then passe "$lib"
   else echec "$lib" "code $code, motif attendu $motif" "$(tail -3 "$TMP/sortie")"; fi
 }
 
@@ -462,7 +474,7 @@ egal "[15] volume zéro : 0" "zero 0" "$(q simple "SELECT volume_status, volume 
 egal "[16] doublon exact ignoré, doublon conflictuel rejeté" "1 1" "$(champ totaux.doublons_exacts) $(champ totaux.rejetees)"
 egal "[16] variantes accentuées : 4 lignes reliées à leur forme principale" 4 "$(q simple 'SELECT count(*) FROM __seo_keyword_observations v JOIN __seo_keyword_observations p ON p.export_id = v.export_id AND p.source_line = v.variant_of_line AND p.keyword_normalized = v.keyword_normalized AND p.keyword <> v.keyword WHERE v.export_id <= 3')"
 CHANGE="$(variante octets_changes)" || insuffisant "échec variante CHANGE"; tables simple >"$TMP/t5"
-ecrire simple "$CHANGE" --autoriser-raw-non-fusionne "${PETIT[@]}"; tables simple >"$TMP/t6"
+simulation_attendue=1 ecrire simple "$CHANGE" --autoriser-raw-non-fusionne "${PETIT[@]}"; tables simple >"$TMP/t6"
 egal "octets changés sous le même identifiant : conflit, rien d'écrit" "1 1 " "$code $(champ exports_par_etat.conflit) $(modifiees "$TMP/t5" "$TMP/t6")"
 
 base scope
@@ -481,7 +493,10 @@ SEO_IMPORT_DATABASE_URL="$(url coupe)" python3 "$IMPORTEUR" --raw-repo "$RAW" --
 pid=$!
 for _ in $(seq 100); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")" = 1 ] && break; sleep 0.2; done
 egal "[3] processus surpris pendant l'écriture" 1 "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'")"
-kill -9 "$pid"; wait "$pid" 2>/dev/null
+kill -9 "$pid"
+interruption=0
+wait "$pid" 2>/dev/null || interruption=$?
+[[ $interruption == 137 ]] || insuffisant "processus non interrompu par SIGKILL"
 for _ in $(seq 50); do [ "$(q coupe "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'import_seo_keywords_raw'")" = 0 ] && break; sleep 0.2; done
 egal "[3] processus tué : aucun export partiel" "1 47" "$(q coupe 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
 q coupe "DROP TRIGGER lent ON __seo_keyword_observations"
@@ -594,7 +609,12 @@ imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$(plan)"; tables 
 egal "[2] réimport avec mots-clés : aucune table modifiée" "0 " "$code $(modifiees "$TMP/m1" "$TMP/m2")"
 
 echo "── Droits, garde et retour arrière"
-interdit() { local r; r="$(q mots "$2")"; if grep -qE "$3" <<<"$r"; then passe "$1"; else echec "$1" "$r"; fi; }
+interdit() {
+  local r
+  if r="$(q mots "$2")"; then echec "$1" "requête acceptée"
+  elif grep -qE "$3" <<<"$r"; then passe "$1"
+  else echec "$1" "$r"; fi
+}
 interdit "anon ne lit pas les mesures" "SET ROLE anon; SELECT count(*) FROM __seo_keyword_observations" 'permission denied'
 interdit "authenticated ne lit pas la vue" "SET ROLE authenticated; SELECT count(*) FROM v_seo_keyword_measures_latest" 'permission denied'
 interdit "service_role ne réécrit pas un volume" "SET ROLE service_role; UPDATE __seo_keyword_observations SET volume = 1" 'permission denied'
@@ -602,18 +622,21 @@ interdit "même le propriétaire ne réécrit pas un volume" "UPDATE __seo_keywo
 interdit "suppression refusée" "DELETE FROM __seo_keyword_measure_exports" 'ne se réécrit pas'
 interdit "vidage refusé" "TRUNCATE __seo_keyword_observations" 'ne se réécrit pas'
 awk '/^## Retour arrière/{s=1} s && /^```sql/{p=1; next} p && /^```/{exit} p' "$DOC" >"$TMP/retrait.sql"
-fichier mots "$TMP/retrait.sql"; tables mots >"$TMP/m3"
+[[ -s "$TMP/retrait.sql" ]] || insuffisant "script de retrait vide"
+fichier mots "$TMP/retrait.sql" || { echec "[26] retrait" "$(cat "$TMP/psql.txt")"; exit 1; }
+tables mots >"$TMP/m3"
 egal "[26] mots-clés ajoutés retirés, __seo_keywords comme avant" "$(grep '^__seo_keywords|' "$TMP/m0")" "$(grep '^__seo_keywords|' "$TMP/m3")"
 egal "[26] compteurs d'agrégats comme avant" "$(q avant "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")" "$(q mots "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")"
-fichier mots "$RETOUR" || echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"
+fichier mots "$RETOUR" || { echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"; exit 1; }
 schema avant >"$TMP/schema-avant" && schema mots >"$TMP/schema-mots" || insuffisant "lecture des schémas"
 identiques "[26] .down.sql : schéma d'origine" "$TMP/schema-avant" "$TMP/schema-mots"
-fichier mots "$MIGRATION"; ecrire mots "$BASE"
+fichier mots "$MIGRATION" || { echec "[26] réapplication de la migration" "$(cat "$TMP/psql.txt")"; exit 1; }
+ecrire mots "$BASE"
 egal "[26] migration puis import rejoués après retour arrière" "0 5318" "$code $(champ totaux.observations_nouvelles)"
 
 echo "── Anciennes voies"
 echo "Keyword,Volume" >"$TMP/local.csv"
-ancienne() { "$@" >"$TMP/sortie" 2>&1; code=$?; egal "[30] $(basename "$2") refuse d'écrire" "2 1" "$code $(grep -q import_seo_keywords_raw.py "$TMP/sortie" && echo 1)"; }
+ancienne() { code=0; "$@" >"$TMP/sortie" 2>&1 || code=$?; egal "[30] $(basename "$2") refuse d'écrire" "2 1" "$code $(grep -q import_seo_keywords_raw.py "$TMP/sortie" && echo 1)"; }
 ancienne "$TSX" "$ROOT/scripts/import-keyword-volume.ts" "$TMP/local.csv" 402
 ancienne "$TSX" "$ROOT/scripts/import-keyword-json.ts" "$TMP/local.csv" 402
 ancienne "$TSX" "$ROOT/scripts/insert-missing-keywords.ts" "$TMP/local.csv" 402
