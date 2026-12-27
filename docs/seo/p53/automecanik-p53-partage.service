@@ -1,0 +1,29 @@
+[Unit]
+Description=Contrôle et import P53 des mesures intégrées dans RAW
+After=network-online.target
+ConditionPathExists=/etc/automecanik/p53/accord.json
+
+[Service]
+Type=oneshot
+User=amk-p53
+Group=amk-p53
+StateDirectory=automecanik-p53
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/automecanik-p53
+Environment=GIT_TERMINAL_PROMPT=0 HOME=/var/lib/automecanik-p53
+ExecStart=/usr/bin/python3 -I -B /opt/p53-release/scripts/seo/p53_partage.py /var/lib/automecanik-p53/miroir --mode automatique
+TimeoutStartSec=20min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+MemoryMax=1G
+CPUQuota=100%
