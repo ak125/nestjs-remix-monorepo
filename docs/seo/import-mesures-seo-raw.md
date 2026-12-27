@@ -89,6 +89,13 @@ Pour figer la taille du lot du 26 décembre, ajouter les deux variables facultat
 Utiliser le SHA complet dans un dépôt avec historique et référence `origin/main` à jour.
 Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
 confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
+Avant la première écriture, le banc relit les lignes des CSV du commit et vérifie
+la provenance, les compteurs et le statut de chaque export annoncé. L'empreinte
+du plan doit rester identique dans les sorties et les bilans JSON des trois passages.
+Le contrôle a été testé sur six copies altérées du bilan de simulation. Une omission,
+un doublon, un compteur faux, une empreinte erronée, un total incorrect et un conflit
+ont chacun arrêté la validation avant écriture.
+
 Le banc vérifie l'appartenance du commit à la référence locale avant l'importeur
 puis à chaque passage. Il confronte la simulation à Git avant l'écriture, puis les
 trois bilans et les exports en base. Dans une copie témoin, il a refusé une tête

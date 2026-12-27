@@ -217,25 +217,7 @@ importer_lot() {
     --raw-commit "$SEO_RAW_COMMIT" "${options[@]}" --json "$TMP/$bilan.json" "$@" >"$TMP/sortie" 2>&1 ||
     { echec "lot complet ($bilan)" "$(tail -5 "$TMP/sortie")"; exit 1; }
 }
-tables lot >"$TMP/l0" || exit 1
-importer_lot simulation
-tables lot >"$TMP/l1" || exit 1
-identiques "simulation sans écriture" "$TMP/l0" "$TMP/l1"
-PLAN_LOT="$(plan)"
-[[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
-verifier_plan simulation "$PLAN_LOT" essai_a_blanc
-importer_lot import --executer --plan-empreinte "$PLAN_LOT"
-verifier_plan import "$PLAN_LOT" execution
-tables lot >"$TMP/l2" || exit 1
-egal "lot complet, seules les deux tables de mesures changent" \
-  "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
-importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
-verifier_plan rejeu "$PLAN_LOT" execution
-tables lot >"$TMP/l3" || exit 1
-identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
-
-controle_reference
-if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" "$reference_initiale" "$fusion_initiale" "$PLAN_LOT" <<'PY'
+cat >"$TMP/controle-lot.py" <<'PY'
 import csv
 import hashlib
 import io
@@ -250,7 +232,7 @@ from pathlib import Path
 
 import psycopg2
 
-raw, commit, dsn, dossier, reference, fusion_git, plan = sys.argv[1:]
+raw, commit, dsn, dossier, reference, fusion_git, plan, phase = sys.argv[1:]
 
 
 def git(*args):
@@ -299,21 +281,64 @@ def verifier_lignes(octets, entete, lignes):
     return acceptees
 
 
-simulation, ecriture, rejeu = [
-    json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
-    for nom in ("simulation", "import", "rejeu")
-]
 sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
                          "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
 exiger(sources, "aucun CSV de gamme")
-for bilan, mode in ((simulation, "essai_a_blanc"), (ecriture, "execution"), (rejeu, "execution")):
+def verifier_bilan(nom, etat):
+    bilan = json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
+    mode = "essai_a_blanc" if nom == "simulation" else "execution"
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
     exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
            "ascendance Git incohérente")
     exiger(bilan["commit_raw"] == commit and bilan["plan_empreinte"] == plan, "plan ou commit différent")
-    exiger(bilan["exports_verifies"] == len(sources) and not bilan["exports_en_attente"], "lot incomplet")
-exiger(ecriture["exports_par_etat"] == {"importe": len(sources)}, "import incomplet")
-exiger(rejeu["exports_par_etat"] == {"deja_present": len(sources)}, "rejeu incomplet")
+    exiger(bilan["exports_verifies"] == len(sources) and bilan["exports_en_attente"] == [], "lot incomplet")
+    exiger(bilan["exports_par_etat"] == {etat: len(sources)}, "états inattendus")
+    exports = bilan["exports"]
+    exiger(len(exports) == len(sources) and {e["chemin"] for e in exports} == sources, "inventaire incomplet")
+    for e in exports:
+        chemin = e["chemin"]
+        attendu = inventaire[chemin]
+        exiger(all(e[k] == v for k, v in attendu.items()), f"{nom} : provenance ou compteurs de {chemin}")
+        n = attendu["acceptees"]
+        exiger(e["etat"] == etat and not e["conflits"] and e["mises_a_jour_mots_cles"] == 0
+               and e["observations_nouvelles"] == (0 if nom == "rejeu" else n)
+               and e["observations_deja_presentes"] == (n if nom == "rejeu" else 0), f"{nom} : état de {chemin}")
+    for k in ("lignes_lues", "acceptees", "techniques", "rejetees", "observations_nouvelles",
+              "observations_deja_presentes", "mises_a_jour_mots_cles"):
+        exiger(bilan["totaux"][k] == sum(e[k] for e in exports), f"{nom} : total {k}")
+    return bilan
+
+
+# Même contrôle des octets et des lignes avant la première écriture, puis au retour.
+inventaire = {}
+for chemin in sorted(sources):
+    derive = str(Path(chemin.replace("sources/", "normalized/", 1)).with_suffix(".jsonl"))
+    octets = git("show", f"{commit}:{chemin}")
+    contenu = git("show", f"{commit}:{derive}")
+    entete, *lignes = map(json.loads, contenu.decode().splitlines())
+    sha = hashlib.sha256(octets).hexdigest()
+    pg = int(Path(chemin).parent.name)
+    fiche = entete["fiche"]
+    exiger(entete["source"] == chemin and fiche["sha256"] == sha and fiche["cible"]["pg_id"] == pg, chemin)
+    acceptees = verifier_lignes(octets, entete, lignes)
+    inventaire[chemin] = dict(manifest_id=fiche["manifest_id"], pg_id=pg, sha256=sha,
+        commit_raw=git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
+        derive_sha256=hashlib.sha256(contenu).hexdigest(), lignes_lues=len(lignes),
+        acceptees=len(acceptees), techniques=len(lignes) - len(acceptees), rejetees=0,
+        volumes=dict(Counter(r["volume_statut"] for r in acceptees)))
+total_git = sum(e["acceptees"] for e in inventaire.values())
+for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(sources)), ("SEO_EXPECTED_OBSERVATIONS", total_git)):
+    if variable in os.environ:
+        exiger(valeur == int(os.environ[variable]), f"{variable} différent du lot Git ({valeur})")
+simulation = verifier_bilan("simulation", "a_importer")
+if phase == "simulation":
+    print(f"Simulation vérifiée avant écriture : {len(sources)} exports, {total_git} observations")
+    sys.exit(0)
+ecriture = verifier_bilan("import", "importe")
+if phase == "import":
+    sys.exit(0)
+rejeu = verifier_bilan("rejeu", "deja_present")
+exiger(phase == "rejeu", "étape inconnue")
 
 conn = psycopg2.connect(dsn)
 conn.set_session(readonly=True)
@@ -359,6 +384,31 @@ for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(exports)), ("SEO_EXPECTED_
         exiger(valeur == int(os.environ[variable]), f"{variable} différent du lot réel ({valeur})")
 print(f"{len(exports)} exports, {total} observations, {dict(volumes)}, plan {plan}")
 PY
+verifier_lot() {
+  python3 "$TMP/controle-lot.py" "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" \
+    "$reference_initiale" "$fusion_initiale" "$PLAN_LOT" "$1"
+}
+tables lot >"$TMP/l0" || exit 1
+importer_lot simulation
+tables lot >"$TMP/l1" || exit 1
+identiques "simulation sans écriture" "$TMP/l0" "$TMP/l1"
+PLAN_LOT="$(plan)"
+[[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
+verifier_plan simulation "$PLAN_LOT" essai_a_blanc
+verifier_lot simulation
+importer_lot import --executer --plan-empreinte "$PLAN_LOT"
+verifier_plan import "$PLAN_LOT" execution
+verifier_lot import
+tables lot >"$TMP/l2" || exit 1
+egal "lot complet, seules les deux tables de mesures changent" \
+  "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
+importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
+verifier_plan rejeu "$PLAN_LOT" execution
+tables lot >"$TMP/l3" || exit 1
+identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
+
+controle_reference
+if verifier_lot rejeu
 then passe "[29] lot complet vérifié ligne par ligne dans RAW et en base"
 else echec "écart sur le lot complet"; exit 1; fi
 
