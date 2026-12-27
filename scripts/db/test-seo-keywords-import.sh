@@ -190,6 +190,25 @@ echo "── Lot RAW complet $SEO_RAW_COMMIT"
 base lot || insuffisant "création de la base lot"
 options=()
 if [[ ${SEO_ALLOW_UNMERGED:-0} == 1 ]]; then options+=(--autoriser-raw-non-fusionne); fi
+# Refuser un plan manquant, ambigu ou divergent avant de passer à l'étape suivante.
+verifier_plan() {
+  python3 -I - "$TMP/$1.json" "$TMP/sortie" "$reference_initiale" "$fusion_initiale" \
+    "$SEO_RAW_COMMIT" "$2" "$3" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+_, bilan, sortie, ref, fusion, commit, plan, mode = sys.argv
+resultat = json.loads(Path(bilan).read_text(encoding="utf-8"))
+annonces = [s for s in Path(sortie).read_text(encoding="utf-8").splitlines() if s.startswith("PLAN ")]
+if (not re.fullmatch("[a-f0-9]{64}", plan) or annonces != ["PLAN " + plan]
+        or resultat["plan_empreinte"] != plan or resultat["mode"] != mode or resultat["avec_mots_cles"] is not False
+        or resultat["origin_main_raw"] != ref or resultat["commit_raw"] != commit
+        or resultat["commit_raw_fusionne"] is not (fusion == "1")):
+    sys.exit("plan, mode ou référence Git incompatible, arrêt du banc")
+PY
+}
 importer_lot() {
   local bilan="$1"; shift
   controle_reference
@@ -204,27 +223,19 @@ tables lot >"$TMP/l1" || exit 1
 identiques "simulation sans écriture" "$TMP/l0" "$TMP/l1"
 PLAN_LOT="$(plan)"
 [[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
-python3 -I - "$TMP/simulation.json" "$reference_initiale" "$fusion_initiale" "$SEO_RAW_COMMIT" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-_, bilan, ref, fusion, commit = sys.argv
-simulation = json.loads(Path(bilan).read_text(encoding="utf-8"))
-if (simulation["origin_main_raw"] != ref or simulation["commit_raw"] != commit
-        or simulation["commit_raw_fusionne"] is not (fusion == "1")):
-    sys.exit("simulation incompatible avec la référence Git, écriture interdite")
-PY
+verifier_plan simulation "$PLAN_LOT" essai_a_blanc
 importer_lot import --executer --plan-empreinte "$PLAN_LOT"
+verifier_plan import "$PLAN_LOT" execution
 tables lot >"$TMP/l2" || exit 1
 egal "lot complet, seules les deux tables de mesures changent" \
   "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
 importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
+verifier_plan rejeu "$PLAN_LOT" execution
 tables lot >"$TMP/l3" || exit 1
 identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
 
 controle_reference
-if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" "$reference_initiale" "$fusion_initiale" <<'PY'
+if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" "$reference_initiale" "$fusion_initiale" "$PLAN_LOT" <<'PY'
 import csv
 import hashlib
 import io
@@ -239,7 +250,7 @@ from pathlib import Path
 
 import psycopg2
 
-raw, commit, dsn, dossier, reference, fusion_git = sys.argv[1:]
+raw, commit, dsn, dossier, reference, fusion_git, plan = sys.argv[1:]
 
 
 def git(*args):
@@ -295,7 +306,6 @@ simulation, ecriture, rejeu = [
 sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
                          "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
 exiger(sources, "aucun CSV de gamme")
-plan = simulation["plan_empreinte"]
 for bilan, mode in ((simulation, "essai_a_blanc"), (ecriture, "execution"), (rejeu, "execution")):
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
     exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
