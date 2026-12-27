@@ -29,7 +29,7 @@ TSX="${TSX:-$ROOT/node_modules/.bin/tsx}"
 MARQUEUR="automecanik:seo-keywords-import:jetable"
 
 insuffisant() { echo "ENVIRONNEMENT : $1" >&2; exit 2; }
-for outil in docker git python3 psql tar; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
+for outil in docker git python3 psql tar cmp; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
 docker image inspect "$IMAGE" >/dev/null 2>&1 || insuffisant "image $IMAGE absente (rien n'est téléchargé)"
 python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "module python manquant"
 [ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
@@ -87,20 +87,48 @@ fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt"
 base() { q postgres "CREATE DATABASE $1 TEMPLATE modele" && q postgres "COMMENT ON DATABASE $1 IS '$MARQUEUR'"; }
 # Nombre de lignes et empreinte de chaque table : une ligne par table.
 tables() {
-  psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 <<'SQL'
+  psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 <<'SQL' || insuffisant "relevé des tables de $1"
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, ''|'' ORDER BY t::text), '''')) FROM public.%I t',
   relname, relname) FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
 SQL
 }
-modifiees() { comm -13 <(sort "$1") <(sort "$2") | cut -d'|' -f1 | paste -sd' '; }
+identiques() {
+  if [ -s "$2" ] && [ -s "$3" ] && cmp -s "$2" "$3"; then passe "$1"
+  else echec "$1" "relevés différents, vides ou illisibles"; exit 1; fi
+}
+modifiees() {
+  # Un échec de lecture ne doit jamais valoir « aucune modification ».
+  python3 -I - "$1" "$2" <<'PY' || echo ERREUR_COMPARAISON
+import sys
+from pathlib import Path
+
+def releve(path):
+    lignes = Path(path).read_text(encoding="utf-8").splitlines()
+    tables = {}
+    for ligne in lignes:
+        nom, compte, empreinte = ligne.split("|")
+        if not nom or nom in tables or not compte.isdigit() or not empreinte:
+            sys.exit("relevé invalide")
+        tables[nom] = (compte, empreinte)
+    if not tables:
+        sys.exit("relevé vide")
+    return tables
+
+avant, apres = map(releve, sys.argv[1:])
+if avant.keys() != apres.keys():
+    sys.exit("liste de tables différente")
+print(" ".join(sorted(n for n in avant if avant[n] != apres[n])))
+PY
+}
 schema() { docker exec "$CONTENEUR" pg_dump -U postgres -s "$1" | grep -vE '^\\(un)?restrict'; }
 
-q postgres "CREATE DATABASE avant" ; fichier avant "$FIXTURE" || insuffisant "fixture : $(cat "$TMP/psql.txt")"
-q postgres "CREATE DATABASE modele TEMPLATE avant"
+q postgres "CREATE DATABASE avant" || insuffisant "base avant"
+fichier avant "$FIXTURE" || insuffisant "fixture : $(cat "$TMP/psql.txt")"
+q postgres "CREATE DATABASE modele TEMPLATE avant" || insuffisant "base modèle"
 fichier modele "$MIGRATION" && passe "migration appliquée" || { echec "migration" "$(cat "$TMP/psql.txt")"; exit 1; }
 schema modele >"$TMP/schema1" && fichier modele "$MIGRATION" && schema modele >"$TMP/schema2" ||
   { echec "rejeu migration" "$(cat "$TMP/psql.txt")"; exit 1; }
-egal "migration rejouée sans effet" "" "$(diff "$TMP/schema1" "$TMP/schema2" | head -5)"
+identiques "migration rejouée sans effet" "$TMP/schema1" "$TMP/schema2"
 
 plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
 
@@ -118,7 +146,7 @@ importer_lot() {
 tables lot >"$TMP/l0" || exit 1
 importer_lot simulation
 tables lot >"$TMP/l1" || exit 1
-egal "simulation sans écriture" "" "$(diff "$TMP/l0" "$TMP/l1")"
+identiques "simulation sans écriture" "$TMP/l0" "$TMP/l1"
 PLAN_LOT="$(plan)"
 [[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
 importer_lot import --executer --plan-empreinte "$PLAN_LOT"
@@ -127,7 +155,7 @@ egal "lot complet, seules les deux tables de mesures changent" \
   "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
 importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
 tables lot >"$TMP/l3" || exit 1
-egal "rejeu intégral sans modification" "" "$(diff "$TMP/l2" "$TMP/l3")"
+identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
 
 if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" <<'PY'
 import csv
@@ -180,6 +208,8 @@ mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "c
            "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
 for cle, pg, chemin, origine, sha, nombre, derive, empreinte, lot, fusion, preuve in exports:
     exiger((lot, fusion, preuve) == (commit, simulation["commit_raw_fusionne"], plan), chemin)
+    exiger(origine == git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
+           "commit source différent")
     octets = git("show", f"{commit}:{chemin}")
     exiger(octets == git("show", f"{origine}:{chemin}") and hashlib.sha256(octets).hexdigest() == sha, chemin)
     contenu = git("show", f"{commit}:{derive}")
@@ -538,7 +568,8 @@ fichier mots "$TMP/retrait.sql"; tables mots >"$TMP/m3"
 egal "[26] mots-clés ajoutés retirés, __seo_keywords comme avant" "$(grep '^__seo_keywords|' "$TMP/m0")" "$(grep '^__seo_keywords|' "$TMP/m3")"
 egal "[26] compteurs d'agrégats comme avant" "$(q avant "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")" "$(q mots "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")"
 fichier mots "$RETOUR" || echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"
-egal "[26] .down.sql : schéma d'origine" "" "$(diff <(schema avant) <(schema mots) | head -5)"
+schema avant >"$TMP/schema-avant" && schema mots >"$TMP/schema-mots" || insuffisant "lecture des schémas"
+identiques "[26] .down.sql : schéma d'origine" "$TMP/schema-avant" "$TMP/schema-mots"
 fichier mots "$MIGRATION"; ecrire mots "$BASE"
 egal "[26] migration puis import rejoués après retour arrière" "0 5318" "$code $(champ totaux.observations_nouvelles)"
 
