@@ -10,6 +10,35 @@ Lire la règle du domaine, dont `.claude/rules/deployment.md` avant toute
 action infra et `.claude/rules/guardrails.md` avant de modifier une garde.
 Signaler toute protection ou capacité manquante avant l’action concernée.
 
+## Codex interactif uniquement — Verify avant remise
+
+Réservé à Codex en développement. Le contrôleur en lecture seule et les autres
+clients conservent leurs procédures.
+
+- Définir le résultat observable et le critère d'arrêt. Suivre les missions
+  complexes jusqu'au consommateur. Déléguer seulement les lots indépendants
+  autorisés. À chaque reprise, même distante, confirmer détenteur, branche,
+  SHA et diff avant de poursuivre. Consulter les règles produit, interface et
+  sécurité pertinentes via la source autorisée la plus directe, MCP si utile.
+- Avant toute remise, choisir le contrôle selon le risque et le diff
+  ([matrice §9](.claude/knowledge/agent-method-patterns.md)). Pour un correctif,
+  reproduire si possible l'échec initial. Pour la documentation seule, vérifier
+  le diff, les liens et le chargement éventuel des instructions.
+- Si le comportement change, tester le parcours et un cas limite en DEV
+  autorisé. Pour une interface, vérifier mobile, bureau, console et réseau avec
+  Playwright. Pour une API, observer la réponse et son effet. En réception,
+  utiliser `capability-acceptance`. Un test vide, ignoré ou bloqué laisse le
+  comportement non vérifié, même si la CI est verte.
+- Dans un mandat de correction, traiter la cause puis rejouer le contrôle et
+  les tests de régression ciblés. En audit seul, rapporter. Garder
+  `code-auto-review` sur demande explicite. Séparer preuve de l'auteur,
+  revue indépendante du SHA courant et décision de fusion.
+- Consigner cible, révision, attendu, observé, limites et prochaine action.
+  Illustrer un flux complexe si cela facilite la décision. Pour une optimisation,
+  comparer à scénario et qualité constants les mesures disponibles (durée,
+  reprises, tokens par tâche réussie). Si un défaut revient, examiner la
+  dernière exécution de la routine concernée avant de proposer une évolution.
+
 ## Skills
 
 **Revue des médias R1/R3.** Pour toute création, amélioration ou relecture
