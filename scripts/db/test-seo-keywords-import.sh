@@ -625,8 +625,17 @@ awk '/^## Retour arrière/{s=1} s && /^```sql/{p=1; next} p && /^```/{exit} p' "
 [[ -s "$TMP/retrait.sql" ]] || insuffisant "script de retrait vide"
 fichier mots "$TMP/retrait.sql" || { echec "[26] retrait" "$(cat "$TMP/psql.txt")"; exit 1; }
 tables mots >"$TMP/m3"
-egal "[26] mots-clés ajoutés retirés, __seo_keywords comme avant" "$(grep '^__seo_keywords|' "$TMP/m0")" "$(grep '^__seo_keywords|' "$TMP/m3")"
-egal "[26] compteurs d'agrégats comme avant" "$(q avant "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")" "$(q mots "SELECT string_agg(concat(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total), ' ' ORDER BY ga_pg_id) FROM gamme_aggregates")"
+# Ne jamais comparer deux diagnostics identiques ou deux relevés absents.
+grep -E '^__seo_keywords\|[0-9]+\|[0-9a-f]{32}$' "$TMP/m0" >"$TMP/kw-avant" ||
+  insuffisant "relevé initial des mots-clés"
+grep -E '^__seo_keywords\|[0-9]+\|[0-9a-f]{32}$' "$TMP/m3" >"$TMP/kw-apres" ||
+  insuffisant "relevé final des mots-clés"
+identiques "[26] mots-clés ajoutés retirés, __seo_keywords comme avant" "$TMP/kw-avant" "$TMP/kw-apres"
+compteurs="SELECT json_build_array(ga_pg_id, v2_count, v3_count, v4_count, v5_count, keyword_total)
+           FROM gamme_aggregates ORDER BY ga_pg_id"
+q avant "$compteurs" >"$TMP/ag-avant" || insuffisant "compteurs initiaux"
+q mots "$compteurs" >"$TMP/ag-apres" || insuffisant "compteurs après retrait"
+identiques "[26] compteurs d'agrégats comme avant" "$TMP/ag-avant" "$TMP/ag-apres"
 fichier mots "$RETOUR" || { echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"; exit 1; }
 schema avant >"$TMP/schema-avant" && schema mots >"$TMP/schema-mots" || insuffisant "lecture des schémas"
 identiques "[26] .down.sql : schéma d'origine" "$TMP/schema-avant" "$TMP/schema-mots"
