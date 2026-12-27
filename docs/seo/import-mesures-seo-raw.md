@@ -89,6 +89,11 @@ Pour figer la taille du lot du 26 décembre, ajouter les deux variables facultat
 Utiliser le SHA complet dans un dépôt avec historique et référence `origin/main` à jour.
 Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
 confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
+Le banc vérifie l'appartenance du commit à la référence locale avant l'importeur
+puis à chaque passage. Il confronte la simulation à Git avant l'écriture, puis les
+trois bilans et les exports en base. Dans une copie témoin, il a refusé une tête
+non fusionnée sans option et un changement de référence entre deux contrôles.
+Il ne met pas la référence à jour et ne contacte pas GitHub pour ce contrôle.
 Cette option ne lève pas le contrôle des arbres Git des scripts, des schémas et des
 attributs. Le banc les compare avant toute extraction à la référence RAW relue
 `f51102103e9f9494a28f37ec51497434f709e2de` et refuse les liens et sous-modules.

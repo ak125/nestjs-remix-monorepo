@@ -43,6 +43,27 @@ python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "modul
 [[ $SEO_RAW_COMMIT =~ ^[0-9a-f]{40}$ ]] || insuffisant "SHA complet RAW exigé"
 git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "commit RAW introuvable"
 
+# Vérifier l'appartenance sans utiliser le verdict de l'importeur.
+controle_reference() {
+  local reference refs
+  reference="$(git -C "$SEO_RAW_REPO" rev-parse --verify 'refs/remotes/origin/main^{commit}')" ||
+    insuffisant "origin/main RAW inaccessible"
+  refs="$(git -C "$SEO_RAW_REPO" for-each-ref --format='%(refname)' --contains="$SEO_RAW_COMMIT" refs/remotes/origin/main)" ||
+    insuffisant "ascendance RAW illisible"
+  if [[ $refs == refs/remotes/origin/main ]]; then fusion_attendue=1
+  elif [[ -z $refs && ${SEO_ALLOW_UNMERGED:-0} == 1 ]]; then fusion_attendue=0
+  else insuffisant "commit RAW hors origin/main"; fi
+  [[ $(git -C "$SEO_RAW_REPO" rev-parse --verify refs/remotes/origin/main) == "$reference" ]] ||
+    insuffisant "référence RAW instable"
+  if [[ -n $reference_initiale && $reference != "$reference_initiale" ]]; then
+    insuffisant "origin/main RAW a changé en cours de test"
+  fi
+  reference_initiale="$reference"
+}
+reference_initiale=""
+controle_reference
+readonly fusion_initiale="$fusion_attendue"
+
 # Référence indépendante du dépôt fourni. Même contrôle avant les deux extractions
 # et sans exception pour SEO_ALLOW_UNMERGED. Toute évolution du code impose une revue.
 python3 -I - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" <<'PY' || insuffisant "contenu RAW non approuvé"
@@ -171,6 +192,8 @@ options=()
 if [[ ${SEO_ALLOW_UNMERGED:-0} == 1 ]]; then options+=(--autoriser-raw-non-fusionne); fi
 importer_lot() {
   local bilan="$1"; shift
+  controle_reference
+  [[ $fusion_initiale == "$fusion_attendue" ]] || insuffisant "ascendance RAW modifiée"
   SEO_IMPORT_DATABASE_URL="$(url lot)" python3 "$IMPORTEUR" --raw-repo "$SEO_RAW_REPO" \
     --raw-commit "$SEO_RAW_COMMIT" "${options[@]}" --json "$TMP/$bilan.json" "$@" >"$TMP/sortie" 2>&1 ||
     { echec "lot complet ($bilan)" "$(tail -5 "$TMP/sortie")"; exit 1; }
@@ -181,6 +204,17 @@ tables lot >"$TMP/l1" || exit 1
 identiques "simulation sans écriture" "$TMP/l0" "$TMP/l1"
 PLAN_LOT="$(plan)"
 [[ $PLAN_LOT =~ ^[0-9a-f]{64}$ ]] || { echec "empreinte du lot absente"; exit 1; }
+python3 -I - "$TMP/simulation.json" "$reference_initiale" "$fusion_initiale" "$SEO_RAW_COMMIT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+_, bilan, ref, fusion, commit = sys.argv
+simulation = json.loads(Path(bilan).read_text(encoding="utf-8"))
+if (simulation["origin_main_raw"] != ref or simulation["commit_raw"] != commit
+        or simulation["commit_raw_fusionne"] is not (fusion == "1")):
+    sys.exit("simulation incompatible avec la référence Git, écriture interdite")
+PY
 importer_lot import --executer --plan-empreinte "$PLAN_LOT"
 tables lot >"$TMP/l2" || exit 1
 egal "lot complet, seules les deux tables de mesures changent" \
@@ -189,7 +223,8 @@ importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
 tables lot >"$TMP/l3" || exit 1
 identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
 
-if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" <<'PY'
+controle_reference
+if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" "$reference_initiale" "$fusion_initiale" <<'PY'
 import csv
 import hashlib
 import io
@@ -204,7 +239,7 @@ from pathlib import Path
 
 import psycopg2
 
-raw, commit, dsn, dossier = sys.argv[1:]
+raw, commit, dsn, dossier, reference, fusion_git = sys.argv[1:]
 
 
 def git(*args):
@@ -261,7 +296,10 @@ sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
                          "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
 exiger(sources, "aucun CSV de gamme")
 plan = simulation["plan_empreinte"]
-for bilan in (simulation, ecriture, rejeu):
+for bilan, mode in ((simulation, "essai_a_blanc"), (ecriture, "execution"), (rejeu, "execution")):
+    exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
+    exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
+           "ascendance Git incohérente")
     exiger(bilan["commit_raw"] == commit and bilan["plan_empreinte"] == plan, "plan ou commit différent")
     exiger(bilan["exports_verifies"] == len(sources) and not bilan["exports_en_attente"], "lot incomplet")
 exiger(ecriture["exports_par_etat"] == {"importe": len(sources)}, "import incomplet")
@@ -279,7 +317,7 @@ volumes = Counter()
 mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
            "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
 for cle, pg, chemin, origine, sha, nombre, derive, empreinte, lot, fusion, preuve in exports:
-    exiger((lot, fusion, preuve) == (commit, simulation["commit_raw_fusionne"], plan), chemin)
+    exiger((lot, fusion, preuve) == (commit, fusion_git == "1", plan), chemin)
     exiger(origine == git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
            "commit source différent")
     octets = git("show", f"{commit}:{chemin}")
