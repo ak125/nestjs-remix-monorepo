@@ -1,3 +1,5 @@
+import { GammeRestRpcV2Controller } from '../../src/modules/gamme-rest/gamme-rest-rpc-v2.controller';
+import { ReferenceService } from '../../src/modules/seo/services/reference.service';
 import { R1RelatedResourcesService } from '../../src/modules/gamme-rest/services/r1-related-resources.service';
 import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/services/gamme-response-builder.service';
 import { BuyingGuideDataService } from '../../src/modules/gamme-rest/services/buying-guide-data.service';
@@ -378,7 +380,10 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         buildRelatedBlocks: jest.fn().mockResolvedValue({ blocks }),
       } as unknown as R1RelatedResourcesService,
       redirects = new Map<string, string>(),
-      reference: { slug: string; definition: string } | null = null,
+      reference:
+        | { slug: string; definition: string }
+        | ReferenceService
+        | null = null,
       degraded = false,
     ) => {
       const rpcService = makeRpcServiceMock();
@@ -418,7 +423,11 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         makeTransformerMock(),
         rpcService,
         buyingGuideService,
-        { getByPgId: jest.fn().mockResolvedValue(reference) } as any,
+        reference instanceof ReferenceService
+          ? reference
+          : ({
+              getByPgId: jest.fn().mockResolvedValue(reference),
+            } as unknown as ReferenceService),
         {
           resolveGated: () => ({
             title: { value: 'Test Title' },
@@ -452,6 +461,90 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
 
     const ressort = { pg_alias: 'ressort-de-suspension', pg_level: '1' };
     const guide = '/blog-pieces-auto/conseils/amortisseur';
+
+    const referenceLookup = () => {
+      const maybeSingle = jest.fn();
+      const query = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        maybeSingle,
+      };
+      const service = Object.create(
+        ReferenceService.prototype,
+      ) as ReferenceService;
+      Object.defineProperty(service, 'supabase', {
+        value: { from: () => query },
+      });
+      return { service, maybeSingle };
+    };
+
+    it.each(['erreur Supabase', 'rejet réseau'])(
+      'R1 188 : %s de la référence R4, puis absence confirmée',
+      async (failure) => {
+        const { service, maybeSingle } = referenceLookup();
+        if (failure === 'erreur Supabase') {
+          maybeSingle.mockResolvedValueOnce({
+            data: null,
+            error: { message: 'timeout' },
+          });
+        } else {
+          maybeSingle.mockRejectedValueOnce(new Error('offline'));
+        }
+        maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+        const builder = buildWithBlog(
+          null,
+          ressort,
+          ['amortisseur'],
+          [],
+          '',
+          undefined,
+          new Map(),
+          service,
+        );
+        const cache = {
+          get: jest.fn().mockResolvedValue(null),
+          set: jest.fn().mockResolvedValue(undefined),
+        };
+        type Args = ConstructorParameters<typeof GammeRestRpcV2Controller>;
+        const controller = new GammeRestRpcV2Controller(
+          builder,
+          { getResponseCacheKey: () => 'r1:188' } as unknown as Args[1],
+          cache as unknown as Args[2],
+          { cacheKeySegment: () => '' } as unknown as Args[3],
+          { cacheKeySegment: () => '' } as unknown as Args[4],
+        );
+        const failed = await controller.getPageDataRpcV2('188');
+        expect(failed.performance?.gamme_links_degraded).toBe(1);
+        expect(failed.relatedResources).toBeUndefined();
+        expect(cache.set).not.toHaveBeenCalled();
+        const recovered = await controller.getPageDataRpcV2('188');
+        expect(recovered.performance?.gamme_links_degraded).toBe(0);
+        expect(recovered.relatedResources?.blocks[0].items[0].href).toBe(guide);
+        expect(cache.set).toHaveBeenCalledTimes(1);
+        expect(maybeSingle).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('conserve le comportement par défaut de la référence hors R1 188', async () => {
+      const { service, maybeSingle } = referenceLookup();
+      maybeSingle.mockResolvedValue({
+        data: null,
+        error: { message: 'timeout' },
+      });
+      await expect(service.getByPgId(854)).resolves.toBeNull();
+      const response = await buildWithBlog(
+        null,
+        { pg_alias: 'amortisseur', pg_level: '1' },
+        ['amortisseur'],
+        [],
+        '',
+        undefined,
+        new Map(),
+        service,
+      ).buildRpcV2Response('854');
+      expect(response.performance.gamme_links_degraded).toBe(0);
+      expect(response.relatedResources).toBeUndefined();
+    });
 
     it('R1 188 : ne conserve pas un maillage partiel en cas de panne du cache', async () => {
       const callRpc = jest

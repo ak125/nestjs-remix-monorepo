@@ -335,7 +335,7 @@ export class GammeResponseBuilderService {
 
     // ── R1 Related Resources: maillage contextuel ──
     const isSpringPage = pgIdNum === 188 && pgAlias === 'ressort-de-suspension';
-    let relatedBlocksDegraded = false;
+    let springLinksDegraded = false;
     let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
       const resources = await this.relatedResources.buildRelatedBlocks(
@@ -349,7 +349,7 @@ export class GammeResponseBuilderService {
       }
       relatedResources = resources;
     } catch (e) {
-      relatedBlocksDegraded = isSpringPage;
+      springLinksDegraded = isSpringPage;
       this.logger.warn(
         `[R1-LINKS] related blocks failed pg_id=${pgIdNum}: ${e}`,
       );
@@ -784,8 +784,16 @@ export class GammeResponseBuilderService {
 
     // 🚀 LCP V9: Start reference lookup early (runs in parallel with buying guide)
     const referencePromise = this.referenceService
-      .getByPgId(pgIdNum)
-      .catch(() => null);
+      .getByPgId(pgIdNum, { throwOnReadError: isSpringPage })
+      .catch(() => {
+        if (isSpringPage) {
+          springLinksDegraded = true;
+          this.logger.warn(
+            `[R1-LINKS] reference lookup failed pg_id=${pgIdNum}`,
+          );
+        }
+        return null;
+      });
 
     // 🔧 Fetch CNIT/Type Mine codes for all motorisations (parallel with buying guide)
     const uniqueTypeIds = [
@@ -931,7 +939,7 @@ export class GammeResponseBuilderService {
     // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
     if (
       isSpringPage &&
-      !relatedBlocksDegraded &&
+      !springLinksDegraded &&
       guideLinkSnapshot.conseilsAliases.has('amortisseur')
     ) {
       // Sans texte ni encart, un bloc peut être le seul lien vers une R4.
@@ -1167,10 +1175,8 @@ export class GammeResponseBuilderService {
         buying_guide_gate_reasons: antiWikiGate.ok
           ? null
           : antiWikiGate.reasons.join(','),
-        // 1 : liens de gamme non vérifiés (repli) ou garde R4 en panne —
-        // réponse à ne pas cacher.
-        gamme_links_degraded:
-          gammeLinksDegraded || relatedBlocksDegraded ? 1 : 0,
+        // Une réponse dont le maillage reste à vérifier ne doit pas être cachée.
+        gamme_links_degraded: gammeLinksDegraded || springLinksDegraded ? 1 : 0,
       },
     };
   }
