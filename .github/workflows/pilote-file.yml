@@ -5,6 +5,8 @@ name: Pilote de la file (ADR-128)
 #   owner: Marwane
 #   departement: 23-ia-agents
 #   kpi: absent (useful_capabilities_not_complexity, producteur absent — ADR-128 D2)
+#   D2: absence vérifiée de ce seul KPI du 23 informative pour la file.
+#       Le KPI reste indisponible. Toute erreur d’analyse reste bloquante.
 #   trigger: schedule cron "0 6-19 * * *" (horaire, 14 exécutions/jour — ADR-128 D3)
 #   approach: contrôle déterministe d'abord (gh issue list, gh pr list) ; session Claude Code
 #             (claude -p, sans outil, sortie JSON sous schéma) seulement si l'empreinte de la
