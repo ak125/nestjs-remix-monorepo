@@ -18455,7 +18455,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1469,
+      "loc": 1475,
       "owner": "__unassigned__",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "low",
@@ -35419,7 +35419,7 @@
         "backend/src/modules/seo/services/r4-family-guard.ts"
       ],
       "kind": "service",
-      "loc": 882,
+      "loc": 889,
       "owner": "__unassigned__",
       "path": "backend/src/modules/seo/services/reference.service.ts",
       "risk": "low",
@@ -44881,7 +44881,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1263,
+      "loc": 1356,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "low",
