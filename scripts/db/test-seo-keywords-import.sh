@@ -160,6 +160,9 @@ identiques "rejeu intégral sans modification" "$TMP/l2" "$TMP/l3"
 if python3 - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" "$(url lot)" "$TMP" <<'PY'
 import csv
 import hashlib
+import io
+import re
+import unicodedata
 import json
 import os
 import subprocess
@@ -179,6 +182,43 @@ def git(*args):
 def exiger(condition, message):
     if not condition:
         sys.exit(message)
+
+
+def verifier_lignes(octets, entete, lignes):
+    # Les numéros désignent la première ligne physique de chaque enregistrement CSV.
+    enc = "utf-16" if octets.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    _, _, corps = octets.decode(enc).split("\n", 2)
+    sep = {"tabulation": "\t", "virgule": ",", "point-virgule": ";"}[entete["separateur"]]
+    lecteur = csv.reader(io.StringIO(corps, newline=""), delimiter=sep, strict=True)
+    colonnes = [" ".join(c.split()) for c in next(lecteur)]
+    exiger(len(colonnes) == len(set(colonnes)), "colonne CSV en double")
+    mot, vol = colonnes.index("Keyword"), colonnes.index("Avg. monthly searches")
+    for n, r in enumerate(lignes[:3], 1):
+        exiger(r["type"] == "ligne" and type(r["ligne"]) is int and r["ligne"] == n
+               and r["statut"] == "ignoree", "préambule ou en-tête incohérent")
+    exiger(len(lignes) >= 3, "préambule incomplet")
+    numero = lecteur.line_num + 3
+    acceptees = []
+    for cellules, r in zip(lecteur, lignes[3:], strict=True):
+        exiger(r["type"] == "ligne" and type(r["ligne"]) is int and r["ligne"] == numero,
+               f"ligne absente, déplacée ou répétée à {numero}")
+        numero = lecteur.line_num + 3
+        if not any(c.strip() for c in cellules):
+            exiger(r["statut"] == "ignoree", "ligne vide non ignorée")
+            continue
+        exiger(len(cellules) == len(colonnes) and r["statut"] == "acceptee", "ligne CSV non acceptée")
+        valeur = cellules[vol].strip().replace("\u00a0", " ").replace("\u202f", " ")
+        exiger(not valeur or re.fullmatch(r"[0-9]+|[0-9]{1,3}( [0-9]{3})+", valeur), "volume invalide")
+        volume = int(valeur.replace(" ", "")) if valeur else None
+        statut = "vide" if volume is None else "zero" if volume == 0 else "mesure"
+        exiger(unicodedata.normalize("NFC", cellules[mot].strip()) == r["keyword"]
+               and (r["volume"] is None or type(r["volume"]) is int)
+               and (volume, statut) == (r["volume"], r["volume_statut"]), "valeurs CSV différentes")
+        acceptees.append(r)
+    c = entete["compteurs"]
+    exiger((c["lignes"], c["acceptees"], c["ignorees"], c["rejetees"]) ==
+           (len(lignes), len(acceptees), len(lignes) - len(acceptees), 0), "compteurs incohérents")
+    return acceptees
 
 
 simulation, ecriture, rejeu = [
@@ -216,17 +256,15 @@ for cle, pg, chemin, origine, sha, nombre, derive, empreinte, lot, fusion, preuv
     exiger(hashlib.sha256(contenu).hexdigest() == empreinte, derive)
     entete, *lignes = map(json.loads, contenu.decode().splitlines())
     exiger(entete["source"] == chemin and not entete["compteurs"]["rejetees"], derive)
-    attendues = {r["ligne"]: r for r in lignes if r["statut"] == "acceptee"}
-    texte = octets.decode("utf-16").split("\n")
+    attendues = verifier_lignes(octets, entete, lignes)
     cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures
-                   FROM __seo_keyword_observations WHERE export_id = %s""", (cle,))
+                   FROM __seo_keyword_observations WHERE export_id = %s ORDER BY source_line""", (cle,))
     observations = cur.fetchall()
-    exiger(len(observations) == nombre == len(attendues) and {r[0] for r in observations} == set(attendues), chemin)
-    for numero, mot, volume, statut, gamme, forme, valeurs in observations:
-        cellules = next(csv.reader([texte[numero - 1]], delimiter="\t"))
-        ligne = attendues[numero]
-        exiger(gamme == pg == int(Path(chemin).parent.name) and cellules[0] == mot == ligne["keyword"]
-               and cellules[2] == ("" if volume is None else str(volume)) and volume == ligne["volume"]
+    exiger(len(observations) == nombre == len(attendues), chemin)
+    for observation, ligne in zip(observations, attendues, strict=True):
+        numero, mot, volume, statut, gamme, forme, valeurs = observation
+        exiger(numero == ligne["ligne"] and gamme == pg == int(Path(chemin).parent.name)
+               and mot == ligne["keyword"] and volume == ligne["volume"]
                and statut == ligne["volume_statut"] and forme == ligne["keyword_normalise"]
                and valeurs == {k: ligne[k] for k in mesures if k in ligne}, f"{chemin} ligne {numero}")
         volumes[statut] += 1
