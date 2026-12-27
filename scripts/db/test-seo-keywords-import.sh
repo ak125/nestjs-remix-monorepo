@@ -230,7 +230,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from datetime import date, datetime
+
 import psycopg2
+import yaml
 
 raw, commit, dsn, dossier, reference, fusion_git, plan, phase = sys.argv[1:]
 
@@ -310,7 +313,7 @@ def verifier_bilan(nom, etat):
 
 
 # Même contrôle des octets et des lignes avant la première écriture, puis au retour.
-inventaire = {}
+inventaire, provenance, lignes_git = {}, {}, {}
 for chemin in sorted(sources):
     derive = str(Path(chemin.replace("sources/", "normalized/", 1)).with_suffix(".jsonl"))
     octets = git("show", f"{commit}:{chemin}")
@@ -318,7 +321,9 @@ for chemin in sorted(sources):
     entete, *lignes = map(json.loads, contenu.decode().splitlines())
     sha = hashlib.sha256(octets).hexdigest()
     pg = int(Path(chemin).parent.name)
-    fiche = entete["fiche"]
+    fiche = json.loads(json.dumps(yaml.safe_load(git("show", f"{commit}:{chemin}.manifest.yaml")), default=str))
+    exiger(entete["type"] == "export" and entete["fiche"] == fiche and entete["octets"] == len(octets)
+           and fiche["cible"]["type"] == "gamme", "fiche Git différente")
     exiger(entete["source"] == chemin and fiche["sha256"] == sha and fiche["cible"]["pg_id"] == pg, chemin)
     acceptees = verifier_lignes(octets, entete, lignes)
     inventaire[chemin] = dict(manifest_id=fiche["manifest_id"], pg_id=pg, sha256=sha,
@@ -326,6 +331,16 @@ for chemin in sorted(sources):
         derive_sha256=hashlib.sha256(contenu).hexdigest(), lignes_lues=len(lignes),
         acceptees=len(acceptees), techniques=len(lignes) - len(acceptees), rejetees=0,
         volumes=dict(Counter(r["volume_statut"] for r in acceptees)))
+    e = inventaire[chemin]
+    exiger(git("show", f"{e['commit_raw']}:{chemin}") == octets, "origine CSV différente")
+    lignes_git[chemin] = acceptees
+    provenance[chemin] = (
+        e["manifest_id"], e["commit_raw"], sha, derive, e["derive_sha256"], commit, fusion_git == "1",
+        entete["version_contrat"], plan, fiche["outil"], date.fromisoformat(fiche["periode"]["debut"]),
+        date.fromisoformat(fiche["periode"]["fin"]), datetime.fromisoformat(fiche["exporte_le_utc"].replace("Z", "+00:00")),
+        fiche["export_local"]["fuseau"], *(None if fiche[k] == "inconnu" else fiche[k]
+        for k in ("pays", "langue", "mots_cles_depart")), fiche.get("motif_inconnu") or {}, fiche.get("devise"),
+        "gamme", pg, None, len(lignes), len(acceptees), fiche)
 total_git = sum(e["acceptees"] for e in inventaire.values())
 for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(sources)), ("SEO_EXPECTED_OBSERVATIONS", total_git)):
     if variable in os.environ:
@@ -335,48 +350,48 @@ if phase == "simulation":
     print(f"Simulation vérifiée avant écriture : {len(sources)} exports, {total_git} observations")
     sys.exit(0)
 ecriture = verifier_bilan("import", "importe")
-if phase == "import":
-    sys.exit(0)
-rejeu = verifier_bilan("rejeu", "deja_present")
-exiger(phase == "rejeu", "étape inconnue")
+exiger(phase in ("import", "rejeu"), "étape inconnue")
+if phase == "rejeu":
+    rejeu = verifier_bilan("rejeu", "deja_present")
 
 conn = psycopg2.connect(dsn)
 conn.set_session(readonly=True)
 cur = conn.cursor()
-cur.execute("""SELECT id, target_pg_id, raw_path, raw_commit, source_sha256, accepted_lines,
-                      derived_path, derived_sha256, batch_raw_commit, batch_raw_merged, plan_sha256
-               FROM __seo_keyword_measure_exports""")
+cur.execute("""SELECT id, raw_path, rules_version, manifest_id, raw_commit, source_sha256,
+                      derived_path, derived_sha256, batch_raw_commit, batch_raw_merged, contract_version,
+                      plan_sha256, tool, period_start, period_end, exported_at, export_timezone, country,
+                      language, seed_keywords, unknown_reasons, currency, target_type, target_pg_id,
+                      target_type_ids, source_lines, accepted_lines, manifest
+               FROM public.__seo_keyword_measure_exports""")
 exports = cur.fetchall()
-exiger(len(exports) == len(sources) and {r[2] for r in exports} == sources, "inventaire RAW différent")
+exiger(len(exports) == len(sources) and {r[1] for r in exports} == sources, "inventaire RAW différent")
 volumes = Counter()
 mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
            "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
-for cle, pg, chemin, origine, sha, nombre, derive, empreinte, lot, fusion, preuve in exports:
-    exiger((lot, fusion, preuve) == (commit, fusion_git == "1", plan), chemin)
-    exiger(origine == git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
-           "commit source différent")
-    octets = git("show", f"{commit}:{chemin}")
-    exiger(octets == git("show", f"{origine}:{chemin}") and hashlib.sha256(octets).hexdigest() == sha, chemin)
-    contenu = git("show", f"{commit}:{derive}")
-    exiger(hashlib.sha256(contenu).hexdigest() == empreinte, derive)
-    entete, *lignes = map(json.loads, contenu.decode().splitlines())
-    exiger(entete["source"] == chemin and not entete["compteurs"]["rejetees"], derive)
-    attendues = verifier_lignes(octets, entete, lignes)
-    cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures
-                   FROM __seo_keyword_observations WHERE export_id = %s ORDER BY source_line""", (cle,))
+for cle, chemin, version, *stocke in exports:
+    # Seul Git détermine le chemin, l'empreinte et les lignes du dérivé attendu.
+    exiger(tuple(stocke) == provenance[chemin] and version == simulation["version_regles"],
+           f"{phase} : provenance SQL différente de Git pour {chemin}")
+    attendues = lignes_git[chemin]
+    pg = inventaire[chemin]["pg_id"]
+    cur.execute("""SELECT source_line, keyword, volume, volume_status, pg_id, keyword_normalized, measures, variant_of_line
+                   FROM public.__seo_keyword_observations WHERE export_id = %s ORDER BY source_line""", (cle,))
     observations = cur.fetchall()
-    exiger(len(observations) == nombre == len(attendues), chemin)
+    exiger(len(observations) == len(attendues), chemin)
     for observation, ligne in zip(observations, attendues, strict=True):
-        numero, mot, volume, statut, gamme, forme, valeurs = observation
+        numero, mot, volume, statut, gamme, forme, valeurs, variante = observation
         exiger(numero == ligne["ligne"] and gamme == pg == int(Path(chemin).parent.name)
                and mot == ligne["keyword"] and volume == ligne["volume"]
                and statut == ligne["volume_statut"] and forme == ligne["keyword_normalise"]
+               and variante == ligne.get("variante_de_ligne")
                and valeurs == {k: ligne[k] for k in mesures if k in ligne}, f"{chemin} ligne {numero}")
         volumes[statut] += 1
 
 total = sum(volumes.values())
 for bilan in (simulation, ecriture):
     exiger(bilan["totaux"]["observations_nouvelles"] == total, "nombre de mesures différent")
+if phase == "import":
+    sys.exit(0)
 exiger(rejeu["totaux"]["observations_nouvelles"] == 0
        and rejeu["totaux"]["observations_deja_presentes"] == total, "doublons au rejeu")
 for variable, valeur in (("SEO_EXPECTED_EXPORTS", len(exports)), ("SEO_EXPECTED_OBSERVATIONS", total)):
