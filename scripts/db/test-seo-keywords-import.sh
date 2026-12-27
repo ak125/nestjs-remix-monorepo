@@ -18,7 +18,10 @@
 set -euo pipefail
 # Les exceptions des tests négatifs ne viennent jamais de l'appelant.
 unset DSN_FORCE simulation_attendue SEO_IMPORT_DATABASE_URL PGSERVICE PGHOSTADDR
-export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1
+# -C seul ne neutralise pas un dépôt, un index ou une configuration hérités.
+for variable_git in "${!GIT_@}"; do unset "$variable_git"; done
+export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_TERMINAL_PROMPT=0 GIT_ATTR_NOSYSTEM=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="${PGIMAGE:-postgres:17-alpine}"
@@ -31,7 +34,7 @@ TSX="${TSX:-$ROOT/node_modules/.bin/tsx}"
 MARQUEUR="automecanik:seo-keywords-import:jetable"
 
 insuffisant() { echo "ENVIRONNEMENT : $1" >&2; exit 2; }
-for outil in docker git python3 psql tar cmp; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
+for outil in docker git python3 psql tar cmp realpath; do command -v "$outil" >/dev/null || insuffisant "$outil absent"; done
 docker image inspect "$IMAGE" >/dev/null 2>&1 || insuffisant "image $IMAGE absente (rien n'est téléchargé)"
 python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "module python manquant"
 [ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
@@ -325,7 +328,7 @@ done
 git -C "$SEO_RAW_REPO" archive "$SEO_RAW_COMMIT" "${historiques[@]}" \
   ':(glob)sources/seo-keywords/*.csv' normalized/seo-keywords/.gitkeep manifests _scripts _schemas \
   | tar -x -C "$RAW" || insuffisant "extraction du commit RAW"
-g() { git -C "$RAW" -c user.name=banc -c user.email=banc@example.invalid "$@"; }
+g() { git -C "$RAW" -c core.hooksPath=/dev/null -c user.name=banc -c user.email=banc@example.invalid "$@"; }
 cat >"$TMP/atelier.py" <<'PY'
 """Fabrique dans le dépôt RAW d'essai les exports altérés dont le banc a besoin."""
 import hashlib, subprocess, sys
@@ -423,7 +426,9 @@ inventaires()
 PY
 atelier() { env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B "$TMP/atelier.py" "$RAW" "$1"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
-g init -q -b main && atelier inventaires && BASE="$(commit base)" && g update-ref refs/remotes/origin/main "$BASE" \
+g init -q --template= -b main && [[ $(g rev-parse --show-toplevel) == "$(realpath "$RAW")" ]] &&
+  [[ $(g rev-parse --absolute-git-dir) == "$(realpath "$RAW/.git")" ]] &&
+  atelier inventaires && BASE="$(commit base)" && g update-ref refs/remotes/origin/main "$BASE" \
   || insuffisant "initialisation de la copie de régression"
 (cd "$RAW" && env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B _scripts/normalize-seo-keywords.py --check) >"$TMP/normalisation" 2>&1 ||
   { echec "normalisation de la copie de régression" "$(head -5 "$TMP/normalisation")"; exit 1; }
