@@ -353,6 +353,9 @@ export function buildFaqFallback(
   }));
 }
 
+/** Nombre de gammes visibles par famille avant dépliage. */
+export const HOME_GAMMES_PREVIEW = 3;
+
 // ─── Shared types ────────────────────────────────────────
 export interface CatalogFamily {
   mf_id: number;
@@ -364,7 +367,7 @@ export interface CatalogFamily {
   gammes: Array<{ name: string; link: string }>;
   /** Total gammes count (may exceed gammes.length when SSR-trimmed) */
   gammes_count?: number;
-  /** Every gamme of the family, for the catalogue search (gammes is SSR-trimmed) */
+  /** Liste complète pour le compteur, le dépliage et la recherche. */
   searchGammes?: Array<{ name: string; link: string }>;
 }
 

@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 9d7a2b5e2d397a26eaebbcf24a008bc57fa3b611109cca27e77fa61e2447e0d7
+source_sha256: 15fc100ba6f9f08a7ffb46cd722f14e0152a411d381c64824899df4367d80334
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3548 |
+| Files (Layer 1) | 3549 |
 | DB tables (Layer 1) | 323 |
-| DB RPC (Layer 1) | 279 |
+| DB RPC (Layer 1) | 280 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `2a859664a373`.
+Source sotFingerprint: `fd722cd6e29c`.
 
 ## Comment l'utiliser
 
@@ -37,11 +37,11 @@ Source sotFingerprint: `2a859664a373`.
 
 ### D1 — Catalog Core
 
-- **Files**: 92 (service=53, controller=21, test=14, config=4)
+- **Files**: 93 (service=53, controller=21, test=15, config=4)
 - **Runtime entrypoints**: 60
-- **Top owners**: @ak125/catalog-team (92)
+- **Top owners**: @ak125/catalog-team (93)
 - **Knowledge prose**: [`catalog`](modules/catalog.md), [`gamme-rest`](modules/gamme-rest.md), [`products`](modules/products.md)
-- **Status**: LIVE=75, UNKNOWN=17
+- **Status**: LIVE=75, UNKNOWN=18
 
 ### D2 — Legacy/XTR Migration
 
@@ -165,7 +165,7 @@ Source sotFingerprint: `2a859664a373`.
 
 - **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
 - **DB tables**: 323
-- **DB RPC**: 279
+- **DB RPC**: 280
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)

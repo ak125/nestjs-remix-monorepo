@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "generated_at": "2026-02-03T14:00:00Z",
   "description": "RPC READ_SAFE - Autorisees pour tous les roles",
-  "total": 185,
+  "total": 192,
   "functions": [
     {
       "name": "__gov_m1_table_sizes",
@@ -388,6 +388,11 @@
       "name": "get_homepage_data_optimized",
       "volatility": "VOLATILE",
       "reason": "Read-only optimization (migrated from P2)"
+    },
+    {
+      "name": "get_homepage_family_gammes",
+      "volatility": "STABLE",
+      "reason": "Accueil public, complément filtré d’une famille visible en lecture seule, y compris sous anon (ADR-028)."
     },
     {
       "name": "get_homepage_families",

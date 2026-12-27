@@ -1,4 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
+import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { TABLES } from '@repo/database-types';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
@@ -8,6 +14,21 @@ import {
   CatalogFamilyWithGammes,
   CatalogFamiliesResponse,
 } from '../interfaces/catalog-family.interface';
+
+const homepageGammes = z.array(
+  z.object({
+    pg_id: z.union([
+      z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .refine((id) => Number.isSafeInteger(Number(id))),
+    ]),
+    pg_name: z.string().trim().min(1),
+    pg_alias: z.string().regex(/^[a-zA-Z0-9_-]+$/),
+    pg_img: z.string().nullish(),
+  }),
+);
 
 /**
  * Single source of truth pour la hiérarchie catalogue.
@@ -26,8 +47,12 @@ export class CatalogHierarchyService extends SupabaseBaseService {
 
   private readonly CACHE_TTL = 1800; // 30 min
 
-  constructor(private readonly cacheService: CacheService) {
+  constructor(
+    private readonly cacheService: CacheService,
+    rpcGate: RpcGateService,
+  ) {
     super();
+    this.rpcGate = rpcGate;
   }
 
   /**
@@ -133,11 +158,39 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     return result;
   }
 
+  private async getHomepageGammes(familyId: number): Promise<CatalogGamme[]> {
+    // Cette récupération doit aussi voir les retraits de publication.
+    // Droits publics, y compris pour la préprod READ_ONLY. Aucun repli sur les tables.
+    const { data, error } = await this.callRpc<unknown>(
+      'get_homepage_family_gammes',
+      { p_family_id: familyId },
+      { source: 'api', role: 'anon' },
+    );
+    const result = homepageGammes.safeParse(data);
+    if (error || !result.success) {
+      this.logger.error(
+        `Homepage catalogue unavailable for family ${familyId}`,
+      );
+      throw new ServiceUnavailableException(
+        'Complément du catalogue indisponible',
+      );
+    }
+    return result.data.map(({ pg_img, ...g }) => ({
+      ...g,
+      pg_id: Number(g.pg_id),
+      pg_img: pg_img ?? undefined,
+    }));
+  }
+
   /**
    * Toutes les gammes d'une famille (pour expand on-demand)
    * Cache Redis 30min par famille
    */
-  async getGammesByFamilyId(familyId: number): Promise<CatalogGamme[]> {
+  async getGammesByFamilyId(
+    familyId: number,
+    scope: 'catalog' | 'homepage' = 'catalog',
+  ): Promise<CatalogGamme[]> {
+    if (scope === 'homepage') return this.getHomepageGammes(familyId);
     const cacheKey = `catalog:family-gammes:${familyId}`;
 
     const cached = await this.cacheService.get<CatalogGamme[]>(cacheKey);
