@@ -16,6 +16,8 @@
 #         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
 # Sortie : 0 tout passe, 1 au moins un échec, 2 environnement insuffisant.
 set -euo pipefail
+# Les exceptions des tests négatifs ne viennent jamais de l'appelant.
+unset DSN_FORCE simulation_attendue SEO_IMPORT_DATABASE_URL PGSERVICE PGHOSTADDR
 export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -437,6 +439,12 @@ PETIT=(--export "$P1067" --export "$P1123" --export "$P685")
 # imp <base> <commit> <options…> : sortie dans $TMP/sortie, code dans $code, bilan dans $TMP/bilan.json.
 imp() {
   local b="$1" c="$2"; code=0; shift 2; rm -f "$TMP/bilan.json"
+  if [[ -v DSN_FORCE ]]; then
+    [[ $b == refus ]] || insuffisant "adresse réservée au test de refus"
+    for option in "$@"; do
+      [[ $option != --executer ]] || insuffisant "écriture interdite avec une adresse de test"
+    done
+  fi
   SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
     --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1 || code=$?
 }
