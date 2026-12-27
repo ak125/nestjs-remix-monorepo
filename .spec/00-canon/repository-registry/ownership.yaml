@@ -988,6 +988,17 @@ entries:
     owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: medium
+  # KO #2498, complément limité à la famille visible. Même domaine et risque que le service catalogue.
+  - glob: backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
+  - glob: backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
   - glob: backend/supabase/migrations/20260621_get_homepage_families_definer_rpc.sql
     domain: D3
     owner: '@ak125/seo-team'

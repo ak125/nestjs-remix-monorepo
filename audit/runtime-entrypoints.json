@@ -2959,6 +2959,8 @@
       "backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np.sql",
       "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.down.sql",
       "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.sql",
+      "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql",
+      "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql",
       "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.down.sql",
       "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.sql",
       "backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7.down.sql",
@@ -3216,7 +3218,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1792,
+  "runtime_files_count": 1794,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4607,6 +4609,8 @@
     "backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np.sql",
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.down.sql",
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.sql",
+    "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql",
+    "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql",
     "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.down.sql",
     "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.sql",
     "backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7.down.sql",
