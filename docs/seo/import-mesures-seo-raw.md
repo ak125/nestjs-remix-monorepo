@@ -89,7 +89,13 @@ Pour figer la taille du lot du 26 décembre, ajouter les deux variables facultat
 Utiliser le SHA complet dans un dépôt avec historique et référence `origin/main` à jour.
 Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
 confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
-Après fusion, refaire le test sur le SHA intégré, sans cette option.
+Cette option ne lève pas le contrôle des arbres Git des scripts, des schémas et des
+attributs. Le banc les compare avant toute extraction à la référence RAW relue
+`f51102103e9f9494a28f37ec51497434f709e2de` et refuse les liens et sous-modules.
+Un changement d'outillage impose une nouvelle revue des empreintes dans le banc.
+Exécuter depuis un clone local de confiance. L'environnement minimal des contrôles
+ne constitue pas un bac à sable. Après fusion, refaire le test sur le SHA intégré,
+sans cette option.
 
 Le banc utilise par défaut les deux fichiers de `backend/supabase/migrations/`.
 La variable `MIGRATION` permet de tester une autre version avec le retour arrière associé

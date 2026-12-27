@@ -16,7 +16,7 @@
 #         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
 # Sortie : 0 tout passe, 1 au moins un échec, 2 environnement insuffisant.
 set -uo pipefail
-export LC_ALL=C.UTF-8
+export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="${PGIMAGE:-postgres:17-alpine}"
@@ -37,6 +37,32 @@ python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "modul
 [ -n "${SEO_RAW_REPO:-}" ] && [ -n "${SEO_RAW_COMMIT:-}" ] || insuffisant "SEO_RAW_REPO et SEO_RAW_COMMIT exigés"
 [[ $SEO_RAW_COMMIT =~ ^[0-9a-f]{40}$ ]] || insuffisant "SHA complet RAW exigé"
 git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "commit RAW introuvable"
+
+# Référence indépendante du dépôt fourni. Même contrôle avant les deux extractions
+# et sans exception pour SEO_ALLOW_UNMERGED. Toute évolution du code impose une revue.
+python3 -I - "$SEO_RAW_REPO" "$SEO_RAW_COMMIT" <<'PY' || insuffisant "contenu RAW non approuvé"
+import subprocess
+import sys
+
+depot, commit = sys.argv[1:]
+def arbre(*args):
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", depot, "ls-tree", "-z",
+                                    *args]).split(b"\0")[:-1]
+
+attendus = {
+    b"040000 tree b336d873deed10f4554d714b6e9ddaf339e5e32e\t_scripts",
+    b"040000 tree c8ea392a007e20fa97daed9410350eef88ed32e2\t_schemas",
+    b"100644 blob 5b52adebffa8c64f1f573e7e9439930da1869cb6\t.gitattributes",
+}
+if set(arbre(commit, "--", "_scripts", "_schemas", ".gitattributes",
+             "sources/.gitattributes", "normalized/.gitattributes")) != attendus:
+    sys.exit("scripts, schémas ou attributs RAW différents de la référence relue")
+for entree in arbre("-r", commit, "--", "sources/seo-keywords", "normalized/seo-keywords",
+                    "manifests", "_scripts", "_schemas"):
+    info, nom = entree.split(b"\t", 1)
+    if info.split()[0] not in (b"100644", b"100755") or nom.endswith(b"/.gitattributes"):
+        sys.exit("lien, sous-module ou attributs imbriqués dans le périmètre extrait")
+PY
 
 CONTENEUR="seo-import-banc-$$"
 TMP="$(mktemp -d)" || insuffisant "dossier temporaire"
@@ -234,7 +260,8 @@ def poser(csv, octets, fiche):
 
 def inventaires():
     for script in ("regen-manifests.py", "normalize-seo-keywords.py"):
-        subprocess.run([sys.executable, f"_scripts/{script}", "--fix"], cwd=racine, capture_output=True, check=False)
+        subprocess.run([sys.executable, "-I", "-B", f"_scripts/{script}", "--fix"],
+                       cwd=racine, capture_output=True, check=False)
 
 
 csv = export(1067)
@@ -290,11 +317,11 @@ else:
 if action not in ("sha_different",):
     inventaires()
 PY
-atelier() { python3 "$TMP/atelier.py" "$RAW" "$1"; }
+atelier() { env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B "$TMP/atelier.py" "$RAW" "$1"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 g init -q -b main && atelier inventaires && BASE="$(commit base)" && g update-ref refs/remotes/origin/main "$BASE" \
   || insuffisant "initialisation de la copie de régression"
-(cd "$RAW" && python3 _scripts/normalize-seo-keywords.py --check) >"$TMP/normalisation" 2>&1 ||
+(cd "$RAW" && env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B _scripts/normalize-seo-keywords.py --check) >"$TMP/normalisation" 2>&1 ||
   { echec "normalisation de la copie de régression" "$(head -5 "$TMP/normalisation")"; exit 1; }
 # variante <action> : committe une altération sur une branche à part, rend le commit, revient à la base.
 variante() { g checkout -q -b "v-$1" "$BASE" && atelier "$1" && commit "$1"; g checkout -q main; }
