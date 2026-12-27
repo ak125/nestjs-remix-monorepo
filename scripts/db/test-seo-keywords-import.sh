@@ -67,8 +67,20 @@ PY
 CONTENEUR=""
 TMP="$(mktemp -d)" || insuffisant "dossier temporaire"
 nettoyer() {
-  if [[ $CONTENEUR =~ ^[0-9a-f]{64}$ ]]; then docker rm -f "$CONTENEUR" >/dev/null 2>&1 || true; fi
-  rm -rf "$TMP"
+  local resultat=$?
+  trap - EXIT
+  if [[ -n $CONTENEUR ]]; then
+    if [[ ! $CONTENEUR =~ ^[0-9a-f]{64}$ ]] || ! docker rm -f "$CONTENEUR" >/dev/null; then
+      echo "Échec du retrait du conteneur jetable seo-import-banc-$$, vérifier Docker" >&2
+      resultat=1
+    fi
+  fi
+  if ! rm -rf -- "$TMP"; then
+    echo "Échec du retrait du dossier temporaire du banc" >&2
+    resultat=1
+  fi
+  if (( resultat == 0 )); then echo "$ok réussis, $ko en échec"; fi
+  exit "$resultat"
 }
 trap nettoyer EXIT
 
@@ -78,14 +90,25 @@ echec() { ko=$((ko + 1)); echo "  KO  $1"; shift; printf '        %s\n' "$@" | h
 egal() { if [ "$2" = "$3" ]; then passe "$1"; else echec "$1" "attendu : $2" "obtenu  : $3"; fi; }
 
 # ── Base jetable ─────────────────────────────────────────────────────────────
-CONTENEUR="$(docker run -d --rm --name "seo-import-banc-$$" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
-  -e POSTGRES_HOST_AUTH_METHOD=trust "$IMAGE" -c fsync=off -c full_page_writes=off)" || insuffisant "conteneur"
+# Secret éphémère, hors des arguments de processus et des URL de connexion.
+unset PGPASSWORD PGSERVICE PGHOSTADDR
+secret="$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')"
+[[ $secret =~ ^[0-9a-f]{64}$ ]] || insuffisant "secret du banc"
+CONTENEUR="$(POSTGRES_PASSWORD="$secret" docker run -d --rm --name "seo-import-banc-$$" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 "$IMAGE" -c fsync=off -c full_page_writes=off)" || insuffisant "conteneur"
 [[ $CONTENEUR =~ ^[0-9a-f]{64}$ ]] || insuffisant "identifiant du conteneur"
 PORT="$(docker port "$CONTENEUR" 5432/tcp | head -1 | sed 's/.*://')"
 [[ $PORT =~ ^[0-9]+$ ]] || insuffisant "port jetable introuvable"
+export PGPASSFILE="$TMP/pgpass"
+(umask 077; printf '127.0.0.1:%s:*:postgres:%s\n' "$PORT" "$secret" >"$PGPASSFILE")
+unset secret
 url() { echo "postgresql://postgres@127.0.0.1:$PORT/$1"; }
-for _ in $(seq 60); do psql "$(url postgres)" -X -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+for _ in $(seq 60); do psql "$(url postgres)" -X -w -Atqc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
 sleep 1
+psql "$(url postgres)" -X -w -Atqc 'select 1' >/dev/null || insuffisant "connexion au conteneur"
+if PGPASSFILE=/dev/null psql "$(url postgres)" -X -w -Atqc 'select 1' >/dev/null 2>&1; then
+  insuffisant "connexion sans mot de passe à la base jetable"
+fi
 q() { psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 -c "$2" 2>&1; }
 fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt" 2>&1; }
 base() { q postgres "CREATE DATABASE $1 TEMPLATE modele" && q postgres "COMMENT ON DATABASE $1 IS '$MARQUEUR'"; }
@@ -651,5 +674,4 @@ ancienne "$TSX" "$ROOT/scripts/import-keyword-json.ts" "$TMP/local.csv" 402
 ancienne "$TSX" "$ROOT/scripts/insert-missing-keywords.ts" "$TMP/local.csv" 402
 ancienne python3 "$ROOT/scripts/seo/import-gads-kp.py" "$TMP/local.csv" --pg-id 402
 
-echo "$ok réussis, $ko en échec"
-[ "$ko" = 0 ]
+if (( ko )); then echo "$ok réussis, $ko en échec"; exit 1; fi
