@@ -14896,7 +14896,8 @@
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/catalog.service.ts",
         "backend/src/modules/catalog/services/cache-warming.service.ts",
-        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+        "backend/src/modules/catalog/services/homepage-catalogue.test.ts"
       ],
       "imports": [
         "@cache/cache.service",
@@ -14907,7 +14908,7 @@
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 271,
+      "loc": 284,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "low",
@@ -15071,11 +15072,36 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 117,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/catalog/services/homepage-rpc.service.ts",
       "importedBy": [
         "backend/src/modules/catalog/catalog.controller.ts",
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/services/cache-warming.service.ts",
+        "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/remix/remix-api.service.ts"
       ],
@@ -15086,7 +15112,7 @@
         "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
-      "loc": 394,
+      "loc": 395,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/homepage-rpc.service.ts",
       "risk": "low",
@@ -48825,7 +48851,9 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/components/RichTextEditor.tsx",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "@tiptap/react"
+      ],
       "kind": "config",
       "loc": 235,
       "owner": "__unassigned__",

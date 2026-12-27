@@ -3015,6 +3015,8 @@
       "backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.sql",
       "backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.down.sql",
       "backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.sql",
+      "backend/supabase/migrations/20261227192000_homepage_public_gammes.down.sql",
+      "backend/supabase/migrations/20261227192000_homepage_public_gammes.sql",
       "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.down.sql",
       "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.sql",
       "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.down.sql",
@@ -3218,7 +3220,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1794,
+  "runtime_files_count": 1796,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4665,6 +4667,8 @@
     "backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.sql",
     "backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.down.sql",
     "backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.sql",
+    "backend/supabase/migrations/20261227192000_homepage_public_gammes.down.sql",
+    "backend/supabase/migrations/20261227192000_homepage_public_gammes.sql",
     "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.down.sql",
     "backend/supabase/migrations/20261227_gamme_offered_brands_prepared.sql",
     "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.down.sql",

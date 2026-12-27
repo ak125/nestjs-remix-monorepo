@@ -2749,7 +2749,7 @@
     {
       "args": [],
       "definedInMigrations": [
-        "20260621_get_homepage_families_definer_rpc.sql"
+        "20261227192000_homepage_public_gammes.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.get_homepage_families",
@@ -2762,7 +2762,8 @@
       "schema": "public",
       "schemaVersion": "1.0.0",
       "searchPath": [
-        "public"
+        "pg_catalog",
+        "pg_temp"
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
@@ -2780,7 +2781,7 @@
         }
       ],
       "definedInMigrations": [
-        "20261226215500_get_homepage_family_gammes.sql"
+        "20261227192000_homepage_public_gammes.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.get_homepage_family_gammes",

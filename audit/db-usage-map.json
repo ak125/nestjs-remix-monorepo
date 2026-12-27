@@ -21,8 +21,8 @@
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 578,
-    "backend_files_scanned": 1637
+    "migrations_scanned": 580,
+    "backend_files_scanned": 1638
   },
   "tables": {
     "___config": {
@@ -4596,7 +4596,9 @@
       ],
       "called_by_count": 1,
       "defined_in_migrations": [
-        "20260621_get_homepage_families_definer_rpc.sql"
+        "20260621_get_homepage_families_definer_rpc.sql",
+        "20261227192000_homepage_public_gammes.down.sql",
+        "20261227192000_homepage_public_gammes.sql"
       ],
       "is_trigger_function": false
     },
@@ -4606,7 +4608,9 @@
       ],
       "called_by_count": 1,
       "defined_in_migrations": [
-        "20261226215500_get_homepage_family_gammes.sql"
+        "20261226215500_get_homepage_family_gammes.sql",
+        "20261227192000_homepage_public_gammes.down.sql",
+        "20261227192000_homepage_public_gammes.sql"
       ],
       "is_trigger_function": false
     },
@@ -11971,35 +11975,35 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 84,
+      "line": 85,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 88,
+      "line": 89,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 103,
+      "line": 104,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 200,
+      "line": 213,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 212,
+      "line": 225,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
