@@ -583,6 +583,29 @@ egal "[14] en-tête inconnu : aucune observation en exécution" "1 execution 1 0
   "$code $(champ mode) $(grep -c 'entete_non_reconnue' "$TMP/sortie") $(champ exports_verifies) $(q refus 'SELECT count(*) FROM __seo_keyword_measure_exports')"
 tables refus >"$TMP/entete-execution"
 identiques "[14] exécution sans effet" "$TMP/entete-avant" "$TMP/entete-execution"
+# Rejouer aussi chaque source altérée avec le JSONL du lot initial à sa place.
+# Le motif doit précéder la vérification du plan, même en mode écriture.
+derive_initial="normalized/${P1067#sources/}"
+derive_initial="${derive_initial%.csv}.jsonl"
+blob_initial="$(g rev-parse "$BASE:$derive_initial")"
+ancien_derive() {
+  local variante="$1" motif="$2" cas
+  g checkout -q -b "ancien-$variante" "v-$variante"
+  g restore --source="$BASE" --staged --worktree -- "$derive_initial"
+  cas="$(commit "ancien dérivé de $variante")" || insuffisant "ancien dérivé de $variante"
+  g checkout -q main
+  [[ $(g rev-parse "$cas:$derive_initial") == "$blob_initial" ]] || insuffisant "dérivé non conservé"
+  refus "[14] ancien dérivé avec $variante" "$motif" refus "$cas" \
+    --autoriser-raw-non-fusionne --export "$P1067" --executer --plan-empreinte "$PLAN"
+}
+ancien_derive sans_fiche metadata_sidecar_missing
+ancien_derive sha_different sha256_mismatch
+ancien_derive manifest_id manifest_id_expected
+ancien_derive sans_motif 'metadata:/'
+ancien_derive encodage planner_export_not_decodable
+ancien_derive entete derive_orphelin
+ancien_derive octets_changes derive_different
+
 refus "CSV local sans rattachement RAW" export_absent_du_lot refus "$ULTERIEUR" --export /tmp/local.csv
 refus "commit RAW abrégé" commit_raw_invalide refus "${BASE:0:12}"
 

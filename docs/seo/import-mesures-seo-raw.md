@@ -97,6 +97,16 @@ Exécuter depuis un clone local de confiance. L'environnement minimal des contr�
 ne constitue pas un bac à sable. Après fusion, refaire le test sur le SHA intégré,
 sans cette option.
 
+Le 27 décembre 2026 sur DEV, le banc a réussi 99 contrôles sur PostgreSQL 17 jetable
+au commit RAW indiqué ci-dessus, sans autoriser de commit non fusionné. Les 43 exports
+ont donné 30 312 observations, dont 195 zéros et 11 volumes absents. Le rejeu n'a
+modifié aucune table. Les essais incluent six sources non conformes sans leur dérivé,
+puis avec le dérivé précédent, et un CSV lisible modifié dont le dérivé est resté
+inchangé. Les sept essais avec ancien dérivé ont vérifié le motif du refus en mode
+écriture et la conservation des tables. Les variables Git et de connexion injectées
+dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats
+ne valident pas les droits ou la charge de la base partagée.
+
 Le banc utilise par défaut les deux fichiers de `backend/supabase/migrations/`.
 La variable `MIGRATION` permet de tester une autre version avec le retour arrière associé
 sur une base jetable. Aucun de ces trois contrôles ne tourne en CI.
