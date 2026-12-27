@@ -43,6 +43,7 @@ const homepageGammes = z.array(
  */
 @Injectable()
 export class CatalogHierarchyService extends SupabaseBaseService {
+  private readonly familiesCacheKey = 'catalog:families:v3';
   protected override readonly logger = new Logger(CatalogHierarchyService.name);
 
   private readonly CACHE_TTL = 1800; // 30 min
@@ -64,7 +65,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     catalog: { families: CatalogFamilyWithGammes[] };
   }> {
     const startTime = performance.now();
-    const cacheKey = 'catalog:families:v2';
+    const cacheKey = this.familiesCacheKey;
 
     const cached = await this.cacheService.get<{
       success: boolean;
@@ -90,10 +91,10 @@ export class CatalogHierarchyService extends SupabaseBaseService {
         .select('mc_pg_id, mc_mf_prime, mc_sort'),
     ]);
 
-    if (familiesRes.error) {
+    if (familiesRes.error || catalogGammesRes.error) {
       throw new DatabaseException({
         code: ErrorCodes.CATALOG.RPC_FAILED,
-        message: `Families query failed: ${familiesRes.error.message}`,
+        message: `Families query failed: ${(familiesRes.error ?? catalogGammesRes.error)?.message}`,
       });
     }
 
@@ -103,10 +104,15 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     const { data: gammes, error: gammesError } = await this.supabase
       .from(TABLES.pieces_gamme)
       .select('pg_id, pg_name, pg_alias, pg_img')
-      .in('pg_id', gammeIds);
+      .in('pg_id', gammeIds)
+      .eq('pg_display', '1')
+      .in('pg_level', ['1', '2']);
 
     if (gammesError) {
-      this.logger.warn('Gammes query failed, continuing without gammes');
+      throw new DatabaseException({
+        code: ErrorCodes.CATALOG.RPC_FAILED,
+        message: 'Gammes query failed',
+      });
     }
 
     // Build gamme lookup (String keys for type mismatch safety)
@@ -118,12 +124,19 @@ export class CatalogHierarchyService extends SupabaseBaseService {
       .map((family) => {
         const familyGammeLinks = (catalogGammesRes.data || [])
           .filter((cg) => String(cg.mc_mf_prime) === String(family.mf_id))
-          .sort((a, b) => Number(a.mc_sort || 0) - Number(b.mc_sort || 0));
+          .sort(
+            (a, b) =>
+              Number(a.mc_sort || 0) - Number(b.mc_sort || 0) ||
+              Number(a.mc_pg_id) - Number(b.mc_pg_id),
+          );
 
+        // Une même gamme peut appartenir à plusieurs familles.
+        const seen = new Set<string>();
         const familyGammes: CatalogGamme[] = familyGammeLinks
           .map((cg) => {
             const g = gammeMap.get(String(cg.mc_pg_id));
-            if (!g) return null;
+            if (!g || seen.has(String(g.pg_id))) return null;
+            seen.add(String(g.pg_id));
             return {
               pg_id: g.pg_id,
               pg_name: g.pg_name,
@@ -264,7 +277,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
    * Invalide tout le cache hiérarchie
    */
   async invalidateCache(): Promise<void> {
-    await this.cacheService.del('catalog:families:v2');
+    await this.cacheService.del(this.familiesCacheKey);
     this.logger.log('Cache hiérarchie invalidé');
   }
 }
