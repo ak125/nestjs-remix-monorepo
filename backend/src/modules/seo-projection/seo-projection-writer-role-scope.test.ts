@@ -8,7 +8,7 @@
  * et résout les versions "active" depuis un état pilotable. On appelle directement `writeEntity`
  * (le cœur du découplage) sans I/O.
  */
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SeoProjectionWriterService } from './seo-projection-writer.service';
@@ -546,7 +546,8 @@ describe('allowlist d’écriture — appliquée au seul point d’écriture (wr
   type ProjectOneFn = (
     p: string,
     r: string | null,
-    role?: string,
+    role: string | undefined,
+    captured: Buffer,
   ) => Promise<{
     roleOutcome: string;
     factsOutcome: string;
@@ -573,7 +574,12 @@ describe('allowlist d’écriture — appliquée au seul point d’écriture (wr
         projectOne: ProjectOneFn;
       };
       writer.gate = { evaluate: () => ({ ok: true, verdicts: [] }) };
-      const out = await writer.projectOne(exportPath, 'run-scope', role);
+      const out = await writer.projectOne(
+        exportPath,
+        'run-scope',
+        role,
+        readFileSync(exportPath),
+      );
       return { out, ops };
     } finally {
       rmSync(dir, { recursive: true, force: true });

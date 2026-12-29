@@ -8,6 +8,7 @@ import type { ResourceGroup } from '../../../config/execution-registry.types';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
 import { SupabaseRpcError } from '../../../security/rpc-gate/rpc-gate.errors';
+import { RETURN_POLICY } from '../../cart';
 import { EnricherTextUtils } from './enricher-text-utils.service';
 import {
   R8_TABLES,
@@ -1045,6 +1046,7 @@ export class R8VehicleEnricherService extends SupabaseBaseService {
       year_from: String(yearFrom),
       year_to: yearTo ? String(yearTo) : "aujourd'hui",
       families_count: String(families.length),
+      return_days: String(RETURN_POLICY.returnWindowDays),
       engine_code:
         Array.isArray(v.engine_codes) && v.engine_codes.length
           ? v.engine_codes[0]

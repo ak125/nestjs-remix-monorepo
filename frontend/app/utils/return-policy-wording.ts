@@ -21,24 +21,44 @@ const WAIVER_WORDING: Record<
   seller_error: "erreur de notre part",
 };
 
-/** « Retours 30 jours ». */
+/** « Retours 14 jours ». */
 export function returnWindowLabel(policy: ReturnPolicyResult): string {
   return `Retours ${policy.returnWindowDays} jours`;
 }
 
-/** « Frais de retour à votre charge, sauf pièce défectueuse ou erreur de notre part ». */
+/** « Frais de renvoi à votre charge, sauf pièce défectueuse ou erreur de notre part ». */
 export function returnFeesWording(policy: ReturnPolicyResult): string {
   const waivers = policy.returnFeesWaivedFor.map((w) => WAIVER_WORDING[w]);
   return waivers.length > 0
-    ? `Frais de retour à votre charge, sauf ${waivers.join(" ou ")}`
-    : "Frais de retour à votre charge";
+    ? `Frais de renvoi à votre charge, sauf ${waivers.join(" ou ")}`
+    : "Frais de renvoi à votre charge";
+}
+
+/**
+ * Règle de retour complète, en deux paragraphes comme dans les CGV : le droit de
+ * changer d'avis, puis le renvoi et le remboursement.
+ */
+export function returnRulesParagraphs(
+  policy: ReturnPolicyResult,
+): [string, string] {
+  const exceptions = policy.returnFeesWaivedFor
+    .map((w) => `à une ${WAIVER_WORDING[w]}`)
+    .join(" ni ");
+  return [
+    `Vous disposez de ${policy.returnWindowDays} jours calendaires après réception pour changer d'avis, sans donner de motif. ` +
+      `Vérifiez la pièce avant de la monter : vous pouvez ouvrir la boîte. ` +
+      `Si la pièce revient montée, abîmée ou incomplète, nous la contrôlons et nous déduisons du remboursement ` +
+      `la valeur qu'elle a perdue, jusqu'au prix entier si elle n'a plus aucune valeur. ` +
+      (exceptions ? `Cette déduction ne s'applique pas ${exceptions}. ` : "") +
+      `${returnFeesWording(policy)}.`,
+    `Renvoyez la pièce dans les ${policy.returnShipmentDays} jours après nous avoir prévenus. ` +
+      `Nous vous remboursons dans les ${policy.refundDays} jours après votre demande, livraison standard comprise. ` +
+      `Nous pouvons attendre d'avoir reçu la pièce ou la preuve de son envoi. ` +
+      `Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.`,
+  ];
 }
 
 /** Réponse de la FAQ « Comment retourner une pièce ? ». */
 export function returnFaqAnswer(policy: ReturnPolicyResult): string {
-  return (
-    `Vous disposez de ${policy.returnWindowDays} jours après réception pour retourner une pièce, ` +
-    `dans son emballage d'origine et non montée. ${returnFeesWording(policy)}. ` +
-    `Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.`
-  );
+  return returnRulesParagraphs(policy).join(" ");
 }

@@ -15,11 +15,14 @@ import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
 import Container from "~/components/layout/Container";
 import { HtmlContent } from "~/components/seo/HtmlContent";
 import { SITE_CONFIG } from "~/config/site";
+import { getRemixApplicationPort } from "~/server/remix-api.server";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
 import { logger } from "~/utils/logger";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
+import { type ReturnPolicyResult } from "~/utils/remix-application-port";
+import { returnRulesParagraphs } from "~/utils/return-policy-wording";
 
 /**
  * Handle export pour propager le rôle SEO au root Layout
@@ -71,6 +74,20 @@ const routeToAliasMap: Record<string, string> = {
   avis: "avis",
 };
 
+/**
+ * Droit de rétractation des CGV de secours : même texte que la page en base,
+ * délais lus dans la politique de retour. Sans politique, le droit reste écrit,
+ * sans délai.
+ */
+function withdrawalRight(policy: ReturnPolicyResult | null): string {
+  const paragraphs = policy
+    ? returnRulesParagraphs(policy)
+    : ["Après réception, vous pouvez changer d'avis sans donner de motif."];
+  return paragraphs.map((text) => `<p>${text}</p>`).join("\n");
+}
+
+const WITHDRAWAL_RIGHT_SLOT = "{{droit-de-retractation}}";
+
 // Contenu statique de fallback si l'API échoue
 const staticPages: Record<string, LegalPageStatic> = {
   cgv: {
@@ -85,9 +102,7 @@ const staticPages: Record<string, LegalPageStatic> = {
 <h2>3. Garantie</h2>
 <p>Nos produits bénéficient de la garantie légale de conformité (2 ans).</p>
 <h2>4. Droit de rétractation</h2>
-<p>Vous disposez de 30 jours à compter de la réception pour nous retourner un produit et exercer votre droit de rétractation.</p>
-<p>Les frais de retour sont à votre charge, sauf si la pièce est défectueuse ou en cas d'erreur de notre part : ils sont alors à notre charge.</p>
-<p>Le remboursement est effectué par le moyen de paiement utilisé lors de la commande.</p>
+${WITHDRAWAL_RIGHT_SLOT}
 <h2>5. Contact</h2>
 <p>Pour toute question, contactez-nous à contact@automecanik.com</p>`,
   },
@@ -270,7 +285,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
   ];
 };
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, context }: LoaderFunctionArgs) {
   const pageKey = params.pageKey;
 
   if (!pageKey) {
@@ -317,11 +332,27 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Page légale non trouvée", { status: 404 });
   }
 
+  let content = staticPage.content;
+  if (content.includes(WITHDRAWAL_RIGHT_SLOT)) {
+    const returnPolicy = await Promise.resolve()
+      .then(() => getRemixApplicationPort(context).getReturnPolicy())
+      .catch((error) => {
+        logger.error(
+          "[legal] Politique de retour indisponible, délai non affiché:",
+          error,
+        );
+        return null;
+      });
+    content = content.replace(WITHDRAWAL_RIGHT_SLOT, () =>
+      withdrawalRight(returnPolicy),
+    );
+  }
+
   return {
     page: {
       key: staticPage.key,
       title: staticPage.title,
-      content: staticPage.content,
+      content,
       description: "",
       keywords: "",
       breadcrumb: staticPage.title,

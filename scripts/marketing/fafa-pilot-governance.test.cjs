@@ -790,3 +790,58 @@ for (const [name, change, issue] of [
     assert.equal(result.readiness, 'NOT_READY');
   });
 }
+
+// SEO YouTube : bloc facultatif du brief. Données synthétiques, aucune publication.
+const briefWith = (over = {}, youtube = {}) => ({
+  video_id: 'test-longue-001', format: 'piece-expliquee', mode: 'GAMME', vertical: 'MOTEUR',
+  gamme: 'gamme-test', platforms: ['youtube'], target_duration_sec: 240, template: null,
+  url_cible: 'https://exemple.test/pieces/gamme-test-1.html',
+  created_at: '2026-01-01T00:00:00Z', status: 'DRAFT_ONLY',
+  youtube: {
+    question: 'Question de test ?',
+    provenance: { type: 'gsc', reference: 'export de test', date: '2026-01-01', mesuree: true },
+    public: 'public de test', promesse: 'promesse', titre: 'Titre', miniature: 'idée',
+    demonstration: 'geste', preuves_a_filmer: ['plan 1'], plan: ['partie 1'],
+    chapitres: [{ debut: '0:00', titre: 'A' }, { debut: '1:00', titre: 'B' }, { debut: '2:00', titre: 'C' }],
+    sous_titres: 'français, relus', description: 'texte',
+    cta: { type: 'lien_description', texte: 'Voir la page' },
+    reutilisation: { video_id: null, motif: 'aucune vidéo trouvée' },
+    ...youtube,
+  },
+  ...over,
+});
+const validBrief = (doc) => {
+  const ajv = new Ajv({ strict: false });
+  addFormats(ajv);
+  return ajv.compile(read(path.join(root,
+    'workspaces/marketing/fafa-media-factory/governance/video-brief.schema.json')))(doc);
+};
+
+test('existing briefs stay valid without the youtube block', () => {
+  for (const id of ['fafa-filtre-huile-001', 'fafa-plaquettes-frein-001']) {
+    assert.equal(validBrief(read(path.join(root,
+      'workspaces/marketing/fafa-media-factory/scripts/draft', id, 'brief.json'))), true, id);
+  }
+});
+
+test('a long YouTube brief is accepted and never filed as a Short', () => {
+  assert.equal(validBrief(briefWith()), true);
+  assert.equal(validBrief(briefWith({ mode: 'SHORT', template: 'PieceExpliquee' })), false);
+  assert.equal(validBrief(briefWith({ platforms: ['youtube', 'youtube_shorts'] })), false);
+  assert.equal(validBrief({ ...briefWith(), youtube: undefined }), false);
+});
+
+test('a Short points to the related video or the profile, not to a description link', () => {
+  const short = { mode: 'SHORT', platforms: ['youtube_shorts'], target_duration_sec: 40, template: 'PieceExpliquee' };
+  const cta = (type) => ({ chapitres: undefined, cta: { type, texte: 'Voir la vidéo' } });
+  const clean = (doc) => JSON.parse(JSON.stringify(doc));
+  assert.equal(validBrief(clean(briefWith(short, cta('video_associee')))), true);
+  assert.equal(validBrief(clean(briefWith(short, cta('lien_description')))), false);
+  assert.equal(validBrief(clean(briefWith({ ...short, template: null }, cta('profil')))), false);
+});
+
+test('a YouTube suggestion is never declared as a measured volume', () => {
+  const source = (type, mesuree) => ({ provenance: { type, reference: 'relevé', date: '2026-01-01', mesuree } });
+  assert.equal(validBrief(briefWith({}, source('suggestion_youtube', true))), false);
+  assert.equal(validBrief(briefWith({}, source('suggestion_youtube', false))), true);
+});

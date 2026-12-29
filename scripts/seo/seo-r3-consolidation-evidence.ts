@@ -189,25 +189,20 @@ async function main(): Promise<void> {
     const R4 = await mkRole('R4', urlR4, r4status);
     const R6 = await mkRole('R6', urlR6, r6status);
 
-    // ── intent gap (RAW intent_targets vs served roles) — best-effort from DB pg row not available; read RAW frontmatter optionally ──
-    const intentTargets = readIntentTargets(alias);
-    const served = new Set<string>();
-    if (r3status !== 'ABSENT') served.add('diagnostic'); // R3 conseils covers diagnostic/how-to
-    if (r6status !== 'ABSENT') served.add('achat');
-    const gap = intentTargets.filter((it) => it === 'achat' ? r6status === 'ABSENT' : it === 'diagnostic' ? r3status === 'ABSENT' : false);
-
+    // Intentions visées : aucune source gouvernée ne les publie (ni export WIKI, ni table).
+    // Un consommateur ne lit jamais RAW (P53) : la valeur est « non disponible », pas une liste vide.
     rows.push(
       decide({
         gamme: alias,
         pg_id: pgId,
         pg_alias: pg.pg_alias,
-        intent_targets: intentTargets,
+        intent_targets: null,
         roles: { R3, R4, R6 },
         overlaps: [
           { pair: 'R3_R4', jaccard: ov34.j, band: ov34.band },
           { pair: 'R3_R6', jaccard: ov36.j, band: ov36.band },
         ],
-        user_intent_gap: gap,
+        user_intent_gap: null,
       }),
     );
   }
@@ -233,20 +228,6 @@ async function main(): Promise<void> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, md, 'utf8');
   process.stdout.write(`\n✓ ${rows.length} gammes → audit/${outName}\n`);
-}
-
-// RAW intent_targets (read-only ; optional — absent file ⇒ []).
-function readIntentTargets(alias: string): string[] {
-  const rawRoot = process.env.AUTOMECANIK_RAW_PATH || '/opt/automecanik/automecanik-raw';
-  const p = path.join(rawRoot, 'recycled', 'rag-knowledge', 'gammes', `${alias}.md`);
-  try {
-    const raw = fs.readFileSync(p, 'utf8');
-    const m = raw.match(/intent_targets:\s*\n((?:\s*-\s*.+\n)+)/);
-    if (!m) return [];
-    return m[1].split('\n').map((l) => l.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
-  } catch {
-    return [];
-  }
 }
 
 main().catch((e) => {

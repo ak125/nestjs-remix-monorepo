@@ -212,6 +212,8 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
         newStatus: '7',
         trackingNumber: TRACKING,
         trackingUrl: `https://www.laposte.fr/outils/suivre-vos-envois?code=${TRACKING}`,
+        // Aucun abonné ici : rien ne prouve un envoi.
+        customerMail: expect.objectContaining({ status: 'unconfirmed' }),
       });
       const update = db.calls.find(
         (c) => c.table === TABLES.xtr_order && c.ops[0].method === 'update',
@@ -370,7 +372,11 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
     it('un seul mail, avec numéro, lien de suivi et lien du compte ; rien ne part', async () => {
       const { service, emitter } = makeService({});
       const { mail, sent } = mailServiceInTestMode();
-      const listener = new OrderEmailListener(mail, BILLING_ON as never);
+      const listener = new OrderEmailListener(
+        mail,
+        BILLING_ON as never,
+        {} as never, // mails d'annulation — hors du chemin de l'expédition
+      );
       const customerSelects: unknown[] = [];
       inject(
         listener,
@@ -398,10 +404,12 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
           };
         }).client,
       );
-      const pending: Promise<void>[] = [];
-      emitter.on(ORDER_EVENTS.SHIPPED, (e) =>
-        pending.push(listener.onOrderShipped(e)),
-      );
+      const pending: Promise<unknown>[] = [];
+      emitter.on(ORDER_EVENTS.SHIPPED, (e) => {
+        const mailed = listener.onOrderShipped(e);
+        pending.push(mailed);
+        return mailed;
+      });
 
       const ctrl = new OrderActionsController(
         service,
@@ -419,6 +427,10 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
       await Promise.all(pending);
 
       expect(res.success).toBe(true);
+      // Transport d'essai : le client n'a rien reçu, la réponse le dit.
+      expect(res.message).toBe(
+        'Commande expédiée. Aucun mail envoyé au client.',
+      );
       expect(customerSelects).toEqual(['cst_mail, cst_fname, cst_name']);
       expect(sent).toHaveLength(1);
       const msg = sent[0];
@@ -439,7 +451,11 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
 
     it("sans mail client : l'écouteur n'envoie rien et ne jette pas", async () => {
       const { mail, sent } = mailServiceInTestMode();
-      const listener = new OrderEmailListener(mail, BILLING_ON as never);
+      const listener = new OrderEmailListener(
+        mail,
+        BILLING_ON as never,
+        {} as never, // mails d'annulation — hors du chemin de l'expédition
+      );
       inject(
         listener,
         fakeSupabase((table) =>
@@ -458,7 +474,9 @@ describe('Mandat BM — expédition par numéro de suivi', () => {
           trackingNumber: TRACKING,
           timestamp: new Date().toISOString(),
         } as never),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({
+        customerMail: expect.objectContaining({ status: 'not-sent' }),
+      });
       expect(sent).toHaveLength(0);
     });
   });

@@ -1,6 +1,6 @@
 {
   "_generated_by": "scripts/audit/build-deep-inventory.js",
-  "count": 13,
+  "count": 14,
   "edges": [
     {
       "from": "backend/src/modules/rag-proxy/services/rag-knowledge.service.ts",
@@ -43,11 +43,6 @@
       "kind": "import()"
     },
     {
-      "from": "frontend/app/root.tsx",
-      "to": "frontend/app/components/rag/ChatWidget.tsx",
-      "kind": "import()"
-    },
-    {
       "from": "frontend/app/routes/admin.brands-seo.tsx",
       "to": "~/components/RichTextEditor",
       "kind": "import()"
@@ -60,6 +55,16 @@
     {
       "from": "frontend/app/routes/diagnostic-auto._index.tsx",
       "to": "~/utils/analytics",
+      "kind": "import()"
+    },
+    {
+      "from": "frontend/app/routes/pieces.$slug.tsx",
+      "to": "~/components/pieces/CatalogueSection",
+      "kind": "import()"
+    },
+    {
+      "from": "frontend/app/routes/pieces.$slug.tsx",
+      "to": "~/components/pieces/MotorisationsSection",
       "kind": "import()"
     },
     {

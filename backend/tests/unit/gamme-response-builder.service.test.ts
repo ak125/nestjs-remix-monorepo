@@ -80,6 +80,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       getSeoFragmentsByTypeId: jest.fn(() => ({ fragment1: '', fragment2: '' })),
       getTechnicalCodesByTypeIds: jest.fn(async () => []),
       getGammeThumbnails: jest.fn(async () => new Map()),
+      getPageBrands: jest.fn(async () => []),
     }) as any;
 
   const makeAutoGuide = () => ({
@@ -362,14 +363,21 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // « Liens utiles » (ADR-103 D5, consolidation active) : le lien conseils
   // (conseilsHref) n'est rendu que si la page sert guideAchat. Le compter comme
   // déjà lié sans ce bloc retirait aussi le lien guide (doublon supposé).
-  describe('lien guide des « Liens utiles »', () => {
+  describe('directives R1 et lien guide des « Liens utiles »', () => {
     const conseilsPath = '/blog-pieces-auto/conseils/disque-de-frein';
 
-    const buildWithBlog = (blog: Record<string, string | null> | null) => {
+    const buildWithBlog = (
+      blog: Record<string, string | null> | null,
+      page: { pg_alias: string; pg_level: string } | null = null,
+    ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
         const payload = makeBaseRpcPayload();
-        return { ...payload, aggregatedData: { ...payload.aggregatedData, blog } };
+        return {
+          ...payload,
+          pageData: { ...payload.pageData, ...page },
+          aggregatedData: { ...payload.aggregatedData, blog },
+        };
       });
       const buyingGuideService = {
         getBuyingGuideContractV1: jest.fn(async () => null),
@@ -402,6 +410,19 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         r4ConsolidationOff,
       );
     };
+
+    it.each([
+      ['1182', 'butee-elastique-d-amortisseur', '1', 'noindex, follow', false],
+      ['1182', 'butee-elastique-d-amortisseur', '2', 'noindex, follow', false],
+      ['854', 'amortisseur', '1', 'index, follow', true],
+      ['854', 'amortisseur', '2', 'noindex, nofollow', false],
+    ] as const)('R1 %s (%s), niveau %s', async (id, alias, level, robots, indexable) => {
+      const service = buildWithBlog(null, { pg_alias: alias, pg_level: level });
+      const result = await service.buildRpcV2Response(id);
+      expect(result.meta.robots).toBe(robots);
+      expect(result.meta.canonical).toBe(`pieces/${alias}-${id}.html`);
+      expect(result.seoValidation).toMatchObject({ robots, isIndexable: indexable });
+    });
 
     it('conseils non servi par la page : le lien guide mène aux conseils', async () => {
       const result = await buildWithBlog(null).buildRpcV2Response('479');
@@ -528,6 +549,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     rpcService.getGammeThumbnails = jest.fn(
       async () => new Map([[424, 'filtre-d-habitacle.webp']]),
     );
+    rpcService.getPageBrands = jest.fn(async () => []);
     const transformer = makeTransformerMock();
     const service = new GammeResponseBuilderService(
       transformer,
@@ -572,7 +594,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   // (« Comment choisir X compatible ? », « Quand remplacer X ? »…) était
   // transmise à la page R1, qui l'affichait et la balisait en FAQPage.
   // KE-75 : photos de la page, filtre à huile et une autre gamme.
-  describe('photos sans colonne de crédit', () => {
+  describe('photos sans colonne de crédit, marques en retard', () => {
     const CREDIT = {
       auteur: 'Auteur',
       source: 'https://exemple.test/photo',
@@ -597,6 +619,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     const build = async (
       pgId: string,
       lire: (colonnes: string) => { data: unknown; error: unknown },
+      brands: unknown = null,
+      aggregated: Record<string, unknown> = {},
     ) => {
       const lectures: string[] = [];
       const from = (table: string) => {
@@ -615,8 +639,15 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         return q;
       };
       const rpcService = makeRpcServiceMock();
+      rpcService.getPageBrands = jest.fn(async () => brands);
+      const payload = makeBaseRpcPayload();
+      rpcService.getPageDataRpcV2 = jest.fn(async () => ({
+        ...payload,
+        aggregatedData: { ...payload.aggregatedData, ...aggregated },
+      }));
+      const transformer = makeTransformerMock();
       const service = new GammeResponseBuilderService(
-        makeTransformerMock(),
+        transformer,
         rpcService,
         {
           getSupabaseClient: () => ({ from }),
@@ -651,7 +682,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       });
       const result: any = await service.buildRpcV2Response(pgId);
       const journal = (spy: jest.Mock) => spy.mock.calls.map((c) => String(c[0]));
-      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte) };
+      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService, transformer };
     };
     const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
 
@@ -692,6 +723,47 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       expect(photos(result)).not.toContain('hero.webp');
       expect(lectures).toHaveLength(1);
       expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
+    });
+
+    it.each(['7', '8', '416'])('gamme %s, marques : liste reçue, vide, puis en retard', async (pgId) => {
+      const vide = () => ({ data: [], error: null });
+      for (const [marques, attendu] of [
+        [[{ pm_id: '1', pm_name: 'BOSCH' }], 0],
+        [[], 0],
+        [null, 1],
+      ] as const) {
+        const { result, rpcService } = await build(pgId, vide, marques);
+        expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
+        expect(result.performance.equipementiers_degraded).toBe(attendu);
+      }
+    });
+
+    it('marques : jamais le top SEO, et le texte d’une marque reste où il était servi', async () => {
+      const vide = () => ({ data: [], error: null });
+      const vendues = [
+        { pm_id: '1', pm_name: 'ATE' },
+        { pm_id: '2', pm_name: 'NPS' },
+      ];
+      const equipementiers = [
+        { pm_id: '1', pm_name: 'ATE', seg_content: 'Texte ATE' },
+        { pm_id: '9', pm_name: 'AISIN', seg_content: 'Texte AISIN' },
+      ];
+      const top = (n: number) => ({
+        gamme_stats: {
+          top_brands: Array.from({ length: n }, (_, i) => ({
+            name: `KNECHT ${i}`, count: 9, top: '1', stars: '6',
+          })),
+        },
+      });
+      for (const [n, texte] of [[2, 'Texte ATE'], [3, undefined]] as const) {
+        const { transformer } = await build('402', vide, vendues, { equipementiers, ...top(n) });
+        expect(transformer.processEquipementiers).toHaveBeenCalledWith([
+          { pm_id: '1', pm_name: 'ATE', seg_content: texte },
+          { pm_id: '2', pm_name: 'NPS', seg_content: undefined },
+        ]);
+      }
+      const sans = await build('402', vide, [], { equipementiers, ...top(3) });
+      expect(sans.result.equipementiers?.items ?? []).toEqual([]);
     });
   });
 

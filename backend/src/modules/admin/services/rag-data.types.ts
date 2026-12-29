@@ -1,12 +1,7 @@
 /**
  * RagData — Type unique pour les données RAG gamme parsées depuis le frontmatter YAML.
  *
- * Source unique de vérité. Importé par :
- * - r1-image-prompt-builders (prompts image)
- * - r1-image-prompt.service (génération)
- * - r1-related-resources.service (maillage contextuel)
- * - rag-gamme-reader.service (parsing)
- *
+ * Forme historique utilisée par les builders isolés, sans lecteur de production.
  * Structure alignée avec .spec/00-canon/gamme-md-schema.md (v4)
  */
 

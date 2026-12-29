@@ -215,7 +215,7 @@ interface SafeRow {
 const COMMON_ROWS: SafeRow[] = [
   {
     element: "Montage / version véhicule",
-    howToCheck: "Sélectionner son véhicule — le filtre adapte automatiquement",
+    howToCheck: "Sélectionner son véhicule",
   },
   {
     element: "Référence OE constructeur",

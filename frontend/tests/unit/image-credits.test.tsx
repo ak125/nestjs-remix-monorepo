@@ -142,7 +142,11 @@ describe("lien « Crédits photos »", () => {
         aspect: "4:3",
         credited,
       }) as R1ImageItem;
-    const hors = { OG: image("OG", true), BOX: image("BOX", true) };
+    const hors = {
+      OG: image("OG", true),
+      BOX: image("BOX", true),
+      PRICE: image("PRICE", true),
+    };
     expect(hasShownR1ImageCredits(hors as R1ImagesBySlot)).toBe(false);
     expect(
       hasShownR1ImageCredits({

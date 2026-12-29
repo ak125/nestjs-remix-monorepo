@@ -177,7 +177,7 @@ describe("VehicleSelector : liste des motorisations", () => {
     Array.from(root.querySelectorAll("select"), (s) => s.value);
 
   it.each(["compact", "full", "mobile-premium"] as const)(
-    "restaure %s sans navigation puis remplace le véhicule du panier",
+    "restaure %s sans navigation puis remplace le véhicule après validation",
     async (mode) => {
       storeVehicleClient({ ...saved, year: 2010 });
       const before = document.cookie;
@@ -194,6 +194,12 @@ describe("VehicleSelector : liste des motorisations", () => {
       fireEvent.change(container.querySelectorAll("select")[3], {
         target: { value: "19051" },
       });
+      expect(document.cookie).toBe(before);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(onVehicleSelect).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Rechercher des pièces" }),
+      );
       expect(getVehicleClient()).toMatchObject({
         ...saved,
         type_id: 19051,
@@ -232,7 +238,9 @@ describe("VehicleSelector : liste des motorisations", () => {
       ]),
     );
     expect(fetch).toHaveBeenCalledTimes(4);
-    fireEvent.click(screen.getByRole("button", { name: /voir les pièces/i }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Rechercher des pièces" })[0],
+    );
     expect(onVehicleSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         year: 2010,
@@ -327,7 +335,12 @@ describe("VehicleSelector : liste des motorisations", () => {
       ]);
 
       for (const id of ["99991", "99992", "19052"]) {
+        const previousCalls = onVehicleSelect.mock.calls.length;
         fireEvent.change(select(3), { target: { value: id } });
+        expect(onVehicleSelect).toHaveBeenCalledTimes(previousCalls);
+        fireEvent.click(
+          screen.getByRole("button", { name: "Rechercher des pièces" }),
+        );
         expect(onVehicleSelect).toHaveBeenLastCalledWith(
           expect.objectContaining({
             type: expect.objectContaining({

@@ -95,6 +95,7 @@ export function GuideCard(props: GuideCardProps) {
               {photos.map((image) => (
                 <SectionImage
                   key={image.src}
+                  hideOnError
                   src={image.src}
                   alt={image.alt}
                   caption={image.caption}

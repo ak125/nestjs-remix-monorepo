@@ -136,15 +136,21 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   CSV" passe donc par cet import RAW vers __seo_keywords, avec la provenance de chaque ligne, et
   non par une lecture directe des fichiers ? ». À 23:26, « oui » à la correction des règles du
   dépôt RAW, qui y distingue la connaissance et les mesures (PR ak125/automecanik-raw#92).
-  Application (relevé du 2026-12-12, `main` `9736f5040`) : non câblé, intention seulement.
-  L'import gouverné n'existe pas. `__seo_keywords` n'a aucune colonne pour le fichier RAW, le
-  commit ou l'empreinte ; de l'origine, elle ne garde que `source` et `collected_at`. Écart :
-  quatre scripts y écrivent depuis un fichier local passé en argument, sans cette provenance
-  (`scripts/seo/import-gads-kp.py`, `scripts/import-keyword-volume.ts`,
-  `scripts/import-keyword-json.ts`, `scripts/insert-missing-keywords.ts`). Écart :
-  `scripts/seo/seo-r3-consolidation-evidence.ts` lit RAW directement ; aucune garde ne l'interdit
-  (P10). Le dépôt des exports dans RAW et son contrôle (gate K) sont dans la PR RAW n° 92, non
-  fusionnée.
+  Application (relevé du 2026-12-13, PR de l'import gouverné) : L2, pas en service. Importeur
+  unique `scripts/seo/import_seo_keywords_raw.py`, mode d'emploi
+  `docs/seo/import-mesures-seo-raw.md`. Testé sur une base jetable avec les huit exports
+  (`scripts/db/test-seo-keywords-import.sh`, qui lit le dépôt RAW, privé) et sans base pour les
+  règles et la lecture du lot (`scripts/seo/__tests__/test_seo_keywords_import.py`) : contrôles lancés
+  à la main, aucun en CI. Aucune mesure n'est entrée par cette voie dans la base partagée :
+  l'importeur la refuse, la migration de provenance est proposée hors branche et n'y est pas
+  appliquée, et les dérivés normalisés attendent leur PR RAW. Les quatre anciens scripts refusent
+  d'écrire et `seo-r3-consolidation-evidence.ts` ne lit plus RAW ; ce second test échoue si un
+  script SEO relit RAW. Écart : les lignes déjà en base restent sans provenance.
+  Les exports Google Search Console n'ont pas encore de contrat d'entrée.
+  Complément du 14 décembre 2026, PR #2371. La migration et son retour arrière sont désormais
+  dans la branche, avec leur déclaration de responsabilité. Le banc PostgreSQL 17 jetable a
+  vérifié les huit exports de la PR RAW #94, le retour arrière et le réimport. La base partagée
+  reste interdite à l’importeur. P53 reste hors service.
 - **P54.** Une fiche WIKI promue qui change de forme est validée automatiquement sous trois verrous.
   (a) Les contrôles en code passent. (b) Un relecteur indépendant de l'auteur approuve ; une
   autorevue par l'auteur ne compte pas comme revue indépendante. (c) Les cas suivants sont renvoyés
@@ -436,29 +442,28 @@ hors admin sauf mention.
 
 ## Changements, revue et fusion
 
-- **P20.** Un changement passe par une branche et une PR. La fusion suit l'un des trois circuits.
-  - **Faible** : CI verte, puis fusion automatique.
+- **P20.** Un changement passe par une branche et une PR. Le contrôle requis `🚦 Circuit de fusion` distingue trois niveaux de risque.
+  - **Faible** — CI verte.
   - **Moyen** : CI verte et GO d'une revue indépendante en lecture seule sur la tête exacte.
     Claude par défaut, OpenAI ou OpenRouter selon la configuration du dépôt (#2373).
     Pour une PR désignée, le PC peut lancer Codex sur DEV en session ChatGPT isolée. Le PC
     signe le résultat pour le dépôt, le numéro, la base et la tête. Validité d'une heure.
     Une seule voie par exécution. Aucune substitution en cas de refus, panne ou preuve invalide.
     Le signataire atteste la provenance du résultat, sans pouvoir remplacer la revue par un accord.
-  - **Élevé** : revue approuvante de l'owner enregistrée sur la tête, puis fusion par l'App
-    (décision 120 : « Enregistrer la revue approuvante, puis laisser l'App fusionner ; ajouter
-    `🚦 Circuit de fusion` aux checks requis de `main`. »). Ce circuit couvre les zones CODEOWNERS,
-    tout risque `high`/`critical` de `ownership.yaml` et tout chemin non classé.
+  - **Élevé** — Les zones CODEOWNERS, les risques `high` et `critical` et les chemins non classés
+    exigent la validation du propriétaire. Pour une PR d'un tiers, conserver l'approbation GitHub
+    et la vérification du report par empreinte. Pour sa propre PR prête, le propriétaire publie
+    une revue *Comment* contenant uniquement `/valider <SHA complet>`. Il peut la retirer par
+    `/retirer <SHA complet>`. La dernière décision sur la tête exacte fait foi, sans report.
+    Cette validation interne ne satisfait aucune exigence de revue native indépendante.
 
-  Le circuit est calculé par `scripts/ci/merge-circuit.mjs`. Un agent ne fusionne jamais lui-même
-  et n'arme jamais l'auto-fusion : seul le workflow des circuits l'arme
-  (`.github/workflows/merge-circuits.yml`), par l'App GitHub `automecanik-actions`, dont la clé
-  n'existe que dans l'environnement `app-actions` restreint à `main`, jamais sur le DEV.
-  La transition est close (décision 120 : « Oui pour le circuit faible, observé en service ; la
-  porte ADR-124 est close, son script n'étant appelé par aucun workflow. »). Le circuit faible est
-  déclaré activé ; la décision ne déclare activé que celui-là. La porte ADR-124 ne s'applique
-  plus : aucune fusion ne passe par elle. Source : décisions 72, 91, 105 et 120 ; ADR-138 D2.
-  Les circuits amendent ADR-102, ADR-123 et ADR-124 sur ce point ; ADR-124 leur a cédé, ADR-123
-  leur cède une fois les circuits activés.
+  Le circuit calculé par `scripts/ci/merge-circuit.mjs` ne déclenche aucune fusion.
+  Le propriétaire décide séparément de fusionner la tête vérifiée sous la protection de `main`.
+  Un agent ne valide jamais au nom du propriétaire, ne fusionne pas et n'active pas l'auto-fusion.
+  Après les contrôles PREPROD, le propriétaire décide séparément de la version à publier en PROD.
+  Cette règle remplace l'armement des décisions 72, 91 et 120. ADR-124 reste retirée.
+
+  **Historique antérieur à cette séparation.**
   Application, relevé du 2026-11-17 : le workflow est sur `main` (#2093, #2107, #2110) ; test
   `scripts/ci/merge-circuit.test.mjs` vert au relevé du 2026-11-16.
   - Faible : L4, observé deux fois de bout en bout (PR #2109, fusionnée par l'App le 2026-11-16 à
@@ -486,8 +491,8 @@ hors admin sauf mention.
   La séparation de la fusion reste portée par P20 et la validité des revues par P22.
 - **P22.** La preuve de revue est liée au SHA de tête de la PR : un push qui change la tête la rend
   périmée. Source : ADR-120.
-  Application : L2. Le workflow des circuits lie l'approbation et l'armement au SHA de tête
-  (`--match-head-commit`). Le check requis `🧾 DoD self-evaluation present`
+  La validation propriétaire sur sa propre PR est liée à la tête de la revue et au SHA écrit
+  dans son message. Le contrôle relit aussi la tête courante. Le check requis `🧾 DoD self-evaluation present`
   (`scripts/ci/pr-dod-gate.mjs`) laisse l'item de preuve de revue en avis.
 - **P23.** Avant de créer, on cherche l'existant : les équivalents et leurs consommateurs, sans
   quota fixe. Un résultat nul ne prouve pas à lui seul l'absence. Source : ADR-123 D9.

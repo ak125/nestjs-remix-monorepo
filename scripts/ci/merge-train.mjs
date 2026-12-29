@@ -7,8 +7,7 @@
 //   node scripts/ci/merge-train.mjs --execute --plan-file <f>       applique le plan (workflow seul)
 //
 // Ce script ne fusionne rien, n'arme rien et n'approuve rien. Ses seules écritures sont la mise à
-// jour d'une branche de PR avec main et un commentaire par PR (voir ECRITURES). L'armement reste au
-// workflow des circuits, la fusion à GitHub quand les contrôles requis sont verts.
+// jour d'une branche de PR avec main et un commentaire par PR (voir ECRITURES). La fusion reste manuelle.
 // Le circuit d'une PR vient de merge-circuit.mjs, les contrôles requis de la protection de main :
 // rien n'est recopié ici. Aucun état n'est gardé entre deux passages : tout est relu.
 //
@@ -193,7 +192,7 @@ const court = (sha) => "`" + sha.slice(0, 8) + "`";
 const MOTIFS = {
   conflit: () => "conflit avec main. Rien n'a été forcé : résoudre le conflit sur la branche. En circuit élevé, une nouvelle approbation sera demandée.",
   controles: (d) => `contrôles requis en échec ou annulés : ${d}. Corriger, ou relancer ces contrôles.`,
-  delai: (d) => `toujours pas fusionnée après ${MAX_WAIT_MINUTES} minutes. ${d ? `Contrôles sans résultat : ${d}.` : "Contrôles rendus, mais fusion non armée ou refusée par GitHub. En circuit élevé, une nouvelle approbation relance le circuit."}`,
+  delai: (d) => `toujours pas fusionnée après ${MAX_WAIT_MINUTES} minutes. ${d ? `Contrôles sans résultat : ${d}.` : "Contrôles rendus, fusion manuelle en attente. En circuit élevé, une nouvelle approbation relance le circuit."}`,
   refus: (d) => `GitHub a refusé la mise à jour : ${d}`,
   retrait: () => "elle n'est plus autorisée à fusionner par son circuit.",
 };
@@ -205,8 +204,8 @@ export function trainMessage(etat, p) {
       return { cle: `maj:${p.newHead}`, titre: "mise à jour avec main", texte: `Sélectionnée, puis mise à jour avec main : ${court(p.headSha)} → ${p.newHead ? court(p.newHead) : "tête en attente"}. Contrôles en attente.` };
     case "attente":
       return { cle: `attente:${p.headSha}`, titre: "en cours", texte: p.approval?.mode === "empreinte"
-        ? `Accord de l'owner conservé de ${court(p.approval.from)} à ${court(p.headSha)} : ${p.approval.reason} (empreinte \`${p.approval.fingerprint.slice(0, 16)}\`). Fusion dès que les contrôles requis sont verts.`
-        : `À jour avec main sur ${court(p.headSha)}. Fusion dès que les contrôles requis sont verts.` };
+        ? `Accord de l'owner conservé de ${court(p.approval.from)} à ${court(p.headSha)} : ${p.approval.reason} (empreinte \`${p.approval.fingerprint.slice(0, 16)}\`). Fusion manuelle après réussite des contrôles requis.`
+        : `À jour avec main sur ${court(p.headSha)}. Fusion manuelle après réussite des contrôles requis.` };
     case "annulee":
       return { cle: `annulee:${p.headSha}`, titre: "accord annulé", texte: `L'accord de l'owner donné sur ${court(p.approval.from)} ne vaut pas pour ${court(p.headSha)} : ${p.approval.reason}. Une nouvelle approbation est nécessaire.` };
     case "sortie":
@@ -229,7 +228,7 @@ export function renderComment(message, previous, nowIso) {
   return [
     MARQUEUR, `<!-- merge-train:cle=${message.cle} -->`, `**Train de fusion : ${message.titre}**`, "",
     ...etapes.slice(-10), "",
-    "Le train met la branche à jour avec main. Il n'approuve rien et ne fusionne rien : les circuits décident.",
+    "Le train met la branche à jour avec main. Il n'approuve rien et ne fusionne rien : la fusion reste manuelle.",
   ].join("\n");
 }
 

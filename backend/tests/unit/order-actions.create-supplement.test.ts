@@ -46,7 +46,6 @@ function makeController() {
   const mailService = {
     sendOrderConfirmation: jest.fn(),
     sendPaymentReminder: jest.fn(),
-    sendCancellationEmail: jest.fn(),
   };
   const ordersService = {
     createSupplementOrder: jest.fn().mockResolvedValue(RESULT),

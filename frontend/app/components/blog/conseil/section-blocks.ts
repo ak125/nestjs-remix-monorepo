@@ -432,7 +432,8 @@ export function prepareSections<T extends R3Section>(sections: readonly T[]) {
     })
     .filter(
       ({ sectionType, html }) =>
-        plainText(html) && (sectionType !== "S7" || parseParts(html).length),
+        plainText(html) &&
+        (sectionType !== "S7" || parsePartGroups(html).groups.length),
     )
     .map((section, index) => ({
       ...section,
@@ -443,7 +444,7 @@ export function prepareSections<T extends R3Section>(sections: readonly T[]) {
 }
 
 /** A part of the list. No `href` when no gamme page can be served for it. */
-export interface PartItem {
+interface PartItem {
   name: string;
   href?: string;
 }
@@ -484,7 +485,7 @@ function stripTags(html: string): string {
 }
 
 /** Extract the parts of the S7 HTML content, once each. */
-export function parseParts(html: string): PartItem[] {
+function parseParts(html: string): PartItem[] {
   const parts = new Map<string, PartItem>();
   for (const match of html.matchAll(PART_RE)) {
     const href = match[1];
@@ -499,6 +500,200 @@ export function parseParts(html: string): PartItem[] {
     if (!parts.has(key)) parts.set(key, part);
   }
   return [...parts.values()];
+}
+
+/** Une ligne de « Pièces à contrôler » : le nom de la pièce et ce que la fiche en dit. */
+export interface PartLine extends PartItem {
+  /** Précision donnée par le sous-titre (« inspection au démontage »). */
+  hint?: string;
+  html?: string;
+}
+
+export interface PartGroups {
+  groups: { before: string; parts: PartLine[] }[];
+  after: string;
+}
+
+/** Une ligne de pièce commence par son nom, en gras ou en lien. */
+const NAME_START =
+  /^<(?:strong|b|a|span data-gamme-link="unresolved")(?=[\s>])/i;
+
+/** Sépare le nom de la pièce (premier élément, balises comprises) de la suite. */
+function splitName(line: string): [name: string, rest: string] | null {
+  if (!NAME_START.test(line)) return null;
+  let depth = 0;
+  for (const tag of line.matchAll(/<(\/?)(?:strong|b|a|span)\b[^>]*>/gi)) {
+    depth += tag[1] ? -1 : 1;
+    if (!depth) {
+      const end = tag.index + tag[0].length;
+      return [line.slice(0, end), line.slice(end)];
+    }
+  }
+  return null;
+}
+
+/** Retire les blocs de questions génériques rangés par erreur avec les pièces. */
+function dropFaqBlocks(html: string) {
+  let text = html;
+  for (;;) {
+    const start = text.search(/<div\b[^>]*schema\.org\/FAQPage/i);
+    if (start < 0) return text;
+    let depth = 0;
+    let end = -1;
+    for (const tag of text.slice(start).matchAll(/<(\/?)div\b[^>]*>/gi)) {
+      depth += tag[1] ? -1 : 1;
+      if (!depth) {
+        end = start + tag.index + tag[0].length;
+        break;
+      }
+    }
+    if (end < 0) return text;
+    text = text.slice(0, start) + text.slice(end);
+  }
+}
+
+/** Un lien vers une page non servie garde son texte, sans lien. */
+const dropDeadLinks = (html: string) =>
+  html.replace(
+    /<a\s[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+    (link, href: string, label: string) =>
+      isServableHref(href) ? link : label,
+  );
+
+function toPartLine(line: string): PartLine {
+  const named = splitName(line.trim());
+  if (!named) return { name: "", html: dropDeadLinks(line.trim()) };
+  const linked = parseParts(named[0]);
+  const html = named[1].replace(/^(?:\s|&nbsp;|\u{a0})*[:—–-]?\s*/u, "").trim();
+  return {
+    name: dropFinalColon(unescapeText(plainName(named[0]))),
+    ...(linked.length === 1 && linked[0].href && { href: linked[0].href }),
+    ...(/[\p{L}\d]/u.test(plainText(html)) && { html: dropDeadLinks(html) }),
+  };
+}
+
+const plainName = (html: string) =>
+  stripTags(html)
+    .replace(/#LinkGamme_\d+#/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Une pièce par sous-titre ; un sous-titre qui pose une question n'en est pas une. */
+function partsByHeading(html: string): PartGroups {
+  // Une note en italique, seule dans le dernier paragraphe, vaut pour l'ensemble.
+  const note =
+    /<p\b[^>]*>\s*<em>(?:(?!<\/?p\b)[\s\S])*<\/em>\s*<\/p>\s*$/i.exec(html);
+  const body = note ? html.slice(0, note.index) : html;
+  const start = body.search(/<h3\b/i);
+  const before = body.slice(0, start);
+  const blocks = body.slice(start).split(/(?=<h3\b)/i);
+  const parts = blocks.flatMap((block) => {
+    const [, title, text] =
+      /^<h3\b[^>]*>([\s\S]*?)<\/h3>([\s\S]*)$/i.exec(block) ?? [];
+    if (!title || title.includes("?")) return [];
+    const [name, ...hint] = unescapeText(plainName(title)).split(/\s+[—–]\s+/);
+    const href = parseParts(title)[0]?.href;
+    return [
+      {
+        name,
+        ...(href && { href }),
+        ...(hint.length && { hint: hint.join(", ") }),
+        ...(plainText(text) && { html: dropDeadLinks(text.trim()) }),
+      },
+    ];
+  });
+  return {
+    groups: parts.length ? [{ before, parts }] : [],
+    after: note?.[0] ?? "",
+  };
+}
+
+function partsByList(html: string): PartGroups {
+  const groups: PartGroups["groups"] = [];
+  let last = 0;
+  for (const list of html.matchAll(/<([uo]l)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const parts = [...list[2].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+      .filter((item) => plainText(item[1]))
+      .map((item) => toPartLine(item[1]));
+    groups.push({ before: html.slice(last, list.index), parts });
+    last = list.index + list[0].length;
+  }
+  return { groups, after: html.slice(last) };
+}
+
+function partsByDash(html: string): PartGroups {
+  const lines = html
+    .replace(/(?=<p\b)/gi, "<br>")
+    .split(/<br\s*\/?>/i)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const isPart = (line: string) => /^[-•–]\s+/.test(line);
+  const first = lines.findIndex(isPart);
+  if (first < 0) return { groups: [], after: "" };
+  const end = lines.findIndex((line, i) => i > first && !isPart(line));
+  const stop = end < 0 ? lines.length : end;
+  return {
+    groups: [
+      {
+        before: lines.slice(0, first).join("<br>"),
+        parts: lines
+          .slice(first, stop)
+          .map((line) => toPartLine(line.replace(/^[-•–]\s+/, ""))),
+      },
+    ],
+    after: lines.slice(stop).join("<br>"),
+  };
+}
+
+/**
+ * Pièces à contrôler, avec l'explication de chacune et le texte qui les entoure.
+ * Une forme inconnue ne donne que les noms des pièces liées.
+ */
+export function parsePartGroups(html: string): PartGroups {
+  const source = dropFaqBlocks(html)
+    .replace(/<hr\b[^>]*>/gi, "")
+    // Lien posé deux fois sur le même nom.
+    .replace(/<a\b[^>]*>\s*(<a\b[^>]*>[\s\S]*?<\/a>)\s*<\/a>/gi, "$1")
+    .trim();
+  const read = /<table\b/i.test(source)
+    ? null
+    : /<h3\b/i.test(source)
+      ? partsByHeading(source)
+      : /<[uo]l\b/i.test(source)
+        ? partsByList(source)
+        : partsByDash(source);
+  const texts = read && [
+    read.after,
+    ...read.groups.flatMap(({ before, parts }) => [
+      before,
+      ...parts.map((part) => part.html ?? ""),
+    ]),
+  ];
+  if (
+    read?.groups.some(({ parts }) => parts.some((part) => part.name)) &&
+    texts?.every(isBalanced)
+  )
+    return {
+      groups: read.groups.map(({ before, parts }) => ({
+        before: dropDeadLinks(before.trim()),
+        parts: uniqueParts(parts),
+      })),
+      after: dropDeadLinks(read.after.trim()),
+    };
+  const parts = parseParts(source);
+  return { groups: parts.length ? [{ before: "", parts }] : [], after: "" };
+}
+
+/** Une pièce citée deux fois sans autre explication n'apparaît qu'une fois. */
+function uniqueParts(parts: PartLine[]) {
+  const seen = new Set<string>();
+  return parts.filter((part) => {
+    const key = part.href ?? part.name.toLowerCase();
+    if (!part.html && !part.hint && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const LISTED =
@@ -542,6 +737,111 @@ function firstSentence(text: string, minLen = 30): string | null {
     : null;
 }
 
+/** Un tiret entouré d'espaces ou une flèche : la suite est une explication à part. */
+const ASIDE = /\s+[-–—]\s+|\s*→\s*/;
+/** Suite qui limite ou inverse ce qui la précède : la phrase ne se coupe pas. */
+const LIMITS =
+  /^(?:sauf|sinon|uniquement|seulement|à condition|ou)(?![a-zà-ÿ])/i;
+/** Mot d'alerte seul, sans la consigne qu'il annonce. */
+const ALERT_ONLY =
+  /^(?:attention|avertissement|important|remarque)(?![a-zà-ÿ])/i;
+
+/**
+ * Phrase sans tiret ni flèche. Ce qui précède est gardé s'il se lit seul ;
+ * une incise, une parenthèse ou une restriction ne se coupe pas.
+ */
+function beforeAside(sentence: string, minLen = 15): string | null {
+  const parts = sentence.split(ASIDE);
+  if (parts.length === 1) return sentence;
+  const head = parts[0].trim();
+  const inserted = sentence.split("→")[0].split(/\s+[-–—]\s+/).length > 2;
+  return !inserted &&
+    head.length >= minLen &&
+    !LIMITS.test(parts[1]) &&
+    !ALERT_ONLY.test(head) &&
+    head.split("(").length === head.split(")").length
+    ? head
+    : null;
+}
+
+/** Annonce que le libellé du point donne déjà : « voici les erreurs fréquentes : ». */
+const PLAIN_LEAD = new RegExp(
+  `^(?:pour choisir|après (?:le|la|les|l['’]))|${LISTED}|symptômes|signes|critères|caractéristiques|procédure`,
+  "i",
+);
+/** Condition : sans elle, la phrase qui suit change de sens. */
+const CONDITION =
+  /(?:^|[^a-zà-ÿ])(?:si|s['’]il|sauf|tant que|à froid|à chaud|moteur (?:tournant|arrêté|chaud|froid|coupé|éteint)|contact (?:mis|coupé))(?![a-zà-ÿ])/i;
+/** Au-delà, la phrase et ce qui l'introduit ne tiennent pas dans le résumé. */
+const MAX_INTRODUCED = 200;
+/** Titre propre à la ligne : « Véhicule : l'étrier doit être prévu pour… ». */
+const OWN_TITLE = /^[^.!?:;]{2,60}\s?:\s/;
+/** Annonce négative : sans elle, la ligne dirait le contraire. */
+const NEGATIVE_LEAD =
+  /(?:^|[^a-zà-ÿ])(?:ne|n['’][a-zà-ÿ]+|pas|jamais|évite[rz]|interdit[es]*|erreurs?)(?![a-zà-ÿ])/i;
+
+interface SummaryLine {
+  text: string;
+  /** Condition ou consigne qui introduit la ligne. */
+  lead?: string;
+  /** Rang de la liste introduite : sa première ligne manquante écarte les autres. */
+  list?: number;
+}
+
+/** Lignes d'une section, chacune avec la condition ou la consigne dont elle dépend. */
+function summaryLines(html: string): SummaryLine[] {
+  const lines: SummaryLine[] = [];
+  let lead = "";
+  let follows = false;
+  let list = 0;
+  const chunks = html
+    .replace(/<h\d[^>]*>([\s\S]*?)<\/h\d>/gi, "<br>\u{e000}$1<br>")
+    .replace(/<li\b[^>]*>/gi, "<br>- ")
+    .split(/<br\s*\/?>|<\/?(?:p|li|ul|ol|div|section|t[drh]|table)\b[^>]*>/i);
+  for (const chunk of chunks) {
+    const raw = stripHtml(chunk);
+    const heading = raw.startsWith("\u{e000}");
+    const text = raw.replace(/^\u{e000}?\s*(?:[-–—•]\s*)*/u, "").trim();
+    if (!text) continue;
+    if (heading || text.endsWith(":")) {
+      const last = (text.match(/[^.!?]+[.!?]*(?:\s|$)/g) ?? [text])
+        .slice(-1)[0]
+        .trim();
+      const depends =
+        CONDITION.test(last) || (!heading && !PLAIN_LEAD.test(text));
+      lead = depends ? text.replace(/^\d+\.\s*/, "") : "";
+      follows = true;
+      list += 1;
+      continue;
+    }
+    const listed = /^(?:[-–—•]|\d+\.)\s*/.test(raw);
+    if (!listed && !follows) lead = "";
+    follows = false;
+    lines.push(lead ? { text, lead, list } : { text });
+  }
+  return lines;
+}
+
+/** Phrase à montrer pour cette ligne ; null si elle ne tient pas entière. */
+function summarySentence({ text, lead }: SummaryLine): string | null {
+  const first = firstSentence(text);
+  const sentence = first && beforeAside(first);
+  if (!sentence || !lead) return sentence;
+  const whole = `${lead.replace(/\s*:?$/, "\u{a0}:")} ${sentence}`;
+  if (
+    whole.length > MAX_INTRODUCED ||
+    sentence.endsWith("…") ||
+    beforeAside(lead) !== lead
+  )
+    return null;
+  // La ligne a déjà son titre : une simple annonce n'est pas collée devant.
+  return OWN_TITLE.test(sentence) &&
+    !CONDITION.test(lead) &&
+    !NEGATIVE_LEAD.test(lead)
+    ? sentence
+    : whole;
+}
+
 interface SummaryPoint {
   label: string;
   text: string;
@@ -578,15 +878,14 @@ export function extractSummaryPoints(
     if (!section) continue;
 
     // Ligne par ligne : ni sous-titre, ni phrase d'annonce, ni lignes collées.
-    const sentence = section.content
-      .replace(/<h\d[^>]*>[\s\S]*?<\/h\d>/gi, "<br>")
-      .split(/<br\s*\/?>|<\/?(?:p|li|ul|ol|div|section|t[drh]|table)\b[^>]*>/i)
-      .map((line) => stripHtml(line).replace(/^[-–—•]\s*/, ""))
-      .filter((line) => !line.endsWith(":"))
-      .reduce<string | null>(
-        (found, line) => found ?? firstSentence(line),
-        null,
-      );
+    const refused = new Set<number>();
+    let sentence: string | null = null;
+    for (const line of summaryLines(section.content)) {
+      if (line.list && refused.has(line.list)) continue;
+      sentence = summarySentence(line);
+      if (sentence) break;
+      if (line.list) refused.add(line.list);
+    }
     if (sentence) {
       points.push({
         label:

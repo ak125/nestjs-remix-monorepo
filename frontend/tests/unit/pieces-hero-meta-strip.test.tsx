@@ -20,7 +20,9 @@ vi.mock('~/hooks/useRootData', () => ({
 
 const SERVED: ReturnPolicyResult = {
   country: 'FR',
-  returnWindowDays: 30,
+  returnWindowDays: 14,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: 'by_mail',
   returnFeesPaidBy: 'customer',
   returnFeesWaivedFor: ['item_defect', 'seller_error'],

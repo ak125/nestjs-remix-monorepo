@@ -116,16 +116,18 @@ test("closure done right → refreshed baseline matches new scan → ok", () => 
 // Mandat BI, tranche B3: R2EnricherService deleted (2), the router's RAG file
 // probe and the R4 enricher's unused RAG file load removed (2 + 2), with an
 // explicit same-PR baseline refresh (16/6 → 10/3).
-test("committed baseline totals 10 findings across 3 files without R8, the R1 batch, R2, R4 or the router", () => {
+// B4 removed the last two RAG reads of the R1 image generator (10/3 → 8/2).
+test("committed baseline totals 8 findings across 2 files after B4", () => {
   const p = join(
     process.cwd(),
     "audit/baselines/rag-authority-read-baseline.json",
   );
   const b = JSON.parse(readFileSync(p, "utf-8")) as Baseline;
   assert.equal(b.rule, "seo-no-rag-as-content-source");
-  assert.equal(b.total, 10);
-  assert.equal(Object.keys(b.files).length, 3);
+  assert.equal(b.total, 8);
+  assert.equal(Object.keys(b.files).length, 2);
   for (const closed of [
+    "backend/src/modules/admin/services/rag-gamme-reader.service.ts",
     "backend/src/modules/admin/services/r2-enricher.service.ts",
     "backend/src/modules/admin/services/r4-content-enricher.service.ts",
     "backend/src/modules/admin/services/execution-router.service.ts",

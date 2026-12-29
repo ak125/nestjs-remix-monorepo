@@ -762,7 +762,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
                           viewMode === "grid"
                             ? "bg-blue-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Vue grille"
                       >
@@ -773,7 +773,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
                           viewMode === "list"
                             ? "bg-blue-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Vue liste"
                       >
@@ -784,7 +784,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all relative ${
                           viewMode === "comparison"
                             ? "bg-blue-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Comparer"
                       >
@@ -804,7 +804,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
                           sortBy === "name"
                             ? "bg-blue-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Trier par nom (A→Z)"
                       >
@@ -815,7 +815,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
                           sortBy === "price-asc"
                             ? "bg-emerald-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Prix croissant"
                       >
@@ -826,7 +826,7 @@ export default function SearchPage() {
                         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
                           sortBy === "price-desc"
                             ? "bg-rose-500 text-white shadow-md"
-                            : "bg-white text-white hover:bg-gray-50 border border-gray-200"
+                            : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
                         }`}
                         title="Prix décroissant"
                       >

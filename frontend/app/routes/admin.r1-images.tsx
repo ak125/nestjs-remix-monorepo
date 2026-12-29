@@ -105,13 +105,11 @@ function SlotCard({
   prompt,
   onUpload,
   onForceSelect,
-  onRegenerate,
   uploading,
 }: {
   prompt: R1Prompt;
   onUpload: (ripId: number, file: File) => void;
   onForceSelect: (ripId: number) => void;
-  onRegenerate: (pgAlias: string) => void;
   uploading: number | null;
 }) {
   const meta = SLOT_META[prompt.rip_slot_id] || SLOT_META.HERO;
@@ -193,7 +191,7 @@ function SlotCard({
         <div className="flex flex-wrap gap-1.5">
           {prompt.rip_stale && (
             <Badge variant="destructive" className="text-[10px]">
-              Stale — RAG changé
+              Ancien signal de changement du RAG
             </Badge>
           )}
           {prompt.rip_rag_fields_used?.length > 0 && (
@@ -201,12 +199,12 @@ function SlotCard({
               variant="outline"
               className="text-[10px] text-blue-600 border-blue-300"
             >
-              RAG: {prompt.rip_rag_fields_used.join(", ")}
+              RAG historique · {prompt.rip_rag_fields_used.join(", ")}
             </Badge>
           )}
           {prompt.rip_rag_richness_score > 0 && (
             <Badge variant="outline" className="text-[10px]">
-              Score: {prompt.rip_rag_richness_score}
+              Ancien score · {prompt.rip_rag_richness_score}
             </Badge>
           )}
         </div>
@@ -248,16 +246,6 @@ function SlotCard({
             >
               <Check className="h-3 w-3 mr-1" />
               Activer
-            </Button>
-          )}
-          {prompt.rip_stale && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1 border-amber-400 text-amber-700 hover:bg-amber-50"
-              onClick={() => onRegenerate(prompt.rip_pg_alias)}
-            >
-              Régénérer
             </Button>
           )}
         </div>
@@ -351,17 +339,6 @@ export default function AdminR1Images() {
     [localPrompts],
   );
 
-  const handleRegenerate = useCallback(async (pgAlias: string) => {
-    const res = await fetch(
-      `/api/admin/r1-image-prompts/generate/${encodeURIComponent(pgAlias)}`,
-      { method: "POST" },
-    );
-    if (res.ok) {
-      // Reload page to get fresh prompts
-      window.location.reload();
-    }
-  }, []);
-
   const slotOrder = ["HERO", "TYPES", "PRICE", "LOCATION", "OG"];
   const sortedPrompts = [...localPrompts].sort(
     (a, b) =>
@@ -426,10 +403,6 @@ export default function AdminR1Images() {
           <CardContent className="py-12 text-center text-slate-500">
             <Image className="h-12 w-12 mx-auto mb-3 opacity-30" />
             <p>Aucun prompt image R1 pour "{pgAlias}"</p>
-            <p className="text-xs mt-1">
-              Générez les prompts via POST /api/admin/r1-image-prompts/generate/
-              {pgAlias}
-            </p>
           </CardContent>
         </Card>
       )}
@@ -443,7 +416,6 @@ export default function AdminR1Images() {
               prompt={prompt}
               onUpload={handleUpload}
               onForceSelect={handleForceSelect}
-              onRegenerate={handleRegenerate}
               uploading={uploading}
             />
           ))}

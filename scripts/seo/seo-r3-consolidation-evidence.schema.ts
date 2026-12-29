@@ -45,10 +45,11 @@ export const GammeRowSchema = z
     gamme: z.string(),
     pg_id: z.number().int(),
     pg_alias: z.string(),
-    intent_targets: z.array(z.string()),
+    // null = non disponible (aucune source gouvernée) ; [] = source lue, aucune intention.
+    intent_targets: z.array(z.string()).nullable(),
     roles: z.object({ R3: RoleSignals, R4: RoleSignals, R6: RoleSignals }).strict(),
     overlaps: z.array(OverlapPair),
-    user_intent_gap: z.array(z.string()),
+    user_intent_gap: z.array(z.string()).nullable(),
     // Owner adjustment 1 — explicit completeness gate.
     evidence_complete: z.boolean(),
     missing_signals: z.array(z.string()),

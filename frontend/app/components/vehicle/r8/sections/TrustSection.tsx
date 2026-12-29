@@ -40,7 +40,7 @@ export function TrustSection() {
             <h3 className="font-bold text-gray-900">
               {returnWindowLabel(returnPolicy)}
             </h3>
-            <p className="text-sm text-gray-500 mt-1">Satisfait ou remboursé</p>
+            <p className="text-sm text-gray-500 mt-1">Sans donner de motif</p>
           </div>
         )}
       </div>

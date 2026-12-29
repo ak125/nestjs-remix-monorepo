@@ -16,6 +16,17 @@ références analysées, faits encore à admettre, liens).
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
 
+## Vidéos étudiées, dans `08-medias.md`
+
+Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau d'observation réel
+(vue entière, extraits, images fixes, sous-titres seuls, inaccessible).
+
+| Vidéo | Moment | Type (question / geste / erreur) | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (couvert : champ / à sourcer / écarté : motif) |
+|---|---|---|---|---|---|
+
+Aucun texte repris (décision 42). Aucune image reprise, sauf licence libre selon le §7 de
+`medias.md`. La licence se note avant tout usage d'une image.
+
 ## Entrée de `02-sources.json`
 
 ```json

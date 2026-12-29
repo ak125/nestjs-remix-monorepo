@@ -2,7 +2,7 @@
 
 Source de verite pour la classification des intents utilisateur dans le systeme RAG.
 
-> **IMPORTANT :** Backend (`rag-proxy.service.ts`) et Frontend (`chat-intent.utils.ts`) DOIVENT rester en miroir. Toute modification doit etre faite aux DEUX endroits.
+> **IMPORTANT :** la classification se fait uniquement au backend, dans `classifyIntent()` (`backend/src/modules/rag-proxy/services/rag-chat.service.ts`).
 
 ---
 
@@ -171,6 +171,5 @@ route de section. La recherche passe par `POST /api/rag/search` (`dto/search.dto
 
 | Fichier | Contenu |
 |---------|---------|
-| `backend/src/modules/rag-proxy/rag-proxy.service.ts` | `classifyIntent()`, `supportedUserIntents`, `intentStats` |
-| `frontend/app/utils/chat-intent.utils.ts` | `INTENT_PATTERNS[]`, `classifyChatIntent()` |
+| `backend/src/modules/rag-proxy/services/rag-chat.service.ts` | `classifyIntent()`, `supportedUserIntents`, `intentStats` |
 | `frontend/app/utils/page-role.types.ts` | `UserIntent`, `IntentFamily`, `PageIntent`, tous les mappings |

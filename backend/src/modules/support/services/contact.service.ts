@@ -753,6 +753,9 @@ export class ContactService extends SupabaseBaseService {
         `Nouveau ticket créé: ${data.msg_id} - ${contactData.subject}`,
       );
 
+      // Avis à l'équipe, en parallèle de la confirmation au client.
+      const staffNotice = this.sendStaffNotice(data.msg_id, contactData);
+
       // Envoyer email de confirmation au client (non-bloquant)
       if (contactData.email) {
         try {
@@ -774,10 +777,33 @@ export class ContactService extends SupabaseBaseService {
         }
       }
 
+      await staffNotice;
+
       return this.toSubmittedTicket(data, contactData);
     } catch (error) {
       this.logger.error('Erreur dans submitContactForm:', error);
       throw error;
+    }
+  }
+
+  /** Avis interne d'une demande enregistrée. Non bloquant : ne rejette jamais. */
+  private async sendStaffNotice(
+    ticketId: string,
+    contactData: ContactFormData,
+  ): Promise<void> {
+    try {
+      await this.mailService.sendContactRequestNotice({
+        ticketId,
+        subject: contactData.subject,
+        name: contactData.name,
+        email: contactData.email,
+        phone: contactData.phone,
+        message: contactData.message,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Avis interne de la demande ${ticketId} non envoyé (non bloquant): ${error}`,
+      );
     }
   }
 
