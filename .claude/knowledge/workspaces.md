@@ -61,6 +61,41 @@ pas le chargement des instructions de ce dépôt. Le chargement natif de ces rè
 reste non raccordé ; aucune copie ni synchronisation n'est ajoutée. Les profils,
 configurations globales et droits restent hors du périmètre de cette simplification.
 
+### Mandat Codex sur DEV
+
+Ouvrir le worktree attribué et comparer son chemin réel, sa branche et son
+`git rev-parse HEAD` à la reprise du lot. Vérifier le titulaire, le diff et
+les non-suivis avant écriture. Le coordinateur garde les décisions, les
+modifications et le bilan. Une tâche courte ou dépendante reste dans le fil.
+
+Dans le shell de connexion, contrôler `command -v codex`, `codex --version`
+et `codex login status`. Pour un lot autorisant deux enfants, si aucune
+limite plus basse ni politique contraire ne s’applique, lancer dans ce dossier
+`codex -c agents.max_concurrent_threads_per_session=2` (CLI DEV 0.170.0).
+Cette option ne dure que pour cette session CLI. Ne pas la cumuler avec
+`agents.max_threads`. Elle ne configure ni Desktop ni les tâches planifiées.
+
+Pour deux lectures indépendantes, vérifier les permissions effectives avant
+de déléguer. Si les enfants héritent des droits d’écriture, rester séquentiel.
+Dans une session de lecture seule, donner à chacun une question, des chemins,
+une preuve attendue et une condition d’arrêt, sans sous-délégation. Fermer
+les fils terminés. Après changement de SHA, de consigne ou de diff, signaler
+l’écart et reprendre les seules conclusions qui en dépendent.
+
+Dans ChatGPT Desktop, ouvrir **Settings → Connections → SSH**, choisir
+l’hôte DEV existant puis le worktree du lot. Pour Android, utiliser
+**Control this Mac or PC** sur l’ordinateur de confiance, avec le même compte
+et le même espace. Réutiliser tout appairage valide. Garder l’ordinateur
+connecté et éveillé. Vérifier depuis le second appareil le même fil, le SHA
+et une notification. Une commande détachée qui survit à la déconnexion
+ne démontre ni la reprise du fil ni le pilotage direct du serveur.
+
+Pour approfondir un échec sans relancer les contrôles de skills, prévoir
+`CHECK_SKILLS_KEEP_FAILURES=1 bash scripts/governance/check-skills.sh`.
+Lire les seuls extraits nécessaires du dossier privé indiqué, puis retirer
+ce dossier après vérification de son chemin. Sans cette option, les sorties
+temporaires sont supprimées. Ne jamais joindre les journaux bruts au bilan.
+
 ## Contrôle du chargement
 
 Après changement, vérifier les sources dans une nouvelle session à la racine puis

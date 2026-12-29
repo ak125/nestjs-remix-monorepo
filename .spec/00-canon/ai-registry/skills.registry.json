@@ -50,13 +50,13 @@
       "type": "discipline"
     },
     {
-      "checksum": "sha256:026643b052b7e683dfa116edb36ad3ab2fad1ca398c125bcea5287a10e031d2d",
+      "checksum": "sha256:c45f0ef815fa8e24e2199bf407740cc997d1d19bccb6e05066639071f26485c1",
       "domain": "D5",
-      "last_verified": "2026-12-15",
+      "last_verified": "2026-12-25",
       "llm_safe": false,
       "metadata": {
         "spec": "agentskills.io/specification v1",
-        "version": "2.8"
+        "version": "2.12"
       },
       "name": "automecanik-digital-intelligence",
       "owners": [
@@ -280,7 +280,7 @@
       "spec_compliant": false
     },
     {
-      "checksum": "sha256:309fc1fee8930da0c7a4f1d85670df7ba43d4b498435245659017718fb3ce462",
+      "checksum": "sha256:af03f1df711ed768dcbcc7bfa44c2bc10e3c21cef514279fb8f14004d05ea23c",
       "domain": "D11",
       "last_verified": "2026-10-21",
       "llm_safe": false,
@@ -329,7 +329,7 @@
       "type": "technique"
     },
     {
-      "checksum": "sha256:2a73b361688f370178e1ee6557bf159ac32cc7cea9ccd8e389a8d6d8e45cca03",
+      "checksum": "sha256:2d1eb6c0b67017a066de1f32b9beea2651d1fbf2c75c561464b502c594c8e0ba",
       "domain": "D15",
       "last_verified": "2026-05-18",
       "llm_safe": true,
