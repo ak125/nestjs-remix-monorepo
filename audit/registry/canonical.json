@@ -80501,9 +80501,7 @@
       "domain": "D8",
       "id": "frontend/app/components/RichTextEditor.tsx",
       "importedBy": [],
-      "imports": [
-        "@tiptap/react"
-      ],
+      "imports": [],
       "kind": "config",
       "loc": 235,
       "owner": "@ak125/frontend-team",
@@ -117915,11 +117913,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "329e75a00e50f47961f57915564db96a0537f8788a5c909aee8e3ec470b54710",
+      "audit/registry/files.json": "8289fc57af65463d35af2884a76e949b1f453b8029555013eae6eb5d94f65a1f",
       "audit/registry/rpc.json": "9a4215d81b1e2bf08de550d1312b4881db1c5ad8ceef847ad046e81921caced9",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "4ba01c207be7"
+    "sotFingerprint": "3c6a7f113f97"
   },
   "runtime": [
     {
