@@ -2959,6 +2959,8 @@
       "backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np.sql",
       "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.down.sql",
       "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.sql",
+      "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql",
+      "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql",
       "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.down.sql",
       "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.sql",
       "backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7.down.sql",
@@ -3019,6 +3021,10 @@
       "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql",
       "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.down.sql",
       "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.sql",
+      "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql",
+      "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql",
+      "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql",
+      "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3216,7 +3222,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1792,
+  "runtime_files_count": 1798,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4607,6 +4613,8 @@
     "backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np.sql",
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.down.sql",
     "backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0.sql",
+    "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql",
+    "backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql",
     "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.down.sql",
     "backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu.sql",
     "backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7.down.sql",
@@ -4667,6 +4675,10 @@
     "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql",
     "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.down.sql",
     "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.sql",
+    "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql",
+    "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql",
+    "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql",
+    "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql",
     "backend/supabase/migrations/README.md",
     "frontend/app/entry.client.tsx",
     "frontend/app/entry.server.tsx",

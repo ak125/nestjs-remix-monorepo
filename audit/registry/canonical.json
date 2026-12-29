@@ -3338,6 +3338,38 @@
         "args": [
           {
             "mode": "IN",
+            "name": "p_family_id",
+            "type": "integer"
+          }
+        ],
+        "definedInMigrations": [
+          "20261226215500_get_homepage_family_gammes.sql"
+        ],
+        "domain": "UNKNOWN",
+        "id": "public.get_homepage_family_gammes",
+        "language": "sql",
+        "name": "get_homepage_family_gammes",
+        "owner": "__unassigned__",
+        "parseMode": "parsed",
+        "parseWarnings": [],
+        "returnType": "jsonb",
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "searchPath": [
+          "pg_catalog",
+          "pg_temp"
+        ],
+        "securityDefiner": true,
+        "sourceConfidence": "high",
+        "status": "LIVE",
+        "usedBy": [
+          "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+        ]
+      },
+      {
+        "args": [
+          {
+            "mode": "IN",
             "name": "p_url",
             "type": "TEXT"
           }
@@ -44578,7 +44610,8 @@
       "domain": "D1",
       "id": "backend/src/modules/catalog/catalog.controller.ts",
       "importedBy": [
-        "backend/src/modules/catalog/catalog.module.ts"
+        "backend/src/modules/catalog/catalog.module.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -44588,7 +44621,7 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
       ],
       "kind": "controller",
-      "loc": 580,
+      "loc": 615,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/catalog.controller.ts",
       "risk": "high",
@@ -45231,22 +45264,49 @@
         "manual"
       ],
       "domain": "D1",
+      "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/catalog/catalog.controller.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 211,
+      "owner": "@ak125/catalog-team",
+      "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D1",
       "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "importedBy": [
         "backend/src/modules/catalog/catalog.controller.ts",
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/catalog.service.ts",
-        "backend/src/modules/catalog/services/cache-warming.service.ts"
+        "backend/src/modules/catalog/services/cache-warming.service.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 218,
+      "loc": 271,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "high",
@@ -86149,10 +86209,11 @@
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
-        "~/components/ui/tabs"
+        "~/components/ui/tabs",
+        "~/utils/homepage-rpc.mapper"
       ],
       "kind": "config",
-      "loc": 389,
+      "loc": 479,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -86425,7 +86486,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 386,
+      "loc": 389,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -101021,7 +101082,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 249,
+      "loc": 286,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "medium",
@@ -105567,7 +105628,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 145,
+      "loc": 525,
       "owner": "@ak125",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "medium",
@@ -117820,15 +117881,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "556a836fe9824db717ec94b1ad68f0b57bcafb22e5ca30befe7bfc86d525ce3a",
+      ".spec/00-canon/repository-registry/ownership.yaml": "36431cb7e0de8b19271fd8eb48c4eccfce5462f648595ae7cdb859596207a0f6",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "a4b65413e952a59db3179a17bf227063b500375f6940fe2e77321010b6ffd2b9",
-      "audit/registry/rpc.json": "3aec1dd7712533b6c1099f0180a1db90eb64de41839344d6b6f0f90f8ad495ef",
+      "audit/registry/files.json": "b6b3317ca307947b542773a8e6469fe86e4d56da4d671ff07e80da4f30990162",
+      "audit/registry/rpc.json": "a58fc3f751ff37f05b6a3ad2452d021dd49740cde97ed05626766a3b1916a003",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "b9e6b499d1fc"
+    "sotFingerprint": "ebc5ddbfdcf1"
   },
   "runtime": [
     {

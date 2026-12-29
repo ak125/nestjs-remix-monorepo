@@ -14237,7 +14237,8 @@
       "domain": "UNKNOWN",
       "id": "backend/src/modules/catalog/catalog.controller.ts",
       "importedBy": [
-        "backend/src/modules/catalog/catalog.module.ts"
+        "backend/src/modules/catalog/catalog.module.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@auth/authenticated.guard",
@@ -14247,7 +14248,7 @@
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
       ],
       "kind": "controller",
-      "loc": 580,
+      "loc": 615,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/catalog.controller.ts",
       "risk": "low",
@@ -14865,22 +14866,48 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/catalog/catalog.controller.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 211,
+      "owner": "__unassigned__",
+      "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "importedBy": [
         "backend/src/modules/catalog/catalog.controller.ts",
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/catalog.service.ts",
-        "backend/src/modules/catalog/services/cache-warming.service.ts"
+        "backend/src/modules/catalog/services/cache-warming.service.ts",
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
       ],
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
         "@database/services/supabase-base.service",
         "@repo/database-types",
+        "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 218,
+      "loc": 271,
       "owner": "__unassigned__",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "low",
@@ -54306,10 +54333,11 @@
         "~/components/home/constants",
         "~/components/layout",
         "~/components/ui/input",
-        "~/components/ui/tabs"
+        "~/components/ui/tabs",
+        "~/utils/homepage-rpc.mapper"
       ],
       "kind": "config",
-      "loc": 389,
+      "loc": 479,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/CatalogueSection.tsx",
       "risk": "low",
@@ -54571,7 +54599,7 @@
         "~/utils/shipping-delay"
       ],
       "kind": "config",
-      "loc": 386,
+      "loc": 389,
       "owner": "__unassigned__",
       "path": "frontend/app/components/home/constants.ts",
       "risk": "low",
@@ -68680,7 +68708,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 249,
+      "loc": 286,
       "owner": "__unassigned__",
       "path": "frontend/app/utils/homepage-rpc.mapper.ts",
       "risk": "low",
@@ -73016,7 +73044,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 145,
+      "loc": 525,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/home-catalogue-search.test.tsx",
       "risk": "low",

@@ -14,7 +14,8 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { CacheInterceptor } from '@nestjs/cache-manager';
+import type { Request, Response } from 'express';
+import { CacheInterceptor, CacheKey } from '@nestjs/cache-manager';
 import { AuthenticatedGuard } from '@auth/authenticated.guard';
 import { IsAdminGuard } from '@auth/is-admin.guard';
 import { CatalogService, HomeCatalogData } from './catalog.service';
@@ -225,6 +226,16 @@ export class CatalogController {
    * GET /api/catalog/family-gammes/:familyId
    * Gammes d'une famille pour chargement on-demand (expand catalogue)
    */
+  @CacheKey((context) => {
+    const http = context.switchToHttp();
+    const request = http.getRequest<Request>();
+    if (request.query.scope === 'homepage') {
+      // Un clic explicite doit pouvoir récupérer une publication plus récente.
+      http.getResponse<Response>().setHeader('Cache-Control', 'no-store');
+      return undefined;
+    }
+    return request.method === 'GET' ? request.originalUrl : undefined;
+  })
   @Get('family-gammes/:familyId')
   @ApiOperation({
     summary: 'Gammes par famille (on-demand)',
@@ -237,14 +248,38 @@ export class CatalogController {
     example: '1',
   })
   @ApiResponse({ status: 200, description: 'Gammes récupérées avec succès' })
-  async getFamilyGammes(@Param('familyId') familyId: string) {
+  @ApiResponse({
+    status: 503,
+    description: 'Lecture indisponible pour le complément de l’accueil',
+  })
+  @ApiQuery({
+    name: 'scope',
+    required: false,
+    enum: ['homepage'],
+    description: 'Regroupement des familles visibles de l’accueil',
+  })
+  async getFamilyGammes(
+    @Param('familyId') familyId: string,
+    @Query('scope') scope?: string,
+  ) {
+    const homepage = scope === 'homepage';
     const id = parseInt(familyId, 10);
-    if (isNaN(id) || id <= 0) {
+    if (
+      isNaN(id) ||
+      id <= 0 ||
+      (homepage &&
+        (id > 2147483647 ||
+          !Number.isSafeInteger(id) ||
+          String(id) !== familyId))
+    ) {
       return { success: false, gammes: [], error: 'Invalid familyId' };
     }
-    const gammes = await this.catalogHierarchyService.getGammesByFamilyId(id);
+    const gammes = homepage
+      ? await this.catalogHierarchyService.getGammesByFamilyId(id, 'homepage')
+      : await this.catalogHierarchyService.getGammesByFamilyId(id);
     return {
       success: true,
+      ...(homepage ? { scope: 'homepage', familyId: id } : {}),
       gammes: gammes.map((g) => ({
         pg_id: g.pg_id,
         pg_alias: g.pg_alias,
