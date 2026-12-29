@@ -81689,7 +81689,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 890,
+      "loc": 976,
       "owner": "__unassigned__",
       "path": "scripts/governance/__tests__/check-instruction-refs.test.mjs",
       "risk": "low",
