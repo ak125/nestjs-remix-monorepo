@@ -40,4 +40,12 @@ describe("CommercialSidebar labels", () => {
     expect(textContent).toContain("Recherche compatibilité");
     expect(screen.getByRole("button", { name: "Déconnexion" })).toBeTruthy();
   });
+
+  it("names the claims page for what it lists", () => {
+    renderMenu();
+    expect(
+      screen.getByRole("link", { name: /Réclamations/ }).getAttribute("href"),
+    ).toBe("/commercial/returns");
+    expect(screen.queryByRole("link", { name: /Retours/ })).toBeNull();
+  });
 });

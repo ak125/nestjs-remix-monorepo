@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   DomainNotFoundException,
   BusinessRuleException,
+  DatabaseException,
   DomainValidationException,
   ErrorCodes,
 } from '@common/exceptions';
@@ -319,7 +320,11 @@ export class ClaimService extends SupabaseBaseService {
 
     if (error) {
       this.logger.error(`Failed to get claims: ${error.message}`);
-      return [];
+      // Une liste vide se lirait « aucune réclamation ».
+      throw new DatabaseException({
+        code: ErrorCodes.SUPPORT.FETCH_FAILED,
+        message: 'Lecture des réclamations impossible',
+      });
     }
 
     return (data as ClaimRow[]).map((row) => this.rowToClaim(row));

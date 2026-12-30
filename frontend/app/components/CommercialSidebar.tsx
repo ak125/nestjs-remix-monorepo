@@ -73,10 +73,10 @@ export const CommercialSidebar = memo(function CommercialSidebar({
       description: "Recherche compatibilité",
     },
     {
-      name: "Retours",
+      name: "Réclamations",
       href: "/commercial/returns",
       icon: RotateCcw,
-      description: "Gestion des retours",
+      description: "Demandes des clients",
     },
     {
       name: "Rapports",
