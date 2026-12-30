@@ -1151,17 +1151,61 @@ egal "[2] réimport avec mots-clés : aucune table modifiée" "0 " "$code $(modi
 
 echo "── Droits, garde et retour arrière"
 interdit() {
-  local r
-  if r="$(q mots "$2")"; then echec "$1" "requête acceptée"
-  elif grep -qE "$3" <<<"$r"; then passe "$1"
-  else echec "$1" "$r"; fi
+  local lib="$1"
+  shift
+  if python3 -I -B - "$(url mots)" "$MARQUEUR" "$@" <<'PYDROITS'
+import sys
+from contextlib import closing
+import psycopg2
+from psycopg2 import errorcodes, sql
+
+dsn, marque, role, objet, requete = sys.argv[1:]
+operation = requete.split()[0]
+nature = "view" if objet == "v_seo_keyword_measures_latest" else "table"
+if role == "postgres":
+    code = errorcodes.RESTRICT_VIOLATION
+    message = f"{operation} refusé sur {objet} : une mesure importée ne se réécrit pas"
+else:
+    code = errorcodes.INSUFFICIENT_PRIVILEGE
+    message = f"permission denied for {nature} {objet}"
+
+with closing(psycopg2.connect(dsn)) as connexion, connexion.cursor() as cur:
+    cur.execute("SELECT current_database(), session_user, shobj_description(oid, 'pg_database') "
+                "FROM pg_database WHERE datname=current_database()")
+    if cur.fetchone() != ("mots", "postgres", marque):
+        sys.exit("base jetable ou session incorrecte")
+    # Les erreurs d'identité et de consultation des droits ne sont jamais
+    # interceptées comme preuve de refus sur la relation.
+    cur.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
+    cur.execute("SELECT current_user, has_schema_privilege(current_user, 'public', 'USAGE')")
+    if cur.fetchone() != (role, True):
+        sys.exit("rôle ou accès au schéma incorrect")
+    if role != "postgres":
+        if operation == "UPDATE":
+            cur.execute("SELECT has_column_privilege(current_user, %s, 'volume', 'UPDATE')", ("public." + objet,))
+        else:
+            cur.execute("SELECT has_any_column_privilege(current_user, %s, 'SELECT')", ("public." + objet,))
+        if cur.fetchone() != (False,):
+            sys.exit("droit inattendu sur la relation")
+    try:
+        cur.execute(requete)
+    except psycopg2.Error as erreur:
+        if erreur.pgcode != code or erreur.diag.message_primary != message:
+            raise
+    else:
+        sys.exit("requête acceptée")
+    finally:
+        connexion.rollback()
+PYDROITS
+  then passe "$lib"
+  else echec "$lib" "identité, droit ou refus attendu non prouvé"; fi
 }
-interdit "anon ne lit pas les mesures" "SET ROLE anon; SELECT count(*) FROM __seo_keyword_observations" 'permission denied'
-interdit "authenticated ne lit pas la vue" "SET ROLE authenticated; SELECT count(*) FROM v_seo_keyword_measures_latest" 'permission denied'
-interdit "service_role ne réécrit pas un volume" "SET ROLE service_role; UPDATE __seo_keyword_observations SET volume = 1" 'permission denied'
-interdit "même le propriétaire ne réécrit pas un volume" "UPDATE __seo_keyword_observations SET volume = 1, volume_status = 'mesure'" 'ne se réécrit pas'
-interdit "suppression refusée" "DELETE FROM __seo_keyword_measure_exports" 'ne se réécrit pas'
-interdit "vidage refusé" "TRUNCATE __seo_keyword_observations" 'ne se réécrit pas'
+interdit "anon ne lit pas les mesures" anon __seo_keyword_observations "SELECT count(*) FROM public.__seo_keyword_observations"
+interdit "authenticated ne lit pas la vue" authenticated v_seo_keyword_measures_latest "SELECT count(*) FROM public.v_seo_keyword_measures_latest"
+interdit "service_role ne réécrit pas un volume" service_role __seo_keyword_observations "UPDATE public.__seo_keyword_observations SET volume = 1"
+interdit "même le propriétaire ne réécrit pas un volume" postgres __seo_keyword_observations "UPDATE public.__seo_keyword_observations SET volume = 1, volume_status = 'mesure'"
+interdit "suppression refusée" postgres __seo_keyword_measure_exports "DELETE FROM public.__seo_keyword_measure_exports"
+interdit "vidage refusé" postgres __seo_keyword_observations "TRUNCATE public.__seo_keyword_observations"
 awk '/^## Retour arrière/{s=1} s && /^```sql/{p=1; next} p && /^```/{exit} p' "$DOC" >"$TMP/retrait.sql"
 [[ -s "$TMP/retrait.sql" ]] || insuffisant "script de retrait vide"
 fichier mots "$TMP/retrait.sql" || { echec "[26] retrait" "$(cat "$TMP/psql.txt")"; exit 1; }

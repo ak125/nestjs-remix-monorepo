@@ -148,6 +148,11 @@ Les variables Git et de connexion injectées
 dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats
 ne valident pas les droits ou la charge de la base partagée.
 
+Sur la base jetable, les essais de droits vérifient la session, le rôle effectif
+et les privilèges avant chaque requête. Seul le refus PostgreSQL attendu sur
+l’objet nommé est admis. Un échec du changement de rôle invalide l’essai.
+Chaque transaction de contrôle est annulée.
+
 Les quatre anciens importeurs sont testés sous Linux avec Bubblewrap (`bwrap`).
 Chacun doit sortir avec le code 2, laisser la sortie standard vide et écrire
 exactement les quatre lignes du refus P53 à son nom sur la sortie d’erreur.
