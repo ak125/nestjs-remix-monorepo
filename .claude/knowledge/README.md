@@ -36,7 +36,7 @@ Pour poursuivre la recherche, suivre les sources de navigation ci-dessus et cons
 - `ak125/governance-vault` — **archive** (ADR, incidents, rétros) : elle explique une décision,
   sans être normative par elle-même.
 
-Distinction : `knowledge/` = STRUCTURE du codebase (où vit quoi) ; `git log` et PRs = QUAND ; `MEMORY.md` = APPRIS (règles persistantes) ; PRs = POURQUOI (détails) ; vault = CANON (décisions).
+Distinction : `knowledge/` = STRUCTURE du codebase (où vit quoi) ; `git log` et PRs = QUAND ; `MEMORY.md` = APPRIS (règles persistantes) ; PRs = POURQUOI (détails) ; journal des principes sur `main` = EN VIGUEUR ; vault = ARCHIVE (décisions passées).
 
 ## Modules backend (auto-détectés, `backend/src/modules/*`)
 

@@ -21,13 +21,26 @@ conversation ni fichier de mémoire supplémentaire :
 - Lot, date, branche, SHA, détenteur, périmètre.
 - Décision confirmée, raison, référence. Une hypothèse de l'agent reste une hypothèse.
 - État du diff et fichiers non suivis utiles.
-- Preuve : commande, résultat, SHA, chemins dont elle dépend.
+- Preuve : commande, résultat, SHA, seuls chemins dont elle dépend, écrits depuis
+  la racine Git.
 - Risque restant, hypothèse à confirmer, prochaine action.
 
-À la reprise, vérifier le détenteur, puis chaque preuve sur ses chemins :
-`git diff --quiet <SHA> -- <chemins>` et `git status --short -- <chemins>`.
-Code 0 et sortie vide : la preuve tient si données, outils et configuration
-n'ont pas changé. Sinon, ou si le SHA est introuvable, rejouer cette seule preuve.
+À la reprise, vérifier le détenteur, puis chaque preuve. Git lit les chemins depuis
+le dossier courant : passer par la racine, quel que soit le dossier de départ.
+
+```bash
+racine=$(git rev-parse --show-toplevel) &&
+git -C "$racine" ls-files --error-unmatch -- <chemins> >/dev/null &&
+git -C "$racine" diff --quiet <SHA> -- <chemins> &&
+git -C "$racine" status --short -- <chemins>
+```
+
+- Code 0 sans aucune ligne : la preuve tient si données, outils et configuration
+  n'ont pas changé. Git ne le montre pas hors de ces chemins.
+- Code 1 avec un message (chemin mal écrit, non suivi ou supprimé) ou code supérieur
+  à 1 (racine ou SHA introuvable) : rien n'est prouvé. Vérifier chemins et SHA.
+- Code 1 sans message, ou lignes affichées : écart. Ne pas réutiliser la preuve ;
+  rejouer seulement le contrôle affecté, si le mandat l'autorise, sinon le signaler.
 
 ## Claude Code
 
