@@ -279,11 +279,11 @@ describe("OrderBillingPanel", () => {
         },
       );
       submit("État Verifone", fields);
-      expect((await screen.findByRole("status")).textContent).toContain(
-        `État enregistré. ${mailText}`,
-      );
-      // Sur mobile, ce message est au-dessus de l'écran : il y est amené.
-      expect(shown).toEqual([screen.getByRole("status")]);
+      const status = await screen.findByRole("status");
+      expect(status.textContent).toContain(`État enregistré. ${mailText}`);
+      // Le message peut apparaître avant que l’effet React ne le fasse défiler.
+      await waitFor(() => expect(shown).toHaveLength(1));
+      expect(shown[0]).toBe(status);
       expect(postBody(1)).toEqual({
         url: `${BASE}/capture-state`,
         method: "POST",

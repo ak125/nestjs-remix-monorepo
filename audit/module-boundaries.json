@@ -708,7 +708,7 @@
         "scripts/wiki-generators/__tests__"
       ],
       "files_count": 246,
-      "loc_total": 68271,
+      "loc_total": 68357,
       "has_barrel": true
     },
     "search": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 576,
-      "loc_total": 124147,
+      "loc_total": 124154,
       "has_barrel": true
     },
     "upload": {
