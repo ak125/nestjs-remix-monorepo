@@ -480,6 +480,11 @@
       "reason": "Read-only optimization (migrated from P2)"
     },
     {
+      "name": "get_search_cheapest_pieces",
+      "volatility": "STABLE",
+      "reason": "SELECT only — recherche par nom de gamme : pièces vendables les moins chères par gamme (SECURITY INVOKER, service_role). Appelée par SearchSimpleService."
+    },
+    {
       "name": "get_soft_404_alternatives",
       "volatility": "STABLE",
       "reason": "Soft-404 R2 multi-tier ranking (SECURITY DEFINER, anon-grant). Called by RmAlternativesService.compute. ADR-soft-404-r2-strategy."

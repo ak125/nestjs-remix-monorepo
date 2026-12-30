@@ -3340,6 +3340,42 @@
       "usedBy": []
     },
     {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_gamme_ids",
+          "type": "integer[]"
+        },
+        {
+          "mode": "IN",
+          "name": "p_limit",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261228_search_cheapest_pieces.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_search_cheapest_pieces",
+      "language": "sql",
+      "name": "get_search_cheapest_pieces",
+      "owner": "__unassigned__",
+      "parseMode": "partially_parsed",
+      "parseWarnings": [
+        "RETURNS clause not found in 1KB lookahead"
+      ],
+      "returnType": "",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "medium",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/search/services/search-simple.service.ts"
+      ]
+    },
+    {
       "args": [],
       "definedInMigrations": [
         "20260122_sitemap_v10_dashboard.sql"
