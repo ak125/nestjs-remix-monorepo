@@ -352,18 +352,25 @@ for nombre, booleen in ((1, True), (0, False)):
 def verifier_lignes(octets, entete, lignes):
     # Les numéros désignent la première ligne physique de chaque enregistrement CSV.
     enc = "utf-16" if octets.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
-    _, _, corps = octets.decode(enc).split("\n", 2)
+    marque = next((nom for debut, nom in ((b"\xff\xfe", "utf-16-le-bom"), (b"\xfe\xff", "utf-16-be-bom"),
+                                          (b"\xef\xbb\xbf", "utf-8-bom")) if octets.startswith(debut)), "utf-8")
+    exiger(entete["encodage"] == marque, "encodage du dérivé différent")
+    def nettoyer(c):
+        return c.strip().replace("\u00a0", " ").replace("\u202f", " ")
+    heure, periode, corps = octets.decode(enc).split("\n", 2)
     sep = {"tabulation": "\t", "virgule": ",", "point-virgule": ";"}[entete["separateur"]]
     lecteur = csv.reader(io.StringIO(corps, newline=""), delimiter=sep, strict=True)
-    colonnes = [" ".join(c.split()) for c in next(lecteur)]
+    colonnes = [nettoyer(c) for c in next(lecteur)]
+    exiger(meme_json(entete["colonnes"], colonnes), "colonnes du dérivé différentes")
+    remplies = set()
     exiger(len(colonnes) == len(set(colonnes)), "colonne CSV en double")
     indices = indices_mesures(colonnes)
     premieres, mots = {}, set()
     mot, vol = colonnes.index("Keyword"), colonnes.index("Avg. monthly searches")
-    for n, r in enumerate(lignes[:3], 1):
-        exiger(r["type"] == "ligne" and type(r["ligne"]) is int and r["ligne"] == n
-               and r["statut"] == "ignoree", "préambule ou en-tête incohérent")
-    exiger(len(lignes) >= 3, "préambule incomplet")
+    debut = [dict(type="ligne", ligne=1, statut="ignoree", motif="preambule_horodatage", texte=nettoyer(heure)),
+             dict(type="ligne", ligne=2, statut="ignoree", motif="preambule_periode", texte=nettoyer(periode)),
+             dict(type="ligne", ligne=3, statut="ignoree", motif="entete")]
+    exiger(meme_json(lignes[:3], debut), "préambule ou en-tête incohérent")
     numero = lecteur.line_num + 3
     acceptees = []
     for cellules, r in zip(lecteur, lignes[3:], strict=True):
@@ -371,9 +378,11 @@ def verifier_lignes(octets, entete, lignes):
                f"ligne absente, déplacée ou répétée à {numero}")
         numero = lecteur.line_num + 3
         if not any(c.strip() for c in cellules):
-            exiger(r["statut"] == "ignoree", "ligne vide non ignorée")
+            exiger(meme_json(r, dict(type="ligne", ligne=r["ligne"], statut="ignoree", motif="ligne_vide")),
+                   "ligne vide non ignorée")
             continue
         exiger(len(cellules) == len(colonnes) and r["statut"] == "acceptee", "ligne CSV non acceptée")
+        remplies.update(i for i, cellule in enumerate(cellules) if cellule.strip())
         valeur = cellules[vol].strip().replace("\u00a0", " ").replace("\u202f", " ")
         exiger(not valeur or re.fullmatch(r"[0-9]+|[0-9]{1,3}( [0-9]{3})+", valeur), "volume invalide")
         volume = int(valeur.replace(" ", "")) if valeur else None
@@ -393,9 +402,15 @@ def verifier_lignes(octets, entete, lignes):
             premieres[forme] = r["ligne"]
         exiger(meme_json(attendu, r), f"mesures CSV différentes à la ligne {r['ligne']}")
         acceptees.append(attendu)
-    c = entete["compteurs"]
-    exiger(meme_json([c["lignes"], c["acceptees"], c["ignorees"], c["rejetees"]],
-                     [len(lignes), len(acceptees), len(lignes) - len(acceptees), 0]), "compteurs incohérents")
+    vides = [c for i, c in enumerate(colonnes) if i not in remplies]
+    exiger(meme_json(entete["colonnes_toujours_vides"], vides), "colonnes vides différentes")
+    # Calcul à partir des cellules CSV relues, jamais des compteurs JSONL.
+    compteurs = dict(lignes=len(lignes), acceptees=len(acceptees), ignorees=len(lignes) - len(acceptees),
+                     rejetees=0, volume_mesure=sum(r["volume_statut"] == "mesure" for r in acceptees),
+                     volume_zero=sum(r["volume_statut"] == "zero" for r in acceptees),
+                     volume_vide=sum(r["volume_statut"] == "vide" for r in acceptees),
+                     variantes=len(acceptees) - len(premieres))
+    exiger(meme_json(entete["compteurs"], compteurs), "compteurs incohérents")
     return acceptees
 
 

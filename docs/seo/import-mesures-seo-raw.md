@@ -94,6 +94,11 @@ la provenance, les compteurs de lignes et le statut de chaque export annoncé.
 Il reconstruit le plan depuis Git et le référentiel jetable en lecture seule.
 Il partage le moteur d’interprétation métier avec l’importeur, puis compose et
 calcule lui-même l’empreinte sans reprendre le plan de la simulation.
+Avant écriture, après écriture et au rejeu, le banc confronte au CSV les
+huit compteurs du dérivé, les deux lignes du préambule, l’encodage,
+les noms de colonnes et la liste des colonnes toujours vides. Il distingue
+les volumes mesurés, les zéros et les volumes absents et recompte les variantes.
+
 Après écriture et au rejeu, il compare le chemin canonique du dérivé, son empreinte
 et la fiche aux colonnes SQL. Il recalcule aussi le plan avec les interprétations
 stockées. Chaque empreinte doit correspondre à celle des sorties et des bilans JSON.
