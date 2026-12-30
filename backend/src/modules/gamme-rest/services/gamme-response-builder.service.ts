@@ -29,14 +29,25 @@ import {
   type NormalizeResult,
   type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
+import {
+  MAX_BLOCKS,
+  MAX_LINKS_PER_BLOCK,
+  type R1RelatedBlockKind,
+  type R1RelatedBlocksPayload,
+  type R1RelatedLink,
+} from '../types/r1-related-links.types';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
+  ANCHOR_RE,
+  HREF_ATTR_RE,
   R6GuideLinkPolicyService,
   applyGuideLinkRuleToBlocks,
   applyGuideLinkRuleToHtml,
   resolveGuideLink,
 } from '../../seo/services/r6-guide-link-policy.service';
 import {
+  R4_CONSOLIDATION_OFF,
+  type R4ConsolidationSnapshot,
   InternalLinkingService,
   R4ConsolidationPolicyService,
   applyReferenceLinkRuleToHtml,
@@ -323,26 +334,22 @@ export class GammeResponseBuilderService {
     }
 
     // ── R1 Related Resources: maillage contextuel ──
-    let relatedResources: {
-      blocks: Array<{
-        kind: string;
-        heading: string;
-        items: Array<{
-          kind: string;
-          title: string;
-          href: string;
-          reason: string;
-          score: number;
-        }>;
-      }>;
-    } = { blocks: [] };
+    const isSpringPage = pgIdNum === 188 && pgAlias === 'ressort-de-suspension';
+    let springLinksDegraded = false;
+    let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
-      relatedResources = await this.relatedResources.buildRelatedBlocks(
+      const resources = await this.relatedResources.buildRelatedBlocks(
         pgIdNum,
         pgAlias,
         pgNameSite,
+        { throwOnReadError: isSpringPage },
       );
+      if (isSpringPage && !this.hasUsableRelatedBlocks(resources)) {
+        throw new Error('Invalid R1 related links');
+      }
+      relatedResources = resources;
     } catch (e) {
+      springLinksDegraded = isSpringPage;
       this.logger.warn(
         `[R1-LINKS] related blocks failed pg_id=${pgIdNum}: ${e}`,
       );
@@ -365,6 +372,7 @@ export class GammeResponseBuilderService {
       ? resolveGuideLink(pgAlias, guideLinkSnapshot, guideLinkCtx)
       : null;
     if (buyingGuideHref) guideLinkCtx.linkedPaths.add(buyingGuideHref);
+    let relatedR4: R4ConsolidationSnapshot | undefined;
     let guideLinksChanged = 0;
     let gammeLinksDegraded = false;
     if (pageContent) {
@@ -389,6 +397,7 @@ export class GammeResponseBuilderService {
       // Liens vers les pages R4 redirigées (mandat ER) : vers leur page conseils.
       // Garde en panne : même marqueur que les liens de gamme, réponse non cachée.
       const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       const r4Links = applyReferenceLinkRuleToHtml(
         pageContent,
@@ -775,8 +784,16 @@ export class GammeResponseBuilderService {
 
     // 🚀 LCP V9: Start reference lookup early (runs in parallel with buying guide)
     const referencePromise = this.referenceService
-      .getByPgId(pgIdNum)
-      .catch(() => null);
+      .getByPgId(pgIdNum, { throwOnReadError: isSpringPage })
+      .catch(() => {
+        if (isSpringPage) {
+          springLinksDegraded = true;
+          this.logger.warn(
+            `[R1-LINKS] reference lookup failed pg_id=${pgIdNum}`,
+          );
+        }
+        return null;
+      });
 
     // 🔧 Fetch CNIT/Type Mine codes for all motorisations (parallel with buying guide)
     const uniqueTypeIds = [
@@ -900,7 +917,9 @@ export class GammeResponseBuilderService {
     const ref = await referencePromise;
     if (ref && ref.definition) {
       // Page R4 redirigée (mandat ER) : lien vers sa page conseils.
-      const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      const r4Snapshot =
+        relatedR4 ?? (await this.r4Consolidation.getSnapshot());
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       referenceData = {
         slug: ref.slug,
@@ -915,6 +934,33 @@ export class GammeResponseBuilderService {
             )
           : ref.canonicalUrl,
       };
+    }
+
+    // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
+    if (
+      isSpringPage &&
+      !springLinksDegraded &&
+      guideLinkSnapshot.conseilsAliases.has('amortisseur')
+    ) {
+      // Sans texte ni encart, un bloc peut être le seul lien vers une R4.
+      if (
+        !relatedR4 &&
+        relatedResources.blocks.some((block) =>
+          block.items.some((item) => item.href.startsWith('/reference-auto/')),
+        )
+      ) {
+        relatedR4 = await this.r4Consolidation.getSnapshot();
+        if (relatedR4.degraded) gammeLinksDegraded = true;
+      }
+      if (!relatedR4?.degraded) {
+        this.addAmortisseurLink(
+          relatedResources,
+          guideLinkCtx.linkedPaths,
+          pageContent,
+          relatedR4,
+          referenceData?.canonicalUrl,
+        );
+      }
     }
 
     // 🔧 Await CNIT/Type Mine codes and build technicalCodes
@@ -1129,11 +1175,104 @@ export class GammeResponseBuilderService {
         buying_guide_gate_reasons: antiWikiGate.ok
           ? null
           : antiWikiGate.reasons.join(','),
-        // 1 : liens de gamme non vérifiés (repli) ou garde R4 en panne —
-        // réponse à ne pas cacher.
-        gamme_links_degraded: gammeLinksDegraded ? 1 : 0,
+        // Une réponse dont le maillage reste à vérifier ne doit pas être cachée.
+        gamme_links_degraded: gammeLinksDegraded || springLinksDegraded ? 1 : 0,
       },
     };
+  }
+
+  // Le cache RPC peut contenir un JSON incomplet malgré son type déclaré.
+  // Vérifier avant le décompte et la résolution de chaque adresse.
+  private hasUsableRelatedBlocks(payload: R1RelatedBlocksPayload): boolean {
+    const kinds = new Set<R1RelatedBlockKind>([
+      'avoid-confusion',
+      'buying-guide',
+      'understand-maintain',
+      'compatible-parts',
+    ]);
+    const text = (value: unknown) =>
+      typeof value === 'string' && value.trim().length > 0;
+    return (
+      Array.isArray(payload?.blocks) &&
+      payload.blocks.length <= MAX_BLOCKS &&
+      payload.blocks.every(
+        (block) =>
+          kinds.has(block?.kind) &&
+          text(block.heading) &&
+          Array.isArray(block.items) &&
+          block.items.length <= MAX_LINKS_PER_BLOCK &&
+          block.items.every(
+            (item) =>
+              kinds.has(item?.kind) &&
+              typeof item.href === 'string' &&
+              item.href.startsWith('/') &&
+              !item.href.startsWith('//') &&
+              !/[\\\s]/.test(item.href) &&
+              text(item.title) &&
+              typeof item.reason === 'string' &&
+              Number.isFinite(item.score),
+          ),
+      )
+    );
+  }
+
+  private addAmortisseurLink(
+    { blocks }: R1RelatedBlocksPayload,
+    linkedPaths: ReadonlySet<string>,
+    html: string | null | undefined,
+    snapshot: R4ConsolidationSnapshot | undefined,
+    referenceHref?: string | null,
+  ): void {
+    const href = '/blog-pieces-auto/conseils/amortisseur';
+    const targets = new Set([href]);
+    if (snapshot?.enabled) {
+      for (const [slug, target] of snapshot.redirects) {
+        if (target !== href) continue;
+        // L'adresse R4 avant redirection se construit via l'API publique SEO.
+        const source = referenceLinkPath(slug, R4_CONSOLIDATION_OFF, href);
+        if (source) targets.add(source);
+      }
+    }
+    const isGuide = (value?: string | null) => {
+      if (!value) return false;
+      const origin = 'https://www.automecanik.com';
+      const url = URL.parse(value, origin);
+      if (url?.origin !== origin) return false;
+      const path = url.pathname.replace(/\/$/, '');
+      return targets.has(path);
+    };
+    if (
+      linkedPaths.has(href) ||
+      isGuide(referenceHref) ||
+      blocks.some((block) => block.items.some((item) => isGuide(item.href)))
+    ) {
+      return;
+    }
+    // La règle R4 peut ajouter un lien conseils après le premier relevé R6.
+    for (const anchor of (html ?? '').matchAll(ANCHOR_RE)) {
+      if (isGuide(HREF_ATTR_RE.exec(anchor[1])?.[3])) return;
+    }
+
+    const link: R1RelatedLink = {
+      kind: 'avoid-confusion',
+      title: 'Consulter le guide de l’amortisseur',
+      href,
+      reason:
+        'Comparez le rôle de chaque pièce et les points à contrôler avant de choisir.',
+      score: 0,
+    };
+    const existing = blocks.find((block) => block.kind === link.kind);
+    if (existing) {
+      if (existing.items.length < MAX_LINKS_PER_BLOCK) {
+        existing.items.push(link);
+      }
+    } else if (blocks.length < MAX_BLOCKS) {
+      blocks.push({
+        kind: link.kind,
+        heading: 'Ressort de suspension ou amortisseur ?',
+        items: [link],
+      });
+    }
   }
 
   /**
