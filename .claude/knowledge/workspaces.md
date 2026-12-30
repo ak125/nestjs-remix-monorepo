@@ -13,9 +13,21 @@ Les chemins ci-dessous sont relatifs à la racine Git du checkout utilisé.
 ## Mémoire et reprise
 
 Ne pas supposer une mémoire distincte par workspace : vérifier le chemin indiqué
-par le runtime. Pour une reprise, lire un extrait borné du journal et revalider
-les états, phases et décomptes historiques contre le checkout et ses preuves.
-La présence d'un agent ou d'une route ne prouve pas son activation.
+par le runtime. La présence d'un agent ou d'une route ne prouve pas son activation.
+
+Un lot interrompu laisse cette fiche dans son rapport, relue, sans copie de la
+conversation ni fichier de mémoire supplémentaire :
+
+- Lot, date, branche, SHA, détenteur, périmètre.
+- Décision confirmée, raison, référence. Une hypothèse de l'agent reste une hypothèse.
+- État du diff et fichiers non suivis utiles.
+- Preuve : commande, résultat, SHA, chemins dont elle dépend.
+- Risque restant, hypothèse à confirmer, prochaine action.
+
+À la reprise, vérifier le détenteur, puis chaque preuve sur ses chemins :
+`git diff --quiet <SHA> -- <chemins>` et `git status --short -- <chemins>`.
+Code 0 et sortie vide : la preuve tient si données, outils et configuration
+n'ont pas changé. Sinon, ou si le SHA est introuvable, rejouer cette seule preuve.
 
 ## Claude Code
 
