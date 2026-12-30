@@ -230,6 +230,7 @@ from collections import Counter
 from pathlib import Path
 
 from datetime import date, datetime
+from decimal import Decimal
 
 import psycopg2
 import yaml
@@ -250,6 +251,67 @@ def exiger(condition, message):
         sys.exit(message)
 
 
+# Reconstruction depuis les cellules, sans exécuter le normaliseur de RAW.
+champs = {
+    "Currency": "devise", "Variation sur trois mois": "variation_3_mois",
+    "Variation YoY": "variation_annuelle", "Competition": "concurrence",
+    "Competition (indexed value)": "concurrence_indice",
+    "Top of page bid (low range)": "enchere_basse", "Top of page bid (high range)": "enchere_haute",
+    "Ad impression share": "part_impressions_annonces",
+    "Organic impression share": "part_impressions_naturelles",
+    "Organic average position": "position_naturelle", "In account?": "dans_le_compte",
+    "In plan?": "dans_le_plan",
+}
+mois = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+entier = re.compile(r"[0-9]+|[0-9]{1,3}( [0-9]{3})+")
+
+
+def indices_mesures(colonnes):
+    simples, mensuels = {}, {}
+    for i, nom in enumerate(colonnes):
+        if nom in ("Keyword", "Avg. monthly searches"):
+            continue
+        if nom in champs:
+            simples[i] = champs[nom]
+        else:
+            date_mois = re.fullmatch(r"Searches: ([A-Za-z]{3}) ([0-9]{4})", nom)
+            exiger(date_mois and date_mois[1] in mois, "colonne CSV inconnue")
+            mensuels[i] = f"{date_mois[2]}-{mois.index(date_mois[1])+1:02d}"
+    return simples, mensuels
+
+
+def mesures_csv(cellules, simples, mensuels):
+    resultat, par_mois, erreurs = {}, {}, []
+    for indices in (simples, mensuels):
+        for i, cle in indices.items():
+            texte = cellules[i].strip().replace("\u00a0", " ").replace("\u202f", " ")
+            if not texte:
+                continue
+            if indices is mensuels or cle == "concurrence_indice":
+                if entier.fullmatch(texte):
+                    cible = par_mois if indices is mensuels else resultat
+                    cible[cle] = int(texte.replace(" ", ""))
+                    continue
+            elif cle in ("enchere_basse", "enchere_haute", "position_naturelle"):
+                if re.fullmatch(r"-?[0-9]+([.,][0-9]+)?", texte):
+                    resultat[cle] = format(Decimal(texte.replace(",", ".")), "f")
+                    continue
+            else:
+                resultat[cle] = texte
+                continue
+            erreurs.append(f"{cle}={texte}")
+    if par_mois:
+        resultat["volumes_mensuels"] = par_mois
+    if erreurs:
+        resultat["champs_illisibles"] = erreurs
+    return resultat
+
+
+def meme_json(a, b):
+    # En Python True == 1. Le contrat JSON impose aussi le type.
+    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
+
+
 def verifier_lignes(octets, entete, lignes):
     # Les numéros désignent la première ligne physique de chaque enregistrement CSV.
     enc = "utf-16" if octets.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
@@ -258,6 +320,8 @@ def verifier_lignes(octets, entete, lignes):
     lecteur = csv.reader(io.StringIO(corps, newline=""), delimiter=sep, strict=True)
     colonnes = [" ".join(c.split()) for c in next(lecteur)]
     exiger(len(colonnes) == len(set(colonnes)), "colonne CSV en double")
+    indices = indices_mesures(colonnes)
+    premieres, mots = {}, set()
     mot, vol = colonnes.index("Keyword"), colonnes.index("Avg. monthly searches")
     for n, r in enumerate(lignes[:3], 1):
         exiger(r["type"] == "ligne" and type(r["ligne"]) is int and r["ligne"] == n
@@ -277,10 +341,21 @@ def verifier_lignes(octets, entete, lignes):
         exiger(not valeur or re.fullmatch(r"[0-9]+|[0-9]{1,3}( [0-9]{3})+", valeur), "volume invalide")
         volume = int(valeur.replace(" ", "")) if valeur else None
         statut = "vide" if volume is None else "zero" if volume == 0 else "mesure"
-        exiger(unicodedata.normalize("NFC", cellules[mot].strip()) == r["keyword"]
-               and (r["volume"] is None or type(r["volume"]) is int)
-               and (volume, statut) == (r["volume"], r["volume_statut"]), "valeurs CSV différentes")
-        acceptees.append(r)
+        texte = unicodedata.normalize("NFC", cellules[mot].strip())
+        forme = texte.lower().translate(str.maketrans("‘’‛'-_", "      "))
+        forme = "".join(c for c in unicodedata.normalize("NFD", forme) if unicodedata.category(c) != "Mn")
+        forme = " ".join(forme.split())
+        exiger(forme and texte not in mots, "mot vide ou dupliqué")
+        mots.add(texte)
+        attendu = dict(type="ligne", ligne=r["ligne"], statut="acceptee", motif=None,
+                       keyword=texte, keyword_normalise=forme, volume=volume, volume_statut=statut,
+                       **mesures_csv(cellules, *indices))
+        if forme in premieres:
+            attendu["variante_de_ligne"] = premieres[forme]
+        else:
+            premieres[forme] = r["ligne"]
+        exiger(meme_json(attendu, r), f"mesures CSV différentes à la ligne {r['ligne']}")
+        acceptees.append(attendu)
     c = entete["compteurs"]
     exiger((c["lignes"], c["acceptees"], c["ignorees"], c["rejetees"]) ==
            (len(lignes), len(acceptees), len(lignes) - len(acceptees), 0), "compteurs incohérents")
@@ -414,7 +489,7 @@ for cle, chemin, version, *stocke in exports:
                and mot == ligne["keyword"] and volume == ligne["volume"]
                and statut == ligne["volume_statut"] and forme == ligne["keyword_normalise"]
                and variante == ligne.get("variante_de_ligne")
-               and valeurs == {k: ligne[k] for k in mesures if k in ligne}, f"{chemin} ligne {numero}")
+               and meme_json(valeurs, {k: ligne[k] for k in mesures if k in ligne}), f"{chemin} ligne {numero}")
         volumes[statut] += 1
 
 verifier_empreinte(interpretations_sql)
