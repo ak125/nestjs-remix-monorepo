@@ -113,3 +113,24 @@ def test_mauvais_lien_a_insertion(monkeypatch):
     p.rapprocher(None, export, 1, {4: 72})
     with pytest.raises(p.imp.Refus, match="liens_differents"):
         p.rapprocher(None, export, 1, {4: 73})
+
+
+@pytest.mark.parametrize("ancien,nouveau", [(1, True), (0, False), (1, 1.0), (None, False)])
+def test_types_manifeste(ancien, nouveau):
+    fiche = {"schema_version": 1, "cible": {"ids": [ancien]}}
+    assert p.meme_valeur(fiche, {"cible": {"ids": [ancien]}, "schema_version": 1})
+    assert not p.meme_valeur(fiche, {**fiche, "cible": {"ids": [nouveau]}})
+
+
+def test_type_mesure_mensuelle(monkeypatch):
+    mois = {"2026-01": 0}
+    ligne = dict(ligne=4, keyword="test", keyword_normalise="test", volume=0, volume_statut="zero",
+                 volumes_mensuels=mois)
+    export = SimpleNamespace(pg_id=1, acceptees=[ligne], interpretations=[None])
+    monkeypatch.setattr(p.imp, "_interpretation", lambda _: [])
+    mesures = {"volumes_mensuels": mois.copy()}
+    monkeypatch.setattr(p.imp, "_lignes", lambda *a: [(4, "test", "test", None, 0, "zero", mesures, 1, None)])
+    p.rapprocher(None, export, 1)
+    mesures["volumes_mensuels"]["2026-01"] = False
+    with pytest.raises(p.imp.Refus, match="mesures_differentes"):
+        p.rapprocher(None, export, 1)

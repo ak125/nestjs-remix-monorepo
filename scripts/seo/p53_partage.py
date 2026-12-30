@@ -105,6 +105,17 @@ def verifier_droits(conn):
                    "gardes_"+table)
 
 
+def meme_valeur(a, b):
+    """Comparer les résultats SQL, y compris les types des valeurs JSON imbriquées."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(meme_valeur(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(meme_valeur(x, y) for x, y in zip(a, b, strict=True))
+    return a == b
+
+
 def verifier_provenance(conn, export, cle, *, lot=None, plan=None):
     fiche = export.fiche
     lignes = imp._lignes(conn, """SELECT batch_raw_commit, batch_raw_merged, plan_sha256,
@@ -115,7 +126,7 @@ def verifier_provenance(conn, export, cle, *, lot=None, plan=None):
         FROM public.__seo_keyword_measure_exports WHERE id=%s""", (cle,))
     exiger(len(lignes) == 1, "export_introuvable")
     commit, fusion, preuve, *valeurs = lignes[0]
-    exiger(fusion and (lot is None or (commit, preuve) == (lot.commit, plan)), "lot_different")
+    exiger(fusion is True and (lot is None or (commit, preuve) == (lot.commit, plan)), "lot_different")
     attendu = [
         export.manifest_id, export.chemin, export.commit, export.source_sha256, export.derive,
         export.derive_sha256, imp.VERSION_CONTRAT, imp.regles.REGLES_VERSION, fiche["outil"],
@@ -124,7 +135,7 @@ def verifier_provenance(conn, export, cle, *, lot=None, plan=None):
         *(imp._connu(fiche[k]) for k in ("pays", "langue", "mots_cles_depart")),
         fiche.get("motif_inconnu") or {}, fiche.get("devise"), "gamme", export.pg_id, None,
         len(export.lignes), len(export.acceptees), fiche]
-    exiger(valeurs == attendu, "provenance_differente")
+    exiger(meme_valeur(valeurs, attendu), "provenance_differente")
 
 
 def rapprocher(conn, export, cle, liens=None):
@@ -136,9 +147,9 @@ def rapprocher(conn, export, cle, liens=None):
               l["volume"], l["volume_statut"], {k: l[k] for k in imp.CHAMPS_MESURE if k in l},
               export.pg_id, *imp._interpretation(i))
              for l, i in zip(export.acceptees, export.interpretations, strict=True)]
-    exiger([r[:-1] for r in actuel] == prevu, "mesures_differentes")
+    exiger(meme_valeur([r[:-1] for r in actuel], prevu), "mesures_differentes")
     if liens is not None:
-        exiger(all(r[-1] == liens.get(r[0]) for r in actuel), "liens_differents")
+        exiger(all(meme_valeur(r[-1], liens.get(r[0])) for r in actuel), "liens_differents")
 
 
 def preparer(conn, lot):
