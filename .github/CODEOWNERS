@@ -47,6 +47,7 @@
 # Paiements (zone STOP de CLAUDE.md)
 /backend/src/modules/payments/                    @ak125
 /frontend/tests/unit/admin-order-billing-panel.test.tsx  @ak125
+/frontend/tests/unit/admin-order-cancel-no-mail.test.tsx @ak125
 
 # Prix et stock (zone STOP de CLAUDE.md)
 /backend/src/modules/pricing/                                 @ak125
