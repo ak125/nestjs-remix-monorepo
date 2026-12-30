@@ -108,7 +108,12 @@ dans le catalogue avant ajout. Les modèles et motorisations ne couvrent qu'un �
 
 Pour figer la taille du lot du 26 décembre, ajouter les deux variables facultatives
 `SEO_EXPECTED_EXPORTS=43` et `SEO_EXPECTED_OBSERVATIONS=30312` à la commande du banc.
-Utiliser le SHA complet dans un dépôt avec historique et référence `origin/main` à jour.
+Utiliser le SHA complet dans un dépôt avec historique complet et référence
+`origin/main` à jour. Le banc refuse un clone superficiel ou une ascendance
+modifiée par `info/grafts`, y compris pour un lot non fusionné. Il vérifie
+l’historique avant de démarrer PostgreSQL puis avant chaque passage du lot.
+Un fichier peut avoir les mêmes octets dans un clone tronqué sans que son
+commit d’origine puisse y être établi.
 Le banc refuse par défaut les commits hors de cette référence. Pour une proposition de
 confiance déjà relue, `SEO_ALLOW_UNMERGED=1` permet l'essai sur la base jetable.
 Avant la première écriture, le banc relit les lignes des CSV du commit et vérifie

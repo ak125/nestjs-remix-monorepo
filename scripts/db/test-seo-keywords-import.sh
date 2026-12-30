@@ -22,7 +22,7 @@ unset DSN_FORCE simulation_attendue SEO_IMPORT_DATABASE_URL PGSERVICE PGHOSTADDR
 # -C seul ne neutralise pas un dépôt, un index ou une configuration hérités.
 for variable_git in "${!GIT_@}"; do unset "$variable_git"; done
 export LC_ALL=C.UTF-8 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
-export GIT_TERMINAL_PROMPT=0 GIT_ATTR_NOSYSTEM=1
+export GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 GIT_ATTR_NOSYSTEM=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="${PGIMAGE:-postgres:17-alpine}"
@@ -62,9 +62,19 @@ git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "co
 
 # Vérifier l'appartenance sans utiliser le verdict de l'importeur.
 controle_reference() {
-  local reference refs
+  local reference refs partiel greffes
+  # Un clone superficiel peut présenter le dernier commit disponible comme
+  # origine du CSV, même si ses octets sont identiques à ceux d'un parent.
+  partiel="$(git -C "$SEO_RAW_REPO" rev-parse --is-shallow-repository)" ||
+    insuffisant "profondeur RAW illisible"
+  [[ $partiel == false ]] || insuffisant "historique RAW tronqué"
+  greffes="$(git -C "$SEO_RAW_REPO" rev-parse --path-format=absolute --git-path info/grafts)" ||
+    insuffisant "chemin des greffes RAW illisible"
+  [[ $greffes == /* && ! -e $greffes && ! -L $greffes ]] || insuffisant "ascendance RAW modifiée par greffes"
   reference="$(git -C "$SEO_RAW_REPO" rev-parse --verify 'refs/remotes/origin/main^{commit}')" ||
     insuffisant "origin/main RAW inaccessible"
+  git -C "$SEO_RAW_REPO" rev-list --count "$SEO_RAW_COMMIT" "$reference" >/dev/null ||
+    insuffisant "historique RAW incomplet"
   refs="$(git -C "$SEO_RAW_REPO" for-each-ref --format='%(refname)' --contains="$SEO_RAW_COMMIT" refs/remotes/origin/main)" ||
     insuffisant "ascendance RAW illisible"
   if [[ $refs == refs/remotes/origin/main ]]; then fusion_attendue=1
