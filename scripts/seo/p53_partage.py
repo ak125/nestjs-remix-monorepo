@@ -62,7 +62,7 @@ def verifier_droits(conn):
         return imp._lignes(conn, q, args)
 
     exiger(sql("""SELECT 1 FROM pg_roles r WHERE rolname=current_user AND current_user=%s
-        AND session_user=current_user AND current_database()='postgres'
+        AND rolcanlogin AND rolconnlimit=1 AND session_user=current_user AND current_database()='postgres'
         AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit)
         AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
         AND NOT has_schema_privilege('public','CREATE')
@@ -75,7 +75,8 @@ def verifier_droits(conn):
         AND (has_any_column_privilege(c.oid,'INSERT,UPDATE')
              OR has_table_privilege(c.oid,'DELETE,TRUNCATE,TRIGGER')) LIMIT 1""", EXPORTS, LIGNES),
            "ecriture_hors_perimetre")
-    exiger(not sql("""SELECT 1 FROM pg_proc p WHERE p.pronamespace='public'::regnamespace
+    exiger(not sql("""SELECT 1 FROM pg_proc p
+        WHERE has_schema_privilege(p.pronamespace,'USAGE')
         AND p.prorettype NOT IN ('trigger'::regtype,'event_trigger'::regtype)
         AND p.prosecdef AND has_function_privilege(p.oid,'EXECUTE') LIMIT 1"""),
            "execution_privilegiee")
@@ -95,6 +96,8 @@ def verifier_droits(conn):
                 AND has_table_privilege(c.oid,'INSERT') AND has_table_privilege(c.oid,'SELECT')
                 AND EXISTS (SELECT FROM pg_policy WHERE polrelid=c.oid AND polname='p53_ajout'
                   AND polcmd='a' AND polwithcheck IS NOT NULL AND current_user::regrole=ANY(polroles))
+                AND NOT EXISTS (SELECT FROM pg_policy WHERE polrelid=c.oid AND polpermissive
+                    AND polcmd IN ('a','*') AND 0=ANY(polroles))
                 AND 3=(SELECT count(*) FROM pg_trigger WHERE tgrelid=c.oid AND tgenabled IN ('O','A')
                     AND ((tgname IN (%s,%s) AND tgfoid='public.__seo_keyword_measures_guard()'::regprocedure)
                       OR (tgname=%s AND tgfoid='public.enforce_agent_write_scope()'::regprocedure)))""",

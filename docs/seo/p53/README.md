@@ -8,22 +8,28 @@ d'ajout dans `__seo_keywords`. Il ne classe pas les mots-clés et ne modifie pas
 ## Conditions de passage
 
 1. Faire relire séparément ce changement, la proposition de rôle et son retrait.
-   Le banc de la PR #2502 ne les livre pas. Attendre la décision du propriétaire sur
-   la levée du blocage, la migration de provenance et la mise en service. L'exception
-   DoD5 de #2502 ne s'étend pas à ces opérations.
-2. Avant tout changement partagé, vérifier la sauvegarde restaurable, les verrous
-   de la clé étrangère, la fenêtre et le registre. Isoler la migration
-   `20261213_seo_keyword_measure_provenance` selon le circuit manuel approuvé.
-   Ne pas lancer tout le retard du registre. Contrôler tables, vue, garde,
-   triggers, politiques RLS et checksum après application.
+   Le banc de la PR #2502 ne les livre pas. Obtenir des décisions distinctes
+   du propriétaire sur le lot initial et sur le suivi des nouveaux dépôts.
+2. Vérifier le registre et l'empreinte de
+   `20261213_seo_keyword_measure_provenance`, déjà appliquée sur la cible
+   le 30 décembre 2026. Ne pas la rejouer. Contrôler tables, vue, garde,
+   triggers et politiques RLS. Tout écart suspend la préparation.
+   Confirmer la sauvegarde restaurable et la fenêtre avant de modifier les droits.
 3. Le DBA doit examiner les fonctions accessibles via PUBLIC, les privilèges
    par défaut et les utilisateurs de la base. Le pilote refuse toute routine
-   SECURITY DEFINER de public directement exécutable par le rôle. Les fonctions
+   SECURITY DEFINER directement exécutable dans un schéma accessible. Les fonctions
    de déclenchement sont contrôlées séparément. En cas de refus, inventorier
    les bénéficiaires et les dépendances avec le DBA avant tout changement.
    Ne pas révoquer de droits à PUBLIC pour débloquer ce service sans revue
    des autres consommateurs. Le script `role.sql` est une proposition
-   hors migrations. Il échoue si le rôle existe ou si une table n'a pas RLS.
+   hors migrations. L'exécuter seulement après revue, avec arrêt sur erreur.
+   La transaction refuse un rôle préexistant, une table sans RLS, une routine
+   privilégiée accessible, une politique permissive publique d'insertion sur
+   les mesures ou des droits d'écriture excessifs dans public. Elle ne change
+   aucun droit de PUBLIC. NOINHERIT ne soustrait pas un rôle à PUBLIC.
+   Au 30 décembre, sept routines sont concernées, dont deux peuvent régénérer
+   des caches. Refaire cet inventaire et valider les consommateurs avant tout
+   changement. Le pilote revérifie les accès à chaque exécution.
    Le rôle est créé NOLOGIN. Vérifier les droits effectifs et les deux fonctions
    de correspondance véhicule avant de provisionner un accès dédié, jamais le
    compte de service. Prévoir la rotation et la révocation du secret.
