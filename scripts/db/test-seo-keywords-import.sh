@@ -179,9 +179,8 @@ q postgres "CREATE DATABASE avant" || insuffisant "base avant"
 fichier avant "$FIXTURE" || insuffisant "fixture : $(cat "$TMP/psql.txt")"
 q postgres "CREATE DATABASE modele TEMPLATE avant" || insuffisant "base modèle"
 fichier modele "$MIGRATION" && passe "migration appliquée" || { echec "migration" "$(cat "$TMP/psql.txt")"; exit 1; }
-schema modele >"$TMP/schema1" && fichier modele "$MIGRATION" && schema modele >"$TMP/schema2" ||
-  { echec "rejeu migration" "$(cat "$TMP/psql.txt")"; exit 1; }
-identiques "migration rejouée sans effet" "$TMP/schema1" "$TMP/schema2"
+schema modele >"$TMP/schema1"; fichier modele "$MIGRATION"; schema modele >"$TMP/schema2"
+egal "migration rejouée sans effet" "" "$(diff "$TMP/schema1" "$TMP/schema2" | head -5)"
 
 plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
 
@@ -869,11 +868,9 @@ compteurs="SELECT json_build_array(ga_pg_id, v2_count, v3_count, v4_count, v5_co
 q avant "$compteurs" >"$TMP/ag-avant" || insuffisant "compteurs initiaux"
 q mots "$compteurs" >"$TMP/ag-apres" || insuffisant "compteurs après retrait"
 identiques "[26] compteurs d'agrégats comme avant" "$TMP/ag-avant" "$TMP/ag-apres"
-fichier mots "$RETOUR" || { echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"; exit 1; }
-schema avant >"$TMP/schema-avant" && schema mots >"$TMP/schema-mots" || insuffisant "lecture des schémas"
-identiques "[26] .down.sql : schéma d'origine" "$TMP/schema-avant" "$TMP/schema-mots"
-fichier mots "$MIGRATION" || { echec "[26] réapplication de la migration" "$(cat "$TMP/psql.txt")"; exit 1; }
-ecrire mots "$BASE"
+fichier mots "$RETOUR" || echec "[26] .down.sql" "$(cat "$TMP/psql.txt")"
+egal "[26] .down.sql : schéma d'origine" "" "$(diff <(schema avant) <(schema mots) | head -5)"
+fichier mots "$MIGRATION"; ecrire mots "$BASE"
 egal "[26] migration puis import rejoués après retour arrière" "0 5318" "$code $(champ totaux.observations_nouvelles)"
 
 echo "── Anciennes voies"
