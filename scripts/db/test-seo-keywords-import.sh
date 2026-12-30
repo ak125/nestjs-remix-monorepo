@@ -312,6 +312,22 @@ def meme_json(a, b):
     return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
 
 
+def meme_provenance(stocke, attendu):
+    # PostgreSQL rend les dates sous forme d’objets Python. Conserver la
+    # comparaison des instants, sans convertir les autres champs en texte.
+    return len(stocke) == len(attendu) and all(
+        type(a) is type(b) and (a == b if isinstance(b, date) else meme_json(a, b))
+        for a, b in zip(stocke, attendu, strict=True))
+
+
+# Un changement de type imbriqué dans le manifeste doit invalider le relevé.
+for nombre, booleen in ((1, True), (0, False)):
+    temoin = [{"cible": {"ids": [nombre]}}]
+    exiger(meme_provenance(temoin, temoin)
+           and not meme_provenance([{"cible": {"ids": [booleen]}}], temoin),
+           "types JSON confondus dans la provenance")
+
+
 def verifier_lignes(octets, entete, lignes):
     # Les numéros désignent la première ligne physique de chaque enregistrement CSV.
     enc = "utf-16" if octets.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
@@ -357,8 +373,8 @@ def verifier_lignes(octets, entete, lignes):
         exiger(meme_json(attendu, r), f"mesures CSV différentes à la ligne {r['ligne']}")
         acceptees.append(attendu)
     c = entete["compteurs"]
-    exiger((c["lignes"], c["acceptees"], c["ignorees"], c["rejetees"]) ==
-           (len(lignes), len(acceptees), len(lignes) - len(acceptees), 0), "compteurs incohérents")
+    exiger(meme_json([c["lignes"], c["acceptees"], c["ignorees"], c["rejetees"]],
+                     [len(lignes), len(acceptees), len(lignes) - len(acceptees), 0]), "compteurs incohérents")
     return acceptees
 
 
@@ -368,27 +384,28 @@ exiger(sources, "aucun CSV de gamme")
 def verifier_bilan(nom, etat):
     bilan = json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
     mode = "essai_a_blanc" if nom == "simulation" else "execution"
-    exiger(bilan["version_regles"] == REGLES_VERSION and bilan["version_contrat"] == 1, "version inattendue")
+    exiger(meme_json(bilan["version_regles"], REGLES_VERSION) and meme_json(bilan["version_contrat"], 1), "version inattendue")
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
     exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
            "ascendance Git incohérente")
     exiger(bilan["commit_raw"] == commit and bilan["plan_empreinte"] == plan, "plan ou commit différent")
-    exiger(bilan["exports_verifies"] == len(sources) and bilan["exports_en_attente"] == [], "lot incomplet")
-    exiger(bilan["exports_par_etat"] == {etat: len(sources)}, "états inattendus")
+    exiger(meme_json(bilan["exports_verifies"], len(sources)) and bilan["exports_en_attente"] == [], "lot incomplet")
+    exiger(meme_json(bilan["exports_par_etat"], {etat: len(sources)}), "états inattendus")
     exports = bilan["exports"]
     exiger(len(exports) == len(sources) and {e["chemin"] for e in exports} == sources, "inventaire incomplet")
     for e in exports:
         chemin = e["chemin"]
         attendu = inventaire[chemin]
-        exiger(all(e[k] == v for k, v in attendu.items()), f"{nom} : provenance ou compteurs de {chemin}")
+        exiger(meme_json({k: e[k] for k in attendu}, attendu), f"{nom} : provenance ou compteurs de {chemin}")
         n = attendu["acceptees"]
-        exiger(e["etat"] == etat and not e["conflits"] and not e["avertissements"] and e["mises_a_jour_mots_cles"] == 0
-               and e["observations_nouvelles"] == (0 if nom == "rejeu" else n)
-               and e["observations_deja_presentes"] == (n if nom == "rejeu" else 0), f"{nom} : état de {chemin}")
+        exiger(e["etat"] == etat and e["conflits"] == [] and e["avertissements"] == []
+               and meme_json(e["mises_a_jour_mots_cles"], 0)
+               and meme_json(e["observations_nouvelles"], 0 if nom == "rejeu" else n)
+               and meme_json(e["observations_deja_presentes"], n if nom == "rejeu" else 0), f"{nom} : état de {chemin}")
     for k in ("lignes_lues", "normalisees", "acceptees", "techniques", "rejetees", "variantes", "doublons_exacts",
               "observations_nouvelles",
               "observations_deja_presentes", "mises_a_jour_mots_cles"):
-        exiger(bilan["totaux"][k] == sum(e[k] for e in exports), f"{nom} : total {k}")
+        exiger(meme_json(bilan["totaux"][k], sum(e[k] for e in exports)), f"{nom} : total {k}")
     return bilan
 
 
@@ -402,9 +419,9 @@ for chemin in sorted(sources, key=lambda c: c + ".manifest.yaml"):
     sha = hashlib.sha256(octets).hexdigest()
     pg = int(Path(chemin).parent.name)
     fiche = json.loads(json.dumps(yaml.safe_load(git("show", f"{commit}:{chemin}.manifest.yaml")), default=str))
-    exiger(entete["type"] == "export" and entete["fiche"] == fiche and entete["octets"] == len(octets)
-           and entete["version_contrat"] == 1 and fiche["cible"]["type"] == "gamme", "fiche Git différente")
-    exiger(entete["source"] == chemin and fiche["sha256"] == sha and fiche["cible"]["pg_id"] == pg, chemin)
+    exiger(entete["type"] == "export" and meme_json(entete["fiche"], fiche) and meme_json(entete["octets"], len(octets))
+           and meme_json(entete["version_contrat"], 1) and fiche["cible"]["type"] == "gamme", "fiche Git différente")
+    exiger(entete["source"] == chemin and fiche["sha256"] == sha and meme_json(fiche["cible"]["pg_id"], pg), chemin)
     acceptees = verifier_lignes(octets, entete, lignes)
     inventaire[chemin] = dict(manifest_id=fiche["manifest_id"], pg_id=pg, sha256=sha,
         commit_raw=git("log", "-1", "--format=%H", commit, "--", chemin).decode().strip(),
@@ -472,7 +489,7 @@ mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "c
            "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
 for cle, chemin, version, *stocke in exports:
     # Seul Git détermine le chemin, l'empreinte et les lignes du dérivé attendu.
-    exiger(tuple(stocke) == provenance[chemin] and version == REGLES_VERSION,
+    exiger(meme_provenance(stocke, provenance[chemin]) and meme_json(version, REGLES_VERSION),
            f"{phase} : provenance SQL différente de Git pour {chemin}")
     attendues = lignes_git[chemin]
     pg = inventaire[chemin]["pg_id"]
