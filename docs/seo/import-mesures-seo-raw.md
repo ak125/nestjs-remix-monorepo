@@ -132,6 +132,9 @@ puis avec le dérivé précédent, et un CSV lisible modifié dont le dérivé e
 inchangé. Après interruption du client, le banc a attendu la disparition de la
 session PostgreSQL avant de compter les lignes. Un export complet persistait,
 aucun export partiel. La reprise a ajouté les deux exports manquants.
+Un refus de code 2 doit correspondre au diagnostic attendu, sans ligne
+supplémentaire ni fichier de bilan. Le banc vérifie ce contrat aussi pour
+les sources invalides sans dérivé, les commits et les cibles refusés.
 Pour les sept variantes conservant un ancien dérivé, le banc exige le même
 refus de la source ou du normaliseur en simulation sans empreinte et en
 exécution avec une empreinte de test. Le diagnostic doit correspondre exactement

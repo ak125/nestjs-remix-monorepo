@@ -798,11 +798,164 @@ ecrire() {
   imp "$@" --executer --plan-empreinte "$p"
   [[ $code == "${simulation_attendue:-0}" ]] || { echec "exécution" "code $code"; exit 1; }
 }
-# refus <libellé> <motif> <base> <commit> <options…> : sortie 2, motif annoncé, aucune table modifiée.
+derive_initial="normalized/${P1067#sources/}"
+derive_initial="${derive_initial%.csv}.jsonl"
+diagnostic_source() {
+  # Lire la version conforme de la variante avant restauration du vieux JSONL.
+  if [[ $1 == derive_different ]]; then
+    g show "$CHANGE:$derive_initial" >"$TMP/derive-modifie" || return 1
+  fi
+  env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B - \
+    "$RAW" "$1" "$P1067" "$derive_initial" "$TMP/attendu-source" <<'PYREF'
+from pathlib import Path
+import hashlib, json, os, subprocess, sys
+raw, motif, source, derive, cible = sys.argv[1:]
+import runpy
+lire_json = runpy.run_path(str(Path(cible).with_name("lecture_json.py")))["lire_json"]
+normalisation = motif in {"derive_orphelin", "derive_different"}
+commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
+            else ["_scripts/gates.py", "--gate", "K", "--json"])
+controle = subprocess.run([sys.executable, *commande], cwd=raw, text=True, capture_output=True,
+                          env=dict(os.environ, HOME=raw, PYTHONDONTWRITEBYTECODE="1"))
+detail = (controle.stderr if normalisation else controle.stdout).strip()
+cause = (f"ECART {motif}:{derive}" if normalisation else f"seo_keywords_invalid:{source}:{motif}")
+if controle.returncode != 1 or cause not in detail or "PLAN " in detail:
+    raise SystemExit("code ou diagnostic RAW inattendu")
+if normalisation:
+    if controle.stderr != cause + "\n":
+        raise SystemExit("écart supplémentaire du normaliseur")
+    # Reconstituer les huit lignes depuis les octets, sans reprendre les
+    # compteurs déclarés par le normaliseur. Le dérivé périmé est exclu.
+    fichiers = sorted(Path(raw, "normalized/seo-keywords/gammes").glob("*/*.jsonl"))
+    if len(fichiers) != 8 or Path(raw, derive) not in fichiers:
+        raise SystemExit("jeu de référence incomplet")
+    attendus = []
+    for fichier in fichiers:
+        chemin = fichier.relative_to(raw).as_posix()
+        if chemin == derive:
+            if motif == "derive_orphelin":
+                continue
+            fichier = Path(cible).with_name("derive-modifie")
+        contenu = fichier.read_bytes()
+        entete, *lignes = [lire_json(ligne) for ligne in contenu.decode("utf-8").removesuffix("\n").split("\n")]
+        source_csv = Path(raw, "sources", *Path(chemin).parts[1:]).with_suffix(".csv")
+        original = source_csv.read_bytes()
+        if (entete["source"] != source_csv.relative_to(raw).as_posix() or not lignes
+                or entete["fiche"]["sha256"] != hashlib.sha256(original).hexdigest()
+                or entete["octets"] != len(original)):
+            raise SystemExit("dérivé mal rattaché")
+        compte = {"lignes": len(lignes), "acceptees": 0, "ignorees": 0, "rejetees": 0,
+                  "volume_mesure": 0, "volume_zero": 0, "volume_vide": 0, "variantes": 0}
+        for ligne in lignes:
+            statut = ligne["statut"]
+            compte[{"acceptee": "acceptees", "ignoree": "ignorees", "rejetee": "rejetees"}[statut]] += 1
+            if statut == "acceptee":
+                volume = ligne["volume"]
+                if volume is not None and (type(volume) is not int or volume < 0):
+                    raise SystemExit("volume non conforme")
+                cle = "volume_vide" if volume is None else "volume_zero" if volume == 0 else "volume_mesure"
+                compte[cle] += 1
+                compte["variantes"] += "variante_de_ligne" in ligne
+        if entete["compteurs"] != compte or any(type(x) is not int for x in entete["compteurs"].values()):
+            raise SystemExit("compteurs du dérivé inexacts")
+        valeurs = " ".join(f"{k}={v}" for k, v in compte.items())
+        attendus.append(f"{hashlib.sha256(contenu).hexdigest()[:12]} {chemin} {valeurs}")
+    if motif == "derive_orphelin":
+        attendus.append(f"EN ATTENTE {source}:entete_non_reconnue")
+    if controle.stdout != "".join(ligne + "\n" for ligne in attendus):
+        raise SystemExit("empreinte, compteurs ou ordre des dérivés différents")
+else:
+    if controle.stderr:
+        raise SystemExit("erreur parasite de la gate K")
+    rapport = lire_json(controle.stdout)
+    gate = rapport["gate_results"]["K"]
+    suffixe = {"manifest_id_expected": ":seo-kw-g1067-20261205t212303z-google-ads-keyword-planner",
+               "metadata:/": "motif_inconnu:'pays' is a required property"}.get(motif, "")
+    if (rapport["scope_actually_scanned"] != ["K"] or gate["verdict"] != "FAIL"
+            or rapport["blocked_reasons"] != [cause + suffixe]
+            or gate["blocked_reasons"] != rapport["blocked_reasons"]):
+        raise SystemExit("refus de la gate K différent ou multiple")
+raison = "derives_non_conformes" if normalisation else "gate_k_en_echec"
+# L'importeur conserve les 1 500 derniers caractères du diagnostic RAW.
+Path(cible).write_text(f"REFUS {raison} : {detail[-1500:]}\n", encoding="utf-8")
+PYREF
+}
+refus_source() {
+  [[ $code == 2 && ! -e "$TMP/bilan.json" && ! -L "$TMP/bilan.json" ]] || return 1
+  python3 - "$TMP/sortie" "$TMP/attendu-source" "$1" <<'PYREFUS'
+from pathlib import Path
+import re, sys
+
+def lire(chemin):
+    message = Path(chemin).read_bytes().decode("utf-8")
+    if (sys.argv[3] not in message or "PLAN " in message
+            or "plan_different" in message or "plan_non_relu" in message):
+        raise SystemExit(1)
+    # Seul l'horodatage UTC final du rapport K varie entre deux appels.
+    return re.sub(r'(?m)^  "generated_at": "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"(?=\n}\n\Z)',
+                  '  "generated_at": "UTC"', message)
+
+sys.exit(0 if lire(sys.argv[1]) == lire(sys.argv[2]) else 1)
+PYREFUS
+}
+
+# Les sources rejetées par la gate ou le normaliseur doivent produire
+# exactement le diagnostic de la variante testée, avec ou sans ancien dérivé.
+motif_source() {
+  case "$1" in
+    metadata_sidecar_missing|sha256_mismatch|manifest_id_expected|metadata:/|planner_export_not_decodable|derive_orphelin|derive_different) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+diagnostic_refus() {
+  local motif="$1" base_cible=""
+  [[ $code == 2 && ! -e "$TMP/bilan.json" && ! -L "$TMP/bilan.json" ]] || return 1
+  if motif_source "$motif"; then
+    refus_source "$motif"
+    return
+  fi
+  if [[ $motif == base_non_jetable ]]; then base_cible="${DSN_FORCE##*/}"; fi
+  python3 -I -B - "$TMP/sortie" "$motif" "$2" "${ULTERIEUR:-}" "$PLAN" "$P1067" "$base_cible" <<'PYCAUSE'
+import re, sys
+from pathlib import Path
+path, motif, commit, ref, plan, source, base = sys.argv[1:]
+message = Path(path).read_bytes().decode("utf-8")
+details = {
+    "plan_non_relu": "lancer l'essai à blanc, puis redonner son empreinte",
+    "commit_raw_non_fusionne": f"{commit} n'est pas dans origin/main ({ref[:12]})",
+    "gamme_inconnue_ou_non_affichee": f"999999 ({source.replace('/1067/', '/999999/')})",
+    "export_absent_du_lot": "/tmp/local.csv",
+    "commit_raw_invalide": "donner les 40 caractères du commit RAW",
+    "base_non_designee": "renseigner SEO_IMPORT_DATABASE_URL (aucun .env n'est lu)",
+    "base_distante_refusee": "seule une base locale est admise",
+    "base_partagee_refusee": "adresse Supabase",
+    "dsn_incomplet": "hôte et nom de base exigés",
+    "base_non_jetable": f"{base} ne porte pas le marqueur attendu",
+}
+if motif == "plan_different":
+    match = re.fullmatch(r"REFUS plan_different : attendu ([a-f0-9]{64}), obtenu ([a-f0-9]{64})\n", message)
+    valide = match and match[1] == plan and match[2] != plan
+else:
+    valide = message == f"REFUS {motif} : {details[motif]}\n"
+sys.exit(0 if valide else 1)
+PYCAUSE
+}
 refus() {
-  local lib="$1" motif="$2" b="$3"; shift 2; tables "$b" >"$TMP/r1"; imp "$@"; tables "$b" >"$TMP/r2"
-  if [ "$code" = 2 ] && grep -q "$motif" "$TMP/sortie" && [ -s "$TMP/r1" ] && cmp -s "$TMP/r1" "$TMP/r2"; then passe "$lib"
-  else echec "$lib" "code $code, motif attendu $motif" "$(tail -3 "$TMP/sortie")"; fi
+  local lib="$1" motif="$2" b="$3" cas="$4"
+  shift 2
+  if motif_source "$motif"; then
+    g checkout -q --detach "$cas" || insuffisant "variante RAW inaccessible"
+    diagnostic_source "$motif" || insuffisant "diagnostic RAW de $lib"
+    g checkout -q main || insuffisant "retour à la référence RAW"
+  fi
+  tables "$b" >"$TMP/r1"
+  imp "$@"
+  tables "$b" >"$TMP/r2"
+  if diagnostic_refus "$motif" "$cas" && [ -s "$TMP/r1" ] && cmp -s "$TMP/r1" "$TMP/r2"; then
+    passe "$lib"
+  else
+    echec "$lib" "code $code, diagnostic attendu $motif, sans plan, bilan ni écriture"
+  fi
 }
 
 # Témoin isolé, sans toucher au modèle ni aux données à importer.
@@ -942,17 +1095,12 @@ tables refus >"$TMP/entete-execution"
 identiques "[14] exécution sans effet" "$TMP/entete-avant" "$TMP/entete-execution"
 # Rejouer aussi chaque source altérée avec le JSONL du lot initial à sa place.
 # Le motif doit précéder la vérification du plan, même en mode écriture.
-derive_initial="normalized/${P1067#sources/}"
-derive_initial="${derive_initial%.csv}.jsonl"
 blob_initial="$(g rev-parse "$BASE:$derive_initial")"
 ancien_derive() {
   local variante="$1" motif="$2" cas
   g checkout -q -b "ancien-$variante" "v-$variante"
   g restore --source="$BASE" --staged --worktree -- "$derive_initial"
   cas="$(commit "ancien dérivé de $variante")" || insuffisant "ancien dérivé de $variante"
-  # Produire le diagnostic de référence dans la variante elle-même, avant
-  # le retour sur main, sans transmettre de paramètres de connexion.
-  diagnostic_source "$motif" || insuffisant "diagnostic RAW de $variante"
   g checkout -q main
   [[ $(g rev-parse "$cas:$derive_initial") == "$blob_initial" ]] || insuffisant "dérivé non conservé"
   # Aucun plan ne doit pouvoir être produit pour ce lot. Vérifier le refus
@@ -969,104 +1117,6 @@ ancien_derive() {
   else
     echec "[14] refus ambigu ou différent avec $variante"
   fi
-}
-diagnostic_source() {
-  # Lire la version conforme de la variante avant restauration du vieux JSONL.
-  if [[ $1 == derive_different ]]; then
-    g show "$CHANGE:$derive_initial" >"$TMP/derive-modifie" || return 1
-  fi
-  env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B - \
-    "$RAW" "$1" "$P1067" "$derive_initial" "$TMP/attendu-source" <<'PYREF'
-from pathlib import Path
-import hashlib, json, os, subprocess, sys
-raw, motif, source, derive, cible = sys.argv[1:]
-import runpy
-lire_json = runpy.run_path(str(Path(cible).with_name("lecture_json.py")))["lire_json"]
-normalisation = motif in {"derive_orphelin", "derive_different"}
-commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
-            else ["_scripts/gates.py", "--gate", "K", "--json"])
-controle = subprocess.run([sys.executable, *commande], cwd=raw, text=True, capture_output=True,
-                          env=dict(os.environ, HOME=raw, PYTHONDONTWRITEBYTECODE="1"))
-detail = (controle.stderr if normalisation else controle.stdout).strip()
-cause = (f"ECART {motif}:{derive}" if normalisation else f"seo_keywords_invalid:{source}:{motif}")
-if controle.returncode != 1 or cause not in detail or "PLAN " in detail:
-    raise SystemExit("code ou diagnostic RAW inattendu")
-if normalisation:
-    if controle.stderr != cause + "\n":
-        raise SystemExit("écart supplémentaire du normaliseur")
-    # Reconstituer les huit lignes depuis les octets, sans reprendre les
-    # compteurs déclarés par le normaliseur. Le dérivé périmé est exclu.
-    fichiers = sorted(Path(raw, "normalized/seo-keywords/gammes").glob("*/*.jsonl"))
-    if len(fichiers) != 8 or Path(raw, derive) not in fichiers:
-        raise SystemExit("jeu de référence incomplet")
-    attendus = []
-    for fichier in fichiers:
-        chemin = fichier.relative_to(raw).as_posix()
-        if chemin == derive:
-            if motif == "derive_orphelin":
-                continue
-            fichier = Path(cible).with_name("derive-modifie")
-        contenu = fichier.read_bytes()
-        entete, *lignes = [lire_json(ligne) for ligne in contenu.decode("utf-8").removesuffix("\n").split("\n")]
-        source_csv = Path(raw, "sources", *Path(chemin).parts[1:]).with_suffix(".csv")
-        original = source_csv.read_bytes()
-        if (entete["source"] != source_csv.relative_to(raw).as_posix() or not lignes
-                or entete["fiche"]["sha256"] != hashlib.sha256(original).hexdigest()
-                or entete["octets"] != len(original)):
-            raise SystemExit("dérivé mal rattaché")
-        compte = {"lignes": len(lignes), "acceptees": 0, "ignorees": 0, "rejetees": 0,
-                  "volume_mesure": 0, "volume_zero": 0, "volume_vide": 0, "variantes": 0}
-        for ligne in lignes:
-            statut = ligne["statut"]
-            compte[{"acceptee": "acceptees", "ignoree": "ignorees", "rejetee": "rejetees"}[statut]] += 1
-            if statut == "acceptee":
-                volume = ligne["volume"]
-                if volume is not None and (type(volume) is not int or volume < 0):
-                    raise SystemExit("volume non conforme")
-                cle = "volume_vide" if volume is None else "volume_zero" if volume == 0 else "volume_mesure"
-                compte[cle] += 1
-                compte["variantes"] += "variante_de_ligne" in ligne
-        if entete["compteurs"] != compte or any(type(x) is not int for x in entete["compteurs"].values()):
-            raise SystemExit("compteurs du dérivé inexacts")
-        valeurs = " ".join(f"{k}={v}" for k, v in compte.items())
-        attendus.append(f"{hashlib.sha256(contenu).hexdigest()[:12]} {chemin} {valeurs}")
-    if motif == "derive_orphelin":
-        attendus.append(f"EN ATTENTE {source}:entete_non_reconnue")
-    if controle.stdout != "".join(ligne + "\n" for ligne in attendus):
-        raise SystemExit("empreinte, compteurs ou ordre des dérivés différents")
-else:
-    if controle.stderr:
-        raise SystemExit("erreur parasite de la gate K")
-    rapport = lire_json(controle.stdout)
-    gate = rapport["gate_results"]["K"]
-    suffixe = {"manifest_id_expected": ":seo-kw-g1067-20261205t212303z-google-ads-keyword-planner",
-               "metadata:/": "motif_inconnu:'pays' is a required property"}.get(motif, "")
-    if (rapport["scope_actually_scanned"] != ["K"] or gate["verdict"] != "FAIL"
-            or rapport["blocked_reasons"] != [cause + suffixe]
-            or gate["blocked_reasons"] != rapport["blocked_reasons"]):
-        raise SystemExit("refus de la gate K différent ou multiple")
-raison = "derives_non_conformes" if normalisation else "gate_k_en_echec"
-# L'importeur conserve les 1 500 derniers caractères du diagnostic RAW.
-Path(cible).write_text(f"REFUS {raison} : {detail[-1500:]}\n", encoding="utf-8")
-PYREF
-}
-refus_source() {
-  [[ $code == 2 && ! -e "$TMP/bilan.json" && ! -L "$TMP/bilan.json" ]] || return 1
-  python3 - "$TMP/sortie" "$TMP/attendu-source" "$1" <<'PYREFUS'
-from pathlib import Path
-import re, sys
-
-def lire(chemin):
-    message = Path(chemin).read_bytes().decode("utf-8")
-    if (sys.argv[3] not in message or "PLAN " in message
-            or "plan_different" in message or "plan_non_relu" in message):
-        raise SystemExit(1)
-    # Seul l'horodatage UTC final du rapport K varie entre deux appels.
-    return re.sub(r'(?m)^  "generated_at": "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"(?=\n}\n\Z)',
-                  '  "generated_at": "UTC"', message)
-
-sys.exit(0 if lire(sys.argv[1]) == lire(sys.argv[2]) else 1)
-PYREFUS
 }
 ancien_derive sans_fiche metadata_sidecar_missing
 ancien_derive sha_different sha256_mismatch
