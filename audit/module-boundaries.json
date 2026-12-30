@@ -718,7 +718,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6378,
+      "loc_total": 6390,
       "has_barrel": false
     },
     "seo": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 576,
-      "loc_total": 124033,
+      "loc_total": 124101,
       "has_barrel": true
     },
     "upload": {
