@@ -316,7 +316,7 @@ export class SeoTitleEngineService {
    * Construit un title R1 data-driven (compatibilité + marques OEM).
    * Cascade de variantes (first-fit ≤ 60 chars) :
    *   V1: "{Gamme} | {Top 3 OEM} | AutoMecanik"
-   *   V2: "{Gamme} | {Top 2 OEM} & + | AutoMecanik"
+   *   V2: "{Gamme} | {Top 2 OEM} & + | AutoMecanik" (« & + » : il reste une marque non citée)
    *   V3: "{Gamme} | {N}+ véhicules compatibles | AutoMecanik"
    *   V4: "{Gamme} | {N}+ références | AutoMecanik"
    *   V5: "{Gamme} — Sélection par véhicule | AutoMecanik"
@@ -337,7 +337,9 @@ export class SeoTitleEngineService {
 
     // V2: Gamme + 2 marques (si V1 trop long)
     if (brandNames && brandNames.length >= 2) {
-      const topBrands = brandNames.slice(0, 2).join(', ') + ' & +';
+      const topBrands =
+        brandNames.slice(0, 2).join(', ') +
+        (brandNames.length > 2 ? ' & +' : '');
       const v2 = `${pgNameMeta} | ${topBrands} | ${BRAND_NAME}`;
       if (v2.length <= TITLE_MAX) return v2;
     }
@@ -345,7 +347,8 @@ export class SeoTitleEngineService {
     // V2b: Gamme + 1 marque raccourcie (noms de gamme très longs)
     if (brandNames && brandNames.length >= 1) {
       const shortName = BRAND_SHORT[brandNames[0]] || brandNames[0];
-      const v2b = `${pgNameMeta} | ${shortName} & + | ${BRAND_NAME}`;
+      const more = brandNames.length > 1 ? ' & +' : '';
+      const v2b = `${pgNameMeta} | ${shortName}${more} | ${BRAND_NAME}`;
       if (v2b.length <= TITLE_MAX) return v2b;
     }
 
