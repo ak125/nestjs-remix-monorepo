@@ -130,8 +130,14 @@ dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résu
 ne valident pas les droits ou la charge de la base partagée.
 
 Les quatre anciens importeurs sont testés sous Linux avec Bubblewrap (`bwrap`).
-Le banc exige les espaces de noms privés, le répertoire `node_modules` avec
-`.bin/tsx` et le paquet local `@repo/seo-roles` compilé. Les contrôles sont
+Le banc utilise par défaut `node_modules/.bin/tsx`. La variable `TSX` désigne
+le lanceur à exécuter, y compris un lien vers le CLI npm externe ou un
+exécutable autonome. Les dépendances applicatives restent indépendantes.
+Pour un worktree sans modules locaux, indiquer le répertoire `node_modules`
+de confiance dans `SEO_BENCH_NODE_MODULES`. À défaut, le banc cherche les
+modules aux côtés du paquet npm tsx. Ils doivent contenir dotenv, le client
+Supabase et le paquet compilé `@repo/seo-roles`. Un lanceur autonome ne peut
+pas lire les fichiers voisins de son répertoire d’origine. Les contrôles sont
 exécutés sans réseau externe, sans variables de connexion héritées et sans le
 répertoire `backend`. Une isolation indisponible bloque le test. Les quatre
 refus ont été revérifiés dans cet environnement avec des identifiants fictifs

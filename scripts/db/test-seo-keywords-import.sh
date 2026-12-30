@@ -13,7 +13,8 @@
 # jsonschema, tsx, bubblewrap (bwrap). Le conteneur et le dossier temporaire sont détruits en sortie.
 #
 # Usage : SEO_RAW_REPO=<dépôt RAW> SEO_RAW_COMMIT=<commit> bash scripts/db/test-seo-keywords-import.sh
-#         TSX=<chemin> si node_modules est absent ; PGIMAGE pour une autre image.
+#         TSX=<exécutable> et SEO_BENCH_NODE_MODULES=<node_modules> si externes.
+#         PGIMAGE pour une autre image.
 # Sortie : 0 tout passe, 1 au moins un échec, 2 environnement insuffisant.
 set -euo pipefail
 # Les exceptions des tests négatifs ne viennent jamais de l'appelant.
@@ -38,7 +39,23 @@ for outil in docker git python3 psql tar cmp realpath bwrap; do command -v "$out
 docker image inspect "$IMAGE" >/dev/null 2>&1 || insuffisant "image $IMAGE absente (rien n'est téléchargé)"
 python3 -c 'import psycopg2, yaml, jsonschema' 2>/dev/null || insuffisant "module python manquant"
 [ -f "$MIGRATION" ] && [ -f "$RETOUR" ] || insuffisant "migration ou retour arrière absent : renseigner MIGRATION"
-[ -x "$TSX" ] || insuffisant "tsx absent : renseigner TSX"
+[ -f "$TSX" ] && [ -x "$TSX" ] || insuffisant "tsx absent : renseigner TSX"
+tsx_reel="$(realpath -e -- "$TSX")" || insuffisant "chemin TSX"
+# Le lanceur peut venir d’une autre installation que les modules de l’application.
+# Ne jamais monter le parent arbitraire d’un exécutable externe.
+modules_tsx=""
+case "$tsx_reel" in
+  */node_modules/tsx/dist/cli.mjs) modules_tsx="${tsx_reel%/tsx/dist/cli.mjs}" ;;
+esac
+modules="${SEO_BENCH_NODE_MODULES:-$ROOT/node_modules}"
+if [[ -z ${SEO_BENCH_NODE_MODULES:-} && ! -d $modules && -n $modules_tsx ]]; then
+  modules="$modules_tsx"
+fi
+modules="$(realpath -e -- "$modules")" || insuffisant "renseigner SEO_BENCH_NODE_MODULES"
+[[ $modules == */node_modules && -f $modules/dotenv/package.json &&
+   -f $modules/@supabase/supabase-js/package.json ]] || insuffisant "modules applicatifs incomplets"
+roles="$(realpath -e -- "$modules/@repo/seo-roles")" || insuffisant "paquet @repo/seo-roles absent"
+[[ -f $roles/package.json && -d $roles/dist ]] || insuffisant "compiler @repo/seo-roles"
 [ -n "${SEO_RAW_REPO:-}" ] && [ -n "${SEO_RAW_COMMIT:-}" ] || insuffisant "SEO_RAW_REPO et SEO_RAW_COMMIT exigés"
 [[ $SEO_RAW_COMMIT =~ ^[0-9a-f]{40}$ ]] || insuffisant "SHA complet RAW exigé"
 git -C "$SEO_RAW_REPO" cat-file -e "$SEO_RAW_COMMIT^{commit}" || insuffisant "commit RAW introuvable"
@@ -972,8 +989,6 @@ echo "── Anciennes voies"
 # Le script Python lit un chemin absolu de DEV. Ne monter ni /opt, ni le dépôt,
 # ni les dossiers de configuration. Aucun repli sur une exécution directe.
 echo "Keyword,Volume" >"$TMP/local.csv"
-modules="$(realpath "$(dirname "$TSX")/..")"
-roles="$(realpath "$modules/@repo/seo-roles")"
 isolation=(bwrap --unshare-all --die-with-parent --new-session --clearenv
   --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
   --proc /proc --dev /dev --tmpfs /tmp --setenv PATH /usr/bin:/bin --setenv HOME /tmp
@@ -982,12 +997,25 @@ typescript=(--ro-bind "$modules" /banc/node_modules
   --ro-bind "$roles/dist" /banc/packages/seo-roles/dist
   --ro-bind "$roles/package.json" /banc/packages/seo-roles/package.json
   --ro-bind "$ROOT/scripts/seo/refus-import-hors-raw.ts" /banc/scripts/seo/refus-import-hors-raw.ts)
+if [[ -n $modules_tsx ]]; then
+  # Garder la résolution des dépendances du CLI npm, y compris hors du projet.
+  if [[ $modules_tsx == "$modules" ]]; then
+    lanceur=/banc/node_modules/tsx/dist/cli.mjs
+  else
+    typescript+=(--ro-bind "$modules_tsx" /outils/node_modules)
+    lanceur=/outils/node_modules/tsx/dist/cli.mjs
+  fi
+else
+  # Lanceur autonome. Garder son nom et son extension sans exposer ses voisins.
+  lanceur="/banc/outils/${tsx_reel##*/}"
+  typescript+=(--ro-bind "$tsx_reel" "$lanceur" --setenv PATH /banc/node_modules/.bin:/usr/bin:/bin)
+fi
 ancienne() {
   local script="$1" code=0
   shift
   local -a commande
   if [[ $script == *.ts ]]; then
-    commande=("${typescript[@]}" /banc/node_modules/.bin/tsx)
+    commande=("${typescript[@]}" "$lanceur")
   else
     commande=(/usr/bin/python3 -I -B)
   fi
