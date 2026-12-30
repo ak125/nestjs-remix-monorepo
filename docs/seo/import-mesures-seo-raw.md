@@ -128,7 +128,10 @@ Pour les sept variantes conservant un ancien dérivé, le banc exige le même
 refus de la source ou du normaliseur en simulation sans empreinte et en
 exécution avec une empreinte de test. Le diagnostic doit correspondre exactement
 à celui du contrôle RAW exécuté séparément, à l'horodatage final du rapport K
-près. Un plan affiché, un bilan produit, une erreur de plan
+près. Le contrôle doit sortir avec le code 1. La gate K doit relever le seul
+motif attendu sans erreur standard. Le normaliseur doit rendre les huit
+résultats attendus et signaler un seul écart sur sa sortie d’erreur.
+Un plan affiché, un bilan produit, une erreur de plan
 ou une modification des tables ou séquences invalide l'essai.
 Les variables Git et de connexion injectées
 dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats

@@ -901,7 +901,7 @@ diagnostic_source() {
   env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B - \
     "$RAW" "$1" "$P1067" "$derive_initial" "$TMP/attendu-source" <<'PYREF'
 from pathlib import Path
-import os, subprocess, sys
+import json, os, re, subprocess, sys
 raw, motif, source, derive, cible = sys.argv[1:]
 normalisation = motif in {"derive_orphelin", "derive_different"}
 commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
@@ -910,8 +910,40 @@ controle = subprocess.run([sys.executable, *commande], cwd=raw, text=True, captu
                           env=dict(os.environ, HOME=raw, PYTHONDONTWRITEBYTECODE="1"))
 detail = (controle.stderr if normalisation else controle.stdout).strip()
 cause = (f"ECART {motif}:{derive}" if normalisation else f"seo_keywords_invalid:{source}:{motif}")
-if controle.returncode == 0 or cause not in detail or "PLAN " in detail:
-    raise SystemExit("diagnostic RAW absent ou inattendu")
+if controle.returncode != 1 or cause not in detail or "PLAN " in detail:
+    raise SystemExit("code ou diagnostic RAW inattendu")
+if normalisation:
+    if controle.stderr != cause + "\n":
+        raise SystemExit("écart supplémentaire du normaliseur")
+    # Huit exports historiques. Pour l'en-tête inconnu, sept lignes de
+    # comptage et une seule attente. Aucune autre sortie n'est admise.
+    lignes = controle.stdout.splitlines()
+    if len(lignes) != 8:
+        raise SystemExit("compte rendu du normaliseur incomplet")
+    if motif == "derive_orphelin" and lignes.pop() != f"EN ATTENTE {source}:entete_non_reconnue":
+        raise SystemExit("attente du normaliseur incorrecte")
+    attendus = {p.relative_to(raw).as_posix() for p in Path(raw, "normalized/seo-keywords/gammes").glob("*/*.jsonl")}
+    if motif == "derive_orphelin":
+        attendus.remove(derive)
+    for ligne in lignes:
+        m = re.fullmatch(r"[0-9a-f]{12} (\S+) lignes=\d+ acceptees=\d+ ignorees=\d+ rejetees=\d+ "
+                         r"volume_mesure=\d+ volume_zero=\d+ volume_vide=\d+ variantes=\d+", ligne)
+        if not m or m[1] not in attendus:
+            raise SystemExit("sortie inattendue du normaliseur")
+        attendus.remove(m[1])
+    if attendus:
+        raise SystemExit("dérivé non contrôlé")
+else:
+    if controle.stderr:
+        raise SystemExit("erreur parasite de la gate K")
+    rapport = json.loads(controle.stdout)
+    gate = rapport["gate_results"]["K"]
+    suffixe = {"manifest_id_expected": ":seo-kw-g1067-20261205t212303z-google-ads-keyword-planner",
+               "metadata:/": "motif_inconnu:'pays' is a required property"}.get(motif, "")
+    if (rapport["scope_actually_scanned"] != ["K"] or gate["verdict"] != "FAIL"
+            or rapport["blocked_reasons"] != [cause + suffixe]
+            or gate["blocked_reasons"] != rapport["blocked_reasons"]):
+        raise SystemExit("refus de la gate K différent ou multiple")
 raison = "derives_non_conformes" if normalisation else "gate_k_en_echec"
 # L'importeur conserve les 1 500 derniers caractères du diagnostic RAW.
 Path(cible).write_text(f"REFUS {raison} : {detail[-1500:]}\n", encoding="utf-8")
