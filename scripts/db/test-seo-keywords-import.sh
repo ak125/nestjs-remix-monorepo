@@ -155,11 +155,15 @@ fi
 q() { psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 -c "$2" 2>&1; }
 fichier() { psql "$(url "$1")" -X -q -v ON_ERROR_STOP=1 -f "$2" >"$TMP/psql.txt" 2>&1; }
 base() { q postgres "CREATE DATABASE $1 TEMPLATE modele" && q postgres "COMMENT ON DATABASE $1 IS '$MARQUEUR'"; }
-# Nombre de lignes et empreinte de chaque table : une ligne par table.
+# État des tables et séquences publiques, y compris is_called. Le premier
+# nextval peut laisser last_value identique et ne changer aucune ligne.
+mesures_modifiees="__seo_keyword_measure_exports __seo_keyword_measure_exports_id_seq __seo_keyword_observations __seo_keyword_observations_id_seq"
 tables() {
   psql "$(url "$1")" -X -Atq -v ON_ERROR_STOP=1 <<'SQL' || insuffisant "relevé des tables de $1"
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, ''|'' ORDER BY t::text), '''')) FROM public.%I t',
-  relname, relname) FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
+  relname, relname) FROM pg_class WHERE relkind IN ('r', 'm') AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
+SELECT format('SELECT %L, 1, json_build_array(last_value, is_called, log_cnt)::text FROM public.%I',
+  relname, relname) FROM pg_class WHERE relkind = 'S' AND relnamespace = 'public'::regnamespace ORDER BY relname \gexec
 SQL
 }
 identiques() {
@@ -560,8 +564,8 @@ importer_lot import --executer --plan-empreinte "$PLAN_LOT"
 verifier_plan import "$PLAN_LOT" execution
 verifier_lot import
 tables lot >"$TMP/l2" || exit 1
-egal "lot complet, seules les deux tables de mesures changent" \
-  "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/l1" "$TMP/l2")"
+egal "lot complet, seules les tables de mesures et leurs séquences changent" \
+  "$mesures_modifiees" "$(modifiees "$TMP/l1" "$TMP/l2")"
 importer_lot rejeu --executer --plan-empreinte "$PLAN_LOT"
 verifier_plan rejeu "$PLAN_LOT" execution
 tables lot >"$TMP/l3" || exit 1
@@ -731,6 +735,14 @@ refus() {
   else echec "$lib" "code $code, motif attendu $motif" "$(tail -3 "$TMP/sortie")"; fi
 }
 
+# Témoin isolé, sans toucher au modèle ni aux données à importer.
+base sonde
+tables sonde >"$TMP/sonde-avant"
+q sonde "SELECT nextval('public.__seo_keyword_measure_exports_id_seq')" >/dev/null
+tables sonde >"$TMP/sonde-apres"
+egal "consommation isolée d’une séquence détectée" "__seo_keyword_measure_exports_id_seq" \
+  "$(modifiees "$TMP/sonde-avant" "$TMP/sonde-apres")"
+
 echo "── Premier import, réimport, essai à blanc"
 base simple; tables simple >"$TMP/t0"
 imp simple "$BASE" "${PETIT[@]}"; PLAN="$(plan)"; tables simple >"$TMP/t1"
@@ -742,7 +754,7 @@ refus "plan d'un autre lot refusé" plan_different simple "$BASE" --export "$P10
 imp simple "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"; tables simple >"$TMP/t2"
 egal "[1] premier import : sortie 0" 0 "$code"
 egal "[1] trois exports, 171 observations" "3 171" "$(q simple 'SELECT (SELECT count(*) FROM __seo_keyword_measure_exports), (SELECT count(*) FROM __seo_keyword_observations)' | tr '|' ' ')"
-egal "[25][31][32] seules les deux tables de mesures changent" "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/t0" "$TMP/t2")"
+egal "[25][31][32] seules les tables de mesures et leurs séquences changent" "$mesures_modifiees" "$(modifiees "$TMP/t0" "$TMP/t2")"
 imp simple "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"; tables simple >"$TMP/t3"
 egal "[2] réimport identique : sortie 0" 0 "$code"
 egal "[2] réimport : aucune table modifiée (dates et agrégats compris)" "" "$(modifiees "$TMP/t2" "$TMP/t3")"
@@ -897,7 +909,7 @@ echo "── Régression des huit exports historiques"
 base tout; tables tout >"$TMP/a0"; niveaux="$(q tout "SELECT md5(string_agg(id || coalesce(v_level, '-'), '|' ORDER BY id)) FROM __seo_keywords")"
 ecrire tout "$BASE"; tables tout >"$TMP/a1"
 egal "huit exports, 5 318 observations" "0 8 5318" "$code $(champ exports_verifies) $(champ totaux.observations_nouvelles)"
-egal "[24][25][31][32] V-Level, agrégats, référentiel et __seo_keywords inchangés" "__seo_keyword_measure_exports __seo_keyword_observations" "$(modifiees "$TMP/a0" "$TMP/a1")"
+egal "[24][25][31][32] V-Level, agrégats, référentiel et __seo_keywords inchangés" "$mesures_modifiees" "$(modifiees "$TMP/a0" "$TMP/a1")"
 egal "[12] inconnus gardés NULL avec motif, jamais FR ou fr" 8 "$(q tout "SELECT count(*) FROM __seo_keyword_measure_exports WHERE country IS NULL AND language IS NULL AND seed_keywords IS NULL AND unknown_reasons ?& array['pays', 'langue', 'mots_cles_depart']")"
 # lu <pg_id> <mot-clé normalisé> : pertinence, motif, statut véhicule, motif, nombre de motorisations.
 lu() { q tout "SELECT concat_ws(' ', relevance_status, coalesce(relevance_reason, '-'), vehicle_status, coalesce(vehicle_reason, '-'), cardinality(candidate_type_ids)) FROM __seo_keyword_observations WHERE pg_id = $1 AND keyword_normalized = '$2' ORDER BY source_line LIMIT 1"; }
@@ -942,7 +954,7 @@ base mots; tables mots >"$TMP/m0"
 anciennes="SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keywords t WHERE id <= (SELECT 72533)"
 a1="$(q mots "$anciennes")"; maxi="$(q mots 'SELECT max(id) FROM __seo_keywords')"
 ecrire mots "$BASE" --avec-mots-cles; tables mots >"$TMP/m1"
-egal "mots-clés ajoutés dans la seule table prévue" "__seo_keyword_measure_exports __seo_keyword_observations __seo_keywords gamme_aggregates" "$(modifiees "$TMP/m0" "$TMP/m1")"
+egal "mots-clés ajoutés dans la seule table prévue" "$mesures_modifiees __seo_keywords __seo_keywords_id_seq gamme_aggregates" "$(modifiees "$TMP/m0" "$TMP/m1")"
 egal "[24] lignes existantes et niveaux intacts" "72533 $a1" "$maxi $(q mots "$anciennes")"
 egal "[24] aucun niveau V donné aux nouvelles lignes" 0 "$(q mots "SELECT count(*) FROM __seo_keywords WHERE id > $maxi AND v_level IS NOT NULL")"
 egal "type_id posé seulement depuis un véhicule unique" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k WHERE id > $maxi AND type_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM __seo_keyword_observations o WHERE o.keyword_id = k.id AND o.vehicle_status = 'unique' AND o.candidate_type_ids[1] = k.type_id)")"
