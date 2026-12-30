@@ -1131,8 +1131,20 @@ ancienne() {
       /usr/bin/python3 -I -B -S)
   fi
   "${isolation[@]}" --ro-bind "$ROOT/scripts/$script" "/banc/scripts/$script" \
-    "${commande[@]}" "/banc/scripts/$script" /banc/local.csv "$@" >"$TMP/sortie" 2>&1 || code=$?
-  if [[ $code == 2 ]] && grep -qF 'import_seo_keywords_raw.py' "$TMP/sortie"; then
+    "${commande[@]}" "/banc/scripts/$script" /banc/local.csv "$@" >"$TMP/sortie" 2>"$TMP/erreur" || code=$?
+  if [[ $code == 2 ]] && python3 -I -B - "$TMP/sortie" "$TMP/erreur" "${script##*/}" <<'PYANCIEN'
+from pathlib import Path
+import sys
+sortie, erreur, script = sys.argv[1:]
+attendu = (
+    f"REFUS {script} : écriture fermée (P53). Un fichier local n'a pas de provenance RAW.\n"
+    "Point d'entrée : python3 scripts/seo/import_seo_keywords_raw.py --help\n"
+    "Mode d'emploi : docs/seo/import-mesures-seo-raw.md\n"
+    "Seul --dry-run reste disponible ici.\n"
+)
+sys.exit(0 if Path(sortie).read_bytes() == b"" and Path(erreur).read_bytes() == attendu.encode("utf-8") else 1)
+PYANCIEN
+  then
     passe "[30] $script refuse d'écrire"
   else echec "[30] $script, refus non prouvé en isolation" "code $code"; fi
 }

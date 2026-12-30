@@ -138,6 +138,8 @@ dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résu
 ne valident pas les droits ou la charge de la base partagée.
 
 Les quatre anciens importeurs sont testés sous Linux avec Bubblewrap (`bwrap`).
+Chacun doit sortir avec le code 2, laisser la sortie standard vide et écrire
+exactement les quatre lignes du refus P53 à son nom sur la sortie d’erreur.
 Le banc utilise par défaut `node_modules/.bin/tsx`. La variable `TSX` désigne
 le lanceur à exécuter, y compris un lien vers le CLI npm externe ou un
 exécutable autonome. Les dépendances applicatives restent indépendantes.
