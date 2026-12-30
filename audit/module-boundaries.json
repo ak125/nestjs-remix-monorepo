@@ -204,7 +204,7 @@
         "backend/src/modules/dashboard"
       ],
       "files_count": 3,
-      "loc_total": 1188,
+      "loc_total": 1113,
       "has_barrel": false
     },
     "database": {
@@ -214,7 +214,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21634,
+      "loc_total": 21661,
       "has_barrel": true
     },
     "dev-only": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116811,
+      "loc_total": 116412,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -906,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 39,
-      "loc_total": 11880,
+      "loc_total": 11885,
       "has_barrel": true
     },
     "system": {
@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 573,
-      "loc_total": 123282,
+      "files_count": 576,
+      "loc_total": 124033,
       "has_barrel": true
     },
     "upload": {
@@ -1785,7 +1785,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 353
+      "count": 354
     },
     {
       "from": "frontend-shared",
