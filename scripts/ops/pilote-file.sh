@@ -3,10 +3,7 @@
 #
 #   pilote-file.sh controle --sortie DIR            lecture seule : constats + empreinte → DIR/etat.json
 #   pilote-file.sh session  --sortie DIR            session Claude seulement si l'empreinte a changé
-#                                                   et si le producteur du KPI du rôle est présent (D2) :
-#                                                   le code définit ce KPI (`id: '<kpi>'` ou
-#                                                   `const id = '<kpi>'`, détecté par ast-grep), une
-#                                                   simple mention ne suffit pas
+#       D2 reste bloquant sauf pour le KPI non calculable du 23 (voir session).
 #   pilote-file.sh publier  --sortie DIR [--a-blanc]
 #                                                   issue de pilotage + commentaires bornés ;
 #                                                   --a-blanc : n'écrit rien sur GitHub
@@ -41,7 +38,9 @@ MAX_COMMENTAIRES="${PILOTE_MAX_COMMENTAIRES:-5}"
 MODELE="${PILOTE_MODELE:-claude-opus-5-6}"
 BUDGET="${PILOTE_BUDGET_USD:-1}"
 CLI_VERSION="${PILOTE_CLI_VERSION:-2.1.316}"
-DEPARTEMENT="${PILOTE_DEPARTEMENT:-23}"              # rôle de la routine (bloc routine:)
+AVERTISSEMENT=""
+SUSPENSION=""
+DEPARTEMENT="${PILOTE_DEPARTEMENT-23}"              # rôle de la routine (bloc routine:)
 REF="${GITHUB_SHA:-main}"                           # version du code lue pour le producteur
 LIMITE=1000
 
@@ -65,6 +64,37 @@ corps_pilote() { # corps actuel de l'issue de pilotage (vide si absente)
   gh issue view "$n" --repo "$REPO" --json body --jq '.body'
 }
 
+# Une seule lecture YAML par phase. La session vérifie le rôle effectif
+# contre la même carte, sans faire confiance à un identifiant isolé.
+lire_carte() {
+  python3 - "$CARTE" "$DEPARTEMENT" "${1:-}" <<'PY'
+import json, re, sys, yaml
+path, role, output = sys.argv[1:]
+if not re.fullmatch(r"0?[1-9]|1[0-9]|2[0-4]", role):
+    sys.exit("département invalide")
+with open(path, encoding="utf-8") as f:
+    carte = yaml.safe_load(f)
+depts = carte["departments"]
+if len(depts) != 24 or {d["business_number"] for d in depts if type(d["business_number"]) is int} != set(range(1, 25)):
+    sys.exit("attendu 24 départements distincts")
+rows = []
+for d in depts:
+    if not isinstance(d.get("id"), str) or not d["id"].strip():
+        sys.exit("identifiant de département absent")
+    rows.append({"label": "dept:%02d-%s" % (d["business_number"], d["id"]), "intitule": d.get("label", "")})
+    if d["business_number"] == int(role):
+        kpi = d.get("kpi_primary")
+if not isinstance(kpi, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", kpi):
+    sys.exit("kpi_primary du département %s introuvable dans la carte" % role)
+if output:
+    with open(output, "w", encoding="utf-8") as f:
+        json.dump(sorted(rows, key=lambda r: r["label"]), f, ensure_ascii=False)
+print(kpi)
+PY
+}
+
+sources_kpi() { local IFS=,; echo "${SOURCES_KPI[*]}@$REF"; }
+
 controle() {
   gh issue list --repo "$REPO" --state open --limit "$LIMITE" \
     --json number,title,labels,createdAt,updatedAt,author,comments > "$SORTIE/brut/issues.json"
@@ -74,36 +104,8 @@ controle() {
   ni="$(jq length "$SORTIE/brut/issues.json")"; np="$(jq length "$SORTIE/brut/prs.json")"
   [[ "$ni" -lt "$LIMITE" && "$np" -lt "$LIMITE" ]] || die "liste tronquée à $LIMITE ($ni issues, $np PR)"
 
-  [[ -f "$CARTE" ]] || die "carte des départements absente : $CARTE"
-  python3 - "$CARTE" > "$SORTIE/brut/departements.json" <<'PY'
-import json, sys, yaml
-carte = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
-rows = []
-for v in carte.values() if isinstance(carte, dict) else []:
-    if isinstance(v, list):
-        for d in v:
-            if isinstance(d, dict) and isinstance(d.get("business_number"), int) and d.get("id"):
-                rows.append({"label": "dept:%02d-%s" % (d["business_number"], d["id"]),
-                             "intitule": d.get("label", "")})
-rows.sort(key=lambda r: r["label"])
-if len(rows) != 24 or len({r["label"] for r in rows}) != 24:
-    sys.exit("attendu 24 départements distincts, lu %d" % len(rows))
-print(json.dumps(rows, ensure_ascii=False))
-PY
-
-  # KPI du rôle (kpi_primary de la carte) et présence de son producteur (ADR-128 D2, AI1).
-  local kpi producteur=absent
-  kpi="$(python3 - "$CARTE" "$DEPARTEMENT" <<'PY'
-import sys, yaml
-carte = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
-for v in carte.values() if isinstance(carte, dict) else []:
-    if isinstance(v, list):
-        for d in v:
-            if isinstance(d, dict) and d.get("business_number") == int(sys.argv[2]):
-                print(d.get("kpi_primary") or "")
-PY
-)"
-  [[ -n "$kpi" ]] || die "kpi_primary du département $DEPARTEMENT introuvable dans la carte"
+  local kpi producteur
+  kpi="$(lire_carte "$SORTIE/brut/departements.json")" || die "carte ou kpi_primary invalide"
   # ast-grep à la version épinglée du dépôt ; absent ou d'une autre version ⇒ arrêt, jamais « absent ».
   local v_ag ag
   v_ag="$(jq -r '.devDependencies["@ast-grep/cli"] // .dependencies["@ast-grep/cli"] // empty' \
@@ -137,25 +139,25 @@ PY
                                   | first | .range.start.line // empty' "$res")"
     [[ -z "$ligne" ]] || die "$src : erreur de syntaxe ligne $((ligne + 1)) : producteur non évalué"
   done
-  if jq -se --arg kpi "$kpi" 'any(.[]; .ruleId == "pilote-file-producteur-kpi"
-        and (.metaVariables.single.KPI.text | .[1:-1]) == $kpi)' "$res" > /dev/null; then
-    producteur=présent
-  fi
+  producteur="$(jq -sr --arg kpi "$kpi" 'if any(.[]; .ruleId == "pilote-file-producteur-kpi"
+        and (.metaVariables.single.KPI.text | .[1:-1]) == $kpi)
+        then "présent" else "absent" end' "$res")" || die "analyse du producteur impossible"
 
   jq -n --slurpfile i "$SORTIE/brut/issues.json" --slurpfile p "$SORTIE/brut/prs.json" \
     --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson jours "$JOURS" --arg titre "$TITRE" \
     '{issues: $i[0], prs: $p[0], maintenant: $now, jours_sans_mouvement: $jours, titre_pilote: $titre}' \
     | jq -f "$ICI/pilote-file.constats.jq" > "$SORTIE/etat.json"
 
-  local empreinte precedente
+  local empreinte precedente ancien
   empreinte="$(jq -cS '{file, constats: (.constats | .sans_mouvement |= map(.issue))}' "$SORTIE/etat.json" \
                | sha256sum | cut -d' ' -f1)"
-  precedente="$(corps_pilote | grep -o 'pilote-file:empreinte:[0-9a-f]\{64\}' | head -n1 | cut -d: -f3 || true)"
+  ancien="$(corps_pilote)" || die "lecture de l’historique impossible"
+  precedente="$(printf '%s' "$ancien" | grep -o 'pilote-file:empreinte:[0-9a-f]\{64\}' | head -n1 | cut -d: -f3 || true)"
   jq --arg e "$empreinte" --arg p "$precedente" --slurpfile d "$SORTIE/brut/departements.json" \
-    --arg kpi "$kpi" --arg prod "$producteur" --arg src "$(IFS=,; echo "${SOURCES_KPI[*]}")@$REF" \
+    --arg kpi "$kpi" --arg prod "$producteur" --arg src "$(sources_kpi)" --arg dep "$DEPARTEMENT" \
     '. + {empreinte: $e, empreinte_precedente: (if $p == "" then null else $p end),
           nouveau: ($e != $p), departements: $d[0],
-          kpi: {id: $kpi, producteur: $prod, source: $src}}' "$SORTIE/etat.json" > "$SORTIE/etat.tmp"
+          kpi: {departement: $dep, id: $kpi, producteur: $prod, source: $src}}' "$SORTIE/etat.json" > "$SORTIE/etat.tmp"
   mv "$SORTIE/etat.tmp" "$SORTIE/etat.json"
 
   local nouveau; nouveau="$(jq -r .nouveau "$SORTIE/etat.json")"
@@ -167,7 +169,7 @@ PY
 
 ecrire_cout() { # ecrire_cout <sessions> [fichier sortie CLI] [erreur]
   jq -n --argjson s "$1" --arg brut "${2:-}" --arg err "${3:-}" --arg modele "$MODELE" \
-    --arg cli "$CLI_VERSION" --arg auth "${AUTH:-}" --arg susp "${SUSPENSION:-}" --arg run "${GITHUB_RUN_ID:-local}" --arg jour "$(date -u +%F)" \
+    --arg cli "$CLI_VERSION" --arg auth "${AUTH:-}" --arg susp "${SUSPENSION:-}" --arg avis "$AVERTISSEMENT" --arg run "${GITHUB_RUN_ID:-local}" --arg jour "$(date -u +%F)" \
     --slurpfile r "${2:-/dev/null}" '
     ($r[0] // {}) as $o
     | { jour: $jour, run_id: $run, sessions_ouvertes: $s, modele: $modele, cli_version: $cli,
@@ -179,20 +181,38 @@ ecrire_cout() { # ecrire_cout <sessions> [fichier sortie CLI] [erreur]
                  cache_read_input_tokens: ($o.usage.cache_read_input_tokens // 0) },
         num_turns: ($o.num_turns // null), duration_ms: ($o.duration_ms // null),
         subtype: ($o.subtype // null), erreur: (if $err == "" then null else $err end),
+        avertissement: (if $avis == "" then null else $avis end),
         suspension: (if $susp == "" then null else $susp end) }' \
     > "$SORTIE/cout.json"
 }
 
 session() {
   [[ -f "$SORTIE/etat.json" ]] || die "etat.json absent : lancer controle d'abord"
-  if [[ "$(jq -r .nouveau "$SORTIE/etat.json")" != "true" ]]; then
-    ecrire_cout 0; echo "rien de nouveau depuis l'exécution précédente : aucune session"; return 0
-  fi
-  # ADR-128 D2 (AI1) : pas de session agent tant que le producteur du KPI du rôle est absent.
-  # La routine reste déterministe (contrôle + constats publiés) ; exécution verte, suspension tracée.
-  if [[ "$(jq -r '.kpi.producteur // "absent"' "$SORTIE/etat.json")" != "présent" ]]; then
-    SUSPENSION="producteur du KPI $(jq -r '.kpi.id // "?"' "$SORTIE/etat.json") absent (ADR-128 D2)"
+  local kpi prod nouveau decision
+  kpi="$(lire_carte)" || { ecrire_cout 0 "" "carte invalide"; die "carte invalide"; }
+  # Un état manquant ou incohérent ne prouve jamais une absence de producteur.
+  decision="$(jq -esr --arg id "$kpi" --arg dep "$DEPARTEMENT" --arg src "$(sources_kpi)" '
+    select(length == 1) | .[0]
+    | select((.file | type) == "array" and (.constats | type) == "object" and (.departements | type) == "array")
+    | select(.kpi.departement == $dep and .kpi.id == $id and .kpi.source == $src)
+    | select(.kpi.producteur == "présent" or .kpi.producteur == "absent")
+    | select((.empreinte | test("^[a-f0-9]{64}$")) and has("empreinte_precedente")
+        and (.empreinte_precedente == null or (.empreinte_precedente | test("^[a-f0-9]{64}$")))
+        and .nouveau == (.empreinte != .empreinte_precedente))
+    | [.kpi.producteur, .nouveau] | @tsv' "$SORTIE/etat.json")" || {
+      ecrire_cout 0 "" "état du contrôle invalide"; die "état du contrôle invalide"
+    }
+  read -r prod nouveau <<< "$decision"
+  # Exception locale à D2 : l'absence de mesure du 23 ne rend pas la file inexploitable.
+  if [[ "$prod" == absent && "$DEPARTEMENT" == 23 && "$kpi" == useful_capabilities_not_complexity ]]; then
+    AVERTISSEMENT="KPI du département 23 indisponible, producteur absent. Session autorisée sous réserve des autres contrôles."
+    echo "$AVERTISSEMENT"
+  elif [[ "$prod" == absent && "$nouveau" == true ]]; then
+    SUSPENSION="producteur du KPI $kpi absent (ADR-128 D2)"
     ecrire_cout 0; echo "session suspendue : $SUSPENSION"; return 0
+  fi
+  if [[ "$nouveau" == false ]]; then
+    ecrire_cout 0; echo "rien de nouveau depuis l'exécution précédente : aucune session"; return 0
   fi
   local auth
   if [[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
@@ -233,7 +253,8 @@ session() {
 publier() {
   [[ -f "$SORTIE/etat.json" ]] || die "etat.json absent : lancer controle d'abord"
   [[ -f "$SORTIE/cout.json" ]] || ecrire_cout 0 "" "étape session non exécutée"
-  local ancien; ancien="$(corps_pilote)"
+  local ancien
+  ancien="$(corps_pilote)"
   printf '%s' "$ancien" > "$SORTIE/brut/corps-precedent.md"
   [[ -f "$SORTIE/propositions.json" ]] || echo 'null' > "$SORTIE/propositions.json"
   local run_url="${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${GITHUB_RUN_ID:-0}"
@@ -316,6 +337,7 @@ publier() {
     + (if $c[0].erreur != null then "échec (" + $c[0].erreur + ")"
        elif $c[0].suspension != null then "suspendue (" + $c[0].suspension + ")"
        elif $c[0].sessions_ouvertes == 1 then "ouverte" else "non ouverte (rien de nouveau)" end) + "\n\n"
+    + (if $c[0].avertissement then $c[0].avertissement + "\n\n" else "" end)
     + "## Constats (" + (.compteurs.issues_ouvertes | tostring) + " issues, " + (.compteurs.prs_ouvertes | tostring) + " PR ouvertes)\n\n"
     + "| Signal | Nombre | Éléments |\n|---|---:|---|\n"
     + "| Issue sans label `dept:` | " + (.constats.sans_departement | length | tostring) + " | " + (.constats.sans_departement | liste(.)) + " |\n"

@@ -3021,6 +3021,10 @@
       "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql",
       "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.down.sql",
       "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.sql",
+      "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql",
+      "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql",
+      "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql",
+      "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3218,7 +3222,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 1794,
+  "runtime_files_count": 1798,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -4671,6 +4675,10 @@
     "backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql",
     "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.down.sql",
     "backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.sql",
+    "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql",
+    "backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql",
+    "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql",
+    "backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql",
     "backend/supabase/migrations/README.md",
     "frontend/app/entry.client.tsx",
     "frontend/app/entry.server.tsx",

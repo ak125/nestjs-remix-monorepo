@@ -2151,7 +2151,7 @@ departments:
       surveillance: "Gestes en attente de l'owner et état de chaque mandat ; agents ou tâches actifs hors du circuit des mandats ; PR ouvertes et leur âge ; worktrees orphelins ; disque DEV ; quota."
       kpi:
         definition: "Débit de mandats vérifiés."
-        producer_pending: "aucun producteur ; kpi_primary useful_capabilities_not_complexity n'est pas ce KPI. Ne citer un identifiant dans le service KPI qu'avec un producteur réel : sa présence ouvre la session pilote-file (ADR-128) ; fiche de fiabilité absente (décision 8)."
+        producer_pending: "aucun producteur ; kpi_primary useful_capabilities_not_complexity n'est pas ce KPI. Seule une définition réelle produit la mesure. Pour pilote-file uniquement, son absence vérifiée est informative pour le 23 (ADR-128 D2) ; fiche de fiabilité absente (décision 8)."
       source: "Issues du monorepo (une issue = un mandat), PR et worktrees ; source du quota non désignée."
       seuil_action: "Quota au-dessus de 80 % : alerte (décision 14). Agents ou tâches actifs hors du circuit des mandats : cible zéro (décision 69)."
       ligne_rapport: "Gestes en attente de l'owner, état des mandats et débit vérifié ; hors circuit ; PR ouvertes et âge, worktrees orphelins, disque DEV."
