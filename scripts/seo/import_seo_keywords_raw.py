@@ -52,7 +52,9 @@ SOURCE_MOT_CLE = "google-ads-kp"  # valeur déjà en usage dans __seo_keywords p
 OUTIL_PLANNER = "google-ads-keyword-planner"
 VEHICULE_RECONNU = frozenset({"modele_seul", "candidats", "unique", "incompatible"})
 CHAMPS_MESURE = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
-                 "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
+                 "enchere_basse", "enchere_haute", "part_impressions_annonces",
+                 "part_impressions_naturelles", "position_naturelle", "dans_le_compte", "dans_le_plan",
+                 "volumes_mensuels", "champs_illisibles")
 
 
 class Refus(Exception):

@@ -5,6 +5,12 @@ La commande historique reste limitée aux bases jetables. Seul l'importeur P53 l
 et écrit les exports. Son pilote `scripts/seo/p53_partage.py` refuse les options
 d'ajout dans `__seo_keywords`. Il ne classe pas les mots-clés et ne modifie pas les pages.
 
+Les observations conservent aussi les parts d’impressions des annonces et des
+résultats naturels, la position naturelle et les indicateurs de présence dans
+le compte et le plan quand le CSV les renseigne. Ces valeurs restent dans le
+champ JSON des mesures. Une cellule vide ne produit pas de valeur par défaut.
+Un écart avec un ancien import exige une revue, sans mise à jour des observations.
+
 ## Conditions de passage
 
 1. Faire relire séparément ce changement, la proposition de rôle et son retrait.

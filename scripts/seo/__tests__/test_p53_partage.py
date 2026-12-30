@@ -134,3 +134,18 @@ def test_type_mesure_mensuelle(monkeypatch):
     mesures["volumes_mensuels"]["2026-01"] = False
     with pytest.raises(p.imp.Refus, match="mesures_differentes"):
         p.rapprocher(None, export, 1)
+
+
+@pytest.mark.parametrize("champ", ["part_impressions_annonces", "part_impressions_naturelles",
+                                   "position_naturelle", "dans_le_compte", "dans_le_plan"])
+def test_mesure_facultative_omise(monkeypatch, champ):
+    ligne = dict(ligne=4, keyword="test", keyword_normalise="test", volume=0, volume_statut="zero")
+    ligne[champ] = "1.50" if champ == "position_naturelle" else "valeur"
+    export = SimpleNamespace(pg_id=1, acceptees=[ligne], interpretations=[None])
+    monkeypatch.setattr(p.imp, "_interpretation", lambda _: [])
+    mesures = {champ: ligne[champ]}
+    monkeypatch.setattr(p.imp, "_lignes", lambda *a: [(4, "test", "test", None, 0, "zero", mesures, 1, None)])
+    p.rapprocher(None, export, 1)
+    mesures.clear()
+    with pytest.raises(p.imp.Refus, match="mesures_differentes"):
+        p.rapprocher(None, export, 1)
