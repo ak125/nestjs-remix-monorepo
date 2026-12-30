@@ -181,17 +181,36 @@ export class GammeResponseBuilderService {
         stars: string;
       }>;
     };
-    // Extraire les noms de marques depuis top_brands (pré-calculé, trié par notoriété)
-    const brandNames = (gammeStats.top_brands || [])
-      .map((b) => b.name)
-      .filter((n): n is string => !!n);
+    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
+    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
+    // monte : ils ne servent pas de repli.
+    const offeredBrands = await this.rpcService.getPageBrands(
+      pgIdNum,
+      aggregatedData?.offered_brands,
+    );
+    // Titre et description : les marques en vente seulement, celles de top_brands
+    // d'abord et dans son ordre (notoriété). Aucune marque en vente = aucun nom.
+    const offeredNames = new Set(
+      (offeredBrands ?? []).flatMap((b) => b.pm_name || []),
+    );
+    const brandNames = [
+      ...new Set([
+        ...(gammeStats.top_brands || [])
+          .map((b) => b.name)
+          .filter((n) => offeredNames.has(n)),
+        ...offeredNames,
+      ]),
+    ];
+    // Liste lue et vide : rien en vente, donc aucun nombre de références ni de
+    // véhicules. Lecture en échec (null) : les nombres restent.
+    const titleStats = offeredBrands?.length === 0 ? {} : gammeStats;
     const seoResolved = this.seoTitleEngine.resolve({
       pgNameSite,
       pgNameMeta,
       seoData: seoData as Parameters<
         typeof this.seoTitleEngine.resolve
       >[0]['seoData'],
-      gammeStats,
+      gammeStats: titleStats,
       brandNames,
     });
     const legacyTitle = this.transformer.contentCleaner(seoResolved.title);
@@ -212,7 +231,7 @@ export class GammeResponseBuilderService {
         seoData: seoData as Parameters<
           typeof this.seoTitleEngine.resolve
         >[0]['seoData'],
-        gammeStats,
+        gammeStats: titleStats,
         brandNames,
       });
       this.logSeoFieldGateDiffGamme(
@@ -450,13 +469,6 @@ export class GammeResponseBuilderService {
         ...p,
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
-    );
-    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
-    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
-    // monte : ils ne servent pas de repli.
-    const offeredBrands = await this.rpcService.getPageBrands(
-      pgIdNum,
-      aggregatedData?.offered_brands,
     );
     // Textes par marque : gardés là où la page les servait déjà, c'est-à-dire
     // quand cette liste n'était pas remplacée par les agrégats.

@@ -146,8 +146,8 @@
         "backend/src/modules/catalog/types",
         "backend/src/modules/catalog/utils"
       ],
-      "files_count": 44,
-      "loc_total": 11648,
+      "files_count": 45,
+      "loc_total": 11779,
       "has_barrel": false
     },
     "commercial": {
@@ -204,7 +204,7 @@
         "backend/src/modules/dashboard"
       ],
       "files_count": 3,
-      "loc_total": 1188,
+      "loc_total": 1113,
       "has_barrel": false
     },
     "database": {
@@ -214,7 +214,7 @@
         "backend/src/database/types"
       ],
       "files_count": 17,
-      "loc_total": 21634,
+      "loc_total": 21661,
       "has_barrel": true
     },
     "dev-only": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116811,
+      "loc_total": 116412,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -358,7 +358,7 @@
         "backend/src/modules/gamme-rest/utils/__tests__"
       ],
       "files_count": 21,
-      "loc_total": 7183,
+      "loc_total": 7195,
       "has_barrel": true
     },
     "health": {
@@ -718,7 +718,7 @@
         "backend/src/modules/search/services"
       ],
       "files_count": 17,
-      "loc_total": 6378,
+      "loc_total": 6390,
       "has_barrel": false
     },
     "seo": {
@@ -775,7 +775,7 @@
         "scripts/seo/lib"
       ],
       "files_count": 305,
-      "loc_total": 65659,
+      "loc_total": 65689,
       "has_barrel": true
     },
     "seo-control-plane": {
@@ -906,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 39,
-      "loc_total": 11880,
+      "loc_total": 11885,
       "has_barrel": true
     },
     "system": {
@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 573,
-      "loc_total": 123289,
+      "files_count": 576,
+      "loc_total": 124154,
       "has_barrel": true
     },
     "upload": {
@@ -1785,7 +1785,7 @@
     {
       "from": "frontend-routes",
       "to": "frontend-shared",
-      "count": 353
+      "count": 354
     },
     {
       "from": "frontend-shared",

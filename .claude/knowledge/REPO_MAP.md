@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: 08fcfd1df34ca839d06f78c4c502dba9af95d28b37f2ba10587909f76a40e2bb
+source_sha256: 7e90144479ea384b3ad37f11526356e1783d9b826756d31329133328752f9a13
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3550 |
+| Files (Layer 1) | 3554 |
 | DB tables (Layer 1) | 323 |
 | DB RPC (Layer 1) | 281 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `5063cc21effb`.
+Source sotFingerprint: `cac8111aec7d`.
 
 ## Comment l'utiliser
 
@@ -37,19 +37,19 @@ Source sotFingerprint: `5063cc21effb`.
 
 ### D1 — Catalog Core
 
-- **Files**: 93 (service=53, controller=21, test=15, config=4)
+- **Files**: 94 (service=53, controller=21, test=16, config=4)
 - **Runtime entrypoints**: 60
-- **Top owners**: @ak125/catalog-team (93)
+- **Top owners**: @ak125/catalog-team (94)
 - **Knowledge prose**: [`catalog`](modules/catalog.md), [`gamme-rest`](modules/gamme-rest.md), [`products`](modules/products.md)
-- **Status**: LIVE=75, UNKNOWN=18
+- **Status**: LIVE=75, UNKNOWN=19
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 287 (test=269, service=13, config=4, controller=1)
+- **Files**: 289 (test=271, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (271), __unassigned__ (16)
+- **Top owners**: @ak125 (273), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=271
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=273
 
 ### D3 — SEO & Sitemap
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `5063cc21effb`.
 
 ### D15 — Security & Governance
 
-- **Files**: 409 (test=253, service=90, script=63, config=2, controller=1)
+- **Files**: 410 (test=254, service=90, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (409)
+- **Top owners**: @ak125 (410)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=350
+- **Status**: LIVE=59, UNKNOWN=351
 
 ### D16 — Maintenance
 

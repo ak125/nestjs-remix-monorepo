@@ -1,3 +1,4 @@
+import { SearchController } from '../../src/modules/search/controllers/search.controller';
 import {
   SearchSimpleService,
   sortByPriceWithinGroups,
@@ -333,6 +334,8 @@ const build = (
     return (result as { data: SearchResultData }).data;
   };
   return {
+    service,
+    cache,
     search,
     reads,
     searchedRefs,
@@ -342,6 +345,34 @@ const build = (
     log: silent.log,
   };
 };
+
+describe.each([false, true])('recherche vide (ancien cache : %s)', (stale) => {
+  it.each([
+    ['paramètre absent', undefined],
+    ['chaîne vide', ''],
+    ['espaces', '   '],
+    ['tabulation et espaces', ' \t '],
+    ['espace insécable', '\u00a0'],
+    ['espace fine insécable et saut de ligne', '\u202f\r\n'],
+  ] as const)('%s : réponse vide sans accès aux données', async (_, query) => {
+    const { service, cache, reads } = build();
+    const get = jest.spyOn(cache, 'get');
+    const set = jest.spyOn(cache, 'set');
+    if (stale) {
+      get.mockResolvedValue({ data: { items: [{ id: 123 }], total: 1 } });
+    }
+    const controller = new SearchController(service, {} as never);
+    const result = await controller.searchPieces(query, '2', '15');
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { items: [], total: 0, page: 2, limit: 15, pages: 0, facets: [] },
+    });
+    expect(get).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+    expect(reads).toEqual([]);
+  });
+});
 
 describe('SearchSimpleService : saisie d’un nom de gamme', () => {
   it.each([
@@ -418,6 +449,43 @@ const catalogueOf = (lignes: Ligne[], refs: Row[] = []) => ({
   refs,
 });
 const ids = (data: SearchResultData) => data.items.map((it) => it.piece_id);
+
+describe('recherche sans lettre ni chiffre', () => {
+  const catalogue = catalogueOf([
+    { id: 1, ref: 'AB-1.2/3', ttc: 5 },
+    { id: 2, ref: 'GDB-1330', ttc: 6 },
+    { id: 3, ref: 'HU 712/11 x', ttc: 7 },
+    { id: 4, ref: 'PLQ1', gamme: 402, ttc: 8 },
+  ]);
+
+  it.each(['-', '.', '%', '/', '_', '*', undefined])(
+    '« %s » : zéro pièce, sans lecture ni cache',
+    async (query) => {
+      const { service, cache, reads } = build(null, catalogue);
+      const get = jest.spyOn(cache, 'get');
+      const set = jest.spyOn(cache, 'set');
+      const result = await service.search({ query: query as string });
+
+      expect(result).toMatchObject({
+        success: true,
+        data: { items: [], total: 0, page: 1, limit: 20, pages: 0, facets: [] },
+      });
+      expect(reads).toEqual([]);
+      expect(get).not.toHaveBeenCalled();
+      expect(set).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['GDB-1330', 2],
+    ['HU712/11x', 3],
+    ['frein', 4],
+  ])('« %s » lit toujours la base', async (query, id) => {
+    const { search, reads } = build(null, catalogue);
+    expect(ids(await search(query))).toEqual([id]);
+    expect(reads).not.toEqual([]);
+  });
+});
 
 describe('SearchSimpleService : prix de vente croissant avant la pagination', () => {
   // 50 pièces par chemin, la moins chère reçue en dernier et la plus chère en

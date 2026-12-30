@@ -294,7 +294,12 @@ export class SearchSimpleService extends SupabaseBaseService {
     const limit = Math.min(100, Math.max(1, pagination?.limit ?? 20));
     const offset = (page - 1) * limit;
 
-    const cleanQuery = query.trim();
+    const cleanQuery = (query ?? '').trim();
+    // Sans lettre ni chiffre, ne pas relire un ancien résultat ni chercher
+    // ILIKE '%%' ou '%-%', qui trouvent des pièces sans rapport.
+    if (!/[\p{L}\p{N}]/u.test(cleanQuery))
+      return this.emptyResult(page, limit, startTime);
+
     const category = this.extractCategoryKeywords(cleanQuery);
     const refQuery = category.refPart;
     const categoryFilter = category.keyword;
@@ -726,6 +731,25 @@ export class SearchSimpleService extends SupabaseBaseService {
     return data || [];
   }
 
+  private emptyResult(
+    page: number,
+    limit: number,
+    startTime: number,
+  ): SearchResult {
+    return {
+      success: true,
+      data: {
+        items: [],
+        total: 0,
+        page,
+        limit,
+        pages: 0,
+        executionTime: Date.now() - startTime,
+        facets: [],
+      },
+    };
+  }
+
   private async processResults(
     pieces: SearchPieceRecord[],
     cleanQuery: string,
@@ -739,19 +763,7 @@ export class SearchSimpleService extends SupabaseBaseService {
   ): Promise<SearchResult> {
     if (!pieces || pieces.length === 0) {
       this.logger.log(`❌ 0 résultat pour "${cleanQuery}"`);
-      const empty = {
-        success: true,
-        data: {
-          items: [],
-          total: 0,
-          page,
-          limit,
-          pages: 0,
-          executionTime: Date.now() - startTime,
-          facets: [],
-        },
-      };
-      return empty;
+      return this.emptyResult(page, limit, startTime);
     }
 
     // Filtres marque/gamme
