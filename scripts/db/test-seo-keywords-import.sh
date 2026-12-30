@@ -485,8 +485,9 @@ cur.execute("""SELECT id, raw_path, rules_version, manifest_id, raw_commit, sour
 exports = cur.fetchall()
 exiger(len(exports) == len(sources) and {r[1] for r in exports} == sources, "inventaire RAW différent")
 volumes = Counter()
-mesures = ("devise", "variation_3_mois", "variation_annuelle", "concurrence", "concurrence_indice",
-           "enchere_basse", "enchere_haute", "volumes_mensuels", "champs_illisibles")
+# Toutes les colonnes facultatives reconstruites depuis le CSV doivent parvenir
+# en base. La liste de l'importeur ne doit jamais décider du résultat attendu.
+mesures = (*champs.values(), "volumes_mensuels", "champs_illisibles")
 for cle, chemin, version, *stocke in exports:
     # Seul Git détermine le chemin, l'empreinte et les lignes du dérivé attendu.
     exiger(meme_provenance(stocke, provenance[chemin]) and meme_json(version, REGLES_VERSION),
