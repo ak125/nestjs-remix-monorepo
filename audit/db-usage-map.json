@@ -9,20 +9,20 @@
     "0 call-site(s) non résolu(s) : récepteur ni prouvé DB ni rejeté — voir unresolved_callsites[]. Un nom non résolu ne peut pas être déclaré orphelin."
   ],
   "summary": {
-    "tables_seen": 321,
+    "tables_seen": 323,
     "tables_with_callsites": 217,
-    "candidate_orphan_tables": 77,
+    "candidate_orphan_tables": 79,
     "partitions": 27,
-    "rpc_seen": 290,
-    "rpc_with_callsites": 120,
-    "trigger_functions": 31,
+    "rpc_seen": 292,
+    "rpc_with_callsites": 121,
+    "trigger_functions": 32,
     "candidate_orphan_rpc": 139,
     "dynamic_from_callsites": 813,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
     "dropped_call_sites": 8,
-    "migrations_scanned": 566,
-    "backend_files_scanned": 1633
+    "migrations_scanned": 582,
+    "backend_files_scanned": 1637
   },
   "tables": {
     "___config": {
@@ -1517,6 +1517,26 @@
         "20260224_create_keyword_cluster.sql"
       ],
       "rls_present": false,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
+    "__seo_keyword_measure_exports": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "rls_present": true,
+      "in_knowledge_db": false,
+      "partition_of": null
+    },
+    "__seo_keyword_observations": {
+      "used_by": [],
+      "used_by_count": 0,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "rls_present": true,
       "in_knowledge_db": false,
       "partition_of": null
     },
@@ -3843,6 +3863,14 @@
       ],
       "is_trigger_function": false
     },
+    "__seo_keyword_measures_guard": {
+      "called_by": [],
+      "called_by_count": 0,
+      "defined_in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "is_trigger_function": true
+    },
     "__seo_observable_updated_at": {
       "called_by": [],
       "called_by_count": 0,
@@ -4569,6 +4597,16 @@
       "called_by_count": 1,
       "defined_in_migrations": [
         "20260621_get_homepage_families_definer_rpc.sql"
+      ],
+      "is_trigger_function": false
+    },
+    "get_homepage_family_gammes": {
+      "called_by": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
+      ],
+      "called_by_count": 1,
+      "defined_in_migrations": [
+        "20261226215500_get_homepage_family_gammes.sql"
       ],
       "is_trigger_function": false
     },
@@ -5959,7 +5997,9 @@
       "called_by": [],
       "called_by_count": 0,
       "defined_in_migrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20260518_seo_control_002_rpcs.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.down.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "is_trigger_function": false
     },
@@ -6266,6 +6306,12 @@
       "name": "__seo_brand_editorial_set_updated_at",
       "defined_in_migrations": [
         "20260420_seo_brand_editorial_table.sql"
+      ]
+    },
+    {
+      "name": "__seo_keyword_measures_guard",
+      "defined_in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
       ]
     },
     {
@@ -6822,6 +6868,46 @@
       "rls_present": false,
       "in_migrations": [
         "20260129_seo_interpolation_alerts.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "__seo_keyword_measure_exports",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "in_knowledge_db": false,
+      "caveats": [
+        "may be read/written by Supabase internals (auth, storage, realtime)",
+        "may be used by ad-hoc SQL / psql / dashboard",
+        "may be referenced only inside an RPC/function body (not detected by .from() scan)",
+        "may be RLS-protected and accessed only through PostgREST without an explicit .from() in backend",
+        "may be written by an external cron / ETL outside this repo"
+      ]
+    },
+    {
+      "name": "__seo_keyword_observations",
+      "confidence": "low",
+      "derived_from": [
+        "migrations",
+        "no-literal-from-callsite"
+      ],
+      "rls_present": true,
+      "in_migrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
       ],
       "in_knowledge_db": false,
       "caveats": [
@@ -10057,7 +10143,9 @@
         "no-rpc-callsite"
       ],
       "defined_in_migrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20260518_seo_control_002_rpcs.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.down.sql",
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "caveats": [
         "may be called from another RPC/function body (SQL-internal)",
@@ -11883,35 +11971,35 @@
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 59,
+      "line": 84,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 63,
+      "line": 88,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 78,
+      "line": 103,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 147,
+      "line": 200,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
     },
     {
       "file": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
-      "line": 159,
+      "line": 212,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -15973,7 +16061,7 @@
     },
     {
       "file": "backend/src/modules/admin/services/seo-control.service.ts",
-      "line": 618,
+      "line": 634,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"

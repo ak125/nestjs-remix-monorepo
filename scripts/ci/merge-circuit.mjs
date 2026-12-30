@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Classe une PR dans l'un des trois circuits de fusion (décision 72 de l'owner).
 //
-//   faible : fusion automatique, CI verte ;
-//   moyen  : CI verte et verdict GO de la revue Claude (décision 91), puis fusion automatique ;
-//   eleve  : approbation de l'owner (CODEOWNERS).
+//   faible : CI verte
+//   moyen  : CI verte et GO de la revue indépendante
+//   eleve  : validation du propriétaire selon P20
+// La fusion reste manuelle dans les trois cas.
 //
 //   node scripts/ci/merge-circuit.mjs --files <chemin>...   classe des chemins (arbre courant)
 //   node scripts/ci/merge-circuit.mjs --pr <n>              classe une PR (gh, lecture seule)

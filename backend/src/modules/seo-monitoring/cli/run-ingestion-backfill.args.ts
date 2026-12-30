@@ -5,7 +5,11 @@
  * réelle sur la base partagée → décision owner (GO explicite), refusée si
  * READ_ONLY=true ou si le monitoring est désactivé.
  *
- *   --source gsc|ga4  --from YYYY-MM-DD  --to YYYY-MM-DD  [--apply]
+ *   --source gsc|ga4  --from YYYY-MM-DD  --to YYYY-MM-DD  [--refresh]  [--apply]
+ *
+ * `--refresh` (GA4 seul) : relit toutes les dates de la plage, y compris
+ * celles qui ont déjà des lignes. Sans lui, seuls les jours absents sont
+ * planifiés : une date GA4 partielle, déjà écrite en partie, serait ignorée.
  */
 import { addDaysIso, enumerateDatesIso, isIsoDate } from '@repo/seo-types';
 
@@ -18,7 +22,23 @@ export interface BackfillArgs {
   from: string;
   to: string;
   apply: boolean;
+  /** Relire aussi les dates déjà présentes en base (GA4 seul). */
+  refresh: boolean;
   rangeDays: number;
+}
+
+/** Point d'entrée compilé, relatif à `backend/`. */
+const BACKFILL_CLI_ENTRY =
+  'dist/modules/seo-monitoring/cli/run-ingestion-backfill.js';
+
+/**
+ * Commande à blanc qui planifie la relecture d'une date GA4 déjà présente en
+ * base (date partielle) : plan seul, aucun appel GA4, aucune écriture. À
+ * lancer depuis `backend/`, sur le code compilé. L'écriture demande d'y
+ * ajouter `--apply`, donc l'accord explicite de l'owner.
+ */
+export function ga4RereadDryRunCommand(date: string): string {
+  return `node ${BACKFILL_CLI_ENTRY} --source ga4 --from ${date} --to ${date} --refresh`;
 }
 
 export interface BackfillGuardContext {
@@ -46,7 +66,7 @@ export function parseBackfillArgs(
     ok: false,
     refusal,
   });
-  const known = new Set(['--source', '--from', '--to', '--apply']);
+  const known = new Set(['--source', '--from', '--to', '--apply', '--refresh']);
   const unknown = argv.filter((a) => a.startsWith('--') && !known.has(a));
   if (unknown.length > 0)
     return refuse(`option(s) inconnue(s) : ${unknown.join(', ')}`);
@@ -61,6 +81,10 @@ export function parseBackfillArgs(
     return refuse('--from et --to obligatoires au format YYYY-MM-DD');
   }
   if (from > to) return refuse(`--from ${from} postérieur à --to ${to}`);
+  const refresh = argv.includes('--refresh');
+  if (refresh && source !== 'ga4') {
+    return refuse('--refresh réservé à --source ga4');
+  }
 
   const floor = ctx.floors[source];
   if (from < floor) {
@@ -105,5 +129,5 @@ export function parseBackfillArgs(
     return refuse('--apply refusé : READ_ONLY=true');
   }
 
-  return { ok: true, args: { source, from, to, apply, rangeDays } };
+  return { ok: true, args: { source, from, to, apply, refresh, rangeDays } };
 }
