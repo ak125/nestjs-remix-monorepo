@@ -1001,11 +1001,24 @@ echo "── Anciennes voies"
 # Le script Python lit un chemin absolu de DEV. Ne monter ni /opt, ni le dépôt,
 # ni les dossiers de configuration. Aucun repli sur une exécution directe.
 echo "Keyword,Volume" >"$TMP/local.csv"
+# Ne pas exposer /usr en entier, notamment les installations locales.
+# Résoudre les répertoires avec le Python système utilisé dans la bulle.
+multiarch="$(/usr/bin/python3 -I -S -c 'import sysconfig; print(sysconfig.get_config_var("MULTIARCH"))')" ||
+  insuffisant "architecture des bibliothèques"
+stdlib="$(/usr/bin/python3 -I -S -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" ||
+  insuffisant "bibliothèque standard Python"
+[[ $multiarch =~ ^[a-zA-Z0-9_-]+$ && $stdlib =~ ^/usr/lib/python3[.][0-9]+$ ]] ||
+  insuffisant "chemins système non reconnus"
 isolation=(bwrap --unshare-all --die-with-parent --new-session --clearenv
-  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
+  --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
+  --ro-bind "/usr/lib/$multiarch" "/usr/lib/$multiarch" --ro-bind-try /usr/lib64 /usr/lib64
+  --ro-bind /usr/bin/sh /usr/bin/sh --ro-bind /usr/bin/bash /usr/bin/bash
+  --ro-bind /usr/bin/env /usr/bin/env
   --proc /proc --dev /dev --tmpfs /tmp --setenv PATH /usr/bin:/bin --setenv HOME /tmp
   --ro-bind "$TMP/local.csv" /banc/local.csv --chdir /banc)
-typescript=(--ro-bind "$modules" /banc/node_modules
+"${isolation[@]}" /bin/sh -c 'test ! -e /usr/local && test ! -e /usr/bin/ls && test ! -e /opt' ||
+  insuffisant "isolation des chemins système"
+typescript=(--ro-bind /usr/bin/node /usr/bin/node --ro-bind "$modules" /banc/node_modules
   --ro-bind "$roles/dist" /banc/packages/seo-roles/dist
   --ro-bind "$roles/package.json" /banc/packages/seo-roles/package.json
   --ro-bind "$ROOT/scripts/seo/refus-import-hors-raw.ts" /banc/scripts/seo/refus-import-hors-raw.ts)
@@ -1029,7 +1042,8 @@ ancienne() {
   if [[ $script == *.ts ]]; then
     commande=("${typescript[@]}" "$lanceur")
   else
-    commande=(/usr/bin/python3 -I -B)
+    commande=(--ro-bind /usr/bin/python3 /usr/bin/python3 --ro-bind "$stdlib" "$stdlib"
+      /usr/bin/python3 -I -B -S)
   fi
   "${isolation[@]}" --ro-bind "$ROOT/scripts/$script" "/banc/scripts/$script" \
     "${commande[@]}" "/banc/scripts/$script" /banc/local.csv "$@" >"$TMP/sortie" 2>&1 || code=$?

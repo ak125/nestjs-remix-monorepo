@@ -136,8 +136,10 @@ exécutable autonome. Les dépendances applicatives restent indépendantes.
 Pour un worktree sans modules locaux, indiquer le répertoire `node_modules`
 de confiance dans `SEO_BENCH_NODE_MODULES`. À défaut, le banc cherche les
 modules aux côtés du paquet npm tsx. Ils doivent contenir dotenv, le client
-Supabase et le paquet compilé `@repo/seo-roles`. Un lanceur autonome ne peut
-pas lire les fichiers voisins de son répertoire d’origine. Les contrôles sont
+Supabase et le paquet compilé `@repo/seo-roles`. Le banc monte le fichier du
+lanceur autonome sans ajouter son dossier. Les bibliothèques système, les
+modules applicatifs et le runtime requis restent accessibles en lecture.
+Le banc vérifie l’absence de `/usr/local` et de `/opt` avant les essais. Les contrôles sont
 exécutés sans réseau externe, sans variables de connexion héritées et sans le
 répertoire `backend`. Une isolation indisponible bloque le test. Les quatre
 refus ont été revérifiés dans cet environnement avec des identifiants fictifs
