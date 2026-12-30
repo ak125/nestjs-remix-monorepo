@@ -204,6 +204,15 @@ describe('politique robots.txt de production — tables de décision', () => {
     },
   );
 
+  it('PerplexityBot suit les règles génériques (*) : pages publiques lisibles, zones privées bloquées', () => {
+    expect(isAllowed(body, 'PerplexityBot', '/')).toBe(true);
+    expect(
+      isAllowed(body, 'PerplexityBot', '/pieces/filtre-a-air-8.html'),
+    ).toBe(true);
+    expect(isAllowed(body, 'PerplexityBot', '/api/seo/robots.txt')).toBe(false);
+    expect(isAllowed(body, 'PerplexityBot', '/admin/')).toBe(false);
+  });
+
   it('toutes les directives sont connues (aucune faute de frappe ignorée silencieusement)', () => {
     const fields = body
       .split('\n')
