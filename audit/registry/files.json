@@ -48755,7 +48755,7 @@
         "~/components/ui/badge"
       ],
       "kind": "config",
-      "loc": 253,
+      "loc": 257,
       "owner": "__unassigned__",
       "path": "frontend/app/components/CommercialSidebar.tsx",
       "risk": "low",
@@ -71850,6 +71850,25 @@
       "loc": 356,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/command-center-view.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/commercial-sidebar-labels.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 44,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/commercial-sidebar-labels.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
