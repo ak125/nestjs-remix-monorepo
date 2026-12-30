@@ -294,7 +294,7 @@ from decimal import Decimal
 import psycopg2
 import yaml
 
-raw, commit, dsn, dossier, reference, fusion_git, plan, phase, outils = sys.argv[1:]
+raw, commit, dsn, dossier, reference, fusion_git, plan, phase, outils, *selection = sys.argv[1:]
 import runpy
 lire_json = runpy.run_path(str(Path(dossier) / "lecture_json.py"))["lire_json"]
 sys.path.insert(0, outils)
@@ -469,8 +469,15 @@ def verifier_lignes(octets, entete, lignes):
 sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
                          "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
 exiger(sources, "aucun CSV de gamme")
+if phase == "selection":
+    exiger(len(selection) in (1, 3) and len(set(selection)) == len(selection)
+           and set(selection) <= sources, "sélection de régression invalide")
+    sources = set(selection)
+else:
+    exiger(not selection, "filtre interdit sur le lot complet")
 def verifier_bilan(nom, etat):
-    bilan = lire_json((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
+    fichier_bilan = "bilan.json" if phase == "selection" else f"{nom}.json"
+    bilan = lire_json((Path(dossier) / fichier_bilan).read_text(encoding="utf-8"))
     mode = "essai_a_blanc" if nom == "simulation" else "execution"
     exiger(meme_json(bilan["version_regles"], REGLES_VERSION) and meme_json(bilan["version_contrat"], 1), "version inattendue")
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
@@ -550,7 +557,7 @@ conn = psycopg2.connect(dsn)
 conn.set_session(readonly=True)
 cur = conn.cursor()
 cur.execute("SET LOCAL ROLE service_role")
-if phase == "simulation":
+if phase in ("simulation", "selection"):
     # Réutiliser le moteur métier sur les lignes Git, jamais le plan ni les exports de l'importeur.
     lot_git = SimpleNamespace(exports=[SimpleNamespace(pg_id=e["pg_id"], acceptees=lignes_git[c])
                                        for c, e in inventaire.items()])
@@ -915,10 +922,10 @@ diagnostic_refus() {
     return
   fi
   if [[ $motif == base_non_jetable ]]; then base_cible="${DSN_FORCE##*/}"; fi
-  python3 -I -B - "$TMP/sortie" "$motif" "$2" "${ULTERIEUR:-}" "$PLAN" "$P1067" "$base_cible" <<'PYCAUSE'
+  python3 -I -B - "$TMP/sortie" "$motif" "$2" "${ULTERIEUR:-}" "$PLAN" "$P1067" "$base_cible" "${PLAN_UNIQUE:-}" <<'PYCAUSE'
 import re, sys
 from pathlib import Path
-path, motif, commit, ref, plan, source, base = sys.argv[1:]
+path, motif, commit, ref, plan, source, base, unique = sys.argv[1:]
 message = Path(path).read_bytes().decode("utf-8")
 details = {
     "plan_non_relu": "lancer l'essai à blanc, puis redonner son empreinte",
@@ -934,7 +941,7 @@ details = {
 }
 if motif == "plan_different":
     match = re.fullmatch(r"REFUS plan_different : attendu ([a-f0-9]{64}), obtenu ([a-f0-9]{64})\n", message)
-    valide = match and match[1] == plan and match[2] != plan
+    valide = match and plan != unique and (match[1], match[2]) == (plan, unique)
 else:
     valide = message == f"REFUS {motif} : {details[motif]}\n"
 sys.exit(0 if valide else 1)
@@ -967,11 +974,28 @@ egal "consommation isolée d’une séquence détectée" "__seo_keyword_measure_
   "$(modifiees "$TMP/sonde-avant" "$TMP/sonde-apres")"
 
 echo "── Premier import, réimport, essai à blanc"
+# Vérifier les deux plans sur le même état initial, avant la première
+# écriture. Réutiliser le calcul du lot complet sur les chemins demandés.
+verifier_selection() {
+  local empreinte="$1"
+  shift
+  [[ $code == 0 && $empreinte =~ ^[0-9a-f]{64}$ ]] || insuffisant "simulation de sélection"
+  env -u SEO_EXPECTED_EXPORTS -u SEO_EXPECTED_OBSERVATIONS python3 -I -B "$TMP/controle-lot.py" \
+    "$RAW" "$BASE" "$(url simple)" "$TMP" "$BASE" 1 "$empreinte" selection "$ROOT/scripts/seo" "$@" ||
+    insuffisant "plan de la sélection incohérent"
+}
 base simple; tables simple >"$TMP/t0"
 imp simple "$BASE" "${PETIT[@]}"; PLAN="$(plan)"; tables simple >"$TMP/t1"
 egal "[28] essai à blanc : sortie 0" 0 "$code"
 egal "[28] essai à blanc : aucune table modifiée" "" "$(modifiees "$TMP/t0" "$TMP/t1")"
 egal "[1] 171 observations proposées" 171 "$(champ totaux.observations_nouvelles)"
+verifier_selection "$PLAN" "$P1067" "$P1123" "$P685"
+imp simple "$BASE" --export "$P1067"
+PLAN_UNIQUE="$(plan)"
+verifier_selection "$PLAN_UNIQUE" "$P1067"
+[[ $PLAN_UNIQUE != "$PLAN" ]] || insuffisant "plans des deux sélections identiques"
+tables simple >"$TMP/t-unique"
+identiques "simulation du seul export 1067 sans effet" "$TMP/t0" "$TMP/t-unique"
 refus "exécution sans empreinte refusée" plan_non_relu simple "$BASE" "${PETIT[@]}" --executer
 refus "plan d'un autre lot refusé" plan_different simple "$BASE" --export "$P1067" --executer --plan-empreinte "$PLAN"
 imp simple "$BASE" "${PETIT[@]}" --executer --plan-empreinte "$PLAN"; tables simple >"$TMP/t2"

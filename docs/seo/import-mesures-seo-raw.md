@@ -96,6 +96,9 @@ Il partage le moteur d’interprétation métier avec l’importeur, puis compos
 calcule lui-même l’empreinte sans reprendre le plan de la simulation.
 Le banc refuse les clés JSON répétées à tout niveau et les nombres non finis.
 La simulation doit annoncer une seule empreinte de plan identique à celle du bilan.
+Pour le refus d’un plan étranger au lot, le banc recalcule les deux empreintes
+depuis Git et le référentiel jetable avant écriture. Le message doit identifier
+exactement le plan fourni pour trois exports et celui demandé pour le seul 1067.
 
 Avant écriture, après écriture et au rejeu, le banc confronte au CSV les
 huit compteurs du dérivé, les deux lignes du préambule, l’encodage,
