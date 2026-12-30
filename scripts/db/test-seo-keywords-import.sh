@@ -203,7 +203,43 @@ fichier modele "$MIGRATION" && passe "migration appliquée" || { echec "migratio
 schema modele >"$TMP/schema1"; fichier modele "$MIGRATION"; schema modele >"$TMP/schema2"
 identiques "migration rejouée sans effet" "$TMP/schema1" "$TMP/schema2"
 
-plan() { awk '/^PLAN /{print $2}' "$TMP/sortie"; }
+# Même lecture stricte pour les plans, les bilans et les JSONL du banc.
+cat >"$TMP/lecture_json.py" <<'PYJSON'
+import json
+import math
+
+
+def objet(paires):
+    resultat = {}
+    for cle, valeur in paires:
+        if cle in resultat:
+            raise ValueError("clé JSON répétée")
+        resultat[cle] = valeur
+    return resultat
+
+
+def reel(texte):
+    valeur = float(texte)
+    if not math.isfinite(valeur):
+        raise ValueError("nombre JSON non fini")
+    return valeur
+
+
+def lire_json(texte):
+    return json.loads(texte, object_pairs_hook=objet, parse_constant=reel, parse_float=reel)
+PYJSON
+
+plan() {
+  python3 -I -B - "$TMP/sortie" <<'PYPLAN'
+import re, sys
+from pathlib import Path
+annonces = [s for s in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+            if re.match(r"^\s*PLAN\b", s, re.I)]
+if len(annonces) != 1 or not re.fullmatch(r"PLAN [a-f0-9]{64}", annonces[0]):
+    sys.exit("annonce du plan absente, ambiguë ou invalide")
+print(annonces[0][5:])
+PYPLAN
+}
 
 # Le lot complet vient du vrai commit, sans passer par les variantes du banc.
 echo "── Lot RAW complet $SEO_RAW_COMMIT"
@@ -220,8 +256,10 @@ import sys
 from pathlib import Path
 
 _, bilan, sortie, ref, fusion, commit, plan, mode = sys.argv
-resultat = json.loads(Path(bilan).read_text(encoding="utf-8"))
-annonces = [s for s in Path(sortie).read_text(encoding="utf-8").splitlines() if s.startswith("PLAN ")]
+import runpy
+lire_json = runpy.run_path(str(Path(bilan).with_name("lecture_json.py")))["lire_json"]
+resultat = lire_json(Path(bilan).read_text(encoding="utf-8"))
+annonces = [s for s in Path(sortie).read_text(encoding="utf-8").splitlines() if re.match(r"^\s*PLAN\b", s, re.I)]
 if (not re.fullmatch("[a-f0-9]{64}", plan) or annonces != ["PLAN " + plan]
         or resultat["plan_empreinte"] != plan or resultat["mode"] != mode or resultat["avec_mots_cles"] is not False
         or resultat["origin_main_raw"] != ref or resultat["commit_raw"] != commit
@@ -257,10 +295,24 @@ import psycopg2
 import yaml
 
 raw, commit, dsn, dossier, reference, fusion_git, plan, phase, outils = sys.argv[1:]
+import runpy
+lire_json = runpy.run_path(str(Path(dossier) / "lecture_json.py"))["lire_json"]
 sys.path.insert(0, outils)
 from types import SimpleNamespace
 from import_seo_keywords_raw import interpreter_lot
 from seo_keywords_matching import REGLES_VERSION
+
+
+class FicheUnique(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        self.flatten_mapping(node)
+        paires = self.construct_pairs(node, deep=deep)
+        valeurs = {}
+        for cle, valeur in paires:
+            if not isinstance(cle, str) or cle in valeurs:
+                raise ValueError("clé de fiche ambiguë")
+            valeurs[cle] = valeur
+        return valeurs
 
 
 def git(*args):
@@ -418,7 +470,7 @@ sources = {p for p in git("ls-tree", "-r", "--name-only", "-z", commit,
                          "sources/seo-keywords/gammes").decode().split("\0") if p.endswith(".csv")}
 exiger(sources, "aucun CSV de gamme")
 def verifier_bilan(nom, etat):
-    bilan = json.loads((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
+    bilan = lire_json((Path(dossier) / f"{nom}.json").read_text(encoding="utf-8"))
     mode = "essai_a_blanc" if nom == "simulation" else "execution"
     exiger(meme_json(bilan["version_regles"], REGLES_VERSION) and meme_json(bilan["version_contrat"], 1), "version inattendue")
     exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
@@ -451,10 +503,10 @@ for chemin in sorted(sources, key=lambda c: c + ".manifest.yaml"):
     derive = str(Path(chemin.replace("sources/", "normalized/", 1)).with_suffix(".jsonl"))
     octets = git("show", f"{commit}:{chemin}")
     contenu = git("show", f"{commit}:{derive}")
-    entete, *lignes = map(json.loads, contenu.decode().splitlines())
+    entete, *lignes = map(lire_json, contenu.decode("utf-8").removesuffix("\n").split("\n"))
     sha = hashlib.sha256(octets).hexdigest()
     pg = int(Path(chemin).parent.name)
-    fiche = json.loads(json.dumps(yaml.safe_load(git("show", f"{commit}:{chemin}.manifest.yaml")), default=str))
+    fiche = lire_json(json.dumps(yaml.load(git("show", f"{commit}:{chemin}.manifest.yaml"), Loader=FicheUnique), default=str))
     exiger(entete["type"] == "export" and meme_json(entete["fiche"], fiche) and meme_json(entete["octets"], len(octets))
            and meme_json(entete["version_contrat"], 1) and fiche["cible"]["type"] == "gamme", "fiche Git différente")
     exiger(entete["source"] == chemin and fiche["sha256"] == sha and meme_json(fiche["cible"]["pg_id"], pg), chemin)
@@ -730,7 +782,10 @@ imp() {
   SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
     --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1 || code=$?
 }
-champ() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
+champ() { python3 -I -B -c 'import runpy,sys
+from pathlib import Path
+p=Path(sys.argv[1])
+v=runpy.run_path(str(p.with_name("lecture_json.py")))["lire_json"](p.read_text(encoding="utf-8"))
 for c in sys.argv[2].split("."): v=v.get(c, "absent") if isinstance(v, dict) else "absent"
 print(v)' "$TMP/bilan.json" "$1" 2>/dev/null || echo "bilan absent"; }
 # ecrire <base> <commit> <options…> : essai à blanc, puis exécution du même plan.
@@ -848,7 +903,10 @@ wait
 egal "[4] deux imports simultanés : deux sorties 0" "0 0" "$(cat "$TMP/course1.code" "$TMP/course2.code" | paste -sd' ')"
 egal "[4] chaque export écrit une seule fois" "3 3 171" "$(python3 - "$TMP" <<'PY'
 import json, sys
-a, b = (json.load(open(f"{sys.argv[1]}/course{n}.json")) for n in (1, 2))
+import runpy
+from pathlib import Path
+lire_json = runpy.run_path(str(Path(sys.argv[1]) / "lecture_json.py"))["lire_json"]
+a, b = (lire_json((Path(sys.argv[1]) / f"course{n}.json").read_text(encoding="utf-8")) for n in (1, 2))
 etats = [sorted((x["etat"], y["etat"])) for x, y in zip(a["exports"], b["exports"], strict=True)]
 print(sum(e == ["deja_present", "importe"] for e in etats), end=" ")
 PY
@@ -922,6 +980,8 @@ diagnostic_source() {
 from pathlib import Path
 import hashlib, json, os, subprocess, sys
 raw, motif, source, derive, cible = sys.argv[1:]
+import runpy
+lire_json = runpy.run_path(str(Path(cible).with_name("lecture_json.py")))["lire_json"]
 normalisation = motif in {"derive_orphelin", "derive_different"}
 commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
             else ["_scripts/gates.py", "--gate", "K", "--json"])
@@ -947,7 +1007,7 @@ if normalisation:
                 continue
             fichier = Path(cible).with_name("derive-modifie")
         contenu = fichier.read_bytes()
-        entete, *lignes = [json.loads(ligne) for ligne in contenu.split(b"\n") if ligne]
+        entete, *lignes = [lire_json(ligne) for ligne in contenu.decode("utf-8").removesuffix("\n").split("\n")]
         source_csv = Path(raw, "sources", *Path(chemin).parts[1:]).with_suffix(".csv")
         original = source_csv.read_bytes()
         if (entete["source"] != source_csv.relative_to(raw).as_posix() or not lignes
@@ -977,7 +1037,7 @@ if normalisation:
 else:
     if controle.stderr:
         raise SystemExit("erreur parasite de la gate K")
-    rapport = json.loads(controle.stdout)
+    rapport = lire_json(controle.stdout)
     gate = rapport["gate_results"]["K"]
     suffixe = {"manifest_id_expected": ":seo-kw-g1067-20261205t212303z-google-ads-keyword-planner",
                "metadata:/": "motif_inconnu:'pays' is a required property"}.get(motif, "")
@@ -1085,7 +1145,8 @@ egal "[24] lignes existantes et niveaux intacts" "72533 $a1" "$maxi $(q mots "$a
 egal "[24] aucun niveau V donné aux nouvelles lignes" 0 "$(q mots "SELECT count(*) FROM __seo_keywords WHERE id > $maxi AND v_level IS NOT NULL")"
 egal "type_id posé seulement depuis un véhicule unique" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k WHERE id > $maxi AND type_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM __seo_keyword_observations o WHERE o.keyword_id = k.id AND o.vehicle_status = 'unique' AND o.candidate_type_ids[1] = k.type_id)")"
 egal "aucun mot-clé douteux ou hors périmètre ajouté" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k JOIN __seo_keyword_observations o ON o.keyword_id = k.id WHERE k.id > $maxi AND o.relevance_status <> 'pertinent'")"
-imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$(plan)"; tables mots >"$TMP/m2"
+plan_mots="$(plan)"
+imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$plan_mots"; tables mots >"$TMP/m2"
 egal "[2] réimport avec mots-clés : aucune table modifiée" "0 " "$code $(modifiees "$TMP/m1" "$TMP/m2")"
 
 echo "── Droits, garde et retour arrière"

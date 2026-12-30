@@ -94,6 +94,9 @@ la provenance, les compteurs de lignes et le statut de chaque export annoncé.
 Il reconstruit le plan depuis Git et le référentiel jetable en lecture seule.
 Il partage le moteur d’interprétation métier avec l’importeur, puis compose et
 calcule lui-même l’empreinte sans reprendre le plan de la simulation.
+Le banc refuse les clés JSON répétées à tout niveau et les nombres non finis.
+La simulation doit annoncer une seule empreinte de plan identique à celle du bilan.
+
 Avant écriture, après écriture et au rejeu, le banc confronte au CSV les
 huit compteurs du dérivé, les deux lignes du préambule, l’encodage,
 les noms de colonnes et la liste des colonnes toujours vides. Il distingue
