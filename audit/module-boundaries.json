@@ -146,8 +146,8 @@
         "backend/src/modules/catalog/types",
         "backend/src/modules/catalog/utils"
       ],
-      "files_count": 44,
-      "loc_total": 11648,
+      "files_count": 45,
+      "loc_total": 11779,
       "has_barrel": false
     },
     "commercial": {
