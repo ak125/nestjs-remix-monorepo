@@ -573,7 +573,7 @@ hors admin sauf mention.
   | DoD2 | Approbation humaine | 1 au moins ; en avis, non bloquant | `pr-dod-gate.mjs`, `OWNERSHIP_MIN_APPROVALS` ; `pr-dod-gate.yml`, `DOD_ADVISORY_ITEMS` |
   | DoD3 | Plan de retour écrit avant la fusion | 1 ; aucune durée maximale de retour | règle, DoD3 |
   | DoD4 | Latence d'un endpoint nouveau ou modifié | p50, p95 et p99 suivis ; aucune valeur limite | règle, DoD4, test 2 |
-  | DoD5 | Registre des migrations | 0 `pending`, `drift`, `orphan`, `applying` et `failed` | règle, DoD5, test 3 |
+  | DoD5 | Registre des migrations | 0 `drift`, `orphan`, `applying` et `failed`. 0 `pending` sauf attentes héritées prouvées selon le test 3 | règle, DoD5, test 3 |
   | DoD5 | Âge d'une migration `pending` qui fait échouer le contrôle | plus de 30 jours | `migration-ledger-freshness.yml`, `--max-pending-age-days` |
   | DoD5 | Objets déclarés absents de la base | 0 hors `audit/baselines/ledger-catalog-baseline.json` | règle, DoD5, test 4 |
   | DoD6 | Documentation | aucun | règle, DoD6 |
@@ -588,9 +588,11 @@ hors admin sauf mention.
   | Exception | Sauts qui déclenchent une alerte | plus de 2 par semaine | règle, « Escape hatch » |
 
   « Règle » désigne `.spec/00-canon/canon-distribution/rules-engineering-definition-of-done.md`,
-  version 1.4.0.
-  Source : demande de Marwane du 19 décembre 2026 à 21:30 UTC ; valeurs reprises telles quelles des
-  fichiers cités, sans changement.
+  version 1.5.0.
+  Le 30 décembre 2026, Marwane demande de distinguer les attentes héritées de `main` des
+  écarts introduits par la PR. Le seuil de fraîcheur du contrôle quotidien reste inchangé.
+  Les autres seuils proviennent des fichiers cités, selon la demande de Marwane du 19 décembre
+  2026 à 21:30 UTC.
   Application, relevé du 2026-12-19 sur `main` `7c31fb060`. Contrôlés par un check requis : checks
   requis verts, couvertures globales, approbations de l'exception (`🧾 DoD self-evaluation
   present`). Contrôlés hors de la PR, chaque jour sur `main` : registre des migrations et objets
