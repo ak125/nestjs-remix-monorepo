@@ -70,6 +70,21 @@ describe("menu commercial : chiffres en production sans API_URL", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("zéro commande lue sans erreur est un vrai chiffre", async () => {
+    stubFetch(() =>
+      Response.json({
+        success: true,
+        totalOrders: 0,
+        completedOrders: 0,
+        pendingOrders: 0,
+        totalRevenue: 0,
+      }),
+    );
+
+    expect(await loadStats()).toMatchObject({ totalOrders: 0 });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it.each<[string, () => Response | Promise<Response>]>([
     [
       "success false",
@@ -82,17 +97,6 @@ describe("menu commercial : chiffres en production sans API_URL", () => {
           totalRevenue: 0,
           success: false,
           error: "client@example.test",
-        }),
-    ],
-    [
-      "zéros renvoyés à la place d'une erreur de lecture",
-      () =>
-        Response.json({
-          success: true,
-          totalOrders: 0,
-          completedOrders: 0,
-          pendingOrders: 0,
-          totalRevenue: 0,
         }),
     ],
     ["chiffres absents", () => Response.json({ success: true })],

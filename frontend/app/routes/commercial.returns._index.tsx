@@ -173,9 +173,7 @@ export default function CommercialClaims() {
               Aucune réclamation
             </h2>
             <p className="text-gray-600">
-              Le service n'a renvoyé aucune demande. Si vous en attendez une,
-              prévenez un administrateur : une panne de lecture de la base donne
-              la même réponse.
+              Aucun client n'a déposé de demande pour le moment.
             </p>
           </CardContent>
         </Card>

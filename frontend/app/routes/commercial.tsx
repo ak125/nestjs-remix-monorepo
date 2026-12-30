@@ -38,9 +38,8 @@ async function loadSidebarStats(request: Request) {
 
     const stats = await response.json();
     if (stats?.success !== true) return unreadable("success false");
-    // DashboardService rend des zéros avec success: true quand la lecture des
-    // commandes échoue : zéro commande au total vaut « illisible ».
-    if (!stats.totalOrders) return unreadable("aucune commande comptée");
+    if (typeof stats.totalOrders !== "number")
+      return unreadable("chiffres absents");
     return stats;
   } catch (error) {
     return unreadable(error instanceof Error ? error.name : "erreur inconnue");

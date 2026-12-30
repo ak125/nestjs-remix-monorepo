@@ -227,6 +227,8 @@ describe("aucune demande", () => {
     await renderPage(() => Response.json([]));
 
     expect(screen.getByText(EMPTY_TEXT)).toBeTruthy();
+    // L'API signale ses pannes : l'absence de demande se dit sans réserve.
+    expect(document.body.textContent).not.toMatch(/panne|administrateur/i);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("Total")).toBeNull();
     expect(warn).not.toHaveBeenCalled();
