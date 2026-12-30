@@ -879,8 +879,33 @@ ancien_derive() {
   cas="$(commit "ancien dérivé de $variante")" || insuffisant "ancien dérivé de $variante"
   g checkout -q main
   [[ $(g rev-parse "$cas:$derive_initial") == "$blob_initial" ]] || insuffisant "dérivé non conservé"
-  refus "[14] ancien dérivé avec $variante" "$motif" refus "$cas" \
-    --autoriser-raw-non-fusionne --export "$P1067" --executer --plan-empreinte "$PLAN"
+  # Aucun plan ne doit pouvoir être produit pour ce lot. Vérifier le refus
+  # sans empreinte puis avec une sentinelle qui ne provient d'aucun autre lot.
+  local -a lot=(refus "$cas" --autoriser-raw-non-fusionne --export "$P1067")
+  local sentinelle
+  printf -v sentinelle '%064d' 0
+  refus "[14] simulation avec ancien dérivé et $variante" "$motif" "${lot[@]}"
+  refus_source "$motif" || { echec "[14] simulation ambiguë avec $variante"; return; }
+  cp "$TMP/sortie" "$TMP/refus-source" || insuffisant "capture du refus de simulation"
+  refus "[14] exécution avec ancien dérivé et $variante" "$motif" "${lot[@]}" \
+    --executer --plan-empreinte "$sentinelle"
+  if refus_source "$motif" && cmp -s "$TMP/refus-source" "$TMP/sortie"; then
+    passe "[14] même refus avant contrôle du plan avec $variante"
+  else
+    echec "[14] refus ambigu ou différent avec $variante"
+  fi
+}
+refus_source() {
+  [[ $code == 2 && ! -e "$TMP/bilan.json" ]] || return 1
+  python3 - "$TMP/sortie" "$1" <<'PYREFUS'
+from pathlib import Path
+import re, sys
+message = Path(sys.argv[1]).read_text(encoding="utf-8")
+ok = (message.startswith(("REFUS gate_k_en_echec :", "REFUS derives_non_conformes :"))
+      and message.count("REFUS ") == 1 and sys.argv[2] in message
+      and not re.search(r"plan_(different|non_relu)", message))
+sys.exit(0 if ok else 1)
+PYREFUS
 }
 ancien_derive sans_fiche metadata_sidecar_missing
 ancien_derive sha_different sha256_mismatch
