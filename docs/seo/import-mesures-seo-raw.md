@@ -1,16 +1,36 @@
 # Import des mesures SEO depuis RAW (principe P53)
 
-Seule voie d'écriture des volumes de mots-clés : un export versionné dans
-`ak125/automecanik-raw` (`sources/seo-keywords/`), contrôlé, normalisé dans ce même dépôt,
-puis importé par `scripts/seo/import_seo_keywords_raw.py`. Une mesure n'est ni un fait ni un
-terme de contenu, et aucun autre script ne lit RAW.
+## Périmètre des mesures et du banc
+
+Le [journal des principes, P10 et P53](../../.claude/governance/journal-des-principes.md#L119-L153)
+distingue deux circuits depuis les décisions du 11 décembre 2026
+([#2333](https://github.com/ak125/nestjs-remix-monorepo/pull/2333), complément
+[#2371](https://github.com/ak125/nestjs-remix-monorepo/pull/2371)).
+
+- Les faits et les fiches de connaissance passent par WIKI avant toute projection
+  ou consommation. Aucun agent, skill ou site ne lit directement un CSV RAW.
+- Pour les mesures Keyword Planner, P53 prévoit l’import gouverné depuis RAW
+  après contrôle, normalisation et enregistrement de la provenance de chaque ligne.
+  La fiche jointe au CSV décrit sa provenance. Le volume ne devient ni un fait
+  éditorial ni un terme de contenu. Ce banc ne couvre pas Search Console.
+
+Le [banc déjà présent dans la base de la PR](https://github.com/ak125/nestjs-remix-monorepo/blob/701ba6a3a91162844934e4dbb158ed73dbb70a5d/scripts/db/test-seo-keywords-import.sh#L346-L357)
+exerce l’option `--avec-mots-cles` sur les huit exports historiques. Le contrôle
+du lot complet et cet essai utilisent des bases distinctes du conteneur jetable.
+
+| Base jetable | Entrée et écriture | Vérification |
+| --- | --- | --- |
+| `lot` | Le seul importeur `scripts/seo/import_seo_keywords_raw.py` traite les gammes du commit RAW. L’option `--avec-mots-cles` est absente. | Seules les deux tables de provenance et leurs séquences peuvent changer. Comparaison des lignes SQL aux CSV et JSONL, puis rejeu sans changement. |
+| `mots` | Copie de régression des huit exports. Le même importeur exerce l’option dans cette base isolée. | Contrôle des mots-clés ajoutés, des niveaux et du plan. Retour arrière et réimport dans le conteneur. |
+
+La relecture Git par le banc vérifie les résultats de l’importeur. Elle ne publie
+aucune projection et n’alimente aucun service. Aucun CSV n’est transmis à la CI.
 
 ## État
 
-L'importeur n'accepte qu'une base locale jetable qui porte le marqueur
-`automecanik:seo-keywords-import:jetable`. Il refuse la base partagée, donc la PROD. L'ouvrir
-à la base partagée exige trois décisions de Marwane : fusion du commit RAW et de la PR, application
-de la migration ci-dessous par le workflow manuel, levée du refus dans le code.
+L’importeur de cette branche exige une base locale jetable portant le marqueur
+`automecanik:seo-keywords-import:jetable`. La base partagée reste fermée à cette
+commande. La présence du schéma ne vaut pas autorisation de mise en service.
 
 ## Circuit
 
@@ -38,8 +58,10 @@ Sorties : 0 conforme, 1 conflit ou export en attente, 2 refus (rien d'écrit), 3
 
 La [migration de provenance](../../backend/supabase/migrations/20261213_seo_keyword_measure_provenance.sql)
 et son [retour arrière](../../backend/supabase/migrations/20261213_seo_keyword_measure_provenance.down.sql)
-sont versionnés avec leur déclaration dans `ownership.yaml`. La migration reste à appliquer
-sur décision de Marwane par le workflow manuel. Elle crée les objets suivants.
+sont versionnés avec leur déclaration dans `ownership.yaml`. Avant toute opération sur une base
+partagée, vérifier le registre et l’empreinte de la migration. Ne pas la rejouer
+si elle est déjà appliquée. Le banc applique et retire ce schéma uniquement dans
+son conteneur. La migration crée les objets suivants.
 
 | Objet | Contenu |
 |---|---|
