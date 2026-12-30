@@ -23,6 +23,14 @@
 - ✅ Filtres multiples (marque, prix, disponibilité, promo, note client)
 - ✅ Interface moderne avec onglets
 
+#### Catalogue de pièces par famille
+
+L’accueil présente les gammes publiées des niveaux 1 et 2. Une gamme liée à deux familles figure dans chacune. Deux occurrences dans la même famille comptent pour un seul lien. La sélection par véhicule suit ses propres règles.
+
+La recherche porte sur les listes complètes, y compris les liens hors aperçu. Si une liste est tronquée, le complément passe par `GET /api/catalog/family-gammes/:familyId?scope=homepage`. Si la récupération échoue, la liste reste incomplète et la reprise doit rester disponible. Pour vérifier ce cas, comparer les liens et le compteur de chaque famille, puis effacer la recherche et replier les listes.
+
+Avant livraison, vérifier la présence des fonctions `get_homepage_families()` et `get_homepage_family_gammes(integer)`, les droits de lecture et la concordance de leurs résultats. La migration `20261227192000_homepage_public_gammes.sql` suppose la migration `20261226215500_get_homepage_family_gammes.sql`. Prévoir la mise à jour des fonctions avant le passage aux clés de cache v3. Pour revenir en arrière, coordonner le retour du code avec le fichier `.down.sql` et vérifier les listes servies.
+
 ### 🎨 Sections Principales
 
 #### **1. Hero Section** 

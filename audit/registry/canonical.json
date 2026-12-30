@@ -3312,7 +3312,7 @@
       {
         "args": [],
         "definedInMigrations": [
-          "20260621_get_homepage_families_definer_rpc.sql"
+          "20261227192000_homepage_public_gammes.sql"
         ],
         "domain": "UNKNOWN",
         "id": "public.get_homepage_families",
@@ -3325,7 +3325,8 @@
         "schema": "public",
         "schemaVersion": "1.0.0",
         "searchPath": [
-          "public"
+          "pg_catalog",
+          "pg_temp"
         ],
         "securityDefiner": true,
         "sourceConfidence": "high",
@@ -3343,7 +3344,7 @@
           }
         ],
         "definedInMigrations": [
-          "20261226215500_get_homepage_family_gammes.sql"
+          "20261227192000_homepage_public_gammes.sql"
         ],
         "domain": "UNKNOWN",
         "id": "public.get_homepage_family_gammes",
@@ -45331,7 +45332,8 @@
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/catalog.service.ts",
         "backend/src/modules/catalog/services/cache-warming.service.ts",
-        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts"
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.test.ts",
+        "backend/src/modules/catalog/services/homepage-catalogue.test.ts"
       ],
       "imports": [
         "@cache/cache.service",
@@ -45342,7 +45344,7 @@
         "backend/src/modules/catalog/interfaces/catalog-family.interface.ts"
       ],
       "kind": "service",
-      "loc": 271,
+      "loc": 284,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
       "risk": "high",
@@ -45513,11 +45515,37 @@
         "manual"
       ],
       "domain": "D1",
+      "id": "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
+      "importedBy": [],
+      "imports": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts",
+        "backend/src/modules/catalog/services/homepage-rpc.service.ts",
+        "fs",
+        "path"
+      ],
+      "kind": "test",
+      "loc": 117,
+      "owner": "@ak125/catalog-team",
+      "path": "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
+      "risk": "high",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D1",
       "id": "backend/src/modules/catalog/services/homepage-rpc.service.ts",
       "importedBy": [
         "backend/src/modules/catalog/catalog.controller.ts",
         "backend/src/modules/catalog/catalog.module.ts",
         "backend/src/modules/catalog/services/cache-warming.service.ts",
+        "backend/src/modules/catalog/services/homepage-catalogue.test.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/remix/remix-api.service.ts"
       ],
@@ -45528,7 +45556,7 @@
         "@security/rpc-gate/rpc-gate.service"
       ],
       "kind": "service",
-      "loc": 394,
+      "loc": 395,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/catalog/services/homepage-rpc.service.ts",
       "risk": "high",
@@ -118009,15 +118037,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "932718ca8db45cfc5edb0c944b0ceeb451d588e4fe615b266edb64d318a43854",
+      ".spec/00-canon/repository-registry/ownership.yaml": "53fbcf2b68fd0b72cc590cf63087df1294504d92c70d98d35d21aaf566ace108",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "cd0f937a1942fc9038c411bf941773916e28fd9f8e9bff6e632d6c86e3eb1ce0",
-      "audit/registry/rpc.json": "87343cd3d2ea5d14b41d6b5b9e76ab1a8521640c09e1b45e6eec4025cb752e89",
+      "audit/registry/files.json": "1dbe5d38a126b18c329d9758a8799dbb1d60ad42648e46ecb5936b40bec63c25",
+      "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "c9971b3d4db0"
+    "sotFingerprint": "7d2ef556d8ca"
   },
   "runtime": [
     {

@@ -999,6 +999,16 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: high
+  - glob: backend/supabase/migrations/20261227192000_homepage_public_gammes.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
+  - glob: backend/supabase/migrations/20261227192000_homepage_public_gammes.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
   - glob: backend/supabase/migrations/20260621_get_homepage_families_definer_rpc.sql
     domain: D3
     owner: '@ak125/seo-team'

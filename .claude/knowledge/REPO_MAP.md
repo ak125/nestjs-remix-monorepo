@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: bd0f0af913b1252e94a2bd7b4bff9d34f48151be1a26c0dd38e330db7c433c2f
+source_sha256: c39abc32acda5da471f5dc7291048e5fe40832a204c7e0c461171fc2027006fe
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3553 |
+| Files (Layer 1) | 3554 |
 | DB tables (Layer 1) | 323 |
 | DB RPC (Layer 1) | 281 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `c9971b3d4db0`.
+Source sotFingerprint: `7d2ef556d8ca`.
 
 ## Comment l'utiliser
 
@@ -37,11 +37,11 @@ Source sotFingerprint: `c9971b3d4db0`.
 
 ### D1 — Catalog Core
 
-- **Files**: 93 (service=53, controller=21, test=15, config=4)
+- **Files**: 94 (service=53, controller=21, test=16, config=4)
 - **Runtime entrypoints**: 60
-- **Top owners**: @ak125/catalog-team (93)
+- **Top owners**: @ak125/catalog-team (94)
 - **Knowledge prose**: [`catalog`](modules/catalog.md), [`gamme-rest`](modules/gamme-rest.md), [`products`](modules/products.md)
-- **Status**: LIVE=75, UNKNOWN=18
+- **Status**: LIVE=75, UNKNOWN=19
 
 ### D2 — Legacy/XTR Migration
 
