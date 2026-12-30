@@ -248,20 +248,20 @@ options=()
 if [[ ${SEO_ALLOW_UNMERGED:-0} == 1 ]]; then options+=(--autoriser-raw-non-fusionne); fi
 # Refuser un plan manquant, ambigu ou divergent avant de passer à l'étape suivante.
 verifier_plan() {
-  python3 -I - "$TMP/$1.json" "$TMP/sortie" "$reference_initiale" "$fusion_initiale" \
-    "$SEO_RAW_COMMIT" "$2" "$3" <<'PY'
+  python3 -I - "$TMP/$1.json" "${8:-$TMP/sortie}" "${4:-$reference_initiale}" "${5:-$fusion_initiale}" \
+    "${6:-$SEO_RAW_COMMIT}" "$2" "$3" "${7:-0}" <<'PY'
 import json
 import re
 import sys
 from pathlib import Path
 
-_, bilan, sortie, ref, fusion, commit, plan, mode = sys.argv
+_, bilan, sortie, ref, fusion, commit, plan, mode, mots = sys.argv
 import runpy
 lire_json = runpy.run_path(str(Path(bilan).with_name("lecture_json.py")))["lire_json"]
 resultat = lire_json(Path(bilan).read_text(encoding="utf-8"))
 annonces = [s for s in Path(sortie).read_text(encoding="utf-8").splitlines() if re.match(r"^\s*PLAN\b", s, re.I)]
 if (not re.fullmatch("[a-f0-9]{64}", plan) or annonces != ["PLAN " + plan]
-        or resultat["plan_empreinte"] != plan or resultat["mode"] != mode or resultat["avec_mots_cles"] is not False
+        or resultat["plan_empreinte"] != plan or resultat["mode"] != mode or resultat["avec_mots_cles"] is not (mots == "1")
         or resultat["origin_main_raw"] != ref or resultat["commit_raw"] != commit
         or resultat["commit_raw_fusionne"] is not (fusion == "1")):
     sys.exit("plan, mode ou référence Git incompatible, arrêt du banc")
@@ -476,11 +476,11 @@ if phase == "selection":
 else:
     exiger(not selection, "filtre interdit sur le lot complet")
 def verifier_bilan(nom, etat):
-    fichier_bilan = "bilan.json" if phase == "selection" else f"{nom}.json"
+    fichier_bilan = "bilan.json" if phase in ("selection", "mots") else f"{nom}.json"
     bilan = lire_json((Path(dossier) / fichier_bilan).read_text(encoding="utf-8"))
     mode = "essai_a_blanc" if nom == "simulation" else "execution"
     exiger(meme_json(bilan["version_regles"], REGLES_VERSION) and meme_json(bilan["version_contrat"], 1), "version inattendue")
-    exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is False, "mode inattendu")
+    exiger(bilan["mode"] == mode and bilan["avec_mots_cles"] is (phase == "mots"), "mode inattendu")
     exiger(bilan["origin_main_raw"] == reference and bilan["commit_raw_fusionne"] is (fusion_git == "1"),
            "ascendance Git incohérente")
     exiger(bilan["commit_raw"] == commit and bilan["plan_empreinte"] == plan, "plan ou commit différent")
@@ -548,7 +548,7 @@ def verifier_empreinte(interpretations):
                  vehicules_motifs=dict(Counter(i[3] for i in valeurs if i[3])),
                  en_attente_de_qualification=sum(i[0] == "a_qualifier" for i in valeurs))
     document = dict(lot=[commit, fusion_git == "1"], contrat=1, regles=REGLES_VERSION,
-                    avec_mots_cles=False, exports=exports)
+                    avec_mots_cles=phase == "mots", exports=exports)
     donnees = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     exiger(hashlib.sha256(donnees).hexdigest() == plan, "empreinte recalculée différente")
 
@@ -557,7 +557,7 @@ conn = psycopg2.connect(dsn)
 conn.set_session(readonly=True)
 cur = conn.cursor()
 cur.execute("SET LOCAL ROLE service_role")
-if phase in ("simulation", "selection"):
+if phase in ("simulation", "selection", "mots"):
     # Réutiliser le moteur métier sur les lignes Git, jamais le plan ni les exports de l'importeur.
     lot_git = SimpleNamespace(exports=[SimpleNamespace(pg_id=e["pg_id"], acceptees=lignes_git[c])
                                        for c, e in inventaire.items()])
@@ -788,6 +788,23 @@ imp() {
   fi
   SEO_IMPORT_DATABASE_URL="${DSN_FORCE-$(url "$b")}" python3 "$IMPORTEUR" --raw-repo "$RAW" --raw-commit "$c" \
     --json "$TMP/bilan.json" "$@" >"$TMP/sortie" 2>&1 || code=$?
+  if [[ $code == 0 || $code == 1 ]]; then
+    local mode=essai_a_blanc mots=0 fusion=0 reference attendu=""
+    while (( $# )); do
+      case "$1" in
+        --executer) mode=execution ;;
+        --avec-mots-cles) mots=1 ;;
+        --plan-empreinte) shift; attendu="$1" ;;
+      esac
+      shift
+    done
+    reference="$(g rev-parse refs/remotes/origin/main)" || insuffisant "référence des essais"
+    if g merge-base --is-ancestor "$c" "$reference"; then fusion=1
+    elif [[ $? != 1 ]]; then insuffisant "ascendance de la variante"; fi
+    if [[ $mode == essai_a_blanc ]]; then attendu="$(plan)" || insuffisant "plan de la variante"; fi
+    verifier_plan bilan "$attendu" "$mode" "$reference" "$fusion" "$c" "$mots" ||
+      insuffisant "plan ou bilan de la variante"
+  fi
 }
 champ() { python3 -I -B -c 'import runpy,sys
 from pathlib import Path
@@ -1078,6 +1095,10 @@ for n in 1 2; do
 done
 wait
 egal "[4] deux imports simultanés : deux sorties 0" "0 0" "$(cat "$TMP/course1.code" "$TMP/course2.code" | paste -sd' ')"
+for n in 1 2; do
+  verifier_plan "course$n" "$PLAN" execution "$ULTERIEUR" 1 "$BASE" 0 "$TMP/course$n.txt" ||
+    insuffisant "plan de l'import simultané $n"
+done
 egal "[4] chaque export écrit une seule fois" "3 3 171" "$(python3 - "$TMP" <<'PY'
 import json, sys
 import runpy
@@ -1213,14 +1234,31 @@ echo "── Option --avec-mots-cles"
 base mots; tables mots >"$TMP/m0"
 anciennes="SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM __seo_keywords t WHERE id <= (SELECT 72533)"
 a1="$(q mots "$anciennes")"; maxi="$(q mots 'SELECT max(id) FROM __seo_keywords')"
-ecrire mots "$BASE" --avec-mots-cles; tables mots >"$TMP/m1"
+imp mots "$BASE" --avec-mots-cles
+[[ $code == 0 ]] || insuffisant "simulation avec mots-clés"
+plan_mots="$(plan)"
+readonly plan_mots
+env -u SEO_EXPECTED_EXPORTS -u SEO_EXPECTED_OBSERVATIONS python3 -I -B "$TMP/controle-lot.py" \
+  "$RAW" "$BASE" "$(url mots)" "$TMP" "$ULTERIEUR" 1 "$plan_mots" mots "$ROOT/scripts/seo" ||
+  insuffisant "plan avec mots-clés incohérent"
+tables mots >"$TMP/m-simulation"
+identiques "simulation avec mots-clés sans effet" "$TMP/m0" "$TMP/m-simulation"
+executer_mots() {
+  imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$plan_mots"
+  [[ $code == 0 ]] || insuffisant "exécution avec mots-clés"
+  [[ $(q mots "SELECT count(*) FROM public.__seo_keyword_measure_exports WHERE plan_sha256 = '$plan_mots'") == 8 &&
+     $(q mots "SELECT count(*) FROM public.__seo_keyword_measure_exports") == 8 ]] ||
+    insuffisant "plan des huit exports différent en base"
+}
+executer_mots
+tables mots >"$TMP/m1"
 egal "mots-clés ajoutés dans la seule table prévue" "$mesures_modifiees __seo_keywords __seo_keywords_id_seq gamme_aggregates" "$(modifiees "$TMP/m0" "$TMP/m1")"
 egal "[24] lignes existantes et niveaux intacts" "72533 $a1" "$maxi $(q mots "$anciennes")"
 egal "[24] aucun niveau V donné aux nouvelles lignes" 0 "$(q mots "SELECT count(*) FROM __seo_keywords WHERE id > $maxi AND v_level IS NOT NULL")"
 egal "type_id posé seulement depuis un véhicule unique" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k WHERE id > $maxi AND type_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM __seo_keyword_observations o WHERE o.keyword_id = k.id AND o.vehicle_status = 'unique' AND o.candidate_type_ids[1] = k.type_id)")"
 egal "aucun mot-clé douteux ou hors périmètre ajouté" 0 "$(q mots "SELECT count(*) FROM __seo_keywords k JOIN __seo_keyword_observations o ON o.keyword_id = k.id WHERE k.id > $maxi AND o.relevance_status <> 'pertinent'")"
-plan_mots="$(plan)"
-imp mots "$BASE" --avec-mots-cles --executer --plan-empreinte "$plan_mots"; tables mots >"$TMP/m2"
+executer_mots
+tables mots >"$TMP/m2"
 egal "[2] réimport avec mots-clés : aucune table modifiée" "0 " "$code $(modifiees "$TMP/m1" "$TMP/m2")"
 
 echo "── Droits, garde et retour arrière"

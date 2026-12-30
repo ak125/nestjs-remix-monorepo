@@ -94,6 +94,10 @@ la provenance, les compteurs de lignes et le statut de chaque export annoncé.
 Il reconstruit le plan depuis Git et le référentiel jetable en lecture seule.
 Il partage le moteur d’interprétation métier avec l’importeur, puis compose et
 calcule lui-même l’empreinte sans reprendre le plan de la simulation.
+Avec `--avec-mots-cles`, le banc recalcule aussi le plan de simulation des
+huit exports. Les deux exécutions utilisent cette même empreinte et la
+vérifient dans la sortie, le bilan et les huit lignes de provenance SQL.
+
 Le banc refuse les clés JSON répétées à tout niveau et les nombres non finis.
 La simulation doit annoncer une seule empreinte de plan identique à celle du bilan.
 Pour le refus d’un plan étranger au lot, le banc recalcule les deux empreintes
