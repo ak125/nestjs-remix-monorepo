@@ -877,6 +877,9 @@ ancien_derive() {
   g checkout -q -b "ancien-$variante" "v-$variante"
   g restore --source="$BASE" --staged --worktree -- "$derive_initial"
   cas="$(commit "ancien dérivé de $variante")" || insuffisant "ancien dérivé de $variante"
+  # Produire le diagnostic de référence dans la variante elle-même, avant
+  # le retour sur main, sans transmettre de paramètres de connexion.
+  diagnostic_source "$motif" || insuffisant "diagnostic RAW de $variante"
   g checkout -q main
   [[ $(g rev-parse "$cas:$derive_initial") == "$blob_initial" ]] || insuffisant "dérivé non conservé"
   # Aucun plan ne doit pouvoir être produit pour ce lot. Vérifier le refus
@@ -886,25 +889,50 @@ ancien_derive() {
   printf -v sentinelle '%064d' 0
   refus "[14] simulation avec ancien dérivé et $variante" "$motif" "${lot[@]}"
   refus_source "$motif" || { echec "[14] simulation ambiguë avec $variante"; return; }
-  cp "$TMP/sortie" "$TMP/refus-source" || insuffisant "capture du refus de simulation"
   refus "[14] exécution avec ancien dérivé et $variante" "$motif" "${lot[@]}" \
     --executer --plan-empreinte "$sentinelle"
-  if refus_source "$motif" && cmp -s "$TMP/refus-source" "$TMP/sortie"; then
+  if refus_source "$motif"; then
     passe "[14] même refus avant contrôle du plan avec $variante"
   else
     echec "[14] refus ambigu ou différent avec $variante"
   fi
 }
+diagnostic_source() {
+  env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B - \
+    "$RAW" "$1" "$P1067" "$derive_initial" "$TMP/attendu-source" <<'PYREF'
+from pathlib import Path
+import os, subprocess, sys
+raw, motif, source, derive, cible = sys.argv[1:]
+normalisation = motif in {"derive_orphelin", "derive_different"}
+commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
+            else ["_scripts/gates.py", "--gate", "K", "--json"])
+controle = subprocess.run([sys.executable, *commande], cwd=raw, text=True, capture_output=True,
+                          env=dict(os.environ, HOME=raw, PYTHONDONTWRITEBYTECODE="1"))
+detail = (controle.stderr if normalisation else controle.stdout).strip()
+cause = (f"ECART {motif}:{derive}" if normalisation else f"seo_keywords_invalid:{source}:{motif}")
+if controle.returncode == 0 or cause not in detail or "PLAN " in detail:
+    raise SystemExit("diagnostic RAW absent ou inattendu")
+raison = "derives_non_conformes" if normalisation else "gate_k_en_echec"
+# L'importeur conserve les 1 500 derniers caractères du diagnostic RAW.
+Path(cible).write_text(f"REFUS {raison} : {detail[-1500:]}\n", encoding="utf-8")
+PYREF
+}
 refus_source() {
-  [[ $code == 2 && ! -e "$TMP/bilan.json" ]] || return 1
-  python3 - "$TMP/sortie" "$1" <<'PYREFUS'
+  [[ $code == 2 && ! -e "$TMP/bilan.json" && ! -L "$TMP/bilan.json" ]] || return 1
+  python3 - "$TMP/sortie" "$TMP/attendu-source" "$1" <<'PYREFUS'
 from pathlib import Path
 import re, sys
-message = Path(sys.argv[1]).read_text(encoding="utf-8")
-ok = (message.startswith(("REFUS gate_k_en_echec :", "REFUS derives_non_conformes :"))
-      and message.count("REFUS ") == 1 and sys.argv[2] in message
-      and not re.search(r"plan_(different|non_relu)", message))
-sys.exit(0 if ok else 1)
+
+def lire(chemin):
+    message = Path(chemin).read_bytes().decode("utf-8")
+    if (sys.argv[3] not in message or "PLAN " in message
+            or "plan_different" in message or "plan_non_relu" in message):
+        raise SystemExit(1)
+    # Seul l'horodatage UTC final du rapport K varie entre deux appels.
+    return re.sub(r'(?m)^  "generated_at": "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"(?=\n}\n\Z)',
+                  '  "generated_at": "UTC"', message)
+
+sys.exit(0 if lire(sys.argv[1]) == lire(sys.argv[2]) else 1)
 PYREFUS
 }
 ancien_derive sans_fiche metadata_sidecar_missing

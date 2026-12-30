@@ -126,7 +126,9 @@ session PostgreSQL avant de compter les lignes. Un export complet persistait,
 aucun export partiel. La reprise a ajouté les deux exports manquants.
 Pour les sept variantes conservant un ancien dérivé, le banc exige le même
 refus de la source ou du normaliseur en simulation sans empreinte et en
-exécution avec une empreinte de test. Un bilan produit, une erreur de plan
+exécution avec une empreinte de test. Le diagnostic doit correspondre exactement
+à celui du contrôle RAW exécuté séparément, à l'horodatage final du rapport K
+près. Un plan affiché, un bilan produit, une erreur de plan
 ou une modification des tables ou séquences invalide l'essai.
 Les variables Git et de connexion injectées
 dans le banc n'ont modifié ni la cible jetable ni le dépôt témoin. Ces résultats
