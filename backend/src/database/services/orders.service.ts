@@ -358,7 +358,9 @@ export class OrdersService extends SupabaseBaseService {
   }
 
   /**
-   * Calcule les statistiques des commandes
+   * Calcule les statistiques des commandes : comptages exacts côté base, chiffre
+   * d'affaires lu par pages (PostgREST plafonne une lecture à 1000 lignes).
+   * Une lecture en erreur ou incomplète lève : jamais de total partiel.
    */
   async getOrdersStats(userId?: string): Promise<{
     totalOrders: number;
@@ -367,28 +369,53 @@ export class OrdersService extends SupabaseBaseService {
     totalRevenue: number;
     averageOrderValue: number;
   }> {
-    try {
+    const pageSize = 1000;
+    const countOrders = async (isPay?: string): Promise<number> => {
       let query = this.supabase
         .from(TABLES.xtr_order)
-        .select('ord_is_pay, ord_total_ttc, ord_date');
+        .select('ord_id', { count: 'exact', head: true });
+      if (userId) query = query.eq('ord_cst_id', userId);
+      if (isPay) query = query.eq('ord_is_pay', isPay);
 
-      if (userId) {
-        query = query.eq('ord_cst_id', userId);
+      const { count, error } = await query;
+      if (error) throw error;
+      // Un HEAD en 404 ne rend ni erreur ni total : ce n'est pas « zéro ».
+      if (count === null) throw new Error('Comptage des commandes sans total');
+      return count;
+    };
+
+    try {
+      const [totalOrders, paidOrders, pendingOrders] = await Promise.all([
+        countOrders(),
+        countOrders('1'),
+        countOrders('0'),
+      ]);
+
+      let totalRevenue = 0;
+      for (let read = 0; read < paidOrders; ) {
+        let query = this.supabase
+          .from(TABLES.xtr_order)
+          .select('ord_total_ttc')
+          .eq('ord_is_pay', '1');
+        if (userId) query = query.eq('ord_cst_id', userId);
+
+        const { data, error } = await query
+          .order('ord_id') // clé primaire : les pages ne se recouvrent pas
+          .range(read, read + pageSize - 1);
+        if (error) throw error;
+        if (!data?.length) throw new Error('Lecture des commandes incomplète');
+
+        for (const order of data) {
+          totalRevenue += parseFloat(order.ord_total_ttc || '0');
+        }
+        read += data.length;
       }
 
-      const { data: orders, error } = await query;
-
-      if (error) throw error;
-
       const stats = {
-        totalOrders: orders?.length || 0,
-        paidOrders: orders?.filter((o) => o.ord_is_pay === '1').length || 0,
-        pendingOrders: orders?.filter((o) => o.ord_is_pay === '0').length || 0,
-        totalRevenue:
-          orders
-            ?.filter((o) => o.ord_is_pay === '1')
-            .reduce((sum, o) => sum + parseFloat(o.ord_total_ttc || '0'), 0) ||
-          0,
+        totalOrders,
+        paidOrders,
+        pendingOrders,
+        totalRevenue,
         averageOrderValue: 0,
       };
 

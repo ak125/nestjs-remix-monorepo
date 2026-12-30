@@ -292,6 +292,26 @@ describe('contrôle du numéro de commande saisi', () => {
     },
   );
 
+  it.each(['client-a', 'equipe'])(
+    'liste : panne de lecture signalée, pas une liste vide (%s)',
+    async (session) => {
+      const list = () =>
+        request(app.getHttpServer()).get(URL).set('x-test-client', session);
+
+      db.state.panne = CLAIMS;
+      const failed = await list();
+      expect(failed.status).toBe(500);
+      expect(failed.body.message).toBe('Lecture des réclamations impossible');
+      expect(JSON.stringify(failed.body)).not.toMatch(/panne-test|__claims/);
+
+      db.state.panne = undefined;
+      db.state.tables[CLAIMS] = [];
+      const empty = await list();
+      expect(empty.status).toBe(200);
+      expect(empty.body).toEqual([]);
+    },
+  );
+
   /** Réponse complète, l'identifiant demandé remplacé par une marque. */
   const answerFor = (res: request.Response, id: string) =>
     JSON.parse(JSON.stringify(answer(res)).split(id).join('<id>'));

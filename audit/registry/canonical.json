@@ -3904,6 +3904,42 @@
         "usedBy": []
       },
       {
+        "args": [
+          {
+            "mode": "IN",
+            "name": "p_gamme_ids",
+            "type": "integer[]"
+          },
+          {
+            "mode": "IN",
+            "name": "p_limit",
+            "type": "integer"
+          }
+        ],
+        "definedInMigrations": [
+          "20261228_search_cheapest_pieces.sql"
+        ],
+        "domain": "UNKNOWN",
+        "id": "public.get_search_cheapest_pieces",
+        "language": "sql",
+        "name": "get_search_cheapest_pieces",
+        "owner": "__unassigned__",
+        "parseMode": "partially_parsed",
+        "parseWarnings": [
+          "RETURNS clause not found in 1KB lookahead"
+        ],
+        "returnType": "",
+        "schema": "public",
+        "schemaVersion": "1.0.0",
+        "searchPath": [],
+        "securityDefiner": false,
+        "sourceConfidence": "medium",
+        "status": "LIVE",
+        "usedBy": [
+          "backend/src/modules/search/services/search-simple.service.ts"
+        ]
+      },
+      {
         "args": [],
         "definedInMigrations": [
           "20260122_sitemap_v10_dashboard.sql"
@@ -36360,7 +36396,7 @@
         "backend/src/database/services/supabase-base.service.ts"
       ],
       "kind": "service",
-      "loc": 730,
+      "loc": 757,
       "owner": "__unassigned__",
       "path": "backend/src/database/services/orders.service.ts",
       "risk": "low",
@@ -46127,7 +46163,7 @@
         "backend/src/modules/dashboard/dashboard.service.ts"
       ],
       "kind": "controller",
-      "loc": 225,
+      "loc": 201,
       "owner": "@ak125",
       "path": "backend/src/modules/dashboard/dashboard.controller.ts",
       "risk": "low",
@@ -46179,12 +46215,13 @@
       "imports": [
         "@cache/cache.service",
         "@common/exceptions",
+        "@database/services/orders.service",
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "backend/src/database/services/meta-tags-ariane-data.service.ts"
       ],
       "kind": "service",
-      "loc": 941,
+      "loc": 890,
       "owner": "@ak125",
       "path": "backend/src/modules/dashboard/dashboard.service.ts",
       "risk": "low",
@@ -49021,6 +49058,7 @@
         "backend/src/modules/gamme-rest/services/gamme-data-transformer.service.ts",
         "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts",
         "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts",
+        "backend/src/modules/gamme-rest/types/r1-related-links.types.ts",
         "backend/src/modules/gamme-rest/utils/r1-image-normalizer.ts",
         "backend/src/modules/seo/index.ts",
         "backend/src/modules/seo/registries/seo-feature-flag.registry.ts",
@@ -49033,7 +49071,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1336,
+      "loc": 1475,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -49172,7 +49210,7 @@
         "backend/src/modules/gamme-rest/types/r1-related-links.types.ts"
       ],
       "kind": "service",
-      "loc": 97,
+      "loc": 108,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts",
       "risk": "medium",
@@ -49191,6 +49229,7 @@
       "domain": "D1",
       "id": "backend/src/modules/gamme-rest/types/r1-related-links.types.ts",
       "importedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
         "backend/src/modules/gamme-rest/services/r1-related-resources.service.ts"
       ],
       "imports": [],
@@ -58646,10 +58685,11 @@
         "@database/services/supabase-base.service",
         "@repo/database-types",
         "@repo/seo-url-contract",
+        "@security/rpc-gate/rpc-gate.service",
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1125,
+      "loc": 1126,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -66587,7 +66627,7 @@
         "backend/src/modules/seo/services/r4-family-guard.ts"
       ],
       "kind": "service",
-      "loc": 882,
+      "loc": 889,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/services/reference.service.ts",
       "risk": "high",
@@ -71096,7 +71136,7 @@
         "backend/src/modules/support/services/notification.service.ts"
       ],
       "kind": "service",
-      "loc": 767,
+      "loc": 772,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/claim.service.ts",
       "risk": "medium",
@@ -75804,7 +75844,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 450,
+      "loc": 470,
       "owner": "@ak125",
       "path": "backend/tests/unit/claim-order-number.test.ts",
       "risk": "medium",
@@ -76067,6 +76107,26 @@
       "loc": 412,
       "owner": "@ak125",
       "path": "backend/tests/unit/cyberplus-signature.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
+      "id": "backend/tests/unit/dashboard-orders-stats.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 308,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/dashboard-orders-stats.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -76384,7 +76444,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 968,
+      "loc": 1356,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -77944,7 +78004,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 538,
+      "loc": 865,
       "owner": "@ak125",
       "path": "backend/tests/unit/search-gamme-normalization.test.ts",
       "risk": "medium",
@@ -80325,6 +80385,7 @@
         "frontend/app/routes/commercial.orders.$orderId.tsx",
         "frontend/app/routes/commercial.orders._index.tsx",
         "frontend/app/routes/commercial.reports._index.tsx",
+        "frontend/app/routes/commercial.returns._index.tsx",
         "frontend/app/routes/commercial.tsx",
         "frontend/app/routes/commercial.vehicles._index.tsx",
         "frontend/app/routes/commercial.vehicles.brands.$brandId.models.tsx",
@@ -80428,7 +80489,7 @@
         "~/components/ui/badge"
       ],
       "kind": "config",
-      "loc": 253,
+      "loc": 257,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/CommercialSidebar.tsx",
       "risk": "low",
@@ -97316,11 +97377,17 @@
       "id": "frontend/app/routes/commercial.returns._index.tsx",
       "importedBy": [],
       "imports": [
-        "~/components/ui/button",
+        "frontend/app/auth/unified.server.ts",
+        "~/components/ui/alert",
+        "~/components/ui/badge",
+        "~/components/ui/card",
+        "~/components/ui/input",
+        "~/utils/internal-api.server",
+        "~/utils/logger",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 783,
+      "loc": 374,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/commercial.returns._index.tsx",
       "risk": "medium",
@@ -97443,11 +97510,12 @@
         "frontend/app/auth/unified.server.ts",
         "frontend/app/components/CommercialSidebar.tsx",
         "~/components/errors/ErrorGeneric",
+        "~/utils/internal-api.server",
         "~/utils/logger",
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 74,
+      "loc": 84,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/commercial.tsx",
       "risk": "medium",
@@ -104399,6 +104467,66 @@
       "loc": 356,
       "owner": "@ak125",
       "path": "frontend/tests/unit/command-center-view.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/commercial-layout-stats.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 121,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/commercial-layout-stats.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/commercial-returns-claims.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 294,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/commercial-returns-claims.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/commercial-sidebar-labels.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 52,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/commercial-sidebar-labels.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -117909,15 +118037,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "57ecbd641ce173667fa777837c44823719a7b5feeb8591fe7a62e8217cab1d91",
+      ".spec/00-canon/repository-registry/ownership.yaml": "53fbcf2b68fd0b72cc590cf63087df1294504d92c70d98d35d21aaf566ace108",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "8289fc57af65463d35af2884a76e949b1f453b8029555013eae6eb5d94f65a1f",
-      "audit/registry/rpc.json": "9a4215d81b1e2bf08de550d1312b4881db1c5ad8ceef847ad046e81921caced9",
+      "audit/registry/files.json": "1dbe5d38a126b18c329d9758a8799dbb1d60ad42648e46ecb5936b40bec63c25",
+      "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "3c6a7f113f97"
+    "sotFingerprint": "7d2ef556d8ca"
   },
   "runtime": [
     {

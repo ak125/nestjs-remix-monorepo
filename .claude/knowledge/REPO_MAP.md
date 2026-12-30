@@ -3,7 +3,7 @@ title: Repository Map
 kind: registry-index
 generated_at: "1970-01-01T00:00:00.000Z"
 source: audit/registry/canonical.json
-source_sha256: a7dd43e72687e2cf87b7ed349cee95a5e10a840fc98e65e182ad611118b1b328
+source_sha256: c39abc32acda5da471f5dc7291048e5fe40832a204c7e0c461171fc2027006fe
 schema_version: "1.0.0"
 do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-058 PR-F)
 ---
@@ -18,13 +18,13 @@ do_not_edit: true   # généré par scripts/registry/build-llm-repo-map.js (ADR-
 
 | Layer | Count |
 |---|---|
-| Files (Layer 1) | 3550 |
+| Files (Layer 1) | 3554 |
 | DB tables (Layer 1) | 323 |
-| DB RPC (Layer 1) | 280 |
+| DB RPC (Layer 1) | 281 |
 | Dependencies (Layer 1) | 237 |
 | Runtime entrypoints (Layer 1) | 1026 |
 
-Source sotFingerprint: `3c6a7f113f97`.
+Source sotFingerprint: `7d2ef556d8ca`.
 
 ## Comment l'utiliser
 
@@ -45,11 +45,11 @@ Source sotFingerprint: `3c6a7f113f97`.
 
 ### D2 — Legacy/XTR Migration
 
-- **Files**: 286 (test=268, service=13, config=4, controller=1)
+- **Files**: 289 (test=271, service=13, config=4, controller=1)
 - **Runtime entrypoints**: 5
-- **Top owners**: @ak125 (270), __unassigned__ (16)
+- **Top owners**: @ak125 (273), __unassigned__ (16)
 - **Knowledge prose**: [`rm`](modules/rm.md)
-- **Status**: LEGACY=8, LIVE=8, UNKNOWN=270
+- **Status**: LEGACY=8, LIVE=8, UNKNOWN=273
 
 ### D3 — SEO & Sitemap
 
@@ -147,11 +147,11 @@ Source sotFingerprint: `3c6a7f113f97`.
 
 ### D15 — Security & Governance
 
-- **Files**: 409 (test=253, service=90, script=63, config=2, controller=1)
+- **Files**: 410 (test=254, service=90, script=63, config=2, controller=1)
 - **Runtime entrypoints**: 3
-- **Top owners**: @ak125 (409)
+- **Top owners**: @ak125 (410)
 - **Knowledge prose**: [`bot-guard`](modules/bot-guard.md)
-- **Status**: LIVE=59, UNKNOWN=350
+- **Status**: LIVE=59, UNKNOWN=351
 
 ### D16 — Maintenance
 
@@ -165,7 +165,7 @@ Source sotFingerprint: `3c6a7f113f97`.
 
 - **Files**: 243 (service=149, config=57, controller=20, script=14, test=3)
 - **DB tables**: 323
-- **DB RPC**: 280
+- **DB RPC**: 281
 - **Runtime entrypoints**: 83
 - **Top owners**: __unassigned__ (243)
 - **Knowledge prose**: [`config`](modules/config.md), [`layout`](modules/layout.md), [`mcp-validation`](modules/mcp-validation.md), [`metadata`](modules/metadata.md), [`navigation`](modules/navigation.md), [`search`](modules/search.md), [`shipping`](modules/shipping.md), [`suppliers`](modules/suppliers.md), [`system`](modules/system.md)
