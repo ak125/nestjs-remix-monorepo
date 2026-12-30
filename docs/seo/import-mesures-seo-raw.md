@@ -131,6 +131,9 @@ exécution avec une empreinte de test. Le diagnostic doit correspondre exactemen
 près. Le contrôle doit sortir avec le code 1. La gate K doit relever le seul
 motif attendu sans erreur standard. Le normaliseur doit rendre les huit
 résultats attendus et signaler un seul écart sur sa sortie d’erreur.
+Le banc recalcule les empreintes affichées et les huit compteurs depuis les
+octets de chaque JSONL conforme, y compris celui de la variante modifiée
+avant la restauration du dérivé périmé.
 Un plan affiché, un bilan produit, une erreur de plan
 ou une modification des tables ou séquences invalide l'essai.
 Les variables Git et de connexion injectées

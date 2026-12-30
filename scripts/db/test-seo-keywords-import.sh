@@ -898,10 +898,14 @@ ancien_derive() {
   fi
 }
 diagnostic_source() {
+  # Lire la version conforme de la variante avant restauration du vieux JSONL.
+  if [[ $1 == derive_different ]]; then
+    g show "$CHANGE:$derive_initial" >"$TMP/derive-modifie" || return 1
+  fi
   env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$TMP" python3 -I -B - \
     "$RAW" "$1" "$P1067" "$derive_initial" "$TMP/attendu-source" <<'PYREF'
 from pathlib import Path
-import json, os, re, subprocess, sys
+import hashlib, json, os, subprocess, sys
 raw, motif, source, derive, cible = sys.argv[1:]
 normalisation = motif in {"derive_orphelin", "derive_different"}
 commande = (["_scripts/normalize-seo-keywords.py", "--check"] if normalisation
@@ -915,24 +919,46 @@ if controle.returncode != 1 or cause not in detail or "PLAN " in detail:
 if normalisation:
     if controle.stderr != cause + "\n":
         raise SystemExit("écart supplémentaire du normaliseur")
-    # Huit exports historiques. Pour l'en-tête inconnu, sept lignes de
-    # comptage et une seule attente. Aucune autre sortie n'est admise.
-    lignes = controle.stdout.splitlines()
-    if len(lignes) != 8:
-        raise SystemExit("compte rendu du normaliseur incomplet")
-    if motif == "derive_orphelin" and lignes.pop() != f"EN ATTENTE {source}:entete_non_reconnue":
-        raise SystemExit("attente du normaliseur incorrecte")
-    attendus = {p.relative_to(raw).as_posix() for p in Path(raw, "normalized/seo-keywords/gammes").glob("*/*.jsonl")}
+    # Reconstituer les huit lignes depuis les octets, sans reprendre les
+    # compteurs déclarés par le normaliseur. Le dérivé périmé est exclu.
+    fichiers = sorted(Path(raw, "normalized/seo-keywords/gammes").glob("*/*.jsonl"))
+    if len(fichiers) != 8 or Path(raw, derive) not in fichiers:
+        raise SystemExit("jeu de référence incomplet")
+    attendus = []
+    for fichier in fichiers:
+        chemin = fichier.relative_to(raw).as_posix()
+        if chemin == derive:
+            if motif == "derive_orphelin":
+                continue
+            fichier = Path(cible).with_name("derive-modifie")
+        contenu = fichier.read_bytes()
+        entete, *lignes = [json.loads(ligne) for ligne in contenu.split(b"\n") if ligne]
+        source_csv = Path(raw, "sources", *Path(chemin).parts[1:]).with_suffix(".csv")
+        original = source_csv.read_bytes()
+        if (entete["source"] != source_csv.relative_to(raw).as_posix() or not lignes
+                or entete["fiche"]["sha256"] != hashlib.sha256(original).hexdigest()
+                or entete["octets"] != len(original)):
+            raise SystemExit("dérivé mal rattaché")
+        compte = {"lignes": len(lignes), "acceptees": 0, "ignorees": 0, "rejetees": 0,
+                  "volume_mesure": 0, "volume_zero": 0, "volume_vide": 0, "variantes": 0}
+        for ligne in lignes:
+            statut = ligne["statut"]
+            compte[{"acceptee": "acceptees", "ignoree": "ignorees", "rejetee": "rejetees"}[statut]] += 1
+            if statut == "acceptee":
+                volume = ligne["volume"]
+                if volume is not None and (type(volume) is not int or volume < 0):
+                    raise SystemExit("volume non conforme")
+                cle = "volume_vide" if volume is None else "volume_zero" if volume == 0 else "volume_mesure"
+                compte[cle] += 1
+                compte["variantes"] += "variante_de_ligne" in ligne
+        if entete["compteurs"] != compte or any(type(x) is not int for x in entete["compteurs"].values()):
+            raise SystemExit("compteurs du dérivé inexacts")
+        valeurs = " ".join(f"{k}={v}" for k, v in compte.items())
+        attendus.append(f"{hashlib.sha256(contenu).hexdigest()[:12]} {chemin} {valeurs}")
     if motif == "derive_orphelin":
-        attendus.remove(derive)
-    for ligne in lignes:
-        m = re.fullmatch(r"[0-9a-f]{12} (\S+) lignes=\d+ acceptees=\d+ ignorees=\d+ rejetees=\d+ "
-                         r"volume_mesure=\d+ volume_zero=\d+ volume_vide=\d+ variantes=\d+", ligne)
-        if not m or m[1] not in attendus:
-            raise SystemExit("sortie inattendue du normaliseur")
-        attendus.remove(m[1])
-    if attendus:
-        raise SystemExit("dérivé non contrôlé")
+        attendus.append(f"EN ATTENTE {source}:entete_non_reconnue")
+    if controle.stdout != "".join(ligne + "\n" for ligne in attendus):
+        raise SystemExit("empreinte, compteurs ou ordre des dérivés différents")
 else:
     if controle.stderr:
         raise SystemExit("erreur parasite de la gate K")
