@@ -1,3 +1,6 @@
+import { GammeRestRpcV2Controller } from '../../src/modules/gamme-rest/gamme-rest-rpc-v2.controller';
+import { ReferenceService } from '../../src/modules/seo/services/reference.service';
+import { R1RelatedResourcesService } from '../../src/modules/gamme-rest/services/r1-related-resources.service';
 import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/services/gamme-response-builder.service';
 import { BuyingGuideDataService } from '../../src/modules/gamme-rest/services/buying-guide-data.service';
 import { R4_CONSOLIDATION_OFF } from '../../src/modules/seo/services/r4-consolidation-policy.service';
@@ -11,6 +14,7 @@ const r4ConsolidationOff = {
 // internal-linking.service.conseils-links.test.ts.
 const internalLinking = {
   resolveConseilsLinks: jest.fn(async (html: string) => html),
+  resolveGammeAliasLinks: jest.fn(async (html: string) => html),
 } as any;
 
 describe('GammeResponseBuilderService buying guide fallback', () => {
@@ -369,6 +373,18 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     const buildWithBlog = (
       blog: Record<string, string | null> | null,
       page: { pg_alias: string; pg_level: string } | null = null,
+      aliases: readonly string[] = ['disque-de-frein'],
+      blocks: unknown[] = [],
+      content = '',
+      related = {
+        buildRelatedBlocks: jest.fn().mockResolvedValue({ blocks }),
+      } as unknown as R1RelatedResourcesService,
+      redirects = new Map<string, string>(),
+      reference:
+        | { slug: string; definition: string }
+        | ReferenceService
+        | null = null,
+      degraded = false,
     ) => {
       const rpcService = makeRpcServiceMock();
       rpcService.getPageDataRpcV2 = jest.fn(async () => {
@@ -379,37 +395,409 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           aggregatedData: { ...payload.aggregatedData, blog },
         };
       });
+      const query = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue({ data: { sg_content: content } }),
+        order: jest.fn().mockResolvedValue({ data: [], error: null }),
+      };
       const buyingGuideService = {
+        getSupabaseClient: () => ({ from: () => query }),
         getBuyingGuideContractV1: jest.fn(async () => null),
         toBuyingGuideV1: jest.fn(),
-        passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+        passesBuyingGuideAntiWikiGate: jest.fn(() => ({
+          ok: false,
+          reasons: [],
+        })),
         buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
       } as any;
       const guideLinkPolicy = {
         getSnapshot: jest.fn(async () => ({
           consolidationEnabled: true,
           publishedGuideAliases: new Set<string>(['disque-de-frein']),
-          conseilsAliases: new Set<string>(['disque-de-frein']),
+          conseilsAliases: new Set(aliases),
         })),
       } as any;
       return new GammeResponseBuilderService(
         makeTransformerMock(),
         rpcService,
         buyingGuideService,
-        { getByPgId: jest.fn().mockResolvedValue(null) } as any,
+        reference instanceof ReferenceService
+          ? reference
+          : ({
+              getByPgId: jest.fn().mockResolvedValue(reference),
+            } as unknown as ReferenceService),
         {
+          resolveGated: () => ({
+            title: { value: 'Test Title' },
+            description: { value: 'Test Desc' },
+            h1: { value: 'H1' },
+          }),
           resolve: jest.fn(() => ({
-            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+            title: 'Test Title',
+            description: 'Test Desc',
+            keywords: '',
+            h1: 'H1',
+            content: '',
           })),
         } as any,
-        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        related,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
         guideLinkPolicy,
         internalLinking,
-        r4ConsolidationOff,
+        redirects.size || degraded
+          ? ({
+              getSnapshot: async () => ({
+                enabled: true,
+                redirects,
+                degraded,
+              }),
+            } as typeof r4ConsolidationOff)
+          : r4ConsolidationOff,
       );
     };
+
+    const ressort = { pg_alias: 'ressort-de-suspension', pg_level: '1' };
+    const guide = '/blog-pieces-auto/conseils/amortisseur';
+
+    const referenceLookup = () => {
+      const maybeSingle = jest.fn();
+      const query = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        maybeSingle,
+      };
+      const service = Object.create(
+        ReferenceService.prototype,
+      ) as ReferenceService;
+      Object.defineProperty(service, 'supabase', {
+        value: { from: () => query },
+      });
+      return { service, maybeSingle };
+    };
+
+    it.each(['erreur Supabase', 'rejet réseau'])(
+      'R1 188 : %s de la référence R4, puis absence confirmée',
+      async (failure) => {
+        const { service, maybeSingle } = referenceLookup();
+        if (failure === 'erreur Supabase') {
+          maybeSingle.mockResolvedValueOnce({
+            data: null,
+            error: { message: 'timeout' },
+          });
+        } else {
+          maybeSingle.mockRejectedValueOnce(new Error('offline'));
+        }
+        maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+        const builder = buildWithBlog(
+          null,
+          ressort,
+          ['amortisseur'],
+          [],
+          '',
+          undefined,
+          new Map(),
+          service,
+        );
+        const cache = {
+          get: jest.fn().mockResolvedValue(null),
+          set: jest.fn().mockResolvedValue(undefined),
+        };
+        type Args = ConstructorParameters<typeof GammeRestRpcV2Controller>;
+        const controller = new GammeRestRpcV2Controller(
+          builder,
+          { getResponseCacheKey: () => 'r1:188' } as unknown as Args[1],
+          cache as unknown as Args[2],
+          { cacheKeySegment: () => '' } as unknown as Args[3],
+          { cacheKeySegment: () => '' } as unknown as Args[4],
+        );
+        const failed = await controller.getPageDataRpcV2('188');
+        expect(failed.performance?.gamme_links_degraded).toBe(1);
+        expect(failed.relatedResources).toBeUndefined();
+        expect(cache.set).not.toHaveBeenCalled();
+        const recovered = await controller.getPageDataRpcV2('188');
+        expect(recovered.performance?.gamme_links_degraded).toBe(0);
+        expect(recovered.relatedResources?.blocks[0].items[0].href).toBe(guide);
+        expect(cache.set).toHaveBeenCalledTimes(1);
+        expect(maybeSingle).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('conserve le comportement par défaut de la référence hors R1 188', async () => {
+      const { service, maybeSingle } = referenceLookup();
+      maybeSingle.mockResolvedValue({
+        data: null,
+        error: { message: 'timeout' },
+      });
+      await expect(service.getByPgId(854)).resolves.toBeNull();
+      const response = await buildWithBlog(
+        null,
+        { pg_alias: 'amortisseur', pg_level: '1' },
+        ['amortisseur'],
+        [],
+        '',
+        undefined,
+        new Map(),
+        service,
+      ).buildRpcV2Response('854');
+      expect(response.performance.gamme_links_degraded).toBe(0);
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    it('R1 188 : ne conserve pas un maillage partiel en cas de panne du cache', async () => {
+      const callRpc = jest
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { message: 'timeout' } })
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce({ data: null, error: null });
+      const related: R1RelatedResourcesService = Object.assign(
+        Object.create(R1RelatedResourcesService.prototype),
+        { callRpc, logger: { warn: jest.fn() } },
+      );
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '<p>Suspension</p>',
+        related,
+      );
+      for (let i = 0; i < 2; i++) {
+        const response = await service.buildRpcV2Response('188');
+        expect(response.performance.gamme_links_degraded).toBe(1);
+        expect(response.relatedResources).toBeUndefined();
+      }
+      const recovered = await service.buildRpcV2Response('188');
+      expect(recovered.performance.gamme_links_degraded).toBe(0);
+      expect(recovered.relatedResources?.blocks[0].items[0].href).toBe(guide);
+      expect(callRpc).toHaveBeenCalledTimes(3);
+    });
+
+    it('R1 188 : oriente vers le conseil 854 sans annoncer un guide Ressort', async () => {
+      const result = await buildWithBlog(null, ressort, [
+        'amortisseur',
+      ]).buildRpcV2Response('188');
+      expect(result.relatedResources?.blocks).toEqual([
+        expect.objectContaining({
+          kind: 'avoid-confusion',
+          heading: 'Ressort de suspension ou amortisseur ?',
+          items: [
+            expect.objectContaining({
+              title: 'Consulter le guide de l’amortisseur',
+              href: guide,
+              reason: expect.stringContaining('rôle de chaque pièce'),
+            }),
+          ],
+        }),
+      ]);
+      expect(result.guideAchat).toBeNull();
+      expect(result.hero.buyingGuideHref).toBeNull();
+      expect(result.meta.canonical).toBe(
+        'pieces/ressort-de-suspension-188.html',
+      );
+      expect(result.meta.robots).toBe('index, follow');
+    });
+
+    it.each([
+      ['188', ressort.pg_alias, []],
+      ['188', 'autre-gamme', ['amortisseur']],
+      ['854', 'amortisseur', ['amortisseur']],
+      ['1182', 'butee-elastique-d-amortisseur', ['amortisseur']],
+      ['854', ressort.pg_alias, ['amortisseur']],
+    ] as const)(
+      'pas de renvoi pour %s, %s, conseils %j',
+      async (id, alias, aliases) => {
+        const result = await buildWithBlog(
+          null,
+          { ...ressort, pg_alias: alias },
+          aliases,
+        ).buildRpcV2Response(id);
+        expect(result.relatedResources).toBeUndefined();
+      },
+    );
+
+    it('conserve le maillage existant sans doubler le lien du guide', async () => {
+      const item = {
+        kind: 'understand-maintain',
+        href: guide,
+        title: 'Guide',
+        reason: 'Entretien',
+        score: 1,
+      };
+      const block = { kind: item.kind, heading: 'Entretien', items: [item] };
+      const result = await buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [block],
+      ).buildRpcV2Response('188');
+      expect(result.relatedResources?.blocks).toEqual([block]);
+    });
+
+    it('ne répète pas un conseil déjà lié dans le contenu R1', async () => {
+      const html = '<p><a href="' + guide + '#controle">Amortisseur</a></p>';
+      const service = buildWithBlog(null, ressort, ['amortisseur'], [], html);
+      expect(
+        (await service.buildRpcV2Response('188')).relatedResources,
+      ).toBeUndefined();
+    });
+
+    it('R1 188 : compte le lien après réécriture du contenu R4', async () => {
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '<a href="/reference-auto/amortisseur">Amortisseur</a>',
+        undefined,
+        new Map([['amortisseur', guide]]),
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.hero.content).toContain(guide);
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    it('R1 188 : ne double pas le lien de la référence technique R4', async () => {
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [],
+        '',
+        undefined,
+        new Map([['amortisseur', guide]]),
+        { slug: 'amortisseur', definition: 'Suspension' },
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.reference?.canonicalUrl).toBe(guide);
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    it('R1 188 : reconnaît aussi une adresse absolue du conseil', async () => {
+      const html =
+        '<a href="https://www.automecanik.com' + guide + '/?a=1">Voir</a>';
+      const service = buildWithBlog(null, ressort, ['amortisseur'], [], html);
+      const response = await service.buildRpcV2Response('188');
+      expect(response.relatedResources).toBeUndefined();
+    });
+
+    const relatedBlock = (kind: string, count = 1) => ({
+      kind,
+      heading: 'Autres ressources',
+      items: Array.from({ length: count }, (_, i) => ({
+        kind,
+        title: 'Autre',
+        reason: 'Autre',
+        href: '/autre-' + kind + i,
+        score: 1,
+      })),
+    });
+
+    it.each([true, false])(
+      'R1 188 : compte le lien R4 du bloc si redirection active (%s)',
+      async (enabled) => {
+        const block = relatedBlock('understand-maintain');
+        block.items[0].href = '/reference-auto/amortisseur/?a=1#guide';
+        const redirects = new Map<string, string>();
+        if (enabled) redirects.set('amortisseur', guide);
+        const service = buildWithBlog(
+          null,
+          ressort,
+          ['amortisseur'],
+          [block],
+          '',
+          undefined,
+          redirects,
+        );
+        const response = await service.buildRpcV2Response('188');
+        const blocks = response.relatedResources?.blocks;
+        expect(blocks?.[0]).toEqual(block);
+        expect(blocks).toHaveLength(enabled ? 1 : 2);
+        if (!enabled) expect(blocks?.[1].items[0].href).toBe(guide);
+      },
+    );
+
+    it('R1 188 : suspend le renvoi si la garde R4 du bloc est en panne', async () => {
+      const block = relatedBlock('understand-maintain');
+      block.items[0].href = '/reference-auto/amortisseur';
+      const service = buildWithBlog(
+        null,
+        ressort,
+        ['amortisseur'],
+        [block],
+        '',
+        undefined,
+        new Map(),
+        null,
+        true,
+      );
+      const response = await service.buildRpcV2Response('188');
+      expect(response.relatedResources?.blocks).toEqual([block]);
+      expect(response.performance.gamme_links_degraded).toBe(1);
+    });
+
+    it.each([
+      { blocks: [relatedBlock('__proto__')] },
+      { blocks: [relatedBlock('unknown')] },
+      {
+        blocks: [
+          {
+            ...relatedBlock('buying-guide'),
+            items: relatedBlock('unknown').items,
+          },
+        ],
+      },
+      ...['//example.org', 'https://example.org', ' ', '/\\example.org'].map(
+        (href) => {
+          const block = relatedBlock('avoid-confusion');
+          block.items[0].href = href;
+          return { blocks: [block] };
+        },
+      ),
+      { blocks: [{ ...relatedBlock('avoid-confusion'), items: [{}] }] },
+      { blocks: [{ items: [{ href: 7 }] }] },
+      { blocks: [{ items: [null] }] },
+      { blocks: [{ items: null }] },
+      { blocks: [null] },
+    ])(
+      'R1 188 : ignore le maillage invalide %j sans cacher la réponse',
+      async ({ blocks }) => {
+        const service = buildWithBlog(null, ressort, ['amortisseur'], blocks);
+        const result = await service.buildRpcV2Response('188');
+        expect(result.performance.gamme_links_degraded).toBe(1);
+        expect(result.relatedResources).toBeUndefined();
+        expect(result.meta.robots).toBe('index, follow');
+      },
+    );
+
+    it('complète le bloc existant sans modifier sa version en cache', async () => {
+      const block = relatedBlock('avoid-confusion');
+      const service = buildWithBlog(null, ressort, ['amortisseur'], [block]);
+      const result = await service.buildRpcV2Response('188');
+      expect(result.relatedResources?.blocks).toEqual([
+        {
+          ...block,
+          items: [block.items[0], expect.objectContaining({ href: guide })],
+        },
+      ]);
+      expect(block.items).toHaveLength(1);
+    });
+
+    it('respecte les plafonds de trois liens et de trois blocs', async () => {
+      for (const blocks of [
+        [relatedBlock('avoid-confusion', 3)],
+        ['buying-guide', 'understand-maintain', 'compatible-parts'].map(
+          (kind) => relatedBlock(kind),
+        ),
+      ]) {
+        const service = buildWithBlog(null, ressort, ['amortisseur'], blocks);
+        expect(
+          (await service.buildRpcV2Response('188')).relatedResources?.blocks,
+        ).toEqual(blocks);
+      }
+    });
 
     it.each([
       ['1182', 'butee-elastique-d-amortisseur', '1', 'noindex, follow', false],
