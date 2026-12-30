@@ -3,6 +3,7 @@ import { normalizeAlias } from '@repo/seo-url-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
+import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
 import { ilikeContains } from '@common/utils/postgrest-filter.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import { buildRackImageUrl } from '../../catalog/utils/image-urls.utils';
@@ -82,6 +83,17 @@ interface PriceRow {
   pri_vente_ttc_n: number;
   pri_consigne_ttc_n: number;
   pri_dispo: string;
+}
+
+/** Row of get_search_cheapest_pieces: a sellable piece with its price */
+interface CheapestPieceRow {
+  piece_id: number;
+  piece_ref: string;
+  piece_pg_id: number;
+  piece_pm_id: number;
+  piece_qty_sale: number;
+  pri_vente_ttc_n: number;
+  pri_consigne_ttc_n: number | null;
 }
 
 /** Formatted search result item */
@@ -183,13 +195,17 @@ export class SearchSimpleService extends SupabaseBaseService {
   protected readonly logger = new Logger(SearchSimpleService.name);
 
   // 🔑 Cache
-  private readonly OEM_CACHE_PREFIX = 'search:v3:oem:';
+  private readonly OEM_CACHE_PREFIX = 'search:v4:oem:';
   private readonly OEM_CACHE_TTL = 3600; // 1h
   private readonly GENERAL_CACHE_TTL = 1800; // 30min
   private readonly GAMME_INDEX_CACHE_KEY = 'search:v2:gamme-index';
 
-  constructor(private readonly redisCache: CacheService) {
+  constructor(
+    private readonly redisCache: CacheService,
+    rpcGate: RpcGateService,
+  ) {
     super();
+    this.rpcGate = rpcGate;
   }
 
   // Dictionnaire mots-clés catégorie
@@ -336,27 +352,32 @@ export class SearchSimpleService extends SupabaseBaseService {
       );
       const gammeResult = await this.searchByGammeName(categoryFilter);
 
-      if (gammeResult.pieces.length > 0) {
+      const trouvees = gammeResult.pieces.length > 0;
+
+      // Toujours la réponse de ce chemin, même vide ou en erreur : continuer
+      // chercherait une référence vide, qui trouve n'importe quelle pièce.
+      // Une réponse vide n'est pas mise en cache.
+      if (trouvees) {
         this.logger.log(
           `✅ Gamme-name direct: ${gammeResult.matchedGammes.map((g) => g.name).join(', ')} (${gammeResult.pieces.length} pièces)`,
         );
-        const result = await this.processResults(
-          gammeResult.pieces,
-          cleanQuery,
-          filters,
-          page,
-          limit,
-          offset,
-          startTime,
-          null, // pas de categoryFilter ici, les pièces sont déjà filtrées par gamme
-          cacheKey,
-        );
-        if (result.data) {
-          result.data.fallbackType = 'gamme-name';
-          result.data.matchedGammes = gammeResult.matchedGammes;
-        }
-        return result;
       }
+      const result = await this.processResults(
+        gammeResult.pieces,
+        cleanQuery,
+        filters,
+        page,
+        limit,
+        offset,
+        startTime,
+        null, // pas de categoryFilter ici, les pièces sont déjà filtrées par gamme
+        cacheKey,
+      );
+      if (trouvees && result.data) {
+        result.data.fallbackType = 'gamme-name';
+        result.data.matchedGammes = gammeResult.matchedGammes;
+      }
+      return result;
     }
 
     // 1) refs dans pieces_ref_search
@@ -931,6 +952,8 @@ export class SearchSimpleService extends SupabaseBaseService {
    * 🆕 Fallback: Recherche par nom de gamme (text search)
    * Quand la recherche par référence retourne 0 résultats,
    * on cherche dans pieces_gamme.pg_name pour trouver des catégories correspondantes.
+   * Les pièces sont les moins chères de chaque gamme, places réparties entre
+   * elles. Une lecture en erreur est journalisée et rend une liste vide.
    */
   private async searchByGammeName(
     query: string,
@@ -969,70 +992,36 @@ export class SearchSimpleService extends SupabaseBaseService {
       `📋 ${gammes.length} gamme(s): ${gammes.map((g) => g.pg_name).join(', ')}`,
     );
 
-    const gammeIds = gammes.map((g) => g.pg_id);
-
-    // 2) Charger pièces visibles de ces gammes
-    const { data: pieces } = await this.client
-      .from(TABLES.pieces)
-      .select(
-        'piece_id, piece_ref, piece_pg_id, piece_pm_id, piece_qty_sale, piece_display',
-      )
-      .in('piece_pg_id', gammeIds)
-      .eq('piece_display', true)
-      .limit(limit);
-
-    if (!pieces?.length) {
-      this.logger.log(`❌ Aucune pièce visible dans ces gammes`);
+    // 2) Pièces vendables les moins chères, déjà dans l'ordre à servir : rang de
+    //    prix dans la gamme, puis ordre des gammes.
+    const { data, error } = await this.callRpc<CheapestPieceRow[]>(
+      'get_search_cheapest_pieces',
+      { p_gamme_ids: gammes.map((g) => g.pg_id), p_limit: limit },
+      { source: 'api' },
+    );
+    if (error) {
+      this.logger.error(
+        `❌ get_search_cheapest_pieces pour "${query}": ${error.message}`,
+      );
       return { pieces: [], matchedGammes: [] };
     }
 
-    this.logger.log(`📦 ${pieces.length} pièces trouvées dans ces gammes`);
-
-    // 3) Charger les prix disponibles
-    const { data: prices } = await this.client
-      .from(TABLES.pieces_price)
-      .select(
-        'pri_piece_id_i, pri_pm_id, pri_vente_ttc_n, pri_consigne_ttc_n, pri_dispo',
-      )
-      .in(
-        'pri_piece_id_i',
-        pieces.map((p) => p.piece_id),
-      )
-      .eq('pri_dispo', '1');
-
-    const priceMap = new Map<string, PriceRow>();
-    for (const pr of prices || []) {
-      priceMap.set(`${pr.pri_piece_id_i}-${pr.pri_pm_id}`, pr);
-    }
-
-    // 4) Enrichir et filtrer (garder uniquement celles avec prix)
-    const enrichedPieces = pieces
-      .map((p) => {
-        const key = `${p.piece_id}-${p.piece_pm_id}`;
-        const price = priceMap.get(key);
-        if (!price) return null;
-
-        return {
-          ...p,
-          _prsKind: 0,
-          _priceVenteTTC: Number(price.pri_vente_ttc_n) || 0,
-          _priceConsigneTTC: Number(price.pri_consigne_ttc_n) || 0,
-          _isOEM: false,
-          _oemRef: null,
-        };
-      })
-      .filter((p): p is NonNullable<typeof p> => Boolean(p));
-
-    // 5) Tri par prix décroissant
-    enrichedPieces.sort((a, b) => {
-      const priceA = (a._priceVenteTTC || 0) * (a.piece_qty_sale || 1);
-      const priceB = (b._priceVenteTTC || 0) * (b.piece_qty_sale || 1);
-      return priceB - priceA;
-    });
-
-    this.logger.log(
-      `✅ Fallback gamme-name: ${enrichedPieces.length} pièces enrichies`,
+    const enrichedPieces = (data ?? []).map(
+      ({ pri_vente_ttc_n, pri_consigne_ttc_n, ...piece }) => ({
+        ...piece,
+        _prsKind: 0,
+        _priceVenteTTC: Number(pri_vente_ttc_n),
+        _priceConsigneTTC: Number(pri_consigne_ttc_n) || 0,
+        _isOEM: false,
+        _oemRef: null,
+      }),
     );
+
+    if (enrichedPieces.length > 0) {
+      this.logger.log(
+        `✅ Fallback gamme-name: ${enrichedPieces.length} pièces enrichies`,
+      );
+    }
 
     return {
       pieces: enrichedPieces,

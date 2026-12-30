@@ -2,6 +2,7 @@ import {
   SearchSimpleService,
   sortByPriceWithinGroups,
 } from '../../src/modules/search/services/search-simple.service';
+import { estVendable } from '../../src/database/services/vendable';
 
 // Mandat IA : /search rend la même gamme avec ou sans accent, quels que soient la
 // casse, les espaces et l'apostrophe. Client PostgREST simulé, aucun accès réseau.
@@ -9,6 +10,9 @@ import {
 // lecture ne rend jamais plus de 1000 lignes.
 // Mandat NY : prix de vente croissant avant la pagination, référence avec barre
 // oblique. Les prix sont des données de test, pas des tarifs.
+// Mandat OP : les moins chères de chaque gamme viennent de la fonction SQL
+// get_search_cheapest_pieces, simulée ici ; ses propres cas sont dans
+// scripts/db/test-search-cheapest-pieces.sh.
 jest.mock('@repo/database-types', () => ({
   TABLES: new Proxy({}, { get: (_target, name) => name }),
 }));
@@ -137,6 +141,19 @@ const gamme = (id: number, name: string, alias: string, level = '1'): Row => ({
   pg_display: '1',
 });
 
+const FREINAGE: Array<[number, string]> = [
+  [70, 'Mâchoires de frein'],
+  [73, 'Répartiteur de frein'],
+  [78, 'Étrier de frein'],
+  [82, 'Disque de frein'],
+  [83, 'Flexible de frein'],
+  [123, 'Tambour de frein'],
+  [124, 'Câble de frein à main'],
+  [258, 'Maître cylindre de frein'],
+  [387, 'Pompe à vide de freinage'],
+  [402, 'Plaquette de frein'],
+];
+
 const GAMMES: Row[] = [
   gamme(5, 'Joint de filtre à huile', 'joint-de-filtre-a-huile', '0'),
   gamme(7, 'Filtre à huile', 'filtre-a-huile'),
@@ -151,6 +168,8 @@ const GAMMES: Row[] = [
   gamme(596, 'Pompe à huile', 'pompe-a-huile', '2'),
   gamme(610, 'Vis/écrou de roue', 'vis-ecrou-de-roue', '2'),
   { ...gamme(9000, 'Filtre masqué', 'filtre-masque'), pg_display: '0' },
+  // Les dix gammes que « frein » trouve sur le site, dans leur ordre.
+  ...FREINAGE.map(([id, name]) => gamme(id, name, `gamme-${id}`)),
 ];
 
 const piece = (id: number, ref: string, gammeId: number): Row => ({
@@ -177,6 +196,8 @@ const priceOf = (p: Row, ttc: number | null = 10, pmId = '1'): Row => ({
   pri_vente_ttc_n: ttc,
   pri_consigne_ttc_n: 0,
   pri_dispo: '1',
+  pri_type: '0',
+  pricing_state: 'ACTIVE',
 });
 const refOf = (p: Row, search: unknown, kind: string, ref = search): Row => ({
   prs_piece_id_i: p.piece_id,
@@ -190,9 +211,67 @@ const CATALOGUE = {
   refs: PIECES.map((p) => refOf(p, p.piece_ref, '0')),
 };
 
-const build = (gammeError: unknown = null, catalogue = CATALOGUE) => {
+/** `pri_type` en nombre, vide ou non numérique en dernier (PiecePriceDataService). */
+const rangDeType = (price: Row) => {
+  const brut = String(price.pri_type ?? '').trim();
+  return /^\d+$/.test(brut) ? Number(brut) : Number.NEGATIVE_INFINITY;
+};
+
+/**
+ * Double de get_search_cheapest_pieces : le tarif est celui du panier, parmi
+ * les lignes vendables le `pri_type` le plus élevé ; la pièce n'est montrée que
+ * si ce tarif est en disponibilité 1 et de sa marque. Puis rang de prix dans la
+ * gamme et ordre des gammes.
+ */
+const cheapestPieces = (
+  { pieces, prices }: Pick<typeof CATALOGUE, 'pieces' | 'prices'>,
+  gammeIds: number[],
+  limit: number,
+) =>
+  gammeIds
+    .flatMap((id, place) =>
+      pieces
+        .filter((p) => p.piece_pg_id === id && p.piece_display === true)
+        .flatMap((p) => {
+          const [price] = prices
+            .filter(
+              (pr) =>
+                pr.pri_piece_id_i === p.piece_id &&
+                estVendable({
+                  dispo: pr.pri_dispo as string | null,
+                  etatTarif: pr.pricing_state as string | null,
+                  venteTtc: pr.pri_vente_ttc_n as number | null,
+                  pieceAffichee: true,
+                }),
+            )
+            .sort((a, b) => rangDeType(b) - rangDeType(a) || 0);
+          if (
+            price?.pri_dispo !== '1' ||
+            price.pri_pm_id !== String(p.piece_pm_id)
+          )
+            return [];
+          const { pri_vente_ttc_n, pri_consigne_ttc_n } = price;
+          return [{ ...p, pri_vente_ttc_n, pri_consigne_ttc_n } as Row];
+        })
+        .sort(
+          (a, b) =>
+            Number(a.pri_vente_ttc_n) - Number(b.pri_vente_ttc_n) ||
+            Number(a.piece_id) - Number(b.piece_id),
+        )
+        .map((row, rang) => ({ row, rang, place })),
+    )
+    .sort((a, b) => a.rang - b.rang || a.place - b.place)
+    .slice(0, limit)
+    .map(({ row }) => row);
+
+const build = (
+  gammeError: unknown = null,
+  catalogue = CATALOGUE,
+  rpcError: { message: string } | null = null,
+  gammes = GAMMES,
+) => {
   const tables: Record<string, Row[]> = {
-    pieces_gamme: GAMMES,
+    pieces_gamme: gammes,
     pieces: catalogue.pieces,
     pieces_price: catalogue.prices,
     pieces_ref_search: catalogue.refs,
@@ -208,10 +287,32 @@ const build = (gammeError: unknown = null, catalogue = CATALOGUE) => {
     get: async (key: string) => store.get(key) ?? null,
     set: async (key: string, value: unknown) => void store.set(key, value),
   };
-  const service = new SearchSimpleService(cache as never);
-  const silent = { log() {}, warn() {}, error: jest.fn(), debug() {} };
+  const rpcGate = {};
+  const service = new SearchSimpleService(cache as never, rpcGate as never);
+  const silent = {
+    log: jest.fn(),
+    warn() {},
+    error: jest.fn(),
+    debug() {},
+  };
+  const callRpc = jest.fn(
+    async (
+      name: string,
+      params: { p_gamme_ids: number[]; p_limit: number },
+      _context: unknown,
+    ) => {
+      reads.push(name);
+      return rpcError
+        ? { data: null, error: rpcError }
+        : {
+            data: cheapestPieces(catalogue, params.p_gamme_ids, params.p_limit),
+            error: null,
+          };
+    },
+  );
   Object.assign(service, {
     logger: silent,
+    callRpc,
     client: {
       from: (table: string) => {
         reads.push(table);
@@ -231,7 +332,15 @@ const build = (gammeError: unknown = null, catalogue = CATALOGUE) => {
     const result: unknown = await service.search({ query, pagination });
     return (result as { data: SearchResultData }).data;
   };
-  return { search, reads, searchedRefs, store, error: silent.error };
+  return {
+    search,
+    reads,
+    searchedRefs,
+    store,
+    callRpc,
+    error: silent.error,
+    log: silent.log,
+  };
 };
 
 describe('SearchSimpleService : saisie d’un nom de gamme', () => {
@@ -325,7 +434,7 @@ describe('SearchSimpleService : prix de vente croissant avant la pagination', ()
   );
 
   it.each([
-    ['nom de gamme', 'filtre a huile', catalogueOf(lignes), 9],
+    ['nom de gamme', 'filtre a huile', catalogueOf(lignes), 8],
     ['référence', 'ABC123', parReference, 6],
     ['repli pri_ref', 'ABC123', catalogueOf(lignes), 7],
   ])(
@@ -354,7 +463,7 @@ describe('SearchSimpleService : prix de vente croissant avant la pagination', ()
     },
   );
 
-  it('garde la suite des gammes et trie dans chacune', async () => {
+  it('rang de prix dans la gamme, puis ordre des gammes trouvées', async () => {
     const { search } = build(
       null,
       catalogueOf([
@@ -370,8 +479,8 @@ describe('SearchSimpleService : prix de vente croissant avant la pagination', ()
       [7, 5],
       [5, 3],
       [7, 20],
-      [7, 40],
       [5, 30],
+      [7, 40],
     ]);
     // Chaque page garde aussi sa composition par gamme.
     const page1 = await search('filtre a huile', { page: 1, limit: 2 });
@@ -431,8 +540,158 @@ describe('SearchSimpleService : prix de vente croissant avant la pagination', ()
     await search('ELH4391');
     const cles = [...store.keys()];
     expect(cles).toHaveLength(1);
-    expect(cles[0]).toMatch(/^search:v3:oem:ELH4391:p1:l20:/);
+    expect(cles[0]).toMatch(/^search:v4:oem:ELH4391:p1:l20:/);
   });
+});
+
+describe('SearchSimpleService : les moins chères de chaque gamme (mandat OP)', () => {
+  // La moins chère est reçue en dernier ; la gamme 387 n'a que 3 pièces.
+  const freinage = catalogueOf(
+    FREINAGE.flatMap(([gammeId], place) =>
+      Array.from({ length: gammeId === 387 ? 3 : 40 }, (_, i) => ({
+        id: gammeId * 1000 + i,
+        ref: `F${gammeId}-${i}`,
+        gamme: gammeId,
+        ttc: 100 + place - i,
+      })),
+    ),
+  );
+  const freinIds = FREINAGE.map(([id]) => id);
+
+  it('une seule lecture : gammes dans leur ordre, 200 places, porte RPC', async () => {
+    const { search, reads, callRpc } = build(null, freinage);
+    const data = await search('frein');
+    expect(data.matchedGammes?.map((g) => g.id)).toEqual(freinIds);
+    expect(callRpc.mock.calls).toEqual([
+      [
+        'get_search_cheapest_pieces',
+        { p_gamme_ids: freinIds, p_limit: 200 },
+        { source: 'api' },
+      ],
+    ]);
+    expect(reads).not.toContain('pieces');
+    expect(reads).not.toContain('pieces_price');
+  });
+
+  it('« frein » : dix gammes en page 1, puis pages sans doublon ni manque', async () => {
+    const { search } = build(null, freinage);
+    const pages = [];
+    for (const page of [1, 2, 3, 4, 5])
+      pages.push(await search('frein', { page, limit: 48 }));
+
+    expect(pages[0].items.slice(0, 10).map((it) => it.categoryId)).toEqual(
+      freinIds,
+    );
+    // Dans chaque gamme, la moins chère du catalogue arrive en tête.
+    expect(pages[0].items.slice(0, 10).map((it) => it.price)).toEqual(
+      freinIds.map((id, place) => 100 + place - (id === 387 ? 2 : 39)),
+    );
+    expect(pages.map((data) => data.items.length)).toEqual([48, 48, 48, 48, 8]);
+    expect(pages.flatMap(ids)).toEqual(
+      cheapestPieces(freinage, freinIds, 200).map((p) => p.piece_id),
+    );
+    expect(new Set(pages.flatMap(ids)).size).toBe(200);
+    expect(pages[0].total).toBe(200);
+  });
+
+  it('une seule gamme : prix croissant sur toutes les pages', async () => {
+    const { search } = build(null, freinage);
+    const pages = [];
+    for (const page of [1, 2, 3])
+      pages.push(await search('plaquette de frein', { page, limit: 15 }));
+    const prix = pages.flatMap((data) => data.items.map((it) => it.price));
+    expect(prix).toEqual(Array.from({ length: 40 }, (_, i) => 70 + i));
+  });
+
+  it.each(['frein', 'filtre a huile'])(
+    '« %s », fonction en erreur : journalisée, vide, rien en cache',
+    async (query) => {
+      const { search, store, searchedRefs, error, reads } = build(
+        null,
+        // Une référence vide trouverait ces pièces : elles ne doivent pas sortir.
+        { ...freinage, refs: [refOf(freinage.pieces[0], '', '3')] },
+        { message: 'PGRST202 fonction absente' },
+      );
+      const data = await search(query);
+      expect(data.total).toBe(0);
+      expect(data.items).toEqual([]);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('PGRST202'));
+      expect([...store.keys()]).toEqual(['search:v2:gamme-index']);
+      expect(searchedRefs.flat()).not.toContain('');
+      // Pas de second chemin : les deux anciennes lectures ne reviennent pas.
+      expect(reads).not.toContain('pieces');
+    },
+  );
+
+  const sansFrein = GAMMES.filter((g) => !/frein/i.test(String(g.pg_name)));
+  it.each([
+    ['index des gammes en erreur', { message: 'timeout' }, freinage, GAMMES],
+    ['aucune gamme trouvée', null, freinage, sansFrein],
+    [
+      'fonction qui réussit sans pièce',
+      null,
+      { ...freinage, pieces: [] },
+      GAMMES,
+    ],
+  ])(
+    '« frein », %s : vide, sans chercher une référence vide',
+    async (_cas, gammeError, catalogue, gammes) => {
+      // Une référence vide trouverait cette ligne et tous les tarifs.
+      const refs = [refOf(freinage.pieces[0], '', '3')];
+      const { search, store, reads, log } = build(
+        gammeError,
+        { ...catalogue, refs },
+        null,
+        gammes,
+      );
+      const data = await search('frein');
+      expect(data.total).toBe(0);
+      expect(data.items).toEqual([]);
+      expect(data.fallbackType).toBeUndefined();
+      expect(data.matchedGammes).toBeUndefined();
+      expect(
+        [...store.keys()].filter((key) => key !== 'search:v2:gamme-index'),
+      ).toEqual([]);
+      expect(reads).not.toContain('pieces_ref_search');
+      expect(reads).not.toContain('pieces_price');
+      expect(log).not.toHaveBeenCalledWith(expect.stringContaining('✅'));
+    },
+  );
+
+  // Deux tarifs par pièce : ce que montre la recherche ne dépend pas de l'ordre
+  // de lecture et suit le tarif du panier.
+  const deuxTarifs = catalogueOf(
+    [1, 2, 3, 4, 5].map((id) => ({ id, ref: `T${id}`, ttc: 8 })),
+  );
+  const second = (id: number, champs: Row): Row => ({
+    ...priceOf(deuxTarifs.pieces[id - 1], 9),
+    pri_type: '1',
+    ...champs,
+  });
+  const tarifs = [
+    ...deuxTarifs.prices,
+    second(1, {}),
+    second(2, { pricing_state: 'FROZEN' }),
+    second(3, { pri_dispo: '2', pri_vente_ttc_n: 2 }),
+    second(4, { pri_pm_id: '8' }),
+    second(5, { pri_type: ' 1 ', pri_vente_ttc_n: 10 }),
+  ];
+  it.each([
+    ['ordre de la base', tarifs],
+    ['ordre inverse', [...tarifs].reverse()],
+  ])(
+    'deux tarifs par pièce, %s : le tarif du panier',
+    async (_ordre, prices) => {
+      const { search } = build(null, { ...deuxTarifs, prices });
+      const data = await search('filtre a huile');
+      // Tarif gelé ignoré ; pièces 3 (disponibilité 2) et 4 (autre marque) absentes.
+      expect(data.items.map((it) => [it.piece_id, it.price])).toEqual([
+        [2, 8],
+        [1, 9],
+        [5, 10],
+      ]);
+    },
+  );
 });
 
 describe('sortByPriceWithinGroups', () => {

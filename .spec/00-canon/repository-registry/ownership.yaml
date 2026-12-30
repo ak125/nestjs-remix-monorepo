@@ -2278,6 +2278,12 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Pièces vendables les moins chères par gamme, lues par SearchSimpleService (.sql + .down.sql).
+  - glob: backend/supabase/migrations/20261228_search_cheapest_pieces*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
