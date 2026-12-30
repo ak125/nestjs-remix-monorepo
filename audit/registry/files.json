@@ -70878,7 +70878,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 264,
+      "loc": 271,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/admin-order-cancel-no-mail.test.tsx",
       "risk": "low",
