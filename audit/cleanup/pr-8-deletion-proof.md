@@ -9,12 +9,12 @@
 - Cleanup policy version: `pr8-v1`
 - Validation mode: `snapshot-only` (active runtime check deferred to PR-8b)
 - Generated at: `1970-01-01T00:00:00.000Z`
-- Toolchain: `v24.21.0` on `linux/x64`
+- Toolchain: `v22.24.0` on `linux/x64`
 
 ## Input Fingerprint (sha256)
 
 - `deadCodeCandidates`: `4b8c5a43c93bf01d2fc87be5c9c36c9e363251e9ae14e1c67425154a575dfa03`
-- `canonical`: `b73fef5aa15a5627d2adad18925a01240e30ad03af397c8790150c5567bdb775`
+- `canonical`: `bd0f0af913b1252e94a2bd7b4bff9d34f48151be1a26c0dd38e330db7c433c2f`
 - `ownershipYaml`: `932718ca8db45cfc5edb0c944b0ceeb451d588e4fe615b266edb64d318a43854`
 - `contractHealth`: `<none>`
 - `validateScript`: `f89bd253b2e305831a01222da09bbef3b95fa51f461238886835fe4a0c2fa831`

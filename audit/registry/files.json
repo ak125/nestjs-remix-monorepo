@@ -27803,7 +27803,7 @@
         "backend/src/modules/catalog/utils/image-urls.utils.ts"
       ],
       "kind": "service",
-      "loc": 1114,
+      "loc": 1126,
       "owner": "__unassigned__",
       "path": "backend/src/modules/search/services/search-simple.service.ts",
       "risk": "low",
@@ -46411,7 +46411,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 797,
+      "loc": 865,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/search-gamme-normalization.test.ts",
       "risk": "low",
