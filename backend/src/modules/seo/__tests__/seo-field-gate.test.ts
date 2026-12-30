@@ -165,3 +165,30 @@ describe('SeoTitleEngineService.resolve (LIVE inchangé — preuve byte-identit�
     expect(description).toContain('€'); // le live laisse encore fuiter (legacy intact)
   });
 });
+
+describe('SeoTitleEngineService : « & + » seulement s’il reste une marque non citée', () => {
+  const engine = new SeoTitleEngineService();
+
+  it.each([
+    ['Attelage', ['NPS'], 'NPS'],
+    ['Attelage', ['NPS', 'FEBI'], 'NPS, FEBI'],
+    ['Attelage', ['NPS', 'FEBI', 'BOSCH'], 'NPS, FEBI, BOSCH'],
+    // Deux noms trop longs : un seul cité, l'autre existe vraiment.
+    [
+      'Galet tendeur de courroie',
+      ['BLUE PRINT', 'HUTCHINSON'],
+      'BLUE PRINT & +',
+    ],
+    [
+      'Tendeur de courroie',
+      ['BLUE PRINT', 'DAYCO', 'HUTCHINSON'],
+      'BLUE PRINT, DAYCO & +',
+    ],
+  ])('%s, en vente : %s', (nom, brandNames, attendu) => {
+    const ctx = { pgNameSite: nom, pgNameMeta: nom, brandNames };
+    const { title, description } = engine.resolve(ctx);
+    expect(title).toBe(`${nom} | ${attendu} | ${SEO_BRAND_NAME}`);
+    expect(description).not.toContain('& +');
+    expect(engine.resolveGated(ctx).title.value).toBe(title);
+  });
+});

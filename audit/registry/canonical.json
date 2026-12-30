@@ -49071,7 +49071,7 @@
         "backend/src/utils/html-entities.ts"
       ],
       "kind": "service",
-      "loc": 1475,
+      "loc": 1487,
       "owner": "@ak125/catalog-team",
       "path": "backend/src/modules/gamme-rest/services/gamme-response-builder.service.ts",
       "risk": "medium",
@@ -62465,7 +62465,7 @@
         "backend/src/modules/seo/utils/seo-field-gate.ts"
       ],
       "kind": "test",
-      "loc": 168,
+      "loc": 195,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/__tests__/seo-field-gate.test.ts",
       "risk": "high",
@@ -66820,7 +66820,7 @@
         "backend/src/modules/seo/utils/seo-field-gate.ts"
       ],
       "kind": "service",
-      "loc": 516,
+      "loc": 519,
       "owner": "@ak125/seo-team",
       "path": "backend/src/modules/seo/services/seo-title-engine.service.ts",
       "risk": "high",
@@ -76444,7 +76444,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1356,
+      "loc": 1402,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -118041,11 +118041,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "1dbe5d38a126b18c329d9758a8799dbb1d60ad42648e46ecb5936b40bec63c25",
+      "audit/registry/files.json": "8523e8a30f435d8b5fdec25961fb842ce07eab1877c628df4ef49a6cf026928c",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "6681d0ead864"
+    "sotFingerprint": "ad3a5c75c811"
   },
   "runtime": [
     {
