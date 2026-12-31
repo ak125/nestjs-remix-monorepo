@@ -542,7 +542,7 @@ const TEMPLATE_ANSWER = /^cela dépend de la gravité du dysfonctionnement/i;
  * générique et n'est pas montré.
  */
 function drivingWarning(html: string): string | undefined {
-  if (!/schema\.org\/FAQPage/i.test(html)) return undefined;
+  if (!/\bitemtype=(["'])[^"']*\/FAQPage\1/i.test(html)) return undefined;
   for (const [, question, answer] of html.matchAll(
     /<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<div\b[^>]*>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi,
   )) {

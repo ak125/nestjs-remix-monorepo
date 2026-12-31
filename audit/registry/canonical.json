@@ -83322,10 +83322,11 @@
       "importedBy": [],
       "imports": [
         "frontend/app/components/checkout/DeliveryRefusal.tsx",
-        "~/schemas/checkout.schemas"
+        "~/schemas/checkout.schemas",
+        "~/utils/scroll-behavior"
       ],
       "kind": "config",
-      "loc": 779,
+      "loc": 846,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutLivraisonSection.tsx",
       "risk": "low",
@@ -97120,10 +97121,11 @@
         "~/utils/page-role.types",
         "~/utils/return-policy-wording",
         "~/utils/safe-storage",
+        "~/utils/scroll-behavior",
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1408,
+      "loc": 1430,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -102142,6 +102144,26 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "frontend/app/utils/scroll-behavior.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 7,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/utils/scroll-behavior.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual",
         "reachability"
       ],
@@ -104243,6 +104265,26 @@
       "loc": 198,
       "owner": "@ak125",
       "path": "frontend/tests/unit/checkout-guest-storage.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 348,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -118057,11 +118099,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "40d5e1ac2e9c8db4903c454c82355517e591e22135c968a7c00deb2f8a45f0da",
+      "audit/registry/files.json": "0f3e51c7de2dea121828382359d495426c012fc8d248e914c1e9c89c02413647",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "026c16d9fcd9"
+    "sotFingerprint": "4223383995a7"
   },
   "runtime": [
     {

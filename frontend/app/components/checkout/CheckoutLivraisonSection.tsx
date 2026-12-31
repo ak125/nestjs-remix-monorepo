@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -11,6 +11,7 @@ import {
   validateShippingAddress,
   type CheckoutFieldErrors,
 } from "~/schemas/checkout.schemas";
+import { scrollBehavior } from "~/utils/scroll-behavior";
 import { DeliveryRefusal } from "./DeliveryRefusal";
 
 export interface ShippingAddress {
@@ -24,7 +25,14 @@ export interface ShippingAddress {
   country: string;
 }
 
+/** Étape de livraison, avancée depuis la barre du bas (téléphone). */
+export interface CheckoutLivraisonHandle {
+  /** Même effet que le bouton visible de l'étape : email, mot de passe ou adresse. */
+  advance: () => void;
+}
+
 interface Props {
+  ref?: React.Ref<CheckoutLivraisonHandle>;
   user: {
     id: string;
     email: string;
@@ -54,6 +62,7 @@ interface Props {
 }
 
 export function CheckoutLivraisonSection({
+  ref,
   user,
   userProfile,
   shippingAddress,
@@ -71,11 +80,17 @@ export function CheckoutLivraisonSection({
   const [emailExists, setEmailExists] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
+  const passwordRef = useRef<HTMLInputElement>(null);
+  // Change avec l'adresse email : une réponse demandée pour une autre est ignorée.
+  const identityRef = useRef(0);
+  // Champ que la reconnaissance de l'email fait apparaître : il reçoit le curseur.
+  const focusRevealedField = useRef(false);
   const [loginError, setLoginError] = useState("");
 
   // When server returns EMAIL_CONFLICT after form submit, activate inline login
   useEffect(() => {
     if (emailConflict) {
+      focusRevealedField.current = true;
       setEmailChecked(true);
       setEmailExists(true);
     }
@@ -105,22 +120,36 @@ export function CheckoutLivraisonSection({
     shippingAddress.zipCode === userProfile?.zipCode &&
     shippingAddress.country === toCountryChoice(userProfile?.country);
 
+  /** Autre adresse email : rien de ce qui valait pour la précédente n'est gardé. */
+  const changeGuestEmail = (email: string) => {
+    identityRef.current += 1;
+    setIsCheckingEmail(false);
+    setEmailChecked(false);
+    setEmailExists(false);
+    setLoginPassword("");
+    setLoginError("");
+    onGuestEmailChange(email);
+  };
+
   const handleEmailCheck = async () => {
-    if (!guestEmail || !guestEmail.includes("@")) return;
+    if (isCheckingEmail || !guestEmail.includes("@")) return;
+    const identity = identityRef.current;
     setIsCheckingEmail(true);
+    let exists = false;
     try {
       const res = await fetch("/auth/check-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: guestEmail }),
       });
-      const data = await res.json();
-      setEmailExists(data.exists);
-      setEmailChecked(true);
+      exists = (await res.json()).exists;
     } catch {
-      setEmailChecked(true);
-      setEmailExists(false);
+      /* vérification indisponible : le client continue en invité */
     }
+    if (identity !== identityRef.current) return;
+    focusRevealedField.current = true;
+    setEmailExists(exists);
+    setEmailChecked(true);
     setIsCheckingEmail(false);
   };
 
@@ -129,6 +158,14 @@ export function CheckoutLivraisonSection({
   const handleInlineLogin = async (e?: React.SyntheticEvent) => {
     e?.preventDefault();
     if (isLoggingIn) return;
+    if (!loginPassword) {
+      focusField(passwordRef.current);
+      return;
+    }
+    const identity = identityRef.current;
+    const showError = (message: string) => {
+      if (identity === identityRef.current) setLoginError(message);
+    };
     setIsLoggingIn(true);
     setLoginError("");
     try {
@@ -143,16 +180,16 @@ export function CheckoutLivraisonSection({
           window.location.href = "/checkout";
           return; // Keep isLoggingIn=true during redirect
         } else {
-          setLoginError(data.error || "Email ou mot de passe incorrect");
+          showError(data.error || "Email ou mot de passe incorrect");
         }
       } else {
         const data = await res.json().catch(() => ({}));
-        setLoginError(
+        showError(
           data.message || data.error || "Email ou mot de passe incorrect",
         );
       }
     } catch {
-      setLoginError("Erreur de connexion. Veuillez réessayer.");
+      showError("Erreur de connexion. Veuillez réessayer.");
     }
     setIsLoggingIn(false);
   };
@@ -196,6 +233,24 @@ export function CheckoutLivraisonSection({
 
   const showAddressForm = user || (emailChecked && !emailExists);
 
+  const focusField = (field: HTMLElement | null) => {
+    field?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    field?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!emailChecked || !focusRevealedField.current) return;
+    focusRevealedField.current = false;
+    focusField(
+      emailExists
+        ? passwordRef.current
+        : document.querySelector<HTMLElement>('[name="firstName"]'),
+    );
+  }, [emailChecked, emailExists]);
+  // Connexion refusée : retour au mot de passe, l'erreur lui est associée.
+  useEffect(() => {
+    if (loginError) focusField(passwordRef.current);
+  }, [loginError]);
+
   const [localErrors, setLocalErrors] = useState<CheckoutFieldErrors | null>(
     null,
   );
@@ -227,7 +282,7 @@ export function CheckoutLivraisonSection({
       if (firstField) {
         setTimeout(() => {
           const el = document.querySelector(`[name="${firstField}"]`);
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+          el?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
           (el as HTMLInputElement)?.focus();
         }, 350);
       }
@@ -236,6 +291,14 @@ export function CheckoutLivraisonSection({
     setLocalErrors(null);
     onValidated();
   };
+
+  useImperativeHandle(ref, () => ({
+    advance: () => {
+      if (showAddressForm) handleContinue();
+      else if (!emailExists) handleEmailCheck();
+      else handleInlineLogin();
+    },
+  }));
 
   // Un pays enregistré absent de la liste reste visible, et modifiable.
   const countryChoices = [
@@ -299,14 +362,7 @@ export function CheckoutLivraisonSection({
                 name="guestEmail"
                 required
                 value={guestEmail}
-                onChange={(e) => {
-                  onGuestEmailChange(e.target.value);
-                  if (emailChecked) {
-                    setEmailChecked(false);
-                    setEmailExists(false);
-                    setLoginError("");
-                  }
-                }}
+                onChange={(e) => changeGuestEmail(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !emailChecked) {
                     e.preventDefault();
@@ -314,7 +370,7 @@ export function CheckoutLivraisonSection({
                   }
                 }}
                 autoComplete="email"
-                className={`flex-1 px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.guestEmail ? "border-red-400" : "border-slate-300"}`}
+                className={`min-w-0 flex-1 px-4 py-3 rounded-xl border focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${mergedErrors?.guestEmail ? "border-red-400" : "border-slate-300"}`}
                 placeholder="votre.email@exemple.com"
               />
               {mergedErrors?.guestEmail && (
@@ -345,8 +401,21 @@ export function CheckoutLivraisonSection({
                 Connectez-vous pour passer commande directement.
               </p>
               <div className="space-y-3">
+                <label
+                  htmlFor="loginPassword"
+                  className="block text-sm font-medium text-orange-900"
+                >
+                  Mot de passe
+                </label>
                 <input
+                  ref={passwordRef}
+                  id="loginPassword"
                   type="password"
+                  autoComplete="current-password"
+                  aria-invalid={!!loginError}
+                  aria-describedby={
+                    loginError ? "loginPassword-error" : undefined
+                  }
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   onKeyDown={(e) => {
@@ -357,10 +426,15 @@ export function CheckoutLivraisonSection({
                   }}
                   disabled={isLoggingIn}
                   className="w-full px-4 py-3 rounded-xl border border-orange-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent disabled:opacity-50"
-                  placeholder="Mot de passe"
                 />
                 {loginError && (
-                  <p className="text-sm text-red-600">{loginError}</p>
+                  <p
+                    id="loginPassword-error"
+                    role="alert"
+                    className="text-sm text-red-600"
+                  >
+                    {loginError}
+                  </p>
                 )}
                 <div className="flex items-center gap-3">
                   <button
@@ -381,11 +455,7 @@ export function CheckoutLivraisonSection({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setEmailChecked(false);
-                  setEmailExists(false);
-                  onGuestEmailChange("");
-                }}
+                onClick={() => changeGuestEmail("")}
                 className="mt-3 text-sm text-slate-500 hover:underline"
               >
                 Utiliser un autre email
@@ -415,10 +485,7 @@ export function CheckoutLivraisonSection({
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEmailChecked(false);
-                    onGuestEmailChange("");
-                  }}
+                  onClick={() => changeGuestEmail("")}
                   className="ml-auto text-sm text-emerald-700 hover:underline"
                 >
                   Modifier
