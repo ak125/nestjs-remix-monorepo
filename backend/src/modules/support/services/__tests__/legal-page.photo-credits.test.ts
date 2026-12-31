@@ -109,8 +109,8 @@ describe('LegalPageService — crédits photos', () => {
     });
     const [{ credits }] = await service.getPhotoCredits();
     expect(credits[0].emplacements).toEqual([
-      { page: 'R1', section: 'TYPES' },
-      { page: 'R3', section: 'S2' },
+      { page: 'gamme', section: 'TYPES' },
+      { page: 'conseils', section: 'S2' },
     ]);
   });
 
@@ -145,7 +145,9 @@ describe('LegalPageService — crédits photos', () => {
       ],
       [['S1', 'Description']],
     ]);
-    expect(h.credits[0].emplacements).toEqual([{ page: 'R3', section: 'S1' }]);
+    expect(h.credits[0].emplacements).toEqual([
+      { page: 'conseils', section: 'S1' },
+    ]);
     expect(warn).not.toHaveBeenCalled();
   });
 

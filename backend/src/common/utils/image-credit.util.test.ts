@@ -46,7 +46,7 @@ describe('crédit des photos', () => {
   });
 
   it('cite une source une seule fois', () => {
-    const place = (section: string) => ({ page: 'R3' as const, section });
+    const place = (section: string) => ({ page: 'conseils' as const, section });
     const at = (section: string, more = {}) => ({
       ...credit,
       ...more,

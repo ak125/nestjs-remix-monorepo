@@ -39698,7 +39698,7 @@
         "backend/src/modules/support/services/legal-page.service.ts"
       ],
       "kind": "test",
-      "loc": 176,
+      "loc": 178,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/__tests__/legal-page.photo-credits.test.ts",
       "risk": "low",
@@ -73315,7 +73315,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 321,
+      "loc": 323,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/image-credits.test.tsx",
       "risk": "low",

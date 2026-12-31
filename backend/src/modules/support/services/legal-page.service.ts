@@ -238,7 +238,7 @@ export class LegalPageService extends SupabaseBaseService {
       for (const row of (data ?? []) as CreditedPhotoRow[]) {
         rows.push({
           ...row,
-          page: isR1 ? 'R1' : 'R3',
+          page: isR1 ? 'gamme' : 'conseils',
           section: isR1 ? row.rip_slot_id : row.rip_section_id,
         });
       }

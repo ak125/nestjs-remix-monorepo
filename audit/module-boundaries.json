@@ -906,7 +906,7 @@
         "backend/src/modules/support/types"
       ],
       "files_count": 39,
-      "loc_total": 11996,
+      "loc_total": 11998,
       "has_barrel": true
     },
     "system": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 583,
-      "loc_total": 126299,
+      "loc_total": 126301,
       "has_barrel": true
     },
     "upload": {

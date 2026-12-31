@@ -20,7 +20,7 @@ export interface ImageCredit {
 
 /** Où une photo s'affiche : page gamme (R1) ou guide (R3), et sa place dans la page. */
 export interface ImagePlace {
-  page: 'R1' | 'R3';
+  page: 'gamme' | 'conseils';
   section: string;
   /** Légende, seulement si la section montre aussi des photos d'une autre source. */
   legende?: string;

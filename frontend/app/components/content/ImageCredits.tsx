@@ -15,8 +15,8 @@ export interface ImageCredit {
 }
 
 interface ImagePlace {
-  page: "R1" | "R3";
-  /** R1 : emplacement de la photo ; R3 : type de section. */
+  page: "gamme" | "conseils";
+  /** Page gamme : emplacement de la photo ; conseils : type de section. */
   section: string;
   legende?: string;
 }
@@ -44,9 +44,9 @@ function groupByAuthor(credits: ImageCredit[]) {
   return [...groups.values()];
 }
 
-const PAGES = { R1: "page gamme", R3: "guide" };
+const PAGES = { gamme: "page gamme", conseils: "guide" };
 const PLACES: Record<ImagePlace["page"], Record<string, string>> = {
-  R1: {
+  gamme: {
     HERO: "image d'ouverture",
     // Anciens noms de HERO, comme dans r1-image-normalizer.ts.
     HERO_PRODUCT: "image d'ouverture",
@@ -54,7 +54,7 @@ const PLACES: Record<ImagePlace["page"], Record<string, string>> = {
     TYPES: "photo des types",
     OG: "aperçu de partage",
   },
-  R3: {
+  conseils: {
     HERO: "image d'ouverture",
     ...SECTION_LABELS,
     // Même surtitre pour les deux sur la page.
@@ -66,7 +66,7 @@ const PLACES: Record<ImagePlace["page"], Record<string, string>> = {
 
 /** « (page gamme : image d'ouverture ; guide : remontage) », avec les surtitres de la page. */
 function placesText(places: ImagePlace[] = []): string {
-  const pages = (["R1", "R3"] as const).flatMap((page) => {
+  const pages = (["gamme", "conseils"] as const).flatMap((page) => {
     const order = Object.keys(PLACES[page]);
     const names = places
       .filter((place) => place.page === page)

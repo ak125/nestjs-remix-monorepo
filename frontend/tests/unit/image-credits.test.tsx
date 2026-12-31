@@ -128,22 +128,22 @@ describe("crédit des photos", () => {
         video("Un", "a", {
           titre: "Titre",
           emplacements: [
-            { page: "R3", section: "S3" },
-            { page: "R3", section: "HERO" },
-            { page: "R3", section: "S4_DEPOSE" },
-            { page: "R3", section: "S4_REPOSE" },
-            { page: "R3", section: "S4_REPOSE" },
-            { page: "R1", section: "TYPES" },
+            { page: "conseils", section: "S3" },
+            { page: "conseils", section: "HERO" },
+            { page: "conseils", section: "S4_DEPOSE" },
+            { page: "conseils", section: "S4_REPOSE" },
+            { page: "conseils", section: "S4_REPOSE" },
+            { page: "gamme", section: "TYPES" },
           ],
         }),
         video("Deux", "b", {
           emplacements: [
-            { page: "R3", section: "S1", legende: "Plaquette arrière." },
+            { page: "conseils", section: "S1", legende: "Plaquette arrière." },
           ],
         }),
         // Emplacement que la page n'affiche pas : rien d'inventé.
         photo("Trois", "3", {
-          emplacements: [{ page: "R1", section: "PRICE" }],
+          emplacements: [{ page: "gamme", section: "PRICE" }],
         }),
       ]),
     ).toBe(
@@ -155,7 +155,9 @@ describe("crédit des photos", () => {
     "%s : ouverture de la page gamme",
     (section) => {
       expect(
-        text([photo("Un", "1", { emplacements: [{ page: "R1", section }] })]),
+        text([
+          photo("Un", "1", { emplacements: [{ page: "gamme", section }] }),
+        ]),
       ).toBe(
         "Photos retouchées. Un (page gamme : image d'ouverture) (CC BY 4.0).",
       );
