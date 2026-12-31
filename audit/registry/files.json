@@ -26592,7 +26592,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 515,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "low",
@@ -46015,7 +46015,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 143,
+      "loc": 156,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/r3-photo-url.test.ts",
       "risk": "low",
