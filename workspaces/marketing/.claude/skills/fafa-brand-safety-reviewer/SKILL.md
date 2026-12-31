@@ -34,7 +34,7 @@ Chemins : `backend/…` et `frontend/…` depuis la racine du monorepo ; `fafa-m
 | `evidencePack` | `evidence.json` → `evidence` |
 | `disclaimerPlan` | `disclaimer.json` |
 | `approvalRecord` | `approval.json` |
-| `hookText` | `script.json` : `hook`, `hook_variants` ; accroches qui peuvent être dites, une par ligne |
+| `hookText` | `script.json` : `hook`, `hook_variants` ; accroches qui peuvent être dites, une par entrée de liste |
 | `scriptText` | `script.json` : `script_voice` ; texte de voix |
 | `displayedText` | `script.json` : `problem_text`, `compatibility_factors`, `piece`, `pieceFunction`, `location`, `wearSigns`, `whenToChange`, `screen_text`, `advice`, `cta`, `disclaimer` ; textes affichés, un par ligne, ni `notes` ni métadonnées |
 | `actualDurationSec` | durée mesurée par ffprobe, consignée dans `fafa-media-factory/manifests/renders/<video_id>.json` (`visualControls.technicalChecks`) ; seulement après rendu |
@@ -95,7 +95,7 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
 |---|---|---|---|---|
 | G1 `truth` | claims factuels non soutenus | `truth_attribution` : warn 1, fail 1 | ≥ 1 → FAIL ; table vide → FAIL (et arrêt à l'étape 1) | sortie 1 du validateur |
 | G2 `safety` | claims `procedure` / `safety` sans `validatedBy` | `safety_unvalidated` : warn 0, fail 1 | 0 → PASS ; ≥ 1 → FAIL | sortie 1 du validateur |
-| G3 `brand` | motifs interdits par ligne + appel à l'action + signature Fafa | `brand_violations` : warn 1, fail 3 | 0 PASS ; 1-2 WARN ; ≥ 3 FAIL ; ≥ 1 écart de signature Fafa → FAIL | pas de `scriptText`, et aucun FAIL |
+| G3 `brand` | motifs interdits par ligne + appel à l'action + signature Fafa | `brand_violations` : warn 1, fail 3 | 0 PASS ; 1-2 WARN ; ≥ 3 FAIL ; ≥ 1 écart de signature Fafa → FAIL | pas de `scriptText` ou texte blanc, et aucun FAIL |
 | G4 `platform` | écart à la plage de durée | `platform_duration_tolerance` : 0.1 | PASS dans la plage ; FAIL hors plage, durée nulle ou invalide, `brief.type` sans plage | pas de durée mesurée ou pas de `brief` |
 | G5 `reuse_risk` | `similarityScore` | `reuse_similarity` : warn 0.5, fail 0.7 | selon le score ; FAIL hors de 0 à 1 | pas de score, soit toujours au 22/10 |
 | G6 `visual_role` | visuels utilisés comme preuve | `visual_role_violations` : warn 0, fail 1 | 0 → PASS ; ≥ 1 → FAIL ; relevé qui n'est pas une liste → FAIL | pas de relevé des visuels |
@@ -122,14 +122,15 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
   (`video-quality.constants.ts:227-246`), testés ligne par ligne dans le texte dit et le texte affiché : chaque couple motif-ligne
   qui correspond compte une violation.
 - Signature Fafa (décisions 145 et 147), un seul écart suffit au FAIL : `ancienne_signature` si « mécano IA » est **dit**
-  (`hookText`, `scriptText`) ; le bandeau affiché « Fafa est un mécano IA » est conforme. `ai_notice_absent` ou
+  (`hookText`, `scriptText`), même coupé par un saut de ligne dans une même accroche ou dans la voix ; deux accroches au choix
+  ne se combinent pas ; le bandeau affiché « Fafa est un mécano IA » est conforme. `ai_notice_absent` ou
   `ai_notice_not_continuous` si `disclaimer.json` n'a pas de `ai_generated_notice` non vide en `overlay_continuous` ; un
   `screen_text` ne la remplace pas.
 - Une violation de plus si l'un de ces textes contient `cliquez`, `inscrivez`, `abonnez` ou `téléchargez` : aucun mode n'autorise l'appel à
   l'action (`MODE_CONSTRAINTS`, l.109-134).
 - Au 22/10, `FORBIDDEN_PATTERNS_SHORT` ne reconnaît ni « Dépêchez-vous » (motif `depêchez`, l.243) ni « Dernière chance » (motif
   `dernier(e|s)?`, l.245) : le rapport compte ce que le code compte et signale ces formes à part, hors mesure.
-- Sans `scriptText` : UNKNOWN (le code rend WARN non mesuré, « No script text to check »), sauf si les autres textes ou la
+- Sans `scriptText`, ou s'il est fait d'espaces et de sauts de ligne : UNKNOWN (le code rend WARN non mesuré, « No script text to check »), sauf si les autres textes ou la
   signature suffisent au FAIL.
 - `trigger_items` : `hook:<n>`, `line:<n>` (voix) ou `displayed:<n>`, suivi du champ de `script.json` d'où vient la ligne ;
   `script` pour l'appel à l'action ; `disclaimer_plan` pour la mention IA.
@@ -160,6 +161,8 @@ UNKNOWN n'est pas un PASS : tant qu'une mesure manque, `canPublish` reste faux, 
 - Sans relevé : UNKNOWN (le code rend WARN non mesuré, « No visual role check recorded », l.393-400). Relevé qui n'est pas une
   liste : FAIL (l.401-408). Relevé vide : PASS, « All visuals used as illustration (correct) » (l.418-419).
 - `trigger_items` : `assetKey`.
+- Un repère dessiné sur une photo (`focus`, comparaison alignée) désigne une zone. Relever le visuel dès que le texte en tire une
+  compatibilité ou un diagnostic, ou si le repère entoure une autre pièce que celle nommée.
 
 ### G7 `final_qa` (l.431-458)
 

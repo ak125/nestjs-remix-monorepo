@@ -291,7 +291,7 @@ export class VideoGatesService {
     if (
       !constraints.allowCTA &&
       /\b(cliquez|inscrivez|abonnez|téléchargez)\b/i.test(
-        [hookText, scriptText, displayedText].join('\n'),
+        [hookText, scriptText, displayedText].flat().join('\n'),
       )
     ) {
       violations.push({
@@ -304,7 +304,7 @@ export class VideoGatesService {
 
     // Sans voix, la gate refuse ce qu'elle a lu mais ne rend jamais PASS.
     if (
-      !scriptText &&
+      !scriptText?.trim() &&
       fafaViolations.length === 0 &&
       violations.length < fail
     ) {
@@ -334,6 +334,8 @@ export class VideoGatesService {
    * § « Amendement du 17 nov. 2026 » ; décisions 145 et 147).
    * (a) Le texte dit (accroche et voix) ne contient pas « mécano IA » (ancienne
    *     phrase), pour tout média ; le texte affiché peut le porter (#2254).
+   *     Un saut de ligne ne se prononce pas : le motif se cherche dans la prise
+   *     de parole entière. Deux accroches au choix restent deux prises de parole.
    * (b) Un média déclaré Fafa (`persona: 'fafa'`) porte une surimpression
    *     `ai_generated_notice` non vide et continue. C'est la part
    *     d'`identity_disclosed` mesurable avant publication ; l'étiquette IA de la
@@ -343,15 +345,23 @@ export class VideoGatesService {
     input: BrandGateInput,
   ): Array<{ location: string; issue: string }> {
     const violations: Array<{ location: string; issue: string }> = [];
-    for (const { location, text } of [
-      ...this.linesOf('hook', input.hookText),
-      ...this.linesOf('line', input.scriptText),
-    ]) {
-      if (FAFA_OLD_SIGNATURE_PATTERN.test(text)) {
-        violations.push({
-          location,
-          issue: `ancienne_signature: « mécano IA » dans la voix: "${text.trim().slice(0, 80)}"`,
-        });
+    for (const [prefix, utterances] of [
+      ['hook', [input.hookText ?? []].flat()],
+      ['line', [input.scriptText ?? []].flat()],
+    ] as const) {
+      let firstLine = 1;
+      for (const utterance of utterances) {
+        for (const found of utterance.matchAll(
+          new RegExp(FAFA_OLD_SIGNATURE_PATTERN, 'gi'),
+        )) {
+          const line =
+            firstLine + utterance.slice(0, found.index).split('\n').length - 1;
+          violations.push({
+            location: `${prefix}:${line}`,
+            issue: `ancienne_signature: « mécano IA » dans la voix: "${utterance.slice(found.index).replace(/\s+/g, ' ').slice(0, 80)}"`,
+          });
+        }
+        firstLine += utterance.split('\n').length;
       }
     }
     if (input.persona !== 'fafa') return violations;
@@ -561,12 +571,16 @@ export class VideoGatesService {
   /** Lignes d'un texte de G3, localisées `<prefix>:<n>`. */
   private linesOf(
     prefix: string,
-    text?: string,
+    text?: string | string[],
   ): Array<{ location: string; text: string }> {
-    return (text ?? '').split('\n').map((line, i) => ({
-      location: `${prefix}:${i + 1}`,
-      text: line,
-    }));
+    return [text ?? '']
+      .flat()
+      .join('\n')
+      .split('\n')
+      .map((line, i) => ({
+        location: `${prefix}:${i + 1}`,
+        text: line,
+      }));
   }
 
   private notMeasured(
@@ -628,8 +642,8 @@ export interface VideoGateInput {
   approvalRecord: ApprovalRecord | ApprovalDossierRecord;
   /** Texte de voix (G3). C'est le texte dit : il part tel quel à la synthèse vocale. */
   scriptText?: string;
-  /** Accroche et variantes qui peuvent être dites, une par ligne (G3). */
-  hookText?: string;
+  /** Accroche et variantes qui peuvent être dites, une par entrée (G3). */
+  hookText?: string | string[];
   /** Textes affichés à l'écran, un par ligne (G3) : l'ancienne signature y est admise. */
   displayedText?: string;
   /**

@@ -99,9 +99,7 @@ describe('VideoGatesService', () => {
     });
   }
 
-  function withFinalPublish(
-    by: string | null = 'owner',
-  ): ApprovalRecord {
+  function withFinalPublish(by: string | null = 'owner'): ApprovalRecord {
     return makeApproval({
       stages: [
         ...makeApproval().stages,
@@ -286,13 +284,23 @@ describe('VideoGatesService', () => {
     it.each(['supported', 'unsupported', 'empty', 'safety'])(
       'preserves the full pipeline truth and safety verdicts for %s claims',
       (scenario) => {
-        const claims = scenario === 'empty' ? [] : [makeClaim({
-          ...(scenario === 'unsupported' ? { status: 'unverified' as const } : {}),
-          ...(scenario === 'safety' ? { kind: 'safety' as const, validatedBy: undefined } : {}),
-        })];
+        const claims =
+          scenario === 'empty'
+            ? []
+            : [
+                makeClaim({
+                  ...(scenario === 'unsupported'
+                    ? { status: 'unverified' as const }
+                    : {}),
+                  ...(scenario === 'safety'
+                    ? { kind: 'safety' as const, validatedBy: undefined }
+                    : {}),
+                }),
+              ];
         const input = makeInput({ claims });
-        expect(service.runClaimGates({ claims, evidencePack: input.evidencePack }))
-          .toEqual(service.runAllGates(input).gates.slice(0, 2));
+        expect(
+          service.runClaimGates({ claims, evidencePack: input.evidencePack }),
+        ).toEqual(service.runAllGates(input).gates.slice(0, 2));
       },
     );
   });
@@ -700,6 +708,51 @@ describe('VideoGatesService', () => {
         },
       );
 
+      it.each([
+        ['voice', { scriptText: `Bonjour.\nFafa, ton mécano\nIA.` }, 'line:2'],
+        ['hook', { hookText: ['Bonjour.', 'Fafa, ton mécano\nIA.'] }, 'hook:2'],
+      ])(
+        'refuses « mécano IA » split over two lines of the same %s',
+        (_label, texts, location) => {
+          const g3 = brand(
+            makeInput({
+              persona: 'fafa',
+              scriptText: newVoice,
+              disclaimerPlan: plan(notice),
+              ...texts,
+            }),
+          );
+          expect(g3).toMatchObject({ verdict: 'FAIL', measured: 1 });
+          expect(g3.triggerItems?.[0]).toMatchObject({ location });
+        },
+      );
+
+      it('keeps alternative hooks independent', () => {
+        const g3 = brand(
+          makeInput({
+            persona: 'fafa',
+            hookText: ['Fafa, ton mécano', 'IA ou pas, vérifie.'],
+            scriptText: newVoice,
+            disclaimerPlan: plan(notice),
+          }),
+        );
+        expect(g3).toMatchObject({ verdict: 'PASS', measured: 0 });
+      });
+
+      it.each(['', ' \t ', '\n'])(
+        'does not measure a blank voice: %j',
+        (scriptText) => {
+          const g3 = brand(
+            makeInput({
+              persona: 'fafa',
+              scriptText,
+              disclaimerPlan: plan(notice),
+            }),
+          );
+          expect(g3).toMatchObject({ verdict: 'WARN', measured: null });
+        },
+      );
+
       it('(c) refuses a displayed banner that does not replace the AI notice', () => {
         const g3 = brand(
           makeInput({
@@ -821,7 +874,8 @@ describe('VideoGatesService', () => {
     it('fails a visual check that is not a list', () => {
       const result = service.runAllGates(
         makeInput({
-          visualRoleViolations: 'none' as unknown as VideoGateInput['visualRoleViolations'],
+          visualRoleViolations:
+            'none' as unknown as VideoGateInput['visualRoleViolations'],
         }),
       );
       const g6 = result.gates.find((g) => g.gate === 'visual_role')!;
@@ -919,9 +973,9 @@ describe('VideoGatesService', () => {
 
     it('laisse en attente une approbation sans auteur', () => {
       expect(
-        approvalStagesOf(
-          makeDossierApproval({ content_approved: true }),
-        )?.find((s) => s.stage === 'script_text')?.status,
+        approvalStagesOf(makeDossierApproval({ content_approved: true }))?.find(
+          (s) => s.stage === 'script_text',
+        )?.status,
       ).toBe('pending');
     });
 

@@ -282,8 +282,11 @@ function textsOf(value) {
   return value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
 }
 function brandTextsOf(script) {
-  return Object.fromEntries(Object.entries(BRAND_TEXT_FIELDS).map(([input, fields]) =>
-    [input, fields.flatMap((field) => textsOf(script?.[field])).join('\n') || undefined]));
+  return Object.fromEntries(Object.entries(BRAND_TEXT_FIELDS).map(([input, fields]) => {
+    const texts = fields.flatMap((field) => textsOf(script?.[field]));
+    // Hooks are alternatives, one entry each; the voice and the screen are one text.
+    return [input, input === 'hookText' ? texts : texts.join('\n') || undefined];
+  }));
 }
 module.exports = { evaluateDossier, checkExtract, validateRenderReview, prepareCorrection };
 if (require.main === module) {

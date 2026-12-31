@@ -804,7 +804,9 @@ function skillBrandGate(dir) {
   const entry = (name) => {
     const cell = skill.match(new RegExp(`^\\| \`${name}\` \\| (.*) \\|$`, 'm'))?.[1].split(' ; ')[0] ?? '';
     const fields = [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((field) => field !== 'script.json');
-    return fields.flatMap((field) => textsOf(script[field])).join('\n') || undefined;
+    const texts = fields.flatMap((field) => textsOf(script[field]));
+    // Hooks are alternatives, one entry each; the voice and the screen are one text.
+    return name === 'hookText' ? texts : texts.join('\n') || undefined;
   };
   return new VideoGatesService().runBrandGate({
     brief: { mode: read(path.join(dir, 'brief.json')).mode.toLowerCase() },
@@ -842,6 +844,37 @@ for (const [route, brandGateOf] of brandRoutes) {
       assert.equal(gate.verdict, 'FAIL', JSON.stringify(gate));
       assert.equal(fafaIssues(gate).length, 1);
       assert.match(fafaIssues(gate)[0].issue, /^ancienne_signature/);
+    });
+  }
+
+  for (const [field, change, location] of [
+    ['hook', (script) => { script.hook = "Moi c'est Fafa, ton mécano\nIA."; }, 'hook:1'],
+    ['script_voice', (script) => { script.script_voice = "Bonjour.\nMoi c'est Fafa, ton mécano\n\n  IA de confiance."; }, 'line:2'],
+  ]) {
+    test(`${route}: « mécano » and « IA » on two lines of the same ${field} are refused`, (t) => {
+      const dir = readyDossier(t);
+      editScript(dir, change);
+      const gate = brandGateOf(dir);
+      assert.equal(gate.verdict, 'FAIL', JSON.stringify(gate));
+      assert.deepEqual(fafaIssues(gate).map((item) => item.location), [location]);
+    });
+  }
+
+  test(`${route}: « mécano » and « IA » in two alternative hooks are not joined`, (t) => {
+    const dir = readyDossier(t);
+    editScript(dir, (script) => { script.hook_variants = ['Fafa, ton mécano', 'IA ou pas, vérifie la pièce.']; });
+    const gate = brandGateOf(dir);
+    assert.deepEqual(fafaIssues(gate), []);
+    assert.equal(gate.verdict, 'PASS', JSON.stringify(gate));
+  });
+
+  for (const blank of ['', ' \t ', '\n']) {
+    test(`${route}: script_voice ${JSON.stringify(blank)} stays not measured`, (t) => {
+      const dir = readyDossier(t);
+      editScript(dir, (script) => { script.script_voice = blank; });
+      const gate = brandGateOf(dir);
+      assert.equal(gate.verdict, 'WARN', JSON.stringify(gate));
+      assert.equal(gate.measured, null);
     });
   }
 
