@@ -1,3 +1,4 @@
+import { VIDEO_DURATION_RANGES } from '../../../config/video-quality.constants';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseBaseService } from '../../../database/services/supabase-base.service';
@@ -223,10 +224,13 @@ export class VideoDataService extends SupabaseBaseService {
         platform: 'youtube_short' as const,
         allowedUseCases: ['product_highlight'],
         forbiddenUseCases: [],
-        durationRange: {
-          min: Math.round(entry.defaultDurationFrames / 30),
-          max: Math.round(entry.defaultDurationFrames / 30),
-        },
+        durationRange:
+          entry.compositionId === 'SequencesCourtes'
+            ? VIDEO_DURATION_RANGES.short
+            : {
+                min: Math.round(entry.defaultDurationFrames / 30),
+                max: Math.round(entry.defaultDurationFrames / 30),
+              },
         structure: {
           compositionId: entry.compositionId,
           resolution: entry.defaultResolution,
@@ -339,6 +343,7 @@ export class VideoDataService extends SupabaseBaseService {
     pgId: row.pg_id as number | undefined,
     status: row.status as VideoStatus,
     templateId: row.template_id as string | undefined,
+    scenario: row.scenario ?? null,
     knowledgeContract: row.knowledge_contract as Record<string, unknown> | null,
     claimTable: row.claim_table as VideoProduction['claimTable'],
     evidencePack: row.evidence_pack as VideoProduction['evidencePack'],

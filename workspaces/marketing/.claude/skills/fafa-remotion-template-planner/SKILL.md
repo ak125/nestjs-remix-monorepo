@@ -34,6 +34,21 @@ Durée rendue = `durationInFrames` de `compositions/index.tsx` à 30 fps. Pour l
 script ni de la requête : la voix se cale sur le découpage décrit dans `formats/<format>.md`. `SequencesCourtes` la calcule
 à partir des `endSec` de `compositionProps.sequences` (`calculateMetadata`).
 
+## Deux voies, une seule par vidéo
+
+| Voie | Départ | Ce qu'elle prouve |
+|---|---|---|
+| NestJS | `scenario` de la production → `resolveVideoScenario` (`backend/src/modules/media-factory/render/video-scenario.ts`) → worker → `/render` | la demande réelle ; refuse un modèle inconnu ou un scénario absent |
+| Aperçu privé | `render-payload.json` et `manifest.json` dans un dossier privé → `npx tsx tools/preview.ts <dossier> montage` (`services/remotion-renderer`) | le rendu seul, sans S3 ni base ; jamais publiable |
+
+Des quatre formats, seul `SequencesCourtes` est inscrit dans `template-registry.ts` ; les trois autres ne passent que par un appel
+direct à `/render`. Un aperçu fait à partir d'une requête écrite à la main ne prouve rien du worker : le dire.
+
+Avant un rendu de `SequencesCourtes`, vérifier : 1080×1920 à 30 images/s ; plans sans trou ; au plus une image ou un clip par
+plan ; chaque clé présente une fois au manifeste, avec empreinte, source et `rights: verified` ; avertissements présents. Les
+champs et le repère de détail (`focus`) sont décrits dans `formats/sequences-courtes.md`, seule référence.
+Après le rendu, regarder des images décodées avant, pendant et après chaque mouvement, à la taille d'un téléphone.
+
 ## Payload `/render` HTTP
 
 ```bash
@@ -125,7 +140,7 @@ En échec : `status: "failed"`, `outputPath` et `metadata` à `null`, `errorCode
 
 - ❌ Aucun render committé dans repo (`.gitignore` racine bloque)
 - ❌ Aucune composition non listée dans le tableau ci-dessus en V1
-- ✅ `compositionProps.audioUrl` toujours présent (voix obligatoire V1). Le moteur ne l'exige pas : sans lui, le rendu est muet, sans erreur. Le format d'URL lu par `<Audio>` reste à prouver par un rendu (le pilote plaquettes passe une clé `s3://`)
+- ✅ `compositionProps.audioUrl` toujours présent pour les trois formats fixes (voix obligatoire V1) ; `SequencesCourtes` le refuse et ne rend qu'un aperçu muet. Le moteur ne l'exige pas : sans lui, le rendu est muet, sans erreur. Le format d'URL lu par `<Audio>` reste à prouver par un rendu (le pilote plaquettes passe une clé `s3://`)
 - ✅ Pas de b-roll ni d'avatar IA en V1 : aucune composition ne les lit
 - ✅ Tous assets `truth_dependency` = `illustration` ou `reference` (jamais `proof`)
 

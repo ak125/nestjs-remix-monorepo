@@ -4,18 +4,18 @@
  * Usage : npx tsx --test test/postprocess.no-shell.test.ts
  * Hermétique : aws, ffmpeg et ffprobe sont remplacés par un faux binaire placé
  * en tête du PATH, S3 par un serveur HTTP local. Les fichiers de travail vont
- * dans /tmp/postprocess (chemin fixe du service) et sont retirés par la route.
+ * dans le répertoire temporaire du processus et sont retirés par la route.
  */
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { normalizeAudio } from '../src/lib/ffmpeg-postprocess';
+import { WORK_DIR, normalizeAudio } from '../src/lib/ffmpeg-postprocess';
 import { postprocessRoute } from '../src/routes/postprocess';
 
 const DIR = mkdtempSync(join(tmpdir(), 'postprocess-no-shell-'));
@@ -89,8 +89,7 @@ const savedPath = process.env.PATH;
 
 before(async () => {
   const fake = join(DIR, 'fake-bin.js');
-  writeFileSync(fake, FAKE_BIN);
-  chmodSync(fake, 0o755);
+  writeFileSync(fake, FAKE_BIN, { mode: 0o700 });
   for (const name of ['aws', 'ffmpeg', 'ffprobe']) symlinkSync(fake, join(DIR, name));
 
   // Faux S3 : accepte tout envoi.
@@ -182,15 +181,15 @@ test('les noms de variantes actuels passent, chaque commande reçoit une liste d
   assert.deepEqual(
     seen.filter((c) => c.bin === 'aws').map((c) => c.args),
     [
-      ['s3', 'cp', body().inputS3Key, '/tmp/postprocess/input-990001.mp4', '--endpoint-url', endpoint],
-      ['s3', 'cp', audioS3Key, '/tmp/postprocess/audio-990001.mp3', '--endpoint-url', endpoint],
+      ['s3', 'cp', body().inputS3Key, WORK_DIR + '/input-990001.mp4', '--endpoint-url', endpoint],
+      ['s3', 'cp', audioS3Key, WORK_DIR + '/audio-990001.mp3', '--endpoint-url', endpoint],
     ],
   );
   assert.deepEqual(
     seen.filter((c) => c.bin === 'ffprobe').map((c) => c.args),
     names.map((name) => [
       '-v', 'quiet', '-print_format', 'json', '-show_format',
-      '/tmp/postprocess/exec-990001-' + name + '.mp4',
+      WORK_DIR + '/exec-990001-' + name + '.mp4',
     ]),
   );
   assert.equal(existsSync(MARKER), false);
@@ -211,7 +210,7 @@ test('la mesure du volume sonore donne le même résultat que l’ancienne comma
   rmSync(CALLS, { force: true });
 
   const output = normalizeAudio(input, -14, 'exec-990002');
-  assert.equal(output, '/tmp/postprocess/exec-990002-normalized.mp4');
+  assert.equal(output, WORK_DIR + '/exec-990002-normalized.mp4');
   rmSync(output, { force: true });
 
   const pass2 = calls().filter((c) => c.bin === 'ffmpeg' && !c.args.includes('null'));

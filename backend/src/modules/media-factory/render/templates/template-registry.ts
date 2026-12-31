@@ -43,6 +43,14 @@ const REGISTRY: Record<string, TemplateRegistryEntry> = {
     defaultResolution: { width: 1080, height: 1920 }, // vertical 9:16
     status: 'experimental',
   },
+  'sequences-courtes': {
+    compositionId: 'SequencesCourtes',
+    displayName: 'Séquences courtes',
+    supportedVideoTypes: ['short'],
+    defaultDurationFrames: 900, // editorial target only, metadata uses the last frame
+    defaultResolution: { width: 1080, height: 1920 },
+    status: 'experimental',
+  },
 };
 
 /** Resolve an explicit registered template without substituting demo content. */

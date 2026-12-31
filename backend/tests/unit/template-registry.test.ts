@@ -1,3 +1,4 @@
+import { resolveVideoScenario } from '../../src/modules/media-factory/render/video-scenario';
 /**
  * Template Registry — Unit tests (P15b).
  *
@@ -27,13 +28,23 @@ describe('Template Registry', () => {
       expect(entry.status).toBe('experimental');
     });
 
-    it.each(['unknown-template-xyz', '', '   ', 'constructor', 'toString', '__proto__', null, undefined])(
+    it.each([
+      'unknown-template-xyz',
+      '',
+      '   ',
+      'constructor',
+      'toString',
+      '__proto__',
+      null,
+      undefined,
+    ])(
       'rejects an absent or unregistered template %s instead of demo content',
       (templateId) => {
-        expect(() => resolveTemplate(templateId)).toThrow('An explicit registered video template is required');
+        expect(() => resolveTemplate(templateId)).toThrow(
+          'An explicit registered video template is required',
+        );
       },
     );
-
   });
 
   describe('defaultTemplateForVideoType', () => {
@@ -44,19 +55,24 @@ describe('Template Registry', () => {
     });
 
     it('rejects an implicit demo template for film_gamme', () => {
-      expect(() => defaultTemplateForVideoType('film_gamme')).toThrow('An explicit video template is required for this format');
+      expect(() => defaultTemplateForVideoType('film_gamme')).toThrow(
+        'An explicit video template is required for this format',
+      );
     });
 
     it('rejects an implicit demo template for film_socle', () => {
-      expect(() => defaultTemplateForVideoType('film_socle')).toThrow('An explicit video template is required for this format');
+      expect(() => defaultTemplateForVideoType('film_socle')).toThrow(
+        'An explicit video template is required for this format',
+      );
     });
   });
 
   describe('listRegisteredTemplates', () => {
-    it('should return 3 registered templates', () => {
+    it('should return 4 registered templates', () => {
       const templates = listRegisteredTemplates();
-      expect(templates).toHaveLength(3);
+      expect(templates).toHaveLength(4);
       expect(templates.map((t) => t.templateId).sort()).toEqual([
+        'sequences-courtes',
         'short-braking-fact',
         'short-product-highlight',
         'test-card',
@@ -78,5 +94,28 @@ describe('Template Registry', () => {
         expect(t.defaultResolution).toHaveProperty('height');
       }
     });
+  });
+});
+
+describe('short preview inputs', () => {
+  const production = {
+    templateId: 'sequences-courtes',
+    videoType: 'short' as const,
+    masterAudioUrl: null,
+  };
+  const envelope = (s: object) => ({
+    schemaVersion: 1,
+    compositionId: 'SequencesCourtes',
+    props: { sequences: [s] },
+  });
+  it.each([
+    null,
+    {},
+    envelope({ startSec: 0, endSec: 1, videoKey: '../media' }),
+    envelope({ startSec: 0, endSec: 1 }),
+    envelope({ startSec: 1, endSec: 2, title: 'gap' }),
+    envelope({ startSec: 0, endSec: 0.001, title: 'empty' }),
+  ])('refuses missing or invalid scenario %j', (scenario) => {
+    expect(() => resolveVideoScenario({ ...production, scenario })).toThrow();
   });
 });

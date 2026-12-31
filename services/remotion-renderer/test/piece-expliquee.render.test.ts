@@ -28,11 +28,12 @@ const WITH_PROPS = {
 };
 
 let serveUrl: string;
+const browserExecutable = process.env.CHROMIUM_PATH || undefined;
 
 async function still(name: string, frame: number, inputProps: Record<string, unknown>) {
-  const composition = await selectComposition({ serveUrl, id: 'PieceExpliquee', inputProps });
+  const composition = await selectComposition({ serveUrl, browserExecutable, id: 'PieceExpliquee', inputProps });
   const output = join(OUT, `${name}-${frame}.png`);
-  await renderStill({ composition, serveUrl, output, frame, inputProps });
+  await renderStill({ composition, serveUrl, browserExecutable, output, frame, inputProps });
   return readFileSync(output);
 }
 

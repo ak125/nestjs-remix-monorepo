@@ -6,7 +6,8 @@ FROM node:24-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     chromium \
-    fonts-liberation \
+    fontconfig \
+    fonts-liberation2 \
     libnss3 \
     libatk-bridge2.0-0 \
     libx11-xcb1 \
@@ -48,6 +49,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/compositions ./src/compositions
 COPY package.json ./
+
+# Fail the build when the fonts differ from the widths used by the short layout
+RUN node dist/lib/font-check.js
 
 # Create tmp dir for renders with correct permissions
 RUN mkdir -p /tmp/renders && chown node:node /tmp/renders

@@ -20,14 +20,8 @@ import { RenderAdapterService } from '../../modules/media-factory/render/render-
 import { RenderErrorCode } from '../../modules/media-factory/render/types/render.types';
 import type { RenderRequest } from '../../modules/media-factory/render/types/render.types';
 import { VIDEO_FLAG_PENALTIES } from '../../config/video-quality.constants';
-import type {
-  VideoQualityFlag,
-  VideoType,
-} from '../../config/video-quality.constants';
-import {
-  resolveTemplate,
-  defaultTemplateForVideoType,
-} from '../../modules/media-factory/render/templates/template-registry';
+import type { VideoQualityFlag } from '../../config/video-quality.constants';
+import { resolveVideoScenario } from '../../modules/media-factory/render/video-scenario';
 import { AdminJobHealthService } from '../../modules/admin/services/admin-job-health.service';
 import type {
   VideoExecutionJobData,
@@ -197,6 +191,12 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
         };
       }
 
+      const {
+        templateId: effectiveTemplateId,
+        template: templateEntry,
+        props,
+      } = resolveVideoScenario(production);
+
       // ── Step 4: Build gate input ──
       const gateInput: VideoGateInput = {
         brief: artefactInput.brief as VideoGateInput['brief'],
@@ -211,14 +211,14 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
 
       // ── Step 5: Run all gates ──
       const gateOutput = this.gatesService.runAllGates(gateInput);
+      if (props) {
+        gateOutput.canPublish = false;
+        gateOutput.flags.push('SCENARIO_APPROVAL_UNBOUND');
+        // G3 ne lit pas encore le texte affiché (#2353) : le dire, sans PASS.
+        gateOutput.flags.push('NOT_MEASURED:displayed_text');
+      }
 
-      // ── Step 5b: P8 — Resolve template + build composition props ──
-      const effectiveTemplateId =
-        production.templateId ??
-        defaultTemplateForVideoType(production.videoType as VideoType);
-      const templateEntry = resolveTemplate(effectiveTemplateId);
-
-      const compositionProps: Record<string, unknown> = {
+      const compositionProps: Record<string, unknown> = props ?? {
         briefId,
         executionLogId,
         videoType: production.videoType,
@@ -256,6 +256,9 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
           gatesBlocking: process.env.VIDEO_GATES_BLOCKING === 'true',
           renderEngine: process.env.VIDEO_RENDER_ENGINE || 'stub',
         },
+        profile: props
+          ? { resolution: templateEntry.defaultResolution, fps: 30 }
+          : undefined,
         resolvedCompositionId: templateEntry.compositionId,
         compositionProps,
       };
@@ -333,7 +336,11 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
 
       // ── Step 7: Observe-only mode ──
       const gatesBlocking = process.env.VIDEO_GATES_BLOCKING === 'true';
-      const canPublish = gatesBlocking ? gateOutput.canPublish : null;
+      const canPublish = props
+        ? false
+        : gatesBlocking
+          ? gateOutput.canPublish
+          : null;
 
       if (!gatesBlocking && !gateOutput.canPublish) {
         this.logger.warn(

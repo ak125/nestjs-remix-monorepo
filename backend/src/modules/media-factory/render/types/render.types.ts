@@ -47,6 +47,7 @@ export interface RenderRequest {
     renderEngine: string;
   };
   // P8: Template routing
+  profile?: { resolution: { width: number; height: number }; fps: number };
   resolvedCompositionId?: string;
   compositionProps?: Record<string, unknown> | null;
 }
