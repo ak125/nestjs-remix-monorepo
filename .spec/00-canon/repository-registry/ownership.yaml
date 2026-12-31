@@ -5454,6 +5454,22 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Circuit sous pression, R3 cylindre de roue, répartiteur et butée d'embrayage (31 déc. 2026)
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
