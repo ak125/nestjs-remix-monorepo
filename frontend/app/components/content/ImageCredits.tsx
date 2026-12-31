@@ -3,6 +3,8 @@ import { Fragment } from "react";
 /** Auteur d'une photo, tel que renseigné en base (miroir de backend/src/common/utils/image-credit.util.ts). */
 export interface ImageCredit {
   auteur: string;
+  /** Titre de l'œuvre : sans lui, le lien porte le nom de l'auteur. */
+  titre?: string;
   source: string;
   licence: string;
   lien_licence: string;
@@ -32,19 +34,34 @@ function groupByAuthor(credits: ImageCredit[]) {
   return [...groups.values()];
 }
 
-/** L'auteur renvoie à sa source ; à plusieurs sources, un lien par source. */
+/** Chaque titre renvoie à sa source ; sans titre, l'auteur, ou un lien numéroté par source. */
 function Author({ sources }: { sources: ImageCredit[] }) {
-  const { auteur } = sources[0];
-  if (sources.length === 1)
+  const { auteur, source, titre } = sources[0];
+  if (sources.length === 1 && !titre)
     return (
-      <a href={sources[0].source} className={LINK}>
+      <a href={source} className={LINK}>
         {auteur}
       </a>
     );
+  const untitled = sources.filter(({ titre }) => !titre);
   return (
     <>
-      {auteur}, sources{" "}
-      {sources.map(({ source }, rank) => (
+      {auteur}
+      {sources.map(
+        ({ source, titre }) =>
+          titre && (
+            <Fragment key={source}>
+              , «&nbsp;
+              <a href={source} className={LINK}>
+                {titre}
+              </a>
+              &nbsp;»
+            </Fragment>
+          ),
+      )}
+      {untitled.length > 0 &&
+        (untitled.length > 1 ? ", sources " : ", source ")}
+      {untitled.map(({ source }, rank) => (
         <span key={source}>
           {rank > 0 && ", "}
           <a
@@ -60,9 +77,18 @@ function Author({ sources }: { sources: ImageCredit[] }) {
   );
 }
 
+/** `rel="license"` affirme la licence exacte : seulement vers son texte, pas vers une page d'aide. */
 function License({ credit }: { credit: ImageCredit }) {
+  const isLicenseText =
+    /^https:\/\/creativecommons\.org\/(?:licenses|publicdomain)\//.test(
+      credit.lien_licence,
+    );
   return (
-    <a href={credit.lien_licence} rel="license" className={LINK}>
+    <a
+      href={credit.lien_licence}
+      rel={isLicenseText ? "license" : undefined}
+      className={LINK}
+    >
       {credit.licence}
     </a>
   );

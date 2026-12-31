@@ -72,6 +72,42 @@ describe("crédit des photos", () => {
     );
   });
 
+  it("titre connu : le titre porte le lien, un lien par vidéo", () => {
+    expect(
+      text([
+        video("Un", "a", { titre: "Changer un démarreur" }),
+        video("Un", "b", { titre: "Tester un démarreur" }),
+        video("Un", "a", { titre: "Changer un démarreur" }),
+        video("Deux", "c", { titre: "Démonter un pignon" }),
+      ]),
+    ).toBe(
+      "Photos retouchées. Images de vidéos YouTube (CC BY) : Un, « Changer un démarreur », « Tester un démarreur » ; Deux, « Démonter un pignon ».",
+    );
+    expect(href("Changer un démarreur")).toBe(
+      "https://www.youtube.com/watch?v=a",
+    );
+    expect(href("Tester un démarreur")).toBe(
+      "https://www.youtube.com/watch?v=b",
+    );
+    expect(screen.queryByRole("link", { name: "Un" })).toBeNull();
+  });
+
+  it("un titre sur deux : la source sans titre garde son lien", () => {
+    expect(text([photo("Un", "1", { titre: "Titre" }), photo("Un", "2")])).toBe(
+      "Photos retouchées. Un, « Titre », source 1 (CC BY 4.0).",
+    );
+    expect(href("Un, source 1")).toBe("https://exemple.test/2");
+  });
+
+  it("version de licence non établie : lien sans rel=license", () => {
+    const aide = "https://support.google.com/youtube/answer/2797468";
+    text([video("Un", "a", { lien_licence: aide }), photo("Deux")]);
+    const rel = (name: string) =>
+      screen.getByRole("link", { name }).getAttribute("rel");
+    expect(rel("CC BY")).toBeNull();
+    expect(rel("CC BY 4.0")).toBe("license");
+  });
+
   it("sépare deux versions de la licence partagée", () => {
     const v3 = {
       licence: "CC BY-SA 3.0",

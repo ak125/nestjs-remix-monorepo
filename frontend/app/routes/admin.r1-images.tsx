@@ -189,6 +189,11 @@ function SlotCard({
 
         {/* RAG context + Stale indicator */}
         <div className="flex flex-wrap gap-1.5">
+          {prompt.rip_image_url && !prompt.rip_credit && (
+            <Badge variant="destructive" className="text-[10px]">
+              Auteur et licence de la photo à renseigner
+            </Badge>
+          )}
           {prompt.rip_stale && (
             <Badge variant="destructive" className="text-[10px]">
               Ancien signal de changement du RAG
@@ -292,6 +297,7 @@ export default function AdminR1Images() {
               ? {
                   ...p,
                   rip_image_url: result.imageUrl,
+                  rip_credit: null,
                   rip_status: "approved",
                   rip_selected: true,
                 }

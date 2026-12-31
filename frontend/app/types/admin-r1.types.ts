@@ -20,6 +20,8 @@ export interface R1PromptRow {
   rip_caption: string | null;
   rip_aspect_ratio: string;
   rip_image_url: string | null;
+  /** null = auteur de la photo à renseigner ; liste vide = personne à citer. */
+  rip_credit?: unknown[] | null;
   rip_status: string;
   rip_selected: boolean;
   rip_priority_rank: number;
