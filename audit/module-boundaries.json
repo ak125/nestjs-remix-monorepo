@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116412,
+      "loc_total": 116434,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -343,8 +343,8 @@
         "frontend/app/utils",
         "frontend/app/utils/seo"
       ],
-      "files_count": 610,
-      "loc_total": 119531,
+      "files_count": 611,
+      "loc_total": 119605,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 576,
-      "loc_total": 124154,
+      "files_count": 577,
+      "loc_total": 124502,
       "has_barrel": true
     },
     "upload": {

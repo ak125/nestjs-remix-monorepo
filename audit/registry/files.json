@@ -51527,10 +51527,11 @@
       "importedBy": [],
       "imports": [
         "frontend/app/components/checkout/DeliveryRefusal.tsx",
-        "~/schemas/checkout.schemas"
+        "~/schemas/checkout.schemas",
+        "~/utils/scroll-behavior"
       ],
       "kind": "config",
-      "loc": 779,
+      "loc": 846,
       "owner": "__unassigned__",
       "path": "frontend/app/components/checkout/CheckoutLivraisonSection.tsx",
       "risk": "low",
@@ -64816,10 +64817,11 @@
         "~/utils/page-role.types",
         "~/utils/return-policy-wording",
         "~/utils/safe-storage",
+        "~/utils/scroll-behavior",
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1408,
+      "loc": 1430,
       "owner": "__unassigned__",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "low",
@@ -69693,6 +69695,25 @@
     {
       "deletePolicy": "FREE",
       "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/app/utils/scroll-behavior.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 7,
+      "owner": "__unassigned__",
+      "path": "frontend/app/utils/scroll-behavior.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
         "depcruise",
         "reachability"
       ],
@@ -71698,6 +71719,25 @@
       "loc": 198,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/checkout-guest-storage.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 348,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
