@@ -4,8 +4,9 @@ pull request, arm its auto-merge or approve it?
 Reads the command on stdin, prints the verdicts found, space separated:
   tag        creates or pushes a v* tag (release-prod.yml trigger: tags v*)
   workflow   runs or re-enables a PROD deploy workflow
-  merge      merges a pull request or arms its merge (auto-merge, merge queue), except the
-             single form MERGE_ON_OWNER_GO
+  merge      merges a pull request or arms its merge (auto-merge, merge queue)
+  confirm    the single merge form MERGE_ON_OWNER_GO, in place of merge: the caller must ask
+             the owner to confirm it on screen
   approve    submits an approving review
   unparsable the command cannot be read as shell words (unclosed quote or here-document)
 Empty output = allowed. Called with python3 -I; any crash must be read as a block by the
@@ -34,7 +35,7 @@ PREFILTER = ((re.compile(r"\b(git|gh)\b"), re.compile(r"\b(tag|push|release|api|
 # The one merge an agent may run, once the owner has said yes to this PR and this head
 # (journal des principes, P20). It is compared with the WHOLE command: one PR, this
 # repository, the full head SHA, nothing before or after. GitHub refuses the merge if the
-# head has moved. This check cannot see whether the owner said yes: P20 carries that.
+# head has moved. The guard then asks the owner on screen: the agent cannot answer itself.
 MERGE_ON_OWNER_GO = re.compile(r"gh pr merge [1-9][0-9]{0,6} -R ak125/nestjs-remix-monorepo"
                                r" --squash --match-head-commit [0-9a-f]{40}")
 REVIEW = "review?"  # internal: a review written without a readable event, settled in analyse
@@ -416,7 +417,7 @@ if __name__ == "__main__":
         command = sys.stdin.read()
         verdicts = analyse(command)
         if MERGE_ON_OWNER_GO.fullmatch(command.strip(" \n")):
-            verdicts.discard("merge")
+            verdicts = (verdicts - {"merge"}) | {"confirm"}
         print(" ".join(sorted(verdicts)))
     except Exception:  # noqa: BLE001 - any crash is a block, never a pass
         print("unparsable")

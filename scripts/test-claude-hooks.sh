@@ -1072,7 +1072,11 @@ run_bash_guard_err() {
 # ALLOW : la seule forme ouverte par P20, commande entière, tête complète
 G6_SHA=0123456789abcdef0123456789abcdef01234567
 G6_OK="gh pr merge 12 -R ak125/nestjs-remix-monorepo --squash --match-head-commit $G6_SHA"
-assert_exit "bash-guard: fusion sur accord, forme exacte → allow"  "0" "$(run_bash_guard_cmd "$G6_OK")"
+# Jamais « allow » en silence : sortie 0 et demande de confirmation à l'écran.
+G6_ASK=$(jq -nc --arg c "$G6_OK" '{tool_name:"Bash",tool_input:{command:$c}}' | bash scripts/claude-hooks/pretool-bash-guard.sh 2>/dev/null)
+assert_exit "bash-guard: fusion sur accord, forme exacte → sortie 0" "0" "$(run_bash_guard_cmd "$G6_OK")"
+assert_contains "bash-guard: fusion sur accord → confirmation demandée" "^ask$" "$(jq -r '.hookSpecificOutput.permissionDecision' <<<"$G6_ASK" 2>/dev/null)"
+assert_contains "bash-guard: fusion sur accord → PR et tête montrées" "PR #12 (tete $G6_SHA)" "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$G6_ASK" 2>/dev/null)"
 # BLOCK : tout écart à cette forme
 while IFS='~' read -r g6_label g6_cmd; do
   assert_exit "bash-guard: fusion sur accord, $g6_label → BLOCK"   "2" "$(run_bash_guard_cmd "$g6_cmd")"
