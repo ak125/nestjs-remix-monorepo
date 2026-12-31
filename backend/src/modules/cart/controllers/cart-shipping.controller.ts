@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { CartDataService } from '../../../database/services/cart-data.service';
 import { ShippingCalculatorService } from '../services/shipping-calculator.service';
+import { freeShippingThresholdTTC } from '../config/shipping-policy.config';
 import { OptionalAuthGuard } from '../../../auth/guards/optional-auth.guard';
 import { RequestWithUser, getCartUserId } from './cart-controller.utils';
 
@@ -47,15 +48,20 @@ export class CartShippingController {
   })
   async calculateShipping(
     @Req() req: RequestWithUser,
-    @Body() body: { postalCode: string },
+    @Body() body: { postalCode: string; country?: string },
   ) {
     try {
       const { userIdForCart } = getCartUserId(req, this.logger);
-      const { postalCode } = body;
+      const { postalCode, country } = body;
 
       if (!postalCode) {
         throw new BadRequestException('Code postal requis');
       }
+      const refusal = this.shippingCalculator.deliveryRefusal(
+        postalCode,
+        country,
+      );
+      if (refusal) throw new BadRequestException(refusal);
 
       const cart =
         await this.cartDataService.getCartWithMetadata(userIdForCart);
@@ -69,13 +75,15 @@ export class CartShippingController {
         await this.shippingCalculator.getCartItemsWeight(cartItems);
 
       // Zone géographique via code postal
-      const zone = this.shippingCalculator.determineZone(postalCode);
+      const zone = this.shippingCalculator.determineZone(postalCode, country);
       const fee = this.shippingCalculator.calculateByWeight(
         totalWeightG,
         cart.stats.subtotal,
         zone,
       );
       const isFree = fee === 0 && cart.stats.subtotal > 0;
+      // `null` : la zone n'a pas de seuil de gratuité (Corse, DOM-TOM).
+      const freeFrom = freeShippingThresholdTTC(zone);
 
       return {
         success: true,
@@ -87,9 +95,12 @@ export class CartShippingController {
           weight_g: totalWeightG,
           weight_kg: +(totalWeightG / 1000).toFixed(2),
         },
-        remainingForFreeShipping: isFree
-          ? 0
-          : Math.max(0, 150 - cart.stats.subtotal),
+        remainingForFreeShipping:
+          freeFrom === null
+            ? null
+            : isFree
+              ? 0
+              : Math.max(0, freeFrom - cart.stats.subtotal),
       };
     } catch (error) {
       this.logger.error('Erreur calcul shipping:', error);
@@ -114,14 +125,21 @@ export class CartShippingController {
     @Body()
     body: {
       postalCode: string;
+      country?: string;
       address?: string;
     },
   ) {
     try {
       const { userIdForCart } = getCartUserId(req, this.logger);
-      const { postalCode, address } = body;
+      const { postalCode, country, address } = body;
 
-      if (!postalCode) {
+      // Adresse refusée : enregistrée quand même, sans port, pour que le panier
+      // affiche le motif. La commande, elle, est refusée à sa création.
+      const refusal = this.shippingCalculator.deliveryRefusal(
+        postalCode,
+        country,
+      );
+      if (!postalCode && !country) {
         throw new BadRequestException('Code postal requis');
       }
 
@@ -135,19 +153,26 @@ export class CartShippingController {
       const totalWeightG =
         await this.shippingCalculator.getCartItemsWeight(cartItems);
 
-      const zone = this.shippingCalculator.determineZone(postalCode);
-      const fee = this.shippingCalculator.calculateByWeight(
-        totalWeightG,
-        cart.stats.subtotal,
-        zone,
-      );
-      const isFree = fee === 0 && cart.stats.subtotal > 0;
+      const zone = this.shippingCalculator.determineZone(postalCode, country);
+      const fee = refusal
+        ? 0
+        : this.shippingCalculator.calculateByWeight(
+            totalWeightG,
+            cart.stats.subtotal,
+            zone,
+          );
+      const isFree = !refusal && fee === 0 && cart.stats.subtotal > 0;
 
       const shippingInfo = {
         zone,
         cost: fee,
         isFree,
-        method: isFree ? 'Livraison gratuite' : 'Colissimo',
+        method: refusal
+          ? 'Livraison indisponible'
+          : isFree
+            ? 'Livraison gratuite'
+            : 'Colissimo',
+        refusal,
       };
 
       await this.cartDataService.applyShipping(userIdForCart, {
@@ -157,6 +182,7 @@ export class CartShippingController {
         cost: shippingInfo.cost,
         estimated_days: zone === 'france' || zone === 'corse' ? 2 : 7,
         postal_code: postalCode,
+        country,
         address,
       });
 

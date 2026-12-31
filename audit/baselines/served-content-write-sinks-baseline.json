@@ -1,6 +1,6 @@
 {
   "schemaVersion": "v1",
-  "createdAt": "2026-10-15",
+  "createdAt": "2026-12-15",
   "createdOnCommit": null,
   "sourcePr": null,
   "mode": "block-new-only",
@@ -54,7 +54,7 @@
     {
       "mechanism": "direct_literal",
       "id": "backend/src/modules/admin/services/r1-image-prompt.service.ts::__seo_r1_image_prompts",
-      "count": 6
+      "count": 3
     },
     {
       "mechanism": "direct_literal",

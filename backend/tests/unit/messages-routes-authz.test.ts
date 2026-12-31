@@ -29,6 +29,8 @@ import {
   sessionPrivilegeLevel,
 } from '../../src/auth/session-privilege';
 import { MessagesController } from '../../src/modules/messages/messages.controller';
+import { MessagesService } from '../../src/modules/messages/messages.service';
+import { MessagingGateway } from '../../src/modules/messages/messaging.gateway';
 
 // NestJS reflection keys (`@nestjs/common/constants` — stable literals).
 const GUARDS_METADATA = '__guards__';
@@ -161,7 +163,11 @@ function build() {
     deleteMessage: jest.fn().mockResolvedValue(true),
     replyToMessage: jest.fn().mockResolvedValue({ id: 'm3' }),
   };
-  return { service, ctrl: new MessagesController(service as never) };
+  const orders = { checkOrderNumber: jest.fn().mockResolvedValue(undefined) };
+  return {
+    service,
+    ctrl: new MessagesController(service as never, orders as never),
+  };
 }
 
 /** HTTP status a handler call ends with (200 when it resolves). */
@@ -549,5 +555,99 @@ describe('api/messages — status filter', () => {
     const { ctrl, service } = build();
     expect(await status(() => list(ctrl, 'system'))).toBe(400);
     expect(service.getMessages).not.toHaveBeenCalled();
+  });
+});
+
+// ─── Contrôle du numéro de commande saisi ───────────────────────────────────
+
+describe('contrôle du numéro de commande saisi — messages', () => {
+  const MINE = { ...MESSAGE_OF_42, subject: 's', content: 'c' };
+  const OTHER = { ...MINE, id: 'm9', customerId: '43' };
+
+  /** Contrôleur et service réels, base en mémoire. */
+  function buildReal() {
+    const data = {
+      getMessages: jest.fn(async ({ customerId }: { customerId?: string }) => {
+        const messages = [MINE, OTHER].filter(
+          (m) => !customerId || m.customerId === customerId,
+        );
+        return { messages, total: messages.length, page: 1, limit: 20 };
+      }),
+      findMessageById: jest.fn(
+        async (id: string) => [MINE, OTHER].find((m) => m.id === id) ?? null,
+      ),
+      createMessage: jest.fn(async (m: object) => ({ id: 'm10', ...m })),
+      updateMessageStatus: jest.fn(async () => MINE),
+    };
+    const events = { emit: jest.fn() };
+    const service = new MessagesService(data as never, events as never);
+    return { data, events, ctrl: new MessagesController(service, {} as never) };
+  }
+
+  const answer = async (run: Promise<unknown>) => {
+    const error: any = await run.then(
+      () => undefined,
+      (e) => e,
+    );
+    const { timestamp, ...body } = error?.getResponse?.() ?? {};
+    return body;
+  };
+
+  it('liste', async () => {
+    const { ctrl } = buildReal();
+    const res = await ctrl.getMessages(customer('42') as never);
+    expect(res.data).toEqual([MINE]);
+  });
+
+  const SAME_ANSWER: Array<
+    [string, (c: MessagesController, id: string) => Promise<unknown>]
+  > = [
+    ['lecture', (c, id) => c.getMessageById(customer('42') as never, id)],
+    ['marquer lu', (c, id) => c.markAsRead(customer('42') as never, id)],
+    [
+      'réponse',
+      (c, id) =>
+        c.replyToMessage(customer('42') as never, id, { content: 'c' }),
+    ],
+    ['archivage', (c, id) => c.archiveMessage(customer('42') as never, id)],
+    ['suppression', (c, id) => c.deleteMessage(customer('42') as never, id)],
+  ];
+
+  it.each(SAME_ANSWER)('%s : réponse unique', async (_label, call) => {
+    const { ctrl, data, events } = buildReal();
+    const reference = await answer(call(ctrl, 'absent'));
+    expect(reference.statusCode).toBe(404);
+    expect(await answer(call(ctrl, 'm9'))).toEqual(reference);
+    expect(data.createMessage).not.toHaveBeenCalled();
+    expect(data.updateMessageStatus).not.toHaveBeenCalled();
+    expect(events.emit).not.toHaveBeenCalled();
+  });
+
+  it('temps réel : salon tiré du jeton vérifié', async () => {
+    const jwt = {
+      verify: jest.fn((token: string) => {
+        if (token !== 'jeton-42') throw new Error('invalid');
+        return { sub: '42' };
+      }),
+    };
+    const socket = (token?: string) => ({
+      id: 's1',
+      handshake: { auth: { token }, query: { userId: '43' } },
+      join: jest.fn(),
+      emit: jest.fn(),
+      disconnect: jest.fn(),
+    });
+    const gateway = new MessagingGateway(jwt as never);
+
+    const mine = socket('jeton-42');
+    await gateway.handleConnection(mine as never);
+    expect(mine.join.mock.calls).toEqual([['user-42']]);
+
+    for (const token of [undefined, 'faux']) {
+      const refused = socket(token);
+      await gateway.handleConnection(refused as never);
+      expect(refused.join).not.toHaveBeenCalled();
+      expect(refused.disconnect).toHaveBeenCalled();
+    }
   });
 });

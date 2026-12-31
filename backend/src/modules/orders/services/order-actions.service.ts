@@ -1,6 +1,10 @@
 import { randomUUID } from 'crypto';
 import { TABLES } from '@repo/database-types';
 import {
+  fulfilmentStatusToWrite,
+  orderFulfilment,
+} from '@repo/domain-commerce';
+import {
   Injectable,
   BadRequestException,
   ConflictException,
@@ -9,6 +13,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { OrdersService } from './orders.service';
+import { OrderBillingService } from './order-billing.service';
 import {
   OrderLineSupplierService,
   type PropositionLigne,
@@ -16,6 +21,9 @@ import {
 import { PROCEDURE_RUPTURE } from './order-line-supplier-proposal';
 import {
   ORDER_EVENTS,
+  customerMailOutcomeOf,
+  type CancellationOrigin,
+  type CustomerMailOutcome,
   type OrderStatusChangedEvent,
   type OrderShippedEvent,
   type OrderDeliveredEvent,
@@ -42,6 +50,9 @@ const STATUTS_CONFIRMABLES = new Set(['', '0', '1', '5']);
 /** + commandée chez le fournisseur (6) : la rupture peut être annoncée après. */
 const STATUTS_RUPTURE_POSSIBLE = new Set(['', '0', '1', '5', '6']);
 
+/** Statuts où une commande payée attend l'expédition (mesuré en base 2026-11-17). */
+const SHIPPABLE_STATUSES: readonly string[] = ['3', '5'];
+
 @Injectable()
 export class OrderActionsService extends SupabaseBaseService {
   protected readonly logger = new Logger(OrderActionsService.name);
@@ -50,6 +61,7 @@ export class OrderActionsService extends SupabaseBaseService {
     private readonly eventEmitter: EventEmitter2,
     private readonly ordersService: OrdersService,
     private readonly lineSupplier: OrderLineSupplierService,
+    private readonly billing: OrderBillingService,
   ) {
     super();
   }
@@ -535,13 +547,142 @@ export class OrderActionsService extends SupabaseBaseService {
   }
 
   /**
-   * 📦 Expédier commande (statut 3 → 4)
+   * 📦 Expédier une commande payée : l'admin ne saisit que le numéro de suivi.
+   *
+   * Mandat BM (2026-11-17) : la commande doit être payée (`ord_is_pay = '1'`),
+   * au statut 3 ou 5 (les deux statuts où les commandes payées attendent en
+   * base) et pas encore expédiée. Statut posé : 4, comme avant — la sémantique
+   * des codes 4/5 de `___xtr_order_status` reste une décision de l'owner.
+   * La mise à jour est conditionnelle (`ord_date_ship IS NULL`) : deux
+   * expéditions concurrentes ne produisent qu'un seul envoi.
+   * Le mail client part du listener `ORDER_EVENTS.SHIPPED`, une seule fois.
+   *
+   * Tout ceci demande `ORDER_BILLING_ENABLED` ; sinon
+   * `shipOrderBillingOff`, le comportement d'avant le mandat.
    */
   async shipOrder(
     orderId: string,
     trackingNumber: string,
-    userId?: number,
-  ): Promise<{ success: boolean; newStatus: string; trackingNumber: string }> {
+    userId?: string | number,
+  ): Promise<{
+    success: boolean;
+    newStatus: string;
+    trackingNumber: string;
+    trackingUrl: string;
+    /** Absent, facturation éteinte : le contrôleur envoie le mail lui-même. */
+    customerMail?: CustomerMailOutcome;
+  }> {
+    if (!this.billing.isEnabled())
+      return this.shipOrderBillingOff(orderId, trackingNumber, userId);
+    try {
+      this.logger.log(
+        `📦 Expédition commande ${orderId} - Suivi: ${trackingNumber}`,
+      );
+
+      const order = await this.getOrder(orderId);
+
+      if (order.ord_is_pay !== '1') {
+        throw new ConflictException(
+          `Commande ${orderId} non payée : expédition refusée`,
+        );
+      }
+      if (order.ord_date_ship) {
+        throw new ConflictException(
+          `Commande ${orderId} déjà expédiée (suivi ${order.ord_tracking ?? 'inconnu'})`,
+        );
+      }
+      if (!SHIPPABLE_STATUSES.includes(order.ord_ords_id)) {
+        throw new ConflictException(
+          `Statut ${order.ord_ords_id} : expédition possible depuis 3 ou 5 seulement`,
+        );
+      }
+      // Complément BM n° 2 : paiement annulé ou remboursé dans Paybox =
+      // aucune expédition (drapeau ORDER_BILLING_ENABLED absent : non lu).
+      const { paymentVoid } = await this.billing.paymentVoid(orderId);
+      if (paymentVoid) {
+        throw new ConflictException(
+          `Commande ${orderId} : ${paymentVoid.label}, expédition refusée`,
+        );
+      }
+
+      const trackingUrl = this.buildTrackingUrl(trackingNumber);
+      const now = new Date().toISOString();
+      // Statut « Expédiée » (décision du 2026-11-17) : identifiant donné par
+      // BN dans ORDER_FULFILMENT_STATUS ; code antérieur 4 tant qu'il manque.
+      const shipped = fulfilmentStatusToWrite('SHIPPED');
+      if (shipped.legacy)
+        this.logger.warn(
+          `Statut « Expédiée » pas encore créé (mandat BN) : code ${shipped.code} écrit pour ${orderId}`,
+        );
+
+      const { data: updated, error } = await this.supabase
+        .from(TABLES.xtr_order)
+        .update({
+          ord_ords_id: shipped.code,
+          ord_date_ship: now,
+          ord_tracking: trackingNumber,
+          ord_tracking_url: trackingUrl,
+          ord_updated_at: now,
+        })
+        .eq('ord_id', orderId)
+        .is('ord_date_ship', null)
+        .select('ord_id');
+
+      if (error) throw error;
+      if (!updated || updated.length === 0) {
+        throw new ConflictException(
+          `Commande ${orderId} expédiée entre-temps : aucun second envoi`,
+        );
+      }
+
+      await this.createOrderStatusHistory(
+        orderId,
+        shipped.code,
+        `Commande expédiée - Suivi: ${trackingNumber}`,
+        userId,
+      );
+
+      const answers = await this.eventEmitter.emitAsync(ORDER_EVENTS.SHIPPED, {
+        orderId,
+        customerId: order.ord_cst_id,
+        trackingNumber,
+        trackingUrl,
+        changedBy: userId != null ? String(userId) : undefined,
+        timestamp: now,
+      } satisfies OrderShippedEvent);
+
+      this.logger.log(`✅ Commande ${orderId} expédiée`);
+      return {
+        success: true,
+        newStatus: shipped.code,
+        trackingNumber,
+        trackingUrl,
+        customerMail: customerMailOutcomeOf(answers),
+      };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`❌ Erreur expédition commande:`, message);
+      throw error;
+    }
+  }
+
+  /**
+   * 📦 Expédier commande (statut 3 → 4), facturation éteinte.
+   *
+   * Comportement d'avant le mandat BM, gardé tel quel : les statuts 7 et 8
+   * n'existent en base qu'après la migration de #2147. Verrouillé par
+   * `order-billing-flag-off.test.ts`.
+   */
+  private async shipOrderBillingOff(
+    orderId: string,
+    trackingNumber: string,
+    userId?: string | number,
+  ): Promise<{
+    success: boolean;
+    newStatus: string;
+    trackingNumber: string;
+    trackingUrl: string;
+  }> {
     try {
       this.logger.log(
         `📦 Expédition commande ${orderId} - Suivi: ${trackingNumber}`,
@@ -556,7 +697,6 @@ export class OrderActionsService extends SupabaseBaseService {
         );
       }
 
-      // Generer URL tracking automatique
       const trackingUrl = this.buildTrackingUrl(trackingNumber);
 
       const { error } = await this.supabase
@@ -588,7 +728,7 @@ export class OrderActionsService extends SupabaseBaseService {
       } satisfies OrderShippedEvent);
 
       this.logger.log(`✅ Commande ${orderId} expédiée`);
-      return { success: true, newStatus: '4', trackingNumber };
+      return { success: true, newStatus: '4', trackingNumber, trackingUrl };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`❌ Erreur expédition commande:`, message);
@@ -597,7 +737,9 @@ export class OrderActionsService extends SupabaseBaseService {
   }
 
   /**
-   * 🚚 Marquer comme livrée (statut 4 → 5)
+   * 🚚 Marquer comme livrée : commande expédiée → statut « Livrée »
+   * (ORDER_FULFILMENT_STATUS ; code antérieur 5 tant que BN ne l'a pas donné).
+   * Facturation éteinte : statut 4 → 5, comme avant le mandat BM.
    */
   async markAsDelivered(
     orderId: string,
@@ -608,18 +750,31 @@ export class OrderActionsService extends SupabaseBaseService {
 
       const order = await this.getOrder(orderId);
 
-      // Vérifier statut actuel = 4 (Expédiée)
-      if (order.ord_ords_id !== '4') {
+      const billingOn = this.billing.isEnabled();
+      if (!billingOn && order.ord_ords_id !== '4') {
         throw new BadRequestException(
           `Statut invalide: ${order.ord_ords_id}, attendu: 4 (Expédiée)`,
         );
       }
+      // Livrable seulement si expédiée et pas encore livrée.
+      if (billingOn && orderFulfilment(order) !== 'shipped') {
+        throw new BadRequestException(
+          `Statut invalide: ${order.ord_ords_id}, attendu: commande expédiée non livrée`,
+        );
+      }
+      const delivered = billingOn
+        ? fulfilmentStatusToWrite('DELIVERED')
+        : { code: '5', legacy: false };
+      if (delivered.legacy)
+        this.logger.warn(
+          `Statut « Livrée » pas encore créé (mandat BN) : code ${delivered.code} écrit pour ${orderId}`,
+        );
 
       // Mettre à jour
       const { error } = await this.supabase
         .from(TABLES.xtr_order)
         .update({
-          ord_ords_id: '5', // Livrée
+          ord_ords_id: delivered.code,
           ord_date_deliv: new Date().toISOString(),
           ord_updated_at: new Date().toISOString(),
         })
@@ -630,7 +785,7 @@ export class OrderActionsService extends SupabaseBaseService {
       // Historique
       await this.createOrderStatusHistory(
         orderId,
-        '5',
+        delivered.code,
         'Commande livrée',
         userId,
       );
@@ -643,7 +798,7 @@ export class OrderActionsService extends SupabaseBaseService {
       } satisfies OrderDeliveredEvent);
 
       this.logger.log(`✅ Commande ${orderId} livrée`);
-      return { success: true, newStatus: '5' };
+      return { success: true, newStatus: delivered.code };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`❌ Erreur livraison commande:`, message);
@@ -693,13 +848,20 @@ export class OrderActionsService extends SupabaseBaseService {
    * la RPC décide sur la ligne verrouillée (refus d'une commande payée, seules
    * les transitions 1|3|4 → 2) et journalise ORDER_CANCELLED dans
    * ___xtr_order_history. L'événement émis ensuite porte la même corrélation ;
-   * ses écouteurs envoient l'unique mail d'annulation et l'audit admin.
+   * ses écouteurs envoient l'unique mail d'annulation (facturation allumée et
+   * origine choisie) et l'audit admin. `customerMail` dit ce qu'il est devenu.
    */
   async cancelOrder(
     orderId: string,
     reason: string,
     userId?: number,
-  ): Promise<{ success: boolean; newStatus: string; reason: string }> {
+    origin?: CancellationOrigin,
+  ): Promise<{
+    success: boolean;
+    newStatus: string;
+    reason: string;
+    customerMail: CustomerMailOutcome;
+  }> {
     try {
       this.logger.log(`❌ Annulation commande ${orderId} - Raison: ${reason}`);
 
@@ -713,17 +875,26 @@ export class OrderActionsService extends SupabaseBaseService {
         correlationId,
       );
 
-      this.eventEmitter.emit(ORDER_EVENTS.CANCELLED, {
-        orderId,
-        customerId: order.ord_cst_id,
-        reason,
-        changedBy: userId ? String(userId) : undefined,
-        correlationId,
-        timestamp: new Date().toISOString(),
-      } satisfies OrderCancelledEvent);
+      const answers = await this.eventEmitter.emitAsync(
+        ORDER_EVENTS.CANCELLED,
+        {
+          orderId,
+          customerId: order.ord_cst_id,
+          reason,
+          origin,
+          changedBy: userId ? String(userId) : undefined,
+          correlationId,
+          timestamp: new Date().toISOString(),
+        } satisfies OrderCancelledEvent,
+      );
 
       this.logger.log(`✅ Commande ${orderId} annulée`);
-      return { success: true, newStatus: '2', reason };
+      return {
+        success: true,
+        newStatus: '2',
+        reason,
+        customerMail: customerMailOutcomeOf(answers),
+      };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`❌ Erreur annulation commande:`, message);
@@ -748,7 +919,7 @@ export class OrderActionsService extends SupabaseBaseService {
     orderId: string,
     newStatus: string,
     comment: string,
-    userId?: number,
+    userId?: string | number,
   ): Promise<void> {
     try {
       await this.supabase.from('___xtr_order_status_history').insert({

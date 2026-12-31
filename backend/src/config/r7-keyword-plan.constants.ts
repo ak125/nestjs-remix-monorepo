@@ -333,7 +333,6 @@ export const R7_GENERIC_PHRASES = [
 export const R7_VALID_ANCHOR_PREFIXES = [
   '/pieces/',
   '/constructeurs/',
-  '/brands/',
 ] as const;
 
 // ── H2 headings template (V5 final) ────────────────────

@@ -3,21 +3,6 @@
  * Shared by Guide design system components, ConseilSections, and the route.
  */
 
-import {
-  Info,
-  AlertTriangle,
-  CheckCircle,
-  Wrench,
-  ShieldAlert,
-  ClipboardCheck,
-  Package,
-  HelpCircle,
-  ExternalLink,
-  Settings,
-  Car,
-  Stethoscope,
-} from "lucide-react";
-
 // --- Types ---
 
 export interface GammeConseilImage {
@@ -37,8 +22,11 @@ export interface GammeConseil {
   sources: string[];
   /** Pre-computed anchor slug from server (single source of truth for TOC) */
   anchor?: string;
+  /** Rang affiché dans l'en-tête de la section et dans le sommaire */
+  number?: number;
   /** Image approuvée pour cette section (pipeline R3 Image Prompts) */
   image?: GammeConseilImage | null;
+  moreImages?: GammeConseilImage[];
 }
 
 export interface BlogSection {
@@ -51,106 +39,7 @@ export interface BlogSection {
   wall?: string | null;
 }
 
-// --- Section icons & styles ---
-
-export const SECTION_ICONS: Record<string, typeof Info> = {
-  S1: Info,
-  S2: AlertTriangle,
-  S3: CheckCircle,
-  S4_DEPOSE: Wrench,
-  S4_REPOSE: Wrench,
-  S5: ShieldAlert,
-  S6: ClipboardCheck,
-  S7: Package,
-  S8: HelpCircle,
-  META: ExternalLink,
-  S_GARAGE: Car,
-  S2_DIAG: Stethoscope,
-};
-
-export const SECTION_STYLES: Record<
-  string,
-  { border: string; headerBg: string; label: string }
-> = {
-  S1: {
-    border: "border-blue-200",
-    headerBg: "bg-gradient-to-r from-blue-600",
-    label: "Avant de commencer",
-  },
-  S2: {
-    border: "border-amber-200",
-    headerBg: "bg-gradient-to-r from-amber-500 to-orange-500",
-    label: "Signes d'usure",
-  },
-  S3: {
-    border: "border-emerald-300",
-    headerBg: "bg-gradient-to-r from-emerald-600 to-green-600",
-    label: "Compatibilité",
-  },
-  S4_DEPOSE: {
-    border: "border-slate-200",
-    headerBg: "bg-gradient-to-r from-slate-600 to-gray-700",
-    label: "Démontage",
-  },
-  S4_REPOSE: {
-    border: "border-slate-200",
-    headerBg: "bg-gradient-to-r from-slate-600 to-gray-700",
-    label: "Remontage",
-  },
-  S5: {
-    border: "border-red-200",
-    headerBg: "bg-gradient-to-r from-red-500 to-rose-500",
-    label: "Erreurs à éviter",
-  },
-  S6: {
-    border: "border-sky-200",
-    headerBg: "bg-gradient-to-r from-sky-500 to-blue-500",
-    label: "Vérification finale",
-  },
-  S7: {
-    border: "border-green-200",
-    headerBg: "bg-gradient-to-r from-green-600 to-emerald-600",
-    label: "Pièces complémentaires",
-  },
-  S8: {
-    border: "border-violet-200",
-    headerBg: "bg-gradient-to-r",
-    label: "FAQ",
-  },
-  META: {
-    border: "border-gray-200",
-    headerBg: "bg-gradient-to-r from-gray-400 to-gray-500",
-    label: "Articles associés",
-  },
-  S_GARAGE: {
-    border: "border-amber-300",
-    headerBg: "bg-gradient-to-r from-amber-500 to-yellow-500",
-    label: "Quand aller au garage",
-  },
-  S2_DIAG: {
-    border: "border-violet-200",
-    headerBg: "bg-gradient-to-r",
-    label: "Diagnostic rapide",
-  },
-};
-
-const DEFAULT_SECTION_STYLE = {
-  border: "border-green-200",
-  headerBg: "bg-gradient-to-r from-green-600 to-emerald-600",
-  label: "Conseil",
-};
-
-export function getSectionStyle(type: string | null) {
-  if (!type) return DEFAULT_SECTION_STYLE;
-  return SECTION_STYLES[type] || DEFAULT_SECTION_STYLE;
-}
-
-// --- Helper components ---
-
-export function SectionIcon({ type }: { type: string | null }) {
-  const IconComponent = (type && SECTION_ICONS[type]) || Settings;
-  return <IconComponent className="w-6 h-6" />;
-}
+// --- Helpers ---
 
 export function slugifyTitle(title: string): string {
   return title
@@ -161,7 +50,7 @@ export function slugifyTitle(title: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-/** Normalise le contenu S4 legacy (- texte<br>) en <ol><li> pour le step-prose CSS */
+/** Normalise le contenu S4 legacy (- texte<br>) en <ol><li> */
 export function normalizeStepHtml(html: string): string {
   if (html.includes("<ol>")) return html;
 
@@ -185,30 +74,6 @@ export function normalizeStepHtml(html: string): string {
   return `<ol>${items}</ol>`.replace(/<ol>\s*<\/ol>/g, "");
 }
 
-/** Normalise le contenu S5 legacy (- texte<br>) en <ul><li> pour le danger-prose CSS */
-export function normalizeDangerHtml(html: string): string {
-  if (html.includes("<ul>")) return html;
-
-  const lines = html
-    .split(/<br\s*\/?>/gi)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const dashLines = lines.filter((l) => /^[-–—]\s/.test(l));
-
-  if (dashLines.length < 2) return html;
-
-  const items = lines
-    .map((line) => {
-      if (/^[-–—]\s/.test(line)) {
-        return `<li>${line.replace(/^[-–—]\s*/, "")}</li>`;
-      }
-      return `</ul><p class="text-xs text-red-700 mt-1 mb-2">${line}</p><ul>`;
-    })
-    .join("\n");
-
-  return `<ul>${items}</ul>`.replace(/<ul>\s*<\/ul>/g, "");
-}
-
 /** Normalise le contenu S8 FAQ : <summary><b>Q</b> → <summary><h3>Q</h3> pour heading outline */
 export function normalizeFaqHtml(html: string): string {
   return html.replace(
@@ -218,21 +83,62 @@ export function normalizeFaqHtml(html: string): string {
 }
 
 // --- Canonical section order (Page Contract R3) ---
+// Maquette R3 : le diagnostic rapide (S2_DIAG) suit les signes d'usure (S2).
+// L'API sert encore S2_DIAG après S_GARAGE (CANONICAL_ORDER du backend,
+// html-normalize.utils.ts) : la route réordonne à l'affichage.
 
 const CANONICAL_ORDER: Record<string, number> = {
   S1: 10,
   S2: 20,
+  S2_DIAG: 25,
   S3: 30,
   S4_DEPOSE: 40,
   S4_REPOSE: 50,
-  S6: 55,
-  S5: 60,
+  S5: 55,
+  S6: 60,
   S_GARAGE: 65,
-  S2_DIAG: 67,
   S7: 80,
   S8: 85,
   META: 99,
 };
+
+/** Champs lus par l'affichage d'une section servie par l'API. */
+export interface R3Section {
+  sectionType: string | null;
+  title: string;
+  html: string;
+  anchor?: string;
+}
+
+/** Surtitre de chaque type de section, commun à toutes les gammes. */
+export const SECTION_LABELS: Record<string, string> = {
+  S1: "Avant de commencer",
+  S2: "Entretien",
+  S2_DIAG: "Diagnostic rapide",
+  S3: "Choix de la pièce",
+  S4_DEPOSE: "Pendant l'intervention",
+  S4_REPOSE: "Pendant l'intervention",
+  S5: "Points de vigilance",
+  S6: "Après l'intervention",
+  S_GARAGE: "En atelier",
+  S7: "Pièces et fournitures",
+  S8: "FAQ",
+};
+
+/** Rang d'un type absent de la table : après la FAQ, avant META. */
+const UNKNOWN_SECTION_RANK = 90;
+
+/**
+ * Sections du corps dans l'ordre d'affichage de la page. Tri stable : deux
+ * sections de même rang gardent l'ordre reçu. Le tableau reçu n'est pas modifié.
+ */
+export function orderConseilSections<T extends { sectionType: string | null }>(
+  sections: readonly T[],
+): T[] {
+  const rank = (s: T) =>
+    CANONICAL_ORDER[s.sectionType ?? ""] ?? UNKNOWN_SECTION_RANK;
+  return [...sections].sort((a, b) => rank(a) - rank(b));
+}
 
 // --- Source de vérité canonique (Phase B) ---
 
@@ -256,23 +162,6 @@ export function stripHtml(html: string): string {
     .replace(/&#?\w+;/g, "")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-/** Extract the first sentence longer than minLen chars */
-function firstSentence(text: string, minLen = 30): string | null {
-  // Split into sentences: a run of non-terminators followed by terminators or
-  // end-of-string. Lookbehind-free on purpose — a lookbehind assertion (splitting
-  // on whitespace preceded by a terminator) throws "invalid group specifier name"
-  // on WebKit before Safari 16.4 (iOS < 16.4), crashing the component at render.
-  // Each candidate is trimmed below, so any leading whitespace kept here is
-  // irrelevant. Guarded by section-config-summary-sentence.test.ts.
-  const sentences = text.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [text];
-  for (const s of sentences) {
-    const trimmed = s.trim();
-    if (trimmed.length >= minLen) return trimmed;
-  }
-  // Fallback: return full text if long enough
-  return text.length >= minLen ? text.slice(0, 120) + "…" : null;
 }
 
 // --- JSON-LD schema helpers ---
@@ -358,37 +247,6 @@ export function parseFAQFromS8(
   };
 }
 
-// --- Featured snippet helper ---
-
-export interface SummaryPoint {
-  label: string;
-  text: string;
-}
-
-/** Extract one key sentence per section type for featured snippet */
-export function extractSummaryPoints(
-  conseil: GammeConseil[] | null,
-): SummaryPoint[] {
-  if (!conseil) return [];
-
-  const targetTypes = ["S1", "S2", "S3", "S4_DEPOSE", "S5", "S6", "S_GARAGE"];
-  const points: SummaryPoint[] = [];
-
-  for (const type of targetTypes) {
-    const section = conseil.find((c) => c.sectionType === type);
-    if (!section) continue;
-
-    const label = SECTION_STYLES[type]?.label ?? type;
-    const plain = stripHtml(section.content);
-    const sentence = firstSentence(plain);
-    if (sentence) {
-      points.push({ label, text: sentence });
-    }
-  }
-
-  return points.length >= 3 ? points : [];
-}
-
 // --- Hero badges (métadonnées de page calculées par le backend) ---
 
 export interface HeroBadge {
@@ -410,16 +268,12 @@ export function resolveCanonicalSections(
     ) ?? false;
 
   const body = hasConseil
-    ? conseil!
-        .filter(
+    ? orderConseilSections(
+        conseil!.filter(
           (c) =>
             c.sectionType && c.sectionType !== "S1" && c.sectionType !== "META",
-        )
-        .sort((a, b) => {
-          const oa = CANONICAL_ORDER[a.sectionType ?? ""] ?? 90;
-          const ob = CANONICAL_ORDER[b.sectionType ?? ""] ?? 90;
-          return oa - ob;
-        })
+        ),
+      )
     : articleSections;
 
   const s1 = conseil?.filter((c) => c.sectionType === "S1") ?? [];

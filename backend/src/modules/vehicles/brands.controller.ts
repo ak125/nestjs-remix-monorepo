@@ -231,6 +231,7 @@ export class BrandsController {
       // 3. Récupérer les types (motorisations) du modèle
       const typesResult = await this.typesService.getTypesByModel(modeleId, {
         limit: 500, // Récupérer toutes les motorisations
+        includeHistorical: true, // Page de consultation, pas un choix d'achat
       });
 
       // 4. Formater les types pour le frontend

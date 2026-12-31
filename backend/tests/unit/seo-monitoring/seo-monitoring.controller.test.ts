@@ -480,6 +480,28 @@ describe('SeoMonitoringController — GET timeseries/ga4', () => {
   const ranges = (calls: ReturnType<typeof makeController>['calls']) =>
     ga4Calls(calls).map((c) => c.ops.find(([op]) => op === 'range')?.[1]);
 
+  it('lignes à page ou canal absent (« (not set) ») ou agrégé : comptées dans la série et les totaux tous canaux', async () => {
+    const { controller } = makeController({
+      __seo_ga4_daily: [
+        ga4Row('2026-10-01', '(not set)', '(not set)', 4, 1),
+        ga4Row('2026-10-01', '(other)', 'organic search', 10, 2),
+        ga4Row('2026-10-01', '/', '(not set)', 6, 0),
+        ga4Row('2026-10-01', '/', 'direct', 5, 0),
+      ],
+    });
+    const res = (await controller.timeseriesGa4(
+      '2026-10-01',
+      '2026-10-07',
+    )) as Record<string, any>;
+
+    expect(res.daily).toEqual([
+      { date: '2026-10-01', sessions: 25, conversions: 3 },
+    ]);
+    expect(res.totals).toEqual({ sessions: 25, conversions: 3 });
+    expect(res.totals_scope).toMatchObject({ channels: 'all', rows_read: 4 });
+    expect(res.rows).toHaveLength(4);
+  });
+
   it('série quotidienne et totaux = somme de toutes les lignes, tous canaux, lues dans l’ordre de la clé primaire', async () => {
     const { controller, calls } = makeController({
       __seo_ga4_daily: [

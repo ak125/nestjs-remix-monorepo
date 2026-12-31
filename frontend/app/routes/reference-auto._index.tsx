@@ -27,6 +27,7 @@ import { Card, CardContent } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { PublicBreadcrumb } from "~/components/ui/PublicBreadcrumb";
 import { ScrollArea, ScrollBar } from "~/components/ui/scroll-area";
+import { SITE_CONFIG } from "~/config/site";
 import { getFamilyTheme } from "~/utils/family-theme";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
@@ -484,9 +485,8 @@ export default function ReferenceIndexPage() {
                   Besoin d'une pièce pour votre véhicule ?
                 </h2>
                 <p className="text-white/70 max-w-lg">
-                  Consultez notre catalogue de plus de 500 000 pièces
-                  automobiles pour trouver les pièces compatibles avec votre
-                  véhicule.
+                  {SITE_CONFIG.catalog.partsForSale} : trouvez celles qui sont
+                  compatibles avec votre véhicule.
                 </p>
               </div>
               <Link to="/#catalogue">

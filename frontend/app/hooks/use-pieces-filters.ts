@@ -18,20 +18,12 @@ import {
 import { isValidImagePath } from "../utils/image-optimizer";
 import {
   convertStarsToNote,
+  getPriceRange,
   sortPiecesInPlace,
 } from "../utils/pieces-filters.utils";
 
-// ⚡ Helper functions pré-définies (évite recréation à chaque render)
-const getPriceCategory = (price: number): "low" | "medium" | "high" => {
-  if (price < 50) return "low";
-  if (price < 150) return "medium";
-  return "high";
-};
-
-const matchesPriceFilter = (price: number, priceRange: string): boolean => {
-  if (priceRange === "all") return true;
-  return getPriceCategory(price) === priceRange;
-};
+/** Tri au premier affichage et après réinitialisation complète. */
+const DEFAULT_SORT_BY: SortBy = "price-asc";
 
 export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
   // ✅ Protection: S'assurer que pieces est toujours un tableau (stabilisé avec useMemo)
@@ -51,7 +43,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
   // ⚡ useTransition: defer filter recalc so browser paints interaction feedback first
   const [isFilterPending, startTransition] = useTransition();
 
-  const [sortBy, setSortBy] = useState<SortBy>("name");
+  const [sortBy, setSortBy] = useState<SortBy>(DEFAULT_SORT_BY);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedPieces, setSelectedPieces] = useState<number[]>([]);
   const [favoritesPieces, setFavoritesPieces] = useState<number[]>([]);
@@ -101,7 +93,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
     // ⚡ UNE SEULE BOUCLE pour tout calculer
     for (let i = 0; i < pieces.length; i++) {
       const piece = pieces[i];
-      const price = piece.price || 0;
+      const priceRange = getPriceRange(piece);
       const brand = piece.brand || "";
       const quality = piece.quality || "";
       const note = convertStarsToNote(piece.stars);
@@ -143,7 +135,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
       const matchesQuality =
         !hasQualityFilter || quality === activeFilters.quality;
       const matchesPrice =
-        !hasPriceFilter || matchesPriceFilter(price, activeFilters.priceRange);
+        !hasPriceFilter || priceRange === activeFilters.priceRange;
       const matchesAvail = !hasAvailFilter || piece.stock === "En stock";
       const matchesPosition =
         !hasPositionFilter || piece.side === activeFilters.position;
@@ -182,8 +174,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
         matchesPosition &&
         matchesNote
       ) {
-        const category = getPriceCategory(price);
-        priceCounts[category]++;
+        if (priceRange) priceCounts[priceRange]++;
       }
 
       // ⚡ Ajouter au résultat final si tous les filtres passent
@@ -249,7 +240,7 @@ export function usePiecesFilters(inputPieces: PieceData[] | undefined | null) {
         minNote: undefined,
         position: "all",
       });
-      setSortBy("name");
+      setSortBy(DEFAULT_SORT_BY);
     });
   }, [startTransition]);
 

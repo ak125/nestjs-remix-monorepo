@@ -1,6 +1,7 @@
 import { TABLES } from '@repo/database-types';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { OrdersService } from '@database/services/orders.service';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
 import { DatabaseException, ErrorCodes } from '@common/exceptions';
@@ -14,6 +15,7 @@ export class DashboardService extends SupabaseBaseService {
     configService: ConfigService,
     private readonly cacheService: CacheService,
     private readonly metaTagsData: MetaTagsArianeDataService,
+    private readonly ordersService: OrdersService,
   ) {
     super(configService);
   }
@@ -122,29 +124,8 @@ export class DashboardService extends SupabaseBaseService {
         error,
       );
 
-      // Retourner des valeurs par défaut en cas d'erreur
-      return {
-        totalUsers: 0,
-        activeUsers: 0,
-        totalOrders: 0,
-        completedOrders: 0,
-        pendingOrders: 0,
-        totalRevenue: 0,
-        totalSuppliers: 0,
-        totalProducts: 0,
-        activeProducts: 0,
-        totalCategories: 0,
-        conversionRate: 0,
-        avgOrderValue: 0,
-        seoStats: {
-          totalPages: 0,
-          pagesWithSeo: 0,
-          sitemapEntries: 0,
-          completionRate: 0,
-          organicTraffic: null,
-          keywordRankings: null,
-        },
-      };
+      // Des zéros passeraient pour de vrais chiffres, et seraient gardés en cache.
+      throw error;
     }
   }
 
@@ -223,7 +204,8 @@ export class DashboardService extends SupabaseBaseService {
   }
 
   /**
-   * 📊 Statistiques des commandes - Méthode existante optimisée préservée
+   * 📊 Statistiques des commandes. Payée = ord_is_pay « 1 », le reste en attente.
+   * Une lecture en échec lève : elle ne rend jamais de zéros.
    */
   async getOrdersStats(): Promise<{
     totalOrders: number;
@@ -232,45 +214,13 @@ export class DashboardService extends SupabaseBaseService {
     totalRevenue: number;
   }> {
     try {
-      this.logger.log('Fetching orders statistics from ___xtr_order');
-
-      // Récupérer le total des commandes
-      const { count: totalOrders, error: countError } = await this.supabase
-        .from(TABLES.xtr_order)
-        .select('*', { count: 'exact', head: true });
-
-      if (countError) {
-        this.logger.error('Error counting orders:', countError);
-        throw countError;
-      }
-
-      // Récupérer les statistiques détaillées
-      const { data: ordersData, error: dataError } = await this.supabase
-        .from(TABLES.xtr_order)
-        .select('ord_is_pay, ord_total_ttc');
-
-      if (dataError) {
-        this.logger.error('Error fetching orders data:', dataError);
-        throw dataError;
-      }
-
-      const completedOrders =
-        ordersData?.filter((order) => order.ord_is_pay === '1').length || 0;
-
-      const pendingOrders = (totalOrders || 0) - completedOrders;
-
-      const totalRevenue =
-        ordersData?.reduce((sum, order) => {
-          if (order.ord_is_pay === '1') {
-            return sum + parseFloat(order.ord_total_ttc || '0');
-          }
-          return sum;
-        }, 0) || 0;
+      const { totalOrders, paidOrders, totalRevenue } =
+        await this.ordersService.getOrdersStats();
 
       const stats = {
-        totalOrders: totalOrders || 0,
-        completedOrders,
-        pendingOrders,
+        totalOrders,
+        completedOrders: paidOrders,
+        pendingOrders: totalOrders - paidOrders,
         totalRevenue,
       };
 
@@ -278,12 +228,11 @@ export class DashboardService extends SupabaseBaseService {
       return stats;
     } catch (error) {
       this.logger.error('Error in getOrdersStats:', error);
-      return {
-        totalOrders: 0,
-        completedOrders: 0,
-        pendingOrders: 0,
-        totalRevenue: 0,
-      };
+      throw new DatabaseException({
+        code: ErrorCodes.DASHBOARD.STATS_FAILED,
+        message: 'Lecture des commandes impossible',
+        cause: error instanceof Error ? error : undefined,
+      });
     }
   }
 

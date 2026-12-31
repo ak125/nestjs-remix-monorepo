@@ -533,6 +533,54 @@ test("règle de workspace et script de hook absents, sans nouvelle exemption", (
   ]);
 });
 
+// Les deux formes des réglages : racine du dépôt, et workspace (deux dossiers plus haut).
+const reglagesPreToolUse = (...commandes) =>
+  JSON.stringify({
+    hooks: {
+      PreToolUse: commandes.map((command) => ({
+        hooks: [{ type: "command", command }],
+      })),
+    },
+  });
+
+test("commande à racine portable : script absent signalé, script suivi accepté", (t) => {
+  const commande = (script, remontee = "") =>
+    `r=/opt/automecanik/app; [ -d "$r" ] || r="\${CLAUDE_PROJECT_DIR:?}"${remontee}; bash "$r"/scripts/claude-hooks/${script}`;
+  const r = garde(t, {
+    "scripts/claude-hooks/present.sh": "exit 0\n",
+    ".claude/settings.json": reglagesPreToolUse(
+      commande("present.sh"),
+      commande("absent-racine.sh"),
+    ),
+    "workspaces/x/.claude/settings.json": reglagesPreToolUse(
+      commande("present.sh", "/../.."),
+      commande("absent-workspace.sh", "/../.."),
+    ),
+  });
+  vert(r);
+  const hooks = r.json.avis.filter((a) => a.controle === "HOOK");
+  assert.deepEqual(hooks.map((a) => [a.fichier, a.cible]).sort(), [
+    [".claude/settings.json", "scripts/claude-hooks/absent-racine.sh"],
+    [
+      "workspaces/x/.claude/settings.json",
+      "scripts/claude-hooks/absent-workspace.sh",
+    ],
+  ]);
+});
+
+test("préfixe autre que les deux formes des réglages : commande non reconnue, aucun avis HOOK", (t) => {
+  const r = garde(t, {
+    ".claude/settings.json": reglagesPreToolUse(
+      'r=/opt/automecanik/app; :; bash "$r"/scripts/claude-hooks/absent.sh',
+    ),
+  });
+  vert(r);
+  assert.deepEqual(
+    r.json.avis.filter((a) => a.controle === "HOOK"),
+    [],
+  );
+});
+
 test("même commande trois fois, une proposition stable, périmètres séparés", (t) => {
   const h = { type: "command", command: "echo fixture" };
   const groupe = { matcher: "Write", hooks: [h] };
@@ -838,4 +886,90 @@ test("pré-commit : un changement de la carte seule déclenche la garde une fois
   const sortie = changer(carte, locaux[carte]);
   assert.equal(sortie.match(/check-skills —/g)?.length, 1);
   assert.match(sortie, /1\/1 contrôles ok/);
+});
+
+test("check-skills conserve le diagnostic central et le code sans recopier le journal", (t) => {
+  const script = "scripts/governance/check-skills.sh";
+  const { racine } = garde(t, {
+    ".claude/skills/demo/SKILL.md": null,
+    [script]: fs.readFileSync(path.resolve(here, "../check-skills.sh")),
+    "scripts/governance/check-instruction-refs.js": [
+      'console.log("début de la vérification");',
+      "for (let i = 0; i < 800; i++) {",
+      '  if (i === 400) console.log("x".repeat(500) + " ERROR src/demo.ts:42 " + "x".repeat(500));',
+      '  else if (i % 10 === 1) console.log("[avis CHEMIN] docs/" + i + ".md introuvable");',
+      '  else console.log(i % 3 ? "WARN " + i : "ok " + i);',
+      "}",
+      'console.warn("[avis CHEMIN] docs/guide.md");',
+      'console.log("fin unique");',
+      "process.exitCode = 17;",
+    ].join("\n"),
+  });
+  for (const conserver of ["0", "1"]) {
+    const run = spawnSync("bash", [script, "--staged"], {
+      cwd: racine,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        TMPDIR: racine,
+        CHECK_SKILLS_KEEP_FAILURES: conserver,
+      },
+    });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stdout, /ÉCHEC rc=17[^\n]*\n    \| début/);
+    assert.doesNotMatch(run.stdout, /\\n/);
+    assert.match(run.stdout, /ERROR src\/demo\.ts:42/);
+    assert.match(run.stdout, /\[avis CHEMIN\] docs\/guide\.md/);
+    assert.match(run.stdout, /lignes omises/);
+    assert.equal(run.stdout.match(/fin unique/g)?.length, 1);
+    assert.ok(run.stdout.length < 5000);
+    const dossiers = fs
+      .readdirSync(racine)
+      .filter((n) => n.startsWith("check-skills."));
+    assert.equal(dossiers.length, Number(conserver));
+    if (dossiers.length) {
+      const dossier = path.join(racine, dossiers[0]);
+      assert.ok(run.stdout.includes(dossier));
+      assert.equal(fs.statSync(dossier).mode & 0o077, 0);
+      assert.match(
+        fs.readFileSync(path.join(dossier, "refs.txt"), "utf8"),
+        /ok 300\n/,
+      );
+    }
+  }
+});
+
+test("check-skills garde le détail du premier hook si le suivant réussit", (t) => {
+  const script = "scripts/governance/check-skills.sh";
+  const { racine } = garde(t, {
+    [script]: fs.readFileSync(path.resolve(here, "../check-skills.sh")),
+    "scripts/claude-hooks/a.test.sh": "echo 'ERROR premier hook'; exit 8",
+    "scripts/claude-hooks/b.test.sh": "echo '  ok second hook'",
+    // Isoler les hooks des cinq contrôles Node du dépôt.
+    node: "#!/bin/sh\necho ok\n",
+  });
+  fs.chmodSync(path.join(racine, "node"), 0o700);
+  fs.mkdirSync(path.join(racine, "node_modules"), { recursive: true });
+  const run = spawnSync("bash", [script, "a.test.sh", "b.test.sh"], {
+    cwd: racine,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: [racine, process.env.PATH].join(path.delimiter),
+      TMPDIR: racine,
+      CHECK_SKILLS_KEEP_FAILURES: "1",
+    },
+  });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stdout, /6\/7 contrôles ok/);
+  assert.match(run.stdout, /rc=8\] test de hook a/);
+  assert.match(run.stdout, /rc=0\] test de hook b/);
+  const dir = fs.readdirSync(racine).find((n) => n.startsWith("check-skills."));
+  assert.ok(dir);
+  const dossier = path.join(racine, dir);
+  const details = fs
+    .readdirSync(dossier)
+    .filter((n) => n.startsWith("hook"))
+    .map((n) => fs.readFileSync(path.join(dossier, n), "utf8"));
+  assert.deepEqual(details.sort(), ["  ok second hook\n", "ERROR premier hook\n"]);
 });

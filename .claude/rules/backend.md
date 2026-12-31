@@ -72,7 +72,7 @@ npx ast-grep scan --config sgconfig.yml --rule .ast-grep/rules/backend-no-remote
 
 - Edit `backend/src/`, TypeScript watcher rebuilds, Nodemon restarts
 - Types partagés. Identifier le paquet importé par le consommateur. Les types de base de données sont dans `packages/database-types/src/` et les types SEO dans `packages/seo-types/src/`. Lancer `npm run build` dans le paquet concerné.
-- Module `rm/` : DEV uniquement (import non resolu en Docker)
+- Module `rm/` : chargé par `app.module.ts` et servi (`/api/rm/*`, pages produit R2 : produits, prix, SEO). Les zones STOP de CLAUDE.md (invariant 9) s'y appliquent.
 
 ## Environment Variables
 

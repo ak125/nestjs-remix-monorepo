@@ -8,6 +8,7 @@ import {
   type OrderShippedEvent,
   type OrderDeliveredEvent,
   type OrderCancelledEvent,
+  type OrderCaptureStateRecordedEvent,
   type OrderRefundedEvent,
   type OrderLineStatusChangedEvent,
   type OrderLineSupplierConfirmedEvent,
@@ -118,7 +119,27 @@ export class OrderAuditListener extends SupabaseBaseService {
       event.orderId,
       event.changedBy,
       undefined,
-      { reason: event.reason },
+      { reason: event.reason, origin: event.origin },
+      undefined,
+      event.correlationId,
+    );
+  }
+
+  @OnEvent(ORDER_EVENTS.CAPTURE_STATE_RECORDED)
+  async onCaptureStateRecorded(event: OrderCaptureStateRecordedEvent) {
+    await this.log(
+      'capture_state_recorded',
+      'order',
+      event.orderId,
+      event.changedBy,
+      { previous: event.previous },
+      {
+        state: event.state,
+        checkedAt: event.timestamp,
+        refundedAmountCents: event.refundedAmountCents,
+        origin: event.origin,
+        reason: event.reason,
+      },
       undefined,
       event.correlationId,
     );

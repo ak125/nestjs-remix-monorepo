@@ -1,4 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
+import { RpcGateService } from '@security/rpc-gate/rpc-gate.service';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { TABLES } from '@repo/database-types';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { CacheService } from '@cache/cache.service';
@@ -8,6 +14,21 @@ import {
   CatalogFamilyWithGammes,
   CatalogFamiliesResponse,
 } from '../interfaces/catalog-family.interface';
+
+const homepageGammes = z.array(
+  z.object({
+    pg_id: z.union([
+      z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .refine((id) => Number.isSafeInteger(Number(id))),
+    ]),
+    pg_name: z.string().trim().min(1),
+    pg_alias: z.string().regex(/^[a-zA-Z0-9_-]+$/),
+    pg_img: z.string().nullish(),
+  }),
+);
 
 /**
  * Single source of truth pour la hiérarchie catalogue.
@@ -22,12 +43,17 @@ import {
  */
 @Injectable()
 export class CatalogHierarchyService extends SupabaseBaseService {
+  private readonly familiesCacheKey = 'catalog:families:v3';
   protected override readonly logger = new Logger(CatalogHierarchyService.name);
 
   private readonly CACHE_TTL = 1800; // 30 min
 
-  constructor(private readonly cacheService: CacheService) {
+  constructor(
+    private readonly cacheService: CacheService,
+    rpcGate: RpcGateService,
+  ) {
     super();
+    this.rpcGate = rpcGate;
   }
 
   /**
@@ -39,7 +65,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     catalog: { families: CatalogFamilyWithGammes[] };
   }> {
     const startTime = performance.now();
-    const cacheKey = 'catalog:families:v2';
+    const cacheKey = this.familiesCacheKey;
 
     const cached = await this.cacheService.get<{
       success: boolean;
@@ -65,10 +91,10 @@ export class CatalogHierarchyService extends SupabaseBaseService {
         .select('mc_pg_id, mc_mf_prime, mc_sort'),
     ]);
 
-    if (familiesRes.error) {
+    if (familiesRes.error || catalogGammesRes.error) {
       throw new DatabaseException({
         code: ErrorCodes.CATALOG.RPC_FAILED,
-        message: `Families query failed: ${familiesRes.error.message}`,
+        message: `Families query failed: ${(familiesRes.error ?? catalogGammesRes.error)?.message}`,
       });
     }
 
@@ -78,10 +104,15 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     const { data: gammes, error: gammesError } = await this.supabase
       .from(TABLES.pieces_gamme)
       .select('pg_id, pg_name, pg_alias, pg_img')
-      .in('pg_id', gammeIds);
+      .in('pg_id', gammeIds)
+      .eq('pg_display', '1')
+      .in('pg_level', ['1', '2']);
 
     if (gammesError) {
-      this.logger.warn('Gammes query failed, continuing without gammes');
+      throw new DatabaseException({
+        code: ErrorCodes.CATALOG.RPC_FAILED,
+        message: 'Gammes query failed',
+      });
     }
 
     // Build gamme lookup (String keys for type mismatch safety)
@@ -93,12 +124,19 @@ export class CatalogHierarchyService extends SupabaseBaseService {
       .map((family) => {
         const familyGammeLinks = (catalogGammesRes.data || [])
           .filter((cg) => String(cg.mc_mf_prime) === String(family.mf_id))
-          .sort((a, b) => Number(a.mc_sort || 0) - Number(b.mc_sort || 0));
+          .sort(
+            (a, b) =>
+              Number(a.mc_sort || 0) - Number(b.mc_sort || 0) ||
+              Number(a.mc_pg_id) - Number(b.mc_pg_id),
+          );
 
+        // Une même gamme peut appartenir à plusieurs familles.
+        const seen = new Set<string>();
         const familyGammes: CatalogGamme[] = familyGammeLinks
           .map((cg) => {
             const g = gammeMap.get(String(cg.mc_pg_id));
-            if (!g) return null;
+            if (!g || seen.has(String(g.pg_id))) return null;
+            seen.add(String(g.pg_id));
             return {
               pg_id: g.pg_id,
               pg_name: g.pg_name,
@@ -133,11 +171,39 @@ export class CatalogHierarchyService extends SupabaseBaseService {
     return result;
   }
 
+  private async getHomepageGammes(familyId: number): Promise<CatalogGamme[]> {
+    // Cette récupération doit aussi voir les retraits de publication.
+    // Droits publics, y compris pour la préprod READ_ONLY. Aucun repli sur les tables.
+    const { data, error } = await this.callRpc<unknown>(
+      'get_homepage_family_gammes',
+      { p_family_id: familyId },
+      { source: 'api', role: 'anon' },
+    );
+    const result = homepageGammes.safeParse(data);
+    if (error || !result.success) {
+      this.logger.error(
+        `Homepage catalogue unavailable for family ${familyId}`,
+      );
+      throw new ServiceUnavailableException(
+        'Complément du catalogue indisponible',
+      );
+    }
+    return result.data.map(({ pg_img, ...g }) => ({
+      ...g,
+      pg_id: Number(g.pg_id),
+      pg_img: pg_img ?? undefined,
+    }));
+  }
+
   /**
    * Toutes les gammes d'une famille (pour expand on-demand)
    * Cache Redis 30min par famille
    */
-  async getGammesByFamilyId(familyId: number): Promise<CatalogGamme[]> {
+  async getGammesByFamilyId(
+    familyId: number,
+    scope: 'catalog' | 'homepage' = 'catalog',
+  ): Promise<CatalogGamme[]> {
+    if (scope === 'homepage') return this.getHomepageGammes(familyId);
     const cacheKey = `catalog:family-gammes:${familyId}`;
 
     const cached = await this.cacheService.get<CatalogGamme[]>(cacheKey);
@@ -211,7 +277,7 @@ export class CatalogHierarchyService extends SupabaseBaseService {
    * Invalide tout le cache hiérarchie
    */
   async invalidateCache(): Promise<void> {
-    await this.cacheService.del('catalog:families:v2');
+    await this.cacheService.del(this.familiesCacheKey);
     this.logger.log('Cache hiérarchie invalidé');
   }
 }

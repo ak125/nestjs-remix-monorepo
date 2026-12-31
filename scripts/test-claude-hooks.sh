@@ -1310,6 +1310,12 @@ assert_exit "file-guard: package-lock.json → BLOCK"           "2" "$(run_file_
 assert_exit "file-guard: backend/tsconfig.json → BLOCK"       "2" "$(run_file_guard "$REPO_ROOT/backend/tsconfig.json")"
 assert_exit "file-guard: backend/src/app.module.ts → allow"   "0" "$(run_file_guard "$REPO_ROOT/backend/src/app.module.ts")"
 assert_exit "file-guard: modules/payments/ → allow (warn)"    "0" "$(run_file_guard "$REPO_ROOT/backend/src/modules/payments/x.ts")"
+# Module rm/ : chargé par app.module.ts, aucun refus propre à ce chemin ; les autres gardes y valent.
+assert_exit "file-guard: modules/rm/ source → allow"          "0" "$(run_file_guard "$REPO_ROOT/backend/src/modules/rm/services/rm-builder.service.ts")"
+assert_exit "file-guard: modules/rm/package.json → BLOCK"     "2" "$(run_file_guard "$REPO_ROOT/backend/src/modules/rm/package.json")"
+assert_exit "file-guard: modules/rm/.env → BLOCK"             "2" "$(run_file_guard "$REPO_ROOT/backend/src/modules/rm/.env")"
+assert_not_contains "file-guard: modules/rm/ → plus de motif « banni de production »" "BANNI" \
+  "$(echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$REPO_ROOT/backend/src/modules/rm/rm.module.ts\"}}" | bash scripts/claude-hooks/pretool-file-guard.sh 2>&1)"
 
 # Enveloppe illisible → BLOCK (échec fermé ; avant : exit 0, toutes les gardes muettes)
 run_file_guard_raw() {

@@ -10,7 +10,8 @@
 #
 # 1. Lit les indicateurs des seuils évaluables par leur producteur
 #    (registry-threshold-read.ts, tsx et node_modules requis ; sinon « non mesuré »).
-# 2. Évalue les seuils (registry-thresholds.py) et écrit une ligne par département.
+# 2. Évalue les seuils (registry-thresholds.py) et écrit une ligne par département, avec l'état
+#    (jamais la valeur) du KPI du contrat quand son producteur déclaré l'a lu (mandat LA).
 # 3. Une issue par fonction dont le seuil est franchi, au titre fixe « Seuil de fonction — <id> »,
 #    label dept:NN-<id> existant (jamais créé), corps remplacé, commentaire au changement de
 #    couleur seulement ; au retour sous le seuil, commentaire de retour à la normale, jamais
@@ -150,7 +151,7 @@ done
 {
   echo "## Fonctions du registre et seuils"
   echo ""
-  echo "Une ligne par département : fonctions du registre (\`$MAP_REL\`) par statut, puis les seuils mesurés ; « pas de mesure » quand aucun indicateur n'est mesurable. Valeurs de KPI non publiées (dépôt public)."
+  echo "Une ligne par département : fonctions du registre (\`$MAP_REL\`) par statut, puis le KPI du contrat quand le producteur déclaré au registre l'a lu, puis les seuils mesurés ; « pas de mesure » quand aucun indicateur n'est mesurable. Valeurs de KPI non publiées (dépôt public)."
   echo ""
   jq -r '.departments[] | "- \(.line)"' "$WORK/eval.json"
   echo ""

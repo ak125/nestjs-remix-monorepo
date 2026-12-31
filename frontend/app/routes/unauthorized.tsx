@@ -13,6 +13,7 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
+import { SITE_CONFIG } from "~/config/site";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 
@@ -40,8 +41,8 @@ export default function Unauthorized() {
             </h1>
             <p className="text-gray-600 mb-8">
               Vous n'avez pas les privilèges nécessaires pour accéder à cette
-              ressource. Contactez votre administrateur si vous pensez qu'il
-              s'agit d'une erreur.
+              ressource. Contactez-nous si vous pensez qu'il s'agit d'une
+              erreur.
             </p>
 
             {/* Actions principales */}
@@ -68,14 +69,14 @@ export default function Unauthorized() {
               </p>
               <div className="flex justify-center space-x-4">
                 <a
-                  href="tel:+33123456789"
+                  href={`tel:${SITE_CONFIG.contact.phone.raw}`}
                   className="flex items-center text-blue-600 hover:text-blue-700 text-sm font-medium"
                 >
                   <Phone className="w-4 h-4 mr-1" />
-                  01 23 45 67 89
+                  {SITE_CONFIG.contact.phone.display}
                 </a>
                 <a
-                  href="mailto:contact@automecanik.com"
+                  href={`mailto:${SITE_CONFIG.contact.email}`}
                   className="flex items-center text-green-600 hover:text-green-700 text-sm font-medium"
                 >
                   <Mail className="w-4 h-4 mr-1" />

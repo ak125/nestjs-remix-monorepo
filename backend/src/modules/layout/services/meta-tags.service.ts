@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '@cache/cache.service';
 import { SITE_ORIGIN } from '../../../config/app.config';
+import { SITE_OG_IMAGE_PATH } from '../../../config/site.constants';
 
 export interface MetaTagsData {
   title: string;
@@ -103,6 +104,7 @@ export class MetaTagsService {
     const defaultTitle = 'Automecanik - Votre boutique en ligne de confiance';
     const defaultDescription =
       'Découvrez notre large gamme de produits de qualité. Livraison rapide, prix compétitifs et service client exceptionnel.';
+    const image = data.image?.url || `${SITE_ORIGIN}${SITE_OG_IMAGE_PATH}`;
 
     return {
       title: data.title || defaultTitle,
@@ -124,7 +126,7 @@ export class MetaTagsService {
         type: 'website',
         title: data.title || defaultTitle,
         description: data.description || defaultDescription,
-        image: data.image?.url || '/images/og-home.jpg',
+        image,
         url: '/',
         siteName: 'Automecanik',
         locale: 'fr_FR',
@@ -134,7 +136,7 @@ export class MetaTagsService {
         site: '@Automecanik',
         title: data.title || defaultTitle,
         description: data.description || defaultDescription,
-        image: data.image?.url || '/images/twitter-home.jpg',
+        image,
       },
       structured: {
         '@context': 'https://schema.org',

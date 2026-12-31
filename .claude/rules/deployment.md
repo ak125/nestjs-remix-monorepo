@@ -110,7 +110,7 @@ suivant ; échec → alerte à chaque tick, nouvel essai au plus une fois par he
 - Le tag `:preprod` est **réécrit à chaque merge sur `main`** (workflow `ci.yml` → step `build`).
 - Le push d'un tag git `v*` sélectionne **`:sha-<SHA complet du commit>`**, publié par le même build. Après contrôle du label de provenance, `release-prod.yml` publie le tag de version sur son **identifiant local immuable**. `:production` n'est déplacé vers cet identifiant qu'après le point de non-retour (`DEPLOY_STARTED=1`), où tout échec déclenche le rollback : un refus de `.env` ou de flag avant ce point laisse `:production` sur la version en service. Un déplacement de `:preprod` ne change plus cette sélection.
 - Ce n'est **pas une référence stable** — pour debug historique ou rollback, utiliser un SHA git ou un tag semver explicite.
-- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : taguer le dernier commit vert.
+- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : si c'est le commit du lot, s'arrêter et reposer la question au propriétaire ; le commit vert d'un autre lot ne convient jamais.
 - Le déploiement PREPROD exécute lui aussi `:sha-<commit du run>`, vérifié par son label puis réétiqueté `:preprod` en local : relancer un ancien job ne sert plus l'image d'un commit plus récent. La **version servie** est contrôlée après le démarrage : le conteneur doit tourner sur l'identifiant vérifié et `/health` doit renvoyer `revision` égal à ce commit (`GIT_SHA`, posé par `build.yml` et le `Dockerfile` ; `null` hors image). `release-prod.yml` fait les mêmes contrôles (identifiant promu, `revision` égal au commit du tag) dans `🚀 Deploy to PROD` et `✅ Validate PROD` ; un écart échoue et déclenche le rollback.
 
 ## Pièges de nommage INTERDITS (CI lint enforcé)
@@ -141,9 +141,11 @@ Toute occurrence des patterns ci-dessous dans un fichier `.md` du repo (hors err
 **Règles mnémoniques** :
 
 - Fusion sur `main` = **build + push tag `:preprod` + redéploiement de la pile PREPROD**. **Pas de redéploiement PROD.** `main` est protégée : jamais de push direct.
-- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris celle d'une PR de documentation et celle que fusionne l'App dans un circuit de fusion (P20). Un run encore en attente est remplacé par celui de la fusion suivante.
-- Fusion sur `main` qui modifie `scripts/monitoring/*.sh` = `deploy-monitoring-scripts.yml` installe aussi ces scripts dans `/usr/local/bin` de l'hôte PROD, hors des conteneurs : la fusion modifie alors l'hôte PROD. Ce workflow se lance aussi à la main (`workflow_dispatch`).
-- `git tag v… && git push --tags` = **promotion de l'image du commit → `:production` + redéploiement container PROD**.
+- `ci.yml` ne filtre pas les chemins : **toute** fusion sur `main` lance le cycle PREPROD, y compris pour la documentation.
+- Le propriétaire lance séparément `deploy-monitoring-scripts.yml` depuis `main` pour installer
+  les exécutables de `scripts/monitoring/` dans `/usr/local/bin` sur l'hôte PROD.
+- Seul le propriétaire publie le tag de version `v*` du commit vérifié, ou relance
+  `release-prod.yml` sur ce tag. Il vérifie ensuite la version réellement servie.
 - Jamais annoncer "déployé en PROD" après un simple merge sur `main`.
 - Jamais écrire « déployé » sans la version servie de l'environnement (tableau ci-dessous).
 - Jamais de tag `latest`. Un alias (`:preprod`, `:production`) ne sert pas de référence de version : citer le commit, le tag `v*` ou `:sha-<commit>`.
@@ -182,19 +184,17 @@ ou si la passerelle accepte une écriture.
 
 ## Workflow nominal — Promote DEV (code) → PROD
 
-1. **La PR est fusionnée** sur `main`, sous sa protection, selon le principe P20 du journal des
-   principes : l'un des trois circuits que calcule `scripts/ci/merge-circuit.mjs`. Seul le circuit
-   faible est déclaré activé (décision 120) : l'App `automecanik-actions` y fusionne. La porte
-   d'ADR-124 est retirée (décision 132). Hors de ce circuit, l'owner fusionne sur une tête
-   épinglée. Un agent ne lance jamais de fusion et n'arme jamais d'auto-fusion (P20, P21) : il
-   remet le numéro de PR, le SHA de tête (40 caractères) et la commande de fusion épinglée. Dans
-   tous les cas la fusion est un push `main` : `ci.yml` déploie la pile PREPROD.
+1. Le contrôle requis `🚦 Circuit de fusion` vérifie la validation selon P20. Le propriétaire
+   décide ensuite de fusionner manuellement la tête validée sous la protection de `main`.
+   L'agent remet le numéro de PR et le SHA complet sans valider, activer la fusion automatique
+   ni fusionner. Le push sur `main` déclenche `ci.yml` pour PREPROD.
 2. Vérifier sur le run `ci.yml` du commit que `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et
    `🔦 Lighthouse Performance Audit` sont en `success` :
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.
    Le job `🧪 Deploy PREPROD` contrôle lui-même la version servie (`/health`, champ `revision`) ;
    PREPROD n'écoute que sur la boucle locale de l'hôte PROD. Un run annulé par une fusion suivante
-   ne valide pas son commit : prendre le dernier commit vert.
+   ne valide pas son commit. Si la décision du propriétaire nomme un lot (P20), seul le commit issu
+   de la fusion de ce lot convient : sans contrôles verts sur lui, s'arrêter et reposer la question.
 3. **L'owner pose le tag semver** sur ce commit et le pousse, après avoir noté le tag `v*` de la
    version en service, qui sert de point de retour (voir Rollback) ; le hook
    `pretool-bash-guard.sh` bloque ce geste pour un agent :

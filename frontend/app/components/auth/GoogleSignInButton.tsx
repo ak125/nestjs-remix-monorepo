@@ -66,7 +66,12 @@ export function GoogleSignInButton({
   }
 
   return (
+    /* translate="no" — anti insertBefore NotFoundError (Sentry PROD 2026-12-22,
+       /login, même cause racine que PR #1187 home) : la traduction navigateur
+       déplace le libellé dans des <font> ; au clic, React insère le spinner
+       avant ce libellé, qui n'est plus enfant du bouton. */
     <Button
+      translate="no"
       type="button"
       variant="oauth"
       size="lg"

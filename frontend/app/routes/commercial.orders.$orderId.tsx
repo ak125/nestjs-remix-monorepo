@@ -17,7 +17,7 @@ import {
   User,
   XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -28,8 +28,18 @@ import {
 } from "react-router";
 import { toast } from "sonner";
 
+import { OrderCustomerMailPanel } from "~/components/admin/OrderCustomerMailPanel";
 import { OrderLineSupplierPanel } from "~/components/admin/OrderLineSupplierPanel";
 import { SupplierOrderPreparationPanel } from "~/components/admin/SupplierOrderPreparationPanel";
+import {
+  OrderCancelOriginField,
+  type CancelOrigin,
+} from "~/components/orders/OrderCancelOriginField";
+import {
+  paymentVoidUnavailableText,
+  readPaymentVoid,
+  type PaymentVoidRead,
+} from "~/components/orders/payment-void";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -92,7 +102,21 @@ export const loader = async ({
     if (!result.success || !result.data)
       throw new Response("Commande introuvable", { status: 404 });
 
-    return { order: result.data };
+    // Complément BM n° 2 : paiement annulé ou remboursé dans Paybox.
+    let paymentVoid: PaymentVoidRead;
+    try {
+      paymentVoid = await readPaymentVoid(
+        await fetch(
+          `http://127.0.0.1:3000/api/admin/orders/${encodeURIComponent(orderId)}/billing/payment-void`,
+          { headers: { Cookie: cookie } },
+        ),
+      );
+    } catch (e) {
+      logger.error("Lecture de l'état d'encaissement impossible:", e);
+      paymentVoid = { status: "unavailable", httpStatus: null };
+    }
+
+    return { order: result.data, paymentVoid };
   } catch (error) {
     if (error instanceof Response) throw error;
     logger.error("Erreur chargement commande:", error);
@@ -133,7 +157,10 @@ export const action = async ({
         break;
       case "cancel":
         apiUrl = `http://127.0.0.1:3000/api/admin/orders/${orderId}/cancel`;
-        body = JSON.stringify({ reason: formData.get("reason") });
+        body = JSON.stringify({
+          reason: formData.get("reason"),
+          origin: formData.get("origin") || undefined,
+        });
         break;
       case "deliver":
         apiUrl = `http://127.0.0.1:3000/api/admin/orders/${orderId}/deliver`;
@@ -151,7 +178,16 @@ export const action = async ({
       return data({ error: err.message || "Erreur" }, { status: 500 });
     }
 
-    return { success: true, message: `Action "${intent}" executee` };
+    const payload = await res.json().catch(() => null);
+    return {
+      success: true,
+      cancelledOrderId: intent === "cancel" ? orderId : null,
+      noMailSent: payload?.customerMail?.status === "not-sent",
+      message:
+        typeof payload?.message === "string"
+          ? payload.message
+          : `Action "${intent}" executee`,
+    };
   } catch {
     return data({ error: "Erreur serveur" }, { status: 500 });
   }
@@ -191,9 +227,11 @@ function AddressBlock({
 
 // PAGE
 export default function CommercialOrderDetailPage() {
-  const { order } = useLoaderData<typeof loader>();
+  const { order, paymentVoid } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<{
     success?: boolean;
+    cancelledOrderId?: string | null;
+    noMailSent?: boolean;
     message?: string;
     error?: string;
   }>();
@@ -201,6 +239,31 @@ export default function CommercialOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [showShipForm, setShowShipForm] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
+
+  const [cancelOrigin, setCancelOrigin] = useState<CancelOrigin>("");
+
+  // Après une annulation, la fiche ouvre « Écrire au client » sur un texte à
+  // relire, sauf si un mail est parti ou a pu partir.
+  const [cancelled, setCancelled] = useState<{
+    orderId: string;
+    at: number;
+    noMailSent: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (fetcher.data?.success && fetcher.data.cancelledOrderId) {
+      setCancelled({
+        orderId: fetcher.data.cancelledOrderId,
+        at: Date.now(),
+        noMailSent: fetcher.data.noMailSent === true,
+      });
+      // Le message en haut de fiche est hors écran : la page descend jusqu'à
+      // « Écrire au client », et sur mobile les actions sont en bas.
+      toast.info(fetcher.data.message, {
+        id: `annulation-${fetcher.data.cancelledOrderId}`,
+        duration: 15_000,
+      });
+    }
+  }, [fetcher.data]);
 
   const isSubmitting = fetcher.state !== "idle";
   const customer = order.customer;
@@ -211,6 +274,7 @@ export default function CommercialOrderDetailPage() {
   const postback = order.postback;
   const isPaid = order.ord_is_pay === "1";
   const isCancelled = order.ord_ords_id === "2";
+  const voided = paymentVoid.status === "ok" ? paymentVoid.mark : null;
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -256,6 +320,14 @@ export default function CommercialOrderDetailPage() {
             <Badge className={getPaymentBadgeColor(order.ord_is_pay)}>
               {getPaymentLabel(order.ord_is_pay)}
             </Badge>
+            {voided && (
+              <Badge
+                data-testid="payment-void-badge"
+                className="bg-red-100 text-red-800 border-red-300"
+              >
+                {voided.label}
+              </Badge>
+            )}
             {postback?.status === "completed" && (
               <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
                 Paybox OK
@@ -263,6 +335,15 @@ export default function CommercialOrderDetailPage() {
             )}
           </div>
         </div>
+
+        {paymentVoid.status === "unavailable" && (
+          <div
+            role="alert"
+            className="mb-4 p-3 bg-amber-50 text-amber-900 rounded-lg text-sm"
+          >
+            {paymentVoidUnavailableText(paymentVoid.httpStatus)}
+          </div>
+        )}
 
         {/* Feedback */}
         {fetcher.data?.error && (
@@ -388,6 +469,16 @@ export default function CommercialOrderDetailPage() {
               </CardContent>
             </Card>
 
+            <OrderCustomerMailPanel
+              orderId={order.ord_id}
+              cancelledAt={
+                cancelled && cancelled.orderId === order.ord_id
+                  ? cancelled.at
+                  : null
+              }
+              openAfterCancel={cancelled?.noMailSent === true}
+            />
+
             {/* Adresses */}
             {(order.ord_billing_snapshot || order.ord_shipping_snapshot) && (
               <Card>
@@ -434,7 +525,25 @@ export default function CommercialOrderDetailPage() {
                     Marquer payee
                   </Button>
                 )}
-                {!showShipForm ? (
+                {voided ? (
+                  <div className="space-y-1">
+                    <Button
+                      className="w-full justify-start"
+                      variant="outline"
+                      disabled
+                      title={voided.label}
+                    >
+                      <Truck className="w-4 h-4 mr-2" />
+                      Expedier
+                    </Button>
+                    <p
+                      data-testid="ship-disabled-reason"
+                      className="text-xs text-red-700"
+                    >
+                      {voided.label} : expédition et facture désactivées.
+                    </p>
+                  </div>
+                ) : !showShipForm ? (
                   <Button
                     className="w-full justify-start"
                     variant="outline"
@@ -515,6 +624,11 @@ export default function CommercialOrderDetailPage() {
                       rows={3}
                       className="w-full px-3 py-2 border rounded-md text-sm resize-none"
                     />
+                    <OrderCancelOriginField
+                      value={cancelOrigin}
+                      onChange={setCancelOrigin}
+                      mailActive={paymentVoid.status === "ok"}
+                    />
                     <div className="flex gap-2">
                       <Button
                         size="sm"
@@ -526,9 +640,11 @@ export default function CommercialOrderDetailPage() {
                           }
                           handleAction("cancel", {
                             reason: cancelReason.trim(),
+                            origin: cancelOrigin,
                           });
                           setShowCancelForm(false);
                           setCancelReason("");
+                          setCancelOrigin("");
                         }}
                         disabled={isSubmitting}
                       >
@@ -540,6 +656,7 @@ export default function CommercialOrderDetailPage() {
                         onClick={() => {
                           setShowCancelForm(false);
                           setCancelReason("");
+                          setCancelOrigin("");
                         }}
                       >
                         Annuler

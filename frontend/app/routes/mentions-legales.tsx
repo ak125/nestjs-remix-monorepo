@@ -1,5 +1,6 @@
 // Route: /mentions-legales -> Mentions légales
 import { type LoaderFunctionArgs, type MetaFunction } from "react-router";
+import { type GammePhotoCredits } from "~/components/content/ImageCredits";
 import { getInternalApiUrl } from "~/utils/internal-api.server";
 
 // SEO Page Role (Phase 5 - Quasi-Incopiable)
@@ -36,7 +37,22 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData: data }) => {
   ];
 };
 
+/** Auteurs des photos, par gamme ; null si la lecture échoue, ce que la page dit. */
+async function loadPhotoCredits(): Promise<GammePhotoCredits[] | null> {
+  try {
+    const response = await fetch(`${API_URL}/api/support/legal/photo-credits`, {
+      headers: { Accept: "application/json" },
+    });
+    if (response.ok) return (await response.json()) as GammePhotoCredits[];
+    logger.error("Crédits photos illisibles :", response.status);
+  } catch (error) {
+    logger.error("Crédits photos illisibles :", error);
+  }
+  return null;
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
+  const photoCredits = await loadPhotoCredits();
   try {
     const response = await fetch(`${API_URL}/api/support/legal/ariane/ml`, {
       headers: { Accept: "application/json" },
@@ -54,6 +70,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
           breadcrumb: dbPage.breadcrumb,
           indexable: false,
         },
+        photoCredits,
         fromDB: true,
       };
     }
@@ -71,6 +88,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       breadcrumb: "Mentions légales",
       indexable: false,
     },
+    photoCredits,
     fromDB: false,
   };
 }

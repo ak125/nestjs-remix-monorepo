@@ -1,16 +1,12 @@
-import { type RagData, type BuilderResult, NEG_SCHEMA } from './types';
+import { type RagData, type BuilderResult, NEG_PHOTO } from './types';
 import { scoreExplodedView } from './in-article-selection';
 
 /**
- * EXPLODED_VIEW — Vue éclatée montage/fixation (salvage R3 buildFixationPrompt).
+ * EXPLODED_VIEW — Photo de la pièce déposée et de ses points de fixation
+ * (salvage R3 buildFixationPrompt ; l'identifiant historique est gardé).
  *
- * [A] schéma technique / manuel d'atelier
- * [B] fond blanc pur, style manuel de service
- * [C] pièce en vue éclatée, points de fixation numérotés
- * [D] illustration technique, repères numérotés, flèches de couple
- * [E] composition manuel d'atelier, guide d'orientation
- * [F] no photo, no hands, no logo
- * [G] confiance au montage, anticipation des outils et étapes
+ * Une vraie photo, sans repère ni flèche : la pièce montrée ne donne ni le
+ * couple ni l'emplacement d'un autre montage.
  *
  * RAG : installation.tools[], installation.steps[], installation.prerequisite
  */
@@ -19,7 +15,6 @@ export function buildExplodedViewPrompt(
   rag: RagData | null,
 ): BuilderResult {
   const fieldsUsed: string[] = [];
-  const n = pgName.toLowerCase();
 
   const tools = rag?.installation?.tools ?? [];
   if (tools.length) fieldsUsed.push('installation.tools');
@@ -39,12 +34,12 @@ export function buildExplodedViewPrompt(
     .join(', ');
 
   const prompt = [
-    `Schéma technique d'atelier automobile, style vue éclatée, fond blanc pur, repères numérotés, illustration professionnelle de manuel de service.`,
-    `Vue éclatée du ${pgName} : points de montage et de fixation.`,
-    `Montre ${tool1} et ${tool2} en usage, positions de vis numérotées, flèches d'indication de couple.`,
-    firstSteps ? `Étapes clés illustrées : ${firstSteps}.` : '',
+    `Photo autorisée d'une pièce réelle, gros plan net, lumière d'atelier.`,
+    `${pgName} déposé, points de montage et de fixation visibles.`,
+    `Outils posés à côté : ${tool1} et ${tool2}.`,
+    firstSteps ? `Étapes concernées : ${firstSteps}.` : '',
     prerequisite ? `Préparation : ${prerequisite.slice(0, 60)}.` : '',
-    `Guide d'orientation du composant, annotations en français, style manuel d'atelier.`,
+    `Aucun texte, aucune flèche, aucun véhicule.`,
     `Format 4:3.`,
   ]
     .filter(Boolean)
@@ -52,9 +47,9 @@ export function buildExplodedViewPrompt(
 
   return {
     prompt,
-    neg: NEG_SCHEMA + ', assembled part, single intact part',
-    alt: `Schéma démontage ${n}`,
-    caption: `${pgName} — schéma de montage et fixation`,
+    neg: NEG_PHOTO,
+    alt: `${pgName} : pièce déposée`,
+    caption: `${pgName} : points de fixation, pièce déposée`,
     ragFieldsUsed: fieldsUsed,
     richnessScore: scoreExplodedView(rag),
   };

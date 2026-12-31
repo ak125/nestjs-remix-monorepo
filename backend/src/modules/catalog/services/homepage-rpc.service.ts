@@ -22,6 +22,7 @@ import { DatabaseException, ErrorCodes } from '@common/exceptions';
  */
 @Injectable()
 export class HomepageRpcService extends SupabaseBaseService {
+  private readonly familiesCacheKey = 'homepage:families:v3';
   protected override readonly logger = new Logger(HomepageRpcService.name);
 
   // TTL Cache: 30 minutes pour données homepage (Phase 2 perf: families/brands changent rarement)
@@ -172,7 +173,7 @@ export class HomepageRpcService extends SupabaseBaseService {
    */
   async getHomepageFamilies() {
     const startTime = performance.now();
-    const cacheKey = 'homepage:families:v2';
+    const cacheKey = this.familiesCacheKey;
 
     const cached = await this.cacheService.get<unknown>(cacheKey);
     if (cached) {
@@ -357,7 +358,7 @@ export class HomepageRpcService extends SupabaseBaseService {
     const cacheKey = this.getCacheKey();
     await Promise.all([
       this.cacheService.del(cacheKey),
-      this.cacheService.del('homepage:families:v1'),
+      this.cacheService.del(this.familiesCacheKey),
       this.cacheService.del('homepage:below-fold:v2'),
     ]);
     this.logger.log(
@@ -372,7 +373,7 @@ export class HomepageRpcService extends SupabaseBaseService {
     const startTime = performance.now();
     try {
       // Warm BOTH keys awaited by the home loader:
-      //   - homepage:families:v1   (above-fold, blocks SSR via _index.tsx loader await)
+      //   - homepage:families:v3   (above-fold, blocks SSR via _index.tsx loader await)
       //   - homepage:below-fold:v2 (deferred but still nice to have warm)
       // Without families warming, first Lighthouse hit = CACHE MISS = SSR blocked
       // 1-3s on cold Supabase; FCP/TTI baseline ~10s on perf-gates CI.

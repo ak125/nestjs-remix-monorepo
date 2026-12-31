@@ -13,7 +13,9 @@
  *     la fonction (marque, modèle, type_display de getTypesByModel) ;
  *   - erreur PostgREST relevée telle quelle (même valeur qu'un `.from()`), refus
  *     du gate relevé tel quel, aucune requête après un refus ;
- *   - `callRpc` sans options : appel `rpc(nom, params)` inchangé.
+ *   - `callRpc` sans options : appel `rpc(nom, params)` inchangé ;
+ *   - toute colonne de tri figure dans `select` : PostgREST trie le résultat
+ *     d'une fonction après projection et répond sinon 42703 (mandat JV-3).
  *
  * Constructeur SupabaseBaseService contourné par Object.create ; `supabase.rpc`
  * rend un double qui enregistre la chaîne PostgREST appliquée.
@@ -141,15 +143,16 @@ describe('VehicleBrandsService — lectures DEFINER', () => {
       {
         name: 'get_vehicle_api_brand_models',
         args: [{ p_marque_id: 5 }, { get: true }],
-        chain: [['select', 'modele_id']],
+        chain: [['select', 'modele_id, modele_year_from, modele_year_to']],
       },
       {
         name: 'get_vehicle_api_types_by_models',
         args: [{ p_modele_ids: ['501', '502'] }, { get: true }],
         chain: [
-          ['select', 'type_year_from, type_year_to'],
+          ['select', 'type_id, type_modele_id, type_year_from, type_year_to'],
           ['eq', 'type_display', '1'],
           ['not', 'type_year_from', 'is', null],
+          ['order', 'type_id'],
           ['range', 0, 999],
         ],
       },
@@ -244,7 +247,7 @@ describe('VehicleModelsService — lectures DEFINER', () => {
 });
 
 describe('VehicleTypesService — lecture DEFINER', () => {
-  it('page sans année hors limites : renvoie le total et une page vide', async () => {
+  it('consultation complète hors limites : renvoie le total et une page vide', async () => {
     const { svc, calls } = make(VehicleTypesService.prototype, [
       {
         data: null,
@@ -252,7 +255,9 @@ describe('VehicleTypesService — lecture DEFINER', () => {
       },
       { data: [{ type_id: 7 }], error: null, count: 1 },
     ]);
-    await expect(svc.getTypesByModel(601, { page: 1 })).resolves.toMatchObject({
+    await expect(
+      svc.getTypesByModel(601, { page: 1, includeHistorical: true }),
+    ).resolves.toMatchObject({
       data: [],
       total: 1,
       page: 1,
@@ -269,7 +274,11 @@ describe('VehicleTypesService — lecture DEFINER', () => {
   });
   it('getTypesByModel : modèle et type_display portés par la fonction', async () => {
     const { svc, calls } = make(VehicleTypesService.prototype, [
-      { data: [{ type_id: 7 }], error: null, count: 1 },
+      {
+        data: [{ type_id: 7, type_year_from: '2008' }],
+        error: null,
+        count: 1,
+      },
     ]);
     const res = await svc.getTypesByModel(601, {
       search: '320',
@@ -281,8 +290,8 @@ describe('VehicleTypesService — lecture DEFINER', () => {
         args: [{ p_modele_id: '601' }, { get: true, count: 'exact' }],
         chain: [
           ['select', '*'],
-          ['limit', 50],
-          ['range', 0, 49],
+          ['limit', 1000],
+          ['range', 0, 999],
           ['ilike', 'type_name', '%320%'],
           ['order', 'type_name'],
           ['order', 'type_id'],
@@ -290,6 +299,199 @@ describe('VehicleTypesService — lecture DEFINER', () => {
       },
     ]);
     expect(res).toMatchObject({ data: [{ type_id: 7 }], total: 1 });
+  });
+});
+
+describe('Contrat de colonnes PostgREST des lectures DEFINER', () => {
+  type Row = Record<string, string | number | null>;
+  const PAGE_MAX = 1000;
+
+  /**
+   * Double qui exécute la chaîne : filtre, tri, coupe, projection. Il refuse,
+   * comme PostgREST, un tri sur une colonne absente de `select`, et rend les
+   * lignes non départagées dans un ordre différent à chaque appel.
+   */
+  function makeStrict<T>(
+    proto: T,
+    tables: Record<string, Row[]>,
+    failure?: { name: string; from: number; error: unknown },
+  ) {
+    const built = make(proto, []);
+    const pages: Row[][] = [];
+    let turn = 0;
+    const rpc = jest.fn((name: string) => {
+      const chain: Step[] = [];
+      const args = (method: string) =>
+        chain.filter(([m]) => m === method).map(([, ...a]) => a);
+      const run = () => {
+        const select = String(args('select')[0]?.[0] ?? '*');
+        const columns = select.split(',').map((c) => c.trim());
+        const sorts = args('order').map(([c]) => String(c));
+        const missing = sorts.find(
+          (c) => select !== '*' && !columns.includes(c),
+        );
+        if (missing)
+          return {
+            data: null,
+            error: {
+              code: '42703',
+              message: `column record.${missing} does not exist`,
+              details: null,
+              hint: null,
+            },
+          };
+        const [from, to] = (args('range')[0] ?? [0, PAGE_MAX - 1]) as number[];
+        if (failure?.name === name && failure.from === from)
+          return { data: null, error: failure.error };
+        let rows = (tables[name] ?? []).filter(
+          (r) =>
+            args('eq').every(
+              ([c, v]) => String(r[c as string]) === String(v),
+            ) &&
+            args('not').every(([c]) => r[c as string] !== null) &&
+            args('in').every(([c, v]) =>
+              (v as unknown[]).map(String).includes(String(r[c as string])),
+            ),
+        );
+        const count = rows.length;
+        const shift = count ? (turn++ * 617) % count : 0;
+        rows = [...rows.slice(shift), ...rows.slice(0, shift)].sort((a, b) => {
+          for (const c of sorts) {
+            const [x, y] = [String(a[c]), String(b[c])];
+            if (x !== y) return x < y ? -1 : 1;
+          }
+          return 0;
+        });
+        const page = rows.slice(from, Math.min(to + 1, from + PAGE_MAX));
+        if (name === 'get_vehicle_api_types_by_models') pages.push(page);
+        const data = page.map((r) =>
+          select === '*'
+            ? r
+            : Object.fromEntries(columns.map((c) => [c, r[c] ?? null])),
+        );
+        return { data, error: null, count };
+      };
+      const builder: Record<string, unknown> = {
+        then: (ok: (r: unknown) => unknown, ko: (e: unknown) => unknown) =>
+          Promise.resolve().then(run).then(ok, ko),
+      };
+      for (const m of ['select', 'eq', 'not', 'in', 'limit', 'range', 'order'])
+        builder[m] = (...a: unknown[]) => {
+          chain.push([m, ...a]);
+          return builder;
+        };
+      return builder;
+    });
+    (built.svc as unknown as { supabase: unknown }).supabase = { rpc };
+    return { svc: built.svc, logger: built.logger, rpc, pages };
+  }
+
+  const type = (
+    id: number,
+    from: number,
+    to: number,
+    extra: Row = {},
+  ): Row => ({
+    type_id: String(id),
+    type_name: 'même nom',
+    type_modele_id: '501',
+    type_display: '1',
+    type_fuel: 'Diesel',
+    type_year_from: String(from),
+    type_year_to: String(to),
+    ...extra,
+  });
+  const MODEL: Row = {
+    modele_id: 501,
+    modele_name: 'M',
+    modele_display: 1,
+    modele_year_from: 1990,
+    modele_year_to: 2026,
+  };
+  const tables = (types: Row[]) => ({
+    get_vehicle_api_brands: [
+      { marque_id: 5, marque_name: 'A', marque_display: 1 },
+    ],
+    get_vehicle_api_brand_models: [MODEL],
+    get_vehicle_api_types_by_models: types,
+    get_vehicle_api_model_types: types,
+  });
+  const years = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => to - i);
+  // 2 400 versions de même période, et trois versions seules à couvrir leur
+  // année, placées par `type_id` dans chacune des trois pages.
+  const MANY = [
+    ...Array.from({ length: 2400 }, (_, i) => type(10001 + i * 2, 2005, 2006)),
+    type(10002, 2001, 2001),
+    type(12400, 2012, 2012),
+    type(14700, 2020, 2020),
+  ];
+
+  it('chaque lecture du sélecteur trie sur des colonnes demandées', async () => {
+    const data = tables([type(1, 2008, 2010), type(2, 2008, 2010)]);
+    const brands = makeStrict(VehicleBrandsService.prototype, data).svc;
+    const models = makeStrict(VehicleModelsService.prototype, data).svc;
+    const types = makeStrict(VehicleTypesService.prototype, data).svc;
+    expect((await brands.getBrands()).data).toHaveLength(1);
+    expect((await brands.getYearsByBrand(5)).data.map((y) => y.year)).toEqual([
+      2010, 2009, 2008,
+    ]);
+    for (const options of [{}, { year: 2009 }, { includeHistorical: true }]) {
+      expect((await models.getModelsByBrand(5, options)).data).toHaveLength(1);
+      expect((await types.getTypesByModel(501, options)).data).toHaveLength(2);
+    }
+  });
+
+  it('années : plus de mille versions ex aequo, chaque page lue une fois sans perte ni doublon', async () => {
+    const { svc, pages } = makeStrict(
+      VehicleBrandsService.prototype,
+      tables(MANY),
+    );
+    const res = await svc.getYearsByBrand(5);
+    expect(pages.map((p) => p.length)).toEqual([1000, 1000, 403]);
+    const read = pages.flat().map((r) => r.type_id);
+    expect(new Set(read).size).toBe(MANY.length);
+    expect(res.data.map((y) => y.year)).toEqual([2020, 2012, 2006, 2005, 2001]);
+    expect(res.total).toBe(5);
+  });
+
+  it('années : exactement mille versions, la page suivante vide termine la lecture', async () => {
+    const { svc, pages } = makeStrict(
+      VehicleBrandsService.prototype,
+      tables(MANY.slice(0, 1000)),
+    );
+    const res = await svc.getYearsByBrand(5);
+    expect(pages.map((p) => p.length)).toEqual([1000, 0]);
+    expect(res.data.map((y) => y.year)).toEqual([2006, 2005]);
+  });
+
+  it('années : versions masquées ou sans début écartées, plancher 2000 tenu', async () => {
+    const { svc } = makeStrict(
+      VehicleBrandsService.prototype,
+      tables([
+        type(1, 1997, 2002),
+        type(2, 1992, 1999),
+        type(3, 2015, 2016, { type_display: '0' }),
+        type(4, 2018, 2019, { type_year_from: null }),
+      ]),
+    );
+    const res = await svc.getYearsByBrand(5);
+    expect(res.data.map((y) => y.year)).toEqual(years(2000, 2002));
+  });
+
+  it('années : un échec à la deuxième page remonte, sans liste partielle', async () => {
+    const error = { code: '57014', message: 'canceling statement' };
+    const { svc, logger, pages } = makeStrict(
+      VehicleBrandsService.prototype,
+      tables(MANY),
+      { name: 'get_vehicle_api_types_by_models', from: 1000, error },
+    );
+    await expect(svc.getYearsByBrand(5)).rejects.toBe(error);
+    expect(pages).toHaveLength(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Erreur getYearsByBrand (types):',
+      error,
+    );
   });
 });
 

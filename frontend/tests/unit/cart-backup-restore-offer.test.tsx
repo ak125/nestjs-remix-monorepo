@@ -120,7 +120,7 @@ describe("cart — sauvegarde locale et offre de restauration", () => {
     seedBackup();
     renderCart({ data: emptyCart() });
     expect(
-      await screen.findByText(/Votre panier precedent contenait 2 articles/),
+      await screen.findByText(/Votre panier précédent contenait 2 articles/),
     ).toBeTruthy();
     expect(localStorage.getItem(BACKUP_KEY)).not.toBeNull();
   });

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-RAG Linter — Scan 232 gamme .md files for anglicismes + out-of-scope terms.
+RAG Linter — Scan gamme .md files, SQL text migrations and WIKI files for foreign words + out-of-scope terms.
 
 Detects:
-  - English technical terms (spin-on, OEM, OES, longlife, etc.)
+  - Foreign words and passages (list and exceptions: langue-francaise.json)
   - Out-of-scope R1 voiture terms (centrifuge, briggs stratton, tracteur, etc.)
   - Ambiguous terms that may need review (hydraulique in variants context)
 
@@ -18,6 +18,7 @@ Usage:
     python3 scripts/seo/rag-lint.py --markdown --output .spec/reports/rag-lint-2026-04-13.md
     python3 scripts/seo/rag-lint.py --gamme filtre-a-huile
     python3 scripts/seo/rag-lint.py --critical-only
+    python3 scripts/seo/rag-lint.py --francais backend/supabase/migrations/<migration>.sql
 """
 from __future__ import annotations
 import os
@@ -25,6 +26,7 @@ import re
 import sys
 import json
 import argparse
+import html
 from collections import defaultdict, Counter
 from pathlib import Path
 from typing import Optional
@@ -35,60 +37,9 @@ RAG_DIR = Path('/opt/automecanik/rag/knowledge/gammes')
 
 # Severity: 'critical' = must be cleaned, 'warning' = review manually
 #
-# JARGON ACCEPTE (non flagge) : OEM, OES, longlife, aftermarket, by-pass
-# Ces termes sont du vocabulaire technique auto FR accepte par les pros.
-# Les nettoyer casserait la semantique sans gain SEO reel.
-#
-# by-pass: utilise en contexte technique auto (clapet by-pass filtration,
-# by-pass ralenti injection, by-pass thermostat refroidissement, vanne IAC).
-#
+# Les mots etrangers acceptes ou a remplacer sont dans langue-francaise.json,
+# liste unique lue ici et par le mode --francais.
 RULES: list[dict] = [
-    # --- Anglicismes techniques critical (vrais anglicismes gratuits) ---
-    {
-        'id': 'EN_SPIN_ON',
-        'severity': 'critical',
-        'category': 'anglicisme',
-        'pattern': r'\bspin[- ]on\b',
-        'suggestion': 'vissable | filtre a visser',
-        'description': 'Anglicisme pour filtre a visser',
-    },
-    {
-        'id': 'EN_MULTI_PASS',
-        'severity': 'critical',
-        'category': 'anglicisme',
-        'pattern': r'\bmulti[- ]pass\b',
-        'suggestion': 'multi-passage',
-        'description': 'Anglicisme pour filtration multi-passage',
-    },
-    # EN_BY_PASS supprime : by-pass est un terme technique auto accepte (meme
-    # statut que OEM/OES). Utilise dans : clapet by-pass filtration,
-    # by-pass ralenti injection, by-pass thermostat refroidissement, vanne IAC.
-    {
-        'id': 'EN_ANTI_DRAIN',
-        'severity': 'critical',
-        'category': 'anglicisme',
-        'pattern': r'\banti[- ]?drain[- ]?back\b',
-        'suggestion': 'anti-retour | clapet anti-retour',
-        'description': 'Anglicisme anti-drain-back',
-    },
-    {
-        'id': 'EN_INSERT_FILTRATION',
-        'severity': 'warning',
-        'category': 'anglicisme',
-        # Only flag 'insert' when it appears near 'filtre' context
-        'pattern': r'\binsert\b(?=.{0,60}filtr)',
-        'suggestion': 'cartouche | element filtrant',
-        'description': 'Anglicisme insert en contexte filtration',
-    },
-    {
-        'id': 'EN_BOOSTER',
-        'severity': 'warning',
-        'category': 'anglicisme',
-        'pattern': r'\bbooster\b',
-        'suggestion': 'amplificateur | renforcement',
-        'description': 'Anglicisme booster',
-    },
-
     # --- Out of scope R1 voiture (critical) ---
     {
         'id': 'SCOPE_CENTRIFUGE',
@@ -196,6 +147,63 @@ RULES: list[dict] = [
 ]
 
 
+# ─── TEXTE AFFICHE : FRANCAIS OBLIGATOIRE ──────────────────────────────
+
+LANGUE = json.loads((Path(__file__).parent / 'langue-francaise.json').read_text(encoding='utf-8'))
+
+
+def _anglicisme_rules() -> list[dict]:
+    return [{
+        'id': 'EN_' + re.sub(r'\W+', '_', r['remplacer_par']).strip('_').upper(),
+        'severity': 'warning' if r.get('avertir') else 'critical',
+        'category': 'anglicisme',
+        'pattern': r'(?<![\w-])(?:' + r['motif'] + r')(?![\w-])',
+        'suggestion': r['remplacer_par'],
+        'description': 'Mot etranger a remplacer',
+    } for r in LANGUE['a_remplacer']]
+
+
+RULES += _anglicisme_rules()
+
+_WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
+_FR = set(LANGUE['mots_francais'].split())
+_ETR = {k: set(v.split()) - _FR for k, v in LANGUE['mots_etrangers'].items()}
+_NOMS = re.compile('|'.join(re.escape(n) for n in sorted(LANGUE['noms_propres'], key=len, reverse=True)), re.I)
+_ACCEPTES = re.compile(r'(?<![\w-])(?:' + '|'.join(
+    re.escape(m) for m in sorted((m for g in LANGUE['acceptes'] for m in g['mots']), key=len, reverse=True)
+) + r')(?![\w-])', re.I)
+_NEUTRE = re.compile(r'https?://\S+|<[^>]*>|\[\[[^\]]*\]\]|\]\([^)]*\)|`[^`]*`')
+
+
+def _phrases(text: str) -> list[str]:
+    return [p.strip() for p in re.split(r'(?<=[.!?;:])\s+|\n+|\\n', text) if p.strip()]
+
+
+def check_french(text: str) -> list[dict]:
+    """Refus d'un texte affiche : mots a remplacer, puis passages en langue etrangere."""
+    out = []
+    text = _NOMS.sub(' ', _NEUTRE.sub(' ', html.unescape(text)))
+    for phrase in _phrases(text):
+        for rule in compile_rules(_anglicisme_rules()):
+            for m in rule['regex'].finditer(phrase):
+                out.append({'rule_id': rule['id'], 'severity': rule['severity'], 'match': m.group(0),
+                            'context': phrase[:120], 'suggestion': rule['suggestion']})
+        mots = [m.lower() for m in _WORD.findall(_ACCEPTES.sub(' ', phrase))]
+        francais = sum(m in _FR for m in mots)
+        for langue, liste in _ETR.items():
+            vus = [m in liste for m in mots]
+            # Deux mots anglais qui se suivent, meme dans une phrase francaise
+            # (« Throttle Position Sensor »), ou une phrase a majorite etrangere.
+            suite = langue == 'en' and any(a and b for a, b in zip(vus, vus[1:]))
+            distincts = len({m for m, v in zip(mots, vus) if v})
+            if suite or (distincts >= 3 and distincts > francais):
+                out.append({'rule_id': 'LANGUE_' + langue.upper(), 'severity': 'critical',
+                            'match': ' '.join(m for m, v in zip(mots, vus) if v)[:80],
+                            'context': phrase[:120], 'suggestion': 'reecrire en francais'})
+                break
+    return out
+
+
 def compile_rules(rules: list[dict]) -> list[dict]:
     """Pre-compile regex patterns."""
     for rule in rules:
@@ -255,6 +263,80 @@ def scan_rag_dir(rag_dir: Path, rules: list[dict], filter_slug: Optional[str] = 
             results[md_file.name] = matches
 
     return results
+
+
+_SQL_TOKEN = re.compile(
+    r"--[^\n]*|/\*.*?\*/|(\$[A-Za-z_0-9]*\$)(.*?)\1|[eE]?'((?:[^'\\]|''|\\.)*)'", re.S)
+# Messages techniques, jamais affiches au client.
+_SQL_INTERNE = re.compile(r"(?:\bCOMMENT\s+ON\b[^;']*?\bIS|\bRAISE\s+\w+)\s*$", re.I)
+_TABLES_AFFICHEES = re.compile(
+    r'\b(?:UPDATE|INSERT\s+INTO)\s+(?:public\.)?"?(?:__seo_(?:gamme|equip_gamme|marque|type|r\d|brand_editorial|item_switch)'
+    r'|__blog_|___legal_pages|___meta_tags)', re.I)
+_SQL_CODE = re.compile(r'\b(?:BEGIN|DECLARE|SELECT|INSERT|UPDATE|RETURN)\b')
+_MARQUE = re.compile(r'^--\s*@texte-remplace\s*:\s*(.+?)\s*$', re.M)
+
+
+def sql_texts(sql: str) -> list[str]:
+    """Textes ecrits par une migration : chaines avec au moins une espace, hors commentaires."""
+    out = []
+    for m in _SQL_TOKEN.finditer(sql):
+        if m.group(1):
+            body = m.group(2)
+            out += sql_texts(body) if _SQL_CODE.search(body) else [body]
+        elif m.group(3) is not None and not _SQL_INTERNE.search(sql[max(0, m.start() - 200):m.start()]):
+            out.append(m.group(3).replace("''", "'"))
+    # Dans un JSON, ni les cles ni les valeurs d'un seul mot ("type": "warning") ne sont du texte.
+    return [re.sub(r'"\w+"\s*:\s*(?:"\w*")?', ' ', t) for t in out if ' ' in t.strip()]
+
+
+def _strings(node) -> list[str]:
+    if isinstance(node, dict):
+        return [s for k, v in node.items() if not _INTERNE.search(str(k)) for s in _strings(v)]
+    if isinstance(node, list):
+        return [s for v in node for s in _strings(v)]
+    return [node] if isinstance(node, str) and ' ' in node.strip() else []
+
+
+# Champs d'une fiche WIKI ou d'un export que le site n'affiche pas.
+_INTERNE = re.compile(r'(?:^|_)(?:sources?|evidence|refs?|citations?|quote|url|path|slug|license|provenance|status|hash|sha256|id)(?:_|$)')
+
+
+def displayed_texts(path: Path) -> list[str]:
+    raw = path.read_text(encoding='utf-8')
+    if path.suffix == '.sql':
+        return sql_texts(raw) if _TABLES_AFFICHEES.search(raw) else []
+    if path.suffix == '.json':
+        data = json.loads(raw)
+        return _strings(data.get('blocks', data) if isinstance(data, dict) else data)
+    if path.suffix == '.md' and raw.startswith('---'):
+        import yaml
+        fm = yaml.safe_load(raw.split('\n---', 1)[0][3:]) or {}
+        # Le site affiche les champs, pas le corps de la fiche.
+        return [str(fm.get('title', ''))] + _strings((fm.get('entity_data') or {}).get('editorial') or {})
+    return [raw]
+
+
+def run_french(paths: list[str]) -> int:
+    refus = 0
+    for p in map(Path, paths):
+        if p.name.endswith('.down.sql'):
+            continue  # Un retour arriere remet l'ancien texte.
+        # Une migration qui corrige un texte cite l'ancien : le declarer, passage par passage.
+        remplaces = [m.lower() for m in _MARQUE.findall(p.read_text(encoding='utf-8'))] if p.suffix == '.sql' else []
+        vus = set()
+        for texte in displayed_texts(p):
+            for r in remplaces:
+                texte = re.sub(re.escape(r), ' ', texte, flags=re.I)
+            for m in check_french(texte):
+                cle = (m['rule_id'], m['context'])
+                if cle in vus:
+                    continue
+                vus.add(cle)
+                bloque = m['severity'] == 'critical'
+                refus += bloque
+                print(f"{'REFUS' if bloque else 'A VOIR'} {p} | {m['match']} -> {m['suggestion']} | {m['context']}")
+    print(f'{refus} passage(s) refuse(s), {len(paths)} fichier(s) lu(s).')
+    return 1 if refus else 0
 
 
 def print_summary(results: dict, critical_only: bool = False):
@@ -396,7 +478,12 @@ def main():
     parser.add_argument('--output', type=str, help='Output file path (for --json or --markdown)')
     parser.add_argument('--gamme', type=str, help='Scan single gamme slug (e.g. filtre-a-huile)')
     parser.add_argument('--critical-only', action='store_true', help='Show only critical pollutions')
+    parser.add_argument('--francais', nargs='*', metavar='FICHIER',
+                        help='Refuse les passages en langue etrangere (migrations .sql, fiches .md, exports .json)')
     args = parser.parse_args()
+
+    if args.francais is not None:
+        sys.exit(run_french(args.francais))
 
     if not RAG_DIR.exists():
         print(f"ERROR: RAG directory not found: {RAG_DIR}")

@@ -61,6 +61,12 @@ interface LeadDetail {
     cst_mail: string | null;
     cst_phone: string | null;
   } | null;
+  /** Coordonnées saisies dans le formulaire de contact. */
+  contact?: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
 }
 
 type ActionData = { success?: boolean; error?: string };
@@ -284,6 +290,14 @@ export default function AdminLeadDetail() {
           </p>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
+          {lead.contact && (
+            <div>
+              <span className="font-medium">Demandeur :</span>{" "}
+              {lead.contact.name || "—"}
+              {lead.contact.email && <> — {lead.contact.email}</>}
+              {lead.contact.phone && <> — {lead.contact.phone}</>}
+            </div>
+          )}
           <div>
             <span className="font-medium">Client :</span> {customerName}
             {lead.customer?.cst_mail && <> — {lead.customer.cst_mail}</>}

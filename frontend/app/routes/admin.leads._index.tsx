@@ -51,6 +51,12 @@ interface Lead {
     cst_fname: string | null;
     cst_mail: string | null;
   } | null;
+  /** Coordonnées saisies dans le formulaire de contact. */
+  contact?: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
 }
 
 /**
@@ -295,7 +301,16 @@ export default function AdminLeadsIndex() {
                         {new Date(lead.msg_date).toLocaleDateString("fr-FR")}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        {customerDisplay(lead.customer)}
+                        <div>
+                          {lead.contact?.name || customerDisplay(lead.customer)}
+                        </div>
+                        {(lead.contact?.email || lead.contact?.phone) && (
+                          <div className="text-xs text-muted-foreground">
+                            {[lead.contact.email, lead.contact.phone]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 max-w-xs">
                         <Link

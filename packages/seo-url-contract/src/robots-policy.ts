@@ -19,6 +19,9 @@
  * explorables pour que noindex et canonical soient lus. Aucun autre groupe ne
  * change. Hors production, tout est bloqué.
  *
+ * Décision owner 2026-12-30 : PerplexityBot (index de recherche) n'a plus de
+ * groupe propre et suit `User-agent: *`. Les robots d'entraînement restent bloqués.
+ *
  * Exposé via le sous-chemin `@repo/seo-url-contract/robots-policy`, PAS via le
  * barrel : le barrel (CommonJS) est importé par du code client, le gabarit n'a
  * rien à faire dans le bundle navigateur.
@@ -218,9 +221,6 @@ User-agent: Claude-Web
 Disallow: /
 
 User-agent: ClaudeBot
-Disallow: /
-
-User-agent: PerplexityBot
 Disallow: /
 
 User-agent: Google-Extended

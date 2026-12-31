@@ -488,7 +488,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:url", content: canonicalUrl },
-    { property: "og:image", content: data.ogImage || "https://www.automecanik.com/logo-og.webp" },
+    { property: "og:image", content: data.ogImage || "https://www.automecanik.com/logo-og-v2.webp" },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { property: "og:type", content: "website" },
@@ -498,7 +498,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
-    { name: "twitter:image", content: data.ogImage || "https://www.automecanik.com/logo-og.webp" },
+    { name: "twitter:image", content: data.ogImage || "https://www.automecanik.com/logo-og-v2.webp" },
     
     // ✅ Additionnels utiles
     { name: "author", content: "Automecanik" },

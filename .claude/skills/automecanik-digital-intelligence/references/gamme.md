@@ -49,9 +49,21 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
 
 ## 2. Rechercher
 
-- **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch sur
-  Google.fr, forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
+- **Meilleurs résultats de google.fr et de Google Images** : obligatoire, selon
+  [collecte](collecte.md), « Relevé des meilleurs résultats ». Une recherche WebSearch ne le remplace pas.
+- **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch,
+  forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
+- **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
+  en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
+  les images et nos vidéos.
+  Le relevé s'arrête quand une vidéo de plus n'apporte ni question, ni geste, ni erreur nouvelle ;
+  écrire cette raison. Une vidéo non vue se note `inaccessible`, jamais décrite d'après son titre ou
+  sa miniature.
+- **Comparer le relevé à la fiche WIKI** : chaque question, geste ou erreur est `couvert` (champ de
+  la fiche), `à sourcer` ou `écarté` (motif). « À sourcer » ouvre une recherche de source d'autorité ;
+  sans source, le sujet reste hors du texte. Une vidéo ne prouve jamais un fait technique, même très
+  vue, même quand plusieurs disent la même chose. Un geste contraire à une source se signale au 11.
 - **Sources d'autorité** : équipementiers de la gamme (ceux du catalogue, pas de mémoire),
   constructeurs (notices), normes et textes réglementaires. Les blogs de distributeurs ne
   comptent pas comme preuve d'un fait.
@@ -107,6 +119,11 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 
 ## 5. Rédiger, puis relire
 
+Pour R1 et R3, reprendre l’examen [médias §6 et §7](medias.md) du relevé initial avec
+les preuves de la table avant la rédaction. Contrôler chaque usage au retour de
+la relecture. Reporter le verdict dans la remise du 06, y compris pour le texte seul.
+Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche WIKI.
+
 - Rédiger **d'après la table seulement** (`04-contenu.md`). Chaque paragraphe porte en
   commentaire les identifiants des faits qu'il utilise. Une consigne de prudence générale
   (« suivre la notice du véhicule ») n'est pas un fait, mais elle ne doit rien affirmer d'autre.
@@ -123,11 +140,13 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 
 Le circuit est celui du [SKILL](../SKILL.md) §4. Dans le dossier :
 
-- `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur Codex ;
+- Pour R1 et R3, la ligne « Images et Google » en tête de `06-remise.md` ([pages-r](pages-r.md),
+  « Images et relevé Google »).
+- `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur (P52) ;
   les écarts entre texte et contenu servi ; la liste « à confirmer ».
 - `qualification-11.md` : faits de sécurité et valeurs chiffrées, retenus et à confirmer, avec
   sources et passages.
-- `demande-codex.md` (un par mission) : fichiers et points à relire ; préparée, non envoyée.
+- `demande-relecture.md` (un par mission) : fichiers et points à relire ; préparée, non envoyée.
 - Fiche WIKI : mise à jour de `proposals/<slug>.md` (ou révision déclarée `revision_of` d'une
   fiche promue) avec les faits retenus, au format du dépôt WIKI ; contrôles natifs lancés,
   blocages écrits ; aucun seuil abaissé, aucune promotion forcée.

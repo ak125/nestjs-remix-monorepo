@@ -24,6 +24,8 @@ export const CartIcon = memo(function CartIcon({
   return (
     <Link
       to="/cart"
+      // Navigation document : voir CartSidebarSimple.
+      reloadDocument
       rel="nofollow"
       className={`hover:text-blue-200 transition-colors relative inline-flex items-center ${className}`}
       aria-label="Panier"

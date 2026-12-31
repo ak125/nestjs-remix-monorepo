@@ -1,12 +1,12 @@
 ---
 name: content-audit
-description: "Audit contenu R2D2 universel : Intent-First, Evidence-First, Decision-First. Adapté aux 6 rôles de page (R1-R6). Score qualité /6 + rapport structuré."
-argument-hint: "[/url-path, file-path, ou page-role (R1|R2|R3|R4|R5|R6)]"
+description: "Audit contenu R2D2 universel : Intent-First, Evidence-First, Decision-First. Adapté aux rôles de page R1 à R8. Score qualité /6 + rapport structuré."
+argument-hint: "[/url-path, file-path, ou page-role (R1|R2|R3|R4|R5|R6|R7|R8)]"
 allowed-tools: Read, Grep, Glob
-version: "1.2"
+version: "1.3"
 ---
 
-# Content Audit R2D2 — v1.1
+# Content Audit R2D2 — v1.3
 
 Audit de contenu base sur le framework **R2D2** (Reponse → Decision → Details → Deploiement).
 
@@ -64,16 +64,19 @@ Le role est declare dans `handle.pageRole` via `createPageRoleMeta(PageRole.XX_Y
 | `pieces.$slug` | R1_ROUTER |
 | `pieces.$gamme.$marque.$modele.$type*` | R2_PRODUCT |
 | `products.$id` | R2_PRODUCT |
-| `blog-pieces-auto.*` | R3_CONSEILS (ex-R3_BLOG, déprécié — voir `legacy-canon-map.md`) |
+| `blog-pieces-auto.*` (hors lignes plus precises de ce tableau) | R3_CONSEILS (ex-R3_BLOG, déprécié — voir `legacy-canon-map.md`) |
 | `blog-pieces-auto.guide-achat.*` | R6_GUIDE_ACHAT |
 | `reference-auto.*` | R4_REFERENCE |
 | `diagnostic-auto.*` | R5_DIAGNOSTIC |
-| `constructeurs.*` | R1_ROUTER |
+| `constructeurs.$brand[.]html` | R7_BRAND |
+| `constructeurs.$brand.$model.$type*` | R8_VEHICLE |
+| `constructeurs.$` | aucun audit : route d'erreur (404/410), meme si son `handle` declare encore `R1_ROUTER` |
+| `blog-pieces-auto.auto.*` | aucun role dans `.spec/00-canon/role-matrix.md` : le signaler, ne pas en inferer un |
 | `contact`, `mentions-*`, `politique-*`, `conditions-*`, `legal.*` | R6_SUPPORT |
 
 **Etape 4 — Afficher le resultat :**
 - Fichier route (chemin relatif)
-- Role detecte (R1-R6) + source (handle ou infere)
+- Role detecte (R1-R8) + source (handle ou infere)
 - Intent, contentType, funnelStage (depuis `page-role.types.ts`)
 
 **Reference :** `frontend/app/utils/page-role.types.ts` contient l'enum PageRole et les types associes.
@@ -134,7 +137,7 @@ Chaque page DEVRAIT contenir ces blocs (adaptes selon le role) :
 
 ### R1 — Router (catalogue, navigation)
 
-Detecte via : `PageRole.R1_ROUTER` ou pattern `pieces.$slug`, `constructeurs.*`
+Detecte via : `PageRole.R1_ROUTER` ou pattern `pieces.$slug`
 
 | Check | Critere | Severite |
 |-------|---------|----------|
@@ -233,6 +236,36 @@ Detecte via : `PageRole.R6_SUPPORT` ou pattern `contact`, `mentions-*`, `politiq
 | R6-4 | Schema.org ContactPoint si page contact | MOYENNE |
 | R6-5 | Breadcrumb | MOYENNE |
 
+### R7 — Brand (page constructeur)
+
+Detecte via : `PageRole.R7_BRAND` ou pattern `constructeurs.$brand[.]html`
+
+Source des criteres : `.spec/00-canon/role-matrix.md` (R7) et `packages/seo-role-contracts/src/contracts/r7.ts`. En cas d'ecart, ces fichiers priment.
+
+| Check | Critere | Severite |
+|-------|---------|----------|
+| R7-1 | H1 unique : pieces de la marque | CRITIQUE |
+| R7-2 | Acces aux pieces, aux vehicules et aux recherches de la marque | CRITIQUE |
+| R7-3 | Aucune sortie interdite : procedure, symptomes, listing transactionnel detaille, fiche vehicule profonde | CRITIQUE |
+| R7-4 | Renvois vers R8 (vehicule precis), R1 (gamme) et R2 (reference) | HAUTE |
+| R7-5 | Schema.org limite a `Brand`, `BreadcrumbList` et `FAQPage` ; `FAQPage` seulement avec 3 Q/R curees en base ou plus | HAUTE |
+| R7-6 | FAQ propre a la marque, texte visible identique au JSON-LD | HAUTE |
+
+### R8 — Vehicle (fiche d'une motorisation)
+
+Detecte via : `PageRole.R8_VEHICLE` ou pattern `constructeurs.$brand.$model.$type*`
+
+Source des criteres : `.spec/00-canon/role-matrix.md` (R8) et `packages/seo-role-contracts/src/contracts/r8.ts`. En cas d'ecart, ces fichiers priment. Diversite entre motorisations soeurs : skill `r8-diversity-check`, pas ce skill.
+
+| Check | Critere | Severite |
+|-------|---------|----------|
+| R8-1 | H1 unique : marque, modele et motorisation | CRITIQUE |
+| R8-2 | Identite du vehicule, motorisation et periode visibles | CRITIQUE |
+| R8-3 | Aucune sortie interdite : panier, prix, procedure longue, symptome dominant, hub marque | CRITIQUE |
+| R8-4 | Reperes d'entretien et pieces courantes sans chiffre depourvu de source | HAUTE |
+| R8-5 | Renvois vers R1 (gamme), R3 (conseil) et R7 (marque) | HAUTE |
+| R8-6 | Schema.org limite a `Vehicle` et `BreadcrumbList` | HAUTE |
+
 ---
 
 ## Regles universelles (tous roles)
@@ -256,7 +289,7 @@ Detecte via : `PageRole.R6_SUPPORT` ou pattern `contact`, `mentions-*`, `politiq
 
 | Check | Critere | Comment vérifier |
 |-------|---------|-----------------|
-| SEO-1 | Schema.org adapte au role | Grep `script:ld+json` dans meta. R2=Product, R3=Article+FAQ, R4=TechArticle, R5=Article |
+| SEO-1 | Schema.org adapte au role | Grep `script:ld+json` dans meta. R2=Product, R3=Article+FAQ, R4=TechArticle, R5=Article, R7=Brand, R8=Vehicle |
 | SEO-2 | Entites couvertes (noms, standards, parametres) | Verifier dans le contenu que les entites cles sont mentionnees |
 | SEO-3 | Questions couvertes (pourquoi/comment/quand/combien/risque) | FAQ + titres de sections |
 | SEO-4 | Relations (cause → effet, option → usage) | Presence dans le contenu |
@@ -307,7 +340,7 @@ Le skill signale automatiquement :
 
 ### Identite
 - **Fichier :** [path relatif depuis frontend/app/routes/]
-- **Role :** [R1-R6] — [intent] (source: handle | infere)
+- **Role :** [R1-R8] — [intent] (source: handle | infere)
 - **URL pattern :** [pattern Remix resolu]
 - **Lignes :** [total]
 

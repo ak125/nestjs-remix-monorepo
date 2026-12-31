@@ -69,7 +69,7 @@ function resolveIntentClass(url: string): IntentClass | null {
 
 /**
  * Retourne l'URL OG fallback par intent class.
- * Priorite : image specifique par class → logo-og.webp
+ * Priorite : image specifique par class → logo-og-v2.webp
  */
 function getOgFallbackByIntent(url: string): string {
   const intent = resolveIntentClass(url);

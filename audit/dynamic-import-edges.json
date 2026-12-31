@@ -43,11 +43,6 @@
       "kind": "import()"
     },
     {
-      "from": "frontend/app/root.tsx",
-      "to": "frontend/app/components/rag/ChatWidget.tsx",
-      "kind": "import()"
-    },
-    {
       "from": "frontend/app/routes/admin.brands-seo.tsx",
       "to": "~/components/RichTextEditor",
       "kind": "import()"
@@ -58,13 +53,18 @@
       "kind": "import()"
     },
     {
-      "from": "frontend/app/routes/blog-pieces-auto.conseils.$pg_alias.tsx",
-      "to": "~/components/blog/VehicleCarousel",
+      "from": "frontend/app/routes/diagnostic-auto._index.tsx",
+      "to": "~/utils/analytics",
       "kind": "import()"
     },
     {
-      "from": "frontend/app/routes/diagnostic-auto._index.tsx",
-      "to": "~/utils/analytics",
+      "from": "frontend/app/routes/pieces.$slug.tsx",
+      "to": "~/components/pieces/CatalogueSection",
+      "kind": "import()"
+    },
+    {
+      "from": "frontend/app/routes/pieces.$slug.tsx",
+      "to": "~/components/pieces/MotorisationsSection",
       "kind": "import()"
     },
     {

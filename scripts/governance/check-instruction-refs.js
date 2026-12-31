@@ -985,7 +985,7 @@ function avisLocaux(index, paquets, skills) {
             if (typeof hook.command !== "string" || !hook.command.trim())
               throw new Error("commande absente");
             const script =
-              /^(?:bash\s+)?(?:\/opt\/automecanik\/app\/|\.\/)?(scripts\/claude-hooks\/[\w.-]+\.sh)$/.exec(
+              /^(?:(?:bash\s+)?(?:\/opt\/automecanik\/app\/|\.\/)?|r=\/opt\/automecanik\/app; \[ -d "\$r" \] \|\| r="\$\{CLAUDE_PROJECT_DIR:\?\}"(?:\/\.\.\/\.\.)?; bash "\$r"\/)(scripts\/claude-hooks\/[\w.-]+\.sh)$/.exec(
                 hook.command,
               )?.[1];
             if (script && !index.fichiers.has(script))

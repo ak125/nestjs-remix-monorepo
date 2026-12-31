@@ -55,6 +55,7 @@ import { LegalController } from '../../src/modules/support/controllers/legal.con
 import { QuoteController } from '../../src/modules/support/controllers/quote.controller';
 import { ReviewController } from '../../src/modules/support/controllers/review.controller';
 import { SupportAnalyticsController } from '../../src/modules/support/controllers/support-analytics.controller';
+import type { OrdersService } from '../../src/modules/orders/services/orders.service';
 import type {
   Claim,
   ClaimService,
@@ -234,6 +235,8 @@ const PER_HANDLER_TIERS: Array<{
       getDocumentByType: 'admin',
       getAllArianePages: 'public',
       getArianePage: 'public',
+      // Auteurs des photos en ligne, lus par la page publique des mentions légales.
+      getPhotoCredits: 'public',
       getDocument: 'admin',
       updateDocument: 'admin',
       publishDocument: 'admin',
@@ -551,6 +554,7 @@ function claimsHarness() {
   const controller = new ClaimController(
     service as unknown as ClaimService,
     new PermissionsService(),
+    { checkOrderNumber: jest.fn() } as unknown as OrdersService,
   );
   return { service, controller };
 }

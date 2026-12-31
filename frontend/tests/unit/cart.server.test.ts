@@ -92,6 +92,43 @@ describe("cartServerService.getCart — no silent fallback", () => {
     );
   });
 
+  it("transmet la zone pour laquelle le port a été calculé", async () => {
+    // DOM-TOM : aucun seuil de gratuité (`null`), transmis tel quel.
+    const delivery = {
+      zone: "domtom1",
+      destination: "à La Réunion",
+      free_from_subtotal: null,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              items: [],
+              totals: {},
+              delivery,
+            }),
+          ),
+      ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toEqual(delivery);
+  });
+
+  it("aucune adresse connue (null) → aucune zone dans le panier", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ items: [], totals: {}, delivery: null }),
+          ),
+        ),
+    );
+    expect((await getCart(makeRequest())).summary.delivery).toBeUndefined();
+  });
+
   it("traite un panier vide (200) comme un succès, pas une erreur", async () => {
     vi.stubGlobal(
       "fetch",

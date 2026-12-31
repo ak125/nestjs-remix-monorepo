@@ -32,7 +32,7 @@ const CUSTOMER = '81500';
 const REASON = 'Rupture fournisseur';
 
 function makeService() {
-  const emit = jest.fn();
+  const emit = jest.fn().mockResolvedValue([]);
   const ordersService = {
     cancelOrder: jest.fn().mockResolvedValue({
       success: true,
@@ -41,9 +41,10 @@ function makeService() {
     }),
   };
   const service = new OrderActionsService(
-    { emit } as never,
+    { emitAsync: emit } as never,
     ordersService as never,
     {} as never, // lineSupplier — hors du chemin de l'annulation
+    {} as never, // billing — hors du chemin de l'annulation
   );
   // Tout accès direct aux tables passe par `from` : il ne doit y en avoir aucun.
   const from = jest.fn(() => {
@@ -74,6 +75,8 @@ describe('OrderActionsService.cancelOrder', () => {
       success: true,
       newStatus: '2',
       reason: REASON,
+      // Aucun abonné ici : rien ne prouve un envoi.
+      customerMail: expect.objectContaining({ status: 'unconfirmed' }),
     });
 
     expect(ordersService.cancelOrder).toHaveBeenCalledTimes(1);
@@ -122,29 +125,42 @@ describe('OrderActionsService.cancelOrder', () => {
 describe('OrderActionsController.cancelOrder', () => {
   it("n'envoie aucun mail lui-même : l'écouteur de l'événement s'en charge", async () => {
     const orderActionsService = {
-      cancelOrder: jest
-        .fn()
-        .mockResolvedValue({ success: true, newStatus: '2', reason: REASON }),
+      cancelOrder: jest.fn().mockResolvedValue({
+        success: true,
+        newStatus: '2',
+        reason: REASON,
+        customerMail: {
+          status: 'not-sent',
+          text: 'Aucun mail envoyé au client.',
+        },
+      }),
       getOrder: jest.fn(),
       getCustomer: jest.fn(),
     };
-    const mailService = { sendCancellationEmail: jest.fn() };
+    // Aucune méthode : un envoi par la route ferait échouer le test.
+    const mailService = {};
     const controller = new OrderActionsController(
       orderActionsService as never,
       mailService as never,
       {} as never, // ordersService — hors du chemin de l'annulation
       {} as never, // lineSupplier — hors du chemin de l'annulation
       {} as never, // supplierOrderPreparation — hors du chemin de l'annulation
+      { isEnabled: () => false } as never, // facturation éteinte
     );
 
     await expect(
       controller.cancelOrder(ORDER_ID, { reason: REASON }),
-    ).resolves.toMatchObject({ success: true });
+    ).resolves.toMatchObject({
+      success: true,
+      message: 'Commande annulée. Aucun mail envoyé au client.',
+    });
 
+    // Origine absente : transmise comme telle, jamais déduite du motif.
     expect(orderActionsService.cancelOrder).toHaveBeenCalledWith(
       ORDER_ID,
       REASON,
+      undefined,
+      undefined,
     );
-    expect(mailService.sendCancellationEmail).not.toHaveBeenCalled();
   });
 });

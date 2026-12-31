@@ -13,6 +13,7 @@ import {
 import { logger } from "~/utils/logger";
 import { type VehicleCookie } from "~/utils/vehicle-cookie";
 import {
+  cartSummarySchema,
   type CartItem,
   type CartSummary,
   type CartData,
@@ -278,13 +279,13 @@ class CartServerService {
         success: true,
         message:
           (result as Record<string, string>).message ||
-          `Quantite mise a jour pour l'article ${itemId}`,
+          `Quantité mise à jour pour l'article ${itemId}`,
       };
     } catch (error) {
       logger.error("[CartServer] Erreur updateQuantity:", error);
       return {
         success: false,
-        error: "Erreur lors de la mise a jour",
+        error: "Erreur lors de la mise à jour",
       };
     }
   }
@@ -326,7 +327,7 @@ class CartServerService {
         success: true,
         message:
           (result as Record<string, string>).message ||
-          `Article ${itemId} supprime`,
+          `Article ${itemId} supprimé`,
       };
     } catch (error) {
       logger.error("[CartServer] Erreur removeFromCart:", error);
@@ -508,6 +509,10 @@ class CartServerService {
           0,
         consigne_total: (totals?.consigne_total as number) || 0,
         currency: "EUR",
+        // Le backend envoie `null` tant qu'aucune adresse n'est connue.
+        delivery: cartSummarySchema.shape.delivery.parse(
+          backendData.delivery ?? undefined,
+        ),
       },
       metadata: {
         // L’API renvoie null pour un invité, le contrat frontend omet son identifiant.

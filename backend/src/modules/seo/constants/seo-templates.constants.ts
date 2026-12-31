@@ -93,7 +93,7 @@ export const R1_FAMILLE_TEMPLATE: SeoTemplate = {
  */
 export const R2_PRODUCT_TEMPLATE: SeoTemplate = {
   title: '{piece} {marque} {modele} | Prix & Livraison | Automecanik',
-  meta: '{Piece} {marque} {modele}. Pièce de qualité équipementier. Prix affiché, livraison en 24/48h.',
+  meta: '{Piece} {marque} {modele}. Pièce de qualité équipementier. Prix affiché, expédition sous 24-48h.',
   h1: '{Piece} {Marque} {Modele}',
   h2: [
     'Caractéristiques',

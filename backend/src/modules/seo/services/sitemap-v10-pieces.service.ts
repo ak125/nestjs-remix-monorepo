@@ -418,16 +418,16 @@ export class SitemapV10PiecesService extends SupabaseBaseService {
     try {
       const minItems = await this.resolveMinItemsThreshold();
 
-      // 1. Recuperer toutes les gamme names de cette famille
-      const allGammeNames = familyConfig.subcategories.flatMap(
-        (s) => s.gamme_names,
+      // 1. Recuperer les gammes de cette famille (pg_id, jamais pg_name)
+      const familyGammeIds = familyConfig.subcategories.flatMap(
+        (s) => s.gamme_ids,
       );
 
-      // 2. Recuperer les pg_id correspondants depuis pieces_gamme (INDEX uniquement)
+      // 2. Garder les gammes affichees et INDEX uniquement
       const { data: gammes, error: gammeError } = await this.supabase
         .from('pieces_gamme')
         .select('pg_id')
-        .in('pg_name', allGammeNames)
+        .in('pg_id', familyGammeIds)
         .eq('pg_display', '1')
         .eq('pg_relfollow', '1');
 

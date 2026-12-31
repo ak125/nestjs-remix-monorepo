@@ -39,6 +39,7 @@ type BrandRagData = Partial<BrandRagFrontmatter> & {
     interval_km?: number;
     interval_years?: number;
     note?: string;
+    source?: string;
   }>;
 };
 
@@ -526,7 +527,7 @@ export class R7BrandEnricherService extends SupabaseBaseService {
       title: tpl('R7_S7_COMPATIBILITY'),
       renderedText: [
         `**Étape 1 — Sélectionnez votre modèle** : Choisissez votre modèle ${brandName} dans la liste ci-dessus.`,
-        `**Étape 2 — Précisez la motorisation** : Indiquez la cylindrée et la puissance (information sur votre carte grise, champ D.2).`,
+        `**Étape 2 — Précisez la motorisation** : Indiquez la cylindrée et la puissance (sur votre carte grise : champ P.1 pour la cylindrée, champ P.2 pour la puissance en kW).`,
         `**Étape 3 — Vérifiez la compatibilité** : Le système affiche uniquement les pièces compatibles avec votre motorisation exacte.`,
         ``,
         `> Astuce : Vérifiez toujours la référence OEM (numéro d'origine constructeur) pour une compatibilité garantie.`,
@@ -541,20 +542,23 @@ export class R7BrandEnricherService extends SupabaseBaseService {
       ],
     });
 
-    // S8_SAFE_TABLE (maintenance intervals)
-    const maintenanceTips = rag.maintenance_tips || [];
+    // S8_SAFE_TABLE (maintenance) — aucun intervalle commun aux marques : le
+    // programme d'entretien de la version fait foi. Un intervalle n'est affiché
+    // que s'il vient de maintenance_tips avec sa source.
+    const allTips = rag.maintenance_tips || [];
+    const maintenanceTips = allTips.filter((tip) => tip.source?.trim());
+    if (maintenanceTips.length < allTips.length) {
+      this.logger.warn(
+        `R7_S8 ${brandAlias}: ${allTips.length - maintenanceTips.length} intervalle(s) sans source ignoré(s)`,
+      );
+    }
+    // Lignes de tableau : la page constructeur n'affiche que les lignes « | ».
     const safeTableLines = [
       '| Pièce | Intervalle recommandé |',
       '|---|---|',
-      '| Plaquettes de frein | 30 000 - 50 000 km |',
-      '| Disques de frein | 60 000 - 80 000 km |',
-      '| Kit de distribution | 80 000 - 120 000 km |',
-      '| Filtre à huile | 15 000 - 20 000 km |',
-      '| Filtre à air | 20 000 - 40 000 km |',
-      '| Amortisseurs | 80 000 - 100 000 km |',
+      `| Toutes les pièces d'entretien | Consultez le programme d'entretien de votre version ${brandName} : il tient compte du moteur et des conditions d'utilisation. Un kilométrage commun à toute la marque ne serait pas fiable. |`,
     ];
     if (maintenanceTips.length > 0) {
-      safeTableLines.push('', `**Spécificités ${brandName} :**`);
       maintenanceTips.slice(0, 3).forEach((tip) => {
         const intervals = [
           tip.interval_km
@@ -566,7 +570,7 @@ export class R7BrandEnricherService extends SupabaseBaseService {
           .join(' / ');
         const note = tip.note ? ` — ${tip.note}` : '';
         safeTableLines.push(
-          `- **${tip.part}** : ${intervals || 'voir fiche véhicule'}${note}`,
+          `| ${tip.part} | ${intervals || 'voir fiche véhicule'}${note} (source : ${tip.source?.trim()}) |`,
         );
       });
     }
@@ -605,7 +609,7 @@ export class R7BrandEnricherService extends SupabaseBaseService {
       },
       {
         q: `Quel délai de livraison pour les pièces ${brandName} ?`,
-        a: `La livraison standard est de 24 à 48h en France métropolitaine.`,
+        a: `Les commandes sont expédiées sous 24-48h, pour une livraison en France métropolitaine.`,
       },
     ];
     while (faqItems.length < 5 && defaultFaqs.length > 0) {

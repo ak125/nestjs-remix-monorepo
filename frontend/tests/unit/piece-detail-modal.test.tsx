@@ -93,7 +93,8 @@ describe("PieceDetailModal — <dialog> natif", () => {
   it("pieceId défini → showModal() + fetch du détail + rendu du contenu", async () => {
     render(<PieceDetailModal pieceId={123} onClose={vi.fn()} />);
 
-    expect(showModal).toHaveBeenCalledTimes(1);
+    // Ouverture après l'image suivante (afterPaint), pas dans le toucher.
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
     expect(document.body.style.overflow).toBe("hidden");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/catalog/pieces/123",
@@ -160,6 +161,7 @@ describe("PieceDetailModal — <dialog> natif", () => {
       />,
     );
     await screen.findByText("Indisponible");
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
     const button = screen.getByRole("button", { name: /Ajouter au panier/ });
     expect(button.hasAttribute("disabled")).toBe(true);
     fireEvent.click(button);
@@ -225,14 +227,14 @@ describe("PieceDetailModal — <dialog> natif", () => {
     const { rerender } = render(
       <PieceDetailModal pieceId={123} onClose={onClose} />,
     );
-    expect(showModal).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
 
     rerender(<PieceDetailModal pieceId={null} onClose={onClose} />);
     expect(closeFn).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1); // event close natif, une seule fois
 
     rerender(<PieceDetailModal pieceId={456} onClose={onClose} />);
-    expect(showModal).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(2));
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/api/catalog/pieces/456",
       expect.objectContaining({ credentials: "include" }),
@@ -249,6 +251,7 @@ describe("PieceDetailModal — <dialog> natif", () => {
         screen.getByText("Impossible de charger les details de la piece"),
       ).toBeTruthy(),
     );
+    await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
 
     // Deux boutons matchent le nom "Fermer" (X via aria-label + bouton texte) :
     // cibler le bouton texte de l'état erreur.

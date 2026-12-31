@@ -241,7 +241,9 @@ export const FORMAT_DETECTION: Record<RequiredFormat, RegExp> = {
     /<(?:div|aside|blockquote)[^>]*class="[^"]*(?:callout|alert|warning|info|amber)[^"]*"/i,
 };
 
-// ── Generic phrases (shared with blog-seo.service.ts cleanWeakPhrases) ──
+// ── Generic phrases ──────────────────────────────────────
+// Pour noter un texte à l'écriture. Jamais pour l'effacer au rendu : ces mots
+// sont au milieu de phrases, consignes de sécurité comprises.
 
 export const GENERIC_PHRASES: RegExp[] = [
   /n['']hésitez pas à consulter un professionnel/gi,

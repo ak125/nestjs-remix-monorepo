@@ -2,21 +2,22 @@
  * 🛡️ FrictionReducer - Réducteurs de friction pour rassurer
  *
  * Assurances:
- * - Retour 30 jours
+ * - Retours (délai et frais lus dans la politique servie, `useReturnPolicy()`)
  * - Paiement sécurisé
- * - Satisfaction garantie
- * - Support 7j/7
+ * - Support : horaires du téléphone
  */
 
-import { RotateCcw, Lock, Shield, Headphones } from "lucide-react";
+import { RotateCcw, Lock, Headphones } from "lucide-react";
 import { memo } from "react";
+import { SITE_CONFIG } from "~/config/site";
+import { useReturnPolicy } from "~/hooks/useRootData";
 import { cn } from "~/lib/utils";
+import {
+  returnFeesWording,
+  returnWindowLabel,
+} from "~/utils/return-policy-wording";
 
-export type AssuranceType =
-  | "return"
-  | "secure-payment"
-  | "satisfaction"
-  | "support";
+type AssuranceType = "return" | "secure-payment" | "support";
 
 interface FrictionReducerProps {
   type: AssuranceType;
@@ -25,10 +26,11 @@ interface FrictionReducerProps {
 }
 
 const ASSURANCE_CONFIG = {
+  // Titre et description de « return » : lus dans la politique servie.
   return: {
     icon: RotateCcw,
-    title: "Retour 30 jours",
-    description: "Remboursement intégral sans question",
+    title: "",
+    description: "",
     color: "text-blue-600",
   },
   "secure-payment": {
@@ -37,16 +39,10 @@ const ASSURANCE_CONFIG = {
     description: "SSL + 3D Secure, vos données protégées",
     color: "text-green-600",
   },
-  satisfaction: {
-    icon: Shield,
-    title: "Satisfait ou remboursé",
-    description: "Garantie qualité 100%",
-    color: "text-purple-600",
-  },
   support: {
     icon: Headphones,
-    title: "Support 7j/7",
-    description: "Réponse en moins de 2h",
+    title: `Support ${SITE_CONFIG.contact.phone.hours}`,
+    description: SITE_CONFIG.contact.phone.display,
     color: "text-orange-600",
   },
 } as const;
@@ -56,7 +52,16 @@ export const FrictionReducer = memo(function FrictionReducer({
   variant = "default",
   className,
 }: FrictionReducerProps) {
-  const config = ASSURANCE_CONFIG[type];
+  const returnPolicy = useReturnPolicy();
+  if (type === "return" && !returnPolicy) return null;
+  const config =
+    type === "return" && returnPolicy
+      ? {
+          ...ASSURANCE_CONFIG.return,
+          title: returnWindowLabel(returnPolicy),
+          description: returnFeesWording(returnPolicy),
+        }
+      : ASSURANCE_CONFIG[type];
   const Icon = config.icon;
 
   if (variant === "compact") {

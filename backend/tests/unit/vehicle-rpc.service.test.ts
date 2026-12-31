@@ -455,4 +455,121 @@ describe('VehicleRpcService', () => {
       await expect(service.getR8Content(19053)).resolves.toBeNull();
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════
+  // resolveRemappedTypeId — ancien numéro TecDoc (>= 100000) → nouveau véhicule
+  // ═══════════════════════════════════════════════════════════════
+  describe('resolveRemappedTypeId', () => {
+    const remapRow = {
+      new_id: 12345,
+      type_alias: '1-5-dci',
+      type_name: '1.5 dCi',
+      modele_alias: 'clio-iii',
+      modele_id: 140004,
+      marque_alias: 'renault',
+      marque_id: 140,
+    };
+
+    it('rend le nouveau véhicule complet depuis la seule RPC et le met en cache 24 h', async () => {
+      mockCacheService.get.mockResolvedValueOnce(null);
+      const rpcSpy = jest
+        .spyOn(service as any, 'callRpc')
+        .mockResolvedValueOnce({ data: [remapRow], error: null });
+
+      const result = await service.resolveRemappedTypeId(123456);
+
+      expect(result).toEqual({
+        newId: 12345,
+        canonicalUrl:
+          '/constructeurs/renault-140/clio-iii-140004/1-5-dci-12345.html',
+        marqueAlias: 'renault',
+        marqueId: 140,
+        modeleAlias: 'clio-iii',
+        modeleId: 140004,
+        typeAlias: '1-5-dci',
+        typeName: '1.5 dCi',
+      });
+      expect(rpcSpy).toHaveBeenCalledTimes(1);
+      expect(rpcSpy).toHaveBeenCalledWith(
+        'resolve_type_id_remap',
+        { p_old_id: 123456 },
+        { source: 'api' },
+      );
+      expect(mockCacheService.set).toHaveBeenCalledWith(
+        'remap:type:v2:123456',
+        result,
+        86400,
+      );
+    });
+
+    it("garde l'alias brut de la base : canonicalUrl seul applique le repli sur le nom", async () => {
+      mockCacheService.get.mockResolvedValueOnce(null);
+      jest.spyOn(service as any, 'callRpc').mockResolvedValueOnce({
+        data: [{ ...remapRow, type_alias: null }],
+        error: null,
+      });
+
+      const result = await service.resolveRemappedTypeId(123456);
+
+      expect(result).toMatchObject({
+        typeAlias: null,
+        typeName: '1.5 dCi',
+        canonicalUrl:
+          '/constructeurs/renault-140/clio-iii-140004/1-5-dci-12345.html',
+      });
+    });
+
+    it("une erreur de la RPC est levée : jamais « pas de correspondance », rien en cache", async () => {
+      mockCacheService.get.mockResolvedValueOnce(null);
+      const rpcError = new Error('statement timeout');
+      jest
+        .spyOn(service as any, 'callRpc')
+        .mockResolvedValueOnce({ data: null, error: rpcError });
+
+      await expect(service.resolveRemappedTypeId(123456)).rejects.toBe(
+        rpcError,
+      );
+      expect(mockCacheService.set).not.toHaveBeenCalled();
+    });
+
+    it('aucune ligne : null, sans mise en cache', async () => {
+      mockCacheService.get.mockResolvedValueOnce(null);
+      jest
+        .spyOn(service as any, 'callRpc')
+        .mockResolvedValueOnce({ data: [], error: null });
+
+      await expect(service.resolveRemappedTypeId(123456)).resolves.toBeNull();
+      expect(mockCacheService.set).not.toHaveBeenCalled();
+    });
+
+    it('numéro < 100000 : null sans lecture du cache ni de la base', async () => {
+      const rpcSpy = jest.spyOn(service as any, 'callRpc');
+
+      await expect(service.resolveRemappedTypeId(99999)).resolves.toBeNull();
+      expect(mockCacheService.get).not.toHaveBeenCalled();
+      expect(rpcSpy).not.toHaveBeenCalled();
+    });
+
+    it('cache présent : rendu tel quel, sans appel de la RPC', async () => {
+      const cached = {
+        newId: 12345,
+        canonicalUrl:
+          '/constructeurs/renault-140/clio-iii-140004/1-5-dci-12345.html',
+        marqueAlias: 'renault',
+        marqueId: 140,
+        modeleAlias: 'clio-iii',
+        modeleId: 140004,
+        typeAlias: '1-5-dci',
+        typeName: '1.5 dCi',
+      };
+      mockCacheService.get.mockResolvedValueOnce(cached);
+      const rpcSpy = jest.spyOn(service as any, 'callRpc');
+
+      await expect(service.resolveRemappedTypeId(123456)).resolves.toEqual(
+        cached,
+      );
+      expect(mockCacheService.get).toHaveBeenCalledWith('remap:type:v2:123456');
+      expect(rpcSpy).not.toHaveBeenCalled();
+    });
+  });
 });

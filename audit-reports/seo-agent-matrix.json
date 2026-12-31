@@ -30,7 +30,6 @@
     "r5-diagnostic-validator": "R5_DIAGNOSTIC",
     "r5-keyword-planner": "R5_DIAGNOSTIC",
     "r6-guide-achat-validator": "R6_GUIDE_ACHAT",
-    "r6-image-prompt": "R6_GUIDE_ACHAT",
     "r6-keyword-planner": "R6_GUIDE_ACHAT",
     "r6-support-validator": "R6_SUPPORT",
     "r7-brand-execution": "R7_BRAND",
@@ -272,7 +271,6 @@
     {
       "agents": [
         "r6-guide-achat-validator",
-        "r6-image-prompt",
         "r6-keyword-planner"
       ],
       "deprecated": false,

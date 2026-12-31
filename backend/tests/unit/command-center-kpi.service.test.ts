@@ -59,7 +59,16 @@ type ReadResult = {
 };
 
 const EMPTY: ReadResult = { data: [], count: 0, error: null };
-const METHODS = ['select', 'eq', 'gte', 'lt', 'in', 'limit', 'is'] as const;
+const METHODS = [
+  'select',
+  'eq',
+  'gte',
+  'lt',
+  'in',
+  'limit',
+  'is',
+  'order',
+] as const;
 type Method = (typeof METHODS)[number];
 
 /** Ce qu'une lecture de __seo_event_log a demandé. */
@@ -566,13 +575,20 @@ describe('CommandCenterKpiService — Data, Pages & SEO, Diagnostic', () => {
     return found;
   }
 
-  it('renvoie les quatre KPI primaires dans un ordre stable', async () => {
+  it('renvoie les quatre KPI primaires puis les mesures de département, dans un ordre stable', async () => {
     const measures = await makeService(fakeDb({})).computeLiveKpis('full', NOW);
     expect(measures.map((m) => m.kpi.id)).toEqual([
       'payments_kept',
       'metric_reliability',
       'pages_generating_atc',
       'diagnostic_to_product',
+      'paid_lines_without_supplier',
+      'paid_orders_unshipped',
+      'delays_and_returns',
+      'billing_integrity',
+      'last_price_batch_age_days',
+      'gamme_score_age_days',
+      'legal_pages_last_change_days',
     ]);
   });
 
@@ -1068,7 +1084,7 @@ describe('R8 — cause de lecture du service au rapport', () => {
         const warn = jest.spyOn(service['logger'], 'warn').mockImplementation();
         try {
           const measures = await service.computeLiveKpis('full', now);
-          expect(measures).toHaveLength(4);
+          expect(measures).toHaveLength(11);
           expect(
             measures.find((m) => m.kpi.id === 'payments_kept')?.kpi,
           ).toMatchObject({ value: 0, certified: true });

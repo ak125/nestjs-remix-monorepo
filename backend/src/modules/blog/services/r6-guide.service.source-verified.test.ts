@@ -59,8 +59,8 @@ describe.each(['v1', 'v2'] as const)(
         });
 
         expect(payload.sourceVerified).toBe(false);
-        // Le guide reste servi, avec son libellé de source.
-        expect(payload.sourceType).not.toBeNull();
+        // Le guide reste servi, sans libellé : `gammes/` n'est pas une source réelle.
+        expect(payload.sourceType).toBeNull();
       },
     );
 
@@ -98,3 +98,12 @@ describe.each(['v1', 'v2'] as const)(
     });
   },
 );
+
+it('R6GuideService — le texte du guide est servi entier, sans mot effacé', async () => {
+  const text = 'Faire faire un essai : on contrôle le jeu.';
+  const payload = (await build('v1', {
+    sgpg_how_to_choose: text,
+  })) as Payload & { howToChoose: string };
+
+  expect(payload.howToChoose).toBe(text);
+});

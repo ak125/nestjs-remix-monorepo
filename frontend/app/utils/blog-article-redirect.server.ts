@@ -81,3 +81,61 @@ export async function resolveLegacyAdviceAlias(
     clearTimeout(timeoutId);
   }
 }
+
+/**
+ * Anciens alias de guides, écrits autrement que l'alias de la gamme qui porte
+ * le guide (mot manquant, faute de frappe, singulier ou pluriel). Liste close :
+ * chaque entrée est une adresse `/blog-pieces-auto/conseils/{ancien}` relevée
+ * en erreur 404 alors que le guide existe sous l'alias de droite. Aucun motif
+ * n'est déduit : un alias absent de cette liste n'est jamais rapproché d'un
+ * autre.
+ */
+const RENAMED_ADVICE_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["galet-enrouleur-de-courroie", "galet-enrouleur-de-courroie-d-accessoire"],
+  ["joint-de-cache-culbuteur", "joint-de-cache-culbuteurs"],
+  ["pompe-a-carbarunt", "pompe-a-carburant"],
+  ["contacteur-de-recul", "contacteur-de-feu-de-recul"],
+  ["contacteur-de-feux-de-recul", "contacteur-de-feu-de-recul"],
+  ["interrupteur-des-freins", "interrupteur-des-feux-de-freins"],
+  ["cremaillere-de-direction", "cremailliere-de-direction"],
+]);
+
+/**
+ * Résout un ancien alias de guide vers l'adresse du guide qui le remplace.
+ * - `found` : l'alias est dans la liste et le guide cible existe ;
+ * - `not_found` : alias hors liste (aucun appel), ou guide cible absent ;
+ * - `unavailable` : le guide cible n'a pas pu être lu — l'appelant répond 503.
+ *
+ * La cible est lue avant de rediriger : jamais de 301 vers une adresse en 404.
+ */
+export async function resolveRenamedAdviceAlias(
+  slug: string,
+  request: Request,
+): Promise<LegacyAdviceAliasResolution> {
+  const target = RENAMED_ADVICE_ALIASES.get(slug);
+  if (!target) return { status: "not_found" };
+  try {
+    const response = await fetch(
+      getInternalApiUrlFromRequest(`/api/r3-guide/${target}`, request),
+      { signal: AbortSignal.timeout(ARTICLE_LOOKUP_TIMEOUT_MS) },
+    );
+    if (response.status === 404) return { status: "not_found" };
+    if (!response.ok) {
+      return {
+        status: "unavailable",
+        reason: `/api/r3-guide a répondu ${response.status}`,
+      };
+    }
+    const body = await response.json();
+    if (!body?.data) return { status: "not_found" };
+    return {
+      status: "found",
+      location: `/blog-pieces-auto/conseils/${target}`,
+    };
+  } catch (error) {
+    return {
+      status: "unavailable",
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}

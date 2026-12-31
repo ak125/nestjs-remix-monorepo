@@ -183,18 +183,18 @@ describe('politique robots.txt de production — tables de décision', () => {
     expect(section).not.toMatch(/crawl-delay/i);
   });
 
-  it('robots génériques (*) : comportement inchangé, y compris ses limites connues', () => {
-    expect(isAllowed(body, 'Examplebot', '/pieces/filtre-a-air-8.html')).toBe(
-      true,
-    );
-    expect(isAllowed(body, 'Examplebot', '/search?q=x')).toBe(false);
-    expect(isAllowed(body, 'Examplebot', '/pieces/x.html?utm_source=a')).toBe(
-      false,
-    );
-    expect(isAllowed(body, 'Examplebot', '/cart/items')).toBe(false);
-    // limite constatée, non modifiée (hors décision) : `/cart/` ne couvre pas `/cart`
-    expect(isAllowed(body, 'Examplebot', '/cart')).toBe(true);
-  });
+  it.each(['Examplebot', 'PerplexityBot'])(
+    '%s suit les règles génériques (*), y compris leurs limites connues',
+    (bot) => {
+      expect(isAllowed(body, bot, '/pieces/filtre-a-air-8.html')).toBe(true);
+      expect(isAllowed(body, bot, '/search?q=x')).toBe(false);
+      expect(isAllowed(body, bot, '/pieces/x.html?utm_source=a')).toBe(false);
+      expect(isAllowed(body, bot, '/admin/')).toBe(false);
+      expect(isAllowed(body, bot, '/cart/items')).toBe(false);
+      // limite constatée, non modifiée (hors décision) : `/cart/` ne couvre pas `/cart`
+      expect(isAllowed(body, bot, '/cart')).toBe(true);
+    },
+  );
 
   it.each(['AhrefsBot', 'SemrushBot', 'GPTBot', 'ClaudeBot', 'Bytespider'])(
     '%s reste entièrement bloqué',

@@ -2,7 +2,7 @@
 type: rules-document
 status: canon
 scope: engineering
-updated: 2026-11-17
+updated: 2026-12-30
 related_adrs:
   - ADR-123
   - ADR-121
@@ -25,7 +25,7 @@ related_rules:
 # Rules — Engineering Definition of Done (DoD1-DoD9)
 
 > **Source de vérité** — règles canon de "fini" au 2026-05-19
-> **Version** : 1.4.0 (DoD2 amendée par [[ADR-120-dod2-preuve-de-revue-liee-au-sha|ADR-120]], 2026-10-31, par [[ADR-121-mandat-revue-decision-fusion-actes-distincts|ADR-121]], 2026-11-01, puis complétée par [[ADR-123-fusion-automatique-conditionnelle-perimetre-adopte|ADR-123]], 2026-11-07, puis DoD5 corrigée à son déplacement dans le monorepo, décision 139, 2026-11-17) | **Status** : CANON
+> **Version** : 1.5.0 (DoD2 amendée par [[ADR-120-dod2-preuve-de-revue-liee-au-sha|ADR-120]], 2026-10-31, par [[ADR-121-mandat-revue-decision-fusion-actes-distincts|ADR-121]], 2026-11-01, puis complétée par [[ADR-123-fusion-automatique-conditionnelle-perimetre-adopte|ADR-123]], 2026-11-07, puis DoD5 corrigée à son déplacement dans le monorepo, décision 139, 2026-11-17, puis précisée par P58 le 2026-12-30) | **Status** : CANON
 > **Taxonomie** : DoD = Definition of Done — invariants qui définissent ce que "MERGED" exige. S'applique APRÈS Q1-Q4 (qualité initiale) et AVANT acceptance opérationnelle (état `MERGED` puis `OBSERVED` puis `CLOSED` per state-machine ADR-053).
 >
 > Le bricolage Q1 est interdit *avant* le code. La dette DoD est interdite *au moment du merge*. Une PR qui passe Q sans respecter DoD pousse de la dette en prod.
@@ -176,7 +176,7 @@ Dans la description PR :
 
 ## DoD5 — Drift zéro (schema DB stable au moment du merge)
 
-**OBLIGATOIRE** : aucune migration en attente, aucun drift entre schema canon (`audit/registry/db.json`) et état Supabase live, aucun contrat de type cassé.
+**OBLIGATOIRE** : aucune migration en attente hors attentes héritées prouvées (test 3), aucun drift entre schema canon (`audit/registry/db.json`) et état Supabase live, aucun contrat de type cassé.
 
 Seule une partie de cette exigence est mesurée. Les tests 1 à 4 nomment les contrôles qui tournent ; « Non mesuré » nomme ce qu'aucun contrôle ne vérifie. La case DoD5 se coche sur les tests 1 à 4, et la preuve porte les mentions de « Non mesuré ».
 
@@ -184,7 +184,15 @@ Seule une partie de cette exigence est mesurée. Les tests 1 à 4 nomment les co
 
 1. **Job « Registry freshness (warn-only, Phase 1) » vert** sur la PR (`registry-fresh.yml`). Il vérifie, sans lire la base, que les six projections committées du registre (`files.json`, `runtime.json`, `deps.json`, `db.json`, `rpc.json`, `canonical.json`) sont identiques à leur reconstruction depuis le dépôt, que l'overlay L2 est valide et que les invariants I1 à I6 tiennent. Le job est `continue-on-error: true` : le run du workflow conclut `success` même quand le job échoue ; lire la conclusion du job. Si le filtre `paths` ne déclenche pas le workflow, le test est N/A et la preuve le dit.
 2. **Migrations atomiques** : si DDL, fichier unique sous `backend/supabase/migrations/YYYYMMDD_*.sql`, pas de migration manuelle hors pipeline. Sur la PR, le job « 🗄️ Migration Safety » de `ci.yml` passe squawk puis `apply-supabase-migration.py --lint-markers` sur les fichiers SQL ajoutés ou modifiés. L'application passe par `apply-supabase-migrations.yml`, lancé à la main avec la confirmation `APPLY`.
-3. **Registre des migrations conforme à git** : `migration-ledger-freshness.yml` (chaque jour à 04:30 UTC, ou lancé à la main) exécute `apply-supabase-migration.py --status --no-bootstrap --max-pending-age-days 30`, qui compare `infra.schema_migrations` aux fichiers du dépôt. La ligne `Summary` donne 0 pending, 0 drift, 0 orphan, 0 applying, 0 failed ; citer le run. Les compteurs se lisent sur cette ligne : le code de sortie n'échoue ni sur un `pending` de moins de 30 jours ni sur un `orphan`. Le run planifié mesure `main`, pas l'arbre de la PR : une migration ajoutée par la PR devient `pending` à la fusion et le reste jusqu'à son application ; la preuve le dit.
+3. **Registre des migrations et périmètre de la PR**. Citer le dernier relevé de `migration-ledger-freshness.yml` sur la base `main` de la PR (quotidien à 04:30 UTC ou manuel). Il compare `infra.schema_migrations` aux fichiers de `main`. Lire la ligne `Summary` et les détails du run. Exiger zéro `drift`, `orphan`, `applying` et `failed` dans tous les cas. Un relevé manquant, incomplet ou périmé ne vaut pas preuve. Vérifier le diff dans tous les cas. Une migration appliquée que la PR modifie, renomme ou retire créerait une dérive ou une entrée orpheline et bloque DoD5.
+
+   - **Zéro `pending`**. Appliquer le test 2 et déclarer les nouvelles migrations de la PR. Le relevé de `main` ne les mesure pas encore. À la fusion, elles seront en attente jusqu'à leur application.
+   - **Au moins un `pending`**. Les attentes restent bloquantes sauf si la revue établit les trois points suivants.
+     1. Toutes les attentes sont identifiées sur la base exacte. Joindre la liste ou un lien vers le détail et rapprocher son effectif du compteur.
+     2. Le répertoire des migrations est identique sur les deux SHA. Comparer les identifiants d'arbre avec `git rev-parse "${BASE}:backend/supabase/migrations" "${HEAD_PR}:backend/supabase/migrations"`. Exiger deux arbres existants et identiques. Ajout, modification, renommage ou retrait interdisent cette qualification, même à nombre constant.
+     3. La PR ne change ni le schéma ni le contrôle du registre et ne dépend d'aucune migration en attente. Justifier ce point par le diff. Au moindre doute, laisser DoD5 ouvert.
+
+   Le contrôle quotidien garde son seuil de 30 jours (`--status --no-bootstrap --max-pending-age-days 30`). Signaler toute alerte d'âge. Seul un échec dû exclusivement à l'âge des attentes héritées peut être dissocié de la PR. Le test 4 doit réussir. Refaire la vérification si la base, la tête ou le relevé change. La case atteste la revue de ces preuves. Le contrôle de checklist ne fait pas cette comparaison.
 4. **Objets déclarés présents en base** : le même workflow exécute `check-ledger-catalog-ratchet.py --verify`. Un objet (relation, fonction, type, valeur d'enum) déclaré par une migration `applied` existe dans le catalogue, par nom, dans n'importe quel schéma, aux absences près de `audit/baselines/ledger-catalog-baseline.json` ; citer le run et sa ligne de résultat.
 
 ### Non mesuré
@@ -210,7 +218,8 @@ Aucun contrôle ne vérifie les points suivants. Ils restent exigés ; la preuve
 ```text
 - [x] Registry freshness (job) : green, ou N/A (workflow non déclenché)
 - [x] Migrations: <list of files added> ou "none" ; Migration Safety : green
-- [x] Migration ledger --status : <run>, 0 pending, 0 drift, 0 orphan, 0 applying, 0 failed
+- [x] Migration ledger --status : <run et SHA de base>, <nombre> pending, 0 drift, 0 orphan, 0 applying, 0 failed
+- Si pending : <liste et alertes>, <SHA de tête>, <deux arbres>, <justification de l’indépendance de la PR>
 - [x] Ledger ↔ catalogue --verify : <run>, <ligne de résultat>
 - [x] Types regenerated: yes / no / N/A (déclaratif, non mesuré)
 - [x] comparaison db.json / base live : non mesurée
@@ -425,4 +434,4 @@ Le reviewer doit refuser une PR qui :
 
 *Proposé le : 2026-05-19*
 *Status : CANON dès merge*
-*Dernière revue : 2026-11-17 (DoD5 : mesures existantes et « Non mesuré », décision 139 ; règle déplacée du vault vers le monorepo)*
+*Dernière revue le 2026-12-30 — DoD5, preuve des attentes héritées selon P58.*

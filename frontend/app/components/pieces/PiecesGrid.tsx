@@ -306,9 +306,9 @@ const PieceCard: React.FC<{ piece: Piece; isFirst?: boolean }> = ({
           // pieces_media_img corruption and the nightly audit catching it.
           onError={(e) => {
             const img = e.currentTarget;
-            if (img.src.endsWith('/images/no.png')) return;
-            img.removeAttribute('srcset');
-            img.src = '/images/no.png';
+            if (img.src.endsWith("/images/no.png")) return;
+            img.removeAttribute("srcset");
+            img.src = "/images/no.png";
           }}
         />
       ) : (
@@ -363,7 +363,7 @@ const PieceCard: React.FC<{ piece: Piece; isFirst?: boolean }> = ({
           variant="blue"
           disabled={!piece.disponibilite}
         >
-          \n {piece.disponibilite ? "🛒 Ajouter" : "❌ Indisponible"}\n
+          {piece.disponibilite ? "🛒 Ajouter" : "❌ Indisponible"}
         </Button>
       </div>
     </div>

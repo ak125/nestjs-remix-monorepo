@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub, MemoryRouter } from "react-router";
+import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
 import CartPage from "~/routes/cart";
@@ -67,6 +67,91 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+const REFUS =
+  "Nous livrons en France métropolitaine, en Corse et à Monaco. Nous ne livrons pas à cette adresse.";
+
+/** Panier d'une ligne, livré à l'adresse donnée. */
+function renderCartFor(delivery?: object) {
+  const base = cart(1);
+  const Stub = createRoutesStub([
+    {
+      path: "/cart",
+      Component: CartPage,
+      HydrateFallback: () => null,
+      loader: () => ({
+        cart: { ...base, summary: { ...base.summary, delivery } },
+        vehicle: null,
+        crossSellGammes: [],
+        success: true,
+        error: null,
+      }),
+    },
+  ]);
+  return render(<Stub initialEntries={["/cart"]} />);
+}
+
+describe("Livraison refusée au panier (question 186)", () => {
+  it.each([
+    ["La Réunion", "domtom1", "à La Réunion"],
+    ["étranger", "france", null],
+  ])(
+    "%s → aucun accès pour continuer, seul « Changer d'adresse » reste",
+    async (_cas, zone, destination) => {
+      const { container } = renderCartFor({
+        zone,
+        destination,
+        free_from_subtotal: null,
+        refusal: REFUS,
+      });
+      const suite = await screen.findByRole("button", {
+        name: "Continuer vers la livraison",
+      });
+      expect(suite).toHaveProperty("disabled", true);
+      // Le motif et le lien touchent le bouton inactif.
+      const motif = suite.previousElementSibling!;
+      expect(motif.getAttribute("role")).toBe("alert");
+      expect(motif.textContent).toContain(REFUS);
+      expect(motif.querySelector('a[href="/checkout"]')?.textContent).toBe(
+        "Changer d'adresse",
+      );
+
+      const barre = screen.getByRole("toolbar");
+      expect(barre.querySelector("button")).toHaveProperty("disabled", true);
+      expect(barre.textContent).toContain("Livraison indisponible");
+      expect(barre.textContent).toMatch(/Sous-total\D*10,00/);
+      expect(barre.textContent).toContain("Changer d'adresse");
+
+      const liens = [...container.querySelectorAll('a[href="/checkout"]')];
+      expect(liens.map((lien) => lien.textContent)).toEqual([
+        "Changer d'adresse",
+        "Changer d'adresse",
+      ]);
+      expect(container.textContent).not.toContain("Total TTC");
+    },
+  );
+
+  it.each([
+    ["aucune adresse", undefined],
+    [
+      "Corse",
+      {
+        zone: "corse",
+        destination: "en Corse",
+        free_from_subtotal: null,
+        refusal: null,
+      },
+    ],
+  ])("%s → les deux accès restent ouverts", async (_cas, delivery) => {
+    const { container } = renderCartFor(delivery);
+    await screen.findByRole("link", { name: "Continuer vers la livraison" });
+    expect(screen.getByRole("toolbar").textContent).toMatch(
+      /1 article · 10,00/,
+    );
+    expect(container.textContent).toContain("Total TTC");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("Du panier à la commande", () => {
   it.each([true, false])(
     "bloque les deux accès dès le premier clic jusqu'au retour serveur (succès %s)",
@@ -141,15 +226,20 @@ describe("Du panier à la commande", () => {
   it("affiche les exemplaires et conserve la motorisation sans inventer de puissance", () => {
     expect(formatVehicleName(vehicle)).toBe("RENAULT CLIO III 1.5 dCi");
     const data = cart(2);
-    render(
-      <MemoryRouter>
-        <CheckoutOrderSummary
-          cart={data}
-          total={20}
-          vehicle={{ ...vehicle, type_power_ps: 86 }}
-        />
-      </MemoryRouter>,
-    );
+    // Routeur de données : le récapitulatif lit les politiques du root loader.
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: () => (
+          <CheckoutOrderSummary
+            cart={data}
+            total={20}
+            vehicle={{ ...vehicle, type_power_ps: 86 }}
+          />
+        ),
+      },
+    ]);
+    render(<Stub />);
     expect(screen.getAllByText(/2 articles/)).toHaveLength(2);
     expect(screen.queryByText(/1 article/)).toBeNull();
     expect(screen.getByText(/1.5 dCi · 86 ch/)).toBeTruthy();

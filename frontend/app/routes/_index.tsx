@@ -71,7 +71,7 @@ export const meta: MetaFunction = () => [
   },
   {
     property: "og:image",
-    content: "https://www.automecanik.com/logo-og.webp",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
   },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
@@ -93,7 +93,7 @@ export const meta: MetaFunction = () => [
   },
   {
     name: "twitter:image",
-    content: "https://www.automecanik.com/logo-og.webp",
+    content: "https://www.automecanik.com/logo-og-v2.webp",
   },
   {
     name: "twitter:image:alt",

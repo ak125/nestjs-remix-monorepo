@@ -383,7 +383,7 @@ describe('HubsClusterService — hubs de cluster', () => {
     ).collectFamilyUrlsWithMetadata({
       title: 'Électricité',
       description: '',
-      subcategories: [{ name: 'Alternateur', gamme_names: ['Alternateur'] }],
+      subcategories: [{ name: 'Alternateur', gamme_ids: [4] }],
     });
   }
 

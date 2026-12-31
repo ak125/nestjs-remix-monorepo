@@ -1,11 +1,11 @@
 {
   "_generated_by": "scripts/audit/build-deep-inventory.js",
   "note": "Candidates only. Deletion requires the full conditions (#0–#8) incl. validate-before-delete.sh + build/tests + human review.",
-  "count": 254,
+  "count": 250,
   "by_confidence": {
     "high": 12,
-    "medium": 166,
-    "low": 76
+    "medium": 163,
+    "low": 75
   },
   "candidates": [
     {
@@ -145,23 +145,6 @@
       "path": "backend/src/config/index.ts",
       "domain": "config",
       "kind": "other",
-      "confidence": "medium",
-      "derived_from": [
-        "knip",
-        "depcruise-no-dependents"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": true,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
-      "path": "backend/src/config/media-slots.constants.ts",
-      "domain": "config",
-      "kind": "config",
       "confidence": "medium",
       "derived_from": [
         "knip",
@@ -2080,22 +2063,6 @@
       "reason": "knip unused"
     },
     {
-      "path": "frontend/app/components/cart/CartIcon.tsx",
-      "domain": "frontend-shared",
-      "kind": "component",
-      "confidence": "low",
-      "derived_from": [
-        "knip"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": false,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
       "path": "frontend/app/components/cart/CartItem.tsx",
       "domain": "frontend-shared",
       "kind": "component",
@@ -2334,24 +2301,23 @@
       "reason": "knip unused"
     },
     {
-      "path": "frontend/app/components/ecommerce/TechnicalReference.tsx",
+      "path": "frontend/app/components/ecommerce/SmartHeader.tsx",
       "domain": "frontend-shared",
       "kind": "component",
-      "confidence": "medium",
+      "confidence": "low",
       "derived_from": [
-        "knip",
-        "depcruise-no-dependents"
+        "knip"
       ],
       "precheck_verdict": {
         "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": true,
+        "c1_zero_static_import": false,
         "c2_zero_dynamic_import": true,
         "c3_zero_runtime_use": true
       },
       "reason": "knip unused"
     },
     {
-      "path": "frontend/app/components/ecommerce/TrustPage.tsx",
+      "path": "frontend/app/components/ecommerce/TechnicalReference.tsx",
       "domain": "frontend-shared",
       "kind": "component",
       "confidence": "medium",
@@ -2434,22 +2400,6 @@
     },
     {
       "path": "frontend/app/components/expert/ProductStickyCTAV2.tsx",
-      "domain": "frontend-shared",
-      "kind": "component",
-      "confidence": "low",
-      "derived_from": [
-        "knip"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": false,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
-      "path": "frontend/app/components/expert/TrustRowV2.tsx",
       "domain": "frontend-shared",
       "kind": "component",
       "confidence": "low",
@@ -3000,23 +2950,6 @@
       "reason": "knip unused"
     },
     {
-      "path": "frontend/app/components/pieces/R1TrustStrip.tsx",
-      "domain": "frontend-shared",
-      "kind": "component",
-      "confidence": "medium",
-      "derived_from": [
-        "knip",
-        "depcruise-no-dependents"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": true,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
       "path": "frontend/app/components/pieces/R2TransactionGuide.tsx",
       "domain": "frontend-shared",
       "kind": "component",
@@ -3168,23 +3101,6 @@
     },
     {
       "path": "frontend/app/components/profile/ActivityTimeline.tsx",
-      "domain": "frontend-shared",
-      "kind": "component",
-      "confidence": "medium",
-      "derived_from": [
-        "knip",
-        "depcruise-no-dependents"
-      ],
-      "precheck_verdict": {
-        "c0_not_never_auto_delete": true,
-        "c1_zero_static_import": true,
-        "c2_zero_dynamic_import": true,
-        "c3_zero_runtime_use": true
-      },
-      "reason": "knip unused"
-    },
-    {
-      "path": "frontend/app/components/rag/index.ts",
       "domain": "frontend-shared",
       "kind": "component",
       "confidence": "medium",
@@ -4077,6 +3993,23 @@
     },
     {
       "path": "scripts/clean-seo-database.js",
+      "domain": "scripts",
+      "kind": "script",
+      "confidence": "medium",
+      "derived_from": [
+        "knip",
+        "depcruise-no-dependents"
+      ],
+      "precheck_verdict": {
+        "c0_not_never_auto_delete": true,
+        "c1_zero_static_import": true,
+        "c2_zero_dynamic_import": true,
+        "c3_zero_runtime_use": true
+      },
+      "reason": "knip unused"
+    },
+    {
+      "path": "scripts/generate-invoice-logo.mjs",
       "domain": "scripts",
       "kind": "script",
       "confidence": "medium",

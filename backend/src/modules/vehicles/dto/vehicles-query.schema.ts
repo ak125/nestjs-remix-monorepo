@@ -99,6 +99,14 @@ const booleanFromStringEnum = z.preprocess(
     .optional(),
 );
 
+/**
+ * Année seule, pour les recherches qui acceptent déjà d'autres paramètres
+ * (`q`, `typeId`…) : une année illisible est refusée, jamais ignorée.
+ */
+export const VehicleYearQuerySchema = z.object({ year: yearSchema });
+
+export type VehicleYearQueryDto = z.infer<typeof VehicleYearQuerySchema>;
+
 export const VehiclesQuerySchema = z
   .strictObject({
     search: optionalString,
@@ -109,6 +117,7 @@ export const VehiclesQuerySchema = z
     limit: optionalPositiveIntFromString,
     page: optionalNonNegativeIntFromString,
     includeAll: booleanFromStringEnum,
+    includeHistorical: booleanFromStringEnum,
   })
   .transform((parsed) => ({
     search: parsed.search,
@@ -119,6 +128,7 @@ export const VehiclesQuerySchema = z
     limit: parsed.limit,
     page: parsed.page,
     includeAll: parsed.includeAll ?? false,
+    includeHistorical: parsed.includeHistorical ?? false,
   }));
 
 export type VehiclesQueryDto = z.infer<typeof VehiclesQuerySchema>;

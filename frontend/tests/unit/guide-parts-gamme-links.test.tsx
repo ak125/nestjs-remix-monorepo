@@ -119,15 +119,32 @@ describe("GuideParts — liens de gammes des pièces complémentaires", () => {
     expect(screen.getAllByText(/relais/i)).toHaveLength(1);
   });
 
-  it("aucune pièce dans le contenu → message, sans lien", () => {
+  it("pièce sans page au catalogue → nom et explication affichés, sans lien", () => {
     renderParts("<ul><li><strong>Batterie</strong> : à contrôler.</li></ul>");
 
-    expect(
-      screen.getByText("Aucune pièce complémentaire répertoriée."),
-    ).toBeTruthy();
+    expect(screen.getByText("Batterie")).toBeTruthy();
+    expect(screen.getByText("à contrôler.")).toBeTruthy();
     expect(hrefs()).toEqual([]);
   });
 
+  it("prose sans aucune pièce → pas de fausse absence", () => {
+    renderParts("<p>Faites contrôler l'ensemble.</p>");
+
+    expect(
+      screen.getByText(/Les références associées restent à vérifier/),
+    ).toBeTruthy();
+  });
+
+  it("section vide et FAQ de prix ne créent aucune référence", () => {
+    renderParts("");
+    expect(
+      screen.getByText("Aucune pièce complémentaire répertoriée."),
+    ).toBeTruthy();
+    cleanup();
+    renderParts("<h3>Quel est le prix ?</h3><p>50 €</p>");
+    expect(screen.queryByText(/50 €/)).toBeNull();
+    expect(hrefs()).toEqual([]);
+  });
   it("lien « toutes les pièces » construit par le résolveur canonique", () => {
     renderParts("", "demarreur", 2);
 
@@ -146,4 +163,16 @@ describe("GuideParts — liens de gammes des pièces complémentaires", () => {
     renderParts("", "null", 2);
     expect(hrefs()).toEqual([]);
   });
+});
+it("réserve le pictogramme du vent au mot air et conserve les destinations", () => {
+  renderParts(
+    '<a href="/pieces/filtre-a-air-8.html">filtre à air</a><a href="/pieces/eclairage-1.html">éclairage</a>',
+  );
+  const cards = screen.getAllByRole("link");
+  expect(cards[0].querySelector("svg.lucide-wind")).not.toBeNull();
+  expect(cards[1].querySelector("svg.lucide-wind")).toBeNull();
+  expect(hrefs()).toEqual([
+    "/pieces/filtre-a-air-8.html",
+    "/pieces/eclairage-1.html",
+  ]);
 });

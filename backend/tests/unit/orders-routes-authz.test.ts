@@ -300,6 +300,7 @@ describe('api/orders — access boundary', () => {
       {} as never, // authService — unused on this path
       {} as never, // mailService — unused on this path
       {} as never, // cacheService — unused on this path
+      { isEnabled: () => false } as never, // facturation éteinte
     );
     const req = (userId?: string) =>
       ({ user: userId ? { id: userId } : undefined, session: {} }) as never;
@@ -369,6 +370,7 @@ describe('api/orders — access boundary', () => {
         {} as never, // authService — unused on these paths
         {} as never, // mailService — unused on these paths
         {} as never, // cacheService — unused on these paths
+        { isEnabled: () => false } as never, // facturation éteinte
       );
       return { controller, ordersService };
     }
