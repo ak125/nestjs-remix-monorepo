@@ -5101,6 +5101,317 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Réponses des fiches de référence : consignes de sécurité (31 décembre 2026)
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_ampoule_feu_stop*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_attelage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_avertisseur_sonore*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bague_d_etancheite_boite_automatique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bague_d_etancheite_cardan*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_barre_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_biellette_de_barre_stabilisatrice*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bobine_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bouchon_reservoir_de_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bouchon_vase_d_expansion*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_cable_d_accelerateur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_cable_de_capot_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_capteur_niveau_d_huile_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_chaine_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_collecteur_d_echappement*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_colonne_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_condenseur_de_climatisation*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_conduite_a_haute_pression_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_contacteur_demarreur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_emetteur_d_embrayage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_etrier_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_faisceau_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_gaine_de_turbo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_galet_enrouleur_de_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_galet_enrouleur_de_courroie_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_arbre_longitudinal*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_de_pompe_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_kit_de_butee_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_leve_vitre*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_machoires_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_module_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_moteur_electrique_de_ventilateur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_moyeu_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_neiman*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_palier_d_arbre_de_transmission*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_a_vide_de_freinage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_d_amorcage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pressostat_d_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pressostat_de_climatisation*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_radiateur_d_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_radiateur_de_chauffage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_regulateur_de_pression_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_rotule_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_roulement_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sonde_de_refroidissement*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sonde_lambda*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_soufflet_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sphere_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_support_de_boite_vitesse*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_support_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_thermostat*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_transmetteur_de_pression*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_trepied_arbre_de_commande*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tringle_de_vitesses*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tringlerie_d_essuie_glace*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tube_de_distributeur_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_turbo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_valve_magnetique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_verin_capot_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_vis_de_disque*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
