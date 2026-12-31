@@ -110,7 +110,7 @@ suivant ; échec → alerte à chaque tick, nouvel essai au plus une fois par he
 - Le tag `:preprod` est **réécrit à chaque merge sur `main`** (workflow `ci.yml` → step `build`).
 - Le push d'un tag git `v*` sélectionne **`:sha-<SHA complet du commit>`**, publié par le même build. Après contrôle du label de provenance, `release-prod.yml` publie le tag de version sur son **identifiant local immuable**. `:production` n'est déplacé vers cet identifiant qu'après le point de non-retour (`DEPLOY_STARTED=1`), où tout échec déclenche le rollback : un refus de `.env` ou de flag avant ce point laisse `:production` sur la version en service. Un déplacement de `:preprod` ne change plus cette sélection.
 - Ce n'est **pas une référence stable** — pour debug historique ou rollback, utiliser un SHA git ou un tag semver explicite.
-- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : taguer le dernier commit vert.
+- Le label SHA de l'image sélectionnée prouve la **provenance**, pas la **validation** : `release-prod.yml` refuse aussi, avant toute mutation, un commit dont le run `ci.yml` (push `main`) n'a pas `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et `🔦 Lighthouse Performance Audit` en `success` (`scripts/ci/prod-preprod-evidence.mjs`). Un commit dont le run a été annulé par un merge suivant n'est pas validé : si c'est le commit du lot, s'arrêter et reposer la question au propriétaire ; le commit vert d'un autre lot ne convient jamais.
 - Le déploiement PREPROD exécute lui aussi `:sha-<commit du run>`, vérifié par son label puis réétiqueté `:preprod` en local : relancer un ancien job ne sert plus l'image d'un commit plus récent. La **version servie** est contrôlée après le démarrage : le conteneur doit tourner sur l'identifiant vérifié et `/health` doit renvoyer `revision` égal à ce commit (`GIT_SHA`, posé par `build.yml` et le `Dockerfile` ; `null` hors image). `release-prod.yml` fait les mêmes contrôles (identifiant promu, `revision` égal au commit du tag) dans `🚀 Deploy to PROD` et `✅ Validate PROD` ; un écart échoue et déclenche le rollback.
 
 ## Pièges de nommage INTERDITS (CI lint enforcé)
@@ -193,7 +193,8 @@ ou si la passerelle accepte une écriture.
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.
    Le job `🧪 Deploy PREPROD` contrôle lui-même la version servie (`/health`, champ `revision`) ;
    PREPROD n'écoute que sur la boucle locale de l'hôte PROD. Un run annulé par une fusion suivante
-   ne valide pas son commit : prendre le dernier commit vert.
+   ne valide pas son commit. Si la décision du propriétaire nomme un lot (P20), seul le commit issu
+   de la fusion de ce lot convient : sans contrôles verts sur lui, s'arrêter et reposer la question.
 3. **L'owner pose le tag semver** sur ce commit et le pousse, après avoir noté le tag `v*` de la
    version en service, qui sert de point de retour (voir Rollback) ; le hook
    `pretool-bash-guard.sh` bloque ce geste pour un agent :

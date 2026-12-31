@@ -458,9 +458,16 @@ hors admin sauf mention.
     Cette validation interne ne satisfait aucune exigence de revue native indépendante.
 
   Le circuit calculé par `scripts/ci/merge-circuit.mjs` ne déclenche aucune fusion.
-  Le propriétaire décide séparément de fusionner la tête vérifiée sous la protection de `main`.
+  Le propriétaire prend une seule décision par lot. Elle nomme la tête exacte, le SHA de
+  `main` examiné, la cible et chaque
+  geste couvert (fusion, écriture dans la base partagée, publication en PROD) ; un geste non nommé
+  n'est pas couvert. La question posée liste aussi ce qui est déjà fusionné, pas encore publié, et
+  partirait avec le lot. Cette décision ne déplace aucun droit : elle ne dit pas qui exécute.
   Un agent ne valide jamais au nom du propriétaire, ne fusionne pas et n'active pas l'auto-fusion.
-  Après les contrôles PREPROD, le propriétaire décide séparément de la version à publier en PROD.
+  La publication ne porte que sur le commit issu de la fusion de cette tête, une fois ses propres
+  contrôles PREPROD verts : le commit vert d'un autre lot ne le remplace pas. Le lot s'arrête et la
+  question est reposée si un contrôle manque ou est rouge, si la tête, la base ou le contenu a changé, si
+  la version emporterait autre chose que ce qui a été montré, ou si la correspondance ne se prouve pas.
   Cette règle remplace l'armement des décisions 72, 91 et 120. ADR-124 reste retirée.
 
   **Historique antérieur à cette séparation.**
