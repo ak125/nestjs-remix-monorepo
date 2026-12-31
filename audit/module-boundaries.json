@@ -669,7 +669,7 @@
         "backend/src/modules/rag-proxy/utils"
       ],
       "files_count": 35,
-      "loc_total": 12217,
+      "loc_total": 12220,
       "has_barrel": false
     },
     "scripts": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 581,
-      "loc_total": 125031,
+      "loc_total": 125044,
       "has_barrel": true
     },
     "upload": {

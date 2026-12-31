@@ -237,7 +237,8 @@ export class RagImageManagementService extends SupabaseBaseService {
     }
 
     // Même règle que R3ImagePromptService.setImageUrl : autre photo, numéro d'étape
-    // vidé dans la même écriture ; adresse changée depuis la lecture, rien d'écrit.
+    // vidé dans la même écriture ; adresse, gamme ou slot changés depuis la lecture,
+    // rien d'écrit.
     const url: string | null = seen.rip_image_url;
     const step = url === imageUrl ? undefined : null;
     const { data, error } = await this.supabase
@@ -248,6 +249,8 @@ export class RagImageManagementService extends SupabaseBaseService {
         rip_step: step,
       })
       .eq('rip_id', seen.rip_id)
+      .eq('rip_pg_alias', pgAlias)
+      .eq('rip_slot_id', slotId)
       .filter('rip_image_url', url === null ? 'is' : 'eq', url)
       .select('rip_id')
       .maybeSingle();

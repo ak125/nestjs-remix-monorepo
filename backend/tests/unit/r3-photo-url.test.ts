@@ -134,6 +134,19 @@ describe.each(ways)('$name : adresse et numéro d’étape', ({ run, status }) =
   });
 });
 
+it.each([{ rip_pg_alias: 'demarreur' }, { rip_slot_id: 'HERO_IMAGE' }])(
+  'assignToR3Slot, ligne déplacée entre la lecture et l’écriture (%o) : conflit, rien d’écrit',
+  async (moved) => {
+    const rows = rowsWith(OLD, 7);
+    const { client, sent, hooks } = table(rows);
+    hooks.beforeWrite = () => Object.assign(rows[0], moved);
+    const expected = [{ ...rows[0], ...moved }, { ...rows[1] }];
+    await expect(ways[1].run(client, NEW)).rejects.toThrow(ConflictException);
+    expect(rows).toEqual(expected);
+    expect(sent).toHaveLength(1);
+  },
+);
+
 it('emplacement inconnu refusé avant toute écriture', async () => {
   const service = Object.create(RagImageManagementService.prototype);
   await expect(service.assignToR3Slot(NEW, 'cardan', 'X')).rejects.toThrow(
