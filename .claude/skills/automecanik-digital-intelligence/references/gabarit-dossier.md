@@ -12,7 +12,7 @@ références analysées, faits encore à admettre, liens).
 | `03-affirmations.md` | table des faits (voir ci-dessous) |
 | `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe ; une précaution à une seule source y reste, attribuée |
 | `05-relecture.md` | sortie de `editorial-review.md` (§10) |
-| `06-remise.md` | remise au 06, au 11 et au relecteur Codex ; écarts avec le contenu servi ; « à confirmer » |
+| `06-remise.md` | remise au 06, au 11 et au relecteur (P52) ; écarts avec le contenu servi ; « à confirmer » |
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
 

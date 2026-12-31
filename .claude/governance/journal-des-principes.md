@@ -231,7 +231,13 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   s'élargit ; une précaution de sécurité reste dans le texte, attribuée à sa source, au statut
   « à confirmer », et elle est remise au 11 : une précaution ne disparaît jamais. Après la rédaction : autoreview à deux domaines, sans relecture humaine par
   contenu ; qualification par le 11 de tout fait de sécurité et de toute valeur chiffrée
-  (décision 31) ; relecture Codex en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  (décision 31) ; relecture indépendante, en lecture ; puis le circuit WIKI existant, promotion selon P10.
+  Codex relit toute modification touchant à la sécurité automobile, aux paiements et commandes, aux
+  prix, à la structure de la base et aux suppressions, aux accès et secrets, aux données clients ou
+  au juridique. Le relecteur compare avant et après, y compris les précautions retirées, les légendes
+  et les gestes montrés. Un Claude neuf relit les autres textes : une session séparée, qui n'a rien
+  écrit du travail et ne reçoit pas l'avis de l'auteur. Au moindre doute, il transmet à Codex. La
+  remise dit qui a relu et sur quelle version ; un avis de Claude ne s'écrit jamais au nom de Codex.
   P10 n'est pas modifié : le contenu atteint les pages par la fiche WIKI et la projection
   existante (décisions 32 et 46). P11 est inchangé : le RAG n'est ni source ni producteur.
   L'owner valide la méthode une fois, sur les deux gammes pilotes, pas chaque contenu. Source :
@@ -239,6 +245,7 @@ depuis porte sa date : celles du 2026-11-17 sont relevées sur `main` `03ffd4f1e
   gère tout le contenu éditorial nous même plus efficace », puis à 08:47, « il faut créé un skill
   pour la méthode », et à 14:24 heure de Paris, « utilise les meilleure approche et decision […]
   utilise les departement concerné » ; décisions 31 à 34, 42 et 46 de la feuille ; décisions de
+  l'owner du 2026-12-31 à 05:57 UTC (« Oui, partage la relecture », qui amende la relecture Codex) ;
   l'owner du 2026-11-14 (qualification par le 11 et relecture Codex) et du 2026-11-15 (pas de
   relecture humaine, autoreview sur un autre domaine d'autorité), non reprises dans la feuille ;
   exception de la précaution de sécurité à une seule source : décision de l'owner du 2026-12-12 à

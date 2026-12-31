@@ -17,14 +17,14 @@ owners: ['@ak125']
 domain: D5
 runtime_class: mutating
 llm_safe: false
-last_verified: '2026-12-25'
+last_verified: '2026-12-31'
 license: Internal - Automecanik
 compatibility: Claude Code in the AutoMecanik monorepo, session started from the repository root. Reads the monorepo, automecanik-raw and automecanik-wiki (read only), the public site and the web ; writes only a mission folder outside the repositories and draft PRs.
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.12"
+  version: "2.13"
   spec: agentskills.io/specification v1
 ---
 
@@ -71,7 +71,7 @@ avant de proposer. L’examen seul est automatique, jamais la production.
 |---|---|---|---|
 | **Collecte seule** | besoin → découverte → collecte → extraction → preuve, dédoublonnage | sources et passages déposés (RAW par PR) + rapport de collecte | sans table de faits rédigée, sans texte, sans média |
 | **Recherche / analyse** (questions, concurrence, SEO) | besoin → découverte → lecture → analyse | rapport : constats, schémas, manques, opportunités | sans rédaction |
-| **Dossier de gamme** (méthode directe) | toute la chaîne jusqu'à la proposition WIKI | dossier 00–06, preuves RAW, fiche WIKI proposée, remises au 11 et à Codex | à la PR WIKI en brouillon |
+| **Dossier de gamme** (méthode directe) | toute la chaîne jusqu'à la proposition WIKI | dossier 00–06, preuves RAW, fiche WIKI proposée, remises au 11 et au relecteur (P52) | à la PR WIKI en brouillon |
 | **Texte soumis à la main** | qualification du texte → preuves → relecture | table des faits du texte, relecture | sans le réécrire en fait admis |
 | **Médias — recherche et analyse** | besoin → découverte → lecture des médias existants | rapport : pour chaque média, ce qu'il montre, sa source, ses droits, sa qualité | sans conception ni rendu |
 | **Médias — conception** | besoin → affirmations admises → brief, script, storyboard | brief, script, storyboard | sans rendu, sans publication |
@@ -113,8 +113,10 @@ jamais sans l'accord de Marwane.
 2. **Qualification du 11** : tout fait de sécurité et toute valeur chiffrée, retenus ou à
    confirmer, remis au 11 avec sources et passages (`qualification-11.md`) ; il les fait passer de
    « proposée » à « qualifiée » (décision 31 ; décision de Marwane du 2026-11-14).
-3. **Relecture Codex**, en lecture : la session prépare la demande (`demande-codex.md`) ; le
-   pilotage l'envoie au fil Codex (décision de Marwane du 2026-11-14). La session ne l'envoie pas.
+3. **Relecture indépendante**, en lecture, par Codex ou par un Claude neuf selon P52 : la session
+   prépare la demande (`demande-relecture.md`), avec le texte avant et après, et y signale tout sujet
+   réservé à Codex par P52, précaution retirée comprise ; le pilotage choisit le relecteur et
+   l'envoie. La session ne l'envoie pas.
 4. **Fiche WIKI** : la session propose la mise à jour de la fiche de la gamme
    (`wiki-proposal-writer`, révision déclarée si la fiche est promue), lance les contrôles du dépôt
    WIKI et ouvre une PR en brouillon. La promotion suit P10 ; la session ne la force jamais. Un
@@ -156,7 +158,7 @@ données, outils, mandat ou code ; seul le skill se corrige ici, le reste se rem
 propriétaire —, (4) correction minimale, (5) bilan `continuous-improvement-global` si la
 correction change le process, (6) avant/après sur les mêmes scénarios et le même harnais
 ([comportement](references/comportement.md)), (7) conformité aux règles du §3 et tokens comparés,
-(8) preuve soumise au contrôle indépendant applicable (relecture Codex, `code-review`, CI),
+(8) preuve soumise au contrôle indépendant applicable (relecture indépendante, `code-review`, CI),
 (9) version (§8) et PR en brouillon, registre régénéré par son producteur. Niveau de la capacité :
 `capability-acceptance` (L0–L4). Le skill propose ; il ne change lui-même ni ses autorisations, ni
 ses protections, ni ses critères de réussite (§3, scénarios) : c'est une décision de Marwane.
@@ -181,6 +183,8 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.13 (2026-12-31) — Relecture indépendante partagée entre Codex et un Claude neuf selon P52.
 
 2.12 (2026-12-25) — Règles communes à toutes les pages R et à tous les dossiers, français obligatoire,
 ordre et mise en ligne, contrôles par plusieurs outils et selon la page (references/pages-r.md).
