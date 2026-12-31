@@ -34,3 +34,11 @@ it.each(["R1", "R3"])(
     expect(view.getByText("Repère")).toBeTruthy();
   },
 );
+
+it("photo de la R1 : double de la largeur affichée pour les écrans denses", () => {
+  const { container } = render(
+    <R1SlotImage path="uploads/types.jpg" alt="Types" />,
+  );
+  for (const source of container.querySelectorAll("source"))
+    expect(source.getAttribute("srcset")).toContain(" 1280w");
+});

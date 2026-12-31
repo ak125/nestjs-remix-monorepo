@@ -55,6 +55,12 @@ describe("préchargement de la photo du haut", () => {
     expect(preload.type).toBe(source?.getAttribute("type"));
   });
 
+  it("téléphone à écran dense : une version de 1080 px existe", () => {
+    expect(shownSource(PG_PIC, HERO)?.getAttribute("srcset")).toContain(
+      " 1080w",
+    );
+  });
+
   it.each([IMAGE_CONFIG.DEFAULT_IMAGE, ""])(
     "gamme sans photo (%s) : aucun préchargement",
     (pgPic) => {

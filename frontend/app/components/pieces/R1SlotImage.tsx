@@ -37,7 +37,8 @@ export function R1SlotImage({
   aspect = "4/3",
   className = "",
   loading = "lazy",
-  widths = [400, 640],
+  // Affichée jusqu'à 640 px : le double pour les écrans denses.
+  widths = [400, 640, 960, 1280],
   quality = 85,
   sizes = "(max-width: 640px) 100vw, 640px",
 }: R1SlotImageProps) {

@@ -422,7 +422,8 @@ export function getGammeHeroPicture(
   if (!path) return null;
   return {
     ...ImageOptimizer.getPictureImageSet(path, {
-      widths: [360, 720],
+      // 1080 : pleine largeur d'un téléphone à écran dense.
+      widths: [360, 720, 1080],
       quality: 90,
       sizes: "(max-width: 1024px) 100vw, 360px",
       width: 360,
