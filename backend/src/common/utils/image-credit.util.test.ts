@@ -46,11 +46,35 @@ describe('crédit des photos', () => {
   });
 
   it('cite une source une seule fois', () => {
-    const other = { ...credit, source: 'https://exemple.test/autre' };
-    expect(mergeImageCredits([[credit], undefined, [credit, other]])).toEqual([
-      credit,
-      other,
+    const place = (section: string) => ({ page: 'conseils' as const, section });
+    const at = (section: string, more = {}) => ({
+      ...credit,
+      ...more,
+      emplacements: [place(section)],
+    });
+    const source = 'https://exemple.test/autre';
+    expect(
+      mergeImageCredits([at('S1'), at('S2'), at('S3', { source })]),
+    ).toEqual([
+      { ...credit, emplacements: [place('S1'), place('S2')] },
+      { ...credit, source, emplacements: [place('S3')] },
     ]);
+  });
+
+  it.each([
+    [undefined, 'Titre'],
+    ['Titre', undefined],
+    [' ', 'Titre'],
+  ])('garde le titre donné une seule fois (%j, %j)', (first, second) => {
+    const [merged, ...others] = mergeImageCredits(
+      [first, second].map((titre) => ({
+        ...credit,
+        titre,
+        emplacements: [],
+      })),
+    );
+    expect(merged.titre).toBe('Titre');
+    expect(others).toEqual([]);
   });
 });
 
