@@ -17,9 +17,11 @@ function setup(url: string | null) {
   const uploads: { path: string; upsert: boolean }[] = [];
   const hooks: {
     beforeWrite?: () => void;
+    duringUpload?: () => void;
     writeError?: object;
     uploadError?: object;
   } = {};
+  const writes: object[] = [];
   const from = () => {
     const filters: [string, unknown][] = [];
     let patch: object | undefined;
@@ -29,6 +31,7 @@ function setup(url: string | null) {
       select: () => query,
       update: (value: object) => {
         patch = JSON.parse(JSON.stringify(value));
+        writes.push(value);
         return query;
       },
       eq: (key: string, value: unknown) => (filters.push([key, value]), query),
@@ -37,9 +40,6 @@ function setup(url: string | null) {
         filters.push([key, value]);
         return query;
       },
-      not: () => query,
-      neq: () => query,
-      limit: async () => ({ data: [], error: null }), // une ligne par emplacement
       single: async () => ({ data: match() ? { ...row } : null, error: null }),
       maybeSingle: async () => {
         hooks.beforeWrite?.();
@@ -54,6 +54,7 @@ function setup(url: string | null) {
   const bucket = {
     upload: async (path: string, _file: unknown, o: { upsert: boolean }) => {
       uploads.push({ path, upsert: o.upsert });
+      hooks.duringUpload?.();
       return { error: hooks.uploadError ?? null };
     },
     getPublicUrl: (path: string) => ({
@@ -63,10 +64,12 @@ function setup(url: string | null) {
   const service: R1ImagePromptService = Object.create(
     R1ImagePromptService.prototype,
   );
+  const warn = jest.fn();
   Object.assign(service, {
+    logger: { warn },
     supabase: { from, storage: { from: () => bucket } },
   });
-  return { service, row, uploads, hooks };
+  return { service, row, uploads, hooks, writes, warn };
 }
 
 const file = { buffer: Buffer.from(''), mimetype: 'image/webp' } as never;
@@ -93,6 +96,34 @@ describe('Photo R1 remplacée : crédit', () => {
       error: 'Photo changée entre-temps',
     });
     expect(row).toMatchObject({ rip_image_url: 'autre', rip_credit: [] });
+  });
+
+  it('photo changée pendant l’envoi du fichier : refus, fichier signalé', async () => {
+    const { service, row, uploads, hooks, writes, warn } = setup(OLD);
+    hooks.duringUpload = () =>
+      Object.assign(row, { rip_image_url: 'autre', rip_credit: [] });
+    await expect(service.uploadAndSetImage(1, file)).resolves.toMatchObject({
+      success: false,
+      error: 'Photo changée entre-temps',
+    });
+    expect(row).toMatchObject({ rip_image_url: 'autre', rip_credit: [] });
+    expect(writes).toHaveLength(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(uploads[0].path));
+  });
+
+  it('une autre ligne déjà choisie : la base refuse, une seule écriture tentée', async () => {
+    const { service, row, hooks, writes } = setup(OLD);
+    const before = { ...row };
+    hooks.writeError = {
+      code: '23505',
+      message: 'uq_r1_selected_per_page_slot',
+    };
+    await expect(service.setImageUrl(1, NEW)).resolves.toEqual({
+      success: false,
+      error: 'uq_r1_selected_per_page_slot',
+    });
+    expect(row).toEqual(before);
+    expect(writes).toHaveLength(1);
   });
 
   it('envoi d’un fichier : adresse neuve, jamais celle de la photo en place', async () => {

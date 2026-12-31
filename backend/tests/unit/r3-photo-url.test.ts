@@ -181,3 +181,46 @@ it('emplacement inconnu refusé avant toute écriture', async () => {
     BadRequestException,
   );
 });
+
+it('deux fichiers pour la même sélection : deux adresses, le premier reste intact', async () => {
+  const stored = new Map<string, string>();
+  const bucket = {
+    upload: async (path: string, buffer: Buffer) => {
+      stored.set(path, buffer.toString());
+      return { data: { path }, error: null };
+    },
+    getPublicUrl: (path: string) => ({
+      data: { publicUrl: `https://exemple.test/${path}` },
+    }),
+  };
+  const rows = rowsWith(null, null);
+  const { client } = table(rows);
+  const service = Object.create(RagImageManagementService.prototype);
+  Object.assign(service, {
+    supabase: { ...client, storage: { from: () => bucket } },
+    logger: { log: jest.fn(), error: jest.fn() },
+  });
+  const send = async (content: string) => {
+    const file = { buffer: Buffer.from(content), mimetype: 'image/webp' };
+    const { url } = await service.uploadGeneratedImage(
+      '0123456789abcdef',
+      file,
+    );
+    await service.assignToR3Slot(url, 'cardan', SLOT);
+    return url;
+  };
+
+  const first = await send('A');
+  Object.assign(rows[0], { rip_credit: CREDIT, rip_step: 3 });
+  expect(await send('A')).toBe(first); // même fichier : crédit et étape gardés
+  expect(rows[0]).toMatchObject({ rip_credit: CREDIT, rip_step: 3 });
+
+  const second = await send('B');
+  expect(second).not.toBe(first);
+  expect([...stored.values()]).toEqual(['A', 'B']);
+  expect(rows[0]).toMatchObject({
+    rip_image_url: second,
+    rip_credit: null,
+    rip_step: null,
+  });
+});

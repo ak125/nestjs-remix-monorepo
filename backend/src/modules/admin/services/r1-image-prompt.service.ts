@@ -30,90 +30,59 @@ export class R1ImagePromptService extends SupabaseBaseService {
   }
 
   /**
-   * Set image URL on a prompt.
-   * - Auto-approve always
-   * - Auto-select only if no other approved+selected image with URL exists on same slot
-   * - forceSelect=true → atomic swap (deselect old, select new)
-   * - Autre photo : crédit vidé dans la même écriture (NULL = à renseigner), sinon
-   *   elle s'afficherait avec l'auteur de l'ancienne ; la même adresse le garde.
-   *   Rien n'est écrit si l'adresse a changé depuis la lecture.
+   * Pose une photo : approuvée et affichée, dans une seule écriture.
+   * Une ligne par gamme et emplacement : rien d'autre à désélectionner. Si une autre
+   * ligne était déjà choisie, l'index uq_r1_selected_per_page_slot refuserait
+   * l'écriture, sans rien changer.
    */
-  async setImageUrl(
-    id: number,
-    imageUrl: string,
-    options?: { forceSelect?: boolean },
-  ) {
+  async setImageUrl(id: number, imageUrl: string) {
     const { data: prompt } = await this.supabase
       .from('__seo_r1_image_prompts')
-      .select('rip_pg_id, rip_slot_id, rip_image_url')
+      .select('rip_image_url')
       .eq('rip_id', id)
       .single();
 
     if (!prompt) return { success: false, error: 'Prompt not found' };
+    return this.replaceImage(id, prompt.rip_image_url, imageUrl);
+  }
 
-    // Check if another image is already active on this slot
-    const { data: activeOnSlot } = await this.supabase
-      .from('__seo_r1_image_prompts')
-      .select('rip_id')
-      .eq('rip_pg_id', prompt.rip_pg_id)
-      .eq('rip_slot_id', prompt.rip_slot_id)
-      .eq('rip_selected', true)
-      .eq('rip_status', 'approved')
-      .not('rip_image_url', 'is', null)
-      .neq('rip_id', id)
-      .limit(1);
-
-    const slotOccupied = (activeOnSlot?.length ?? 0) > 0;
-    const shouldSelect = !slotOccupied || options?.forceSelect;
-
-    if (shouldSelect && slotOccupied) {
-      // Atomic swap: deselect the existing active image first
-      await this.supabase
-        .from('__seo_r1_image_prompts')
-        .update({
-          rip_selected: false,
-          rip_updated_at: new Date().toISOString(),
-        })
-        .eq('rip_pg_id', prompt.rip_pg_id)
-        .eq('rip_slot_id', prompt.rip_slot_id)
-        .neq('rip_id', id);
-    }
-
-    const url: string | null = prompt.rip_image_url;
+  /**
+   * Remplace `seenUrl`, l'adresse que l'appelant a vue ; si elle a changé depuis, rien
+   * n'est écrit. Autre photo : crédit vidé dans la même écriture (NULL = à renseigner,
+   * photo non servie d'ici là) ; la même adresse le garde.
+   */
+  private async replaceImage(
+    id: number,
+    seenUrl: string | null,
+    imageUrl: string,
+  ) {
     const { data, error } = await this.supabase
       .from('__seo_r1_image_prompts')
       .update({
         rip_image_url: imageUrl,
-        rip_credit: url === imageUrl ? undefined : null,
+        rip_credit: seenUrl === imageUrl ? undefined : null,
         rip_status: 'approved',
-        rip_selected: shouldSelect,
+        rip_selected: true,
         rip_updated_at: new Date().toISOString(),
       })
       .eq('rip_id', id)
-      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .filter('rip_image_url', seenUrl === null ? 'is' : 'eq', seenUrl)
       .select('rip_id')
       .maybeSingle();
 
-    if (!error && !data) {
-      return { success: false, error: 'Photo changée entre-temps' };
-    }
-    return { success: !error, error: error?.message, selected: shouldSelect };
+    if (error) return { success: false, error: error.message };
+    if (!data) return { success: false, error: 'Photo changée entre-temps' };
+    return { success: true, selected: true };
   }
 
   /**
-   * Upload image file + set URL.
-   * - Slot vide → approved + selected=true (visible immédiatement)
-   * - Slot occupé → approved + selected=false (pas d'écrasement silencieux)
-   * - forceSelect=true → swap atomique
+   * Envoie un fichier, puis le pose à la place de la photo vue avant l'envoi : une photo
+   * posée par quelqu'un d'autre pendant l'envoi n'est pas écrasée.
    */
-  async uploadAndSetImage(
-    ripId: number,
-    file: Express.Multer.File,
-    options?: { forceSelect?: boolean },
-  ) {
+  async uploadAndSetImage(ripId: number, file: Express.Multer.File) {
     const { data: prompt } = await this.supabase
       .from('__seo_r1_image_prompts')
-      .select('rip_pg_alias, rip_slot_id, rip_pg_id')
+      .select('rip_pg_alias, rip_slot_id, rip_image_url')
       .eq('rip_id', ripId)
       .single();
 
@@ -150,8 +119,16 @@ export class R1ImagePromptService extends SupabaseBaseService {
 
     const imageUrl = urlData.publicUrl;
 
-    // Delegate to setImageUrl (handles slot occupancy + forceSelect)
-    const result = await this.setImageUrl(ripId, imageUrl, options);
+    const result = await this.replaceImage(
+      ripId,
+      prompt.rip_image_url,
+      imageUrl,
+    );
+    if (!result.success) {
+      this.logger.warn(
+        `[R1-IMG] rip_id=${ripId}: fichier envoyé mais non rattaché, ${path} (${result.error})`,
+      );
+    }
     return { ...result, imageUrl };
   }
 }

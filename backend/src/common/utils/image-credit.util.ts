@@ -1,12 +1,14 @@
 /**
  * Crédit d'une photo (colonne `rip_credit` des tables d'images R1 et R3).
  *
- *  - NULL : non renseigné, la photo reste servie et le manque est signalé ;
+ *  - NULL : non renseigné, la photo n'est pas servie et le manque est signalé ;
  *  - []   : vérifié, personne à citer ;
  *  - liste : auteurs à citer ; un champ vide et la photo n'est pas servie.
  */
 export interface ImageCredit {
   auteur: string;
+  /** Titre de l'œuvre, écrit dans le lien vers la source. */
+  titre?: string;
   /** Adresse de la page ou de la vidéo d'origine. */
   source: string;
   licence: string;
@@ -24,6 +26,7 @@ function isImageCredit(value: unknown): value is ImageCredit {
   const credit = value as Partial<ImageCredit>;
   return (
     isText(credit.auteur) &&
+    (credit.titre === undefined || isText(credit.titre)) &&
     isLink(credit.source) &&
     isText(credit.licence) &&
     isLink(credit.lien_licence) &&
@@ -32,8 +35,8 @@ function isImageCredit(value: unknown): value is ImageCredit {
 }
 
 /**
- * Lignes d'images servables, chacune avec ses auteurs. Un crédit incomplet
- * écarte la ligne, motif au journal.
+ * Lignes d'images servables, chacune avec ses auteurs. Un crédit non renseigné ou
+ * incomplet écarte la ligne, motif au journal.
  */
 export function withImageCredits<
   T extends { rip_slot_id: string; rip_credit?: unknown },
@@ -46,8 +49,8 @@ export function withImageCredits<
     const label = `[IMG-CREDIT] ${context} slot=${row.rip_slot_id}`;
     const raw = row.rip_credit ?? null;
     if (raw === null) {
-      logger?.warn(`${label}: crédit non renseigné`);
-      return [{ ...row, credits: [] }];
+      logger?.warn(`${label}: crédit non renseigné, photo non servie`);
+      return [];
     }
     if (!Array.isArray(raw) || !raw.every(isImageCredit)) {
       logger?.warn(`${label}: crédit incomplet, photo non servie`);
@@ -55,30 +58,6 @@ export function withImageCredits<
     }
     return [{ ...row, credits: raw }];
   });
-}
-
-/**
- * Lit des photos avec leur crédit. Si la base n'a pas encore la colonne
- * `rip_credit` (42703, migration non passée), relit sans elle : les photos
- * restent servies, sans crédit, et l'incident est écrit au journal. Toute autre
- * erreur est rendue telle quelle à l'appelant.
- */
-export async function readWithImageCredit<
-  R extends { error: { code?: string; message: string } | null },
->(
-  read: (creditColumn: string) => PromiseLike<R>,
-  context: string,
-  logger: { error: (message: string) => void },
-): Promise<R> {
-  const result = await read(', rip_credit');
-  const { error } = result;
-  if (error?.code !== '42703' || !error.message.includes('rip_credit')) {
-    return result;
-  }
-  logger.error(
-    `[IMG-CREDIT] ${context}: colonne rip_credit absente, photos servies sans crédit (${error.message})`,
-  );
-  return read('');
 }
 
 /** Auteurs des photos affichées, chacun une fois par source. */

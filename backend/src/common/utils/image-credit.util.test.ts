@@ -1,8 +1,4 @@
-import {
-  mergeImageCredits,
-  readWithImageCredit,
-  withImageCredits,
-} from './image-credit.util';
+import { mergeImageCredits, withImageCredits } from './image-credit.util';
 
 const credit = {
   auteur: 'Auteur',
@@ -23,11 +19,23 @@ describe('crédit des photos', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('garde le titre de la source', () => {
+    const titled = { ...credit, titre: 'Titre de la vidéo' };
+    expect(withImageCredits([row([titled])], 'pg_id=1')[0].credits).toEqual([
+      titled,
+    ]);
+  });
+
   it('distingue « personne à citer » de « non renseigné »', () => {
     expect(withImageCredits([row([])], 'pg_id=1', { warn })).toHaveLength(1);
     expect(warn).not.toHaveBeenCalled();
-    expect(withImageCredits([row(null)], 'pg_id=1', { warn })).toHaveLength(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('non renseigné'));
+    for (const absent of [null, undefined]) {
+      warn.mockClear();
+      expect(withImageCredits([row(absent)], 'pg_id=1', { warn })).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        '[IMG-CREDIT] pg_id=1 slot=HERO: crédit non renseigné, photo non servie',
+      );
+    }
   });
 
   it.each([
@@ -35,6 +43,7 @@ describe('crédit des photos', () => {
     ['source sans https', [{ ...credit, source: 'exemple.test' }]],
     ['licence absente', [{ ...credit, licence: undefined }]],
     ['lien de licence absent', [{ ...credit, lien_licence: null }]],
+    ['titre vide', [{ ...credit, titre: ' ' }]],
     ['retouche non dite', [{ ...credit, retouchee: undefined }]],
     ['un auteur sur deux incomplet', [credit, {}]],
     ['forme inattendue', 'Auteur'],
@@ -51,49 +60,5 @@ describe('crédit des photos', () => {
       credit,
       other,
     ]);
-  });
-});
-
-describe('lecture des photos avec leur crédit', () => {
-  const absente = {
-    code: '42703',
-    message: 'column x.rip_credit does not exist',
-  };
-  const lire = async (premiere: { code: string; message: string } | null) => {
-    const colonnes: string[] = [];
-    const error = jest.fn();
-    const result = await readWithImageCredit(
-      async (creditColumn) => {
-        colonnes.push(creditColumn);
-        return { error: creditColumn ? premiere : null };
-      },
-      'pg_id=1',
-      { error },
-    );
-    return { result, colonnes, error };
-  };
-
-  it('colonne présente : une lecture, rien au journal', async () => {
-    const { colonnes, error } = await lire(null);
-    expect(colonnes).toEqual([', rip_credit']);
-    expect(error).not.toHaveBeenCalled();
-  });
-
-  it('colonne absente : relue sans crédit, incident au journal', async () => {
-    const { result, colonnes, error } = await lire(absente);
-    expect(result.error).toBeNull();
-    expect(colonnes).toEqual([', rip_credit', '']);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('rip_credit'));
-  });
-
-  it.each([
-    ['délai dépassé', { code: '57014', message: 'statement timeout' }],
-    ['droits', { code: '42501', message: 'permission denied' }],
-    ['autre colonne', { code: '42703', message: 'column x.rip_y' }],
-  ])('%s : erreur rendue, pas de relecture', async (_cas, panne) => {
-    const { result, colonnes, error } = await lire(panne);
-    expect(result.error).toBe(panne);
-    expect(colonnes).toHaveLength(1);
-    expect(error).not.toHaveBeenCalled();
   });
 });

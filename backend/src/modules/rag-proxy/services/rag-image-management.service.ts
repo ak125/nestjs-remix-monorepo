@@ -13,6 +13,7 @@ import {
   unlinkSync,
   existsSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
@@ -35,7 +36,9 @@ export class RagImageManagementService extends SupabaseBaseService {
 
   /**
    * Upload a generated image to Supabase Storage.
-   * Path: uploads/articles/gammes-produits/generated/{hash}.webp
+   * Path: uploads/articles/gammes-produits/generated/{hash}-{contenu}.webp
+   * L'adresse suit le contenu : un autre fichier n'écrase jamais une photo en place,
+   * qui garderait sinon l'auteur et l'étape de l'ancienne.
    */
   async uploadGeneratedImage(
     hash: string,
@@ -61,10 +64,14 @@ export class RagImageManagementService extends SupabaseBaseService {
       'image/jpeg': 'jpg',
     };
     const ext = extMap[file.mimetype] || 'webp';
-    const fileName = `${hash}.${ext}`;
+    const content = createHash('sha256')
+      .update(file.buffer)
+      .digest('hex')
+      .slice(0, 16);
+    const fileName = `${hash}-${content}.${ext}`;
     const filePath = `${STORAGE_FOLDER}/${fileName}`;
 
-    // Upload with a stable name (overwrite if exists)
+    // upsert : le même fichier, renvoyé, retrouve la même adresse
     const { data, error } = await this.supabase.storage
       .from('uploads')
       .upload(filePath, file.buffer, {

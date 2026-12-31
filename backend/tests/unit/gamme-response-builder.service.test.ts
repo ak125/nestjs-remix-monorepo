@@ -1076,32 +1076,29 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     };
     const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
 
-    it.each(['7', '8'])('gamme %s, colonne absente : photo servie, incident au journal', async (pgId) => {
-      const { result, lectures, erreurs } = await build(pgId, (colonnes) =>
-        colonnes.includes('rip_credit')
-          ? { data: null, error: COLONNE_ABSENTE }
-          : { data: [photo], error: null },
-      );
-      expect(photos(result)).toContain('hero.webp');
-      expect(photos(result)).toContain('"credited":false');
-      expect(lectures).toHaveLength(2);
-      expect(erreurs).toContainEqual(expect.stringContaining('colonne rip_credit absente'));
+    it.each(['7', '8'])('gamme %s, colonne absente : aucune photo sans crédit connu', async (pgId) => {
+      const { result, alertes } = await build(pgId, () => ({ data: null, error: COLONNE_ABSENTE }));
+      expect(photos(result)).not.toContain('hero.webp');
+      expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
     });
 
-    it.each(['7', '8'])('gamme %s, crédit vide puis rempli : une seule lecture', async (pgId) => {
-      for (const [rip_credit, credited, signale] of [
-        [null, false, true],
-        [[], false, false],
-        [[CREDIT], true, false],
+    it.each(['7', '8'])('gamme %s, crédit inconnu, vide puis rempli', async (pgId) => {
+      for (const [rip_credit, rip_selected, credited] of [
+        [null, true, null],
+        [null, false, null], // repli : approuvée sans être choisie
+        [[], true, false],
+        [[CREDIT], true, true],
       ] as const) {
-        const { result, lectures, erreurs, alertes } = await build(pgId, () => ({
-          data: [{ ...photo, rip_credit }],
+        const { result, lectures, alertes } = await build(pgId, () => ({
+          data: [{ ...photo, rip_credit, rip_selected }],
           error: null,
         }));
-        expect(photos(result)).toContain(`"credited":${credited}`);
+        const servie = credited !== null;
+        expect(JSON.stringify(result).includes('hero.webp')).toBe(servie);
+        if (servie) expect(photos(result)).toContain(`"credited":${credited}`);
         expect(lectures).toHaveLength(1);
-        expect(erreurs.join()).not.toContain('[IMG-CREDIT]');
-        expect(alertes.join().includes('crédit non renseigné')).toBe(signale);
+        expect(lectures[0]).toContain('rip_credit');
+        expect(alertes.join().includes('crédit non renseigné')).toBe(!servie);
       }
     });
 

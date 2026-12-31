@@ -11292,7 +11292,7 @@
     },
     {
       "file": "backend/src/modules/blog/services/blog-seo.service.ts",
-      "line": 159,
+      "line": 158,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
@@ -16094,7 +16094,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 137,
+      "line": 106,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16102,7 +16102,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 147,
+      "line": 116,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16142,7 +16142,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 68,
+      "line": 75,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16150,7 +16150,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 83,
+      "line": 90,
       "receiver": "this.supabase.storage"
     }
   ],

@@ -45,36 +45,26 @@ export class AdminR1ImagePromptsController {
   @Patch(':id/set-image-url')
   async setImageUrl(
     @Param('id') id: string,
-    @Body() body: { imageUrl: string; forceSelect?: boolean },
+    @Body() body: { imageUrl: string },
   ) {
-    return this.imagePromptService.setImageUrl(Number(id), body.imageUrl, {
-      forceSelect: body.forceSelect,
-    });
+    return this.imagePromptService.setImageUrl(Number(id), body.imageUrl);
   }
 
   /**
    * POST /api/admin/r1-image-prompts/:id/upload
    * Upload image file → Supabase Storage → set URL on prompt
-   * - Slot vide → visible immédiatement
-   * - Slot occupé → approved mais pas selected (sauf forceSelect=true)
+   * La photo n'est servie qu'une fois son crédit renseigné.
    */
   @Post(':id/upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { forceSelect?: string },
   ) {
     if (!file) throw new BadRequestException('No file provided');
 
     const ripId = Number(id);
-    const forceSelect =
-      body?.forceSelect === 'true' || body?.forceSelect === '1';
-    const result = await this.imagePromptService.uploadAndSetImage(
-      ripId,
-      file,
-      { forceSelect },
-    );
+    const result = await this.imagePromptService.uploadAndSetImage(ripId, file);
     if (!result.success) {
       throw new BadRequestException(result.error);
     }

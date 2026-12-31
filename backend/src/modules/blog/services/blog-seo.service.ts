@@ -1,6 +1,5 @@
 import {
   type ImageCredit,
-  readWithImageCredit,
   withImageCredits,
 } from '@common/utils/image-credit.util';
 import { TABLES } from '@repo/database-types';
@@ -363,23 +362,18 @@ export class BlogSeoService {
   > {
     try {
       const read = (stepColumn: string) =>
-        readWithImageCredit(
-          (creditColumn) =>
-            this.supabaseService.client
-              .from('__seo_r3_image_prompts')
-              .select<string, ApprovedR3ImageRow>(
-                `rip_slot_id, rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio${creditColumn}${stepColumn}`,
-              )
-              .eq('rip_pg_id', pgId)
-              .eq('rip_selected', true)
-              .not('rip_image_url', 'is', null)
-              .in('rip_status', ['approved', 'exported'])
-              // Plusieurs photos pour une section : le rang fixe leur ordre à l'écran.
-              .order('rip_priority_rank')
-              .order('rip_id'),
-          `R3 pg_id=${pgId}`,
-          this.logger,
-        );
+        this.supabaseService.client
+          .from('__seo_r3_image_prompts')
+          .select<string, ApprovedR3ImageRow>(
+            `rip_slot_id, rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_credit${stepColumn}`,
+          )
+          .eq('rip_pg_id', pgId)
+          .eq('rip_selected', true)
+          .not('rip_image_url', 'is', null)
+          .in('rip_status', ['approved', 'exported'])
+          // Plusieurs photos pour une section : le rang fixe leur ordre à l'écran.
+          .order('rip_priority_rank')
+          .order('rip_id');
       let result = await read(', rip_step');
       // Migration non passée : photos servies comme avant, sous le texte.
       if (
