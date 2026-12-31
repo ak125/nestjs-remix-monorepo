@@ -122,7 +122,12 @@ describe("fiche commerciale", () => {
     confirm();
     expect(await screen.findByText(SERVER_MESSAGE)).toBeTruthy();
     // La page descend au panneau : le message la suit.
-    expect(toast.info).toHaveBeenCalledWith(SERVER_MESSAGE, expect.anything());
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        SERVER_MESSAGE,
+        expect.anything(),
+      ),
+    );
     await waitFor(() => expect(template()).toBe("free"));
     expect(posts().map(([url]) => url)).toEqual([
       `http://127.0.0.1:3000/api/admin/orders/${ID}/cancel`,
@@ -152,7 +157,9 @@ describe("fiche commerciale", () => {
       ).toBeTruthy();
       confirm();
       expect(await screen.findByText(message)).toBeTruthy();
-      expect(toast.info).toHaveBeenCalledWith(message, expect.anything());
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(message, expect.anything()),
+      );
       expect(JSON.parse(posts()[0][1].body)).toEqual({
         reason: "essai",
         origin: "shop",

@@ -3,6 +3,7 @@ import { ReferenceService } from '../../src/modules/seo/services/reference.servi
 import { R1RelatedResourcesService } from '../../src/modules/gamme-rest/services/r1-related-resources.service';
 import { GammeResponseBuilderService } from '../../src/modules/gamme-rest/services/gamme-response-builder.service';
 import { BuyingGuideDataService } from '../../src/modules/gamme-rest/services/buying-guide-data.service';
+import { SeoTitleEngineService } from '../../src/modules/seo/services/seo-title-engine.service';
 import { R4_CONSOLIDATION_OFF } from '../../src/modules/seo/services/r4-consolidation-policy.service';
 
 /** Drapeau R4 éteint (mandat ER) : aucun lien ne change. */
@@ -1009,6 +1010,11 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       lire: (colonnes: string) => { data: unknown; error: unknown },
       brands: unknown = null,
       aggregated: Record<string, unknown> = {},
+      titres: unknown = {
+        resolve: jest.fn(() => ({
+          title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+        })),
+      },
     ) => {
       const lectures: string[] = [];
       const from = (table: string) => {
@@ -1045,11 +1051,7 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
         } as any,
         { getByPgId: jest.fn().mockResolvedValue(null) } as any,
-        {
-          resolve: jest.fn(() => ({
-            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
-          })),
-        } as any,
+        titres as any,
         { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
@@ -1152,6 +1154,50 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       }
       const sans = await build('402', vide, [], { equipementiers, ...top(3) });
       expect(sans.result.equipementiers?.items ?? []).toEqual([]);
+    });
+
+    it.each([
+      // Cas réel de la 566 : INA, GATES et LUCAS ne sont pas en vente.
+      ['non vendues écartées', ['BLUE PRINT', 'FEBI', 'NPS'], 'BLUE PRINT, FEBI, NPS'],
+      ['ordre de top_brands gardé, puis les autres', ['FEBI', 'LUCAS', 'INA'], 'INA, LUCAS, FEBI'],
+      ['une seule marque', ['NPS'], 'NPS'],
+      ['aucune marque en vente', [], null],
+      ['lecture en échec', null, null],
+    ])('titre et description, marques : %s', async (_cas, vendues, noms) => {
+      const moteur = new SeoTitleEngineService();
+      const gated = jest.spyOn(moteur, 'resolveGated');
+      const { result, rpcService } = await build(
+        '566',
+        () => ({ data: [], error: null }),
+        vendues?.map((pm_name, i) => ({ pm_id: String(i), pm_name })) ?? null,
+        {
+          gamme_stats: {
+            products_total: 4531,
+            vehicles_total: vendues ? 1500 : 0,
+            top_brands: ['INA', 'GATES', 'LUCAS'].map((name) => ({
+              name, count: 9, top: '1', stars: '6',
+            })),
+          },
+        },
+        moteur,
+      );
+      const { title, description } = result.meta;
+      if (noms) {
+        expect(title).toContain(` | ${noms} | `);
+        expect(description).toContain('Comparez 4k+ ');
+      } else if (vendues) {
+        // Rien en vente : ni références ni véhicules annoncés.
+        expect(title).toMatch(/ — Sélection par véhicule \| AutoMecanik$/);
+        expect(`${title} ${description}`).not.toMatch(/\d/);
+      } else {
+        expect(title).toMatch(/ \| 4k\+ références \| AutoMecanik$/);
+        expect(description).toContain('Comparez 4k+ ');
+      }
+      expect(description.includes('Marques : ')).toBe((vendues?.length ?? 0) > 1);
+      if (noms?.includes(',')) expect(description).toContain(`Marques : ${noms}.`);
+      expect(`${title} ${description}`).not.toContain('GATES');
+      expect(gated.mock.results[0].value.title.value).toBe(title);
+      expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
     });
   });
 

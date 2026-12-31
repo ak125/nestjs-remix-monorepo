@@ -14,9 +14,9 @@
 # tournent aussi dans governance-check de ci.yml. Le registre se régénère à part :
 #   node scripts/governance/build-skills-registry.js
 #
-# Une ligne par contrôle, puis RÉSUMÉ. Un contrôle en échec affiche les 15 dernières
-# lignes de sa sortie. Les sorties vont dans un dossier mktemp sous ${TMPDIR:-/tmp},
-# supprimé à la fin.
+# En échec, montrer les diagnostics, le nombre de lignes omises et la fin.
+# CHECK_SKILLS_KEEP_FAILURES=1 conserve le dossier privé existant en cas d'échec
+# pour approfondir sans relance. Le supprimer après lecture. Sinon, nettoyage à la sortie.
 #
 # Usage : bash scripts/governance/check-skills.sh [nom-du-test-de-hook.test.sh ...]
 # --staged : avis pré-commit ciblé sur les chemins de l’index, lecture du worktree.
@@ -68,10 +68,61 @@ HOOK_TESTS=("$@")
 [ ${#HOOK_TESTS[@]} -eq 0 ] && HOOK_TESTS=(stop-log-session-suggest.test.sh)
 
 TOTAL=0; OK=0; FAILED=()
+# Deux lectures locales du même fichier. Garder les premiers et derniers diagnostics
+# en plus de la fin, une seule fois et dans l'ordre, même si les plages se recouvrent.
+extrait_echec() {
+  awk '
+    BEGIN {
+      erreur = "error|erreur|fatal|fail|échec|not ok|✖|introuvable|manquant|violation|blocked|refus"
+      avis = "warn|avertiss|^[[:space:]]*\\["
+    }
+    NR == FNR {
+      n = FNR
+      texte = tolower($0)
+      # Un avis de chemin « introuvable » reste un avis, même en nombre.
+      if (texte ~ erreur && texte !~ /^[[:space:]]*\[avis[[:space:]]/) {
+        if (++hits <= 3) garder[FNR] = 1
+        derniers[hits % 3] = FNR
+      } else if (texte ~ avis) {
+        if (!premier) premier = FNR
+        dernier = FNR
+      }
+      next
+    }
+    FNR == 1 {
+      for (i in derniers) garder[derniers[i]] = 1
+      garder[premier] = garder[dernier] = 1
+    }
+    FNR == 1 || FNR > n - 15 || FNR in garder {
+      if (FNR > precedente + 1) printf "    | … %d lignes omises\n", FNR - precedente - 1
+      ligne = $0
+      if (length(ligne) > 180) {
+        debut = match(tolower(ligne), erreur) > 60 ? RSTART - 40 : 1
+        ligne = (debut > 1 ? "… " : "") substr($0, debut, 174)
+        if (debut + 174 <= length($0)) ligne = ligne " …"
+      }
+      print "    | " ligne
+      precedente = FNR
+    }
+  ' "$1" "$1"
+}
+
 report() { # $1 libellé, $2 code de retour, $3 détail, $4 fichier de sortie
   TOTAL=$((TOTAL + 1))
-  if [ "$2" -eq 0 ]; then OK=$((OK + 1)); printf '[ok    rc=%s] %s : %s\n' "$2" "$1" "$3"
-  else FAILED+=("$1"); printf '[ÉCHEC rc=%s] %s : %s\n' "$2" "$1" "$3"; tail -n 15 "$4" | sed 's/^/    | /'; fi
+  if [ "$2" -eq 0 ]; then
+    OK=$((OK + 1))
+    printf '[ok    rc=%s] %s : %s\n' "$2" "$1" "$3"
+  else
+    FAILED+=("$1")
+    printf '[ÉCHEC rc=%s] %s' "$2" "$1"
+    # Les contrôles du registre et des consignes donnent déjà la dernière ligne en détail.
+    case "$4" in
+      "$OUT/registry.txt"|"$OUT/refs.txt") ;;
+      *) printf ' : %s' "$3" ;;
+    esac
+    printf '\n'
+    extrait_echec "$4" || echo "    | Extrait indisponible ($4)" >&2
+  fi
 }
 
 echo "check-skills — $(date -u +%FT%TZ) — HEAD $(git rev-parse --short HEAD 2>/dev/null || echo '?')"
@@ -115,13 +166,19 @@ report "tests de la garde des consignes" "$rc" "${pass:-?} réussis, ${fail:-?} 
 # 6. Tests de hook
 for t in "${HOOK_TESTS[@]}"; do
   f="scripts/claude-hooks/$t"
-  if [ ! -f "$f" ]; then echo "$f introuvable" > "$OUT/hook.txt"; report "test de hook $t" 2 "introuvable" "$OUT/hook.txt"; continue; fi
-  bash "$f" > "$OUT/hook.txt" 2>&1; rc=$?
-  n_ok=$(grep -cE '^[[:space:]]+ok[[:space:]]' "$OUT/hook.txt"); n_ko=$(grep -cE '^[[:space:]]+ÉCHEC' "$OUT/hook.txt"); n_skip=$(grep -cE 'NON EXÉCUTÉ' "$OUT/hook.txt")
-  report "test de hook $t" "$rc" "$n_ok ok, $n_ko en échec, $n_skip non exécutés" "$OUT/hook.txt"
+  # Un fichier par contrôle, y compris si le même hook est demandé deux fois.
+  sortie_hook="$OUT/hook-$((TOTAL + 1)).txt"
+  if [ ! -f "$f" ]; then echo "$f introuvable" > "$sortie_hook"; report "test de hook $t" 2 "introuvable" "$sortie_hook"; continue; fi
+  bash "$f" > "$sortie_hook" 2>&1; rc=$?
+  n_ok=$(grep -cE '^[[:space:]]+ok[[:space:]]' "$sortie_hook"); n_ko=$(grep -cE '^[[:space:]]+ÉCHEC' "$sortie_hook"); n_skip=$(grep -cE 'NON EXÉCUTÉ' "$sortie_hook")
+  report "test de hook $t" "$rc" "$n_ok ok, $n_ko en échec, $n_skip non exécutés" "$sortie_hook"
 done
 fi
 
 if [ ${#FAILED[@]} -eq 0 ]; then echo "RÉSUMÉ : $OK/$TOTAL contrôles ok (exit 0)"; exit 0; fi
+if [ "${CHECK_SKILLS_KEEP_FAILURES:-0}" = 1 ]; then
+  trap - EXIT
+  printf 'Détails privés à supprimer après lecture : %s\n' "$OUT"
+fi
 echo "RÉSUMÉ : $OK/$TOTAL contrôles ok ; en échec : $(IFS=';'; echo "${FAILED[*]}") (exit 1)"
 exit 1

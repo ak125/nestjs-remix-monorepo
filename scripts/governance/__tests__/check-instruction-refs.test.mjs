@@ -887,3 +887,89 @@ test("pré-commit : un changement de la carte seule déclenche la garde une fois
   assert.equal(sortie.match(/check-skills —/g)?.length, 1);
   assert.match(sortie, /1\/1 contrôles ok/);
 });
+
+test("check-skills conserve le diagnostic central et le code sans recopier le journal", (t) => {
+  const script = "scripts/governance/check-skills.sh";
+  const { racine } = garde(t, {
+    ".claude/skills/demo/SKILL.md": null,
+    [script]: fs.readFileSync(path.resolve(here, "../check-skills.sh")),
+    "scripts/governance/check-instruction-refs.js": [
+      'console.log("début de la vérification");',
+      "for (let i = 0; i < 800; i++) {",
+      '  if (i === 400) console.log("x".repeat(500) + " ERROR src/demo.ts:42 " + "x".repeat(500));',
+      '  else if (i % 10 === 1) console.log("[avis CHEMIN] docs/" + i + ".md introuvable");',
+      '  else console.log(i % 3 ? "WARN " + i : "ok " + i);',
+      "}",
+      'console.warn("[avis CHEMIN] docs/guide.md");',
+      'console.log("fin unique");',
+      "process.exitCode = 17;",
+    ].join("\n"),
+  });
+  for (const conserver of ["0", "1"]) {
+    const run = spawnSync("bash", [script, "--staged"], {
+      cwd: racine,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        TMPDIR: racine,
+        CHECK_SKILLS_KEEP_FAILURES: conserver,
+      },
+    });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stdout, /ÉCHEC rc=17[^\n]*\n    \| début/);
+    assert.doesNotMatch(run.stdout, /\\n/);
+    assert.match(run.stdout, /ERROR src\/demo\.ts:42/);
+    assert.match(run.stdout, /\[avis CHEMIN\] docs\/guide\.md/);
+    assert.match(run.stdout, /lignes omises/);
+    assert.equal(run.stdout.match(/fin unique/g)?.length, 1);
+    assert.ok(run.stdout.length < 5000);
+    const dossiers = fs
+      .readdirSync(racine)
+      .filter((n) => n.startsWith("check-skills."));
+    assert.equal(dossiers.length, Number(conserver));
+    if (dossiers.length) {
+      const dossier = path.join(racine, dossiers[0]);
+      assert.ok(run.stdout.includes(dossier));
+      assert.equal(fs.statSync(dossier).mode & 0o077, 0);
+      assert.match(
+        fs.readFileSync(path.join(dossier, "refs.txt"), "utf8"),
+        /ok 300\n/,
+      );
+    }
+  }
+});
+
+test("check-skills garde le détail du premier hook si le suivant réussit", (t) => {
+  const script = "scripts/governance/check-skills.sh";
+  const { racine } = garde(t, {
+    [script]: fs.readFileSync(path.resolve(here, "../check-skills.sh")),
+    "scripts/claude-hooks/a.test.sh": "echo 'ERROR premier hook'; exit 8",
+    "scripts/claude-hooks/b.test.sh": "echo '  ok second hook'",
+    // Isoler les hooks des cinq contrôles Node du dépôt.
+    node: "#!/bin/sh\necho ok\n",
+  });
+  fs.chmodSync(path.join(racine, "node"), 0o700);
+  fs.mkdirSync(path.join(racine, "node_modules"), { recursive: true });
+  const run = spawnSync("bash", [script, "a.test.sh", "b.test.sh"], {
+    cwd: racine,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: [racine, process.env.PATH].join(path.delimiter),
+      TMPDIR: racine,
+      CHECK_SKILLS_KEEP_FAILURES: "1",
+    },
+  });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stdout, /6\/7 contrôles ok/);
+  assert.match(run.stdout, /rc=8\] test de hook a/);
+  assert.match(run.stdout, /rc=0\] test de hook b/);
+  const dir = fs.readdirSync(racine).find((n) => n.startsWith("check-skills."));
+  assert.ok(dir);
+  const dossier = path.join(racine, dir);
+  const details = fs
+    .readdirSync(dossier)
+    .filter((n) => n.startsWith("hook"))
+    .map((n) => fs.readFileSync(path.join(dossier, n), "utf8"));
+  assert.deepEqual(details.sort(), ["  ok second hook\n", "ERROR premier hook\n"]);
+});
