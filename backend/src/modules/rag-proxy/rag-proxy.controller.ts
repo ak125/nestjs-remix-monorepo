@@ -200,6 +200,7 @@ export class RagProxyController {
       pgAlias: string;
       target: string;
       slotId?: string;
+      credit?: unknown;
     },
   ) {
     return this.ragImageManagementService.assignImage(body);
