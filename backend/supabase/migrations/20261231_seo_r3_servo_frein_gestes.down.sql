@@ -1,0 +1,55 @@
+-- =============================================================================
+-- Retour de 20261231_seo_r3_servo_frein_gestes.sql
+-- Date      : 2026-12-31
+-- Scope     : public.__seo_gamme_conseil, gamme 74, 1 ligne(s), colonne sgc_content.
+--             Seules les phrases listées changent. Aucun DDL, aucun DELETE, aucun titre, aucune adresse.
+-- =============================================================================
+-- Remet l'ancien texte, consigne dangereuse comprise. À lancer à la main seulement.
+-- GARDE : empreinte md5 du texte avant et après. Déjà corrigé : rien à faire. Autre état : erreur, rien n'est écrit.
+
+DO $sec_servo_frein_gestes_r$
+DECLARE
+  v_total constant integer := 1;
+  v_avant integer;
+  v_apres integer;
+  v_texte text;
+  r record;
+  p record;
+BEGIN
+  CREATE TEMP TABLE sec_servo_frein_gestes_r (id text, section text, md5_avant text, md5_apres text, rang integer, avant text, apres text) ON COMMIT DROP;
+  INSERT INTO sec_servo_frein_gestes_r (id, section, md5_avant, md5_apres, rang, avant, apres) VALUES
+    ('786', 'S6', '4f979f059a4d4ecfa4a006cea89b3023', 'f85af1910cdba0f662370c22bea247d1', 1,
+     $sec_txt$<p><strong>Essai routier :</strong> Avant tout essai routier, faites contrôler en atelier l'assistance, l'étanchéité, le freinage et l'ABS selon la procédure du constructeur. Ne cherchez pas à déclencher l'ABS sur la route. Ne roulez pas au moindre doute.</p>$sec_txt$,
+     $sec_txt$<p><strong>Essai routier progressif :</strong></p>
+<ul>
+<li>Freinez doucement puis augmentez l'effort progressivement.</li>
+<li>Vérifiez que le véhicule freine droit et que l'ABS intervient normalement.</li>
+<li>Un passage sur banc de freinage est recommandé pour valider la conformité avant de reprendre la route.</li>
+</ul>$sec_txt$),
+    ('786', 'S6', '4f979f059a4d4ecfa4a006cea89b3023', 'f85af1910cdba0f662370c22bea247d1', 2,
+     $sec_txt$<li>La pédale doit s'enfoncer légèrement : ce mouvement seul ne garantit ni le bon fonctionnement ni l'étanchéité du système.</li>$sec_txt$,
+     $sec_txt$<li>La pédale doit s'enfoncer légèrement = servo fonctionnel et étanche.</li>$sec_txt$);
+  SELECT count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_avant), count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_apres)
+    INTO v_avant, v_apres
+    FROM (SELECT DISTINCT id, section, md5_avant, md5_apres FROM sec_servo_frein_gestes_r) t
+    JOIN public.__seo_gamme_conseil c ON c.sgc_id::text = t.id AND c.sgc_pg_id::text = '74' AND c.sgc_section_type::text = t.section;
+  IF v_apres = v_total THEN
+    RAISE NOTICE 'sec_servo_frein_gestes_r : déjà fait, rien à écrire';
+    RETURN;
+  END IF;
+  IF v_avant <> v_total THEN
+    RAISE EXCEPTION 'sec_servo_frein_gestes_r : % ligne(s) sur % au texte attendu ; rien n''est écrit', v_avant, v_total;
+  END IF;
+  FOR r IN SELECT DISTINCT id, section, md5_avant, md5_apres FROM sec_servo_frein_gestes_r LOOP
+    SELECT c.sgc_content INTO STRICT v_texte FROM public.__seo_gamme_conseil c
+      WHERE c.sgc_id::text = r.id AND c.sgc_pg_id::text = '74' AND md5(c.sgc_content) = r.md5_avant FOR UPDATE;
+    FOR p IN SELECT avant, apres FROM sec_servo_frein_gestes_r WHERE id = r.id ORDER BY rang LOOP
+      v_texte := replace(v_texte, p.avant, p.apres);
+    END LOOP;
+    IF md5(v_texte) <> r.md5_apres THEN
+      RAISE EXCEPTION 'sec_servo_frein_gestes_r : empreinte finale inattendue pour la ligne % ; rien n''est écrit', r.id;
+    END IF;
+    UPDATE public.__seo_gamme_conseil SET sgc_content = v_texte WHERE sgc_id::text = r.id AND sgc_pg_id::text = '74';
+  END LOOP;
+END
+$sec_servo_frein_gestes_r$;
