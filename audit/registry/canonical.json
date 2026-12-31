@@ -40264,7 +40264,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 235,
+      "loc": 236,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "medium",
@@ -77564,7 +77564,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 333,
+      "loc": 358,
       "owner": "@ak125",
       "path": "backend/tests/unit/r1-photo-credit.test.ts",
       "risk": "medium",
@@ -118204,11 +118204,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "f2e31ee4636d1122159f6115e8a65ea111a4fc3be27b2393c28eba4aa7eebe82",
+      "audit/registry/files.json": "3e00b780d7d302daa0eb6847e45c52a40cdb20659b5f8963db283efc67270841",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "8a704ff80d8f"
+    "sotFingerprint": "c56a090c74b1"
   },
   "runtime": [
     {

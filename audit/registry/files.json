@@ -10010,7 +10010,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 235,
+      "loc": 236,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "low",
@@ -46019,7 +46019,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 333,
+      "loc": 358,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/r1-photo-credit.test.ts",
       "risk": "low",
