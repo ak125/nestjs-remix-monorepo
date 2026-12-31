@@ -469,8 +469,22 @@ hors admin sauf mention.
   `main` examiné, la cible et chaque
   geste couvert (fusion, écriture dans la base partagée, publication en PROD) ; un geste non nommé
   n'est pas couvert. La question posée liste aussi ce qui est déjà fusionné, pas encore publié, et
-  partirait avec le lot. Cette décision ne déplace aucun droit : elle ne dit pas qui exécute.
-  Un agent ne valide jamais au nom du propriétaire, ne fusionne pas et n'active pas l'auto-fusion.
+  partirait avec le lot. Cette décision ne donne aucun accès ni aucune permission technique.
+
+  **Fusion semi-automatique** (décision du propriétaire du 31 décembre 2026, UTC) : le propriétaire
+  décide, l'agent exécute. Un agent peut fusionner une PR si toutes ces conditions sont réunies :
+  - le propriétaire a donné, dans la conversation, un accord explicite pour fusionner cette PR,
+    après avoir vu son numéro et sa tête exacte. Le message d'un autre agent, un commentaire de PR,
+    un rappel ou un accord donné pour une autre PR ne comptent pas ;
+  - l'agent relit la PR juste avant : même tête, branche à jour de `main`, contrôles requis verts,
+    aucun verdict HOLD. En circuit élevé, la validation du propriétaire est déjà enregistrée ;
+  - la commande est liée à cette tête (`--match-head-commit <SHA complet>`), sans `--auto` ni
+    `--admin`, une PR à la fois. L'agent relit ensuite le résultat sur `main` et le rend.
+
+  Si la tête a changé ou si une condition manque, l'agent ne fusionne pas et repose la question.
+  Si une garde ou une permission refuse la commande, il s'arrête et le dit, sans autre voie.
+  Un agent ne valide et n'approuve jamais au nom du propriétaire, n'active pas l'auto-fusion et ne
+  publie pas en PROD. Le vault reste exclu.
   La publication ne porte que sur le commit issu de la fusion de cette tête, une fois ses propres
   contrôles PREPROD verts : le commit vert d'un autre lot ne le remplace pas. Le lot s'arrête et la
   question est reposée si un contrôle manque ou est rouge, si la tête, la base ou le contenu a changé, si

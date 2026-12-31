@@ -185,9 +185,9 @@ ou si la passerelle accepte une écriture.
 ## Workflow nominal — Promote DEV (code) → PROD
 
 1. Le contrôle requis `🚦 Circuit de fusion` vérifie la validation selon P20. Le propriétaire
-   décide ensuite de fusionner manuellement la tête validée sous la protection de `main`.
-   L'agent remet le numéro de PR et le SHA complet sans valider, activer la fusion automatique
-   ni fusionner. Le push sur `main` déclenche `ci.yml` pour PREPROD.
+   décide ensuite de fusionner la tête validée sous la protection de `main`.
+   L'agent remet le numéro de PR et le SHA complet, sans valider ni activer la fusion automatique.
+   Il ne fusionne que sur l'accord explicite du propriétaire, aux conditions de P20. Le push sur `main` déclenche `ci.yml` pour PREPROD.
 2. Vérifier sur le run `ci.yml` du commit que `🧪 Deploy PREPROD`, `🎭 E2E Smoke Tests` et
    `🔦 Lighthouse Performance Audit` sont en `success` :
    `gh run list --repo ak125/nestjs-remix-monorepo --workflow ci.yml --branch main --limit 5`.

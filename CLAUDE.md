@@ -140,7 +140,8 @@ devient une archive.
   nouvelle ADR.
 - Fusion : trois circuits (`scripts/ci/merge-circuit.mjs`, workflow
   `🚦 Circuit de fusion`) ; leur état d'application est dans P20 du journal.
-  Un agent ne fusionne jamais et n'arme jamais l'auto-fusion.
+  Un agent ne fusionne que sur l'accord explicite de Marwane pour la PR et sa tête
+  exacte, aux conditions de P20. Il n'approuve jamais et n'arme jamais l'auto-fusion.
 - `ak125/governance-vault` : archive en lecture seule après déplacement (décision
   73, plan `docs/audit/mandat-ar-20261116/inventaire-vault-et-plan.md`). Une ADR
   du vault explique une décision ; elle n'est plus normative par elle-même. Jusqu'à
