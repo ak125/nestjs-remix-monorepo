@@ -102,4 +102,38 @@ describe.each([7, 8])('photos des conseils, gamme %s', (pgId) => {
     expect(lectures).toHaveLength(1);
     expect(alertes).toContain('lecture impossible');
   });
+
+  it('colonne rip_step absente : photo servie sans étape, avec son crédit', async () => {
+    const { images, lectures, alertes, erreurs } = await lire(
+      pgId,
+      (colonnes) =>
+        colonnes.includes('rip_step')
+          ? {
+              data: null,
+              error: {
+                code: '42703',
+                message:
+                  'column __seo_r3_image_prompts.rip_step does not exist',
+              },
+            }
+          : { data: [{ ...photo, rip_credit: [CREDIT] }], error: null },
+    );
+    expect(images).toMatchObject([{ credits: [CREDIT] }]);
+    expect(images[0]).not.toHaveProperty('step');
+    expect(lectures).toHaveLength(2);
+    expect(alertes).toContain('colonne rip_step absente');
+    expect(erreurs).toBe('');
+  });
+
+  it.each([
+    [7, 7],
+    [null, undefined],
+    [0, undefined],
+  ])('étape %s en base : %s servie', async (rip_step, attendue) => {
+    const { images } = await lire(pgId, () => ({
+      data: [{ ...photo, rip_credit: [], rip_step }],
+      error: null,
+    }));
+    expect(images[0].step).toBe(attendue);
+  });
 });

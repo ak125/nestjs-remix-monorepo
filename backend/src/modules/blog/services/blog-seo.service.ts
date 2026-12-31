@@ -27,6 +27,8 @@ interface ApprovedR3ImageRow {
   rip_aspect_ratio: string | null;
   /** Absent si la colonne manque en base (photos servies sans crédit). */
   rip_credit?: unknown;
+  /** Absent si la colonne manque en base (photo laissée sous le texte). */
+  rip_step?: number | null;
 }
 
 /**
@@ -355,26 +357,41 @@ export class BlogSeoService {
       caption: string | null;
       aspectRatio: '16:9' | '4:3';
       credits: ImageCredit[];
+      /** Étape que la photo montre, comptée comme à l'écran ; absent = sous le texte. */
+      step?: number;
     }>
   > {
     try {
-      const { data, error } = await readWithImageCredit(
-        (creditColumn) =>
-          this.supabaseService.client
-            .from('__seo_r3_image_prompts')
-            .select<string, ApprovedR3ImageRow>(
-              `rip_slot_id, rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio${creditColumn}`,
-            )
-            .eq('rip_pg_id', pgId)
-            .eq('rip_selected', true)
-            .not('rip_image_url', 'is', null)
-            .in('rip_status', ['approved', 'exported'])
-            // Plusieurs photos pour une section : le rang fixe leur ordre à l'écran.
-            .order('rip_priority_rank')
-            .order('rip_id'),
-        `R3 pg_id=${pgId}`,
-        this.logger,
-      );
+      const read = (stepColumn: string) =>
+        readWithImageCredit(
+          (creditColumn) =>
+            this.supabaseService.client
+              .from('__seo_r3_image_prompts')
+              .select<string, ApprovedR3ImageRow>(
+                `rip_slot_id, rip_section_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio${creditColumn}${stepColumn}`,
+              )
+              .eq('rip_pg_id', pgId)
+              .eq('rip_selected', true)
+              .not('rip_image_url', 'is', null)
+              .in('rip_status', ['approved', 'exported'])
+              // Plusieurs photos pour une section : le rang fixe leur ordre à l'écran.
+              .order('rip_priority_rank')
+              .order('rip_id'),
+          `R3 pg_id=${pgId}`,
+          this.logger,
+        );
+      let result = await read(', rip_step');
+      // Migration non passée : photos servies comme avant, sous le texte.
+      if (
+        result.error?.code === '42703' &&
+        result.error.message.includes('rip_step')
+      ) {
+        this.logger.warn(
+          `[R3-IMG] colonne rip_step absente pg_id=${pgId}: photos laissées sous le texte`,
+        );
+        result = await read('');
+      }
+      const { data, error } = result;
 
       if (error || !data) {
         this.logger.warn(
@@ -394,6 +411,8 @@ export class BlogSeoService {
               ? ('4:3' as const)
               : ('16:9' as const),
           credits: row.credits,
+          ...(Number.isInteger(row.rip_step) &&
+            row.rip_step! > 0 && { step: row.rip_step! }),
         }),
       );
     } catch {

@@ -9984,7 +9984,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 223,
+      "loc": 228,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.b5-closure.test.ts",
       "risk": "low",
@@ -10008,7 +10008,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 187,
+      "loc": 212,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "low",
@@ -12225,7 +12225,7 @@
         "backend/src/modules/blog/services/r3-projection-decision.service.ts"
       ],
       "kind": "service",
-      "loc": 104,
+      "loc": 106,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/interfaces/r3-guide.interfaces.ts",
       "risk": "low",
@@ -12564,7 +12564,7 @@
         "backend/src/modules/blog/services/blog-seo.service.ts"
       ],
       "kind": "test",
-      "loc": 106,
+      "loc": 140,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/blog-seo.approved-images.test.ts",
       "risk": "low",
@@ -12598,7 +12598,7 @@
         "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
-      "loc": 461,
+      "loc": 480,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/blog-seo.service.ts",
       "risk": "low",
@@ -12892,7 +12892,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "test",
-      "loc": 1589,
+      "loc": 1592,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.test.ts",
       "risk": "low",
@@ -12929,7 +12929,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 841,
+      "loc": 842,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "low",
@@ -26592,7 +26592,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 495,
+      "loc": 518,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "low",
@@ -46011,6 +46011,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/r3-photo-url.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 156,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/r3-photo-url.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/rag-knowledge-bootstrap.guard.test.ts",
       "importedBy": [],
       "imports": [],
@@ -50837,7 +50856,7 @@
       ],
       "imports": [],
       "kind": "config",
-      "loc": 309,
+      "loc": 311,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-config.tsx",
       "risk": "low",
@@ -53764,7 +53783,7 @@
         "~/components/blog/conseil/section-config"
       ],
       "kind": "config",
-      "loc": 171,
+      "loc": 182,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideMounting.tsx",
       "risk": "low",
@@ -53818,10 +53837,11 @@
         "frontend/app/components/guide/step-drawings.ts",
         "~/components/blog/conseil/section-blocks",
         "~/components/blog/conseil/section-config",
+        "~/components/content/SectionImage",
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 121,
+      "loc": 163,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -68229,7 +68249,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "config",
-      "loc": 94,
+      "loc": 96,
       "owner": "__unassigned__",
       "path": "frontend/app/types/r3-guide.types.ts",
       "risk": "low",
@@ -73159,6 +73179,25 @@
       "loc": 68,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-sources-display.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/guide-steps-photos.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 102,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/guide-steps-photos.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

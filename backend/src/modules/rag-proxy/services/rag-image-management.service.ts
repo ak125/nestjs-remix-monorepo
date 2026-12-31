@@ -1,6 +1,7 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -123,6 +124,7 @@ export class RagImageManagementService extends SupabaseBaseService {
    * Targets:
    * - pg_pic / pg_img / pg_wall → UPDATE pieces_gamme
    * - r3_slot → UPDATE __seo_r3_image_prompts SET rip_image_url, rip_status='approved'
+   *   (numéro d'étape vidé si la photo change)
    */
   async assignImage(body: {
     imageUrl: string;
@@ -222,20 +224,41 @@ export class RagImageManagementService extends SupabaseBaseService {
       );
     }
 
+    const { data: seen, error: readError } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .select('rip_id, rip_image_url')
+      .eq('rip_pg_alias', pgAlias)
+      .eq('rip_slot_id', slotId)
+      .maybeSingle();
+
+    if (readError) throw readError;
+    if (!seen) {
+      throw new NotFoundException(`R3 slot non trouve: ${pgAlias}/${slotId}`);
+    }
+
+    // Même règle que R3ImagePromptService.setImageUrl : autre photo, numéro d'étape
+    // vidé dans la même écriture ; adresse, gamme ou slot changés depuis la lecture,
+    // rien d'écrit.
+    const url: string | null = seen.rip_image_url;
+    const step = url === imageUrl ? undefined : null;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({
         rip_image_url: imageUrl,
         rip_status: 'approved',
+        rip_step: step,
       })
+      .eq('rip_id', seen.rip_id)
       .eq('rip_pg_alias', pgAlias)
       .eq('rip_slot_id', slotId)
+      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
       .select('rip_id')
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      throw new NotFoundException(
-        `R3 slot non trouve: ${pgAlias}/${slotId} (${error?.message || 'no data'})`,
+    if (error) throw error;
+    if (!data) {
+      throw new ConflictException(
+        `R3 slot change entre-temps: ${pgAlias}/${slotId}`,
       );
     }
 
