@@ -3263,6 +3263,10 @@
       "backend/supabase/migrations/20261231_seo_r3_galet_tendeur_accessoire_securite_gaz.sql",
       "backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz.sql",
+      "backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_de_distribution_securite_distribution.down.sql",
+      "backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_de_distribution_securite_distribution.sql",
+      "backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_securite_distribution.down.sql",
+      "backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_securite_distribution.sql",
       "backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge.sql",
       "backend/supabase/migrations/20261231_seo_r3_plaquette_de_frein_securite_calage_purge.down.sql",
@@ -3474,7 +3478,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2050,
+  "runtime_files_count": 2054,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -5169,6 +5173,10 @@
     "backend/supabase/migrations/20261231_seo_r3_galet_tendeur_accessoire_securite_gaz.sql",
     "backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz.sql",
+    "backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_de_distribution_securite_distribution.down.sql",
+    "backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_de_distribution_securite_distribution.sql",
+    "backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_securite_distribution.down.sql",
+    "backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_securite_distribution.sql",
     "backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge.sql",
     "backend/supabase/migrations/20261231_seo_r3_plaquette_de_frein_securite_calage_purge.down.sql",
