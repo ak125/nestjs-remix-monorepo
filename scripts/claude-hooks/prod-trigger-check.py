@@ -4,7 +4,8 @@ pull request, arm its auto-merge or approve it?
 Reads the command on stdin, prints the verdicts found, space separated:
   tag        creates or pushes a v* tag (release-prod.yml trigger: tags v*)
   workflow   runs or re-enables a PROD deploy workflow
-  merge      merges a pull request or arms its merge (auto-merge, merge queue)
+  merge      merges a pull request or arms its merge (auto-merge, merge queue), except the
+             single form MERGE_ON_OWNER_GO
   approve    submits an approving review
   unparsable the command cannot be read as shell words (unclosed quote or here-document)
 Empty output = allowed. Called with python3 -I; any crash must be read as a block by the
@@ -30,6 +31,12 @@ PROD = r"(release|deploy)[- ]prod|417610500|224452325"
 # Text worth reading: git/gh with a deploy word, or gh with a pull request merge/review word.
 PREFILTER = ((re.compile(r"\b(git|gh)\b"), re.compile(r"\b(tag|push|release|api|workflow)\b")),
              (re.compile(r"\bgh\b"), re.compile(r"\b(merge|review)\b")))
+# The one merge an agent may run, once the owner has said yes to this PR and this head
+# (journal des principes, P20). It is compared with the WHOLE command: one PR, this
+# repository, the full head SHA, nothing before or after. GitHub refuses the merge if the
+# head has moved. This check cannot see whether the owner said yes: P20 carries that.
+MERGE_ON_OWNER_GO = re.compile(r"gh pr merge [1-9][0-9]{0,6} -R ak125/nestjs-remix-monorepo"
+                               r" --squash --match-head-commit [0-9a-f]{40}")
 REVIEW = "review?"  # internal: a review written without a readable event, settled in analyse
 GRAPHQL = "graphql?"  # internal: a graphql call, its query may be outside its words, same
 
@@ -406,6 +413,10 @@ def analyse(s, depth=0):
 
 if __name__ == "__main__":
     try:
-        print(" ".join(sorted(analyse(sys.stdin.read()))))
+        command = sys.stdin.read()
+        verdicts = analyse(command)
+        if MERGE_ON_OWNER_GO.fullmatch(command.strip(" \n")):
+            verdicts.discard("merge")
+        print(" ".join(sorted(verdicts)))
     except Exception:  # noqa: BLE001 - any crash is a block, never a pass
         print("unparsable")

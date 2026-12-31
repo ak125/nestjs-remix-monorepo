@@ -120,11 +120,14 @@ fi
 # - gh workflow run|enable, gh api .../dispatches|enable, of release-prod.yml or of the
 #   retired deploy-prod.yml, by file name, display name (any case) or numeric id
 #   (417610500 = release-prod.yml, 224452325 = deploy-prod.yml).
-# Same analyser, same words: an agent session never merges a pull request, never arms its
-# merge and never approves it (CLAUDE.md, Gouvernance: "Un agent ne fusionne jamais et
-# n'arme jamais l'auto-fusion" ; journal des principes, P20). gh on this host carries the
-# owner's login, so the command would run with the owner's rights. Covers:
-# - gh pr merge in every form (--auto, --squash, --merge, --rebase, --admin, no option);
+# Same analyser, same words: an agent session never arms a merge, never approves a pull
+# request, and merges one only on the owner's explicit yes for that PR and that head
+# (CLAUDE.md, Gouvernance ; journal des principes, P20). This guard cannot see that yes; it
+# only leaves ONE form open, as the whole command, tied to the full head SHA:
+#   gh pr merge <n> -R ak125/nestjs-remix-monorepo --squash --match-head-commit <40 hex>
+# Everything else stays blocked. Covers:
+# - gh pr merge in every other form (--auto, --merge, --rebase, --admin, no head, no -R,
+#   chained with another command, inside bash -c or "$(...)");
 #   gh api writes to .../pulls/<n>/merge; graphql mergePullRequest,
 #   enablePullRequestAutoMerge, enqueuePullRequest (query in a field, a here-document or
 #   a pipe);
@@ -161,7 +164,7 @@ if { grep -qE '\b(git|gh)\b' <<<"$COMMAND" \
       echo "BLOCKED: lancement manuel ou reactivation d'un workflow de deploiement PROD (voir .claude/rules/deployment.md). GO owner explicite requis." >&2
       exit 2 ;;
     *" merge "*)
-      echo "BLOCKED: fusion d'une PR ou armement de sa fusion (gh pr merge, --auto compris ; gh api .../pulls/<n>/merge ; mergePullRequest, enablePullRequestAutoMerge). Un agent ne fusionne jamais et n'arme jamais l'auto-fusion (CLAUDE.md, Gouvernance) : remettre a l'owner le numero de la PR et le SHA de tete. Desarmer reste permis (gh pr merge --disable-auto). Si la commande ne fait que citer ce texte, l'ecrire dans un fichier." >&2
+      echo "BLOCKED: fusion d'une PR ou armement de sa fusion (gh pr merge, --auto compris ; gh api .../pulls/<n>/merge ; mergePullRequest, enablePullRequestAutoMerge). Un agent n'arme jamais l'auto-fusion et ne fusionne que sur l'accord explicite de l'owner pour cette PR et cette tete (journal des principes, P20). Sans cet accord : lui remettre le numero de la PR et le SHA de tete. Avec cet accord, une seule forme passe, seule dans la commande : gh pr merge <n> -R ak125/nestjs-remix-monorepo --squash --match-head-commit <SHA de 40 caracteres>. Desarmer reste permis (gh pr merge --disable-auto). Si la commande ne fait que citer ce texte, l'ecrire dans un fichier." >&2
       exit 2 ;;
     *" approve "*)
       echo "BLOCKED: approbation d'une PR (gh pr review --approve ; revue APPROVE par gh api). L'approbation est un acte de l'owner : un agent n'approuve pas. Une revue en commentaire reste permise (gh pr review --comment). Si la commande ne fait que citer ce texte, l'ecrire dans un fichier." >&2

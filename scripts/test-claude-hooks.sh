@@ -1069,7 +1069,32 @@ run_bash_guard_err() {
   jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}' \
     | bash scripts/claude-hooks/pretool-bash-guard.sh 2>&1 >/dev/null
 }
-# BLOCK : gh pr merge sous toutes ses formes
+# ALLOW : la seule forme ouverte par P20, commande entière, tête complète
+G6_SHA=0123456789abcdef0123456789abcdef01234567
+G6_OK="gh pr merge 12 -R ak125/nestjs-remix-monorepo --squash --match-head-commit $G6_SHA"
+assert_exit "bash-guard: fusion sur accord, forme exacte → allow"  "0" "$(run_bash_guard_cmd "$G6_OK")"
+# BLOCK : tout écart à cette forme
+while IFS='~' read -r g6_label g6_cmd; do
+  assert_exit "bash-guard: fusion sur accord, $g6_label → BLOCK"   "2" "$(run_bash_guard_cmd "$g6_cmd")"
+done <<EOF
+SHA court~gh pr merge 12 -R ak125/nestjs-remix-monorepo --squash --match-head-commit ${G6_SHA:0:12}
+SHA de 41 caractères~${G6_OK}0
+tête absente~gh pr merge 12 -R ak125/nestjs-remix-monorepo --squash
+tête en variable~gh pr merge 12 -R ak125/nestjs-remix-monorepo --squash --match-head-commit \$SHA
+dépôt absent~gh pr merge 12 --squash --match-head-commit $G6_SHA
+vault~gh pr merge 12 -R ak125/governance-vault --squash --match-head-commit $G6_SHA
+numéro absent~gh pr merge -R ak125/nestjs-remix-monorepo --squash --match-head-commit $G6_SHA
+avec --auto~$G6_OK --auto
+avec --admin~$G6_OK --admin
+--merge au lieu de --squash~gh pr merge 12 -R ak125/nestjs-remix-monorepo --merge --match-head-commit $G6_SHA
+suivie d'une autre commande~$G6_OK && echo ok
+précédée d'une autre commande~cd /tmp; $G6_OK
+envoyée dans un tube~$G6_OK | cat
+jeton en préfixe~GH_TOKEN=x $G6_OK
+dans bash -c~bash -c '$G6_OK'
+EOF
+assert_exit "bash-guard: deux fusions sur accord d'un coup → BLOCK" "2" "$(run_bash_guard_cmd "$G6_OK"$'\n'"$G6_OK")"
+# BLOCK : gh pr merge sous toutes ses autres formes
 assert_exit "bash-guard: gh pr merge <n> → BLOCK"                  "2" "$(run_bash_guard_cmd 'gh pr merge 12')"
 assert_exit "bash-guard: gh pr merge --squash → BLOCK"             "2" "$(run_bash_guard_cmd 'gh pr merge 12 --squash')"
 assert_exit "bash-guard: gh pr merge --merge → BLOCK"              "2" "$(run_bash_guard_cmd 'gh pr merge 12 --merge')"
