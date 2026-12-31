@@ -3759,6 +3759,8 @@
       "backend/supabase/migrations/20261231_seo_r3_vis_de_culasse_securite_gestes.sql",
       "backend/supabase/migrations/20261231_seo_r3_volant_moteur_gaz.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_volant_moteur_gaz.sql",
+      "backend/supabase/migrations/20261231_seo_reference_plaquette_de_frein_limite_3mm.down.sql",
+      "backend/supabase/migrations/20261231_seo_reference_plaquette_de_frein_limite_3mm.sql",
       "backend/supabase/migrations/README.md"
     ],
     "ci_workflows": [
@@ -3956,7 +3958,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2532,
+  "runtime_files_count": 2534,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -6147,6 +6149,8 @@
     "backend/supabase/migrations/20261231_seo_r3_vis_de_culasse_securite_gestes.sql",
     "backend/supabase/migrations/20261231_seo_r3_volant_moteur_gaz.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_volant_moteur_gaz.sql",
+    "backend/supabase/migrations/20261231_seo_reference_plaquette_de_frein_limite_3mm.down.sql",
+    "backend/supabase/migrations/20261231_seo_reference_plaquette_de_frein_limite_3mm.sql",
     "backend/supabase/migrations/README.md",
     "frontend/app/entry.client.tsx",
     "frontend/app/entry.server.tsx",

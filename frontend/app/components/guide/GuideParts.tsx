@@ -16,6 +16,7 @@ import {
   IconBadge,
   ItemProse,
   ITEM_TITLE,
+  Notice,
   Prose,
   sectionCard,
   topicIcon,
@@ -114,11 +115,16 @@ export function GuideParts({
   pgId,
   showCatalogue = true,
 }: GuidePartsProps) {
-  const { groups, after } = parsePartGroups(section.content);
+  const { warning, groups, after } = parsePartGroups(section.content);
   const gammeUrl = buildGammeUrl(pgAlias, pgId);
 
   return (
     <GuideCard {...sectionCard(section)}>
+      {warning && (
+        <div className="mb-4">
+          <Notice html={warning} />
+        </div>
+      )}
       {groups.length > 0 ? (
         <div className="space-y-4">
           {groups.map(({ before, parts }, index) => (
@@ -133,7 +139,7 @@ export function GuideParts({
           ))}
           <Prose html={after} />
         </div>
-      ) : (
+      ) : warning ? null : (
         <p className="text-neutral-600">
           {section.content.trim()
             ? "Les références associées restent à vérifier pour votre véhicule."

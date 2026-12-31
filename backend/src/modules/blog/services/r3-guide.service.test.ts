@@ -242,7 +242,7 @@ describe('R3GuideService — cache + single-flight + invalidation (PR-A)', () =>
       const result = await service.getR3GuidePayload('inconnu');
 
       expect(result).toBeNull();
-      expect(await cache.get('r3-guide:v4:r6c0:inconnu')).toBeNull();
+      expect(await cache.get('r3-guide:v5:r6c0:inconnu')).toBeNull();
     });
   });
 
@@ -1205,7 +1205,7 @@ describe('R3GuideService — sections META servies seulement si conformes au con
     await service.getR3GuidePayload(PG_ALIAS);
 
     const cached = await cache.get<{ metaSections: unknown[] }>(
-      `r3-guide:v4:r6c0:${PG_ALIAS}`,
+      `r3-guide:v5:r6c0:${PG_ALIAS}`,
     );
     expect(cached?.metaSections).toEqual([]);
     expect(await cache.get(`r3-guide:v3:r6c0:${PG_ALIAS}`)).toBeNull();
@@ -1310,7 +1310,7 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
       await buildService();
 
     await service.getR3GuidePayload(PG_ALIAS);
-    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).not.toBeNull();
 
     guideLinkPolicy.cacheKeySegment.mockReturnValue('r6c1');
     guideLinkPolicy.getSnapshot.mockResolvedValue(guideLinkSnapshot(true));
@@ -1318,18 +1318,18 @@ describe("R3GuideService — liens vers les guides d'achat (ADR-103 D5)", () => 
 
     expect(dataService.getArticleByGamme).toHaveBeenCalledTimes(2);
     expect(flipped?.page.buyingGuideHref).toBeNull();
-    expect(await cache.get(`r3-guide:v4:r6c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c1:${PG_ALIAS}`)).not.toBeNull();
   });
 
   it('un événement article invalide la clé des deux règles', async () => {
     const { service, cache } = await buildService();
-    await cache.set(`r3-guide:v4:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
-    await cache.set(`r3-guide:v4:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v5:r6c0:${PG_ALIAS}`, { x: 1 }, 60);
+    await cache.set(`r3-guide:v5:r6c1:${PG_ALIAS}`, { x: 1 }, 60);
 
     await service.onArticleChanged({ pg_alias: PG_ALIAS });
 
-    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
-    expect(await cache.get(`r3-guide:v4:r6c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c1:${PG_ALIAS}`)).toBeNull();
   });
 });
 
@@ -1365,7 +1365,7 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     const payload = await service.getR3GuidePayload(PG_ALIAS);
 
     expect(payload?.bodySections[0].html).toBe(S2.content);
-    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).not.toBeNull();
   });
 
   it('drapeau allumé : lien vers sa propre page R4 déplié, autre page redirigée → conseils, page non redirigée gardée', async () => {
@@ -1382,8 +1382,8 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     expect(payload?.bodySections[0].html).toBe(
       `<p>Voir la définition, <a href="${CONSEILS('thermostat')}">le thermostat</a> et <a href="${REF('alternateur')}">l'alternateur</a>.</p>`,
     );
-    expect(await cache.get(`r3-guide:v4:r6c0.r4c1:${PG_ALIAS}`)).not.toBeNull();
-    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0.r4c1:${PG_ALIAS}`)).not.toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 
   it('drapeau allumé, garde en panne : page servie sans redirection de lien, rien en cache sous .r4c1', async () => {
@@ -1402,20 +1402,20 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     const payload = await service.getR3GuidePayload(PG_ALIAS);
 
     expect(payload?.bodySections[0].html).toBe(S2.content);
-    expect(await cache.get(`r3-guide:v4:r6c0.r4c1:${PG_ALIAS}`)).toBeNull();
-    expect(await cache.get(`r3-guide:v4:r6c0:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0.r4c1:${PG_ALIAS}`)).toBeNull();
+    expect(await cache.get(`r3-guide:v5:r6c0:${PG_ALIAS}`)).toBeNull();
   });
 
   it('un événement article invalide aussi les clés drapeau R4 allumé', async () => {
     const { service, cache } = await buildService();
     for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
-      await cache.set(`r3-guide:v4:${seg}:${PG_ALIAS}`, { x: 1 }, 60);
+      await cache.set(`r3-guide:v5:${seg}:${PG_ALIAS}`, { x: 1 }, 60);
     }
 
     await service.onArticleChanged({ pg_alias: PG_ALIAS });
 
     for (const seg of ['r6c0', 'r6c1', 'r6c0.r4c1', 'r6c1.r4c1']) {
-      expect(await cache.get(`r3-guide:v4:${seg}:${PG_ALIAS}`)).toBeNull();
+      expect(await cache.get(`r3-guide:v5:${seg}:${PG_ALIAS}`)).toBeNull();
     }
   });
 
@@ -1499,5 +1499,90 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
       featuredImage: '/og.webp',
       heroImage: { src: '/h.webp', alt: 'a' },
     });
+  });
+});
+
+/**
+ * Le texte servi est celui de la base. Jusqu'au 31 déc. 2026, le rendu effaçait
+ * dix-huit expressions et les mots répétés, jusque dans les consignes de sécurité.
+ */
+describe('R3GuideService — aucun mot effacé au rendu', () => {
+  /** Le vrai BlogSeoService, sur une lecture simulée de __seo_gamme_conseil. */
+  const readFromBase = (content: string) => {
+    const query: Record<string, unknown> = {};
+    for (const step of ['select', 'eq', 'order']) query[step] = () => query;
+    query.then = (next: (value: unknown) => unknown) =>
+      next({
+        data: [
+          {
+            sgc_title: 'Vérification finale',
+            sgc_content: content,
+            sgc_section_type: 'S6',
+            sgc_order: 70,
+            sgc_quality_score: 85,
+            sgc_sources: null,
+          },
+        ],
+        error: null,
+      });
+    return new BlogSeoService(
+      { client: { from: () => query } } as never,
+      {} as never,
+    ).getGammeConseil(PG_ID);
+  };
+
+  it.each([
+    [
+      'servo-frein',
+      "La pédale doit s'enfoncer légèrement : ce mouvement seul ne garantit ni le bon fonctionnement ni l'étanchéité du système.",
+    ],
+    [
+      "butée d'embrayage",
+      'Passez les vitesses moteur tournant pour confirmer le bon fonctionnement avant de rouler.',
+    ],
+    [
+      'FAP',
+      'Changez systématiquement les joints et les colliers de serrage, même si les anciens semblent en bon état.',
+    ],
+    [
+      'kit de distribution',
+      'On retire la courroie et les galets, puis on monte les pièces neuves et on contrôle le calage.',
+    ],
+    [
+      'joint de culasse',
+      "Faire faire en atelier un test au réactif CO2 au vase d'expansion avant de planifier le remplacement.",
+    ],
+    [
+      'ballast xénon',
+      "N'attendez pas pour diagnostiquer : les clignotements répétés endommagent rapidement le ballast neuf.",
+    ],
+    [
+      'soufflet de cardan',
+      'Pas obligatoirement, mais il est conseillé de vérifier les quatre soufflets pour garantir la sécurité.',
+    ],
+  ])('%s : la phrase de la base est servie entière', async (_, sentence) => {
+    const content = `<p>${sentence}</p>`;
+    const { service, seoService } = await buildService();
+    seoService.getGammeConseil.mockResolvedValue(await readFromBase(content));
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections.map((s) => s.html)).toEqual([content]);
+  });
+
+  it("article sans conseils : texte de l'article servi entier", async () => {
+    const { service, dataService } = await buildService();
+    const content = '<p>Faire faire le test, puis on contrôle le calage.</p>';
+    dataService.getArticleByGamme.mockResolvedValue({
+      article: {
+        ...articleStub,
+        sections: [{ level: 2, title: 'Contrôle', content, anchor: 'c' }],
+      },
+      gammeData: gammeDataStub,
+    });
+
+    const payload = await service.getR3GuidePayload(PG_ALIAS);
+
+    expect(payload?.bodySections.map((s) => s.html)).toEqual([content]);
   });
 });
