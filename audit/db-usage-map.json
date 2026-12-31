@@ -5,7 +5,7 @@
     "810 `.from(<non-literal>)` callsites exist in backend/src — a literal-only scan UNDER-counts table usage; treat candidate_orphan_tables as \"needs manual check\", not \"dead\".",
     "Migration parsing is regex-based and tracks last CREATE vs last DROP per object (date-prefixed filenames ≈ chronological); re-create-after-drop edge cases may slip through.",
     "RLS-only / dashboard / external-cron / RPC-internal usage is invisible here — see per-candidate caveats.",
-    "8 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
+    "7 call-site(s) écarté(s) : le récepteur n'est pas un client PostgREST (Buffer/Array, ou bucket Supabase Storage) — voir dropped_call_sites[].",
     "0 call-site(s) non résolu(s) : récepteur ni prouvé DB ni rejeté — voir unresolved_callsites[]. Un nom non résolu ne peut pas être déclaré orphelin."
   ],
   "summary": {
@@ -20,7 +20,7 @@
     "dynamic_from_callsites": 810,
     "dynamic_rpc_callsites": 7,
     "unresolved_callsites": 0,
-    "dropped_call_sites": 8,
+    "dropped_call_sites": 7,
     "migrations_scanned": 1606,
     "backend_files_scanned": 1638
   },
@@ -16094,15 +16094,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 124,
-      "receiver": "this.supabase.storage"
-    },
-    {
-      "name": "uploads",
-      "method": "from",
-      "reason": "supabase-storage-bucket",
-      "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 134,
+      "line": 141,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16142,7 +16134,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 68,
+      "line": 76,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16150,7 +16142,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 83,
+      "line": 91,
       "receiver": "this.supabase.storage"
     }
   ],

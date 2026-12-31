@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 /**
  * Crédit d'une photo (colonne `rip_credit` des tables d'images R1 et R3).
  *
@@ -79,6 +81,63 @@ export async function readWithImageCredit<
     `[IMG-CREDIT] ${context}: colonne rip_credit absente, photos servies sans crédit (${error.message})`,
   );
   return read('');
+}
+
+/** Crédit reçu avec une photo : liste d'auteurs complets, ou vide si personne n'est à citer. */
+export function parseImageCredits(value: unknown): ImageCredit[] {
+  if (Array.isArray(value) && value.every(isImageCredit)) return value;
+  throw new BadRequestException(
+    'Auteur, source et licence de la photo à fournir. Rien n’a été changé.',
+  );
+}
+
+/**
+ * Ce qui change quand on pose `imageUrl` à la place de la photo vue. Une photo n'est
+ * jamais posée sans crédit connu : la photo en place reste alors telle quelle. La même
+ * adresse n'est pas réécrite et garde son crédit, s'il est valable pour la page, sauf
+ * si un crédit est fourni.
+ */
+export function imageChange(
+  seen: { rip_image_url: string | null; rip_credit: unknown },
+  imageUrl: string,
+  credit?: unknown,
+): { rip_image_url?: string; rip_credit?: ImageCredit[] } {
+  if (!isText(imageUrl)) {
+    throw new BadRequestException('Adresse de la photo manquante');
+  }
+  const replaced = seen.rip_image_url !== imageUrl;
+  if (!replaced && credit === undefined) {
+    parseImageCredits(seen.rip_credit);
+    return {};
+  }
+  const rip_credit = parseImageCredits(credit);
+  return replaced ? { rip_image_url: imageUrl, rip_credit } : { rip_credit };
+}
+
+/**
+ * Ce qu'une approbation demande : rien si la ligne est déjà approuvée, sinon un crédit
+ * valable quand elle porte une photo que la page ne montrait pas encore. `served` : les
+ * autres statuts que la page affiche déjà. Rend `false` s'il n'y a rien à écrire.
+ */
+export function checkApproval(
+  seen: {
+    rip_status: string | null;
+    rip_image_url: string | null;
+    rip_credit: unknown;
+  },
+  served: string[] = [],
+): boolean {
+  if (seen.rip_status === 'approved') return false;
+  if (seen.rip_image_url && !served.includes(seen.rip_status ?? '')) {
+    parseImageCredits(seen.rip_credit);
+  }
+  return true;
+}
+
+/** Filtre PostgREST : la valeur lue est encore celle de la base au moment d'écrire. */
+export function stillSeen(value: unknown): ['is' | 'eq', string | null] {
+  if (value === null || value === undefined) return ['is', null];
+  return ['eq', typeof value === 'string' ? value : JSON.stringify(value)];
 }
 
 /** Auteurs des photos affichées, chacun une fois par source. */

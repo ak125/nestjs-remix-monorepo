@@ -13,7 +13,9 @@ import {
   unlinkSync,
   existsSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { imageChange, stillSeen } from '@common/utils/image-credit.util';
 import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { SupabaseStorageService } from '../../upload/services/supabase-storage.service';
@@ -35,7 +37,9 @@ export class RagImageManagementService extends SupabaseBaseService {
 
   /**
    * Upload a generated image to Supabase Storage.
-   * Path: uploads/articles/gammes-produits/generated/{hash}.webp
+   * Path: uploads/articles/gammes-produits/generated/{hash}-{contenu}.webp
+   * L'adresse suit le contenu : un autre fichier n'écrase jamais une photo en place,
+   * qui garderait sinon l'auteur et l'étape de l'ancienne.
    */
   async uploadGeneratedImage(
     hash: string,
@@ -61,10 +65,14 @@ export class RagImageManagementService extends SupabaseBaseService {
       'image/jpeg': 'jpg',
     };
     const ext = extMap[file.mimetype] || 'webp';
-    const fileName = `${hash}.${ext}`;
+    const content = createHash('sha256')
+      .update(file.buffer)
+      .digest('hex')
+      .slice(0, 16);
+    const fileName = `${hash}-${content}.${ext}`;
     const filePath = `${STORAGE_FOLDER}/${fileName}`;
 
-    // Upload with a stable name (overwrite if exists)
+    // upsert : le même fichier, renvoyé, retrouve la même adresse
     const { data, error } = await this.supabase.storage
       .from('uploads')
       .upload(filePath, file.buffer, {
@@ -131,13 +139,14 @@ export class RagImageManagementService extends SupabaseBaseService {
     pgAlias: string;
     target: string;
     slotId?: string;
+    credit?: unknown;
   }): Promise<{
     success: boolean;
     target: string;
     pgAlias: string;
     resolvedFrom?: string;
   }> {
-    const { imageUrl, target, slotId } = body;
+    const { imageUrl, target, slotId, credit } = body;
     let { pgAlias } = body;
 
     if (!VALID_TARGETS.includes(target as AssignTarget)) {
@@ -162,7 +171,7 @@ export class RagImageManagementService extends SupabaseBaseService {
 
     const result =
       target === 'r3_slot'
-        ? await this.assignToR3Slot(imageUrl, pgAlias, slotId)
+        ? await this.assignToR3Slot(imageUrl, pgAlias, slotId, credit)
         : await this.assignToPiecesGamme(
             imageUrl,
             pgAlias,
@@ -201,6 +210,7 @@ export class RagImageManagementService extends SupabaseBaseService {
     imageUrl: string,
     pgAlias: string,
     slotId?: string,
+    credit?: unknown,
   ): Promise<{ success: boolean; target: string; pgAlias: string }> {
     if (!slotId) {
       throw new BadRequestException('slotId requis pour target r3_slot');
@@ -226,7 +236,7 @@ export class RagImageManagementService extends SupabaseBaseService {
 
     const { data: seen, error: readError } = await this.supabase
       .from('__seo_r3_image_prompts')
-      .select('rip_id, rip_image_url')
+      .select('rip_id, rip_image_url, rip_credit')
       .eq('rip_pg_alias', pgAlias)
       .eq('rip_slot_id', slotId)
       .maybeSingle();
@@ -236,22 +246,24 @@ export class RagImageManagementService extends SupabaseBaseService {
       throw new NotFoundException(`R3 slot non trouve: ${pgAlias}/${slotId}`);
     }
 
-    // Même règle que R3ImagePromptService.setImageUrl : autre photo, numéro d'étape
-    // vidé dans la même écriture ; adresse, gamme ou slot changés depuis la lecture,
-    // rien d'écrit.
-    const url: string | null = seen.rip_image_url;
-    const step = url === imageUrl ? undefined : null;
+    // Même règle que R3ImagePromptService.setImageUrl : autre photo, crédit fourni et
+    // numéro d'étape vidé dans la même écriture ; adresse, crédit, gamme ou slot changés depuis
+    // la lecture, rien d'écrit.
+    const change = imageChange(seen, imageUrl, credit);
+    const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({
-        rip_image_url: imageUrl,
+        rip_image_url: change.rip_image_url,
+        rip_credit: change.rip_credit,
         rip_status: 'approved',
         rip_step: step,
       })
       .eq('rip_id', seen.rip_id)
       .eq('rip_pg_alias', pgAlias)
       .eq('rip_slot_id', slotId)
-      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select('rip_id')
       .maybeSingle();
 

@@ -33080,7 +33080,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 95,
+      "loc": 154,
       "owner": "@ak125",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "medium",
@@ -37384,7 +37384,7 @@
         "backend/src/modules/admin/services/r1-image-prompt.service.ts"
       ],
       "kind": "controller",
-      "loc": 84,
+      "loc": 95,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts",
       "risk": "medium",
@@ -37411,7 +37411,7 @@
         "backend/src/modules/admin/services/r3-image-prompt.service.ts"
       ],
       "kind": "controller",
-      "loc": 138,
+      "loc": 142,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/controllers/admin-r3-image-prompts.controller.ts",
       "risk": "medium",
@@ -40161,10 +40161,11 @@
         "backend/src/modules/admin/controllers/admin-r1-image-prompts.controller.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 145,
+      "loc": 163,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "medium",
@@ -40237,7 +40238,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 228,
+      "loc": 229,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r3-image-prompt.b5-closure.test.ts",
       "risk": "medium",
@@ -40259,10 +40260,11 @@
         "backend/src/modules/admin/controllers/admin-r3-image-prompts.controller.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 236,
       "owner": "@ak125/admin-team",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "medium",
@@ -57008,7 +57010,7 @@
         "path"
       ],
       "kind": "controller",
-      "loc": 595,
+      "loc": 596,
       "owner": "@ak125/rag-team",
       "path": "backend/src/modules/rag-proxy/rag-proxy.controller.ts",
       "risk": "high",
@@ -57411,15 +57413,17 @@
         "backend/src/modules/rag-proxy/rag-proxy.service.ts"
       ],
       "imports": [
+        "@common/utils/image-credit.util",
         "@database/services/supabase-base.service",
         "backend/src/config/rag.config.ts",
         "backend/src/modules/rag-proxy/utils/rag-paths.util.ts",
         "backend/src/modules/upload/services/supabase-storage.service.ts",
+        "crypto",
         "fs",
         "path"
       ],
       "kind": "service",
-      "loc": 518,
+      "loc": 530,
       "owner": "@ak125/rag-team",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "high",
@@ -76440,7 +76444,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 1402,
+      "loc": 1565,
       "owner": "@ak125",
       "path": "backend/tests/unit/gamme-response-builder.service.test.ts",
       "risk": "medium",
@@ -77556,11 +77560,31 @@
         "manual"
       ],
       "domain": "D15",
+      "id": "backend/tests/unit/r1-photo-credit.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 358,
+      "owner": "@ak125",
+      "path": "backend/tests/unit/r1-photo-credit.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D15",
       "id": "backend/tests/unit/r3-photo-url.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 156,
+      "loc": 322,
       "owner": "@ak125",
       "path": "backend/tests/unit/r3-photo-url.test.ts",
       "risk": "medium",
@@ -94570,7 +94594,7 @@
         "~/utils/meta-helpers"
       ],
       "kind": "route",
-      "loc": 427,
+      "loc": 406,
       "owner": "@ak125/admin-team",
       "path": "frontend/app/routes/admin.r1-images.tsx",
       "risk": "medium",
@@ -103526,6 +103550,26 @@
       "loc": 230,
       "owner": "@ak125",
       "path": "frontend/tests/unit/admin-order-supplement.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/admin-r1-images-activate.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 93,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/admin-r1-images-activate.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -118160,11 +118204,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "b7043f75759480b9aabde8b995a55d2a5225977ab84b315f5a122c30409d7a04",
+      "audit/registry/files.json": "7f98045e412f92616731283f4d4bb4fa61df4ab777a3d7b7da03a985b0284a7a",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "67af1b0da892"
+    "sotFingerprint": "1fddca22be86"
   },
   "runtime": [
     {

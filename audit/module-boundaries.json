@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44782,
+      "loc_total": 44840,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -173,7 +173,7 @@
         "backend/src/common/utils"
       ],
       "files_count": 47,
-      "loc_total": 2240,
+      "loc_total": 2299,
       "has_barrel": true
     },
     "config": {
@@ -263,7 +263,7 @@
         "frontend/app/routes/_public+"
       ],
       "files_count": 248,
-      "loc_total": 116434,
+      "loc_total": 116413,
       "has_barrel": false
     },
     "frontend-shared": {
@@ -669,7 +669,7 @@
         "backend/src/modules/rag-proxy/utils"
       ],
       "files_count": 35,
-      "loc_total": 12220,
+      "loc_total": 12233,
       "has_barrel": false
     },
     "scripts": {
@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 581,
-      "loc_total": 125429,
+      "files_count": 583,
+      "loc_total": 126209,
       "has_barrel": true
     },
     "upload": {

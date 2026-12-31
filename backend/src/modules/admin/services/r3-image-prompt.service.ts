@@ -4,6 +4,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  checkApproval,
+  imageChange,
+  stillSeen,
+} from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -18,8 +23,8 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
  *
  * What remains is curation over human-owned rows: list / export (read-only, incl. the
  * historical generated columns) + the promote-only writers approvePrompt (status →
- * approved) and setImageUrl (image url, clearing the step number of a replaced photo).
- * No write here sets the status to pending or touches the selection flag, so an
+ * approved) and setImageUrl (image url with its credit, clearing the step number of a
+ * replaced photo). No write here sets the status to pending or touches the selection flag, so an
  * approved image cannot be reset.
  *
  * Historical rows, schema, grants and RLS are untouched (no migration, no REVOKE —
@@ -75,39 +80,58 @@ export class R3ImagePromptService extends SupabaseBaseService {
   }
 
   async approvePrompt(id: number) {
+    const seen = await this.readImage(id);
+    // La page conseils affiche aussi les photos `exported`.
+    if (!checkApproval(seen, ['exported'])) return seen;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({ rip_status: 'approved' })
       .eq('rip_id', id)
+      .filter('rip_status', ...stillSeen(seen.rip_status))
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data)
+      throw new ConflictException(`Photo R3 ${id} changée entre-temps`);
+    return data;
+  }
+
+  private async readImage(id: number) {
+    const { data, error } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .select('*')
+      .eq('rip_id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
     return data;
   }
 
   /**
-   * Une autre photo ne montre pas forcément la même étape : son numéro est vidé
-   * dans la même écriture ; la même adresse le garde (`undefined` n'est pas envoyé).
-   * Rien n'est écrit si l'adresse a changé depuis la lecture. Une erreur n'est jamais
-   * rejouée avec l'adresse seule : l'ancien numéro resterait sur la nouvelle photo.
+   * Une autre photo arrive avec son propre crédit et perd le numéro d'étape de
+   * l'ancienne, dans la même écriture. Sans crédit connu, ou si l'adresse a changé
+   * depuis la lecture, rien n'est écrit. Une erreur n'est jamais rejouée avec
+   * l'adresse seule.
    */
-  async setImageUrl(id: number, imageUrl: string) {
-    const { data: seen, error: readError } = await this.supabase
-      .from('__seo_r3_image_prompts')
-      .select('rip_image_url')
-      .eq('rip_id', id)
-      .maybeSingle();
-    if (readError) throw readError;
-    if (!seen) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
+  async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
+    const seen = await this.readImage(id);
+    const change = imageChange(seen, imageUrl, credit);
+    if (Object.keys(change).length === 0) return seen;
 
-    const url: string | null = seen.rip_image_url;
-    const step = url === imageUrl ? undefined : null;
+    const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
-      .update({ rip_image_url: imageUrl, rip_step: step })
+      .update({
+        rip_image_url: change.rip_image_url,
+        rip_credit: change.rip_credit,
+        rip_step: step,
+      })
       .eq('rip_id', id)
-      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
       .maybeSingle();
 

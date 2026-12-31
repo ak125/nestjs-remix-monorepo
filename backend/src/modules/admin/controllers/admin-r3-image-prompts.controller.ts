@@ -123,7 +123,7 @@ export class AdminR3ImagePromptsController {
   @Patch(':id/set-image-url')
   async setImageUrl(
     @Param('id') id: string,
-    @Body() body: { imageUrl: string },
+    @Body() body: { imageUrl: string; credit?: unknown },
   ) {
     const numId = parseInt(id, 10);
     if (isNaN(numId)) {
@@ -132,6 +132,10 @@ export class AdminR3ImagePromptsController {
     if (!body.imageUrl || typeof body.imageUrl !== 'string') {
       return { error: 'imageUrl is required' };
     }
-    return this.imagePromptService.setImageUrl(numId, body.imageUrl);
+    return this.imagePromptService.setImageUrl(
+      numId,
+      body.imageUrl,
+      body.credit,
+    );
   }
 }
