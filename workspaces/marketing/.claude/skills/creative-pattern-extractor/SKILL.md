@@ -1,6 +1,6 @@
 ---
 name: creative-pattern-extractor
-description: Use when analyzing competitor TikTok/YouTube/Instagram videos to extract reusable structural patterns (hook, structure, pace, CTA, format) WITHOUT copying assets, scripts, or branding. Triggers — "analyser vidéo concurrente", "extraire pattern", "veille créative auto repair". Output JSONL pattern only.
+description: Use when discovering and comparing relevant TikTok/YouTube/Instagram video references for an existing entity dossier, or analyzing a supplied URL. Extract only supported structural patterns WITHOUT copying assets, scripts, or branding. Triggers — "analyser vidéo concurrente", "extraire pattern", "veille créative auto repair", "benchmark vidéo gamme". Use the existing dossier for research and the JSONL contract for supported patterns only.
 ---
 
 # Creative Pattern Extractor — Skill
@@ -10,7 +10,8 @@ description: Use when analyzing competitor TikTok/YouTube/Instagram videos to ex
 
 ## Quand invoquer
 
-- Owner identifie une vidéo performante (TikTok/YT/IG/FB) dans la niche auto repair
+- Le dossier demande une recherche comparative vidéo/sociale, sans imposer à l'owner de fournir les URL
+- L'owner fournit une référence à analyser ; sa performance reste à vérifier si elle est invoquée
 - Avant de briefer un nouveau pilote Fafa
 - Pour enrichir `inspiration/patterns/*.jsonl`
 
@@ -18,8 +19,9 @@ description: Use when analyzing competitor TikTok/YouTube/Instagram videos to ex
 
 - ✅ Analyser hook, structure narrative, durée, rythme, CTA, format visuel
 - ✅ **Analyse éphémère** via `/watch` (claude-video) : frames + transcript d'une source publique, `/tmp` hors-repo, auto-cleanup — mode `REFERENCE_ANALYSIS_ONLY`.
-  `/watch` n'est pas installé sur DEV au 18/10 (absent des plugins, commandes et skills ; décrit ici depuis #804) : d'ici là,
-  l'analyse est un visionnage humain.
+  L'absence de `/watch` relevée le 18/10 est un constat daté, pas un état courant garanti.
+  Vérifier les outils autorisés réellement accessibles. Une transcription publiée par l'auteur peut servir
+  à l'analyse textuelle ; elle ne prouve pas un visionnage ni une analyse des images ou du rythme réel.
 - ✅ Citer URL source pour traçabilité (jamais dans la vidéo finale)
 - ✅ Anonymiser la source dans le brief Fafa
 
@@ -50,11 +52,28 @@ Ces interdits sont tenus par la relecture humaine ; G5 ne les détecte pas en V1
 
 ## Workflow
 
-1. Owner fournit URL source
-2. Skill analyse la source — visionnage humain **ou** `/watch` (analyse éphémère, `REFERENCE_ANALYSIS_ONLY`) ; l'output sert à comprendre, jamais à copier en sortie
-3. Sortie JSONL ajoutée à `inspiration/patterns/<platform>-<niche>.jsonl`
-4. Pattern marqué `INSPIRED_PATTERN_ONLY` quand transformé en brief Fafa
-5. Avant publication : relecture humaine du script contre la source, interdits ci-dessus compris (G5 ne compare rien en V1)
+1. Reprendre le besoin du 06 et les références du 08. Une URL fournie est une piste facultative.
+   Pour une recherche, suivre [la sélection du dossier de gamme](../../../../../.claude/skills/automecanik-digital-intelligence/references/gamme.md#sélection-des-vidéos-de-référence).
+   Pour une URL seule, respecter la demande, sans élargir la collecte ni présumer la performance.
+2. Qualifier l'accès dans le dossier. Une miniature ne renseigne que sur la miniature, une transcription
+   sur les mots. Pour les extraits, préciser les moments réellement vus. Ne déclarer un visionnage
+   intégral que si la durée entière a été examinée et que son auteur et sa date sont connus.
+   Si un outil a analysé le média, noter l'outil, le résultat achevé, sa portée et ses limites.
+3. Pour chaque référence retenue, isoler la fonction observée (question, comparaison, erreur rendue
+   visible) puis décrire ce que notre propre démonstration apporterait. Distinguer hypothèse et observation.
+   Un procédé récurrent suppose plusieurs originaux indépendants. Les vues seules n’expliquent pas le succès.
+   Pour une conception, suivre [la scène](../../../../../.claude/skills/automecanik-digital-intelligence/references/gamme.md#de-la-référence-à-notre-scène).
+4. En collecte seule, s'arrêter au dossier. Pour une extraction autorisée, rechercher d'abord le pattern
+   existant par source et structure. Réutiliser son identifiant s’il existe. Sinon, écrire uniquement un pattern
+   justifié dans `inspiration/patterns/<platform>-<niche>.jsonl` selon le contrat en vigueur. Si le mode
+   d'accès réel ou les champs requis ne peuvent être représentés fidèlement, garder la note au dossier
+   sans fabriquer de ligne, de verdict ni de valeur pour `analysis_method`.
+5. La transformation en brief Fafa porte `INSPIRED_PATTERN_ONLY`. Garder les autres références au dossier.
+   Avant publication, l'owner relit le script contre les sources, y compris les interdits ci-dessus.
+
+Les contenus délégués ne valent ni visionnage personnel ni preuve mécanique. Vérifier les outils
+réellement accessibles et autorisés. Aucun crédit vidIQ sans accord explicite. Si les coûts ne sont
+pas réconciliés, suspendre les appels payants et poursuivre avec les pièces accessibles.
 
 ## G5 Reuse Risk en V1
 
