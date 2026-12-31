@@ -56,7 +56,7 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
 - **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
   en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
-  les images et nos vidéos.
+  les images et nos vidéos. Appliquer la [sélection des références](#sélection-des-vidéos-de-référence) avant le brief.
   Le relevé s'arrête quand une vidéo de plus n'apporte ni question, ni geste, ni erreur nouvelle ;
   écrire cette raison. Une vidéo non vue se note `inaccessible`, jamais décrite d'après son titre ou
   sa miniature.
@@ -161,3 +161,79 @@ Noter l'heure de fin et les comptes dans `mesures.json`. Statut honnête : *prop
 46 tenue : le contenu se rédige pour la fiche WIKI de la gamme, chemin vers les pages (32) ; P52
 change la méthode de production (session au lieu de la boucle automatique), pas ce chemin.
 33 et 34 : deux domaines, élargissement par paliers. 42 : schémas, jamais le texte.
+
+## Sélection des vidéos de référence
+
+Le 06 précise le `pg_id`, la question documentée, la page et le détail à rendre visible. Le 08
+reprend [le relevé existant](gabarit-dossier.md), les sources RAW,
+les briefs et les exclusions. Aucune URL de départ requise. Conserver les priorités du catalogue.
+
+1. **Chercher les plus vues pour la question.** Combiner le nom de la pièce, ses variantes et le
+   problème en français et en anglais. Chercher par pertinence et par vues si le canal le permet.
+   Élargir à un autre marché si une lacune précise le justifie. Noter la requête, la date, le tri
+   réellement disponible, la couverture et les limites. Ne revendiquer que le rang dans cet échantillon.
+2. **Filtrer avant de classer.** Vérifier pièce, usage, véhicule et portée de la démonstration.
+   Écarter les homonymes. Normaliser les URL par plateforme et identifiant vidéo. Regrouper les
+   republications et traductions sous leur origine, sans additionner les audiences. Conserver les
+   observations datées antérieures, réutiliser tout relevé inchangé.
+3. **Ordonner les candidats.** À question, plateforme, format, marché ou langue et période de
+   publication comparables, trier les vues observées par ordre décroissant. Séparer Shorts, vidéos
+   longues et formats inconnus. À égalité, examiner d'abord la source originale, puis l'identifiant.
+   Isoler les compteurs inconnus. Distinguer les succès anciens des sorties récentes.
+4. **Rechercher aussi les exceptions.** Comparer séparément la progression en vues par jour entre
+   deux relevés datés du même compteur (écart de vues divisé par les jours écoulés). Si la date
+   est identique, le compteur a baissé ou sa définition a changé, signaler la limite. Pour la
+   surperformance, comparer les vues à la médiane positive des vidéos comparables de la même chaîne
+   au même âge, hors candidate (vues de la candidate divisées par cette médiane). Documenter la
+   période, l’effectif et la méthode. Si le groupe est insuffisant ou la médiane nulle ou inconnue, indiquer
+   « inconnu ». Ne pas diviser par les abonnés ni fusionner ces signaux dans un score.
+5. **Choisir après examen.** Examiner en premier les plus vues pertinentes et les exceptions
+   documentées. Relever les instants réellement vus. Retenir les références qui apportent une
+   question, un geste ou une erreur utile. Justifier tout choix moins vu et la raison de l'arrêt
+   selon la règle de collecte de la gamme. Si rien ne convient, le noter et conserver les lacunes.
+   Aucun quota de vidéos. Confronter chaque point à la fiche WIKI et aux sources d'autorité.
+   Le 11 qualifie la sécurité. La collecte seule s'arrête avant toute création.
+
+### De la référence à notre scène
+
+Pour une mission de conception, répondre d'abord à trois questions : quelle hésitation du client mérite
+une vidéo, quel élément visible la résout, quelle mesure nous ferait changer d'avis. Vues, surperformance
+et qualité de l'idée se lisent séparément. Écrire la suite sous la gamme, dans « Vidéos étudiées ».
+
+1. **Observation.** Question, moment regardé, moyen, date, ce qui est visible, résultat donné, limite.
+2. **Hypothèse.** Pourquoi rester jusqu'à la réponse. Donner au moins une autre explication du succès :
+   ancienneté, saison, notoriété. Une seule vidéo originale donne une hypothèse ; parler de procédé
+   récurrent en demande deux, indépendantes, et la recherche d'un contre-exemple comparable.
+3. **Transposition.** Garder la fonction (comparer, révéler une erreur). Changer la situation du client, la
+   preuve, l'explication et la mise en scène. Lister ce qui est écarté. Changer seulement la pièce ou la
+   marque reste une copie.
+4. **Deux angles.** Pour chacun : premier plan lisible sur mobile sans le son, promesse, action visible,
+   moment de la réponse, limite d'application, une seule action vers une page existante. Retenir un angle,
+   ou différer les deux en nommant la preuve manquante.
+5. **Vérification.** Relier chaque affirmation à la fiche WIKI admise et à sa source ; une fiche encore en
+   PR reste « à confirmer ». Rôles : 09 preuve, 11 sécurité, 05 marque. Une ressemblance ne prouve
+   aucune compatibilité.
+6. **Mesure prévue.** Le résultat à J+7 et J+28 qui ferait garder, modifier ou abandonner l'angle.
+   Un trafic qualifié sans panier fait d'abord vérifier la page cible.
+
+Avis facultatif et expérimental, pour départager deux angles d'une même gamme : demande et intention 20,
+références pertinentes 20, curiosité et réponse visible 15, utilité commerciale 15, originalité 10, fiabilité
+documentaire 10, faisabilité 10. Donner 0, la moitié ou le tout, avec le motif. Un critère inconnu sort du total
+documenté, sans extrapoler sur 100. Aucun seuil ; ni le JSONL ni G5 ne le lisent, et il ne lève aucune réserve. La
+grille R0 de la fabrique, proposée, note une vidéo rendue : elle ne sert pas ici.
+
+### Vérification du tri
+
+Pour YouTube, [selection-videos.mjs](../scripts/selection-videos.mjs) calcule les rangs en mémoire.
+Une exécution de `classer(lignes, date)` par question et marché, un relevé par ligne. Utiliser des dates
+ISO UTC, le même instant de comparaison et la même définition de compteur pour départager les candidats.
+Chaque ligne fournit `url`, `question`, `lang`, `format`, `channel`, `published`, `observed_at`, `counter`,
+`views` et `relevant` après examen. Donner `reason` pour un rejet et `origin` (ID original) pour une reprise.
+Une publication ou une durée inconnue reste nulle. Une plage de dates connue sans jour précis peut
+établir le groupe ancien manuellement, sans estimer l’âge pour calculer une médiane.
+La fenêtre récente couvre les 365 derniers jours. À âge comparable (±10 %), exiger au moins cinq autres
+originaux pour estimer le rapport à la médiane. Pour une base de chaîne hors de la question, donner ses vues à
+`surperformance(vues, comparables)`. Si la page n'affiche qu'un âge arrondi, garder une vidéo seulement quand tout
+l'intervalle possible tient dans les ±10 %, et présenter le rapport comme un ordre de grandeur. Rapprocher les écarts avant toute décision. Conserver
+seulement le résultat utile au dossier. Les tests se lancent avec `node --test` sur le fichier voisin
+[selection-videos.test.mjs](../scripts/selection-videos.test.mjs).

@@ -60,8 +60,12 @@ le registre (décision 319).
 déjà collectées, retours anonymisés) avec sa provenance ; une suggestion n'est pas un volume.
 
 1. Chercher une vidéo, un script ou un brief de la gamme dans `fafa-media-factory` : s'il répond, le
-   mettre à jour au lieu d'en créer un autre.
-2. Remplir le bloc `youtube` de `governance/video-brief.schema.json` ; valider avec le schéma. Vidéo
+   mettre à jour au lieu d'en créer un autre. Pour une recherche de références, reprendre la
+   [sélection du 08](gamme.md#sélection-des-vidéos-de-référence) et le relevé unique dans `08-medias.md`. Pour une
+   extraction demandée, passer les références retenues à `creative-pattern-extractor`. La recherche
+   seule s'arrête au relevé. La suite concerne les missions de conception et de mesure correspondantes.
+2. Choisir l'angle avec [la scène](gamme.md#de-la-référence-à-notre-scène). Sans angle retenu, aucun brief.
+   Remplir le bloc `youtube` de `governance/video-brief.schema.json` ; valider avec le schéma. Vidéo
    longue et Short sont deux briefs. Un Short renvoie à la vidéo associée ou au profil.
 3. Mesures à J+7 et J+28, UTM et lecture : `manifests/metrics/README.md` de la fabrique. UTM pour les
    liens externes seulement, jamais dans le maillage du site.

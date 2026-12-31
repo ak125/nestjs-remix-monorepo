@@ -36,7 +36,15 @@ Règles du dossier :
 ## Vidéos étudiées, dans `08-medias.md`
 
 Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau d'observation réel
-(vue entière, extraits, images fixes, sous-titres seuls, inaccessible).
+(vue entière, extraits, images fixes, sous-titres seuls, inaccessible). Signaler toute analyse déléguée.
+
+Pour la [sélection](gamme.md#sélection-des-vidéos-de-référence), compléter la même entrée par identifiant de vidéo.
+Noter publication, plateforme, format, question, origine commune éventuelle et source du compteur.
+Rattacher le contexte de recherche au groupe. Ajouter le rang observé, les éventuels écarts mesurés
+avec leurs bases de comparaison, le motif de sélection ou de rejet et la limite de lecture.
+Une donnée manquante reste inconnue. Lier le repère ci-dessous au lieu de le recopier. À la reprise,
+conserver choix, exclusions, dernière observation et prochain manque sans doubler la ligne.
+Pour une conception, ajouter les deux angles et la décision selon [la scène](gamme.md#de-la-référence-à-notre-scène).
 
 | Vidéo | Moment | Type (question / geste / erreur) | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (couvert : champ / à sourcer / écarté : motif) |
 |---|---|---|---|---|---|
