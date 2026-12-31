@@ -7,12 +7,13 @@ références analysées, faits encore à admettre, liens).
 | Fichier | Contenu |
 |---|---|
 | `00-existant.md` | relevé daté de l'existant (§1 du skill) : chemins, SHA, ce qui sert, ce qui manque |
-| `01-questions.md` | questions des internautes, origine (PAA, recherche, forum, vidéo), schémas retenus des meilleurs contenus (structure, format, angle, manque), sans texte repris |
+| `01-questions.md` | questions des internautes, origine (PAA, recherche, forum, vidéo), schémas retenus des meilleurs contenus (structure, format, angle, manque), sans texte repris ; relevé google.fr et Google Images ([collecte](collecte.md)) : recherche, heure, pays, pages en tête, ce qu'elles montrent, ce qui nous manque |
 | `02-sources.json` | une entrée par source, format `source-index.json` de RAW |
 | `03-affirmations.md` | table des faits (voir ci-dessous) |
 | `04-contenu.md` | texte proposé, faits cités en commentaire par paragraphe ; une précaution à une seule source y reste, attribuée |
 | `05-relecture.md` | sortie de `editorial-review.md` (§10) |
-| `06-remise.md` | remise au 06, au 11 et au relecteur Codex ; écarts avec le contenu servi ; « à confirmer » |
+| `06-remise.md` | remise au 06, au 11 et au relecteur (P52) ; écarts avec le contenu servi ; « à confirmer » |
+| `08-medias.md` | images et vidéos étudiées, fichiers, auteurs et licences. Le choix par emplacement s'écrit dans le bloc `json medias` de `00-existant.md` |
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
 
@@ -61,7 +62,10 @@ Aucun texte repris (décision 42). Aucune image reprise, sauf licence libre selo
 
 ```json
 {"slug": "…", "pg_id": 0, "debut_utc": "…", "fin_utc": "…",
- "sources": 0, "faits_retenus": 0, "faits_a_confirmer": 0, "faits_ecartes": 0}
+ "sources": 0, "faits_retenus": 0, "faits_a_confirmer": 0, "faits_ecartes": 0,
+ "google_fr": [{"roles": ["R1", "R3"], "recherche": "…", "lu_le": "AAAA-MM-JJThh:mm:ssZ", "pays": "code à deux lettres",
+  "en_tete": ["https://…", "https://…", "https://…"], "ouvertes": ["https://…"], "bloquees": [], "images_vues": "ce que montrent les meilleures",
+  "manque_chez_nous": "…"}]}
 ```
 
 ## Rubriques de `00-existant.md`

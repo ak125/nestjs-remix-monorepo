@@ -91,6 +91,9 @@ déclinaisons ; le 05 contrôle ; le 09 lit les signaux ; Marwane valide chaque 
    Comparer au texte seul, donnée structurée et exercice accessible compris. Sans gain,
    lecteur ou preuve suffisante, conserver le texte et préciser ce qui manque. Sinon
    privilégier le réemploi, puis le brief. Un plafond de médias ne crée aucun quota.
+   Ce choix se fait et s’écrit emplacement par emplacement (§7), dans le bloc `json medias`. Un
+   emplacement oublié n’est pas un choix. Page sans aucune image : [pages-r.md](pages-r.md),
+   « Images et relevé Google ».
 3. **R1, sélectionner**. Après le sélecteur, au critère de choix, montrer seulement
    les variantes établies, fixations, côté, dimensions ou contenu livré pertinents.
    Conserver le véhicule sélectionné (jamais une photo de véhicule), rendre le doute explicite et ne poursuivre vers R2 qu’après
@@ -144,6 +147,9 @@ dans `06-remise.md`, hors texte public, contrat article et rapport QA strict.
   d’un original partagé. Recadrage et compression gardent leur filiation. Une ressemblance
   ne justifie ni fusion ni suppression. À décision inchangée réutiliser sa provenance
   sans écriture, tâche ou coût. Sur changement revoir seulement l’usage dépendant.
+  Même original à deux emplacements : seulement recadré, avec la raison dans `recadrage`.
+  Avant la remise, inscrire dans le bloc le choix de chaque emplacement, `section` portant son nom
+  (R1 : HERO, TYPES ; R3 : HERO, S1, S2, S3, S4_DEPOSE, S4_REPOSE), en `attente` tant que Marwane n’a pas répondu.
   Le contrôle ne valide aucun nouvel usage. Ne jamais promouvoir une URL, réinitialiser
   un statut, écraser une approbation, forcer une sélection ou lancer une génération.
 
@@ -169,7 +175,8 @@ porte déjà pour R1 : `no_vehicle_photos`, `backend/src/config/r1-media-rules.c
 ### Quel emplacement, quel cadrage
 
 Une photo entre par un emplacement existant, jamais par le code : `__seo_r1_image_prompts` et
-`__seo_r3_image_prompts`, écrans et API d’administration du 07. Un bloc sans emplacement se signale au 07.
+`__seo_r3_image_prompts`, écrans et API d’administration du 07. Un bloc sans emplacement (R3 S6 ou S7, par exemple) se signale au 07.
+Un bloc peut exister en base sans s’afficher : vérifier chaque image sur la page rendue.
 Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne pas s’en servir pour un essai.
 
 | Emplacement | L’image montre |
@@ -180,9 +187,11 @@ Le dépôt R1 remplace le fichier servi et peut le sélectionner aussitôt : ne 
 | R1 LOCATION | rien : l’emplacement dépend du moteur, garder le texte |
 | R1 OG | nom de la gamme et pièce, neuve de préférence, sans prix ni délai ; hors du corps de la page |
 | R3 HERO | la pièce ou le geste du guide |
+| R3 S1 | le rôle de la pièce : en place, en gros plan |
 | R3 S2 | un signe d’usure nommé, en gros plan, pièce reconnaissable, fond neutre |
 | R3 S3 | ce qui se compare avant montage : fixation, joint, mesures |
 | R3 S4_DEPOSE | la zone à regarder sur la pièce déposée, par exemple le joint |
+| R3 S4_REPOSE | un geste de la pose, la main et la pièce |
 
 | Type | Cadrage | Elle ne prouve pas |
 |---|---|---|
@@ -220,7 +229,7 @@ la refuse. Le contrat propre à AutoMecanik n’a pas été vérifié ; il prime
 catalogue en lecture seule par `pieces_media_img` et le bucket `rack-images`, et vérifier que le fichier existe.
 
 Image tirée d’une vidéo : seulement si la page affiche une licence Creative Commons qui autorise l’usage
-commercial et si la chaîne a filmé elle-même les images. Noter adresse, moment, licence et date du relevé, citer
+commercial et si la chaîne a filmé elle-même les images. Noter adresse, moment (`momentVideo`), licence et date du relevé (`licenceLe`), citer
 l’auteur dans les crédits, ne garder ni texte incrusté, ni logo, ni visage (accord de Marwane, 23 décembre
 2026, 21:03 UTC). Pour toute autre vidéo, reprendre l’idée du plan, jamais l’image.
 
@@ -230,7 +239,8 @@ pièce, emplacement visible, forme. Une ressemblance ou un titre vague ne suffit
 
 ### Regarder, puis cadrer
 
-Étudier au moins trois images réelles de la même pièce et les vidéos étudiées de `08-medias.md`
+Étudier au moins trois images réelles de la même pièce, dont celles des meilleurs résultats de google.fr et
+de Google Images ([collecte](collecte.md)), et les vidéos étudiées de `08-medias.md`
 ([gabarit](gabarit-dossier.md), [gamme §2](gamme.md)). En tirer un plan par bloc (geste, cadrage, moment), avec
 `creative-pattern-extractor`. Noter ce qui ne change jamais et ce qui varie selon la référence. Reprendre un
 principe de cadrage, jamais l’image.
@@ -256,9 +266,9 @@ nomme la pièce, sans mots-clés ajoutés. Relire avec `.claude/prompts/_shared/
 
 Champs ajoutés à la liste `json medias` (§6) : `type`, `vehiculeVisible` (booléen), `vehiculePrise` (privé),
 `provenance` (catalogue, prise, libre, schema, generee), `referencesReelles` (trois au moins), `preuvePiece`,
-`auteur`, `licence`, `nePasConclure`, `reemploiVideo`. `verifier-medias.mjs` refuse une proposition nouvelle
+`auteur`, `licence`, `licenceLe`, `momentVideo`, `retouche`, `nePasConclure`, `reemploiVideo`. `verifier-medias.mjs` refuse une proposition nouvelle
 si `vehiculeVisible` n’est pas `false`, si `type`, `provenance` ou `preuvePiece` manque, si moins de trois
-références sont notées, si `provenance` vaut `catalogue`, si `auteur` ou `licence` manque pour une licence libre,
+références sont notées, si `provenance` vaut `catalogue`, si `auteur` ou `licence` manque pour une licence libre, si la licence est CC BY-SA,
 ou si une image générée montre une pièce, un contenu livré, un démontage, un remontage ou une panne.
 
 Montrer à Marwane la vraie page ou la maquette validée de ce rôle, en 1440 et 390 px, jamais une mise en

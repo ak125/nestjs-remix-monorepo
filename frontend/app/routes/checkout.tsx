@@ -26,6 +26,7 @@ import { GoogleSignInButton } from "~/components/auth/GoogleSignInButton";
 import { CartVehicleBanner } from "~/components/cart/CartVehicleBanner";
 import {
   CheckoutLivraisonSection,
+  type CheckoutLivraisonHandle,
   type ShippingAddress,
 } from "~/components/checkout/CheckoutLivraisonSection";
 import { CheckoutOrderSummary } from "~/components/checkout/CheckoutOrderSummary";
@@ -76,6 +77,7 @@ import { reportLoaderError } from "~/utils/observability.server";
 import { PageRole, createPageRoleMeta } from "~/utils/page-role.types";
 import { returnWindowLabel } from "~/utils/return-policy-wording";
 import { safeLocalStorage } from "~/utils/safe-storage";
+import { scrollBehavior } from "~/utils/scroll-behavior";
 import {
   formatVehicleName,
   getVehicleFromCookie,
@@ -430,6 +432,9 @@ export default function CheckoutPage() {
 
   // Refs for smooth scroll (point 2)
   const paiementRef = useRef<HTMLDivElement>(null);
+  const paiementTriggerRef = useRef<HTMLButtonElement>(null);
+  const livraisonRef = useRef<CheckoutLivraisonHandle>(null);
+  const barButtonRef = useRef<HTMLButtonElement>(null);
   // Double-submit guard — ref synchrone (pas de délai React state)
   const submitGuardRef = useRef(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -641,9 +646,11 @@ export default function CheckoutPage() {
   const scrollToPaiement = useCallback(() => {
     setTimeout(() => {
       paiementRef.current?.scrollIntoView({
-        behavior: "smooth",
+        behavior: scrollBehavior(),
         block: "start",
       });
+      // Le bouton pressé a disparu ou reste en bas : le clavier repart du titre.
+      paiementTriggerRef.current?.focus({ preventScroll: true });
     }, 350); // Wait for accordion animation
   }, []);
 
@@ -678,7 +685,7 @@ export default function CheckoutPage() {
       }
       setTimeout(() => {
         const el = document.querySelector(`[name="${firstField}"]`);
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
         (el as HTMLInputElement)?.focus();
       }, 350);
     },
@@ -692,6 +699,16 @@ export default function CheckoutPage() {
     // Adresse non servie : le motif d'abord, les autres champs n'y changent rien.
     if (deliveryShipping.refusal) {
       toast.error(deliveryShipping.refusal);
+      return;
+    }
+    // Livraison ouverte et barre du bas affichée (téléphone) : les champs du paiement
+    // ne sont pas à l'écran, une erreur y serait invisible. La barre fait avancer
+    // l'étape. Masquée sur ordinateur, elle ne change rien à la touche Entrée.
+    if (
+      openSection === "livraison" &&
+      barButtonRef.current?.getClientRects().length
+    ) {
+      if (!isAddressUnconfirmed) livraisonRef.current?.advance();
       return;
     }
     submitGuardRef.current = true;
@@ -1156,6 +1173,7 @@ export default function CheckoutPage() {
                     </div>
                   )}
                   <CheckoutLivraisonSection
+                    ref={livraisonRef}
                     user={user || null}
                     userProfile={userProfile || null}
                     shippingAddress={shippingAddress}
@@ -1183,6 +1201,7 @@ export default function CheckoutPage() {
                   }`}
                 >
                   <AccordionTrigger
+                    ref={paiementTriggerRef}
                     className={`px-6 py-5 hover:no-underline ${!isAddressAccepted ? "pointer-events-none" : ""}`}
                   >
                     <div className="flex items-center gap-3">
@@ -1319,6 +1338,7 @@ export default function CheckoutPage() {
             />
           </div>
           <Button
+            ref={barButtonRef}
             type="submit"
             form="checkout-form"
             disabled={
@@ -1338,6 +1358,8 @@ export default function CheckoutPage() {
               <span>Livraison indisponible</span>
             ) : isAddressUnconfirmed ? (
               <span>Adresse à confirmer</span>
+            ) : openSection === "livraison" ? (
+              <span>Continuer la commande</span>
             ) : (
               <span>Payer {formatPrice(total)}</span>
             )}

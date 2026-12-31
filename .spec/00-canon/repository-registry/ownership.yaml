@@ -2136,6 +2136,14 @@ entries:
     sourceConfidence: high
     risk: medium
 
+  # Colonne rip_step (étape montrée par une photo) de __seo_r3_image_prompts. Aucune donnée.
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
   # Textes Google sans prix et carte grise, autres gammes (mandat ME-26, lots B et C).
   # Couvre .sql + .down.sql de ces deux lots seulement. Contenu éditorial.
   - glob: backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b*.sql
@@ -3460,6 +3468,2018 @@ entries:
     sourceConfidence: high
     risk: low
   - glob: backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_agregat_de_freinage_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_arbre_a_came_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_d_embrayage_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_carter_d_huile_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_corps_papillon_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_disque_de_frein_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_flexible_de_frein_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_enrouleur_accessoire_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_tendeur_accessoire_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_plaquette_de_frein_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_courroie_de_distribution_securite_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_support_moteur_securite_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_de_distribution_securite_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_securite_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_ampoule_feu_de_recul_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bride_de_liquide_de_refroidissement_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_chaine_de_distribution_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_conduite_a_haute_pression_d_injection_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_durite_de_refroidissement_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_gaine_de_turbo_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_boite_vitesse_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_culasse_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pochette_joints_moteur_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_eau_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_refroidissement_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sonde_de_refroidissement_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_support_de_boite_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_suspension_boite_automatique_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tube_de_distributeur_carburant_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_vase_d_expansion_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_vis_de_culasse_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_accumulateur_de_pression_de_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_accumulateur_de_pression_de_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_accumulateur_de_pression_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_agregat_de_freinage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_alternateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_alternateur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ampoule_feu_avant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ampoule_feu_stop_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ampoule_feu_stop_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_avertisseur_sonore_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bague_d_etancheite_boite_automatique_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bague_d_etancheite_boite_automatique_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bague_d_etancheite_cardan_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bague_d_etancheite_cardan_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bagues_d_etancheite_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bagues_d_etancheite_moteur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bobine_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_boitier_de_prechauffage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_de_radiateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_de_radiateur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_de_vidange_securite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_reservoir_de_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_vase_d_expansion_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bougie_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bougie_de_prechauffage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bras_d_essuie_glace_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_d_accelerateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_de_compteur_de_vitesse_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_controle_de_pression_des_pneus_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_d_arbre_a_cames_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_de_cognement_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_de_pedale_d_accelerateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_de_pression_common_rail_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_de_pression_turbo_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_impulsion_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_niveau_d_huile_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_niveau_de_liquide_de_refroidis_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_position_papillon_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_d_huile_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_du_tuyau_d_admission_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_et_temperature_d_huil_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_d_air_admission_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_d_huile_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_de_carburant_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_vilebrequin_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_catalyseur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_collecteur_d_echappement_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_colonne_de_direction_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_conduite_de_climatisation_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_conduite_de_climatisation_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cremailliere_de_direction_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cremailliere_de_direction_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_culbuteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_debitmetre_d_air_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_distributeur_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_electrovanne_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_emetteur_d_embrayage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_emetteur_d_embrayage_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_fap_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_a_air_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_a_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_a_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_de_boite_auto_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_de_boite_auto_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_fourchette_d_embrayage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_tendeur_de_courroie_de_distribut_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_gamme_2201_capteur_temperature_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_gicleur_detendeur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_gicleur_detendeur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_guide_d_embrayage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_guide_d_embrayage_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_injecteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_injecteur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_intercooler_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_interrupteur_verrouillage_des_portes_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_carter_de_distribution_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_carter_de_distribution_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_chemise_de_cylindre_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_chemise_de_cylindre_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_d_injecteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_d_injecteur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_carter_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_carter_d_huile_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_pompe_d_injection_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_pompe_d_injection_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_tige_de_soupape_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_d_embrayage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_module_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_moteur_electrique_de_ventilateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_moyeu_de_roue_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_moyeu_de_roue_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_palpeur_de_regime_gestion_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_air_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_haute_pression_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_haute_pression_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_injection_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_injection_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_vide_de_freinage_gaz_et_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_d_amorcage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_d_amorcage_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_de_direction_assistee_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_de_direction_assistee_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_hydraulique_systeme_de_freinage_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_alternateur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poussoir_de_soupape_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pressostat_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pressostat_d_huile_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pressostat_de_climatisation_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_d_huile_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_d_huile_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_chauffage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_chauffage_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_refroidisseur_de_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_refroidisseur_de_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_servo_frein_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_silencieux_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_silencieux_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sonde_lambda_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_d_air_secondaire_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_d_air_secondaire_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_d_aspiration_d_air_secondaire_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_d_aspiration_d_air_secondaire_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_reaspiration_des_gaz_d_echappe_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sphere_de_suspension_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sphere_de_suspension_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_transmetteur_de_pression_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tube_d_echappement_securite_urgente*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_turbo_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tuyau_carburant_de_fuite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tuyau_carburant_de_fuite_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tuyau_ventilation_de_carter_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tuyau_ventilation_de_carter_moteur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_valve_de_reglage_du_ralenti_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_valve_de_turbo_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ventilateur_de_refroidissement_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ventilateur_de_refroidissement_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_volant_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_alternateur_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_amortisseur_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bobine_d_allumage_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_d_huile_moteur_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_d_huile_moteur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bougie_de_prechauffage_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_avis_technique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_d_accelerateur_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_de_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_de_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_de_carburant_avis_technique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_catalyseur_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_commande_d_eclairage_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_commande_de_ventilation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_compresseur_de_climatisation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_conduite_a_haute_pression_d_injection_avis_technique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_detendeur_de_climatisation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_avis_technique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_evaporateur_de_climatisation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_faisceau_d_allumage_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_faisceau_d_allumage_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_fap_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_feu_arriere_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_feu_avant_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_flexible_de_frein_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_injecteur_avis_technique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_d_echappement_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_d_echappement_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_turbo_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_turbo_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_d_embrayage_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_freins_arriere_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_leve_vitre_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_carburant_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_eau_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_de_direction_assistee_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_regulateur_de_pression_carburant_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_regulateur_de_pression_carburant_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_rotule_de_direction_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_roulement_de_roue_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_servo_frein_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sonde_de_refroidissement_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_sonde_lambda_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_de_rampe_commune_d_injection_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_soupape_de_rampe_commune_d_injection_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_transmetteur_de_pression_gestes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_vanne_egr_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ventilateur_de_refroidissement_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_accumulateur_de_pression_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_balais_d_essuie_glace_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bras_de_suspension_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_de_frein_a_main_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_abs_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_colonne_de_direction_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_condenseur_de_climatisation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_contacteur_de_feux_stop_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_disque_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_emetteur_d_embrayage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_enrouleur_de_courroie_d_accessoire_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_machoires_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_hydraulique_systeme_de_freinage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_cames_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_vilebrequin_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_chauffage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_rotule_de_suspension_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_servo_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tambour_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_temoin_d_usure_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_accessoires_de_machoire_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_accessoires_de_plaquette_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_temperature_de_carburant_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cardan_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Fiche de référence plaquette de frein : limite à 3 mm (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_reference_plaquette_de_frein_limite_3mm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils « méthode en atelier » : cardan, démarreur, chaîne, boîte, vidange (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_de_vidange_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cardan_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_chaine_de_distribution_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_support_de_boite_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages plaquette de frein : photos créditées, page gamme et page conseils (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_images_plaquette_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r1_plaquette_de_frein_page_complete*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_plaquette_de_frein_page_complete*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page conseils démarreur : conduite à tenir en cas d'odeur de brûlé, deux sections (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_odeur_brule*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils : s'arrêter en sécurité avant de couper le moteur (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_arbre_a_came_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_temperature_huile_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_a_air_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_enrouleur_distribution_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_interrupteur_feux_de_freins_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_d_huile_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_ventilateur_de_refroidissement_arret_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils : s'arrêter avant de couper le moteur, pièces en mouvement, marche arrière (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_ampoule_feu_arriere_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bague_etancheite_boite_automatique_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_pression_carburant_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_durite_de_refroidissement_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_feu_de_recul_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_filtre_a_carburant_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_intercooler_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_interrupteur_position_de_marche_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_d_echappement_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_turbo_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_moteur_ventilateur_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_refroidissement_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_refroidisseur_de_carburant_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_silencieux_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Fiche démarreur, galet enrouleur et bobine d'allumage, 31 décembre 2026
+  - glob: backend/supabase/migrations/20261231_seo_r3_bobine_d_allumage_symptomes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_demarreur_odeur_brule*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Fiches de référence, sécurité, et six titres R3, 31 décembre 2026
+  - glob: backend/supabase/migrations/20261231_seo_r3_six_titres_google*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_capteur_de_pression_common_rail*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_conduite_a_haute_pression_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_fap*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_feu_de_recul*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_joint_d_echappement*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_joint_d_injecteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_joint_de_pompe_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_pompe_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_pompe_a_vide_de_freinage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_pompe_de_direction_assistee*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_regulateur_de_pression_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_servo_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_soupape_de_rampe_commune_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_transmetteur_de_pression*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_tube_de_distributeur_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_tuyau_carburant_de_fuite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Fiches de frein, galet enrouleur et page conseils du démarreur (31 décembre 2026)
+  - glob: backend/supabase/migrations/20261231_seo_images_r3_demarreur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_signes_panne_questions*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_demarreur_page_conseils*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_etrier_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_flexible_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_maitre_cylindre_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_securite_maitre_cylindre_de_frein_suite_html*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Réponses des fiches de référence : consignes de sécurité (31 décembre 2026)
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_ampoule_feu_stop*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_attelage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_avertisseur_sonore*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bague_d_etancheite_boite_automatique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bague_d_etancheite_cardan*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_barre_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_biellette_de_barre_stabilisatrice*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bobine_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bouchon_reservoir_de_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_bouchon_vase_d_expansion*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_cable_d_accelerateur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_cable_de_capot_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_capteur_niveau_d_huile_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_chaine_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_collecteur_d_echappement*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_colonne_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_condenseur_de_climatisation*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_conduite_a_haute_pression_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_contacteur_demarreur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_emetteur_d_embrayage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_etrier_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_faisceau_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_gaine_de_turbo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_galet_enrouleur_de_courroie_d_accessoire*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_galet_enrouleur_de_courroie_de_distribution*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_arbre_longitudinal*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_de_pompe_d_injection*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_kit_de_butee_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_leve_vitre*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_machoires_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_module_d_allumage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_moteur_electrique_de_ventilateur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_moyeu_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_neiman*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_palier_d_arbre_de_transmission*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_a_vide_de_freinage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pompe_d_amorcage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pressostat_d_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_pressostat_de_climatisation*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_radiateur_d_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_radiateur_de_chauffage*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_regulateur_de_pression_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_rotule_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_roulement_de_roue*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sonde_de_refroidissement*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sonde_lambda*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_soufflet_de_direction*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_sphere_de_suspension*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_support_de_boite_vitesse*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_support_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_thermostat*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_transmetteur_de_pression*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_trepied_arbre_de_commande*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tringle_de_vitesses*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tringlerie_d_essuie_glace*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_tube_de_distributeur_carburant*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_turbo*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_valve_magnetique*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_verin_capot_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_vis_de_disque*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Dernières consignes de sécurité du 31 décembre 2026 : pages de freinage, galet enrouleur, joint de boîte
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_vide_de_freinage_securite_audit_32*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_securite_audit_32_v2*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_vis_de_disque_securite_audit_32_v2*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_de_boite_vitesse*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # R3 de freinage du 31 décembre 2026 : circuit resté sous pression
+  - glob: backend/supabase/migrations/20261231_seo_r3_agregat_de_freinage_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_flexible_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Circuit sous pression, R3 cylindre de roue, répartiteur et butée d'embrayage (31 déc. 2026)
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_securite_pression_36*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # R1 plaquettes de frein, retour à l'image d'origine (Fafa, 31 déc. 2026, 21:11 UTC)
+  - glob: backend/supabase/migrations/20261231_seo_r1_plaquette_de_frein_image_origine*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high

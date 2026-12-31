@@ -29934,7 +29934,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 217,
+      "loc": 408,
       "owner": "@ak125",
       "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs",
       "risk": "medium",
@@ -29954,7 +29954,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 246,
+      "loc": 440,
       "owner": "@ak125",
       "path": ".claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.test.mjs",
       "risk": "medium",
@@ -33611,14 +33611,13 @@
         "backend/src/modules/admin/controllers/admin-conseil.controller.ts",
         "backend/src/modules/admin/services/conseil-priority.service.ts",
         "backend/src/modules/admin/services/conseil-quality-scorer.service.ts",
-        "backend/src/modules/admin/services/keyword-plan-gates.service.ts",
-        "backend/src/modules/blog/services/blog-seo.service.ts"
+        "backend/src/modules/admin/services/keyword-plan-gates.service.ts"
       ],
       "imports": [
         "backend/src/config/keyword-plan.constants.ts"
       ],
       "kind": "config",
-      "loc": 283,
+      "loc": 285,
       "owner": "@ak125",
       "path": "backend/src/config/conseil-pack.constants.ts",
       "risk": "medium",
@@ -42940,7 +42939,6 @@
       "imports": [
         "@common/utils/image-credit.util",
         "@repo/database-types",
-        "backend/src/config/conseil-pack.constants.ts",
         "backend/src/config/fr-accent-map.ts",
         "backend/src/config/seo-link-limits.config.ts",
         "backend/src/modules/blog/utils/source-provenance.util.ts",
@@ -42948,7 +42946,7 @@
         "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
-      "loc": 473,
+      "loc": 461,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/blog-seo.service.ts",
       "risk": "medium",
@@ -43252,7 +43250,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "test",
-      "loc": 1504,
+      "loc": 1589,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r3-guide.service.test.ts",
       "risk": "medium",
@@ -43290,7 +43288,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 845,
+      "loc": 841,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "medium",
@@ -43391,7 +43389,7 @@
         "backend/src/modules/blog/services/r6-guide.service.ts"
       ],
       "kind": "test",
-      "loc": 101,
+      "loc": 110,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r6-guide.service.source-verified.test.ts",
       "risk": "medium",
@@ -43419,14 +43417,13 @@
         "backend/src/config/source-provenance.constants.ts",
         "backend/src/modules/blog/interfaces/r6-guide.interfaces.ts",
         "backend/src/modules/blog/services/blog-article-transform.service.ts",
-        "backend/src/modules/blog/utils/html-normalize.utils.ts",
         "backend/src/modules/blog/utils/source-provenance.util.ts",
         "backend/src/modules/search/services/supabase-indexation.service.ts",
         "backend/src/modules/seo/internal-linking.service.ts",
         "backend/src/modules/seo/seo-v4.types.ts"
       ],
       "kind": "service",
-      "loc": 750,
+      "loc": 747,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/services/r6-guide.service.ts",
       "risk": "medium",
@@ -43472,12 +43469,11 @@
       "id": "backend/src/modules/blog/utils/html-normalize.utils.ts",
       "importedBy": [
         "backend/src/modules/blog/services/r3-guide.service.ts",
-        "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/blog/utils/projection-r3-section-presenter.ts"
       ],
       "imports": [],
       "kind": "service",
-      "loc": 106,
+      "loc": 98,
       "owner": "@ak125/content-team",
       "path": "backend/src/modules/blog/utils/html-normalize.utils.ts",
       "risk": "medium",
@@ -82584,7 +82580,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 902,
+      "loc": 940,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -83326,10 +83322,11 @@
       "importedBy": [],
       "imports": [
         "frontend/app/components/checkout/DeliveryRefusal.tsx",
-        "~/schemas/checkout.schemas"
+        "~/schemas/checkout.schemas",
+        "~/utils/scroll-behavior"
       ],
       "kind": "config",
-      "loc": 779,
+      "loc": 846,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/checkout/CheckoutLivraisonSection.tsx",
       "risk": "low",
@@ -85686,7 +85683,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 158,
+      "loc": 164,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -97124,10 +97121,11 @@
         "~/utils/page-role.types",
         "~/utils/return-policy-wording",
         "~/utils/safe-storage",
+        "~/utils/scroll-behavior",
         "~/utils/vehicle-cookie"
       ],
       "kind": "route",
-      "loc": 1408,
+      "loc": 1430,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/routes/checkout.tsx",
       "risk": "medium",
@@ -102146,6 +102144,26 @@
       "deletePolicy": "FREE",
       "derivedFrom": [
         "depcruise",
+        "manual"
+      ],
+      "domain": "D8",
+      "id": "frontend/app/utils/scroll-behavior.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "service",
+      "loc": 7,
+      "owner": "@ak125/frontend-team",
+      "path": "frontend/app/utils/scroll-behavior.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
         "manual",
         "reachability"
       ],
@@ -103104,7 +103122,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 454,
+      "loc": 506,
       "owner": "@ak125",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "medium",
@@ -104247,6 +104265,26 @@
       "loc": 198,
       "owner": "@ak125",
       "path": "frontend/tests/unit/checkout-guest-storage.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 348,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/checkout-mobile-bar.test.tsx",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -105620,6 +105658,26 @@
         "manual"
       ],
       "domain": "D2",
+      "id": "frontend/tests/unit/guide-parts-driving-warning.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 127,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/guide-parts-driving-warning.test.tsx",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
       "id": "frontend/tests/unit/guide-parts-gamme-links.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -106887,6 +106945,26 @@
       "loc": 203,
       "owner": "@ak125",
       "path": "frontend/tests/unit/purchase-probe-network.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/purchase-probe-phone.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 105,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/purchase-probe-phone.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -118037,15 +118115,15 @@
       ".spec/00-canon/repository-registry/automation-reality.yaml": "85c0b47b4c1ae5c3b66f42d0ee6414e7f0442a23ed9c3b983e45c87d65e282ac",
       ".spec/00-canon/repository-registry/delete-policy.yaml": "2e698ddddc3d11c244c710271a02e376ce471812c53290439a55220bf6c7aff6",
       ".spec/00-canon/repository-registry/domains.yaml": "cd92b1a45d01036096901100d4aa65a97b3f45892b1751bf6cf04f6f57166e39",
-      ".spec/00-canon/repository-registry/ownership.yaml": "90e2908531383956cc603e0a1ef060b52a89feda0035c4f64c28bb8b341758a7",
+      ".spec/00-canon/repository-registry/ownership.yaml": "08ad2ef171a93d8d3802259ab0047e4cf285ed018e057c70c3c2f32c119ff81d",
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "5dbd24a6ce234b4be3df9d50aef6dbdb630f4af73aaeb6db5c0ff56cb83f4d51",
+      "audit/registry/files.json": "f613ed654487aeb458496ad12f8b12f252fe2133889fffe255ae19af46eb10ab",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "e3cc4990bcd7"
+    "sotFingerprint": "79127486ae4b"
   },
   "runtime": [
     {

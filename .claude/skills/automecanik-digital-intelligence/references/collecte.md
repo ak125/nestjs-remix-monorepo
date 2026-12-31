@@ -52,11 +52,33 @@ moteur n'est pas une source.
   relevé, contexte noté. Sinon elle est notée avec son pays réel, ou le canal est `inaccessible`.
 - Google.fr indisponible ou bloqué : les autres canaux continuent (fichiers de mots-clés, Search
   Console si accessible, sources d'autorité, forums). Le manque est écrit dans le rapport, jamais
-  comblé par une estimation.
-- Relevé Google.fr par navigateur : canal **facultatif**, fait par Codex dans le navigateur de
-  Marwane avec ses extensions Chrome, sur mandat du pilotage au fil Codex « 09 — Knowledge RAW et
-  WIKI » (décision de Marwane du 2026-12-11, non retrouvée dans la feuille exportée le 10 déc.) ;
-  sortie `candidats.json` au format `websearch-candidates/v1`. La session ne le lance pas ; elle
-  lit le fichier s'il existe. Son absence n'arrête pas la gamme.
+  comblé par une estimation. Arrêt au premier blocage, sans contournement.
+- Les exports par extensions Chrome (suggestions, `candidats.json`) restent un complément facultatif.
 - Méthode de relevé détaillée (ordre suggestions → PAA → recherches associées) : archive Space,
   page « Méthode et règles communes », non reprise dans la feuille.
+
+### Relevé des meilleurs résultats, pour R1 et R3
+
+Seul texte de cette étape ; les autres fichiers y renvoient. **Obligatoire** avant d'écrire ou de
+refaire une page R1 ou R3, son titre ou ses images. Il se fait dans un navigateur, par la session qui
+en a un (Claude ou Codex). Une session sans navigateur le reçoit avec son mandat ; s'il manque, elle le
+réclame et prépare le reste. Google bloqué : le dire à Marwane, qui choisit d'attendre ou non
+([pages-r.md](pages-r.md), « Images et relevé Google »). Cette étape remplace le relevé facultatif confié
+à Codex le 2026-12-11 (Marwane, 2026-12-31).
+
+1. Prendre au moins trois recherches réelles de la page (Search Console). Sans mesure, prendre le nom
+   de la gamme et deux questions de `01-questions.md`, et le dire.
+2. Sur `www.google.fr` (`hl=fr&gl=fr`), noter l'heure UTC, le pays de sortie, les premières pages, la
+   forme de leurs titres, les questions posées, les recherches associées et la place d'AutoMecanik.
+3. Ouvrir au moins trois des meilleures pages en tout ; une page peut servir à plusieurs recherches.
+   Noter celles que leur site refuse d'ouvrir, sans contourner le refus. Pour les autres, noter leurs parties, les questions traitées, et ce que
+   montre chaque image, bloc par bloc.
+4. Faire la même recherche dans Google Images : sujet, cadrage et moment des images qui expliquent le
+   mieux. Elles donnent une idée de plan, jamais un fichier ([medias.md](medias.md) §7).
+5. Conclure par « ce qu'ils traitent et pas nous » et « ce que leurs images montrent et pas les
+   nôtres ». Chaque point est repris, ou écarté avec sa raison.
+
+Ranger le relevé dans `01-questions.md` et son résumé dans `mesures.json`
+([gabarit](gabarit-dossier.md)). Une position relevée ne prouve aucun fait technique. Un relevé de
+moins de 90 jours sur les mêmes recherches se réutilise. Le dossier est public : y écrire le texte de
+la recherche seulement, jamais ses impressions, ses clics ni sa position dans Search Console.

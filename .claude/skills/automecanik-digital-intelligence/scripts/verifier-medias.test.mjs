@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { review } from "./verifier-medias.mjs";
+import { remise, review } from "./verifier-medias.mjs";
 
 const a = {
   pg_id: 7,
@@ -242,4 +242,198 @@ test("un refus dans la même proposition bloque aussi l’original déjà approu
     assert.equal(other.decision, "revoir");
     assert.equal(other.conserver, "approuve");
   }
+});
+
+// Ligne « Images et Google » de la remise.
+const maintenant = Date.parse("2026-12-31T12:00:00Z");
+const EMPL = ["HERO", "S1", "S2", "S3", "S4_DEPOSE", "S4_REPOSE"];
+const photo = (section) => ({
+  ...a,
+  role: "R3",
+  section,
+  original: String(EMPL.indexOf(section) + 1).repeat(64),
+  fichier: "abcdef"[EMPL.indexOf(section)].repeat(64),
+  type: "pièce",
+  provenance: "libre",
+  auteur: "x",
+  licence: "CC BY 4.0",
+  vehiculeVisible: false,
+  preuvePiece: "titre",
+  referencesReelles: ["1", "2", "3"],
+});
+const seul = (section) => ({ ...a, role: "R3", section, choix: "texte" });
+const releve = (recherche) => ({
+  roles: ["R3"],
+  recherche,
+  lu_le: "2026-12-31T05:53:00Z",
+  pays: "FR",
+  en_tete: ["https://a.example/1", "https://b.example/", "https://c.example/"],
+  ouvertes: ["https://a.example/1", "https://b.example/", "https://d.example/"],
+  bloquees: ["https://c.example/"],
+  images_vues: "pièce déposée, gros plan",
+  manque_chez_nous: "le jeu du joint",
+});
+const trois = ["un", "deux", "trois"].map(releve);
+const page = [
+  photo("HERO"),
+  photo("S2"),
+  seul("S3"),
+  photo("S4_DEPOSE"),
+  photo("S1"),
+  photo("S4_REPOSE"),
+];
+const avec = (d) => page.map((p, i) => (i === 2 ? d : p));
+const rendre = (inventaire, releves = trois, options = {}) =>
+  remise("R3", 7, inventaire, releves, { maintenant, ...options });
+
+test("remise complète : rien ne manque, une raison écrite suffit et reste visible", () => {
+  const r = rendre(page);
+  assert.deepEqual(r.manques, []);
+  assert.match(r.ligne, /texte seul, raison écrite : S3/);
+  assert.match(r.ligne, /manque : rien/);
+});
+test("remise : page sans images ni relevé, tout est nommé", () => {
+  const { manques } = rendre([], null);
+  assert.equal(manques.length, 9);
+  assert.ok(manques.includes("aucune image sur la page"));
+  assert.ok(manques.includes("relevé google.fr 0 sur 3"));
+});
+for (const [nom, champs] of Object.entries({
+  "statut inconnu": { statut: "autre" },
+  refusée: { statut: "refuse" },
+  "droits inconnus": { droits: "inconnus" },
+  "véhicule visible": { vehiculeVisible: true },
+  "autre rôle": { role: "R1" },
+  "autre gamme": { pg_id: 8 },
+  indisponible: { disponible: false },
+  périmée: { stale: true },
+  "CC BY-SA": { licence: "CC BY-SA 4.0" },
+  "CC BY-NC-SA": { licence: "cc-by-nc-sa" },
+  "CC BY-SA en français": {
+    licence: "Attribution, Partage dans les Mêmes Conditions 4.0",
+  },
+  "original déjà posé": { original: photo("HERO").original },
+  "fichier déjà posé": { fichier: photo("HERO").fichier },
+}))
+  test(`remise : image non comptée, ${nom}`, () => {
+    const d = { ...photo("S3"), ...champs };
+    assert.deepEqual(rendre(avec(d)).manques, ["image S3"]);
+  });
+test("remise : texte seul sans motif ne compte pas", () => {
+  const d = { ...seul("S3"), motif: "" };
+  assert.deepEqual(rendre(avec(d)).manques, ["image S3"]);
+});
+test("remise : un original refusé ailleurs, même en R1, ne compte pas", () => {
+  const refus = { ...photo("S2"), role: "R1", statut: "refuse" };
+  assert.deepEqual(rendre([...page, refus]).manques, ["image S2"]);
+});
+test("remise : attente, recadrage justifié et ancienne approbation sont comptés et dits", () => {
+  const ancienne = photo("S4_DEPOSE");
+  for (const c of [
+    "type",
+    "provenance",
+    "preuvePiece",
+    "referencesReelles",
+    "vehiculeVisible",
+    "auteur",
+    "licence",
+  ])
+    delete ancienne[c];
+  const r = rendre([
+    { ...photo("HERO"), statut: "attente" },
+    photo("S2"),
+    {
+      ...photo("S3"),
+      original: photo("S2").original,
+      recadrage: "détail du joint",
+    },
+    ancienne,
+    photo("S1"),
+    photo("S4_REPOSE"),
+  ]);
+  assert.deepEqual(r.manques, []);
+  assert.match(
+    r.ligne,
+    /HERO \(en attente\), S1, S2, S3 \(recadrage de S2\), S4_DEPOSE \(champs à compléter\)/,
+  );
+  assert.deepEqual(
+    rendre(
+      page.map((p, i) => (i === 3 ? { ...ancienne, statut: "attente" } : p)),
+    ).manques,
+    ["image S4_DEPOSE"],
+  );
+});
+test("remise : que des raisons écrites reste un manque, à trancher par Marwane", () => {
+  assert.deepEqual(rendre(EMPL.map(seul)).manques, [
+    "aucune image sur la page",
+  ]);
+});
+for (const [nom, champs] of Object.entries({
+  "recherche répétée": { recherche: "un" },
+  "de plus de 90 jours": { lu_le: "2026-10-01T00:00:00Z" },
+  "daté du futur": { lu_le: "2027-01-02T00:00:00Z" },
+  "sans date": { lu_le: undefined },
+  "en tête sans adresse": { en_tete: ["a", "b", "c"] },
+  "même page trois fois": { en_tete: Array(3).fill("https://a.example/") },
+  "pays inconnu": { pays: "inconnu" },
+  "autre rôle": { roles: ["R1"] },
+  "images non décrites": { images_vues: "" },
+}))
+  test(`remise : relevé non compté, ${nom}`, () => {
+    assert.deepEqual(
+      rendre(page, [trois[0], trois[1], { ...trois[2], ...champs }]).manques,
+      ["relevé google.fr 2 sur 3"],
+    );
+  });
+test("remise : les pages ouvertes se comptent sur tout le relevé, sans les bloquées", () => {
+  assert.match(
+    rendre(page).ligne,
+    /3 recherches, 3 pages ouvertes, 1 bloquées/,
+  );
+  const peu = trois.map((r) => ({ ...r, ouvertes: ["https://a.example/1"] }));
+  assert.deepEqual(rendre(page, peu).manques, ["pages ouvertes 1 sur 3"]);
+});
+test("remise : une image hors emplacement est dite, sans remplacer celle qui manque", () => {
+  const r = rendre([
+    ...page.slice(0, 5),
+    { ...photo("S4_REPOSE"), section: "S6" },
+  ]);
+  assert.deepEqual(r.manques, ["image S4_REPOSE"]);
+  assert.match(r.ligne, /à signaler au 07 : S6/);
+});
+test("remise : une image hors emplacement suit les mêmes critères", () => {
+  const bonne = {
+    ...photo("HERO"),
+    section: "S6",
+    original: "7".repeat(64),
+    fichier: "8".repeat(64),
+  };
+  assert.deepEqual(rendre([...page, bonne]).manques, []);
+  for (const champs of [
+    { droits: "inconnus" },
+    { fichier: photo("HERO").fichier },
+  ])
+    assert.deepEqual(rendre([...page, { ...bonne, ...champs }]).manques, [
+      "image S6",
+    ]);
+});
+test("remise : une page ouverte et bloquée ne compte pas comme ouverte", () => {
+  const r = trois.map((x) => ({ ...x, bloquees: ["https://d.example/"] }));
+  assert.deepEqual(rendre(page, r).manques, ["pages ouvertes 2 sur 3"]);
+});
+test("remise : l'erreur nomme le champ absent", () => {
+  assert.throws(() => remise("R3", undefined, page, trois), /pg_id/);
+  assert.throws(() => remise("R3", 7, {}, trois), /json medias/);
+});
+test("remise : un titre seul demande le relevé, pas les images", () => {
+  assert.deepEqual(rendre([], trois, { titre: true }).manques, []);
+  assert.deepEqual(rendre([], [], { titre: true }).manques, [
+    "relevé google.fr 0 sur 3",
+    "pages ouvertes 0 sur 3",
+  ]);
+  assert.throws(() => remise("R7", 7, page, trois));
+});
+test("R3 refusé : libre en CC BY-SA", () => {
+  const [r] = review(7, [], [{ ...photo("S2"), licence: "CC BY-SA 3.0" }]);
+  assert.deepEqual(r.bloc, ["licence"]);
 });

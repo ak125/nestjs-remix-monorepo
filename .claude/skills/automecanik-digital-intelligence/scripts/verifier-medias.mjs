@@ -35,6 +35,13 @@ const TYPES = [
 ];
 const PROVENANCES = ["catalogue", "prise", "libre", "schema", "generee"];
 
+// §7 : une licence libre, sauf CC BY-SA.
+const partageIdentique = (d) =>
+  text(d.licence) &&
+  /\bby( nc)? sa\b|share ?alike|partage.*identique|m[eê]mes conditions/.test(
+    norm(d.licence),
+  );
+
 function manquesBloc(d) {
   if (!["image", "video"].includes(d.choix) || d.statut === "refuse") return [];
   const type = sansAccent(d.type),
@@ -50,7 +57,9 @@ function manquesBloc(d) {
     provenance === "generee" &&
       SANS_GENERATION.includes(type) &&
       "image générée",
-    provenance === "libre" && !(text(d.auteur) && text(d.licence)) && "licence",
+    provenance === "libre" &&
+      (!(text(d.auteur) && text(d.licence)) || partageIdentique(d)) &&
+      "licence",
   ].filter(Boolean);
 }
 
@@ -197,20 +206,202 @@ export function review(pgId, previous, proposals) {
   });
 }
 
-if (import.meta.main) {
-  const dir = process.argv[2];
-  const { pg_id } = JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8"));
+// Emplacements de references/medias.md §7 qui attendent une image ou une raison.
+const EMPLACEMENTS = {
+  R1: ["HERO", "TYPES"],
+  R3: ["HERO", "S1", "S2", "S3", "S4_DEPOSE", "S4_REPOSE"],
+};
+
+const CHAMPS_BLOC = [
+  "type",
+  "provenance",
+  "preuvePiece",
+  "referencesReelles",
+  "vehiculeVisible",
+];
+const RELEVE_JOURS = 90;
+const JOUR = 86_400_000;
+
+function adresse(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".")
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const adresses = (liste) => [
+  ...new Set((Array.isArray(liste) ? liste : []).map(adresse).filter(Boolean)),
+];
+
+function choixImages(role, pgId, inventaire) {
+  const refuses = new Set(
+    inventaire
+      .filter((d) => d.statut === "refuse" && sha(d.original))
+      .map((d) => d.original),
+  );
+  const poses = new Map(),
+    fichiers = new Set(),
+    images = [],
+    textes = [],
+    manques = [];
+  // Blocs sans emplacement prévu : mêmes critères, dès qu'une image y est proposée.
+  const ailleurs = [
+    ...new Set(
+      inventaire
+        .filter(
+          (d) =>
+            d.pg_id === pgId &&
+            d.role === role &&
+            ["image", "video"].includes(d.choix) &&
+            d.statut !== "refuse" &&
+            text(d.section) &&
+            !EMPLACEMENTS[role].some((nom) => norm(nom) === norm(d.section)),
+        )
+        .map((d) => d.section.trim()),
+    ),
+  ];
+  for (const nom of [...EMPLACEMENTS[role], ...ailleurs]) {
+    const choix = inventaire.filter(
+      (d) =>
+        d.pg_id === pgId &&
+        d.role === role &&
+        text(d.section) &&
+        norm(d.section) === norm(nom),
+    );
+    // Approuvée avant les champs du §7 : gardée, et signalée à compléter.
+    const ancienne = (d) =>
+      d.statut === "approuve" && CHAMPS_BLOC.every((c) => d[c] === undefined);
+    const image = choix.find(
+      (d) =>
+        ["image", "video"].includes(d.choix) &&
+        ["approuve", "attente"].includes(d.statut) &&
+        text(d.actif) &&
+        sha(d.original) &&
+        sha(d.fichier) &&
+        d.droits === "verifies" &&
+        d.disponible === true &&
+        d.stale !== true &&
+        !partageIdentique(d) &&
+        !refuses.has(d.original) &&
+        !fichiers.has(d.fichier) &&
+        (!poses.has(d.original) || text(d.recadrage)) &&
+        (ancienne(d) || !manquesBloc(d).length),
+    );
+    if (image) {
+      const notes = [
+        image.statut === "attente" && "en attente",
+        ancienne(image) && "champs à compléter",
+        poses.has(image.original) &&
+          `recadrage de ${poses.get(image.original)}`,
+      ].filter(Boolean);
+      images.push(notes.length ? `${nom} (${notes.join(", ")})` : nom);
+      fichiers.add(image.fichier);
+      if (!poses.has(image.original)) poses.set(image.original, nom);
+    } else if (choix.some((d) => d.choix === "texte" && text(d.motif)))
+      textes.push(nom);
+    else manques.push(`image ${nom}`);
+  }
+  if (!images.length) manques.push("aucune image sur la page");
+  return { images, textes, manques, ailleurs };
+}
+
+// Ligne « Images et Google » de la remise (references/pages-r.md).
+export function remise(
+  role,
+  pgId,
+  inventaire,
+  releves,
+  { titre = false, maintenant = Date.now() } = {},
+) {
+  if (!Object.hasOwn(EMPLACEMENTS, role)) throw Error("Rôle R1 ou R3 attendu");
+  if (!Number.isSafeInteger(pgId))
+    throw Error("mesures.json : pg_id absent ou invalide");
+  if (!Array.isArray(inventaire))
+    throw Error("00-existant.md : le bloc json medias doit être une liste");
+  const lus = (Array.isArray(releves) ? releves : []).filter((r) => {
+    const age = maintenant - Date.parse(r?.lu_le);
+    return (
+      text(r?.recherche) &&
+      Array.isArray(r.roles) &&
+      r.roles.includes(role) &&
+      age >= 0 &&
+      age <= RELEVE_JOURS * JOUR &&
+      /^[A-Z]{2}$/.test(r.pays) &&
+      text(r.images_vues) &&
+      text(r.manque_chez_nous) &&
+      adresses(r.en_tete).length >= 3
+    );
+  });
+  const recherches = new Set(lus.map((r) => norm(r.recherche))).size;
+  const refusees = adresses(lus.flatMap((r) => r.bloquees ?? []));
+  const bloquees = refusees.length;
+  const ouvertes = adresses(lus.flatMap((r) => r.ouvertes ?? [])).filter(
+    (page) => !refusees.includes(page),
+  ).length;
+  const google = [
+    recherches < 3 && `relevé google.fr ${recherches} sur 3`,
+    ouvertes < 3 && `pages ouvertes ${ouvertes} sur 3`,
+  ].filter(Boolean);
+  const { images, textes, manques, ailleurs } = titre
+    ? { images: [], textes: [], manques: [], ailleurs: [] }
+    : choixImages(role, pgId, inventaire);
+  manques.push(...google);
+  const dates = lus.map((r) => r.lu_le.slice(0, 10)).sort();
+  const ligne = [
+    `Images et Google, ${role} gamme ${pgId}`,
+    ...(titre
+      ? ["titre ou description seuls, images non demandées"]
+      : [
+          `images : ${images.join(", ") || "aucune"}`,
+          `texte seul, raison écrite : ${textes.join(", ") || "aucun"}`,
+        ]),
+    ailleurs.length &&
+      `hors emplacements prévus, à signaler au 07 : ${ailleurs.join(", ")}`,
+    `google.fr : ${recherches} recherches, ${ouvertes} pages ouvertes, ${bloquees} bloquées${dates.length ? `, depuis le ${dates[0]}` : ""}`,
+    `manque : ${manques.join(", ") || "rien"}`,
+  ]
+    .filter(Boolean)
+    .join(" ; ");
+  return { ligne, manques };
+}
+
+function lireDossier(dir) {
+  const mesures = JSON.parse(readFileSync(join(dir, "mesures.json"), "utf8"));
   const doc = readFileSync(join(dir, "00-existant.md"), "utf8");
   const blocks = [...doc.matchAll(/^```json medias\r?\n([\s\S]*?)^```\s*$/gm)];
   if ((doc.match(/^```json medias/gm) ?? []).length !== blocks.length)
     throw Error("Inventaire mal délimité");
   if (blocks.length > 1) throw Error("Plusieurs inventaires");
-  const previous = blocks.length ? JSON.parse(blocks[0][1]) : [];
-  console.log(
-    JSON.stringify(
-      review(pg_id, previous, JSON.parse(readFileSync(0, "utf8"))),
-      null,
-      2,
-    ),
-  );
+  return {
+    mesures,
+    inventaire: blocks.length ? JSON.parse(blocks[0][1]) : [],
+  };
+}
+
+if (import.meta.main) {
+  if (process.argv[2] === "--remise") {
+    const { mesures, inventaire } = lireDossier(process.argv[4]);
+    const { ligne, manques } = remise(
+      process.argv[3],
+      mesures.pg_id,
+      inventaire,
+      mesures.google_fr,
+      { titre: process.argv[5] === "--titre" },
+    );
+    console.log(ligne);
+    if (manques.length) process.exitCode = 1;
+  } else {
+    const { mesures, inventaire } = lireDossier(process.argv[2]);
+    console.log(
+      JSON.stringify(
+        review(mesures.pg_id, inventaire, JSON.parse(readFileSync(0, "utf8"))),
+        null,
+        2,
+      ),
+    );
+  }
 }

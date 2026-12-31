@@ -68,14 +68,6 @@ export function normalizeDangerHtml(html: string): string {
   return `<ul>${items}</ul>`.replace(/<ul>\s*<\/ul>/g, '');
 }
 
-// --- Word deduplication ---
-
-/** Remove accidental consecutive word duplicates: "km km" → "km", "le le" → "le". */
-export function deduplicateWords(html: string): string {
-  // Only match outside HTML tags — replace word-space-same-word patterns
-  return html.replace(/\b(\w{2,})\s+\1\b/gi, '$1');
-}
-
 // --- Canonical section order ---
 
 export const CANONICAL_ORDER: Record<string, number> = {
