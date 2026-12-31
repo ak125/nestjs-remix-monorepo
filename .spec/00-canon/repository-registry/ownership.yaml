@@ -3470,7 +3470,32 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_arbre_a_came_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_d_embrayage_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_carter_d_huile_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_corps_papillon_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
@@ -3495,6 +3520,21 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_enrouleur_accessoire_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_tendeur_accessoire_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_joint_de_cache_culbuteurs_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge*.sql
     domain: D5
     owner: '@ak125/content-team'
@@ -3505,7 +3545,22 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_moteur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
