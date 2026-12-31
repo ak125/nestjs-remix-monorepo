@@ -1,12 +1,24 @@
 import { Fragment } from "react";
+import { SECTION_LABELS } from "~/components/blog/conseil/section-config";
 
 /** Auteur d'une photo, tel que renseigné en base (miroir de backend/src/common/utils/image-credit.util.ts). */
 export interface ImageCredit {
   auteur: string;
+  /** Titre de l'œuvre : sans lui, le lien porte le nom de l'auteur. */
+  titre?: string;
   source: string;
   licence: string;
   lien_licence: string;
   retouchee: boolean;
+  /** Où la photo s'affiche. */
+  emplacements?: ImagePlace[];
+}
+
+interface ImagePlace {
+  page: "R1" | "R3";
+  /** R1 : emplacement de la photo ; R3 : type de section. */
+  section: string;
+  legende?: string;
 }
 
 /** Auteurs à citer pour les photos d'une gamme (GET /api/support/legal/photo-credits). */
@@ -32,19 +44,77 @@ function groupByAuthor(credits: ImageCredit[]) {
   return [...groups.values()];
 }
 
-/** L'auteur renvoie à sa source ; à plusieurs sources, un lien par source. */
+const PAGES = { R1: "page gamme", R3: "guide" };
+const PLACES: Record<ImagePlace["page"], Record<string, string>> = {
+  R1: {
+    HERO: "image d'ouverture",
+    // Anciens noms de HERO, comme dans r1-image-normalizer.ts.
+    HERO_PRODUCT: "image d'ouverture",
+    HERO_EDITORIAL: "image d'ouverture",
+    TYPES: "photo des types",
+    OG: "aperçu de partage",
+  },
+  R3: {
+    HERO: "image d'ouverture",
+    ...SECTION_LABELS,
+    // Même surtitre pour les deux sur la page.
+    S4_DEPOSE: "démontage",
+    S4_REPOSE: "remontage",
+    META: "aperçu de partage",
+  },
+};
+
+/** « (page gamme : image d'ouverture ; guide : remontage) », avec les surtitres de la page. */
+function placesText(places: ImagePlace[] = []): string {
+  const pages = (["R1", "R3"] as const).flatMap((page) => {
+    const order = Object.keys(PLACES[page]);
+    const names = places
+      .filter((place) => place.page === page)
+      .sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section))
+      .flatMap(({ section, legende }) => {
+        const name = PLACES[page][section];
+        if (!name) return [];
+        return legende
+          ? `${name} «\u{a0}${legende.replace(/\.$/, "")}\u{a0}»`
+          : name;
+      });
+    if (names.length === 0) return [];
+    return `${PAGES[page]}\u{a0}: ${[...new Set(names)].join(", ")}`;
+  });
+  return pages.length > 0 ? ` (${pages.join("\u{a0}; ")})` : "";
+}
+
+/** Chaque titre renvoie à sa source ; sans titre, l'auteur, ou un lien numéroté par source. */
 function Author({ sources }: { sources: ImageCredit[] }) {
-  const { auteur } = sources[0];
-  if (sources.length === 1)
+  const { auteur, source, titre, emplacements } = sources[0];
+  if (sources.length === 1 && !titre)
     return (
-      <a href={sources[0].source} className={LINK}>
-        {auteur}
-      </a>
+      <>
+        <a href={source} className={LINK}>
+          {auteur}
+        </a>
+        {placesText(emplacements)}
+      </>
     );
+  const untitled = sources.filter(({ titre }) => !titre);
   return (
     <>
-      {auteur}, sources{" "}
-      {sources.map(({ source }, rank) => (
+      {auteur}
+      {sources.map(
+        ({ source, titre, emplacements }) =>
+          titre && (
+            <Fragment key={source}>
+              , «&nbsp;
+              <a href={source} className={LINK}>
+                {titre}
+              </a>
+              &nbsp;»{placesText(emplacements)}
+            </Fragment>
+          ),
+      )}
+      {untitled.length > 0 &&
+        (untitled.length > 1 ? ", sources " : ", source ")}
+      {untitled.map(({ source, emplacements }, rank) => (
         <span key={source}>
           {rank > 0 && ", "}
           <a
@@ -54,15 +124,25 @@ function Author({ sources }: { sources: ImageCredit[] }) {
           >
             {rank + 1}
           </a>
+          {placesText(emplacements)}
         </span>
       ))}
     </>
   );
 }
 
+/** `rel="license"` affirme la licence exacte : seulement vers son texte, pas vers une page d'aide. */
 function License({ credit }: { credit: ImageCredit }) {
+  const isLicenseText =
+    /^https:\/\/creativecommons\.org\/(?:licenses|publicdomain)\//.test(
+      credit.lien_licence,
+    );
   return (
-    <a href={credit.lien_licence} rel="license" className={LINK}>
+    <a
+      href={credit.lien_licence}
+      rel={isLicenseText ? "license" : undefined}
+      className={LINK}
+    >
       {credit.licence}
     </a>
   );
@@ -92,7 +172,8 @@ function Sentences({ credits }: { credits: ImageCredit[] }) {
         {" "}
         {isVideo(first) && (
           <>
-            Images de vidéos YouTube (<License credit={first} />
+            Extraits vidéo {first.retouchee ? "retouchés" : "sans retouche"},
+            YouTube (<License credit={first} />
             )&nbsp;:{" "}
           </>
         )}

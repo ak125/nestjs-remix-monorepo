@@ -3044,7 +3044,7 @@
         "backend/src/common/utils/image-credit.util.ts"
       ],
       "kind": "test",
-      "loc": 100,
+      "loc": 124,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.test.ts",
       "risk": "low",
@@ -3065,7 +3065,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 154,
+      "loc": 178,
       "owner": "__unassigned__",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "low",
@@ -39698,7 +39698,7 @@
         "backend/src/modules/support/services/legal-page.service.ts"
       ],
       "kind": "test",
-      "loc": 110,
+      "loc": 176,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/__tests__/legal-page.photo-credits.test.ts",
       "risk": "low",
@@ -40014,7 +40014,7 @@
         "backend/src/modules/support/services/legal.service.ts"
       ],
       "kind": "service",
-      "loc": 304,
+      "loc": 349,
       "owner": "__unassigned__",
       "path": "backend/src/modules/support/services/legal-page.service.ts",
       "risk": "low",
@@ -52031,9 +52031,11 @@
       "domain": "UNKNOWN",
       "id": "frontend/app/components/content/ImageCredits.tsx",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "~/components/blog/conseil/section-config"
+      ],
       "kind": "config",
-      "loc": 150,
+      "loc": 231,
       "owner": "__unassigned__",
       "path": "frontend/app/components/content/ImageCredits.tsx",
       "risk": "low",
@@ -52074,7 +52076,7 @@
         "~/components/content/ImageCreditsLink"
       ],
       "kind": "config",
-      "loc": 57,
+      "loc": 59,
       "owner": "__unassigned__",
       "path": "frontend/app/components/content/PhotoCreditsSection.tsx",
       "risk": "low",
@@ -73313,7 +73315,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 231,
+      "loc": 321,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/image-credits.test.tsx",
       "risk": "low",

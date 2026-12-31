@@ -9,11 +9,25 @@ import { BadRequestException } from '@nestjs/common';
  */
 export interface ImageCredit {
   auteur: string;
+  /** Titre de l'œuvre, facultatif. */
+  titre?: string;
   /** Adresse de la page ou de la vidéo d'origine. */
   source: string;
   licence: string;
   lien_licence: string;
   retouchee: boolean;
+}
+
+/** Où une photo s'affiche : page gamme (R1) ou guide (R3), et sa place dans la page. */
+export interface ImagePlace {
+  page: 'R1' | 'R3';
+  section: string;
+  /** Légende, seulement si la section montre aussi des photos d'une autre source. */
+  legende?: string;
+}
+
+export interface PlacedImageCredit extends ImageCredit {
+  emplacements: ImagePlace[];
 }
 
 const isText = (value: unknown): boolean =>
@@ -142,12 +156,22 @@ export function stillSeen(value: unknown): ['is' | 'eq', string | null] {
 
 /** Auteurs des photos affichées, chacun une fois par source. */
 export function mergeImageCredits(
-  lists: Array<ImageCredit[] | undefined>,
-): ImageCredit[] {
-  const merged = new Map<string, ImageCredit>();
-  for (const credit of lists.flatMap((list) => list ?? [])) {
+  credits: PlacedImageCredit[],
+): PlacedImageCredit[] {
+  const merged = new Map<string, PlacedImageCredit>();
+  // Un titre donné une fois vaut pour toute la source.
+  const titles = new Map<string, string>();
+  for (const { titre, ...credit } of credits) {
+    if (titre && isText(titre)) titles.set(credit.source, titre);
     const key = `${credit.source} ${credit.lien_licence} ${credit.retouchee}`;
-    if (!merged.has(key)) merged.set(key, credit);
+    const known = merged.get(key);
+    merged.set(key, {
+      ...(known ?? credit),
+      emplacements: [...(known?.emplacements ?? []), ...credit.emplacements],
+    });
   }
-  return [...merged.values()];
+  return [...merged.values()].map((credit) => {
+    const titre = titles.get(credit.source);
+    return titre ? { ...credit, titre } : credit;
+  });
 }

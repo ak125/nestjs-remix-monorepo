@@ -10,11 +10,20 @@ const credit = (auteur: string, more: Row = {}) => ({
   retouchee: true,
   ...more,
 });
-const row = (rip_pg_id: number, rip_gamme_name: string, credits: unknown) => ({
+const row = (
+  rip_pg_id: number,
+  rip_gamme_name: string,
+  credits: unknown,
+  more: Row = {},
+) => ({
   rip_pg_id,
   rip_gamme_name,
   rip_slot_id: 'HERO',
+  rip_section_id: 'HERO',
+  rip_caption: null,
+  rip_alt_text: null,
   rip_credit: credits,
+  ...more,
 });
 
 /** Lecture simulée : garde les filtres demandés et rend les lignes par tranche. */
@@ -81,6 +90,63 @@ describe('LegalPageService — crédits photos', () => {
         'is',
         null,
       ]);
+  });
+
+  it('dit où sert chaque source : emplacement R1, section R3', async () => {
+    const { service } = makeService({
+      [R1]: [
+        row(7, 'G', [credit('Un')], {
+          rip_slot_id: 'TYPES',
+          rip_section_id: 'R1_S4_MICRO_SEO',
+        }),
+      ],
+      [R3]: [
+        row(7, 'G', [credit('Un')], {
+          rip_slot_id: 'S2_SYMPTOM_IMAGE',
+          rip_section_id: 'S2',
+        }),
+      ],
+    });
+    const [{ credits }] = await service.getPhotoCredits();
+    expect(credits[0].emplacements).toEqual([
+      { page: 'R1', section: 'TYPES' },
+      { page: 'R3', section: 'S2' },
+    ]);
+  });
+
+  it('légende ajoutée seulement si la section mêle plusieurs sources', async () => {
+    const at = (rip_section_id: string, rip_caption: string | null) => ({
+      rip_section_id,
+      rip_caption,
+      rip_alt_text: 'Description',
+    });
+    const { service, warn } = makeService({
+      [R1]: [],
+      [R3]: [
+        row(7, 'G', [credit('Un')], at('S1', 'Avant')),
+        row(7, 'G', [credit('Deux')], at('S1', null)),
+        row(7, 'G', [credit('Un')], at('S4_REPOSE', 'Étape 1')),
+        row(7, 'G', [credit('Un')], at('S4_REPOSE', 'Étape 2')),
+        row(7, 'G', [credit('Un')], at('S6', 'Serrage')),
+        row(7, 'G', null, at('S6', 'Auteur inconnu')),
+        row(8, 'H', [credit('Un')], at('S1', 'Autre gamme')),
+      ],
+    });
+    const [g, h] = await service.getPhotoCredits();
+    const places = g.credits.map(({ emplacements }) =>
+      emplacements.map(({ section, legende }) => [section, legende]),
+    );
+    expect(places).toEqual([
+      [
+        ['S1', 'Avant'],
+        ['S4_REPOSE', undefined],
+        ['S4_REPOSE', undefined],
+        ['S6', 'Serrage'],
+      ],
+      [['S1', 'Description']],
+    ]);
+    expect(h.credits[0].emplacements).toEqual([{ page: 'R3', section: 'S1' }]);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('lit au-delà de 1 000 lignes', async () => {

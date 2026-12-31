@@ -1,7 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import {
-  type ImageCredit,
+  type ImagePlace,
+  type PlacedImageCredit,
   mergeImageCredits,
   withImageCredits,
 } from '@common/utils/image-credit.util';
@@ -11,18 +12,43 @@ import type { LegalDocument } from './legal.service';
 export interface GammePhotoCredits {
   pgId: number;
   gamme: string;
-  credits: ImageCredit[];
+  credits: PlacedImageCredit[];
 }
 
 interface CreditedPhotoRow {
   rip_pg_id: number;
   rip_gamme_name: string;
   rip_slot_id: string;
+  rip_section_id: string;
+  rip_caption: string | null;
+  rip_alt_text: string | null;
   rip_credit: unknown;
 }
 
+type PlacedPhotoRow = CreditedPhotoRow & Pick<ImagePlace, 'page' | 'section'>;
+
 /** PostgREST ne rend pas plus de 1 000 lignes par lecture. */
 const CREDIT_PAGE_SIZE = 1000;
+
+const sectionKey = (row: PlacedPhotoRow) =>
+  `${row.rip_pg_id} ${row.page} ${row.section}`;
+
+/** Sections dont les photos n'ont pas toutes les mêmes sources. */
+function sectionsWithSeveralSources(rows: PlacedPhotoRow[]): Set<string> {
+  const first = new Map<string, string>();
+  const mixed = new Set<string>();
+  for (const row of rows) {
+    const key = sectionKey(row);
+    const sources = JSON.stringify(
+      Array.isArray(row.rip_credit)
+        ? row.rip_credit.map((credit) => credit?.source)
+        : null,
+    );
+    if ((first.get(key) ?? sources) !== sources) mixed.add(key);
+    first.set(key, first.get(key) ?? sources);
+  }
+  return mixed;
+}
 
 /**
  * Service de gestion des pages légales (couche de compatibilité legacy).
@@ -150,45 +176,58 @@ export class LegalPageService extends SupabaseBaseService {
    */
   async getPhotoCredits(): Promise<GammePhotoCredits[]> {
     const rows = [
-      ...(await this.readCreditedPhotos('__seo_r1_image_prompts', [
-        'approved',
-      ])),
-      ...(await this.readCreditedPhotos(
+      ...(await this.readPhotos('__seo_r1_image_prompts', ['approved'])),
+      ...(await this.readPhotos(
         '__seo_r3_image_prompts',
         ['approved', 'exported'],
         true,
       )),
     ];
 
+    // Photos sans crédit comprises : elles rendent aussi une section ambiguë.
+    const mixed = sectionsWithSeveralSources(rows);
     const gammes = new Map<number, GammePhotoCredits>();
-    for (const row of withImageCredits(rows, 'mentions légales', this.logger)) {
+    const credited = rows.filter(({ rip_credit }) => rip_credit !== null);
+    for (const row of withImageCredits(
+      credited,
+      'mentions légales',
+      this.logger,
+    )) {
+      if (row.credits.length === 0) continue;
+      const place: ImagePlace = { page: row.page, section: row.section };
+      const legende = row.rip_caption || row.rip_alt_text;
+      if (legende && mixed.has(sectionKey(row))) place.legende = legende;
       const known = gammes.get(row.rip_pg_id);
-      const credits = mergeImageCredits([known?.credits, row.credits]);
-      if (credits.length === 0) continue;
       gammes.set(row.rip_pg_id, {
         pgId: row.rip_pg_id,
         gamme: known?.gamme ?? row.rip_gamme_name,
-        credits,
+        credits: [
+          ...(known?.credits ?? []),
+          ...row.credits.map((c) => ({ ...c, emplacements: [place] })),
+        ],
       });
     }
-    return [...gammes.values()].sort((a, b) =>
-      a.gamme.localeCompare(b.gamme, 'fr'),
-    );
+    return [...gammes.values()]
+      .map((gamme) => ({ ...gamme, credits: mergeImageCredits(gamme.credits) }))
+      .sort((a, b) => a.gamme.localeCompare(b.gamme, 'fr'));
   }
 
-  private async readCreditedPhotos(
+  /** Photos en ligne, avec leur place : R1 par emplacement, R3 par section, comme les pages. */
+  private async readPhotos(
     table: '__seo_r1_image_prompts' | '__seo_r3_image_prompts',
     statuses: string[],
     selectedOnly = false,
-  ): Promise<CreditedPhotoRow[]> {
-    const rows: CreditedPhotoRow[] = [];
+  ): Promise<PlacedPhotoRow[]> {
+    const isR1 = table === '__seo_r1_image_prompts';
+    const rows: PlacedPhotoRow[] = [];
     for (let from = 0; ; from += CREDIT_PAGE_SIZE) {
       let query = this.supabase
         .from(table)
-        .select('rip_pg_id, rip_gamme_name, rip_slot_id, rip_credit')
+        .select(
+          'rip_pg_id, rip_gamme_name, rip_slot_id, rip_section_id, rip_caption, rip_alt_text, rip_credit',
+        )
         .in('rip_status', statuses)
-        .not('rip_image_url', 'is', null)
-        .not('rip_credit', 'is', null);
+        .not('rip_image_url', 'is', null);
       if (selectedOnly) query = query.eq('rip_selected', true);
       const { data, error } = await query
         .order('rip_id', { ascending: true })
@@ -196,7 +235,13 @@ export class LegalPageService extends SupabaseBaseService {
       if (error) {
         throw new Error(`Crédits photos, ${table} : ${error.message}`);
       }
-      rows.push(...((data ?? []) as CreditedPhotoRow[]));
+      for (const row of (data ?? []) as CreditedPhotoRow[]) {
+        rows.push({
+          ...row,
+          page: isR1 ? 'R1' : 'R3',
+          section: isR1 ? row.rip_slot_id : row.rip_section_id,
+        });
+      }
       if ((data ?? []).length < CREDIT_PAGE_SIZE) return rows;
     }
   }
