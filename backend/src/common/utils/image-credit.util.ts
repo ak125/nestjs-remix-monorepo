@@ -114,21 +114,21 @@ export function imageChange(
   return replaced ? { rip_image_url: imageUrl, rip_credit } : { rip_credit };
 }
 
-/** Statuts servis par les pages : R1 `approved`, R3 `approved` ou `exported`. */
-const SERVED_STATUSES = ['approved', 'exported'];
-
 /**
  * Ce qu'une approbation demande : rien si la ligne est déjà approuvée, sinon un crédit
- * valable quand elle porte une photo que la page ne pouvait pas encore montrer.
- * Rend `false` s'il n'y a rien à écrire.
+ * valable quand elle porte une photo que la page ne montrait pas encore. `served` : les
+ * autres statuts que la page affiche déjà. Rend `false` s'il n'y a rien à écrire.
  */
-export function checkApproval(seen: {
-  rip_status: string | null;
-  rip_image_url: string | null;
-  rip_credit: unknown;
-}): boolean {
+export function checkApproval(
+  seen: {
+    rip_status: string | null;
+    rip_image_url: string | null;
+    rip_credit: unknown;
+  },
+  served: string[] = [],
+): boolean {
   if (seen.rip_status === 'approved') return false;
-  if (seen.rip_image_url && !SERVED_STATUSES.includes(seen.rip_status ?? '')) {
+  if (seen.rip_image_url && !served.includes(seen.rip_status ?? '')) {
     parseImageCredits(seen.rip_credit);
   }
   return true;

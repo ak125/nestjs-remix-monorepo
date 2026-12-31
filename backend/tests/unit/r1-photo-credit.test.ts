@@ -285,6 +285,31 @@ describe('Approbation R1', () => {
     expect(writes).toHaveLength(0);
   });
 
+  // La page gamme ne lit que « approved » : « exported » n'y est pas en ligne.
+  it.each<[string, object[] | null]>([
+    ['inconnu', null],
+    ['rejeté par la page', [{ auteur: 'Auteur' }]],
+  ])(
+    'photo « exported », crédit %s : refus, rien d’écrit',
+    async (_, given) => {
+      const { service, row, writes } = setup(OLD, given, false, 'exported');
+      await expect(service.approvePrompt(1)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(writes).toHaveLength(0);
+      expect(row.rip_status).toBe('exported');
+    },
+  );
+
+  it.each<[string, object[]]>([
+    ['son auteur', CREDIT],
+    ['personne à citer', []],
+  ])('photo « exported », crédit connu (%s) : approuvée', async (_, given) => {
+    const { service, row } = setup(OLD, given, false, 'exported');
+    await service.approvePrompt(1);
+    expect(row.rip_status).toBe('approved');
+  });
+
   it.each([
     ['photo avec son auteur', OLD, CREDIT],
     ['photo sans personne à citer', OLD, []],

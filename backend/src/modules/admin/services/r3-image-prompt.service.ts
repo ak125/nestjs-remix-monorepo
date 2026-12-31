@@ -81,7 +81,8 @@ export class R3ImagePromptService extends SupabaseBaseService {
 
   async approvePrompt(id: number) {
     const seen = await this.readImage(id);
-    if (!checkApproval(seen)) return seen;
+    // La page conseils affiche aussi les photos `exported`.
+    if (!checkApproval(seen, ['exported'])) return seen;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({ rip_status: 'approved' })
