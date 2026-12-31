@@ -33058,7 +33058,7 @@
         "backend/src/common/utils/image-credit.util.ts"
       ],
       "kind": "test",
-      "loc": 100,
+      "loc": 124,
       "owner": "@ak125",
       "path": "backend/src/common/utils/image-credit.util.test.ts",
       "risk": "medium",
@@ -33080,7 +33080,7 @@
       ],
       "imports": [],
       "kind": "service",
-      "loc": 154,
+      "loc": 178,
       "owner": "@ak125",
       "path": "backend/src/common/utils/image-credit.util.ts",
       "risk": "medium",
@@ -71004,7 +71004,7 @@
         "backend/src/modules/support/services/legal-page.service.ts"
       ],
       "kind": "test",
-      "loc": 110,
+      "loc": 178,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/__tests__/legal-page.photo-credits.test.ts",
       "risk": "medium",
@@ -71332,7 +71332,7 @@
         "backend/src/modules/support/services/legal.service.ts"
       ],
       "kind": "service",
-      "loc": 304,
+      "loc": 349,
       "owner": "@ak125",
       "path": "backend/src/modules/support/services/legal-page.service.ts",
       "risk": "medium",
@@ -83852,9 +83852,11 @@
       "domain": "D8",
       "id": "frontend/app/components/content/ImageCredits.tsx",
       "importedBy": [],
-      "imports": [],
+      "imports": [
+        "~/components/blog/conseil/section-config"
+      ],
       "kind": "config",
-      "loc": 150,
+      "loc": 231,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/content/ImageCredits.tsx",
       "risk": "low",
@@ -83897,7 +83899,7 @@
         "~/components/content/ImageCreditsLink"
       ],
       "kind": "config",
-      "loc": 57,
+      "loc": 59,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/content/PhotoCreditsSection.tsx",
       "risk": "low",
@@ -105947,7 +105949,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 231,
+      "loc": 323,
       "owner": "@ak125",
       "path": "frontend/tests/unit/image-credits.test.tsx",
       "risk": "medium",
@@ -118204,11 +118206,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "7f98045e412f92616731283f4d4bb4fa61df4ab777a3d7b7da03a985b0284a7a",
+      "audit/registry/files.json": "a6f67ccd5741053023da8f1b679cbae7f5414de819491125b1554342c97fd468",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "8f2bfabf5288"
+    "sotFingerprint": "93e700730a2d"
   },
   "runtime": [
     {

@@ -26,10 +26,12 @@ export function PhotoCreditsSection({
       {gammes ? (
         <>
           <p className="mb-6 text-sm leading-relaxed text-gray-600">
-            Les photos de nos guides et de nos pages gamme viennent des auteurs
-            cités ci-dessous. Elles ont été retouchées&nbsp;: recadrage,
-            lumière, détourage, marques et textes effacés. Leurs auteurs n'ont
-            pas validé ces retouches et ne recommandent pas AutoMecanik.
+            Les crédits ci-dessous indiquent les sources des images et, quand il
+            est identifié, leur emplacement dans la page ou le guide. La mention
+            «&nbsp;retouchée&nbsp;» peut désigner un recadrage, un ajustement de
+            la lumière, un détourage ou la suppression de marques ou de textes.
+            Citer une source ne signifie pas que son auteur approuve les
+            retouches ou recommande AutoMecanik.
           </p>
           <ul className="space-y-6">
             {gammes.map(({ pgId, gamme, credits }) => (

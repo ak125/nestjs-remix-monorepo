@@ -14911,7 +14911,7 @@
     },
     {
       "file": "backend/src/modules/support/services/legal-page.service.ts",
-      "line": 186,
+      "line": 224,
       "form": "IDENT",
       "resolved_table": null,
       "refusal": "binding-not-found"
