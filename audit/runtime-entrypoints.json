@@ -3247,6 +3247,8 @@
       "backend/supabase/migrations/20261231_seo_r3_corps_papillon_securite_gaz.sql",
       "backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz.sql",
+      "backend/supabase/migrations/20261231_seo_r3_courroie_de_distribution_securite_moteur.down.sql",
+      "backend/supabase/migrations/20261231_seo_r3_courroie_de_distribution_securite_moteur.sql",
       "backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge.sql",
       "backend/supabase/migrations/20261231_seo_r3_disque_de_frein_securite_calage_purge.down.sql",
@@ -3271,6 +3273,8 @@
       "backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_moteur.sql",
       "backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz.sql",
+      "backend/supabase/migrations/20261231_seo_r3_support_moteur_securite_moteur.down.sql",
+      "backend/supabase/migrations/20261231_seo_r3_support_moteur_securite_moteur.sql",
       "backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz.down.sql",
       "backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz.sql",
       "backend/supabase/migrations/README.md"
@@ -3470,7 +3474,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2046,
+  "runtime_files_count": 2050,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -5149,6 +5153,8 @@
     "backend/supabase/migrations/20261231_seo_r3_corps_papillon_securite_gaz.sql",
     "backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_courroie_d_accessoire_securite_gaz.sql",
+    "backend/supabase/migrations/20261231_seo_r3_courroie_de_distribution_securite_moteur.down.sql",
+    "backend/supabase/migrations/20261231_seo_r3_courroie_de_distribution_securite_moteur.sql",
     "backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge.sql",
     "backend/supabase/migrations/20261231_seo_r3_disque_de_frein_securite_calage_purge.down.sql",
@@ -5173,6 +5179,8 @@
     "backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_moteur.sql",
     "backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_pulseur_d_air_securite_gaz.sql",
+    "backend/supabase/migrations/20261231_seo_r3_support_moteur_securite_moteur.down.sql",
+    "backend/supabase/migrations/20261231_seo_r3_support_moteur_securite_moteur.sql",
     "backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz.down.sql",
     "backend/supabase/migrations/20261231_seo_r3_thermostat_securite_gaz.sql",
     "backend/supabase/migrations/README.md",
