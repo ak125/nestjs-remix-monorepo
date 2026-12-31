@@ -373,8 +373,19 @@ describe('VideoDataService', () => {
 
       const result = await service.listTemplates();
 
-      expect(result).toHaveLength(3);
-      expect(result[0].templateId).toBeDefined();
+      expect(result.map(({ id, templateId }) => [id, templateId])).toEqual([
+        [1, 'test-card'],
+        [2, 'short-product-highlight'],
+        [3, 'short-braking-fact'],
+        [4, 'sequences-courtes'],
+      ]);
+      expect(result[3]).toMatchObject({
+        videoType: 'short',
+        structure: {
+          compositionId: 'SequencesCourtes',
+          resolution: { width: 1080, height: 1920 },
+        },
+      });
       expect(result[0].structure).toHaveProperty('compositionId');
       expect(result[0].structure).toHaveProperty('source', 'code_registry');
     });

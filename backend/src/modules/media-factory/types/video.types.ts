@@ -172,6 +172,7 @@ export interface VideoProduction {
   pgId?: number;
   status: VideoStatus;
   templateId?: string;
+  scenario?: unknown;
   knowledgeContract: Record<string, unknown> | null;
   claimTable: VideoClaimEntry[] | null;
   evidencePack: VideoEvidenceEntry[] | null;

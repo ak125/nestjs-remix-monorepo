@@ -12,6 +12,7 @@ import { join } from 'path';
 import { execFileSync } from 'child_process';
 import pino from 'pino';
 import {
+  WORK_DIR,
   resizeVideo,
   normalizeAudio,
   mergeAudio,
@@ -219,9 +220,9 @@ async function downloadFromS3(s3Key: string, prefix: string): Promise<string> {
   const bucket = match[1];
   const key = match[2];
   const ext = key.endsWith('.mp3') ? '.mp3' : '.mp4';
-  const localPath = join('/tmp/postprocess', `${prefix}${ext}`);
+  const localPath = join(WORK_DIR, `${prefix}${ext}`);
 
-  mkdirSync('/tmp/postprocess', { recursive: true });
+  mkdirSync(WORK_DIR, { recursive: true });
 
   // Use AWS CLI to download — argument list, no shell
   const endpoint = process.env.S3_ENDPOINT;

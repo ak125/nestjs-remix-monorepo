@@ -74,8 +74,12 @@ export class RemotionRenderEngine implements IRenderEngine {
           composition: request.resolvedCompositionId,
           compositionProps: request.compositionProps ?? null,
           // P12b: Forward resolution and fps to renderer
-          resolution: request.compositionProps?.resolution ?? undefined,
-          fps: request.compositionProps?.fps ?? undefined,
+          resolution:
+            request.profile?.resolution ??
+            request.compositionProps?.resolution ??
+            undefined,
+          fps:
+            request.profile?.fps ?? request.compositionProps?.fps ?? undefined,
         }),
       });
 

@@ -96,7 +96,7 @@ S3_SECRET_KEY=${S3_SECRET_KEY}
 | FFmpeg | 5.x | `ffmpeg -version` |
 | Chromium | 120+ | `chromium --version` ou `CHROMIUM_PATH` accessible |
 | Node.js | 20.x | `node --version` |
-| fonts-liberation | any | Polices texte pour compositions Remotion |
+| fonts-liberation2 | 2.1.5 | `node dist/lib/font-check.js` : un seul fichier par graisse, mêmes largeurs que le calcul |
 
 ## 5. Endpoints service render
 

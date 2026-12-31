@@ -1,10 +1,10 @@
 import { bundle } from '@remotion/bundler';
-import {
-  renderMedia,
-  getCompositions,
-  makeCancelSignal,
-} from '@remotion/renderer';
-import { statSync, unlinkSync, readFileSync } from 'fs';
+import { renderMedia, selectComposition, makeCancelSignal } from '@remotion/renderer';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { resolveShort, checkFrames } from './short-media';
+import { renderRequestSchema } from '../types/contract';
+import { mkdtempSync, mkdirSync, rmSync, existsSync, statSync, unlinkSync, readFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { join } from 'path';
@@ -18,13 +18,15 @@ let bundledEntry: string | null = null;
 /**
  * Bundle the Remotion compositions entry point (cached after first call).
  */
-async function getBundledEntry(): Promise<string> {
-  if (bundledEntry) return bundledEntry;
+async function getBundledEntry(publicDir?: string, outDir?: string): Promise<string> {
+  if (!publicDir && bundledEntry) return bundledEntry;
 
   logger.info('Bundling Remotion compositions (first render is slow)...');
-  const entryPoint = join(__dirname, '..', 'compositions', 'index.tsx');
+  const entryPoint = join(__dirname, '..', '..', 'src', 'compositions', 'index.tsx');
 
-  bundledEntry = await bundle({
+  const result = await bundle({
+    publicDir,
+    outDir,
     entryPoint,
     onProgress: (progress: number) => {
       if (progress % 25 === 0) {
@@ -34,7 +36,8 @@ async function getBundledEntry(): Promise<string> {
   });
 
   logger.info('Bundle complete');
-  return bundledEntry;
+  if (!publicDir) bundledEntry = result;
+  return result;
 }
 
 export interface RenderVideoResult {
@@ -56,43 +59,58 @@ export interface RenderVideoResult {
 export async function renderVideo(
   request: RenderRequest,
   timeoutMs?: number,
+  jobDir?: string,
 ): Promise<RenderVideoResult> {
-  const serveUrl = await getBundledEntry();
+  const parsed = renderRequestSchema.parse(request);
+  const scratch = mkdtempSync(join(tmpdir(), 'amk-render-'));
+  const outputLocation = join(tmpdir(), 'render-' + randomUUID() + '.mp4');
+  try {
+    const short = parsed.composition === 'SequencesCourtes';
+    const publicDir = join(scratch, 'assets');
+    mkdirSync(publicDir);
+    const props = short ? resolveShort(parsed, publicDir, jobDir) : parsed.compositionProps;
+    const serveUrl = short
+      ? await getBundledEntry(publicDir, join(scratch, 'bundle'))
+      : await getBundledEntry();
+    return await encode(parsed, props, serveUrl, outputLocation, timeoutMs);
+  } catch (err) {
+    if (existsSync(outputLocation)) cleanupRenderFile(outputLocation);
+    throw err;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
 
-  // P8: Merge base props with enriched compositionProps
+async function encode(
+  request: RenderRequest,
+  props: Record<string, unknown> | null,
+  serveUrl: string,
+  outputLocation: string,
+  timeoutMs?: number,
+) {
   const inputProps = {
+    ...props,
     briefId: request.briefId,
     executionLogId: request.executionLogId,
     videoType: request.videoType,
     vertical: request.vertical,
-    ...(request.compositionProps ?? {}),
   };
-
-  // Find the composition
-  const compositions = await getCompositions(serveUrl, {
+  const composition = await selectComposition({
+    serveUrl,
+    id: request.composition,
     inputProps,
+    browserExecutable: process.env.CHROMIUM_PATH || undefined,
+  }).catch((err: unknown) => {
+    if (err instanceof Error && /Could not find composition with ID/i.test(err.message)) {
+      throw Object.assign(err, { code: 'COMPOSITION_NOT_FOUND' });
+    }
+    throw err;
   });
-
-  const composition = compositions.find((c) => c.id === request.composition);
-  if (!composition) {
-    const available = compositions.map((c) => c.id).join(', ');
-    throw Object.assign(
-      new Error(
-        `Composition '${request.composition}' not found. Available: ${available}`,
-      ),
-      { code: 'COMPOSITION_NOT_FOUND' },
-    );
-  }
 
   // Override resolution/fps if requested
   const width = request.resolution.width;
   const height = request.resolution.height;
   const fps = request.fps;
-
-  const outputLocation = join(
-    '/tmp/renders',
-    `render-${request.executionLogId}-${Date.now()}.mp4`,
-  );
 
   logger.info(
     {
@@ -118,6 +136,8 @@ export async function renderVideo(
 
   try {
     await renderMedia({
+      concurrency: 2,
+      muted: request.composition === 'SequencesCourtes',
       composition: {
         ...composition,
         width,
@@ -156,6 +176,8 @@ export async function renderVideo(
     });
   }
 
+  if (request.composition === 'SequencesCourtes')
+    checkFrames(outputLocation, composition.durationInFrames, false, true);
   // P7b: Validate duration with ffprobe
   let durationSecs: number | null = null;
   try {
@@ -177,9 +199,7 @@ export async function renderVideo(
   }
 
   // P7b: Compute SHA256 checksum
-  const checksumSha256 = createHash('sha256')
-    .update(readFileSync(outputLocation))
-    .digest('hex');
+  const checksumSha256 = createHash('sha256').update(readFileSync(outputLocation)).digest('hex');
 
   // Read remotion version from package.json
   let remotionVersion = 'unknown';

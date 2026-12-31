@@ -1,3 +1,7 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { RenderAdapterService } from '../../src/modules/media-factory/render/render-adapter.service';
+import { VideoDataService } from '../../src/modules/media-factory/services/video-data.service';
+import { renderRequestSchema } from '../../../services/remotion-renderer/src/types/contract';
 /**
  * VideoExecutionProcessor — Unit tests (P16).
  *
@@ -202,6 +206,117 @@ describe('VideoExecutionProcessor', () => {
       configurable: true,
     });
   }
+
+  it('transmits SequencesCourtes from the worker through the HTTP engine and renderer schema', async () => {
+    const cleanup = withEnv({
+      VIDEO_PIPELINE_ENABLED: 'true',
+      VIDEO_GATES_BLOCKING: 'true',
+      VIDEO_RENDER_ENABLED: 'true',
+      VIDEO_RENDER_BASE_URL: 'http://renderer.invalid',
+      VIDEO_RENDER_ENGINE: 'remotion',
+      VIDEO_CANARY_ENABLED: 'true',
+      VIDEO_CANARY_ELIGIBLE_VIDEO_TYPES: 'short',
+      VIDEO_CANARY_ELIGIBLE_TEMPLATE_IDS: 'sequences-courtes',
+    });
+    const chain = chainMock({ data: { status: 'pending' }, error: null });
+    chain.update.mockReturnValue({
+      eq: jest.fn().mockResolvedValue({ error: null }),
+    });
+    setClient(chain);
+    // Un scénario privé peut remplacer l'exemple : il suit alors le même chemin que lui.
+    const fromFile = process.env.RENDER_PROPS_IN;
+    const example = {
+      sequences: [
+        { startSec: 0, endSec: 2, title: 'Repère', imageKey: 'fixe' },
+        {
+          startSec: 2,
+          endSec: 5,
+          items: ['Trajectoire'],
+          videoKey: 'mobile',
+          warning: 'Essai',
+        },
+        {
+          startSec: 5,
+          endSec: 10,
+          items: ['Le détail à vérifier'],
+          imageKey: 'piece',
+          focus: { x: 0.7, y: 0.4, width: 0.1, height: 0.15, zoom: 1.8 },
+        },
+      ],
+      disclaimer: 'Maquette privée',
+    };
+    const props = fromFile
+      ? JSON.parse(readFileSync(fromFile, 'utf8'))
+      : example;
+    const data = new VideoDataService(
+      mocks.configService as unknown as ConstructorParameters<
+        typeof VideoDataService
+      >[0],
+    );
+    const record = fakeProduction();
+    const db = chainMock({
+      data: {
+        id: record.id,
+        brief_id: record.briefId,
+        vertical: record.vertical,
+        video_type: record.videoType,
+        template_id: 'sequences-courtes',
+        claim_table: record.claimTable,
+        evidence_pack: record.evidencePack,
+        disclaimer_plan: record.disclaimerPlan,
+        approval_record: record.approvalRecord,
+        scenario: {
+          schemaVersion: 1,
+          compositionId: 'SequencesCourtes',
+          props,
+        },
+      },
+      error: null,
+    });
+    Object.defineProperty(data, 'client', { get: () => db });
+    mocks.dataService.getProduction.mockImplementation((id: string) =>
+      data.getProduction(id),
+    );
+    const cache = {
+      get: jest.fn().mockResolvedValue(0),
+      set: jest.fn().mockResolvedValue(undefined),
+    };
+    const adapter = new RenderAdapterService(
+      cache as unknown as ConstructorParameters<typeof RenderAdapterService>[0],
+    );
+    mocks.renderAdapter.render.mockImplementation((request) =>
+      adapter.render(request),
+    );
+    const transport = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(
+        Response.json({ status: 'success', outputPath: 'simulation.mp4' }),
+      );
+    try {
+      const result = await processor.handleVideoExecution(fakeJob());
+      expect(db.eq).toHaveBeenCalledWith('brief_id', 'brief-001');
+      expect(transport).toHaveBeenCalledTimes(1);
+      expect(result.status).toBe('completed');
+      expect(result.qualityFlags).toContain('SCENARIO_APPROVAL_UNBOUND');
+      const sent = String(transport.mock.calls[0][1]?.body);
+      // Même octets que ceux envoyés : tools/preview.ts peut les rendre en MP4.
+      if (process.env.RENDER_BODY_OUT)
+        writeFileSync(process.env.RENDER_BODY_OUT, sent);
+      const body = renderRequestSchema.parse(JSON.parse(sent));
+      expect(body).toMatchObject({
+        briefId: 'brief-001',
+        executionLogId: 100,
+        composition: 'SequencesCourtes',
+        resolution: { width: 1080, height: 1920 },
+        fps: 30,
+        compositionProps: props,
+      });
+      expect(result.canPublish).toBe(false);
+    } finally {
+      transport.mockRestore();
+      cleanup();
+    }
+  });
 
   // ── Idempotency guard ──
 

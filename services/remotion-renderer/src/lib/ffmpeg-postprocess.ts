@@ -8,11 +8,12 @@
 import { execFileSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, statSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
+import { tmpdir } from 'node:os';
 import pino from 'pino';
 
 const logger = pino({ name: 'FFmpegPostprocess' });
 
-const WORK_DIR = '/tmp/postprocess';
+export const WORK_DIR = join(tmpdir(), 'postprocess');
 
 export interface VariantSpec {
   name: string;

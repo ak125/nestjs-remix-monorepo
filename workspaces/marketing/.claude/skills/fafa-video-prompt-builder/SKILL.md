@@ -32,6 +32,14 @@ aucune vidéo rendue ; l'exécuter consomme des crédits sans effet sur le rendu
 - Persona Fafa (`fafa-persona-canon`)
 - Format spec + brief
 
+## Choisir le support d'un plan
+
+Avant tout prompt : une photo autorisée répond-elle déjà ? Suivre « Montrer un détail » de
+`fafa-media-factory/formats/sequences-courtes.md`, du plus simple au plus lourd, et n'écrire un prompt que pour ce qui manque.
+Pour chaque plan, noter le détail à révéler, l'image de départ, ce qui ne doit pas bouger, le moment de lecture, ce qui ferait
+rejeter le plan et sa version fixe. Un effet de montage n'est pas un motif narratif : il ne crée aucune ligne dans
+`inspiration/patterns/`.
+
 ## Templates Higgsfield disponibles
 
 - `prompts/higgsfield/broll-prompt-template.md` — atelier, schéma animé, ambiance
