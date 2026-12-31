@@ -9914,7 +9914,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 145,
+      "loc": 158,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
       "risk": "low",
@@ -9984,7 +9984,7 @@
         "path"
       ],
       "kind": "test",
-      "loc": 228,
+      "loc": 229,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.b5-closure.test.ts",
       "risk": "low",
@@ -10008,7 +10008,7 @@
         "@database/services/supabase-base.service"
       ],
       "kind": "service",
-      "loc": 212,
+      "loc": 218,
       "owner": "__unassigned__",
       "path": "backend/src/modules/admin/services/r3-image-prompt.service.ts",
       "risk": "low",
@@ -26592,7 +26592,7 @@
         "path"
       ],
       "kind": "service",
-      "loc": 518,
+      "loc": 519,
       "owner": "__unassigned__",
       "path": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
       "risk": "low",
@@ -46011,11 +46011,30 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "backend/tests/unit/r1-photo-credit.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 131,
+      "owner": "__unassigned__",
+      "path": "backend/tests/unit/r1-photo-credit.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "backend/tests/unit/r3-photo-url.test.ts",
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 156,
+      "loc": 184,
       "owner": "__unassigned__",
       "path": "backend/tests/unit/r3-photo-url.test.ts",
       "risk": "low",
