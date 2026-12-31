@@ -43,7 +43,13 @@ function table(rows: Row[]) {
           if (hooks.writeError) return { data: null, error: hooks.writeError };
         }
         const row = rows.find((r) =>
-          filters.every(([k, v]) => r[k as keyof Row] === v),
+          filters.every(([k, v]) => {
+            const now = r[k as keyof Row];
+            // jsonb : comparé par son contenu.
+            return k === 'rip_credit' && now
+              ? JSON.stringify(now) === v
+              : now === v;
+          }),
         );
         if (row && patch) Object.assign(row, patch);
         return { data: row ? { ...row } : null, error: null };
@@ -211,6 +217,55 @@ it.each([{ rip_pg_alias: 'demarreur' }, { rip_slot_id: 'HERO_IMAGE' }])(
     expect(sent).toHaveLength(1);
   },
 );
+
+describe('Approbation R3', () => {
+  const approve = (more: Partial<Row>) => {
+    const rows = [{ ...rowsWith(OLD, null)[0], ...more }];
+    const { client, sent, hooks } = table(rows);
+    const service: R3ImagePromptService = Object.create(
+      R3ImagePromptService.prototype,
+    );
+    Object.assign(service, { supabase: client });
+    return { row: rows[0], sent, hooks, run: () => service.approvePrompt(1) };
+  };
+
+  it.each([null, [{ auteur: 'Auteur' }]])(
+    'photo en attente sans crédit valable (%j) : refus, rien d’écrit',
+    async (rip_credit) => {
+      const { sent, run } = approve({ rip_credit });
+      await expect(run()).rejects.toThrow(BadRequestException);
+      expect(sent).toHaveLength(0);
+    },
+  );
+
+  it.each<Partial<Row>>([
+    {},
+    { rip_credit: [] },
+    { rip_image_url: null, rip_credit: null },
+    // Déjà en ligne : le changement de statut ne la fait pas apparaître.
+    { rip_status: 'exported', rip_credit: null },
+  ])('approuvée : %j', async (more) => {
+    const { row, run } = approve(more);
+    await run();
+    expect(row.rip_status).toBe('approved');
+  });
+
+  it('déjà approuvée sans crédit : rien d’écrit', async () => {
+    const { sent, run } = approve({ rip_status: 'approved', rip_credit: null });
+    await run();
+    expect(sent).toHaveLength(0);
+  });
+
+  it.each([{ rip_image_url: NEW }, { rip_credit: null }])(
+    'ligne changée pendant l’approbation (%j) : conflit',
+    async (moved) => {
+      const { row, hooks, run } = approve({});
+      hooks.beforeWrite = () => Object.assign(row, moved);
+      await expect(run()).rejects.toThrow(ConflictException);
+      expect(row.rip_status).toBe('pending');
+    },
+  );
+});
 
 it('emplacement inconnu refusé avant toute écriture', async () => {
   const service = Object.create(RagImageManagementService.prototype);

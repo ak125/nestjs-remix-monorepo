@@ -4,7 +4,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { imageChange } from '@common/utils/image-credit.util';
+import {
+  checkApproval,
+  imageChange,
+  stillSeen,
+} from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -76,14 +80,32 @@ export class R3ImagePromptService extends SupabaseBaseService {
   }
 
   async approvePrompt(id: number) {
+    const seen = await this.readImage(id);
+    if (!checkApproval(seen)) return seen;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({ rip_status: 'approved' })
       .eq('rip_id', id)
+      .filter('rip_status', ...stillSeen(seen.rip_status))
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data)
+      throw new ConflictException(`Photo R3 ${id} changée entre-temps`);
+    return data;
+  }
+
+  private async readImage(id: number) {
+    const { data, error } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .select('*')
+      .eq('rip_id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
     return data;
   }
 
@@ -94,18 +116,10 @@ export class R3ImagePromptService extends SupabaseBaseService {
    * l'adresse seule.
    */
   async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
-    const { data: seen, error: readError } = await this.supabase
-      .from('__seo_r3_image_prompts')
-      .select('*')
-      .eq('rip_id', id)
-      .maybeSingle();
-    if (readError) throw readError;
-    if (!seen) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
-
+    const seen = await this.readImage(id);
     const change = imageChange(seen, imageUrl, credit);
     if (Object.keys(change).length === 0) return seen;
 
-    const url: string | null = seen.rip_image_url;
     const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
@@ -115,7 +129,8 @@ export class R3ImagePromptService extends SupabaseBaseService {
         rip_step: step,
       })
       .eq('rip_id', id)
-      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select()
       .maybeSingle();
 

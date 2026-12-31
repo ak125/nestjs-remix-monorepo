@@ -15,7 +15,7 @@ import {
 } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { imageChange } from '@common/utils/image-credit.util';
+import { imageChange, stillSeen } from '@common/utils/image-credit.util';
 import { RAG_KNOWLEDGE_PATH } from '../../../config/rag.config';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { SupabaseStorageService } from '../../upload/services/supabase-storage.service';
@@ -247,9 +247,8 @@ export class RagImageManagementService extends SupabaseBaseService {
     }
 
     // Même règle que R3ImagePromptService.setImageUrl : autre photo, crédit fourni et
-    // numéro d'étape vidé dans la même écriture ; adresse, gamme ou slot changés depuis
+    // numéro d'étape vidé dans la même écriture ; adresse, crédit, gamme ou slot changés depuis
     // la lecture, rien d'écrit.
-    const url: string | null = seen.rip_image_url;
     const change = imageChange(seen, imageUrl, credit);
     const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
@@ -263,7 +262,8 @@ export class RagImageManagementService extends SupabaseBaseService {
       .eq('rip_id', seen.rip_id)
       .eq('rip_pg_alias', pgAlias)
       .eq('rip_slot_id', slotId)
-      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select('rip_id')
       .maybeSingle();
 

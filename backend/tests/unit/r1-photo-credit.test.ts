@@ -25,6 +25,7 @@ function setup(
   url: string | null,
   rip_credit: object[] | null = CREDIT,
   selected = true,
+  status = 'approved',
 ) {
   const row = {
     rip_id: 1,
@@ -34,6 +35,7 @@ function setup(
     rip_image_url: url,
     rip_credit,
     rip_selected: selected,
+    rip_status: status as string | null,
   };
   const uploads: { path: string; upsert: boolean }[] = [];
   const hooks: {
@@ -46,8 +48,14 @@ function setup(
   const from = () => {
     const filters: [string, unknown][] = [];
     let patch: object | undefined;
+    // jsonb : comparé par son contenu.
     const match = () =>
-      filters.every(([k, v]) => row[k as keyof typeof row] === v);
+      filters.every(([k, v]) => {
+        const now = row[k as keyof typeof row];
+        return k === 'rip_credit' && now
+          ? JSON.stringify(now) === v
+          : now === v;
+      });
     const query = {
       select: () => query,
       update: (value: object) => {
@@ -235,11 +243,73 @@ describe('Bouton « Activer »', () => {
     expect(writes).toHaveLength(1);
   });
 
+  it('crédit que la page rejetterait : refus, rien d’écrit', async () => {
+    const bad = [{ ...CREDIT[0], source: 'https://exemple.test/a b' }];
+    const { service, writes } = setup(OLD, bad, false);
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(writes).toHaveLength(0);
+  });
+
+  it('personne à citer : acceptée', async () => {
+    const { service, row } = setup(OLD, [], false);
+    await service.selectImage(1, OLD);
+    expect(row.rip_selected).toBe(true);
+  });
+
+  it('crédit retiré juste avant l’écriture : conflit', async () => {
+    const { service, row, hooks } = setup(OLD, CREDIT, false);
+    hooks.beforeWrite = () => Object.assign(row, { rip_credit: null });
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(row.rip_selected).toBe(false);
+  });
+
   it('photo introuvable', async () => {
     const { service } = setup(OLD);
     await expect(service.selectImage(9, OLD)).rejects.toThrow(
       NotFoundException,
     );
+  });
+});
+
+describe('Approbation R1', () => {
+  it.each([
+    ['inconnu', null],
+    ['rejeté par la page', [{ auteur: 'Auteur' }]],
+  ])('photo en attente, crédit %s : refus, rien d’écrit', async (_, given) => {
+    const { service, writes } = setup(OLD, given, false, 'pending');
+    await expect(service.approvePrompt(1)).rejects.toThrow(BadRequestException);
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([
+    ['photo avec son auteur', OLD, CREDIT],
+    ['photo sans personne à citer', OLD, []],
+    ['consigne sans photo', null, null],
+  ])('%s : approuvée', async (_, url, given) => {
+    const { service, row } = setup(url, given, false, 'pending');
+    await service.approvePrompt(1);
+    expect(row).toMatchObject({ rip_status: 'approved', rip_credit: given });
+  });
+
+  it('photo déjà approuvée sans crédit : rien d’écrit, sa date ne change pas', async () => {
+    const { service, writes } = setup(OLD, null, false);
+    await expect(service.approvePrompt(1)).resolves.toEqual({ success: true });
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([
+    ['photo ajoutée', null, null, { rip_image_url: NEW }],
+    ['photo changée', OLD, CREDIT, { rip_image_url: NEW }],
+    ['crédit retiré', OLD, CREDIT, { rip_credit: null }],
+  ])('%s pendant l’approbation : conflit', async (_, url, given, moved) => {
+    const { service, row, hooks } = setup(url, given, false, 'pending');
+    hooks.beforeWrite = () => Object.assign(row, moved);
+    await expect(service.approvePrompt(1)).rejects.toThrow(ConflictException);
+    expect(row.rip_status).toBe('pending');
   });
 });
 

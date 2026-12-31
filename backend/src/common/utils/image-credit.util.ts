@@ -94,7 +94,8 @@ export function parseImageCredits(value: unknown): ImageCredit[] {
 /**
  * Ce qui change quand on pose `imageUrl` à la place de la photo vue. Une photo n'est
  * jamais posée sans crédit connu : la photo en place reste alors telle quelle. La même
- * adresse n'est pas réécrite et garde son crédit, sauf si un crédit est fourni.
+ * adresse n'est pas réécrite et garde son crédit, s'il est valable pour la page, sauf
+ * si un crédit est fourni.
  */
 export function imageChange(
   seen: { rip_image_url: string | null; rip_credit: unknown },
@@ -105,9 +106,38 @@ export function imageChange(
     throw new BadRequestException('Adresse de la photo manquante');
   }
   const replaced = seen.rip_image_url !== imageUrl;
-  if (!replaced && credit === undefined && seen.rip_credit !== null) return {};
+  if (!replaced && credit === undefined) {
+    parseImageCredits(seen.rip_credit);
+    return {};
+  }
   const rip_credit = parseImageCredits(credit);
   return replaced ? { rip_image_url: imageUrl, rip_credit } : { rip_credit };
+}
+
+/** Statuts servis par les pages : R1 `approved`, R3 `approved` ou `exported`. */
+const SERVED_STATUSES = ['approved', 'exported'];
+
+/**
+ * Ce qu'une approbation demande : rien si la ligne est déjà approuvée, sinon un crédit
+ * valable quand elle porte une photo que la page ne pouvait pas encore montrer.
+ * Rend `false` s'il n'y a rien à écrire.
+ */
+export function checkApproval(seen: {
+  rip_status: string | null;
+  rip_image_url: string | null;
+  rip_credit: unknown;
+}): boolean {
+  if (seen.rip_status === 'approved') return false;
+  if (seen.rip_image_url && !SERVED_STATUSES.includes(seen.rip_status ?? '')) {
+    parseImageCredits(seen.rip_credit);
+  }
+  return true;
+}
+
+/** Filtre PostgREST : la valeur lue est encore celle de la base au moment d'écrire. */
+export function stillSeen(value: unknown): ['is' | 'eq', string | null] {
+  if (value === null || value === undefined) return ['is', null];
+  return ['eq', typeof value === 'string' ? value : JSON.stringify(value)];
 }
 
 /** Auteurs des photos affichées, chacun une fois par source. */

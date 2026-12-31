@@ -9,8 +9,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  checkApproval,
   imageChange,
   parseImageCredits,
+  stillSeen,
 } from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
@@ -29,15 +31,25 @@ export class R1ImagePromptService extends SupabaseBaseService {
     return data ?? [];
   }
 
+  /** Une ligne déjà approuvée garde sa date, qui départage les photos d'un emplacement. */
   async approvePrompt(id: number) {
-    const { error } = await this.supabase
+    const seen = await this.readImage(id);
+    if (!checkApproval(seen)) return { success: true };
+    const { data, error } = await this.supabase
       .from('__seo_r1_image_prompts')
       .update({
         rip_status: 'approved',
         rip_updated_at: new Date().toISOString(),
       })
-      .eq('rip_id', id);
-    return { success: !error, error: error?.message };
+      .eq('rip_id', id)
+      .filter('rip_status', ...stillSeen(seen.rip_status))
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
+      .select('rip_id')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new ConflictException(CHANGED);
+    return { success: true };
   }
 
   /**
@@ -47,11 +59,7 @@ export class R1ImagePromptService extends SupabaseBaseService {
    */
   async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
     const seen = await this.readImage(id);
-    return this.writeImage(
-      id,
-      seen.rip_image_url,
-      imageChange(seen, imageUrl, credit),
-    );
+    return this.writeImage(id, seen, imageChange(seen, imageUrl, credit));
   }
 
   /** Active la photo que l'écran montre, sans réécrire son adresse ni son crédit. */
@@ -59,13 +67,15 @@ export class R1ImagePromptService extends SupabaseBaseService {
     const seen = await this.readImage(id);
     if (seen.rip_image_url !== expectedUrl)
       throw new ConflictException(CHANGED);
-    return this.writeImage(id, expectedUrl, imageChange(seen, expectedUrl));
+    return this.writeImage(id, seen, imageChange(seen, expectedUrl));
   }
 
   private async readImage(id: number) {
     const { data, error } = await this.supabase
       .from('__seo_r1_image_prompts')
-      .select('rip_pg_alias, rip_slot_id, rip_image_url, rip_credit')
+      .select(
+        'rip_pg_alias, rip_slot_id, rip_status, rip_image_url, rip_credit',
+      )
       .eq('rip_id', id)
       .maybeSingle();
     if (error) throw error;
@@ -75,7 +85,7 @@ export class R1ImagePromptService extends SupabaseBaseService {
 
   private async writeImage(
     id: number,
-    seenUrl: string | null,
+    seen: { rip_image_url: string | null; rip_credit: unknown },
     change: ReturnType<typeof imageChange>,
   ) {
     const { data, error } = await this.supabase
@@ -87,7 +97,8 @@ export class R1ImagePromptService extends SupabaseBaseService {
         rip_updated_at: new Date().toISOString(),
       })
       .eq('rip_id', id)
-      .filter('rip_image_url', seenUrl === null ? 'is' : 'eq', seenUrl)
+      .filter('rip_image_url', ...stillSeen(seen.rip_image_url))
+      .filter('rip_credit', ...stillSeen(seen.rip_credit))
       .select('rip_id')
       .maybeSingle();
 
@@ -136,7 +147,7 @@ export class R1ImagePromptService extends SupabaseBaseService {
 
     const imageUrl = bucket.getPublicUrl(path).data.publicUrl;
     try {
-      const result = await this.writeImage(ripId, prompt.rip_image_url, {
+      const result = await this.writeImage(ripId, prompt, {
         rip_image_url: imageUrl,
         rip_credit,
       });

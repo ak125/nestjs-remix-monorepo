@@ -18,7 +18,7 @@
         "backend/src/modules/admin/services/r1-image-prompt-builders/__tests__"
       ],
       "files_count": 158,
-      "loc_total": 44813,
+      "loc_total": 44839,
       "has_barrel": true
     },
     "agentic-engine": {
@@ -173,7 +173,7 @@
         "backend/src/common/utils"
       ],
       "files_count": 47,
-      "loc_total": 2269,
+      "loc_total": 2299,
       "has_barrel": true
     },
     "config": {
@@ -978,7 +978,7 @@
         "tests/registry"
       ],
       "files_count": 583,
-      "loc_total": 125671,
+      "loc_total": 125796,
       "has_barrel": true
     },
     "upload": {
