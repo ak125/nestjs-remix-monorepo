@@ -3470,7 +3470,17 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_butee_d_embrayage_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_cylindre_de_roue_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_disque_de_frein_securite_calage_purge*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
@@ -3486,6 +3496,16 @@ entries:
     sourceConfidence: high
     risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_plaquette_de_frein_securite_calage_purge*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_came_securite_moteur*.sql
     domain: D5
     owner: '@ak125/content-team'
     sourceConfidence: high
