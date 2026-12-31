@@ -5433,6 +5433,27 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # R3 de freinage du 31 décembre 2026 : circuit resté sous pression
+  - glob: backend/supabase/migrations/20261231_seo_r3_agregat_de_freinage_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_flexible_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_maitre_cylindre_de_frein_securite_pression_35*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
