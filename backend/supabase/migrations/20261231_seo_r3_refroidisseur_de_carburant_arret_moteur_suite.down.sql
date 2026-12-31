@@ -19,11 +19,11 @@ DECLARE
 BEGIN
   CREATE TEMP TABLE sec_refroidisseur_de_carburant_arret_moteur_suite_r (id text, section text, md5_avant text, md5_apres text, rang integer, avant text, apres text) ON COMMIT DROP;
   INSERT INTO sec_refroidisseur_de_carburant_arret_moteur_suite_r (id, section, md5_avant, md5_apres, rang, avant, apres) VALUES
-    ('conseil-3640-S2', 'S2', 'c76e3941aa05a682cf1b58381bf8d271', '9ad5020706830ba0aeef98a4ae65b6ed', 1,
+    ('conseil-3640-S2', 'S2', '2f8f1fcd5ab16fb6667683b4ac9de3cc', '9ad5020706830ba0aeef98a4ae65b6ed', 1,
      $sec_txt$si vous roulez, arrêtez-vous dès que vous pouvez le faire en sécurité. Une fois la voiture complètement arrêtée, coupez le contact. Ne redémarrez pas, ne touchez pas la fuite, faites sortir tout le monde et éloignez-vous. En cas de fumée, n'ouvrez pas le capot et appelez immédiatement le 18 ou le 112 en France depuis un lieu sûr. Faites contrôler le circuit en atelier : les deux circuits étant séparés, une fuite localisée$sec_txt$,
      $sec_txt$les deux circuits étant séparés, une fuite localisée$sec_txt$),
-    ('conseil-3640-S2', 'S2', 'c76e3941aa05a682cf1b58381bf8d271', '9ad5020706830ba0aeef98a4ae65b6ed', 2,
-     $sec_txt$si vous roulez, arrêtez-vous dès que vous pouvez le faire en sécurité. Une fois la voiture complètement arrêtée, coupez le moteur. Ne redémarrez pas : risque de casse moteur. Si l'odeur persiste, faites sortir tout le monde en sécurité et éloignez-vous de la voiture et de la circulation.$sec_txt$,
+    ('conseil-3640-S2', 'S2', '2f8f1fcd5ab16fb6667683b4ac9de3cc', '9ad5020706830ba0aeef98a4ae65b6ed', 2,
+     $sec_txt$si vous roulez, arrêtez-vous dès que vous pouvez le faire en sécurité. Une fois la voiture complètement arrêtée, coupez le moteur. Ne redémarrez pas : risque de casse moteur. Si l'odeur de gazole persiste ou si vous suspectez une fuite de carburant, faites sortir tout le monde en sécurité, éloignez-vous de la voiture et de la circulation, sans toucher à la fuite. Faites appel à l'assistance. En cas de fumée, n'ouvrez pas le capot et appelez le 18 ou le 112 en France depuis un lieu sûr.$sec_txt$,
      $sec_txt$arrêter immédiatement, risque de casse moteur$sec_txt$);
   SELECT count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_avant), count(*) FILTER (WHERE md5(c.sgc_content) = t.md5_apres)
     INTO v_avant, v_apres

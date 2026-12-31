@@ -4958,6 +4958,11 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_arret_moteur_suite*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   - glob: backend/supabase/migrations/20261231_seo_r3_silencieux_arret_moteur_suite*.sql
     domain: D5
     owner: '@ak125/content-team'
