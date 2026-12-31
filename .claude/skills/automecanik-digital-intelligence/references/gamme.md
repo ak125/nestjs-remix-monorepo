@@ -46,8 +46,10 @@ qu'aucune page existante ne porte ([seo-pages](seo-pages.md), « Cannibalisation
 
 ## 2. Rechercher
 
-- **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch sur
-  Google.fr, forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
+- **Meilleurs résultats de google.fr et de Google Images** : obligatoire, selon
+  [collecte](collecte.md), « Relevé des meilleurs résultats ». Une recherche WebSearch ne le remplace pas.
+- **Questions des internautes** : relevé PAA existant (skill `seo-paa-scraper`), WebSearch,
+  forums et vidéos les plus vues. Ces derniers servent à trouver des **questions et des
   schémas** (structure, formats, angles, manques), jamais du texte repris (décision 42).
 - **Étude des vidéos** (demande de Marwane, 2026-12-23) : plusieurs vidéos par gamme, en français et
   en anglais, dans un seul relevé, `08-medias.md`, partie « Vidéos étudiées », utilisé pour le texte,
@@ -114,7 +116,7 @@ Résultat : `03-affirmations.md` et sa copie JSON pour RAW.
 
 ## 5. Rédiger, puis relire
 
-Pour R1 et R3, reprendre l’examen [médias §6](medias.md) du relevé initial avec
+Pour R1 et R3, reprendre l’examen [médias §6 et §7](medias.md) du relevé initial avec
 les preuves de la table avant la rédaction. Contrôler chaque usage au retour de
 la relecture. Reporter le verdict dans la remise du 06, y compris pour le texte seul.
 Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche WIKI.
@@ -135,6 +137,8 @@ Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche 
 
 Le circuit est celui du [SKILL](../SKILL.md) §4. Dans le dossier :
 
+- Pour R1 et R3, la ligne « Images et Google » en tête de `06-remise.md` ([pages-r](pages-r.md),
+  « Images et relevé Google »).
 - `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur (P52) ;
   les écarts entre texte et contenu servi ; la liste « à confirmer ».
 - `qualification-11.md` : faits de sécurité et valeurs chiffrées, retenus et à confirmer, avec
