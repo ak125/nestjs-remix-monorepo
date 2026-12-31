@@ -178,7 +178,7 @@ plusieurs outils, dont des outils extérieurs.
 
 | Contrôle | Angle | Ce qui le vérifie |
 |---|---|---|
-| 1. Juste | faits et sécurité | deux éditeurs par fait, puis relecture par un autre modèle que l'auteur |
+| 1. Juste | faits et sécurité | deux éditeurs par fait, puis relecture indépendante selon P52 |
 | 1. Juste | langue | `rag-lint.py --francais`, puis lecture du texte affiché |
 | 1. Juste | question du client | skill `content-audit`, avec `01-questions.md` : la question principale a sa réponse |
 | 1. Juste | doublons entre pages | `seo-gamme-audit` pour une gamme ; `r8-diversity-check` pour R8 |

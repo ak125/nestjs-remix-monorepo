@@ -135,11 +135,11 @@ Ne pas incorporer les notes au brouillon, aux données publiques ou à la fiche 
 
 Le circuit est celui du [SKILL](../SKILL.md) §4. Dans le dossier :
 
-- `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur Codex ;
+- `06-remise.md` : ce que reçoivent le 06 (dossier, PR RAW et WIKI), le 11 et le relecteur (P52) ;
   les écarts entre texte et contenu servi ; la liste « à confirmer ».
 - `qualification-11.md` : faits de sécurité et valeurs chiffrées, retenus et à confirmer, avec
   sources et passages.
-- `demande-codex.md` (un par mission) : fichiers et points à relire ; préparée, non envoyée.
+- `demande-relecture.md` (un par mission) : fichiers et points à relire ; préparée, non envoyée.
 - Fiche WIKI : mise à jour de `proposals/<slug>.md` (ou révision déclarée `revision_of` d'une
   fiche promue) avec les faits retenus, au format du dépôt WIKI ; contrôles natifs lancés,
   blocages écrits ; aucun seuil abaissé, aucune promotion forcée.
