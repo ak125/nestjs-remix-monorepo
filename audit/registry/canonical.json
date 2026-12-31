@@ -88754,7 +88754,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 86,
+      "loc": 87,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/components/pieces/R1SlotImage.tsx",
       "risk": "low",
@@ -101230,7 +101230,7 @@
         "~/utils/logger"
       ],
       "kind": "service",
-      "loc": 660,
+      "loc": 661,
       "owner": "@ak125/frontend-team",
       "path": "frontend/app/utils/image-optimizer.ts",
       "risk": "medium",
@@ -103602,7 +103602,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 37,
+      "loc": 45,
       "owner": "@ak125",
       "path": "frontend/tests/unit/article-media.test.tsx",
       "risk": "medium",
@@ -107202,7 +107202,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "test",
-      "loc": 65,
+      "loc": 71,
       "owner": "@ak125",
       "path": "frontend/tests/unit/r1-hero-preload.test.tsx",
       "risk": "medium",
@@ -118119,11 +118119,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "f613ed654487aeb458496ad12f8b12f252fe2133889fffe255ae19af46eb10ab",
+      "audit/registry/files.json": "714d5344ff48abf47beb0689f9410e2cd217b5981a6fc7244036142fc39bb40b",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "9ef8f886c8be"
+    "sotFingerprint": "4c7b4be8455a"
   },
   "runtime": [
     {
