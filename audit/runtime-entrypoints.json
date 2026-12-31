@@ -3233,6 +3233,8 @@
       "backend/supabase/migrations/20261230_seo_nom_google_poulie_arbre_a_cames_mandat_pp.sql",
       "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.down.sql",
       "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.sql",
+      "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.down.sql",
+      "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.sql",
       "backend/supabase/migrations/20261231_seo_images_plaquette_de_frein.down.sql",
       "backend/supabase/migrations/20261231_seo_images_plaquette_de_frein.sql",
       "backend/supabase/migrations/20261231_seo_images_r3_demarreur.down.sql",
@@ -4244,7 +4246,7 @@
       "tests/registry/sql-lex.test.ts"
     ]
   },
-  "runtime_files_count": 2820,
+  "runtime_files_count": 2822,
   "runtime_files": [
     ".claude/knowledge/REPO_MAP.md",
     ".dependency-cruiser.cjs",
@@ -5909,6 +5911,8 @@
     "backend/supabase/migrations/20261230_seo_nom_google_poulie_arbre_a_cames_mandat_pp.sql",
     "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.down.sql",
     "backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.sql",
+    "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.down.sql",
+    "backend/supabase/migrations/20261231150000_seo_r3_image_prompts_rip_step.sql",
     "backend/supabase/migrations/20261231_seo_images_plaquette_de_frein.down.sql",
     "backend/supabase/migrations/20261231_seo_images_plaquette_de_frein.sql",
     "backend/supabase/migrations/20261231_seo_images_r3_demarreur.down.sql",
