@@ -38,12 +38,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { TABLES } from '@repo/database-types';
 import { OrderStatus, orderFulfilment } from '@repo/domain-commerce';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 import { MailService, type MailDelivery } from '../../../services/mail.service';
-import { ORDER_EVENTS, type OrderShippedEvent } from '../events/order.events';
+import {
+  ORDER_EVENTS,
+  customerMailOutcomeOf,
+  type CancellationOrigin,
+  type CustomerMailOutcome,
+  type OrderCaptureStateRecordedEvent,
+  type OrderShippedEvent,
+} from '../events/order.events';
 import { OrdersService } from './orders.service';
 import {
   BillingCalcError,
@@ -162,6 +169,7 @@ export class OrderBillingService extends SupabaseBaseService {
     configService: ConfigService,
     private readonly ordersService: OrdersService,
     private readonly mailService: MailService,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     super(configService);
   }
@@ -525,6 +533,12 @@ export class OrderBillingService extends SupabaseBaseService {
    * facture si la commande est expédiée. Le montant encaissé est un fait : il
    * est enregistré même s'il diffère du montant attendu, et l'écart bloque la
    * facture (message explicite).
+   *
+   * Mandat NQ-2 : l'événement émis après l'écriture porte l'ancienne ligne, que
+   * l'upsert écrase, le montant remboursé et le motif, qu'aucune colonne ne
+   * garde.
+   * `customerMail` : réponse de l'abonné aux mails, null si l'état n'en appelle
+   * aucun.
    */
   async recordCaptureState(
     orderId: string,
@@ -532,6 +546,9 @@ export class OrderBillingService extends SupabaseBaseService {
       state: CaptureState;
       capturedAmountCents?: number;
       paymentMeans?: PaymentMeans;
+      refundedAmountCents?: number;
+      origin?: CancellationOrigin;
+      reason?: string;
     },
     userId?: string,
   ) {
@@ -543,6 +560,18 @@ export class OrderBillingService extends SupabaseBaseService {
     if (order.ord_is_pay !== '1') {
       throw new ConflictException(`Commande ${orderId} non payée`);
     }
+    const previous = await this.loadCapture(orderId).then(
+      (r) =>
+        r && {
+          state: r.ocs_state,
+          capturedAmountCents: r.ocs_captured_amount_cents,
+          checkedAt: r.ocs_checked_at,
+        },
+      (e: unknown) => {
+        this.logger.warn(`Ancien état d'encaissement de ${orderId} : ${e}`);
+        return 'unreadable' as const;
+      },
+    );
     const row = {
       ocs_ord_id: orderId,
       ocs_state: input.state,
@@ -562,6 +591,23 @@ export class OrderBillingService extends SupabaseBaseService {
     this.logger.log(
       `Encaissement ${orderId} = ${input.state}${row.ocs_captured_amount_cents != null ? ` (${textFromCents(row.ocs_captured_amount_cents)} €)` : ''} saisi par ${userId ?? 'inconnu'}`,
     );
+    const answers = await this.eventEmitter.emitAsync(
+      ORDER_EVENTS.CAPTURE_STATE_RECORDED,
+      {
+        orderId,
+        state: input.state,
+        previous,
+        refundedAmountCents: input.refundedAmountCents,
+        origin: input.origin,
+        reason: input.reason,
+        changedBy: userId,
+        timestamp: row.ocs_checked_at,
+      } satisfies OrderCaptureStateRecordedEvent,
+    );
+    const customerMail: CustomerMailOutcome | null =
+      input.state === 'cancelled' || input.state === 'refunded'
+        ? customerMailOutcomeOf(answers)
+        : null;
     // Le supplément payé est encaissé à part : sa facture est celle du parent.
     const invoiceTarget =
       order.ord_parent && order.ord_parent !== '0' ? order.ord_parent : orderId;
@@ -569,7 +615,7 @@ export class OrderBillingService extends SupabaseBaseService {
       input.state === 'captured'
         ? await this.tryIssueInvoice(invoiceTarget)
         : ({ issued: false, reason: 'encaissement non confirmé' } as const);
-    return { orderId, capture: row, invoice };
+    return { orderId, capture: row, invoice, customerMail };
   }
 
   // ── Facture ───────────────────────────────────────────────────────────────

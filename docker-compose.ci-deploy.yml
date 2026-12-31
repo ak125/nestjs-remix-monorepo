@@ -1,7 +1,7 @@
 # docker-compose.ci-deploy.yml
 # Fichier dedie au deploiement CI → PROD
 # Contient UNIQUEMENT monorepo + redis
-# Les autres services (remotion, minio, lighthouse) sont geres manuellement
+# Les autres services (remotion, minio) sont geres manuellement
 
 services:
   monorepo_prod:

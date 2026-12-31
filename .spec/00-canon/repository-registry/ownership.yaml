@@ -988,6 +988,27 @@ entries:
     owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: medium
+  # KO #2498, complément limité à la famille visible. Même domaine et risque que le service catalogue.
+  - glob: backend/supabase/migrations/20261226215500_get_homepage_family_gammes.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
+  - glob: backend/supabase/migrations/20261226215500_get_homepage_family_gammes.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
+  - glob: backend/supabase/migrations/20261227192000_homepage_public_gammes.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
+  - glob: backend/supabase/migrations/20261227192000_homepage_public_gammes.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: high
   - glob: backend/supabase/migrations/20260621_get_homepage_families_definer_rpc.sql
     domain: D3
     owner: '@ak125/seo-team'
@@ -1087,11 +1108,6 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: low
-  - glob: docker/**
-    domain: D13
-    owner: '@ak125'
-    sourceConfidence: medium
-    risk: high
   - glob: frontend/app/components/**
     domain: D8
     owner: '@ak125/frontend-team'
@@ -1816,6 +1832,12 @@ entries:
     owner: '@ak125/frontend-team'
     sourceConfidence: high
     risk: low
+  # Dessins des étapes des pages conseils, SVG servis (mandat NM).
+  - glob: frontend/public/images/etapes/**
+    domain: D8
+    owner: '@ak125/frontend-team'
+    sourceConfidence: high
+    risk: low
   # Proxy public PROD (Caddy) : aucun owner jusqu'ici (DoD2 de la PR #1966).
   - glob: config/caddy/**
     domain: D13
@@ -2026,6 +2048,13 @@ entries:
     owner: '@ak125'
     sourceConfidence: high
     risk: medium
+  # Mandat JC (13/12/2026) : mesures SEO importées de RAW avec provenance (P53). Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261213_seo_keyword_measure_provenance*.sql
+    domain: D14
+    owner: '@ak125/seo-team'
+    sourceConfidence: high
+    risk: medium
   # Fonction pure de classement des sources d'une marque et son test ; non
   # branchée au calcul des prix. Même domaine et owner que supplier-card.service.
   # L'écran frontend et son test restent couverts par frontend/app/routes/admin.**
@@ -2033,6 +2062,26 @@ entries:
   - glob: backend/src/modules/suppliers/supplier-brand-source{,.test}.ts
     domain: D11
     owner: '@ak125'
+    sourceConfidence: high
+    risk: medium
+  # Mandat JD (13/12/2026) : rpc_seo_conversion_v1 ne rend plus comme « page » une
+  # valeur GA4 absente ou agrégée ((not set), '', (other)). CREATE OR REPLACE gardé par
+  # md5 du corps relevé ; même famille que 20260518_seo_control_002_rpcs.sql
+  # (glob *seo_control*, D8, @ak125/admin-team), consommée par
+  # backend/src/modules/admin/services/seo-control.service.ts. Couvre .sql + .down.sql.
+  # Glob exact : les migrations ne sont pas auto-couvertes.
+  - glob: backend/supabase/migrations/20261213_seo_conversion_rpc_url_pages_only*.sql
+    domain: D8
+    owner: '@ak125/admin-team'
+    sourceConfidence: high
+    risk: medium
+  # Mandat JD (13/12/2026) : retrait du défaut 'organic' de __seo_ga4_daily.channel
+  # (table parente et partitions). Table écrite par
+  # backend/src/modules/seo-monitoring (D3, @ak125/seo-team), comme
+  # *seo_observability_partition*. Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261213_seo_ga4_daily_channel_no_default*.sql
+    domain: D3
+    owner: '@ak125/seo-team'
     sourceConfidence: high
     risk: medium
   # Textes des pages légales, téléphone de ___config et règle de marque
@@ -2078,6 +2127,15 @@ entries:
     sourceConfidence: high
     risk: low
 
+  # Colonne rip_credit (auteur des photos) de __seo_r1_image_prompts et
+  # __seo_r3_image_prompts (mandat NM). Aucune donnée.
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261225_seo_r1_r3_image_prompts_rip_credit_mandat_nm*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: medium
+
   # Textes Google sans prix et carte grise, autres gammes (mandat ME-26, lots B et C).
   # Couvre .sql + .down.sql de ces deux lots seulement. Contenu éditorial.
   - glob: backend/supabase/migrations/20261224_seo_textes_autres_gammes_sans_prix_mandat_me26b*.sql
@@ -2106,12 +2164,1369 @@ entries:
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+
+  # Deux modèles au nom coréen masqués, réversible (mandat NI, action 10-A11).
+  # Couvre .sql + .down.sql de ce lot seulement. Glob exact : pas d'auto-couverture.
+  - glob: backend/supabase/migrations/20261224_vehicules_nom_coreen_masques_mandat_ni*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+  # Données de __seo_gamme_conseil (« Erreurs à éviter », 8 gammes) : mots interdits affichés
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_mots_interdits_erreurs_mandat_np0*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à huile : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_huile_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à air : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_air_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et textes Google du filtre à carburant : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_a_carburant_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil du filtre d'habitacle : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_d_habitacle_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_gamme_conseil et description Google du filtre de boîte auto : page conseils corrigée
+  # (mandat NP). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261225_seo_r3_filtre_de_boite_auto_texte_corrige_mandat_np*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à huile : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_huile_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à air : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_air_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre à carburant : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_a_carburant_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre d'habitacle : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_d_habitacle_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du filtre de boîte auto : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_filtre_de_boite_auto_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Trente pages gammes : délais et livraison reformulés (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_promesses_livraison_vocabulaire_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Douze pages gammes : retours sous 14 jours (mandat ND, complément ND-7). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_gamme_retours_14_jours_mandat_nd7*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Page gamme du disque de frein : texte corrigé (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_disque_de_frein_texte_corrige_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Guide affiché des cinq filtres et du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_affiche_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Grand titre du disque de frein (mandat NU). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_disque_de_frein_mandat_nu*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Photos de la page gamme du filtre à huile, images de partage huile et air. Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261226_seo_r1_images_filtre_a_huile_air*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Marques en vente des pages gamme préparées toutes les 15 minutes
+  # (gamme_aggregates.offered_brands), lues par GammeRpcService (gamme-rest, D1).
+  # Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261227_gamme_offered_brands_prepared*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
+  # Pièces vendables les moins chères par gamme, lues par SearchSimpleService (.sql + .down.sql).
+  - glob: backend/supabase/migrations/20261228_search_cheapest_pieces*.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: medium
   # Prix au centime dans la fonction de liste des pages de pièces (mandat LT-22).
   - glob: backend/supabase/migrations/20261224_listing_prix_exact_centimes_mandat_lt22*.sql
     domain: D1
     owner: '@ak125/catalog-team'
     sourceConfidence: high
     risk: medium
+  # Textes des pages plaquette, disque et conseils : lots OB, NX, NZ et OC.
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_m_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_m_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_c_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_groupe_c_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_leve_vitre_mandat_ob.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_pieces_a_controler_leve_vitre_mandat_ob.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_plaquette_de_frein_texte_corrige_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_plaquette_de_frein_texte_corrige_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_plaquette_de_frein_texte_corrige_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_pieces_gamme_415_agregat_accent_mandat_nx.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_pieces_gamme_415_agregat_accent_mandat_nx.down.sql
+    domain: D1
+    owner: '@ak125/catalog-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_plaquette_de_frein_mandat_nx.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_plaquette_de_frein_mandat_nx.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_huile_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_huile_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_air_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_air_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_carburant_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_a_carburant_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_d_habitacle_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_d_habitacle_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_de_boite_auto_reponses_google_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_filtre_de_boite_auto_reponses_google_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_disque_de_frein_texte_corrige_mandat_nz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_disque_de_frein_texte_corrige_mandat_nz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_guide_achat_sans_lien_mandat_oc.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_guide_achat_sans_lien_mandat_oc.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages gamme R1 et pages conseils R3 : 14 gammes de freinage (mandats OD à OR). Contenu éditorial.
+  - glob: backend/supabase/migrations/20261226_seo_r1_cylindre_de_roue_texte_corrige_mandat_og.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_cylindre_de_roue_texte_corrige_mandat_og.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_etrier_de_frein_texte_corrige_mandat_od.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_etrier_de_frein_texte_corrige_mandat_od.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_cylindre_de_roue_mandat_og.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_cylindre_de_roue_mandat_og.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_etrier_de_frein_mandat_od.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_etrier_de_frein_mandat_od.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_machoires_de_frein_mandat_of.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_machoires_de_frein_mandat_of.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_temoin_d_usure_mandat_oe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_h1_temoin_d_usure_mandat_oe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_machoires_de_frein_texte_corrige_mandat_of.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_machoires_de_frein_texte_corrige_mandat_of.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_temoin_d_usure_texte_corrige_mandat_oe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_temoin_d_usure_texte_corrige_mandat_oe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_cylindre_de_roue_texte_corrige_mandat_og.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_cylindre_de_roue_texte_corrige_mandat_og.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_etrier_de_frein_texte_corrige_mandat_od.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_etrier_de_frein_texte_corrige_mandat_od.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_machoires_de_frein_texte_corrige_mandat_of.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_machoires_de_frein_texte_corrige_mandat_of.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_temoin_d_usure_texte_corrige_mandat_oe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_temoin_d_usure_texte_corrige_mandat_oe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_agregat_de_freinage_texte_corrige_mandat_oq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_agregat_de_freinage_texte_corrige_mandat_oq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_cable_de_frein_a_main_texte_corrige_mandat_ok.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_cable_de_frein_a_main_texte_corrige_mandat_ok.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_capteur_abs_texte_corrige_mandat_on.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_capteur_abs_texte_corrige_mandat_on.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_flexible_de_frein_texte_corrige_mandat_oj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_flexible_de_frein_texte_corrige_mandat_oj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_agregat_de_freinage_mandat_oq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_agregat_de_freinage_mandat_oq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_cable_de_frein_a_main_mandat_ok.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_cable_de_frein_a_main_mandat_ok.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_capteur_abs_mandat_on.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_capteur_abs_mandat_on.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_flexible_de_frein_mandat_oj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_flexible_de_frein_mandat_oj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_interrupteur_des_feux_de_freins_mandat_oo.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_interrupteur_des_feux_de_freins_mandat_oo.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_maitre_cylindre_de_frein_mandat_om.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_maitre_cylindre_de_frein_mandat_om.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_pompe_a_vide_de_freinage_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_pompe_a_vide_de_freinage_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_repartiteur_de_frein_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_repartiteur_de_frein_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_tambour_de_frein_mandat_ol.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_tambour_de_frein_mandat_ol.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_vis_de_disque_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_vis_de_disque_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_interrupteur_des_feux_de_freins_texte_corrige_mandat_oo.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_interrupteur_des_feux_de_freins_texte_corrige_mandat_oo.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_maitre_cylindre_de_frein_texte_corrige_mandat_om.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_maitre_cylindre_de_frein_texte_corrige_mandat_om.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_pompe_a_vide_de_freinage_texte_corrige_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_pompe_a_vide_de_freinage_texte_corrige_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_repartiteur_de_frein_texte_corrige_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_repartiteur_de_frein_texte_corrige_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_tambour_de_frein_texte_corrige_mandat_ol.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_tambour_de_frein_texte_corrige_mandat_ol.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_vis_de_disque_guide_corrige_mandat_or.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_vis_de_disque_guide_corrige_mandat_or.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_agregat_de_freinage_texte_corrige_mandat_oq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_agregat_de_freinage_texte_corrige_mandat_oq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_cable_de_frein_a_main_texte_corrige_mandat_ok.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_cable_de_frein_a_main_texte_corrige_mandat_ok.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_capteur_abs_texte_corrige_mandat_on.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_capteur_abs_texte_corrige_mandat_on.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_flexible_de_frein_texte_corrige_mandat_oj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_flexible_de_frein_texte_corrige_mandat_oj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_interrupteur_des_feux_de_freins_texte_corrige_mandat_oo.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_interrupteur_des_feux_de_freins_texte_corrige_mandat_oo.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_maitre_cylindre_de_frein_texte_corrige_mandat_om.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_maitre_cylindre_de_frein_texte_corrige_mandat_om.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_tambour_de_frein_texte_corrige_mandat_ol.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_tambour_de_frein_texte_corrige_mandat_ol.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Dix pages gamme R1 et pages conseils R3, guide d'achat de 24 gammes (mandats OT à PI). Contenu éditorial.
+  - glob: backend/supabase/migrations/20261227_seo_guide_page_gamme_24_gammes_mandat_ph.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_guide_page_gamme_24_gammes_mandat_ph.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_arbre_a_came_texte_corrige_mandat_pi.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_arbre_a_came_texte_corrige_mandat_pi.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_cable_d_embrayage_texte_corrige_mandat_pg.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_cable_d_embrayage_texte_corrige_mandat_pg.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_carter_d_huile_texte_corrige_mandat_ou.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_carter_d_huile_texte_corrige_mandat_ou.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_contacteur_de_feu_de_recul_texte_corrige_mandat_ot.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_contacteur_de_feu_de_recul_texte_corrige_mandat_ot.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_corps_papillon_texte_corrige_mandat_oz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_corps_papillon_texte_corrige_mandat_oz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_arbre_a_came_mandat_pi.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_arbre_a_came_mandat_pi.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_cable_d_embrayage_mandat_pg.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_cable_d_embrayage_mandat_pg.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_carter_d_huile_mandat_ou.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_carter_d_huile_mandat_ou.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_contacteur_de_feu_de_recul_mandat_ot.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_contacteur_de_feu_de_recul_mandat_ot.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_corps_papillon_mandat_oz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_corps_papillon_mandat_oz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_joint_de_cache_culbuteurs_mandat_ow.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_joint_de_cache_culbuteurs_mandat_ow.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_joint_de_collecteur_mandat_pf.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_joint_de_collecteur_mandat_pf.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_pulseur_d_air_d_habitacle_mandat_pe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_pulseur_d_air_d_habitacle_mandat_pe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_support_moteur_mandat_ov.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_support_moteur_mandat_ov.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_thermostat_mandat_pd.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_thermostat_mandat_pd.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_joint_de_cache_culbuteurs_texte_corrige_mandat_ow.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_joint_de_cache_culbuteurs_texte_corrige_mandat_ow.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_joint_de_collecteur_texte_corrige_mandat_pf.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_joint_de_collecteur_texte_corrige_mandat_pf.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_pulseur_d_air_d_habitacle_texte_corrige_mandat_pe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_pulseur_d_air_d_habitacle_texte_corrige_mandat_pe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_support_moteur_texte_corrige_mandat_ov.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_support_moteur_texte_corrige_mandat_ov.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_thermostat_texte_corrige_mandat_pd.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_thermostat_texte_corrige_mandat_pd.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_arbre_a_came_texte_corrige_mandat_pi.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_arbre_a_came_texte_corrige_mandat_pi.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_cable_d_embrayage_texte_corrige_mandat_pg.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_cable_d_embrayage_texte_corrige_mandat_pg.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_carter_d_huile_texte_corrige_mandat_ou.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_carter_d_huile_texte_corrige_mandat_ou.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_contacteur_de_feu_de_recul_texte_corrige_mandat_ot.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_contacteur_de_feu_de_recul_texte_corrige_mandat_ot.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_corps_papillon_texte_corrige_mandat_oz.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_corps_papillon_texte_corrige_mandat_oz.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_joint_de_cache_culbuteurs_texte_corrige_mandat_ow.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_joint_de_cache_culbuteurs_texte_corrige_mandat_ow.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_joint_de_collecteur_texte_corrige_mandat_pf.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_joint_de_collecteur_texte_corrige_mandat_pf.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_pulseur_d_air_d_habitacle_texte_corrige_mandat_pe.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_pulseur_d_air_d_habitacle_texte_corrige_mandat_pe.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_support_moteur_texte_corrige_mandat_ov.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_support_moteur_texte_corrige_mandat_ov.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_thermostat_texte_corrige_mandat_pd.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_thermostat_texte_corrige_mandat_pd.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages gamme R1 et pages conseils R3 : famille Courroies et vis de disque (mandats PJ à PR). Contenu éditorial.
+  - glob: backend/supabase/migrations/20261227_seo_r1_chaine_de_distribution_texte_corrige_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_chaine_de_distribution_texte_corrige_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_courroie_d_accessoire_texte_corrige_mandat_pj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_courroie_d_accessoire_texte_corrige_mandat_pj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_courroie_distribution_texte_corrige_mandat_pn.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_courroie_distribution_texte_corrige_mandat_pn.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_enrouleur_accessoire_texte_corrige_mandat_pl.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_enrouleur_accessoire_texte_corrige_mandat_pl.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_enrouleur_distribution_texte_corrige_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_enrouleur_distribution_texte_corrige_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_tendeur_accessoire_texte_corrige_mandat_pk.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_tendeur_accessoire_texte_corrige_mandat_pk.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_tendeur_distribution_texte_corrige_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_galet_tendeur_distribution_texte_corrige_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_chaine_de_distribution_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_chaine_de_distribution_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_courroie_d_accessoire_mandat_pj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_courroie_d_accessoire_mandat_pj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_courroie_distribution_mandat_pn.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_courroie_distribution_mandat_pn.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_enrouleur_accessoire_mandat_pl.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_enrouleur_accessoire_mandat_pl.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_enrouleur_distribution_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_enrouleur_distribution_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_tendeur_accessoire_mandat_pk.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_tendeur_accessoire_mandat_pk.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_tendeur_distribution_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_galet_tendeur_distribution_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_kit_de_chaine_de_distribution_mandat_pq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_kit_de_chaine_de_distribution_mandat_pq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_kit_de_distribution_mandat_pm.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_kit_de_distribution_mandat_pm.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_poulie_d_alternateur_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_poulie_d_alternateur_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_poulie_d_arbre_a_came_mandat_pp.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_h1_poulie_d_arbre_a_came_mandat_pp.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_kit_de_chaine_de_distribution_texte_corrige_mandat_pq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_kit_de_chaine_de_distribution_texte_corrige_mandat_pq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_kit_de_distribution_texte_corrige_mandat_pm.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_kit_de_distribution_texte_corrige_mandat_pm.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_poulie_d_alternateur_texte_corrige_mandat_po.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_poulie_d_alternateur_texte_corrige_mandat_po.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_poulie_d_arbre_a_came_texte_corrige_mandat_pp.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r1_poulie_d_arbre_a_came_texte_corrige_mandat_pp.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_courroie_d_accessoire_texte_corrige_mandat_pj.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_courroie_d_accessoire_texte_corrige_mandat_pj.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_courroie_distribution_texte_corrige_mandat_pn.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_courroie_distribution_texte_corrige_mandat_pn.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_galet_enrouleur_accessoire_texte_corrige_mandat_pl.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_galet_enrouleur_accessoire_texte_corrige_mandat_pl.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_galet_tendeur_accessoire_texte_corrige_mandat_pk.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_galet_tendeur_accessoire_texte_corrige_mandat_pk.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_de_chaine_de_distribution_texte_corrige_mandat_pq.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_de_chaine_de_distribution_texte_corrige_mandat_pq.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_de_distribution_texte_corrige_mandat_pm.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_kit_de_distribution_texte_corrige_mandat_pm.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_poulie_d_arbre_a_came_texte_corrige_mandat_pp.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_poulie_d_arbre_a_came_texte_corrige_mandat_pp.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_nom_google_arbre_a_cames_mandat_pr.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_nom_google_arbre_a_cames_mandat_pr.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_nom_google_poulie_arbre_a_cames_mandat_pp.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_nom_google_poulie_arbre_a_cames_mandat_pp.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261230_seo_r1_vis_de_disque_ligne_mandat_pr.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
+  # (mandat OI). Contenu éditorial.
+  - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261227_seo_textes_defauts_visibles_mandat_oi.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  # Pages conseils : titres Google et trois grands titres. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_titres_google_pages_conseils.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261228_seo_r3_grands_titres_capitales.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r3_ressort_butee_amortisseur_854.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_achat_sans_lien_mandat_oc.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261226_seo_r1_guide_achat_sans_lien_mandat_oc.down.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
 
   # Facturation du site : migration factures et avoirs, documents pour le comptable
   # (mandats BM et NB, PR #2150). Couvre .sql + .down.sql.
@@ -2123,5 +3538,20 @@ entries:
   - glob: docs/facturation/**
     domain: D11
     owner: '@ak125/payments-team'
+    sourceConfidence: high
+    risk: low
+
+  # Pages légales : chèque, livraison, capital et retours (mandat ND).
+  # Couvre .sql + .down.sql. D15 / @ak125, comme la migration du mandat LR.
+  - glob: backend/supabase/migrations/20261224_legal_pages_cheque_livraison_capital_retours_mandat_nd*.sql
+    domain: D15
+    owner: '@ak125'
+    sourceConfidence: high
+    risk: low
+  # Données de __seo_r8_pages : délai de retour des pages véhicule, 14 jours
+  # (mandat ND). Couvre .sql + .down.sql. Contenu éditorial.
+  - glob: backend/supabase/migrations/20261224_seo_r8_retours_14_jours_mandat_nd3*.sql
+    domain: D5
+    owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low

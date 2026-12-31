@@ -28,14 +28,15 @@ Pour poursuivre la recherche, suivre les sources de navigation ci-dessus et cons
 
 ### Voisins (pas dans ce dossier mais souvent utiles)
 
-- [`/log.md`](../../log.md) — **timeline append-only des sessions Claude** (date, branche, décision, PRs/commits). Lecture conseillée en début de session pour contexte récent.
+- [Mémoire et reprise](workspaces.md#mémoire-et-reprise) — **fiche de reprise d'un lot** et règle de validité des preuves.
+- [`/log.md`](../../log.md) — archive figée depuis le 2026-10-26. Ne pas la lire au démarrage ; y chercher un fait ancien avec `rg`.
 - `~/.claude/projects/.../memory/MEMORY.md` — **apprentissages persistants** (règles, gotchas, feedback). Auto-loadé chaque session, USER-only.
 - PR descriptions sur GitHub — **détails techniques** d'un changement.
 - `.claude/governance/journal-des-principes.md` — **principes en vigueur**.
 - `ak125/governance-vault` — **archive** (ADR, incidents, rétros) : elle explique une décision,
   sans être normative par elle-même.
 
-Distinction : `knowledge/` = STRUCTURE du codebase (où vit quoi) ; `log.md` = TIMELINE des sessions (quand quoi a été fait) ; `MEMORY.md` = APPRIS (règles persistantes) ; PRs = POURQUOI (détails) ; vault = CANON (décisions).
+Distinction : `knowledge/` = STRUCTURE du codebase (où vit quoi) ; `git log` et PRs = QUAND ; `MEMORY.md` = APPRIS (règles persistantes) ; PRs = POURQUOI (détails) ; journal des principes sur `main` = EN VIGUEUR ; vault = ARCHIVE (décisions passées).
 
 ## Modules backend (auto-détectés, `backend/src/modules/*`)
 

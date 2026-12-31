@@ -185,7 +185,7 @@ export const Navbar = memo(function Navbar() {
               to="/"
               prefetch="intent"
               className="no-style no-visited min-h-[44px] flex items-center"
-              aria-label="Retour à l'accueil"
+              aria-label="AutoMecanik, retour à l'accueil"
             >
               <span className="font-heading font-extrabold text-base tracking-tight select-none">
                 <span className="text-white">AUTO</span>
@@ -242,7 +242,7 @@ export const Navbar = memo(function Navbar() {
             to="/"
             prefetch="intent"
             className="no-style no-visited shrink-0 group hidden lg:block"
-            aria-label="Retour à l'accueil"
+            aria-label="AutoMecanik, retour à l'accueil"
           >
             <span
               className={`font-heading font-extrabold tracking-tight select-none transition-all duration-300 ${
@@ -373,7 +373,7 @@ export const Navbar = memo(function Navbar() {
                   to="/login"
                   rel="nofollow"
                   className="no-style no-visited flex items-center gap-2 px-3 py-2.5 rounded-lg text-[12px] font-medium text-white/60 hover:text-white hover:bg-white/[0.06] transition-all"
-                  aria-label="Connexion"
+                  aria-label="Compte, se connecter"
                 >
                   <User className="w-4 h-4" />
                   <span>Compte</span>

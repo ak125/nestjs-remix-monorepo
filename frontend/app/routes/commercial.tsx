@@ -8,6 +8,7 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import { ErrorGeneric } from "~/components/errors/ErrorGeneric";
+import { getInternalApiUrl } from "~/utils/internal-api.server";
 import { logger } from "~/utils/logger";
 import { createNoIndexMeta } from "~/utils/meta-helpers";
 import { getOptionalUser } from "../auth/unified.server";
@@ -16,32 +17,41 @@ import { CommercialSidebar } from "../components/CommercialSidebar";
 export const meta: MetaFunction = () =>
   createNoIndexMeta("Interface Commerciale - Commercial");
 
-export async function loader({ request, context }: LoaderFunctionArgs) {
-  const user = await getOptionalUser({ context });
-  if (!user) throw redirect("/login");
-  if (!user.level || user.level < 3) throw redirect("/unauthorized");
+/**
+ * Chiffres du menu, ou `null` s'ils sont illisibles : le menu n'affiche alors
+ * aucun bloc, jamais des zéros. Seule la cause est journalisée, pas la réponse.
+ */
+async function loadSidebarStats(request: Request) {
+  const unreadable = (cause: string) => {
+    logger.warn(`[commercial] chiffres du menu illisibles (${cause})`);
+    return null;
+  };
 
-  // Récupérer les statistiques du dashboard pour le sidebar
-  let stats = null;
   try {
-    const API_BASE =
-      process.env.NODE_ENV === "production"
-        ? process.env.API_URL
-        : "http://127.0.0.1:3000";
-    const statsResponse = await fetch(`${API_BASE}/api/dashboard/stats`, {
+    const response = await fetch(getInternalApiUrl("/api/dashboard/stats"), {
       headers: {
         "internal-call": "true",
         Cookie: request.headers.get("Cookie") || "",
       },
     });
-    if (statsResponse.ok) {
-      stats = await statsResponse.json();
-    }
-  } catch (error) {
-    logger.log("Erreur récupération stats sidebar commercial:", error);
-  }
+    if (!response.ok) return unreadable(`HTTP ${response.status}`);
 
-  return { user, stats };
+    const stats = await response.json();
+    if (stats?.success !== true) return unreadable("success false");
+    if (typeof stats.totalOrders !== "number")
+      return unreadable("chiffres absents");
+    return stats;
+  } catch (error) {
+    return unreadable(error instanceof Error ? error.name : "erreur inconnue");
+  }
+}
+
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  const user = await getOptionalUser({ context });
+  if (!user) throw redirect("/login");
+  if (!user.level || user.level < 3) throw redirect("/unauthorized");
+
+  return { user, stats: await loadSidebarStats(request) };
 }
 
 export default function CommercialLayout() {

@@ -116,15 +116,26 @@ useful_body() {
   ' "$1" 2>/dev/null
 }
 
-# Fiche générée dont le « ## Rôle » n'est pas encore rédigé : elle n'apporte que des noms
-# de classes. Elle redevient injectable dès que cette section est écrite.
+# Fiche générée dont aucune section n'est rédigée : elle n'apporte que des noms de classes.
+# Une seule section écrite (Rôle, Pourquoi, Gotchas, Références) la rend injectable : un
+# piège consigné ne doit pas disparaître parce que le Rôle attend encore.
 is_stub() {
   awk '
-    /^## Rôle[[:space:]]*$/ { role = 1; next }
-    role && (/^[[:space:]]*$/ || /^[[:space:]]*<!--/) { next }
-    role { stub = /^_Section à rédiger\._/; exit }
-    END { exit !stub }
+    /^<!-- AUTO-GENERATED/ { auto = 1 }
+    /^<!-- END AUTO-GENERATED/ { auto = 0; next }
+    auto { next }
+    /^## / { section = 1; next }
+    !section || /^[[:space:]]*$/ || /^[[:space:]]*<!--.*-->[[:space:]]*$/ { next }
+    /^_Section à rédiger\._[[:space:]]*$/ { vide = 1; next }
+    { ecrit = 1; exit }
+    END { exit !(vide && !ecrit) }
   ' "$1" 2>/dev/null
+}
+
+# Coupe à $1 octets sans entamer une ligne : ni caractère UTF-8 ni règle à moitié lus.
+# Une première ligne plus longue que la borne n'est pas rendue ; l'avis de troncature reste.
+head_lines() {
+  LC_ALL=C awk -v max="$1" '{ n += length($0) + 1; if (n > max) exit; print }'
 }
 
 # --- Mapping domaine -> patterns + fichiers (allowlist) -----------------------
@@ -277,17 +288,22 @@ trap 'rm -f "$OUT"' EXIT
     # Corps utile d'abord, redaction ensuite (SECRET_RE), plafond en dernier : le
     # plafond porte sur ce qui est réellement émis.
     body=$(useful_body "$f" | grep -aviE "$SECRET_RE" || true)
-    printf '%s\n' "$body" | head -c "$PERFILE"
+    printf '%s\n' "$body" | head_lines "$PERFILE"
     [ "$(printf '%s\n' "$body" | LC_ALL=C wc -c)" -gt "$PERFILE" ] && printf '\n…[tronqué à %d o — Read le fichier pour le détail complet]\n' "$PERFILE"
     echo '~~~'
     echo
   done
 } >> "$OUT" 2>/dev/null
 
-# Borne totale dure.
+# Borne totale dure, sur toute la sortie : la place de l'avis et de la fermeture `~~~` est
+# réservée avant la coupe.
 if [ "$(wc -c < "$OUT" 2>/dev/null || echo 0)" -gt "$TOTAL" ]; then
-  head -c "$TOTAL" "$OUT"
-  printf '\n…[contexte tronqué à %d o total]\n' "$TOTAL"
+  FIN=$(printf '\n…[contexte tronqué à %d o total]' "$TOTAL")
+  cut_out=$(head_lines "$((TOTAL - $(printf '~~~\n%s\n' "$FIN" | LC_ALL=C wc -c)))" < "$OUT")
+  printf '%s\n' "$cut_out"
+  # Bloc `~~~` refermé si la coupe tombe dedans, sinon la suite du prompt y serait incluse.
+  [ $(( $(printf '%s\n' "$cut_out" | grep -c '^~~~$') % 2 )) -eq 0 ] || echo '~~~'
+  printf '%s\n' "$FIN"
 else
   cat "$OUT"
 fi

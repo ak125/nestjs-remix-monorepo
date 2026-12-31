@@ -1,18 +1,5 @@
 import { type RagData, type BuilderResult, NEG_PHOTO } from './types';
 
-/**
- * TYPES — Comparatif réaliste des variantes.
- *
- * [A] comparatif / catalogue
- * [B] fond blanc pur ou gris très clair, surface propre
- * [C] variantes côte à côte, même échelle, même angle
- * [D] éclairage studio flat uniforme, pas d'ombres dures
- * [E] alignement horizontal, espacement régulier, même taille
- * [F] no text labels, no arrows, no dimensions (IA ne sait pas)
- * [G] clarté, compréhension immédiate des différences visuelles
- *
- * RAG : variants[], key_visual_features, selection.criteria[], domain.confusion_with[]
- */
 export function buildTypesPrompt(
   pgName: string,
   rag: RagData | null,
@@ -22,21 +9,27 @@ export function buildTypesPrompt(
   const n = pgName.toLowerCase();
   // Note: TYPES always uses white background, not family ambiance
 
-  // Variantes explicites du RAG
+  // Ne compter chaque variante documentée qu’une fois.
   let variantsDesc = '';
-  const variants = rag?.variants ?? [];
+  const names = new Set<string>();
+  const variants = (rag?.variants ?? []).filter((v) => {
+    const name = v.name?.normalize('NFKC').trim().toLowerCase();
+    if (!name || names.has(name)) return false;
+    names.add(name);
+    return true;
+  });
   if (variants.length > 0) {
     const items = variants.slice(0, 3).map((v) => {
       const shapes = v.visual_differences?.slice(0, 2).join(', ') ?? '';
       return shapes ? `${v.name} (${shapes})` : v.name;
     });
-    variantsDesc = ` Montrer côte à côte : ${items.join(' — ')}.`;
+    variantsDesc = ` Formes documentées : ${items.join(' — ')}.`;
     fieldsUsed.push('variants');
     score += 2;
   } else {
     const criteria = rag?.selection?.criteria ?? [];
     if (criteria.length > 0) {
-      variantsDesc = ` Variantes distinguées par : ${criteria
+      variantsDesc = ` Critères à vérifier avant toute comparaison : ${criteria
         .slice(0, 3)
         .map((c) => c.toLowerCase())
         .join(', ')}.`;
@@ -62,25 +55,15 @@ export function buildTypesPrompt(
     score++;
   }
 
-  const variantCount = Math.min(Math.max(variants.length, 2), 3);
-
-  // Labels texte sous chaque variante
-  let labelsInstruction = '';
-  if (variants.length > 0) {
-    const labels = variants.slice(0, 3).map((v) => {
-      // Extraire un nom court (premier mot significatif ou alias court)
-      const shortName = v.aliases?.[0] ?? v.name.split('(')[0].trim();
-      return `"${shortName}"`;
-    });
-    labelsInstruction = ` TEXTE DANS L'IMAGE : Sous chaque variante, son nom en texte blanc petit sur bandeau semi-transparent noir : ${labels.join(' / ')}. Police sans serif, moderne, même style pour chaque label.`;
-  }
-
+  const comparison = variants.length > 1;
   const prompt = [
-    `Photo catalogue comparative, ${variantCount} variantes de ${n} alignées côte à côte sur fond blanc pur.`,
-    `Chaque variante à la même échelle, même angle trois-quarts, espacement régulier.`,
+    comparison
+      ? `Comparer uniquement les ${Math.min(variants.length, 3)} variantes documentées de ${n}, à la même échelle et au même angle.`
+      : `Vue unique de ${n}, sans inventer de variante.`,
+    `Photos autorisées, contours entiers sur mobile, fond blanc.`,
     `Ultra réaliste, éclairage studio flat uniforme, pas d'ombres portées dures.`,
     `${variantsDesc}${visualHint}${confusionHint}`,
-    `Haute résolution, chaque pièce nettement distincte visuellement.${labelsInstruction}`,
+    `Haute résolution, chaque pièce nettement distincte visuellement.`,
     `Format 4:3.`,
   ]
     .filter(Boolean)
@@ -91,8 +74,8 @@ export function buildTypesPrompt(
     neg:
       NEG_PHOTO +
       ', text, labels, arrows, annotations, dimensions, numbers, letters',
-    alt: `Types de ${n} — comparatif visuel`,
-    caption: `Comment distinguer les types de ${n}`,
+    alt: comparison ? `Types de ${n}` : pgName,
+    caption: comparison ? `Comment distinguer les types de ${n}` : null,
     ragFieldsUsed: fieldsUsed,
     richnessScore: score,
   };

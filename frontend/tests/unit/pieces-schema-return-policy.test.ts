@@ -17,7 +17,9 @@ import { buildPiecesProductSchema } from "~/utils/seo/pieces-schema.utils";
  */
 const RETOURS_BJ: ReturnPolicyResult = {
   country: "FR",
-  returnWindowDays: 30,
+  returnWindowDays: 14,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: "by_mail",
   returnFeesPaidBy: "customer",
   returnFeesWaivedFor: ["item_defect", "seller_error"],
@@ -48,7 +50,7 @@ const ATTENDU = {
   "@type": "MerchantReturnPolicy",
   applicableCountry: "FR",
   returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-  merchantReturnDays: 30,
+  merchantReturnDays: 14,
   returnMethod: "https://schema.org/ReturnByMail",
   returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
   itemDefectReturnFees: "https://schema.org/FreeReturn",
@@ -108,7 +110,7 @@ const allOffers = (g: Node[]): Node[] => [
 ];
 
 describe("buildMerchantReturnPolicy — traduction schema.org", () => {
-  it("30 jours, envoi postal, frais client, pièce défectueuse retournée gratuitement", () => {
+  it("14 jours, envoi postal, frais client, pièce défectueuse retournée gratuitement", () => {
     expect(buildMerchantReturnPolicy(RETOURS_BJ)).toEqual(ATTENDU);
   });
 
@@ -155,10 +157,12 @@ describe("JSON-LD R2 — chaque offre avec port porte hasMerchantReturnPolicy", 
     }
   });
 
-  it("plus de valeur en dur : aucun délai de 14 jours", () => {
-    expect(JSON.stringify(graph([piece(1, 54.38)], RETOURS_BJ))).not.toContain(
-      '"merchantReturnDays":14',
+  it("aucune valeur en dur : le délai déclaré est celui de la règle reçue", () => {
+    const declare = JSON.stringify(
+      graph([piece(1, 54.38)], { ...RETOURS_BJ, returnWindowDays: 45 }),
     );
+    expect(declare).toContain('"merchantReturnDays":45');
+    expect(declare).not.toMatch(/"merchantReturnDays":(14|30)\b/);
   });
 });
 

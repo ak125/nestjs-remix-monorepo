@@ -1,6 +1,7 @@
 /**
- * Politique de retour — la source unique porte la décision du 17/11/2026, et son
- * schéma refuse une valeur mal formée.
+ * Politique de retour — la source unique porte la décision du 24/12/2026 (délai)
+ * et celle du 17/11/2026 (frais, remboursement), et son schéma refuse une valeur
+ * mal formée.
  */
 import {
   RETURN_POLICY,
@@ -10,7 +11,9 @@ import {
 
 const valide = () => ({
   country: 'FR',
-  returnWindowDays: 30,
+  returnWindowDays: 14,
+  returnShipmentDays: 14,
+  refundDays: 14,
   returnMethod: 'by_mail',
   returnFeesPaidBy: 'customer',
   returnFeesWaivedFor: ['item_defect', 'seller_error'],
@@ -18,7 +21,7 @@ const valide = () => ({
 });
 
 describe('Politique de retour — valeurs décidées', () => {
-  it('30 jours après réception, retour à la charge du client sauf défaut ou erreur, remboursement par le moyen d’origine', () => {
+  it('14 jours après réception, renvoi et remboursement sous 14 jours, retour à la charge du client sauf défaut ou erreur, remboursement par le moyen d’origine', () => {
     expect(RETURN_POLICY).toEqual(valide());
   });
 
@@ -37,7 +40,9 @@ describe('Politique de retour — valeurs décidées', () => {
 describe('Politique de retour — schéma', () => {
   it.each([
     ['délai nul', { returnWindowDays: 0 }],
-    ['délai non entier', { returnWindowDays: 30.5 }],
+    ['délai non entier', { returnWindowDays: 14.5 }],
+    ['délai de renvoi nul', { returnShipmentDays: 0 }],
+    ['délai de remboursement nul', { refundDays: 0 }],
     ['autre pays', { country: 'BE' }],
     ['retour en magasin', { returnMethod: 'in_store' }],
     ['retour à la charge du vendeur', { returnFeesPaidBy: 'seller' }],

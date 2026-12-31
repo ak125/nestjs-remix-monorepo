@@ -203,7 +203,9 @@ export function CheckoutOrderSummary({
       {cart.items.some((item: CartItemType) => item.has_consigne) && (
         <div className="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-100">
           <p className="text-xs text-amber-800">
-            Les consignes seront remboursées lors du retour des pièces usagées
+            Consigne remboursée en entier si l'ancienne pièce nous revient dans
+            les 30 jours après la réception. Passé ce délai, elle n'est pas
+            remboursée.
           </p>
         </div>
       )}
@@ -275,6 +277,8 @@ export function CheckoutOrderSummary({
       <div className="mt-4">
         <Link
           to="/cart"
+          // Navigation document : voir CartSidebarSimple.
+          reloadDocument
           className="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-xl text-sm font-medium transition-colors"
         >
           <svg

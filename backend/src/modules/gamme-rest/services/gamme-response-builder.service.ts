@@ -8,6 +8,7 @@ import {
 } from './gamme-data-transformer.service';
 import { GammeRpcService } from './gamme-rpc.service';
 import { BuyingGuideDataService } from './buying-guide-data.service';
+import { isR1NoindexFollow } from '../../seo/services/r1-noindex.config';
 import { ReferenceService } from '../../seo/services/reference.service';
 import { SeoTitleEngineService } from '../../seo/services/seo-title-engine.service';
 import { ResolvedPageSeo } from '../../seo/types/resolved-seo-field';
@@ -15,26 +16,38 @@ import { SeoChainOrchestratorService } from '../../seo/services/chain/seo-chain-
 import { SeoFeatureFlagRegistry } from '../../seo/registries/seo-feature-flag.registry';
 import { buildPieceVehicleUrlRaw } from '../../../common/utils/url-builder.utils';
 import { stripHtmlForMeta } from '../../../utils/html-entities';
+import { readWithImageCredit } from '@common/utils/image-credit.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import {
   buildGammeImageUrl,
   buildModelImageUrl,
   buildProxyImageUrl,
-  buildEquipementierLogoUrl,
   IMAGE_CONFIG,
 } from '../../catalog/utils/image-urls.utils';
 import {
   normalizeR1Images,
   type NormalizeResult,
+  type RawR1ImageRow,
 } from '../utils/r1-image-normalizer';
+import {
+  MAX_BLOCKS,
+  MAX_LINKS_PER_BLOCK,
+  type R1RelatedBlockKind,
+  type R1RelatedBlocksPayload,
+  type R1RelatedLink,
+} from '../types/r1-related-links.types';
 import { R1RelatedResourcesService } from './r1-related-resources.service';
 import {
+  ANCHOR_RE,
+  HREF_ATTR_RE,
   R6GuideLinkPolicyService,
   applyGuideLinkRuleToBlocks,
   applyGuideLinkRuleToHtml,
   resolveGuideLink,
 } from '../../seo/services/r6-guide-link-policy.service';
 import {
+  R4_CONSOLIDATION_OFF,
+  type R4ConsolidationSnapshot,
   InternalLinkingService,
   R4ConsolidationPolicyService,
   applyReferenceLinkRuleToHtml,
@@ -168,17 +181,36 @@ export class GammeResponseBuilderService {
         stars: string;
       }>;
     };
-    // Extraire les noms de marques depuis top_brands (pré-calculé, trié par notoriété)
-    const brandNames = (gammeStats.top_brands || [])
-      .map((b) => b.name)
-      .filter((n): n is string => !!n);
+    // Marques : la même lecture des pièces en vente pour toutes les gammes. Les
+    // agrégats SEO (top_brands) ne prouvent ni une offre active ni la première
+    // monte : ils ne servent pas de repli.
+    const offeredBrands = await this.rpcService.getPageBrands(
+      pgIdNum,
+      aggregatedData?.offered_brands,
+    );
+    // Titre et description : les marques en vente seulement, celles de top_brands
+    // d'abord et dans son ordre (notoriété). Aucune marque en vente = aucun nom.
+    const offeredNames = new Set(
+      (offeredBrands ?? []).flatMap((b) => b.pm_name || []),
+    );
+    const brandNames = [
+      ...new Set([
+        ...(gammeStats.top_brands || [])
+          .map((b) => b.name)
+          .filter((n) => offeredNames.has(n)),
+        ...offeredNames,
+      ]),
+    ];
+    // Liste lue et vide : rien en vente, donc aucun nombre de références ni de
+    // véhicules. Lecture en échec (null) : les nombres restent.
+    const titleStats = offeredBrands?.length === 0 ? {} : gammeStats;
     const seoResolved = this.seoTitleEngine.resolve({
       pgNameSite,
       pgNameMeta,
       seoData: seoData as Parameters<
         typeof this.seoTitleEngine.resolve
       >[0]['seoData'],
-      gammeStats,
+      gammeStats: titleStats,
       brandNames,
     });
     const legacyTitle = this.transformer.contentCleaner(seoResolved.title);
@@ -199,7 +231,7 @@ export class GammeResponseBuilderService {
         seoData: seoData as Parameters<
           typeof this.seoTitleEngine.resolve
         >[0]['seoData'],
-        gammeStats,
+        gammeStats: titleStats,
         brandNames,
       });
       this.logSeoFieldGateDiffGamme(
@@ -292,15 +324,23 @@ export class GammeResponseBuilderService {
     let r1Images: NormalizeResult['images'] = {};
     try {
       const sbClient = this.buyingGuideService.getSupabaseClient();
-      const { data: allApproved } = await sbClient
-        .from('__seo_r1_image_prompts')
-        .select(
-          'rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at',
-        )
-        .eq('rip_pg_id', pgIdNum)
-        .eq('rip_status', 'approved')
-        .not('rip_image_url', 'is', null)
-        .order('rip_updated_at', { ascending: false });
+      const { data: allApproved, error: imagesError } =
+        await readWithImageCredit(
+          (creditColumn) =>
+            sbClient
+              .from('__seo_r1_image_prompts')
+              .select<
+                string,
+                RawR1ImageRow
+              >(`rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at${creditColumn}`)
+              .eq('rip_pg_id', pgIdNum)
+              .eq('rip_status', 'approved')
+              .not('rip_image_url', 'is', null)
+              .order('rip_updated_at', { ascending: false }),
+          `R1 pg_id=${pgIdNum}`,
+          this.logger,
+        );
+      if (imagesError) throw new Error(imagesError.message);
 
       const normalized = normalizeR1Images(allApproved ?? [], {
         pgId: pgIdNum,
@@ -313,26 +353,22 @@ export class GammeResponseBuilderService {
     }
 
     // ── R1 Related Resources: maillage contextuel ──
-    let relatedResources: {
-      blocks: Array<{
-        kind: string;
-        heading: string;
-        items: Array<{
-          kind: string;
-          title: string;
-          href: string;
-          reason: string;
-          score: number;
-        }>;
-      }>;
-    } = { blocks: [] };
+    const isSpringPage = pgIdNum === 188 && pgAlias === 'ressort-de-suspension';
+    let springLinksDegraded = false;
+    let relatedResources: R1RelatedBlocksPayload = { blocks: [] };
     try {
-      relatedResources = await this.relatedResources.buildRelatedBlocks(
+      const resources = await this.relatedResources.buildRelatedBlocks(
         pgIdNum,
         pgAlias,
         pgNameSite,
+        { throwOnReadError: isSpringPage },
       );
+      if (isSpringPage && !this.hasUsableRelatedBlocks(resources)) {
+        throw new Error('Invalid R1 related links');
+      }
+      relatedResources = resources;
     } catch (e) {
+      springLinksDegraded = isSpringPage;
       this.logger.warn(
         `[R1-LINKS] related blocks failed pg_id=${pgIdNum}: ${e}`,
       );
@@ -355,6 +391,7 @@ export class GammeResponseBuilderService {
       ? resolveGuideLink(pgAlias, guideLinkSnapshot, guideLinkCtx)
       : null;
     if (buyingGuideHref) guideLinkCtx.linkedPaths.add(buyingGuideHref);
+    let relatedR4: R4ConsolidationSnapshot | undefined;
     let guideLinksChanged = 0;
     let gammeLinksDegraded = false;
     if (pageContent) {
@@ -379,6 +416,7 @@ export class GammeResponseBuilderService {
       // Liens vers les pages R4 redirigées (mandat ER) : vers leur page conseils.
       // Garde en panne : même marqueur que les liens de gamme, réponse non cachée.
       const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       const r4Links = applyReferenceLinkRuleToHtml(
         pageContent,
@@ -407,16 +445,17 @@ export class GammeResponseBuilderService {
       );
     }
 
-    // 🎯 RÈGLE SEO: G1/G2 (pg_level='1') = INDEX, G3 = NOINDEX
-    // pg_level='1' = gammes prioritaires (G1) ou importantes (G2)
-    // pg_level≠'1' = gammes secondaires (G3)
     const seoValidation = (aggregatedData?.seo_validation || {
       family_count: 0,
       gamme_count: 0,
     }) as { family_count: number; gamme_count: number };
-    // pg_level est TEXT en BDD ('1' ou '2'), '1' = INDEX
-    const isG1orG2 = String(pgLevel) === '1';
-    const pageRobots = isG1orG2 ? 'index, follow' : 'noindex, nofollow';
+    const noindexFollow = isR1NoindexFollow(pgIdNum);
+    const isIndexable = !noindexFollow && String(pgLevel) === '1';
+    const pageRobots = noindexFollow
+      ? 'noindex, follow'
+      : isIndexable
+        ? 'index, follow'
+        : 'noindex, nofollow';
     const canonicalLink = `pieces/${pgAlias}-${pgIdNum}.html`;
 
     // Traitement données
@@ -431,30 +470,22 @@ export class GammeResponseBuilderService {
         pg_img: thumbnails.get(p.pg_id) ?? null,
       })),
     );
-    // Equipementiers: prefer top_brands (real data) over __seo_equip_gamme (manual/stale)
-    let equipementiers =
-      this.transformer.processEquipementiers(equipementiersRaw);
-
-    // If top_brands has more brands than __seo_equip_gamme, use top_brands instead
-    const topBrands = gammeStats.top_brands || [];
-    if (topBrands.length > equipementiers.length) {
-      const selectedBrands = topBrands
-        .filter((b) => b.name && b.count > 0)
-        .slice(0, 6);
-      // top_brands (gamme_stats) ne porte pas le logo → enrichissement depuis
-      // pieces_marque (logos réels) via buildEquipementierLogoUrl (DEFAULT_LOGO si
-      // absent). Sans ça l'image était `null` → <img> sans src → logo manquant.
-      const logoMap = await this.rpcService.getEquipementierLogos(
-        selectedBrands.map((b) => b.name),
-      );
-      equipementiers = selectedBrands.map((b) => ({
-        title: b.name,
-        description: `${b.count} références disponibles — équipementier ${b.top === '1' ? 'première monte (OE)' : 'qualité équivalente OE'}`,
-        image: buildEquipementierLogoUrl(
-          logoMap.get(b.name.toUpperCase()) ?? null,
-        ),
-      }));
-    }
+    // Textes par marque : gardés là où la page les servait déjà, c'est-à-dire
+    // quand cette liste n'était pas remplacée par les agrégats.
+    const brandTexts = new Map(
+      (gammeStats.top_brands?.length ?? 0) > equipementiersRaw.length
+        ? []
+        : equipementiersRaw.map((row) => [
+            String(row.seg_pm_id || row.pm_id),
+            row.seg_content || row.content,
+          ]),
+    );
+    const equipementiers = this.transformer.processEquipementiers(
+      (offeredBrands ?? []).map((brand) => ({
+        ...brand,
+        seg_content: brandTexts.get(String(brand.pm_id)),
+      })),
+    );
 
     // ✅ Utilise fonctions centralisées depuis image-urls.utils.ts
 
@@ -765,8 +796,16 @@ export class GammeResponseBuilderService {
 
     // 🚀 LCP V9: Start reference lookup early (runs in parallel with buying guide)
     const referencePromise = this.referenceService
-      .getByPgId(pgIdNum)
-      .catch(() => null);
+      .getByPgId(pgIdNum, { throwOnReadError: isSpringPage })
+      .catch(() => {
+        if (isSpringPage) {
+          springLinksDegraded = true;
+          this.logger.warn(
+            `[R1-LINKS] reference lookup failed pg_id=${pgIdNum}`,
+          );
+        }
+        return null;
+      });
 
     // 🔧 Fetch CNIT/Type Mine codes for all motorisations (parallel with buying guide)
     const uniqueTypeIds = [
@@ -890,7 +929,9 @@ export class GammeResponseBuilderService {
     const ref = await referencePromise;
     if (ref && ref.definition) {
       // Page R4 redirigée (mandat ER) : lien vers sa page conseils.
-      const r4Snapshot = await this.r4Consolidation.getSnapshot();
+      const r4Snapshot =
+        relatedR4 ?? (await this.r4Consolidation.getSnapshot());
+      if (isSpringPage) relatedR4 = r4Snapshot;
       if (r4Snapshot.degraded) gammeLinksDegraded = true;
       referenceData = {
         slug: ref.slug,
@@ -905,6 +946,33 @@ export class GammeResponseBuilderService {
             )
           : ref.canonicalUrl,
       };
+    }
+
+    // Le conseil 854 compare les deux pièces, sans devenir le guide de la 188.
+    if (
+      isSpringPage &&
+      !springLinksDegraded &&
+      guideLinkSnapshot.conseilsAliases.has('amortisseur')
+    ) {
+      // Sans texte ni encart, un bloc peut être le seul lien vers une R4.
+      if (
+        !relatedR4 &&
+        relatedResources.blocks.some((block) =>
+          block.items.some((item) => item.href.startsWith('/reference-auto/')),
+        )
+      ) {
+        relatedR4 = await this.r4Consolidation.getSnapshot();
+        if (relatedR4.degraded) gammeLinksDegraded = true;
+      }
+      if (!relatedR4?.degraded) {
+        this.addAmortisseurLink(
+          relatedResources,
+          guideLinkCtx.linkedPaths,
+          pageContent,
+          relatedR4,
+          referenceData?.canonicalUrl,
+        );
+      }
     }
 
     // 🔧 Await CNIT/Type Mine codes and build technicalCodes
@@ -1072,7 +1140,7 @@ export class GammeResponseBuilderService {
         familyCount: seoValidation.family_count,
         gammeCount: seoValidation.gamme_count,
         relfollow: String(pgRelfollow) === '1' ? 1 : 0,
-        isIndexable: isG1orG2,
+        isIndexable,
         robots: pageRobots,
         pgLevel: pageData.pg_level,
         pgRelfollow: pageData.pg_relfollow,
@@ -1106,6 +1174,7 @@ export class GammeResponseBuilderService {
         motorisations_blog_count: motorisationsBlog.length,
         catalogue_famille_count: catalogueFiltres.length,
         equipementiers_count: equipementiers.length,
+        equipementiers_degraded: offeredBrands === null ? 1 : 0,
         conseils_count: conseils.length,
         informations_count: informations.length,
         guide_available: guideAchat ? 1 : 0,
@@ -1118,11 +1187,104 @@ export class GammeResponseBuilderService {
         buying_guide_gate_reasons: antiWikiGate.ok
           ? null
           : antiWikiGate.reasons.join(','),
-        // 1 : liens de gamme non vérifiés (repli) ou garde R4 en panne —
-        // réponse à ne pas cacher.
-        gamme_links_degraded: gammeLinksDegraded ? 1 : 0,
+        // Une réponse dont le maillage reste à vérifier ne doit pas être cachée.
+        gamme_links_degraded: gammeLinksDegraded || springLinksDegraded ? 1 : 0,
       },
     };
+  }
+
+  // Le cache RPC peut contenir un JSON incomplet malgré son type déclaré.
+  // Vérifier avant le décompte et la résolution de chaque adresse.
+  private hasUsableRelatedBlocks(payload: R1RelatedBlocksPayload): boolean {
+    const kinds = new Set<R1RelatedBlockKind>([
+      'avoid-confusion',
+      'buying-guide',
+      'understand-maintain',
+      'compatible-parts',
+    ]);
+    const text = (value: unknown) =>
+      typeof value === 'string' && value.trim().length > 0;
+    return (
+      Array.isArray(payload?.blocks) &&
+      payload.blocks.length <= MAX_BLOCKS &&
+      payload.blocks.every(
+        (block) =>
+          kinds.has(block?.kind) &&
+          text(block.heading) &&
+          Array.isArray(block.items) &&
+          block.items.length <= MAX_LINKS_PER_BLOCK &&
+          block.items.every(
+            (item) =>
+              kinds.has(item?.kind) &&
+              typeof item.href === 'string' &&
+              item.href.startsWith('/') &&
+              !item.href.startsWith('//') &&
+              !/[\\\s]/.test(item.href) &&
+              text(item.title) &&
+              typeof item.reason === 'string' &&
+              Number.isFinite(item.score),
+          ),
+      )
+    );
+  }
+
+  private addAmortisseurLink(
+    { blocks }: R1RelatedBlocksPayload,
+    linkedPaths: ReadonlySet<string>,
+    html: string | null | undefined,
+    snapshot: R4ConsolidationSnapshot | undefined,
+    referenceHref?: string | null,
+  ): void {
+    const href = '/blog-pieces-auto/conseils/amortisseur';
+    const targets = new Set([href]);
+    if (snapshot?.enabled) {
+      for (const [slug, target] of snapshot.redirects) {
+        if (target !== href) continue;
+        // L'adresse R4 avant redirection se construit via l'API publique SEO.
+        const source = referenceLinkPath(slug, R4_CONSOLIDATION_OFF, href);
+        if (source) targets.add(source);
+      }
+    }
+    const isGuide = (value?: string | null) => {
+      if (!value) return false;
+      const origin = 'https://www.automecanik.com';
+      const url = URL.parse(value, origin);
+      if (url?.origin !== origin) return false;
+      const path = url.pathname.replace(/\/$/, '');
+      return targets.has(path);
+    };
+    if (
+      linkedPaths.has(href) ||
+      isGuide(referenceHref) ||
+      blocks.some((block) => block.items.some((item) => isGuide(item.href)))
+    ) {
+      return;
+    }
+    // La règle R4 peut ajouter un lien conseils après le premier relevé R6.
+    for (const anchor of (html ?? '').matchAll(ANCHOR_RE)) {
+      if (isGuide(HREF_ATTR_RE.exec(anchor[1])?.[3])) return;
+    }
+
+    const link: R1RelatedLink = {
+      kind: 'avoid-confusion',
+      title: 'Consulter le guide de l’amortisseur',
+      href,
+      reason:
+        'Comparez le rôle de chaque pièce et les points à contrôler avant de choisir.',
+      score: 0,
+    };
+    const existing = blocks.find((block) => block.kind === link.kind);
+    if (existing) {
+      if (existing.items.length < MAX_LINKS_PER_BLOCK) {
+        existing.items.push(link);
+      }
+    } else if (blocks.length < MAX_BLOCKS) {
+      blocks.push({
+        kind: link.kind,
+        heading: 'Ressort de suspension ou amortisseur ?',
+        items: [link],
+      });
+    }
   }
 
   /**

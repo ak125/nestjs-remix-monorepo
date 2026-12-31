@@ -41,6 +41,7 @@ permissions:
 
 jobs:
   deploy-prod:
+    if: github.repository == 'ak125/nestjs-remix-monorepo' && github.actor_id == '46747147' && github.triggering_actor == 'ak125'
     name: 🚀 Deploy to PROD
     runs-on: [self-hosted, Linux, X64]
 

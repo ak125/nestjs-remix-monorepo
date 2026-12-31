@@ -3,16 +3,17 @@ import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BottomNav from "~/components/layout/BottomNav";
+import ContactLink from "~/components/layout/ContactLink";
 import {
   MobileBottomBar,
   MobileBottomBarSpacer,
 } from "~/components/layout/MobileBottomBar";
-import ChatWidget from "~/components/rag/ChatWidget";
 
 /**
  * Mandat IC-10 : le menu du bas coupait les boutons de la barre d'actions. Sa
- * hauteur était publiée sans sa marge ni sa bordure, et la bulle de discussion
- * ne connaissait pas la barre.
+ * hauteur était publiée sans sa marge ni sa bordure. Le lien « Contact » est
+ * rangé dans le menu du bas (bottom-nav-places.test.tsx) et ne change la hauteur
+ * d'aucune barre.
  */
 vi.mock("~/hooks/useRootData", () => ({ useRootCart: () => null }));
 
@@ -39,7 +40,6 @@ beforeEach(() => {
     },
   );
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(61);
-  Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   cleanup();
@@ -73,10 +73,29 @@ describe("Barres du bas sur mobile", () => {
     expect(container.innerHTML).toContain("var(--mobile-bottom-bar-height");
   });
 
-  it("la bulle de discussion se place au-dessus des barres", () => {
-    const { getByLabelText } = render(<ChatWidget />);
-    expect(getByLabelText("Ouvrir le chat").className).toContain(
-      "bottom-(--floating-bottom)",
-    );
+  it("le lien « Contact » laisse les hauteurs publiées inchangées", () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: () => (
+          <>
+            <MobileBottomBar>Payer</MobileBottomBar>
+            <BottomNav />
+            <ContactLink docked />
+          </>
+        ),
+      },
+    ]);
+    const { getByLabelText } = render(<Stub />);
+    measure();
+    // Deux barres mesurées, pas une de plus : le lien est posé sur le menu.
+    expect(notify).toHaveLength(2);
+    expect(published("--bottom-nav-height")).toBe("61px");
+    expect(published("--mobile-bottom-bar-height")).toBe("61px");
+    expect(
+      getByLabelText("Navigation mobile").contains(
+        getByLabelText("Nous écrire : formulaire de contact"),
+      ),
+    ).toBe(false);
   });
 });

@@ -388,6 +388,20 @@ export default function ContactPage() {
     }
   }, [actionData?.fieldErrors]);
 
+  // La confirmation remplace le formulaire sans changer de page : le navigateur
+  // garde sa position de défilement, sous le message. Retour en haut sans
+  // animation (« instant » : useScrollBehavior met scroll-behavior: smooth sur
+  // <html>), puis focus sur le titre.
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+  const confirmedTicket = actionData?.success
+    ? actionData.ticketNumber
+    : undefined;
+  useEffect(() => {
+    if (!confirmedTicket) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    confirmationRef.current?.focus({ preventScroll: true });
+  }, [confirmedTicket]);
+
   // Gestion de l'upload progressif
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -437,7 +451,11 @@ export default function ContactPage() {
               </svg>
             </div>
 
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+            <h2
+              ref={confirmationRef}
+              tabIndex={-1}
+              className="text-2xl font-bold text-gray-900 mb-4 focus:outline-none"
+            >
               Message envoyé avec succès !
             </h2>
 

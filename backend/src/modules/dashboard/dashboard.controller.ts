@@ -32,7 +32,6 @@ interface DashboardStats {
     completionRate: number;
   };
   success: boolean;
-  error?: string;
 }
 
 interface ModuleStats {
@@ -60,31 +59,17 @@ export class DashboardController {
   async getStats(): Promise<DashboardStats> {
     this.logger.log('[DashboardController] GET /api/dashboard/stats avec SEO');
 
-    try {
-      // Utiliser la nouvelle méthode getAllStats qui inclut les statistiques SEO
-      const allStats = await this.dashboardService.getAllStats();
+    // Un échec de lecture sort en 5xx : CacheInterceptor garderait trois minutes
+    // une réponse 200, même avec success: false.
+    const allStats = await this.dashboardService.getAllStats();
 
-      const response = {
-        ...allStats,
-        success: true,
-      };
+    const response = {
+      ...allStats,
+      success: true,
+    };
 
-      this.logger.log('Dashboard stats response:', response);
-      return response;
-    } catch (error) {
-      this.logger.error('Error fetching dashboard stats:', error);
-      return {
-        totalOrders: 0,
-        completedOrders: 0,
-        pendingOrders: 0,
-        totalRevenue: 0,
-        totalUsers: 0,
-        activeUsers: 0,
-        totalSuppliers: 0,
-        success: false,
-        error: 'Failed to fetch dashboard statistics',
-      };
-    }
+    this.logger.log('Dashboard stats response:', response);
+    return response;
   }
 
   @Get('shipments')
@@ -151,21 +136,12 @@ export class DashboardController {
   @RequirePermission('canSeeFinancials')
   async getCommercialStats(): Promise<ModuleStats> {
     this.logger.log('[DashboardController] GET /api/dashboard/commercial');
-    try {
-      const stats = await this.dashboardService.getOrdersStats();
-      return {
-        ordersCount: stats.totalOrders,
-        totalRevenue: stats.totalRevenue,
-        status: 'active',
-      };
-    } catch (error) {
-      this.logger.error('Error fetching commercial stats:', error);
-      return {
-        ordersCount: 0,
-        totalRevenue: 0,
-        status: 'error',
-      };
-    }
+    const stats = await this.dashboardService.getOrdersStats();
+    return {
+      ordersCount: stats.totalOrders,
+      totalRevenue: stats.totalRevenue,
+      status: 'active',
+    };
   }
 
   @Get('expedition')

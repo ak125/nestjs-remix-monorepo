@@ -40,13 +40,6 @@ export class NotificationService {
   private initializeTemplates(): void {
     const templates: NotificationTemplate[] = [
       {
-        id: 'contact_received',
-        name: 'Contact Form Received',
-        subject: 'Nouveau message de contact reçu',
-        body: 'Un nouveau message de contact a été reçu de {{customerName}} ({{email}}).\n\nSujet: {{subject}}\nMessage: {{message}}',
-        variables: ['customerName', 'email', 'subject', 'message'],
-      },
-      {
         id: 'quote_requested',
         name: 'Quote Requested',
         subject: 'Nouvelle demande de devis',
@@ -167,34 +160,6 @@ export class NotificationService {
           responseTime: responseTime.toString(),
         },
       },
-    };
-
-    await this.sendNotification(payload);
-  }
-
-  async notifyStaffNewContact(contactData: {
-    customerName: string;
-    email: string;
-    subject: string;
-    message: string;
-    priority: 'urgent' | 'high' | 'normal' | 'low';
-  }): Promise<void> {
-    const payload: NotificationPayload = {
-      type: 'contact',
-      priority: contactData.priority,
-      title: 'Nouveau message de contact',
-      message: `Message de ${contactData.customerName} - ${contactData.subject}`,
-      metadata: {
-        template: 'contact_received',
-        variables: contactData,
-      },
-      actions: [
-        {
-          label: 'Répondre',
-          url: `/admin/support/contacts`,
-          style: 'primary',
-        },
-      ],
     };
 
     await this.sendNotification(payload);

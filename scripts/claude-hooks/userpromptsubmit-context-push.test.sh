@@ -199,7 +199,7 @@ run s13 "stock du fournisseur"
 check "U17 contenu injecté" 1 "$(has MARQUE-OUVERT)"
 
 echo "== U18 fiche au rôle non rédigé : écartée et tracée, réinjectée une fois rédigée"
-printf '# Module\n\n## Rôle\n<!-- À compléter -->\n_Section à rédiger._\n\nExports MARQUE-VIDE\n' > "$KNOWD/seo-control-plane.md"
+printf '# Module\n\n## Rôle\n<!-- À compléter -->\n_Section à rédiger._\n\n<!-- AUTO-GENERATED x -->\nExports MARQUE-VIDE\n<!-- END AUTO-GENERATED -->\n' > "$KNOWD/seo-control-plane.md"
 run s14 "$SEO"
 check "U18 deux fichiers injectés, sans la fiche vide" "2 0" "$(heads) $(has MARQUE-VIDE)"
 check "U18 STUB-SKIP tracé" 1 "$(command grep -c 'STUB-SKIP seo-control-plane.md' "$FIX/audit.log")"
@@ -222,6 +222,35 @@ done
 for q in "rédige un contenu R3 pour le filtre à huile" "améliore le contenu de la page freins" "contenus du guide à revoir" "crée une fiche wiki" "texte éditorial"; do
   k=$((k + 1)); run "s15-$k" "$q"; check "U19 wiki pour « $q »" 1 "$(has MARQUE-WIKI)"
 done
+
+echo "== U21 Rôle non rédigé mais piège écrit : fiche injectée"
+printf '# Module\n\n## Rôle\n<!-- À compléter -->\n_Section à rédiger._\n\n<!-- AUTO-GENERATED x -->\n### Exports\n- `X`\n<!-- END AUTO-GENERATED -->\n\n## Gotchas\n- MARQUE-PIEGE-SEUL\n' > "$KNOWD/seo-control-plane.md"
+run s21 "$SEO"
+check "U21 piège injecté" 1 "$(has MARQUE-PIEGE-SEUL)"
+printf '# Module\n\n## Rôle\n_Section à rédiger._\n\n<!-- AUTO-GENERATED x -->\n### Exports\n- MARQUE-VIDE\n<!-- END AUTO-GENERATED -->\n\n## Gotchas\n<!-- À compléter -->\n_Section à rédiger._\n' > "$KNOWD/seo-control-plane.md"
+run s21b "$SEO"
+check "U21 aucune section rédigée : écartée" 0 "$(has MARQUE-VIDE)"
+
+echo "== U22 troncature : lignes entières, UTF-8 valide, blocs refermés"
+accent() { printf '%s\n' "$1"; for i in $(seq 1 90); do printf 'règle %03d ééééééééééééééééééééééééé fin\n' "$i"; done; }
+for f in feedback_pricing_is_economic_governance_not_engine reference_supplier_remise_per_brand_per_subfamily feedback_never_sell_at_loss_pricing_invariant; do
+  cp "$MEMD/$f.md" "$FIX/sauve-$f"; accent "MARQUE-$f" > "$MEMD/$f.md"; done
+run s22 "$PRICING"
+check "U22 UTF-8 valide" valide "$(iconv -f UTF-8 -t UTF-8 "$O" >/dev/null 2>&1 && echo valide)"
+check "U22 aucune règle coupée" 0 "$(command grep '^règle' "$O" | command grep -vc ' fin$')"
+check "U22 nombre pair de délimiteurs" 0 "$(( $(command grep -c '^~~~$' "$O") % 2 ))"
+check "U22 troncature annoncée" 1 "$(has 'contexte tronqué à 9000 o total')"
+# La coupe tombe à un endroit différent à chaque variante : première ligne allongée de 3 o par fiche.
+pire=0; impairs=0; coupes=0
+for v in $(seq 1 24); do
+  for f in "$MEMD"/*pricing*.md "$MEMD"/reference_supplier_remise*.md; do sed -i '1s/^/123/' "$f"; done
+  run "s22-$v" "$PRICING"
+  o=$("$REAL_WC" -c < "$O"); [ "$o" -gt "$pire" ] && pire=$o
+  coupes=$((coupes + $(has 'contexte tronqué à 9000 o total')))
+  impairs=$((impairs + $(command grep -c '^~~~$' "$O") % 2))
+done
+check "U22 sortie entière ≤ 9000 o sur 24 coupes, avis et fermeture compris" "24 oui 0" "$coupes $([ "$pire" -le 9000 ] && echo oui || echo "$pire o") $impairs"
+for f in "$FIX"/sauve-*; do cp "$f" "$MEMD/${f#"$FIX"/sauve-}.md"; done
 
 echo
 if [[ $FAIL -ne 0 ]]; then echo "TESTS EN ÉCHEC"; exit 1; else echo "TOUS LES TESTS PASSENT"; fi

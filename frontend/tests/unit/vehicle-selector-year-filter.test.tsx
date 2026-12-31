@@ -208,6 +208,11 @@ describe.each(["mobile-premium", "compact", "full"] as const)(
       fireEvent.click(lien()!);
       await waitFor(() => expect(motorisations()).toHaveLength(3));
       fireEvent.change(liste(3), { target: { value: "19048" } });
+      // Choisir une motorisation ne valide rien : c'est le bouton qui transmet le choix.
+      expect(onVehicleSelect).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Rechercher des pièces" }),
+      );
       expect(getVehicleClient()).toMatchObject({ type_id: 19048 });
       expect(getVehicleClient()).not.toHaveProperty("year");
       expect(onVehicleSelect.mock.calls[0][0]).not.toHaveProperty("year");

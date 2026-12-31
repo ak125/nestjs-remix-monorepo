@@ -44,7 +44,7 @@ export const R1TrustStrip = memo(function R1TrustStrip() {
               {returnWindowLabel(returnPolicy)}
             </p>
             <p className="text-xs text-gray-500 leading-tight mt-0.5">
-              Satisfait ou remboursé
+              Sans donner de motif
             </p>
           </div>
         </div>

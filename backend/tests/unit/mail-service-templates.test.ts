@@ -4,7 +4,8 @@
  *  - le gabarit `generic` (titre + texte) est rendu dans la mise en page
  *    commune, comme les autres ;
  *  - les valeurs de contexte insérées dans le HTML sont échappées ;
- *  - le lien de réinitialisation du mot de passe reste tel quel.
+ *  - le lien de réinitialisation du mot de passe reste tel quel ;
+ *  - l'avis interne d'une demande de contact part vers la boîte expéditrice.
  *
  * Transport non configuré et `doSend` espionné : rien n'est envoyé.
  */
@@ -137,5 +138,53 @@ describe('MailService.sendMail — gabarits nommés', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('Unknown email template'),
     );
+  });
+
+  describe('avis interne : nouvelle demande de contact', () => {
+    const request = {
+      ticketId: 'msg_test',
+      subject: 'Objet <u>saisi</u>',
+      name: '<i>Camille</i> Exemple',
+      email: 'camille@example.test',
+      phone: '01 00 00 00 00',
+      message: 'Bonjour,\n<a href="https://example.test">lien</a>',
+    };
+
+    it('part vers la boîte expéditrice, objet sans texte saisi', async () => {
+      const { service, doSend } = makeService();
+      await service.sendContactRequestNotice(request);
+
+      expect(doSend).toHaveBeenCalledTimes(1);
+      const [to, subject] = doSend.mock.calls[0];
+      expect(to).toBe((service as unknown as { fromEmail: string }).fromEmail);
+      expect(subject).toBe(
+        'Nouvelle demande de contact msg_test - Automecanik',
+      );
+    });
+
+    it('reprend la demande, tout échappé', async () => {
+      const { service, doSend } = makeService();
+      await service.sendContactRequestNotice(request);
+      const html = doSend.mock.calls[0][2];
+
+      for (const text of [
+        'msg_test',
+        'Objet &lt;u&gt;saisi&lt;/u&gt;',
+        '&lt;i&gt;Camille&lt;/i&gt; Exemple',
+        'camille@example.test',
+        '01 00 00 00 00',
+        'Bonjour,\n&lt;a href=&quot;https://example.test&quot;&gt;lien&lt;/a&gt;',
+      ])
+        expect(html).toContain(text);
+      for (const raw of ['<u>', '<i>', '<a href="https://example.test">'])
+        expect(html).not.toContain(raw);
+    });
+
+    it('sans téléphone : pas de ligne vide', async () => {
+      const { service, doSend } = makeService();
+      await service.sendContactRequestNotice({ ...request, phone: undefined });
+
+      expect(doSend.mock.calls[0][2]).not.toContain('Téléphone');
+    });
   });
 });

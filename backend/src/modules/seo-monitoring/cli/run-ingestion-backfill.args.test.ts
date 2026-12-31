@@ -1,7 +1,10 @@
 /**
  * Garde-fous du rattrapage CLI — plan seul par défaut, refus explicites.
  */
-import { parseBackfillArgs } from './run-ingestion-backfill.args';
+import {
+  ga4RereadDryRunCommand,
+  parseBackfillArgs,
+} from './run-ingestion-backfill.args';
 
 const ctx = {
   todayUtc: '2026-09-11',
@@ -23,7 +26,27 @@ describe('parseBackfillArgs', () => {
         from: '2026-08-14',
         to: '2026-08-25',
         apply: false,
+        refresh: false,
         rangeDays: 12,
+      },
+    });
+  });
+
+  it('commande à blanc d’une date GA4 partielle : acceptée telle quelle, relecture sans écriture', () => {
+    const command = ga4RereadDryRunCommand('2026-08-20');
+    expect(command).toBe(
+      'node dist/modules/seo-monitoring/cli/run-ingestion-backfill.js --source ga4 --from 2026-08-20 --to 2026-08-20 --refresh',
+    );
+    const r = parseBackfillArgs(argv(command).slice(2), ctx);
+    expect(r).toEqual({
+      ok: true,
+      args: {
+        source: 'ga4',
+        from: '2026-08-20',
+        to: '2026-08-20',
+        apply: false,
+        refresh: true,
+        rangeDays: 1,
       },
     });
   });
@@ -79,6 +102,12 @@ describe('parseBackfillArgs', () => {
       '--source gsc --from 2026-07-01 --to 2026-08-01',
       ctx,
       'découper',
+    ],
+    [
+      '--refresh hors GA4',
+      '--source gsc --from 2026-08-01 --to 2026-08-02 --refresh',
+      ctx,
+      '--refresh',
     ],
     [
       'option inconnue',

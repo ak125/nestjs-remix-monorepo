@@ -11,6 +11,8 @@ import {
 } from "~/utils/remix-application-port";
 import { returnFaqAnswer } from "~/utils/return-policy-wording";
 
+import { SHIPPING_DELAY } from "~/utils/shipping-delay";
+
 // ─── Image proxy paths ───────────────────────────────────
 export const IMG_PROXY_LOGOS =
   "/img/uploads/constructeurs-automobiles/marques-logos";
@@ -307,7 +309,7 @@ const FAQ_FALLBACK: Array<{
   },
   {
     q: "Quels sont les délais de livraison ?",
-    a: "Expédition sous 24-48h ouvrées via Colissimo, DHL ou GLS. Point relais disponible.",
+    a: `${SHIPPING_DELAY} via Colissimo, DHL ou GLS. Point relais disponible.`,
     shippingRule: true,
   },
   {
@@ -351,6 +353,9 @@ export function buildFaqFallback(
   }));
 }
 
+/** Nombre de gammes visibles par famille avant dépliage. */
+export const HOME_GAMMES_PREVIEW = 3;
+
 // ─── Shared types ────────────────────────────────────────
 export interface CatalogFamily {
   mf_id: number;
@@ -362,7 +367,7 @@ export interface CatalogFamily {
   gammes: Array<{ name: string; link: string }>;
   /** Total gammes count (may exceed gammes.length when SSR-trimmed) */
   gammes_count?: number;
-  /** Every gamme of the family, for the catalogue search (gammes is SSR-trimmed) */
+  /** Liste complète pour le compteur, le dépliage et la recherche. */
   searchGammes?: Array<{ name: string; link: string }>;
 }
 

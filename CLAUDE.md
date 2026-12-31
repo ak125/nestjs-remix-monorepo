@@ -108,8 +108,13 @@ devient une archive.
   `security-hooks.md` pour les avertissements du plugin advisory ;
   `context7.md` pour une API externe incertaine ; `agent-doc-search.md` pour la recherche.
   Les hooks de protection du dépôt restent distincts du plugin advisory.
-- R3 éditorial relève de `automecanik-digital-intelligence`, une correction
-  technique du domaine de code concerné. Clarifier si le périmètre reste ambigu.
+- **Revue des médias R1/R3.** Pour créer, améliorer ou relire un article R1 ou R3,
+  même « améliore cet article » ou « prépare un visuel », charger
+  `automecanik-digital-intelligence` et lire [la méthode §6](.claude/skills/automecanik-digital-intelligence/references/medias.md)
+  avant le plan. Résoudre la gamme et le rôle, exécuter [le contrôle](.claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs)
+  avant remise et joindre sa décision privée. Sans preuve, conserver le texte.
+  Aucun rendu automatique. Une correction technique relève du domaine de code
+  concerné. Clarifier si le périmètre reste ambigu.
   Charger uniquement le skill pertinent et ses références requises. Appel explicite
   seul pour `amk-no-prose`, `no-prose` et la relecture corrective `code-auto-review`.
   Garder les validations obligatoires, sans revue systématique.

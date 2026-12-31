@@ -24,12 +24,18 @@ on:
     paths:
       - 'workspaces/wiki/**'
       - 'scripts/wiki/**'
+      - 'scripts/seo/rag-lint.py'
+      - 'scripts/seo/rag-lint.test.py'
+      - 'scripts/seo/langue-francaise.json'
       - '.github/workflows/wiki-validate.yml'
   push:
     branches: [main]
     paths:
       - 'workspaces/wiki/**'
       - 'scripts/wiki/**'
+      - 'scripts/seo/rag-lint.py'
+      - 'scripts/seo/rag-lint.test.py'
+      - 'scripts/seo/langue-francaise.json'
       - '.github/workflows/wiki-validate.yml'
   schedule:
     # Lundi 03:00 UTC — drift detection wiki repo (after weekly canon-publish runs)
@@ -70,6 +76,12 @@ jobs:
           AUTOMECANIK_WIKI_PATH: ${{ github.workspace }}/automecanik-wiki
         run: |
           python3 monorepo/scripts/wiki/validate-gamme-diagnostic-relations.py --all
+
+      - name: Français obligatoire dans les fiches et les exports du WIKI
+        run: |
+          find automecanik-wiki/exports/seo automecanik-wiki/wiki automecanik-wiki/proposals \
+            \( -name '*.json' -o -name '*.md' \) ! -name '_*' ! -path '*/_*' -print0 \
+            | xargs -0 python3 monorepo/scripts/seo/rag-lint.py --francais
 
       - name: Generate JSON report (artifact)
         if: always()

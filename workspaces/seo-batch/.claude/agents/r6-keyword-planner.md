@@ -25,7 +25,7 @@ n'est pas documenté pour un sous-agent. Cet agent ne doit plus écrire en base.
 
 ## Impact runtime sur les pages servies
 
-`__seo_r6_keyword_plan` n'est lue par **aucune page servie** (absente de `SERVED_TABLES`). Lecteurs : `internal-seo-audit.controller.ts`, `admin-keyword-planner.controller.ts`, `scripts/seo/seo-readiness.ts`, `scripts/seo/batch-r6-keyword-plans.py`. Les lignes déjà écrites persistent.
+`__seo_r6_keyword_plan` n'est lue par **aucune page servie** (absente de `SERVED_TABLES`). Lecteurs : `internal-seo-audit.controller.ts`, `admin-keyword-planner.controller.ts`, `scripts/seo/seo-readiness.ts`. Les lignes déjà écrites persistent.
 
 Aucun runner cron/CI n'invoque cet agent (dispatch à la demande) et aucun appel n'a été observé
 dans les traces de session disponibles.

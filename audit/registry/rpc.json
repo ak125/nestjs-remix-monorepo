@@ -513,6 +513,30 @@
     {
       "args": [],
       "definedInMigrations": [
+        "20261213_seo_keyword_measure_provenance.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.__seo_keyword_measures_guard",
+      "language": "plpgsql",
+      "name": "__seo_keyword_measures_guard",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "trigger",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "pg_catalog",
+        "pg_temp"
+      ],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
+      "args": [],
+      "definedInMigrations": [
         "20260126_create_seo_observable.sql"
       ],
       "domain": "UNKNOWN",
@@ -2653,13 +2677,42 @@
         "20260427_gamme_page_cache_build_fn.sql"
       ],
       "domain": "UNKNOWN",
-      "id": "public.get_gamme_page_data_cached",
+      "id": "public.get_gamme_page_data_cached#sig:7e35db43",
       "language": "plpgsql",
       "name": "get_gamme_page_data_cached",
       "owner": "__unassigned__",
       "parseMode": "parsed",
       "parseWarnings": [],
       "returnType": "JSON",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/gamme-rest/services/gamme-rpc.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_pg_id",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_gamme_page_data_cached#sig:c19fc985",
+      "language": "plpgsql",
+      "name": "get_gamme_page_data_cached",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "json",
       "schema": "public",
       "schemaVersion": "1.0.0",
       "searchPath": [],
@@ -2696,7 +2749,7 @@
     {
       "args": [],
       "definedInMigrations": [
-        "20260621_get_homepage_families_definer_rpc.sql"
+        "20261227192000_homepage_public_gammes.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.get_homepage_families",
@@ -2709,13 +2762,46 @@
       "schema": "public",
       "schemaVersion": "1.0.0",
       "searchPath": [
-        "public"
+        "pg_catalog",
+        "pg_temp"
       ],
       "securityDefiner": true,
       "sourceConfidence": "high",
       "status": "LIVE",
       "usedBy": [
         "backend/src/modules/catalog/services/homepage-rpc.service.ts"
+      ]
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_family_id",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261227192000_homepage_public_gammes.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_homepage_family_gammes",
+      "language": "sql",
+      "name": "get_homepage_family_gammes",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "jsonb",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [
+        "pg_catalog",
+        "pg_temp"
+      ],
+      "securityDefiner": true,
+      "sourceConfidence": "high",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/catalog/services/catalog-hierarchy.service.ts"
       ]
     },
     {
@@ -3253,6 +3339,42 @@
       "sourceConfidence": "high",
       "status": "UNKNOWN",
       "usedBy": []
+    },
+    {
+      "args": [
+        {
+          "mode": "IN",
+          "name": "p_gamme_ids",
+          "type": "integer[]"
+        },
+        {
+          "mode": "IN",
+          "name": "p_limit",
+          "type": "integer"
+        }
+      ],
+      "definedInMigrations": [
+        "20261228_search_cheapest_pieces.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.get_search_cheapest_pieces",
+      "language": "sql",
+      "name": "get_search_cheapest_pieces",
+      "owner": "__unassigned__",
+      "parseMode": "partially_parsed",
+      "parseWarnings": [
+        "RETURNS clause not found in 1KB lookahead"
+      ],
+      "returnType": "",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "medium",
+      "status": "LIVE",
+      "usedBy": [
+        "backend/src/modules/search/services/search-simple.service.ts"
+      ]
     },
     {
       "args": [],
@@ -7920,6 +8042,27 @@
     {
       "args": [],
       "definedInMigrations": [
+        "20261227_gamme_offered_brands_prepared.sql"
+      ],
+      "domain": "UNKNOWN",
+      "id": "public.refresh_gamme_offered_brands",
+      "language": "plpgsql",
+      "name": "refresh_gamme_offered_brands",
+      "owner": "__unassigned__",
+      "parseMode": "parsed",
+      "parseWarnings": [],
+      "returnType": "integer",
+      "schema": "public",
+      "schemaVersion": "1.0.0",
+      "searchPath": [],
+      "securityDefiner": false,
+      "sourceConfidence": "high",
+      "status": "UNKNOWN",
+      "usedBy": []
+    },
+    {
+      "args": [],
+      "definedInMigrations": [
         "20260619_adr059_pr6c_mv_revoke_and_refresh_rpc.sql"
       ],
       "domain": "UNKNOWN",
@@ -8349,7 +8492,7 @@
         }
       ],
       "definedInMigrations": [
-        "20260518_seo_control_002_rpcs.sql"
+        "20261213_seo_conversion_rpc_url_pages_only.sql"
       ],
       "domain": "UNKNOWN",
       "id": "public.rpc_seo_conversion_v1",
@@ -8361,7 +8504,9 @@
       "returnType": "JSONB",
       "schema": "public",
       "schemaVersion": "1.0.0",
-      "searchPath": [],
+      "searchPath": [
+        "public"
+      ],
       "securityDefiner": false,
       "sourceConfidence": "high",
       "status": "UNKNOWN",

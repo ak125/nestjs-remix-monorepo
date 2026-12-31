@@ -12,6 +12,8 @@ import {
 interface BreadcrumbItemType {
   label: string;
   href?: string;
+  /** Navigation document (comme un `<a href>`) au lieu de la navigation React Router */
+  reloadDocument?: boolean;
 }
 
 interface PublicBreadcrumbProps {
@@ -86,6 +88,7 @@ export function PublicBreadcrumb({
                     <BreadcrumbLink asChild>
                       <Link
                         to={item.href}
+                        reloadDocument={item.reloadDocument}
                         className="flex items-center gap-1 hover:text-primary transition-colors"
                       >
                         {isHome && <Home className="h-4 w-4" />}

@@ -78,6 +78,7 @@ describe('mapExportBlockToDbBlock', () => {
         applies_to: { scope: 'motorization', key: 'engine:BXE' },
         last_verified_at: '2026-06-20T00:00:00Z',
         consumer_pages: ['R8_VEHICLE', 'R3_CONSEILS'],
+        warning_md: 'Attention.',
       }),
       0,
     );
@@ -91,10 +92,13 @@ describe('mapExportBlockToDbBlock', () => {
       'R3_CONSEILS',
     ]);
 
+    expect(withD3.content.warning_md).toBe('Attention.');
     const withoutD3 = mapExportBlockToDbBlock('vehicle:x', baseBlock(), 0);
     expect(withoutD3.content).not.toHaveProperty('evidence_type');
     expect(withoutD3.content).not.toHaveProperty('applies_to');
     expect(withoutD3.content).not.toHaveProperty('consumer_pages');
+    expect(withoutD3.content).not.toHaveProperty('mountings');
+    expect(withoutD3.content).not.toHaveProperty('warning_md');
   });
 
   it('content_hash : stable pour un contenu identique, distinct sinon (no-op detection par bloc)', () => {

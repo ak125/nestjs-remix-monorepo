@@ -171,9 +171,6 @@ Disallow: /
 User-agent: ClaudeBot
 Disallow: /
 
-User-agent: PerplexityBot
-Disallow: /
-
 User-agent: Google-Extended
 Disallow: /
 

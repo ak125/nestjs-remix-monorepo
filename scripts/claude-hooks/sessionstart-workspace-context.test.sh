@@ -43,7 +43,7 @@ mkrepo() {  # mkrepo <nom> <marqueur> [lignes TOP supplémentaires]
   cp "$HERE/check-memory-size.sh" "$r/$H/"
   # Injecter la racine à l'exécution. Le contrôle ci-dessous interdit toujours
   # toute référence littérale aux chemins en service, même si TMPDIR est sous HOME.
-  sed -e 's|/tmp/sessionstart-output.txt|${TEST_SHARED_OUT:?}|g' -e 's|/opt/automecanik/app|${TEST_ROOT:?}|g' \
+  sed -e "s|/tmp/upsc-dedup|$FIX/dedup|g" -e 's|/tmp/sessionstart-output.txt|${TEST_SHARED_OUT:?}|g' -e 's|/opt/automecanik/app|${TEST_ROOT:?}|g' \
     "$HOOK_SRC" > "$r/$H/hook.sh"
   if command grep -nE '/opt/automecanik|/tmp/sessionstart-output|/home/deploy' "$r/$H/hook.sh" "$r/$H/check-memory-size.sh"; then
     echo "ARRÊT — une copie vise encore une ressource en service (lignes ci-dessus)"; exit 2
@@ -82,9 +82,25 @@ check "S1 aucun fichier temporaire restant" 0 "$(left)"
 
 echo "== S2 manifeste > 2000 o : troncature et avertissement"
 check "S2 exit" 0 "$(run big "$FIX/s2" "$FIX/s2e")"
-check "S2 stdout tronqué à 2000 o" 2000 "$("$REAL_WC" -c < "$FIX/s2")"
+check "S2 stdout ≤ 2000 o" 1 "$([ "$("$REAL_WC" -c < "$FIX/s2")" -le 2000 ] && echo 1)"
+check "S2 interdits, incident et contrainte gardés, avis de coupe" "1 1 1 1" "$(for m in item-dns-1 item-inc-1 item-sc-1 'manifeste tronqué'; do command grep -c -- "$m" "$FIX/s2"; done | xargs)"
+check "S2 lignes entières" 0 "$(command grep -- '- remplissage' "$FIX/s2" | command grep -vcE 'octets-[0-9]+$')"
 check "S2 avertissement" 1 "$(command grep -c '> 2000 bytes' "$FIX/s2e")"
 check "S2 aucun fichier temporaire restant" 0 "$(left)"
+
+echo "== S2 bis : bornes 1 999, 2 000 et 2 001 o, lignes accentuées"
+base=$(s1=$("$REAL_WC" -c < "$FIX/s1"); echo "$s1")
+for cible in 1999 2000 2001; do
+  # Le marqueur `zzz-session-a` est remplacé par un marqueur de même longueur ; une ligne accentuée comble l'écart.
+  reste=$((cible - base - 3)); ligne=$(printf 'é%.0s' $(seq 1 $((reste / 2)))); [ $((reste % 2)) -eq 1 ] && ligne+=x
+  mkrepo "b$cible" zzz-session-c "- $ligne\\n"
+  run "b$cible" "$FIX/s2b" "$FIX/s2be" >/dev/null
+  o=$("$REAL_WC" -c < "$FIX/s2b")
+  coupe=$(command grep -c 'manifeste tronqué' "$FIX/s2b")
+  utf8=$(iconv -f UTF-8 -t UTF-8 "$FIX/s2b" >/dev/null 2>&1 && echo valide)
+  if [ "$cible" -le 2000 ]; then check "S2 bis $cible o : rendu entier" "$cible 0 valide" "$o $coupe $utf8"
+  else check "S2 bis $cible o : coupé, ≤ 2000 o, contrainte gardée" "1 1 valide 1" "$([ "$o" -le 2000 ] && echo 1) $coupe $utf8 $(command grep -c item-sc-1 "$FIX/s2b")"; fi
+done
 
 echo "== S3 deux sessions simultanées"
 run b "$FIX/expB" /dev/null >/dev/null
@@ -110,5 +126,23 @@ check "S5 stdout vide" 0 "$(DISABLE=1 run a "$FIX/s5" /dev/null >/dev/null; "$RE
 echo "== S6 ressources en service"
 check "S6 hook sans tampon partagé" 0 "$(command grep -c '/tmp/sessionstart-output' "$HOOK_SRC")"
 check "S6 /tmp/sessionstart-output.txt en service jamais touché" "$LIVE_BEFORE" "$(stat -c '%Y %s' /tmp/sessionstart-output.txt 2>/dev/null || echo absent)"
+
+echo "== S7 compression : l'état de dédup de cette session est oublié, pas celui des autres"
+mkdir -p "$FIX/dedup"
+evt() { jq -nc --arg s "$1" --arg i "$2" '{source: $s, session_id: $i, hook_event_name: "SessionStart"}'; }
+for source in startup resume compact; do
+  : > "$FIX/dedup/sid-1.seen"; : > "$FIX/dedup/sid-2.seen"
+  run a "$FIX/s7" /dev/null < <(evt "$source" sid-1) >/dev/null
+  attendu="présent présent"; [ "$source" = compact ] && attendu="absent présent"
+  check "S7 $source" "$attendu" "$(for i in 1 2; do [ -e "$FIX/dedup/sid-$i.seen" ] && echo présent || echo absent; done | xargs)"
+  check "S7 $source : manifeste émis" 0 "$(cmp -s "$FIX/s1" "$FIX/s7"; echo $?)"
+done
+: > "$FIX/sentinelle.seen"; run a "$FIX/s7" /dev/null < <(evt compact ../sentinelle) >/dev/null
+check "S7 identifiant hostile : rien effacé hors du dossier" 1 "$([ -e "$FIX/sentinelle.seen" ] && echo 1)"
+mkdir "$FIX/ailleurs"; : > "$FIX/ailleurs/sid-1.seen"; mv "$FIX/dedup" "$FIX/dedup-reel"; ln -s "$FIX/ailleurs" "$FIX/dedup"
+check "S7 dossier d'état remplacé par un lien : exit" 0 "$(run a "$FIX/s7" /dev/null < <(evt compact sid-1))"
+check "S7 dossier d'état remplacé par un lien : rien effacé, manifeste émis" "1 0" "$([ -e "$FIX/ailleurs/sid-1.seen" ] && echo 1) $(cmp -s "$FIX/s1" "$FIX/s7"; echo $?)"
+rm "$FIX/dedup"; mv "$FIX/dedup-reel" "$FIX/dedup"
+check "S7 entrée illisible : manifeste émis" 0 "$(run a "$FIX/s7" /dev/null < <(echo pas-du-json) >/dev/null; cmp -s "$FIX/s1" "$FIX/s7"; echo $?)"
 
 [ "$FAIL" = 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "DES TESTS ÉCHOUENT"; exit 1; }

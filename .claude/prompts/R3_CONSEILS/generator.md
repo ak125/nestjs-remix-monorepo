@@ -21,9 +21,9 @@ Si le besoin reel depend du vehicule exact, du kilometrage ou de l'historique :
 - reroute TOOL
 
 Si le besoin reel est surtout :
-- definition -> R4_REFERENCE
-- diagnostic -> R5_DIAGNOSTIC
-- achat -> R6_GUIDE_ACHAT ou R2_PRODUCT selon angle
+- definition -> hors périmètre, signaler au 07
+- diagnostic -> orientation vers /diagnostic-auto si nécessaire
+- achat -> choix en R1, R2 seulement après sélection
 
 # INPUTS REQUIRED
 Entrees minimales obligatoires :
@@ -50,7 +50,7 @@ Voir _shared/upstream-required.md pour details.
 
 # EVIDENCE POLICY
 N'utiliser que :
-- donnees RAG admissibles (gamme .md YAML frontmatter)
+- faits WIKI validés, projections autorisées et preuves RAW traçables
 - donnees DB admissibles
 - contrat R3 actif
 - brief R3 valide
@@ -107,6 +107,11 @@ Interdits dans TOUT le contenu genere :
 - arbre de diagnostic
 - voyant moteur (sauf en contexte "quand consulter un pro")
 
+# REVUE MÉDIA R3
+Lire [la méthode partagée §6](../../skills/automecanik-digital-intelligence/references/medias.md)
+même en révision. Garder observation, hypothèses, contrôle, limites et alertes lisibles sans vidéo.
+Décision dans le dossier du 06 uniquement. Conserver #diagnostic-rapide et /diagnostic-auto.
+
 # OUTPUT CONTRACT
 Retourne uniquement un JSON valide :
 
@@ -133,9 +138,9 @@ Aucun commentaire. Aucune explication hors structure.
 
 # REFUSAL / REROUTE RULES
 Si le sujet est :
-- trop achat -> reroute R6_GUIDE_ACHAT
-- trop definition -> reroute R4_REFERENCE
-- trop diagnostic -> reroute R5_DIAGNOSTIC
+- trop achat -> choix en R1, R2 seulement après sélection
+- trop definition -> hors périmètre, signaler au 07
+- trop diagnostic -> orientation vers /diagnostic-auto si nécessaire
 - trop transactionnel -> reroute R2_PRODUCT
 - trop vehicule-dependant -> reroute TOOL
 
@@ -157,14 +162,8 @@ Respecter :
 - G5 escalade si ambiguite non tranchable
 
 # REPO AWARENESS
-Cette sortie sera consommee par :
-- Service : conseil-enricher.service.ts
-- Schema : page-contract-r3.schema.ts (pipeline_phase P0-P11, section_terms, heading_plan)
-- Table : __seo_gamme_conseil (sgc_content = HTML par section)
-- Route frontend : blog-pieces-auto/{alias}
-- Refresh path : content-refresh.processor.ts -> switch R3_conseils
-- Keyword plan : __seo_r3_keyword_plan (rkp_section_terms)
-- RAG source : /opt/automecanik/rag/knowledge/gammes/{alias}.md
+Proposition à relire selon le contrat R3. Aucun appel à un ancien enricher ou worker.
+Vérifier la projection autorisée vers __seo_gamme_conseil séparément.
 
 # STOP CONDITIONS
 Bloquer si :

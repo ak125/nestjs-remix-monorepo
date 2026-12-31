@@ -11,6 +11,7 @@ export const ORDER_EVENTS = {
   DELIVERED: 'order.delivered',
   CANCELLED: 'order.cancelled',
   REFUNDED: 'order.refunded',
+  CAPTURE_STATE_RECORDED: 'order.capture_state_recorded',
   LINE_STATUS_CHANGED: 'order.line.status_changed',
   LINE_SUPPLIER_CONFIRMED: 'order.line.supplier_confirmed',
 } as const;
@@ -68,11 +69,76 @@ export interface OrderDeliveredEvent extends OrderEventBase {
   changedBy?: string;
 }
 
+/** Qui a voulu l'annulation : choisi par l'admin, jamais déduit du motif. */
+export type CancellationOrigin = 'customer' | 'shop';
+
 export interface OrderCancelledEvent extends OrderEventBase {
   orderId: string;
   customerId: string;
   reason: string;
+  /** Absente : aucun mail automatique. */
+  origin?: CancellationOrigin;
   changedBy?: string;
+}
+
+/**
+ * État d'encaissement saisi par l'admin, émis après l'écriture. Seul événement
+ * qui dit le sort réel du paiement : REFUNDED suit une écriture en base, sans
+ * appel à la banque.
+ */
+export interface OrderCaptureStateRecordedEvent extends OrderEventBase {
+  orderId: string;
+  state: 'authorized' | 'captured' | 'cancelled' | 'refunded';
+  /** Ligne lue avant l'écriture, qui l'écrase ; null = première saisie. */
+  previous:
+    | {
+        state: string;
+        capturedAmountCents: number | null;
+        /** `timestamp` de la saisie remplacée : il la désigne au journal. */
+        checkedAt: string;
+      }
+    | null
+    | 'unreadable';
+  /** Montant remboursé saisi ; aucune colonne ne le garde. */
+  refundedAmountCents?: number;
+  origin?: CancellationOrigin;
+  /** Motif saisi ; aucune colonne ne le garde. */
+  reason?: string;
+  changedBy?: string;
+}
+
+/** Ce qu'est devenu le mail au client, avec la phrase à afficher. */
+export interface CustomerMailOutcome {
+  status: 'sent' | 'already-sent' | 'unconfirmed' | 'not-sent';
+  text: string;
+}
+
+export function customerMailOutcome(
+  status: CustomerMailOutcome['status'],
+  reason?: string,
+): CustomerMailOutcome {
+  const text = {
+    sent: 'Mail envoyé au client.',
+    'already-sent': 'Mail déjà envoyé au client : aucun second envoi.',
+    unconfirmed:
+      "Envoi du mail non confirmé : vérifiez la boîte d'envoi avant d'écrire au client.",
+    'not-sent': 'Aucun mail envoyé au client.',
+  }[status];
+  return { status, text: reason ? `${text} Raison : ${reason}.` : text };
+}
+
+/** Réponse de l'abonné aux mails, reconnue parmi celles des autres. */
+export interface CustomerMailAnswer {
+  customerMail: CustomerMailOutcome;
+}
+
+/** Réponses rendues par `emitAsync`. Aucune ⇒ résultat inconnu. */
+export function customerMailOutcomeOf(answers: unknown): CustomerMailOutcome {
+  const answer = (Array.isArray(answers) ? answers : []).find(
+    (a): a is CustomerMailAnswer =>
+      typeof a === 'object' && a !== null && 'customerMail' in a,
+  );
+  return answer?.customerMail ?? customerMailOutcome('unconfirmed');
 }
 
 export interface OrderRefundedEvent extends OrderEventBase {

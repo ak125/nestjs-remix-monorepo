@@ -76,6 +76,7 @@ const r1Keys = (pgId: string) => [
   `gamme:resp:v2:r6c0.r4c1:${pgId}`,
   `gamme:resp:v2:r6c1:${pgId}`,
   `gamme:resp:v2:r6c1.r4c1:${pgId}`,
+  `gamme:brands:v2:${pgId}`,
 ];
 const R1_KEYS = r1Keys(PG_ID);
 const R3_KEYS = [

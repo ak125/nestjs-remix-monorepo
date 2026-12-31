@@ -170,8 +170,9 @@ export function CartItemRow({
                     </TooltipTrigger>
                     <TooltipContent>
                       <p className="max-w-[200px] text-xs">
-                        La consigne est remboursable à la restitution de
-                        l'ancienne pièce.
+                        Consigne remboursée en entier si l'ancienne pièce nous
+                        revient dans les 30 jours après la réception. Passé ce
+                        délai, elle n'est pas remboursée.
                       </p>
                     </TooltipContent>
                   </Tooltip>

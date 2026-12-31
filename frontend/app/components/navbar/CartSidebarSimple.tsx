@@ -234,6 +234,11 @@ export const CartSidebarSimple = memo(function CartSidebarSimple({
         {itemCount > 0 && (
           <Link
             to="/cart"
+            // Navigation document, pas navigation React Router : après un
+            // rechargement « manifest version mismatch » sur une page encore
+            // servie avec l'ancien manifeste, la route /cart n'est plus
+            // découvrable côté client et le panier ne s'affichait pas.
+            reloadDocument
             rel="nofollow"
             onClick={close}
             className="w-full py-3 px-4 bg-orange-500 hover:bg-orange-600 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-2"

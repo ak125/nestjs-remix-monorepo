@@ -206,9 +206,15 @@ export class RagImageManagementService extends SupabaseBaseService {
 
     const validSlots = [
       'HERO_IMAGE',
+      'S1_ROLE_IMAGE',
       'S2_SYMPTOM_IMAGE',
       'S3_SCHEMA_IMAGE',
       'S4D_SCHEMA_IMAGE',
+      'S4D_SCHEMA_IMAGE_2',
+      'S4R_FITTING_IMAGE',
+      'S4R_FITTING_IMAGE_2',
+      'S4R_FITTING_IMAGE_3',
+      'OG_IMAGE',
     ];
     if (!validSlots.includes(slotId)) {
       throw new BadRequestException(

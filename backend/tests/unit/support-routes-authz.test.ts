@@ -235,6 +235,8 @@ const PER_HANDLER_TIERS: Array<{
       getDocumentByType: 'admin',
       getAllArianePages: 'public',
       getArianePage: 'public',
+      // Auteurs des photos en ligne, lus par la page publique des mentions légales.
+      getPhotoCredits: 'public',
       getDocument: 'admin',
       updateDocument: 'admin',
       publishDocument: 'admin',
