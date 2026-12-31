@@ -32,7 +32,6 @@ import {
   slugifyTitle,
   normalizeStepHtml,
   normalizeDangerHtml,
-  deduplicateWords,
   CANONICAL_ORDER,
   calcReadingTime,
 } from '../utils/html-normalize.utils';
@@ -55,10 +54,12 @@ import {
  *  v3 (2026-09-11) : sections META hors contrat « liens » retirées du payload
  *  (sinon les payloads v2 cachés continueraient de servir le JSON 24 h).
  *  v4 (2026-12-23) : `sources` ne contient plus que des sources réelles.
+ *  v5 (2026-12-31) : le texte servi est celui de la base, sans mots effacés (les
+ *  payloads v4 garderaient 24 h des consignes tronquées).
  *  La clé porte ensuite le segment du drapeau R6 (`r6c0`/`r6c1`, ADR-103 D5) :
  *  les liens vers les guides dépendent du drapeau. Drapeau R4 allumé (mandat ER),
  *  le segment est suffixé (`r6c0.r4c1`) : les liens vers les pages R4 en dépendent. */
-const R3_CACHE_PREFIX = 'r3-guide:v4:';
+const R3_CACHE_PREFIX = 'r3-guide:v5:';
 
 /** Motif de rejet d'une section META hors contrat « liens ». */
 type MetaSectionRejection = 'empty' | 'json' | 'meta_tag' | 'no_link';
@@ -173,7 +174,7 @@ export class R3GuideService {
    */
   async getR3GuidePayload(pg_alias: string): Promise<R3GuidePayload | null> {
     // Canary ciblée → bypass TOTAL du cache (lecture ET écriture). Sans cela, la clé partagée
-    // `r3-guide:v4:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
+    // `r3-guide:v5:<segment>:<alias>` pourrait contenir alternativement un payload ciblé et un payload
     // hors-canary selon qui l'a peuplée en premier — empoisonnement croisé. Décision synchrone,
     // 0 RPC : hors canary, le chemin ci-dessous reste strictement inchangé.
     if (this.projectionDecision.isTargeted(pg_alias)) {
@@ -770,9 +771,7 @@ export class R3GuideService {
         title: s.title,
         anchor: s.anchor || slugifyTitle(s.title),
         order: i,
-        html: deduplicateWords(
-          await this.internalLinkingService.processLinkGamme(s.content),
-        ),
+        html: await this.internalLinkingService.processLinkGamme(s.content),
         sources: [],
         qualityScore: null,
       })),
@@ -812,9 +811,6 @@ export class R3GuideService {
 
     // Resolve #LinkGamme_#### tokens → <a> links
     html = await this.internalLinkingService.processLinkGamme(html);
-
-    // Clean accidental word duplicates from RAG/enrichment ("km km" → "km")
-    html = deduplicateWords(html);
 
     return {
       sectionType: s.sectionType,

@@ -98,3 +98,12 @@ describe.each(['v1', 'v2'] as const)(
     });
   },
 );
+
+it('R6GuideService — le texte du guide est servi entier, sans mot effacé', async () => {
+  const text = 'Faire faire un essai : on contrôle le jeu.';
+  const payload = (await build('v1', {
+    sgpg_how_to_choose: text,
+  })) as Payload & { howToChoose: string };
+
+  expect(payload.howToChoose).toBe(text);
+});

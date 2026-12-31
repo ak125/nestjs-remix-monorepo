@@ -3578,14 +3578,13 @@
         "backend/src/modules/admin/controllers/admin-conseil.controller.ts",
         "backend/src/modules/admin/services/conseil-priority.service.ts",
         "backend/src/modules/admin/services/conseil-quality-scorer.service.ts",
-        "backend/src/modules/admin/services/keyword-plan-gates.service.ts",
-        "backend/src/modules/blog/services/blog-seo.service.ts"
+        "backend/src/modules/admin/services/keyword-plan-gates.service.ts"
       ],
       "imports": [
         "backend/src/config/keyword-plan.constants.ts"
       ],
       "kind": "config",
-      "loc": 283,
+      "loc": 285,
       "owner": "__unassigned__",
       "path": "backend/src/config/conseil-pack.constants.ts",
       "risk": "low",
@@ -12592,7 +12591,6 @@
       "imports": [
         "@common/utils/image-credit.util",
         "@repo/database-types",
-        "backend/src/config/conseil-pack.constants.ts",
         "backend/src/config/fr-accent-map.ts",
         "backend/src/config/seo-link-limits.config.ts",
         "backend/src/modules/blog/utils/source-provenance.util.ts",
@@ -12600,7 +12598,7 @@
         "backend/src/modules/seo/internal-linking.service.ts"
       ],
       "kind": "service",
-      "loc": 473,
+      "loc": 461,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/blog-seo.service.ts",
       "risk": "low",
@@ -12894,7 +12892,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "test",
-      "loc": 1504,
+      "loc": 1589,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.test.ts",
       "risk": "low",
@@ -12931,7 +12929,7 @@
         "backend/src/modules/seo/services/r6-guide-link-policy.service.ts"
       ],
       "kind": "service",
-      "loc": 845,
+      "loc": 841,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r3-guide.service.ts",
       "risk": "low",
@@ -13028,7 +13026,7 @@
         "backend/src/modules/blog/services/r6-guide.service.ts"
       ],
       "kind": "test",
-      "loc": 101,
+      "loc": 110,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r6-guide.service.source-verified.test.ts",
       "risk": "low",
@@ -13055,14 +13053,13 @@
         "backend/src/config/source-provenance.constants.ts",
         "backend/src/modules/blog/interfaces/r6-guide.interfaces.ts",
         "backend/src/modules/blog/services/blog-article-transform.service.ts",
-        "backend/src/modules/blog/utils/html-normalize.utils.ts",
         "backend/src/modules/blog/utils/source-provenance.util.ts",
         "backend/src/modules/search/services/supabase-indexation.service.ts",
         "backend/src/modules/seo/internal-linking.service.ts",
         "backend/src/modules/seo/seo-v4.types.ts"
       ],
       "kind": "service",
-      "loc": 750,
+      "loc": 747,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/services/r6-guide.service.ts",
       "risk": "low",
@@ -13106,12 +13103,11 @@
       "id": "backend/src/modules/blog/utils/html-normalize.utils.ts",
       "importedBy": [
         "backend/src/modules/blog/services/r3-guide.service.ts",
-        "backend/src/modules/blog/services/r6-guide.service.ts",
         "backend/src/modules/blog/utils/projection-r3-section-presenter.ts"
       ],
       "imports": [],
       "kind": "service",
-      "loc": 106,
+      "loc": 98,
       "owner": "__unassigned__",
       "path": "backend/src/modules/blog/utils/html-normalize.utils.ts",
       "risk": "low",
@@ -50815,7 +50811,7 @@
         "~/lib/seo-utils"
       ],
       "kind": "config",
-      "loc": 902,
+      "loc": 940,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/conseil/section-blocks.ts",
       "risk": "low",
@@ -53795,7 +53791,7 @@
         "~/utils/url-builder.utils"
       ],
       "kind": "config",
-      "loc": 158,
+      "loc": 164,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideParts.tsx",
       "risk": "low",
@@ -73030,6 +73026,25 @@
       "loc": 200,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/guide-mounting.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/guide-parts-driving-warning.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 127,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/guide-parts-driving-warning.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",
