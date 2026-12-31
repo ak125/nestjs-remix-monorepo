@@ -4793,6 +4793,37 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Pages conseils « méthode en atelier » : cardan, démarreur, chaîne, boîte, vidange (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_bouchon_de_vidange_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cardan_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_chaine_de_distribution_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_demarreur_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_chaine_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_support_de_boite_methode_atelier*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
