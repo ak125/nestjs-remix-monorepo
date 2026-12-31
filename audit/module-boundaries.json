@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 578,
-      "loc_total": 124629,
+      "files_count": 579,
+      "loc_total": 124786,
       "has_barrel": true
     },
     "upload": {

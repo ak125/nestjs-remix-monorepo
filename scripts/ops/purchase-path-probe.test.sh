@@ -64,7 +64,7 @@ ok_result() {
 {"schema":"purchase-path-probe/v1","ok":true,"failed_step":null,"failed_label":null,"failure":null,
  "steps":[{"step":"accueil","ok":true,"ms":900},{"step":"vehicule","ok":true,"ms":2000},{"step":"gamme","ok":true,"ms":1500},
           {"step":"produit","ok":true,"ms":700},{"step":"ajout_panier","ok":true,"ms":400},{"step":"panier","ok":true,"ms":600},
-          {"step":"commande","ok":true,"ms":450},{"step":"paiement","ok":true,"ms":900},{"step":"nettoyage","ok":true,"ms":60}]}
+          {"step":"commande","ok":true,"ms":450},{"step":"paiement","ok":true,"ms":900},{"step":"telephone","ok":true,"ms":700},{"step":"nettoyage","ok":true,"ms":60}]}
 JSON
 }
 ko_result() { # $1 = étape en échec
@@ -260,7 +260,7 @@ check "r1 : artefact manquant compté" "1" "$(val r1 .runs_without_detail)"
 check "r1 : dernier passage réussi, 0 échec consécutif" "true 0" "$(val r1 '"\(.last_run.ok) \(.last_run.consecutive_failures)"')"
 check "r1 : p50 accueil sur les étapes réussies (900,900,1000,900)" "900" "$(val r1 '.steps[] | select(.name=="accueil") | .p50_ms')"
 check "r1 : max accueil" "1000" "$(val r1 '.steps[] | select(.name=="accueil") | .max_ms')"
-check "r1 : 9 étapes, dans l'ordre du parcours" "accueil,vehicule,gamme,produit,ajout_panier,panier,commande,paiement,nettoyage" "$(val r1 '[.steps[].name] | join(",")')"
+check "r1 : 10 étapes, dans l'ordre du parcours" "accueil,vehicule,gamme,produit,ajout_panier,panier,commande,paiement,telephone,nettoyage" "$(val r1 '[.steps[].name] | join(",")')"
 check "r1 : lien du passage courant" "https://github.com/exemple/depot/actions/runs/1000" "$(val r1 .last_run.url)"
 absent "r1 : aucune écriture" "issue" "$FIX/r1/writes"
 absent "r1 : aucun texte d'erreur publié" "contact" "$FIX/r1/out.json"

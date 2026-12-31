@@ -2,7 +2,8 @@
  * Sonde du parcours d'achat (mandat AU, décision 52) — sans jamais payer.
  *
  * accueil → choix du véhicule → page gamme × véhicule → fiche produit →
- * ajout au panier → panier → commande → section paiement, puis nettoyage.
+ * ajout au panier → panier → commande → section paiement, puis la commande à la
+ * largeur d'un téléphone par le bouton du bas (runPhoneCheckout), puis nettoyage.
  *
  * Lancement (config dédiée, hors de la suite tests/e2e) :
  *   PURCHASE_PROBE_BASE_URL=http://localhost:3000 PURCHASE_PROBE_BYPASS_TOKEN=<jeton> \
@@ -58,6 +59,7 @@ const STEPS = {
   panier: 'Page panier',
   commande: 'Page commande (livraison)',
   paiement: 'Section paiement (sans payer)',
+  telephone: 'Commande sur téléphone (sans payer)',
   nettoyage: 'Nettoyage panier et session',
   fuite_jeton: "Jeton de passage hors de l'origine (redirection)",
 } as const;
@@ -193,6 +195,59 @@ async function waitForVersionReload(trace: NavigationTrace, previousPath: string
     if (Date.now() - t0 >= (announced ? RELOAD_COMMIT_MS : RELOAD_NOTICE_MS)) return null;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+}
+
+/** Largeur d'un téléphone courant : la barre du bas n'existe que sous 768 px. */
+export const PHONE_VIEWPORT = { width: 390, height: 844 };
+
+/** Invité fictif : ces valeurs restent dans le navigateur (cf. guardWrites). */
+async function fillGuestAddress(page: Page) {
+  await page.locator('input[name="firstName"]').fill('Sonde');
+  await page.locator('input[name="lastName"]').fill('Parcours');
+  await page.locator('input[name="address"]').fill('1 rue de la Sonde');
+  await page.locator('input[name="phone"]').fill('0600000000');
+  await page.locator('input[name="zipCode"]').fill('75001');
+  await page.locator('input[name="city"]').fill('Paris');
+}
+
+/** Seule action du bas que la sonde a le droit de toucher, au caractère près. */
+export const PHONE_NEXT = 'Continuer la commande';
+
+/**
+ * Commande au format téléphone, avec le seul bouton du bas : e-mail → adresse →
+ * paiement. Prouve le passage d'un écran à l'autre, rien de plus : ni les frais de
+ * port, ni la possibilité de payer. Avant chaque appui, l'écran suivant doit être
+ * masqué ; après, il doit être affiché. Toute autre action que PHONE_NEXT arrête
+ * l'étape sans appui ; « Payer » n'est jamais touché.
+ */
+export async function runPhoneCheckout(page: Page) {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await page.goto('/checkout');
+  const bar = page.getByRole('toolbar', { name: 'Actions' });
+  const address = page.locator('input[name="firstName"]');
+  const payment = page.getByRole('heading', { name: /^M[eé]thode de paiement$/ });
+  const advance = async (from: string) => {
+    const label = (await bar.getByRole('button').innerText()).trim();
+    if (label !== PHONE_NEXT) throw new Error(`bouton du bas, ${from} : « ${label} », attendu « ${PHONE_NEXT} »`);
+    await bar.getByRole('button', { name: PHONE_NEXT, exact: true }).click();
+  };
+
+  await page.getByLabel('Adresse email *').fill('sonde-parcours@example.invalid');
+  await expect(address, "adresse masquée avant l'appui").toBeHidden();
+  await expect(payment, "paiement masqué avant l'adresse").toBeHidden();
+  await expect(bar.getByRole('button'), 'page prête').toBeEnabled();
+  await advance('e-mail saisi');
+  await expect(address, "adresse ouverte par l'appui").toBeVisible();
+
+  await fillGuestAddress(page);
+  await expect(payment, "paiement masqué avant l'appui").toBeHidden();
+  await advance('adresse complète');
+  await expect(payment, "paiement ouvert par l'appui").toBeVisible();
+  await expect(page.locator('input[name="paymentMethod"]').first(), 'choix du paiement').toBeAttached();
+  await expect(
+    bar.getByRole('button', { name: /^Payer \d[\d\s]*,\d{2}\s€$/ }),
+    'bouton « Payer » avec son montant',
+  ).toBeVisible();
 }
 
 /**
@@ -379,18 +434,15 @@ test.describe("Sonde du parcours d'achat", () => {
           await page.getByRole('button', { name: 'Continuer', exact: true }).click({ timeout: 2_000 });
           await expect(page.locator('input[name="firstName"]')).toBeVisible({ timeout: 3_000 });
         }).toPass({ timeout: 25_000 });
-        await page.locator('input[name="firstName"]').fill('Sonde');
-        await page.locator('input[name="lastName"]').fill('Parcours');
-        await page.locator('input[name="address"]').fill('1 rue de la Sonde');
-        await page.locator('input[name="phone"]').fill('0600000000');
-        await page.locator('input[name="zipCode"]').fill('75001');
-        await page.locator('input[name="city"]').fill('Paris');
+        await fillGuestAddress(page);
         await page.getByRole('button', { name: /Continuer vers le paiement/ }).click();
         await expect(page.getByRole('heading', { name: /^M[eé]thode de paiement$/ })).toBeVisible();
         await expect(page.locator('input[type="radio"][name="paymentMethod"]').first()).toBeAttached();
         // Le bouton « Payer » est affiché ; il n'est jamais cliqué.
         await expect(page.getByRole('button', { name: /^Payer / })).toBeVisible();
       });
+
+      await run('telephone', () => runPhoneCheckout(page));
     } finally {
       // Nettoyage, même après un échec : panier (Redis) puis session. Lancé à
       // chaque passage — une session est créée dès la première page servie.

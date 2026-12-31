@@ -103122,7 +103122,7 @@
       "importedBy": [],
       "imports": [],
       "kind": "service",
-      "loc": 454,
+      "loc": 506,
       "owner": "@ak125",
       "path": "frontend/tests/purchase-probe/purchase-path.probe.ts",
       "risk": "medium",
@@ -106945,6 +106945,26 @@
       "loc": 203,
       "owner": "@ak125",
       "path": "frontend/tests/unit/purchase-probe-network.test.ts",
+      "risk": "medium",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "high",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise",
+        "manual"
+      ],
+      "domain": "D2",
+      "id": "frontend/tests/unit/purchase-probe-phone.test.ts",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 105,
+      "owner": "@ak125",
+      "path": "frontend/tests/unit/purchase-probe-phone.test.ts",
       "risk": "medium",
       "runtime": false,
       "schemaVersion": "1.0.0",
@@ -118099,11 +118119,11 @@
       ".spec/00-canon/repository-registry/status-overrides.yaml": "6acccd32de6d9c15b47621ab22d9f2d3e34861ea8b6b1a3cd559f68a9fa32e02",
       "audit/registry/db.json": "ddb45e86b71937fc3d53e86810be0dee6961ca85c368892474a5a02d5c3f3b5c",
       "audit/registry/deps.json": "e1ed76dbbf7690b002b86d455c4a3c05a881aa1f01550c0b45a37781c4447128",
-      "audit/registry/files.json": "0f3e51c7de2dea121828382359d495426c012fc8d248e914c1e9c89c02413647",
+      "audit/registry/files.json": "41681bb2b46227846ddbcb22ab5e1e9126488eb42ac402e705d765462330a55c",
       "audit/registry/rpc.json": "925912356ca7590ef08399183da5ecf5a7ddc881b4c166234d88be4a55ca6f87",
       "audit/registry/runtime.json": "791b40b597afdf77ea5bd8ebe929a66aeabfc995bd0d7141660eceebf6d8f72a"
     },
-    "sotFingerprint": "4223383995a7"
+    "sotFingerprint": "c8d4592b6bb7"
   },
   "runtime": [
     {
