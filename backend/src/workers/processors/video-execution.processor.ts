@@ -196,18 +196,6 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
         template: templateEntry,
         props,
       } = resolveVideoScenario(production);
-      const displayedText = props
-        ? [
-            props.disclaimer,
-            ...props.sequences.flatMap((plan: Record<string, unknown>) => [
-              plan.title,
-              plan.warning,
-              ...(Array.isArray(plan.items) ? plan.items : []),
-            ]),
-          ]
-            .filter(Boolean)
-            .join('\n')
-        : undefined;
 
       // ── Step 4: Build gate input ──
       const gateInput: VideoGateInput = {
@@ -218,7 +206,6 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
         approvalRecord: production.approvalRecord!,
         // Durée, similarité et rôles visuels n'ont pas de producteur ici :
         // ces gates restent NOT_MEASURED et ferment canPublish.
-        displayedText,
         scriptText: production.scriptText ?? undefined,
       };
 
@@ -227,6 +214,8 @@ export class VideoExecutionProcessor extends SupabaseBaseService {
       if (props) {
         gateOutput.canPublish = false;
         gateOutput.flags.push('SCENARIO_APPROVAL_UNBOUND');
+        // G3 ne lit pas encore le texte affiché (#2353) : le dire, sans PASS.
+        gateOutput.flags.push('NOT_MEASURED:displayed_text');
       }
 
       const compositionProps: Record<string, unknown> = props ?? {

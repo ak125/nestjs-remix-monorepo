@@ -298,6 +298,7 @@ describe('VideoExecutionProcessor', () => {
       expect(transport).toHaveBeenCalledTimes(1);
       expect(result.status).toBe('completed');
       expect(result.qualityFlags).toContain('SCENARIO_APPROVAL_UNBOUND');
+      expect(result.qualityFlags).toContain('NOT_MEASURED:displayed_text');
       const sent = String(transport.mock.calls[0][1]?.body);
       // Même octets que ceux envoyés : tools/preview.ts peut les rendre en MP4.
       if (process.env.RENDER_BODY_OUT)
