@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { imageChange } from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -18,7 +19,7 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
  *
  * What remains is curation over human-owned rows: list / export (read-only, incl. the
  * historical generated columns) + the promote-only writers approvePrompt (status →
- * approved) and setImageUrl (image url, clearing the step number and the credit of a
+ * approved) and setImageUrl (image url with its credit, clearing the step number of a
  * replaced photo). No write here sets the status to pending or touches the selection flag, so an
  * approved image cannot be reset.
  *
@@ -87,30 +88,31 @@ export class R3ImagePromptService extends SupabaseBaseService {
   }
 
   /**
-   * Une autre photo n'a pas forcément la même étape ni le même auteur : numéro et
-   * crédit sont vidés dans la même écriture (crédit NULL = à renseigner) ; la même
-   * adresse les garde (`undefined` n'est pas envoyé).
-   * Rien n'est écrit si l'adresse a changé depuis la lecture. Une erreur n'est jamais
-   * rejouée avec l'adresse seule : la nouvelle photo garderait le numéro et l'auteur
-   * de l'ancienne.
+   * Une autre photo arrive avec son propre crédit et perd le numéro d'étape de
+   * l'ancienne, dans la même écriture. Sans crédit connu, ou si l'adresse a changé
+   * depuis la lecture, rien n'est écrit. Une erreur n'est jamais rejouée avec
+   * l'adresse seule.
    */
-  async setImageUrl(id: number, imageUrl: string) {
+  async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
     const { data: seen, error: readError } = await this.supabase
       .from('__seo_r3_image_prompts')
-      .select('rip_image_url')
+      .select('*')
       .eq('rip_id', id)
       .maybeSingle();
     if (readError) throw readError;
     if (!seen) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
 
+    const change = imageChange(seen, imageUrl, credit);
+    if (Object.keys(change).length === 0) return seen;
+
     const url: string | null = seen.rip_image_url;
-    const reset = url === imageUrl ? undefined : null;
+    const step = change.rip_image_url ? null : undefined;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
       .update({
-        rip_image_url: imageUrl,
-        rip_step: reset,
-        rip_credit: reset,
+        rip_image_url: change.rip_image_url,
+        rip_credit: change.rip_credit,
+        rip_step: step,
       })
       .eq('rip_id', id)
       .filter('rip_image_url', url === null ? 'is' : 'eq', url)

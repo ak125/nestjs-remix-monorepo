@@ -12,6 +12,7 @@ import {
   type LoaderFunctionArgs,
   type MetaFunction,
   useLoaderData,
+  useRevalidator,
 } from "react-router";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -104,12 +105,12 @@ function StatusBadge({
 function SlotCard({
   prompt,
   onUpload,
-  onForceSelect,
+  onSelect,
   uploading,
 }: {
   prompt: R1Prompt;
   onUpload: (ripId: number, file: File) => void;
-  onForceSelect: (ripId: number) => void;
+  onSelect: (prompt: R1Prompt) => void;
   uploading: number | null;
 }) {
   const meta = SLOT_META[prompt.rip_slot_id] || SLOT_META.HERO;
@@ -242,7 +243,7 @@ function SlotCard({
               size="sm"
               variant="default"
               className="flex-1"
-              onClick={() => onForceSelect(prompt.rip_id)}
+              onClick={() => onSelect(prompt)}
             >
               <Check className="h-3 w-3 mr-1" />
               Activer
@@ -258,14 +259,8 @@ export default function AdminR1Images() {
   const { pgAlias, prompts } = useLoaderData<typeof loader>();
   const [search, setSearch] = useState(pgAlias || "");
   const [uploading, setUploading] = useState<number | null>(null);
-  const [localPrompts, setLocalPrompts] = useState(prompts);
-
-  // Keep in sync when loader data changes
-  const prevAlias = useRef(pgAlias);
-  if (pgAlias !== prevAlias.current) {
-    prevAlias.current = pgAlias;
-    setLocalPrompts(prompts);
-  }
+  const [error, setError] = useState<string | null>(null);
+  const { revalidate } = useRevalidator();
 
   const handleSearch = useCallback(() => {
     if (search.trim()) {
@@ -273,83 +268,58 @@ export default function AdminR1Images() {
     }
   }, [search]);
 
-  const handleUpload = useCallback(async (ripId: number, file: File) => {
-    setUploading(ripId);
-    try {
+  /** Le serveur décide : son refus s'affiche, et l'écran relit toujours la base. */
+  const send = useCallback(
+    async (path: string, init: RequestInit) => {
+      setError(null);
+      try {
+        const res = await fetch(`/api/admin/r1-image-prompts/${path}`, init);
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          setError(body?.message ?? `Erreur ${res.status}`);
+        }
+      } catch {
+        setError(
+          "Le serveur ne répond pas. Vérifiez l'état avant de réessayer.",
+        );
+      }
+      await revalidate();
+    },
+    [revalidate],
+  );
+
+  const handleUpload = useCallback(
+    async (ripId: number, file: File) => {
+      setUploading(ripId);
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("forceSelect", "true");
-
-      const res = await fetch(`/api/admin/r1-image-prompts/${ripId}/upload`, {
-        method: "POST",
-        body: formData,
-      });
-      if (res.ok) {
-        const result = await res.json();
-        setLocalPrompts((prev) =>
-          prev.map((p) =>
-            p.rip_id === ripId
-              ? {
-                  ...p,
-                  rip_image_url: result.imageUrl,
-                  rip_status: "approved",
-                  rip_selected: true,
-                }
-              : p.rip_slot_id ===
-                  prev.find((pp) => pp.rip_id === ripId)?.rip_slot_id
-                ? { ...p, rip_selected: false }
-                : p,
-          ),
-        );
-      }
-    } finally {
+      await send(`${ripId}/upload`, { method: "POST", body: formData });
       setUploading(null);
-    }
-  }, []);
-
-  const handleForceSelect = useCallback(
-    async (ripId: number) => {
-      const prompt = localPrompts.find((p) => p.rip_id === ripId);
-      if (!prompt?.rip_image_url) return;
-
-      const res = await fetch(
-        `/api/admin/r1-image-prompts/${ripId}/set-image-url`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            imageUrl: prompt.rip_image_url,
-            forceSelect: true,
-          }),
-        },
-      );
-
-      if (res.ok) {
-        setLocalPrompts((prev) =>
-          prev.map((p) =>
-            p.rip_id === ripId
-              ? { ...p, rip_selected: true, rip_status: "approved" }
-              : p.rip_slot_id === prompt.rip_slot_id
-                ? { ...p, rip_selected: false }
-                : p,
-          ),
-        );
-      }
     },
-    [localPrompts],
+    [send],
+  );
+
+  const handleSelect = useCallback(
+    (prompt: R1Prompt) =>
+      send(`${prompt.rip_id}/select`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedImageUrl: prompt.rip_image_url }),
+      }),
+    [send],
   );
 
   const slotOrder = ["HERO", "TYPES", "PRICE", "LOCATION", "OG"];
-  const sortedPrompts = [...localPrompts].sort(
+  const sortedPrompts = [...prompts].sort(
     (a, b) =>
       slotOrder.indexOf(a.rip_slot_id) - slotOrder.indexOf(b.rip_slot_id),
   );
 
   const stats = {
-    total: localPrompts.length,
-    withImage: localPrompts.filter((p) => p.rip_image_url).length,
-    approved: localPrompts.filter((p) => p.rip_status === "approved").length,
-    active: localPrompts.filter(
+    total: prompts.length,
+    withImage: prompts.filter((p) => p.rip_image_url).length,
+    approved: prompts.filter((p) => p.rip_status === "approved").length,
+    active: prompts.filter(
       (p) => p.rip_selected && p.rip_status === "approved" && p.rip_image_url,
     ).length,
   };
@@ -381,8 +351,17 @@ export default function AdminR1Images() {
         </Button>
       </div>
 
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </p>
+      )}
+
       {/* Stats */}
-      {pgAlias && localPrompts.length > 0 && (
+      {pgAlias && prompts.length > 0 && (
         <div className="flex gap-4 text-sm">
           <span className="text-slate-500">
             Gamme: <strong className="text-slate-900">{pgAlias}</strong>
@@ -398,7 +377,7 @@ export default function AdminR1Images() {
       )}
 
       {/* No results */}
-      {pgAlias && localPrompts.length === 0 && (
+      {pgAlias && prompts.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center text-slate-500">
             <Image className="h-12 w-12 mx-auto mb-3 opacity-30" />
@@ -415,7 +394,7 @@ export default function AdminR1Images() {
               key={prompt.rip_id}
               prompt={prompt}
               onUpload={handleUpload}
-              onForceSelect={handleForceSelect}
+              onSelect={handleSelect}
               uploading={uploading}
             />
           ))}

@@ -82,7 +82,10 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
   const makeRpcServiceMock = () =>
     ({
       getPageDataRpcV2: jest.fn(async () => makeBaseRpcPayload()),
-      getSeoFragmentsByTypeId: jest.fn(() => ({ fragment1: '', fragment2: '' })),
+      getSeoFragmentsByTypeId: jest.fn(() => ({
+        fragment1: '',
+        fragment2: '',
+      })),
       getTechnicalCodesByTypeIds: jest.fn(async () => []),
       getGammeThumbnails: jest.fn(async () => new Map()),
       getPageBrands: jest.fn(async () => []),
@@ -176,14 +179,24 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       buildAutoBuyingGuideV1: jest.fn(() => autoGuide),
     } as any;
 
-    const referenceService = { getByPgId: jest.fn().mockResolvedValue(null) } as any;
+    const referenceService = {
+      getByPgId: jest.fn().mockResolvedValue(null),
+    } as any;
     const seoTitleEngine = {
       resolve: jest.fn(() => ({
-        title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+        title: 'Test Title',
+        description: 'Test Desc',
+        keywords: '',
+        h1: 'H1',
+        content: '',
       })),
     } as any;
 
-    const relatedResources = { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any;
+    const relatedResources = {
+      getRelatedResources: jest.fn(() =>
+        Promise.resolve({ links: [], blocks: [] }),
+      ),
+    } as any;
     const chainOrchestrator = { run: jest.fn() } as any;
     const chainFlags = { mode: jest.fn(() => 'off') } as any;
     const guideLinkPolicy = {
@@ -209,7 +222,9 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
 
     const result = await service.buildRpcV2Response('479');
 
-    expect(buyingGuideService.getBuyingGuideContractV1).toHaveBeenCalledWith('479');
+    expect(buyingGuideService.getBuyingGuideContractV1).toHaveBeenCalledWith(
+      '479',
+    );
     expect(buyingGuideService.toBuyingGuideV1).not.toHaveBeenCalled();
     expect(buyingGuideService.buildAutoBuyingGuideV1).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -224,7 +239,9 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     expect(result.performance.buying_guide_available).toBe(1);
     expect(result.performance.buying_guide_fallback_used).toBe(1);
     expect(result.performance.buying_guide_gate_ok).toBe(0);
-    expect(result.performance).not.toHaveProperty('purchase_guide_v2_available');
+    expect(result.performance).not.toHaveProperty(
+      'purchase_guide_v2_available',
+    );
   });
 
   it('utilise le contrat guide DB quand il existe', async () => {
@@ -247,14 +264,24 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       buildAutoBuyingGuideV1: jest.fn(),
     } as any;
 
-    const referenceService = { getByPgId: jest.fn().mockResolvedValue(null) } as any;
+    const referenceService = {
+      getByPgId: jest.fn().mockResolvedValue(null),
+    } as any;
     const seoTitleEngine = {
       resolve: jest.fn(() => ({
-        title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+        title: 'Test Title',
+        description: 'Test Desc',
+        keywords: '',
+        h1: 'H1',
+        content: '',
       })),
     } as any;
 
-    const relatedResources = { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any;
+    const relatedResources = {
+      getRelatedResources: jest.fn(() =>
+        Promise.resolve({ links: [], blocks: [] }),
+      ),
+    } as any;
     const chainOrchestrator = { run: jest.fn() } as any;
     const chainFlags = { mode: jest.fn(() => 'off') } as any;
     const guideLinkPolicy = {
@@ -280,11 +307,13 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
 
     const result = await service.buildRpcV2Response('479');
 
-    expect(buyingGuideService.getBuyingGuideContractV1).toHaveBeenCalledWith('479');
-    expect(buyingGuideService.toBuyingGuideV1).toHaveBeenCalledWith(dbContract);
-    expect(buyingGuideService.passesBuyingGuideAntiWikiGate).toHaveBeenCalledWith(
-      mappedGuide,
+    expect(buyingGuideService.getBuyingGuideContractV1).toHaveBeenCalledWith(
+      '479',
     );
+    expect(buyingGuideService.toBuyingGuideV1).toHaveBeenCalledWith(dbContract);
+    expect(
+      buyingGuideService.passesBuyingGuideAntiWikiGate,
+    ).toHaveBeenCalledWith(mappedGuide);
     expect(buyingGuideService.buildAutoBuyingGuideV1).not.toHaveBeenCalled();
     expect(result.gammeBuyingGuide).toEqual(mappedGuide);
     expect(result.performance.buying_guide_fallback_used).toBe(0);
@@ -318,14 +347,24 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       buildAutoBuyingGuideV1: jest.fn(() => fallbackGuide),
     } as any;
 
-    const referenceService = { getByPgId: jest.fn().mockResolvedValue(null) } as any;
+    const referenceService = {
+      getByPgId: jest.fn().mockResolvedValue(null),
+    } as any;
     const seoTitleEngine = {
       resolve: jest.fn(() => ({
-        title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+        title: 'Test Title',
+        description: 'Test Desc',
+        keywords: '',
+        h1: 'H1',
+        content: '',
       })),
     } as any;
 
-    const relatedResources = { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any;
+    const relatedResources = {
+      getRelatedResources: jest.fn(() =>
+        Promise.resolve({ links: [], blocks: [] }),
+      ),
+    } as any;
     const chainOrchestrator = { run: jest.fn() } as any;
     const chainFlags = { mode: jest.fn(() => 'off') } as any;
     const guideLinkPolicy = {
@@ -805,13 +844,22 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       ['1182', 'butee-elastique-d-amortisseur', '2', 'noindex, follow', false],
       ['854', 'amortisseur', '1', 'index, follow', true],
       ['854', 'amortisseur', '2', 'noindex, nofollow', false],
-    ] as const)('R1 %s (%s), niveau %s', async (id, alias, level, robots, indexable) => {
-      const service = buildWithBlog(null, { pg_alias: alias, pg_level: level });
-      const result = await service.buildRpcV2Response(id);
-      expect(result.meta.robots).toBe(robots);
-      expect(result.meta.canonical).toBe(`pieces/${alias}-${id}.html`);
-      expect(result.seoValidation).toMatchObject({ robots, isIndexable: indexable });
-    });
+    ] as const)(
+      'R1 %s (%s), niveau %s',
+      async (id, alias, level, robots, indexable) => {
+        const service = buildWithBlog(null, {
+          pg_alias: alias,
+          pg_level: level,
+        });
+        const result = await service.buildRpcV2Response(id);
+        expect(result.meta.robots).toBe(robots);
+        expect(result.meta.canonical).toBe(`pieces/${alias}-${id}.html`);
+        expect(result.seoValidation).toMatchObject({
+          robots,
+          isIndexable: indexable,
+        });
+      },
+    );
 
     it('conseils non servi par la page : le lien guide mène aux conseils', async () => {
       const result = await buildWithBlog(null).buildRpcV2Response('479');
@@ -863,17 +911,29 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         {
           getBuyingGuideContractV1: jest.fn(async () => null),
           toBuyingGuideV1: jest.fn(),
-          passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+          passesBuyingGuideAntiWikiGate: jest.fn(() => ({
+            ok: false,
+            reasons: [],
+          })),
           buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
         } as any,
-        { getByPgId: jest.fn().mockResolvedValue(opts.reference ?? null) } as any,
+        {
+          getByPgId: jest.fn().mockResolvedValue(opts.reference ?? null),
+        } as any,
         {
           resolve: jest.fn(() => ({
-            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1',
+            title: 'Test Title',
+            description: 'Test Desc',
+            keywords: '',
+            h1: 'H1',
             content: opts.content ?? '',
           })),
         } as any,
-        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        {
+          getRelatedResources: jest.fn(() =>
+            Promise.resolve({ links: [], blocks: [] }),
+          ),
+        } as any,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
         {
@@ -890,7 +950,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         r4 as any,
       );
 
-    const CONTENT = '<p>Voir <a href="/reference-auto/disque-de-frein">la définition</a>.</p>';
+    const CONTENT =
+      '<p>Voir <a href="/reference-auto/disque-de-frein">la définition</a>.</p>';
     const REFERENCE = {
       slug: 'disque-de-frein',
       title: 'Disque de frein',
@@ -900,12 +961,16 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
     };
 
     it('texte R1 avec garde en panne → 1', async () => {
-      const result = await build(r4Degraded, { content: CONTENT }).buildRpcV2Response('479');
+      const result = await build(r4Degraded, {
+        content: CONTENT,
+      }).buildRpcV2Response('479');
       expect(result.performance.gamme_links_degraded).toBe(1);
     });
 
     it('carte référence avec garde en panne → 1', async () => {
-      const result = await build(r4Degraded, { reference: REFERENCE }).buildRpcV2Response('479');
+      const result = await build(r4Degraded, {
+        reference: REFERENCE,
+      }).buildRpcV2Response('479');
       expect(result.performance.gamme_links_degraded).toBe(1);
     });
 
@@ -929,8 +994,18 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         aggregatedData: {
           ...payload.aggregatedData,
           catalogue_famille: [
-            { pg_id: 424, pg_alias: 'filtre-d-habitacle', pg_name: "Filtre d'habitacle", pg_pic: 'filtre-habitacle.webp' },
-            { pg_id: 8, pg_alias: 'filtre-a-air', pg_name: 'Filtre à air', pg_pic: 'filtre-a-air.webp' },
+            {
+              pg_id: 424,
+              pg_alias: 'filtre-d-habitacle',
+              pg_name: "Filtre d'habitacle",
+              pg_pic: 'filtre-habitacle.webp',
+            },
+            {
+              pg_id: 8,
+              pg_alias: 'filtre-a-air',
+              pg_name: 'Filtre à air',
+              pg_pic: 'filtre-a-air.webp',
+            },
           ],
         },
       };
@@ -946,16 +1021,27 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       {
         getBuyingGuideContractV1: jest.fn(async () => null),
         toBuyingGuideV1: jest.fn(),
-        passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+        passesBuyingGuideAntiWikiGate: jest.fn(() => ({
+          ok: false,
+          reasons: [],
+        })),
         buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
       } as any,
       { getByPgId: jest.fn().mockResolvedValue(null) } as any,
       {
         resolve: jest.fn(() => ({
-          title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+          title: 'Test Title',
+          description: 'Test Desc',
+          keywords: '',
+          h1: 'H1',
+          content: '',
         })),
       } as any,
-      { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+      {
+        getRelatedResources: jest.fn(() =>
+          Promise.resolve({ links: [], blocks: [] }),
+        ),
+      } as any,
       { run: jest.fn() } as any,
       { mode: jest.fn(() => 'off') } as any,
       {
@@ -1012,7 +1098,11 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       aggregated: Record<string, unknown> = {},
       titres: unknown = {
         resolve: jest.fn(() => ({
-          title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+          title: 'Test Title',
+          description: 'Test Desc',
+          keywords: '',
+          h1: 'H1',
+          content: '',
         })),
       },
     ) => {
@@ -1025,7 +1115,8 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           not: () => q,
           single: async () => ({ data: null, error: null }),
           order: async () => {
-            if (table !== '__seo_r1_image_prompts') return { data: [], error: null };
+            if (table !== '__seo_r1_image_prompts')
+              return { data: [], error: null };
             lectures.push(colonnes);
             return lire(colonnes);
           },
@@ -1047,12 +1138,19 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           getSupabaseClient: () => ({ from }),
           getBuyingGuideContractV1: jest.fn(async () => null),
           toBuyingGuideV1: jest.fn(),
-          passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: false, reasons: [] })),
+          passesBuyingGuideAntiWikiGate: jest.fn(() => ({
+            ok: false,
+            reasons: [],
+          })),
           buildAutoBuyingGuideV1: jest.fn(() => makeAutoGuide()),
         } as any,
         { getByPgId: jest.fn().mockResolvedValue(null) } as any,
         titres as any,
-        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        {
+          getRelatedResources: jest.fn(() =>
+            Promise.resolve({ links: [], blocks: [] }),
+          ),
+        } as any,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
         {
@@ -1071,59 +1169,93 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         logger: { log() {}, debug() {}, warn: alerte, error: erreur },
       });
       const result: any = await service.buildRpcV2Response(pgId);
-      const journal = (spy: jest.Mock) => spy.mock.calls.map((c) => String(c[0]));
-      return { result, lectures, erreurs: journal(erreur), alertes: journal(alerte), rpcService, transformer };
+      const journal = (spy: jest.Mock) =>
+        spy.mock.calls.map((c) => String(c[0]));
+      return {
+        result,
+        lectures,
+        erreurs: journal(erreur),
+        alertes: journal(alerte),
+        rpcService,
+        transformer,
+      };
     };
-    const photos = (result: any) => JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
+    const photos = (result: any) =>
+      JSON.stringify(result.r1Images ?? result.hero?.r1Images ?? {});
 
-    it.each(['7', '8'])('gamme %s, colonne absente : aucune photo sans crédit connu', async (pgId) => {
-      const { result, alertes } = await build(pgId, () => ({ data: null, error: COLONNE_ABSENTE }));
-      expect(photos(result)).not.toContain('hero.webp');
-      expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
-    });
+    it.each(['7', '8'])(
+      'gamme %s, colonne absente : photo servie, incident au journal',
+      async (pgId) => {
+        const { result, lectures, erreurs } = await build(pgId, (colonnes) =>
+          colonnes.includes('rip_credit')
+            ? { data: null, error: COLONNE_ABSENTE }
+            : { data: [photo], error: null },
+        );
+        expect(photos(result)).toContain('hero.webp');
+        expect(photos(result)).toContain('"credited":false');
+        expect(lectures).toHaveLength(2);
+        expect(erreurs).toContainEqual(
+          expect.stringContaining('colonne rip_credit absente'),
+        );
+      },
+    );
 
-    it.each(['7', '8'])('gamme %s, crédit inconnu, vide puis rempli', async (pgId) => {
-      for (const [rip_credit, rip_selected, credited] of [
-        [null, true, null],
-        [null, false, null], // repli : approuvée sans être choisie
-        [[], true, false],
-        [[CREDIT], true, true],
-      ] as const) {
+    it.each(['7', '8'])(
+      'gamme %s, crédit vide puis rempli : une seule lecture',
+      async (pgId) => {
+        for (const [rip_credit, credited, signale] of [
+          [null, false, true],
+          [[], false, false],
+          [[CREDIT], true, false],
+        ] as const) {
+          const { result, lectures, erreurs, alertes } = await build(
+            pgId,
+            () => ({
+              data: [{ ...photo, rip_credit }],
+              error: null,
+            }),
+          );
+          expect(photos(result)).toContain(`"credited":${credited}`);
+          expect(lectures).toHaveLength(1);
+          expect(erreurs.join()).not.toContain('[IMG-CREDIT]');
+          expect(alertes.join().includes('crédit non renseigné')).toBe(signale);
+        }
+      },
+    );
+
+    it.each(['7', '8'])(
+      'gamme %s, autre panne : traitement inchangé, pas de relecture',
+      async (pgId) => {
         const { result, lectures, alertes } = await build(pgId, () => ({
-          data: [{ ...photo, rip_credit, rip_selected }],
-          error: null,
+          data: null,
+          error: {
+            code: '57014',
+            message: 'canceling statement due to statement timeout',
+          },
         }));
-        const servie = credited !== null;
-        expect(JSON.stringify(result).includes('hero.webp')).toBe(servie);
-        if (servie) expect(photos(result)).toContain(`"credited":${credited}`);
+        expect(photos(result)).not.toContain('hero.webp');
         expect(lectures).toHaveLength(1);
-        expect(lectures[0]).toContain('rip_credit');
-        expect(alertes.join().includes('crédit non renseigné')).toBe(!servie);
-      }
-    });
+        expect(alertes).toContainEqual(
+          expect.stringContaining('[R1-IMG] query failed'),
+        );
+      },
+    );
 
-    it.each(['7', '8'])('gamme %s, autre panne : traitement inchangé, pas de relecture', async (pgId) => {
-      const { result, lectures, alertes } = await build(pgId, () => ({
-        data: null,
-        error: { code: '57014', message: 'canceling statement due to statement timeout' },
-      }));
-      expect(photos(result)).not.toContain('hero.webp');
-      expect(lectures).toHaveLength(1);
-      expect(alertes).toContainEqual(expect.stringContaining('[R1-IMG] query failed'));
-    });
-
-    it.each(['7', '8', '416'])('gamme %s, marques : liste reçue, vide, puis en retard', async (pgId) => {
-      const vide = () => ({ data: [], error: null });
-      for (const [marques, attendu] of [
-        [[{ pm_id: '1', pm_name: 'BOSCH' }], 0],
-        [[], 0],
-        [null, 1],
-      ] as const) {
-        const { result, rpcService } = await build(pgId, vide, marques);
-        expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
-        expect(result.performance.equipementiers_degraded).toBe(attendu);
-      }
-    });
+    it.each(['7', '8', '416'])(
+      'gamme %s, marques : liste reçue, vide, puis en retard',
+      async (pgId) => {
+        const vide = () => ({ data: [], error: null });
+        for (const [marques, attendu] of [
+          [[{ pm_id: '1', pm_name: 'BOSCH' }], 0],
+          [[], 0],
+          [null, 1],
+        ] as const) {
+          const { result, rpcService } = await build(pgId, vide, marques);
+          expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
+          expect(result.performance.equipementiers_degraded).toBe(attendu);
+        }
+      },
+    );
 
     it('marques : jamais le top SEO, et le texte d’une marque reste où il était servi', async () => {
       const vide = () => ({ data: [], error: null });
@@ -1138,12 +1270,21 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
       const top = (n: number) => ({
         gamme_stats: {
           top_brands: Array.from({ length: n }, (_, i) => ({
-            name: `KNECHT ${i}`, count: 9, top: '1', stars: '6',
+            name: `KNECHT ${i}`,
+            count: 9,
+            top: '1',
+            stars: '6',
           })),
         },
       });
-      for (const [n, texte] of [[2, 'Texte ATE'], [3, undefined]] as const) {
-        const { transformer } = await build('402', vide, vendues, { equipementiers, ...top(n) });
+      for (const [n, texte] of [
+        [2, 'Texte ATE'],
+        [3, undefined],
+      ] as const) {
+        const { transformer } = await build('402', vide, vendues, {
+          equipementiers,
+          ...top(n),
+        });
         expect(transformer.processEquipementiers).toHaveBeenCalledWith([
           { pm_id: '1', pm_name: 'ATE', seg_content: texte },
           { pm_id: '2', pm_name: 'NPS', seg_content: undefined },
@@ -1155,8 +1296,16 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
 
     it.each([
       // Cas réel de la 566 : INA, GATES et LUCAS ne sont pas en vente.
-      ['non vendues écartées', ['BLUE PRINT', 'FEBI', 'NPS'], 'BLUE PRINT, FEBI, NPS'],
-      ['ordre de top_brands gardé, puis les autres', ['FEBI', 'LUCAS', 'INA'], 'INA, LUCAS, FEBI'],
+      [
+        'non vendues écartées',
+        ['BLUE PRINT', 'FEBI', 'NPS'],
+        'BLUE PRINT, FEBI, NPS',
+      ],
+      [
+        'ordre de top_brands gardé, puis les autres',
+        ['FEBI', 'LUCAS', 'INA'],
+        'INA, LUCAS, FEBI',
+      ],
       ['une seule marque', ['NPS'], 'NPS'],
       ['aucune marque en vente', [], null],
       ['lecture en échec', null, null],
@@ -1172,7 +1321,10 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
             products_total: 4531,
             vehicles_total: vendues ? 1500 : 0,
             top_brands: ['INA', 'GATES', 'LUCAS'].map((name) => ({
-              name, count: 9, top: '1', stars: '6',
+              name,
+              count: 9,
+              top: '1',
+              stars: '6',
             })),
           },
         },
@@ -1190,8 +1342,11 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         expect(title).toMatch(/ \| 4k\+ références \| AutoMecanik$/);
         expect(description).toContain('Comparez 4k+ ');
       }
-      expect(description.includes('Marques : ')).toBe((vendues?.length ?? 0) > 1);
-      if (noms?.includes(',')) expect(description).toContain(`Marques : ${noms}.`);
+      expect(description.includes('Marques : ')).toBe(
+        (vendues?.length ?? 0) > 1,
+      );
+      if (noms?.includes(','))
+        expect(description).toContain(`Marques : ${noms}.`);
       expect(`${title} ${description}`).not.toContain('GATES');
       expect(gated.mock.results[0].value.title.value).toBe(title);
       expect(rpcService.getPageBrands).toHaveBeenCalledTimes(1);
@@ -1225,10 +1380,18 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
         { getByPgId: jest.fn().mockResolvedValue(null) } as any,
         {
           resolve: jest.fn(() => ({
-            title: 'Test Title', description: 'Test Desc', keywords: '', h1: 'H1', content: '',
+            title: 'Test Title',
+            description: 'Test Desc',
+            keywords: '',
+            h1: 'H1',
+            content: '',
           })),
         } as any,
-        { getRelatedResources: jest.fn(() => Promise.resolve({ links: [], blocks: [] })) } as any,
+        {
+          getRelatedResources: jest.fn(() =>
+            Promise.resolve({ links: [], blocks: [] }),
+          ),
+        } as any,
         { run: jest.fn() } as any,
         { mode: jest.fn(() => 'off') } as any,
         {
@@ -1255,7 +1418,10 @@ describe('GammeResponseBuilderService buying guide fallback', () => {
           },
         })),
         toBuyingGuideV1: jest.fn(() => makeAutoGuide()),
-        passesBuyingGuideAntiWikiGate: jest.fn(() => ({ ok: true, reasons: [] })),
+        passesBuyingGuideAntiWikiGate: jest.fn(() => ({
+          ok: true,
+          reasons: [],
+        })),
         buildAutoBuyingGuideV1: jest.fn(),
       });
 

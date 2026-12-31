@@ -65,6 +65,7 @@ const CREDIT = [
     retouchee: true,
   },
 ];
+const NEW_CREDIT = [{ ...CREDIT[0], auteur: 'Auteur nouveau' }];
 const SLOT = 'S4D_SCHEMA_IMAGE';
 const rowsWith = (url: string | null, step: number | null): Row[] =>
   [1, 2].map((id) => ({
@@ -81,19 +82,24 @@ const ways = [
   {
     name: 'setImageUrl',
     status: 'pending',
-    run: (client: object, url: string, found = true) => {
+    run: (client: object, url: string, credit?: unknown, found = true) => {
       const service = Object.create(R3ImagePromptService.prototype);
       Object.assign(service, { supabase: client });
-      return service.setImageUrl(found ? 1 : 9, url);
+      return service.setImageUrl(found ? 1 : 9, url, credit);
     },
   },
   {
     name: 'assignToR3Slot',
     status: 'approved',
-    run: (client: object, url: string, found = true) => {
+    run: (client: object, url: string, credit?: unknown, found = true) => {
       const service = Object.create(RagImageManagementService.prototype);
       Object.assign(service, { supabase: client, logger: { log: jest.fn() } });
-      return service.assignToR3Slot(url, found ? 'cardan' : 'absent', SLOT);
+      return service.assignToR3Slot(
+        url,
+        found ? 'cardan' : 'absent',
+        SLOT,
+        credit,
+      );
     },
   },
 ];
@@ -102,24 +108,49 @@ describe.each(ways)(
   '$name : adresse, numéro d’étape et crédit',
   ({ run, status }) => {
     it.each([
-      ['photo remplacée', OLD, 7, NEW, null],
-      ['photo remplacée, sans numéro', OLD, null, NEW, null],
-      ['première photo', null, 7, NEW, null],
-      ['même photo', OLD, 7, OLD, 7],
-    ])('%s', async (_, before, step, url, expected) => {
+      ['photo remplacée', OLD, 7],
+      ['photo remplacée, sans numéro', OLD, null],
+      ['première photo', null, 7],
+    ])('%s', async (_, before, step) => {
       const rows = rowsWith(before, step);
       const other = { ...rows[1] };
       const { client, sent } = table(rows);
-      await run(client, url);
+      await run(client, NEW, NEW_CREDIT);
       expect(rows[0]).toMatchObject({
-        rip_image_url: url,
-        rip_step: expected,
-        rip_credit: url === before ? CREDIT : null,
+        rip_image_url: NEW,
+        rip_step: null,
+        rip_credit: NEW_CREDIT,
         rip_status: status,
       });
       expect(rows[1]).toEqual(other);
       expect(sent).toHaveLength(1); // adresse, numéro et crédit dans la même écriture
     });
+
+    it('même photo : adresse, crédit et numéro gardés', async () => {
+      const rows = rowsWith(OLD, 7);
+      const { client } = table(rows);
+      await run(client, OLD);
+      expect(rows[0]).toMatchObject({
+        rip_image_url: OLD,
+        rip_step: 7,
+        rip_credit: CREDIT,
+      });
+    });
+
+    it.each([undefined, null, [{ auteur: 'Auteur' }]])(
+      'sans crédit complet (%j) : refus, la photo en place reste telle quelle',
+      async (credit) => {
+        const rows = rowsWith(OLD, 7);
+        rows[0].rip_credit = null; // photo en ligne, auteur jamais renseigné
+        const before = { ...rows[0] };
+        const { client, sent } = table(rows);
+        await expect(run(client, NEW, credit)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(rows[0]).toEqual(before);
+        expect(sent).toHaveLength(0);
+      },
+    );
 
     it('photo changée entre la lecture et l’écriture : conflit, rien d’écrasé', async () => {
       const rows = rowsWith(OLD, 7);
@@ -130,7 +161,9 @@ describe.each(ways)(
           rip_step: 3,
           rip_credit: [],
         });
-      await expect(run(client, NEW)).rejects.toThrow(ConflictException);
+      await expect(run(client, NEW, NEW_CREDIT)).rejects.toThrow(
+        ConflictException,
+      );
       expect(rows[0]).toMatchObject({
         rip_image_url: 'autre',
         rip_step: 3,
@@ -147,16 +180,18 @@ describe.each(ways)(
         message: "'rip_step' column not found",
       };
       hooks.writeError = error;
-      await expect(run(client, NEW)).rejects.toBe(error);
+      await expect(run(client, NEW, NEW_CREDIT)).rejects.toBe(error);
       expect(rows[0]).toMatchObject({ rip_image_url: OLD, rip_credit: CREDIT });
       expect(sent).toEqual([
-        expect.objectContaining({ rip_step: null, rip_credit: null }),
+        expect.objectContaining({ rip_step: null, rip_credit: NEW_CREDIT }),
       ]);
     });
 
     it('photo introuvable', async () => {
       const { client, sent } = table(rowsWith(OLD, 7));
-      await expect(run(client, NEW, false)).rejects.toThrow(NotFoundException);
+      await expect(run(client, NEW, NEW_CREDIT, false)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(sent).toHaveLength(0);
     });
   },
@@ -169,7 +204,9 @@ it.each([{ rip_pg_alias: 'demarreur' }, { rip_slot_id: 'HERO_IMAGE' }])(
     const { client, sent, hooks } = table(rows);
     hooks.beforeWrite = () => Object.assign(rows[0], moved);
     const expected = [{ ...rows[0], ...moved }, { ...rows[1] }];
-    await expect(ways[1].run(client, NEW)).rejects.toThrow(ConflictException);
+    await expect(ways[1].run(client, NEW, NEW_CREDIT)).rejects.toThrow(
+      ConflictException,
+    );
     expect(rows).toEqual(expected);
     expect(sent).toHaveLength(1);
   },
@@ -200,27 +237,27 @@ it('deux fichiers pour la même sélection : deux adresses, le premier reste int
     supabase: { ...client, storage: { from: () => bucket } },
     logger: { log: jest.fn(), error: jest.fn() },
   });
-  const send = async (content: string) => {
+  const send = async (content: string, credit?: unknown) => {
     const file = { buffer: Buffer.from(content), mimetype: 'image/webp' };
     const { url } = await service.uploadGeneratedImage(
       '0123456789abcdef',
       file,
     );
-    await service.assignToR3Slot(url, 'cardan', SLOT);
+    await service.assignToR3Slot(url, 'cardan', SLOT, credit);
     return url;
   };
 
-  const first = await send('A');
-  Object.assign(rows[0], { rip_credit: CREDIT, rip_step: 3 });
+  const first = await send('A', CREDIT);
+  rows[0].rip_step = 3;
   expect(await send('A')).toBe(first); // même fichier : crédit et étape gardés
   expect(rows[0]).toMatchObject({ rip_credit: CREDIT, rip_step: 3 });
 
-  const second = await send('B');
+  const second = await send('B', NEW_CREDIT);
   expect(second).not.toBe(first);
   expect([...stored.values()]).toEqual(['A', 'B']);
   expect(rows[0]).toMatchObject({
     rip_image_url: second,
-    rip_credit: null,
+    rip_credit: NEW_CREDIT,
     rip_step: null,
   });
 });

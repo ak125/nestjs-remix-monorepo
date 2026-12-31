@@ -1,18 +1,39 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { AdminR1ImagePromptsController } from '../../src/modules/admin/controllers/admin-r1-image-prompts.controller';
 import { R1ImagePromptService } from '../../src/modules/admin/services/r1-image-prompt.service';
 
 const OLD = 'https://exemple.test/ancienne.webp';
 const NEW = 'https://exemple.test/nouvelle.webp';
-const CREDIT = [{ auteur: 'Auteur ancien' }];
+const credit = (auteur: string) => [
+  {
+    auteur,
+    source: 'https://exemple.test/video',
+    licence: 'CC BY',
+    lien_licence: 'https://exemple.test/licence',
+    retouchee: true,
+  },
+];
+const CREDIT = credit('Auteur ancien');
+const NEW_CREDIT = credit('Auteur nouveau');
 
 /** Une photo en mémoire ; `update` n'écrit que les clés envoyées en JSON. */
-function setup(url: string | null) {
+function setup(
+  url: string | null,
+  rip_credit: object[] | null = CREDIT,
+  selected = true,
+) {
   const row = {
     rip_id: 1,
     rip_pg_id: 13,
     rip_pg_alias: 'cardan',
     rip_slot_id: 'HERO',
     rip_image_url: url,
-    rip_credit: CREDIT as object[] | null,
+    rip_credit,
+    rip_selected: selected,
   };
   const uploads: { path: string; upsert: boolean }[] = [];
   const hooks: {
@@ -40,8 +61,8 @@ function setup(url: string | null) {
         filters.push([key, value]);
         return query;
       },
-      single: async () => ({ data: match() ? { ...row } : null, error: null }),
       maybeSingle: async () => {
+        if (!patch) return { data: match() ? { ...row } : null, error: null };
         hooks.beforeWrite?.();
         if (hooks.writeError) return { data: null, error: hooks.writeError };
         const found = match();
@@ -74,88 +95,168 @@ function setup(url: string | null) {
 
 const file = { buffer: Buffer.from(''), mimetype: 'image/webp' } as never;
 
-describe('Photo R1 remplacée : crédit', () => {
+describe('Photo R1 remplacée', () => {
   it.each([
-    ['photo remplacée : crédit vidé', OLD, NEW, null],
-    ['première photo : crédit vidé', null, NEW, null],
-    ['même photo : crédit gardé', OLD, OLD, CREDIT],
-  ])('%s', async (_, before, url, credit) => {
-    const { service, row } = setup(before);
-    await expect(service.setImageUrl(1, url)).resolves.toMatchObject({
-      success: true,
-    });
-    expect(row).toMatchObject({ rip_image_url: url, rip_credit: credit });
+    ['avec son auteur', OLD, NEW_CREDIT],
+    ['personne à citer', OLD, []],
+    ['première photo', null, NEW_CREDIT],
+  ])('%s : adresse et crédit dans la même écriture', async (_, url, given) => {
+    const { service, row, writes } = setup(url);
+    await service.setImageUrl(1, NEW, given);
+    expect(row).toMatchObject({ rip_image_url: NEW, rip_credit: given });
+    expect(writes).toHaveLength(1);
   });
 
-  it('photo changée entre la lecture et l’écriture : refus, rien d’écrasé', async () => {
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['incomplet', [{ auteur: 'Auteur' }]],
+  ])(
+    'crédit %s : refus avant toute écriture et tout envoi, la photo en place reste',
+    async (_, given) => {
+      for (const existing of [CREDIT, null]) {
+        const { service, row, writes, uploads } = setup(OLD, existing);
+        const before = { ...row };
+        await expect(service.setImageUrl(1, NEW, given)).rejects.toThrow(
+          BadRequestException,
+        );
+        await expect(service.uploadAndSetImage(1, file, given)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(row).toEqual(before);
+        expect(writes).toHaveLength(0);
+        expect(uploads).toHaveLength(0);
+      }
+    },
+  );
+
+  it('photo changée entre la lecture et l’écriture : conflit, rien d’écrasé', async () => {
     const { service, row, hooks } = setup(OLD);
     hooks.beforeWrite = () =>
       Object.assign(row, { rip_image_url: 'autre', rip_credit: [] });
-    await expect(service.setImageUrl(1, NEW)).resolves.toMatchObject({
-      success: false,
-      error: 'Photo changée entre-temps',
-    });
+    await expect(service.setImageUrl(1, NEW, NEW_CREDIT)).rejects.toThrow(
+      ConflictException,
+    );
     expect(row).toMatchObject({ rip_image_url: 'autre', rip_credit: [] });
   });
 
-  it('photo changée pendant l’envoi du fichier : refus, fichier signalé', async () => {
+  it('photo changée pendant l’envoi du fichier : conflit, fichier signalé', async () => {
     const { service, row, uploads, hooks, writes, warn } = setup(OLD);
     hooks.duringUpload = () =>
       Object.assign(row, { rip_image_url: 'autre', rip_credit: [] });
-    await expect(service.uploadAndSetImage(1, file)).resolves.toMatchObject({
-      success: false,
-      error: 'Photo changée entre-temps',
-    });
+    await expect(
+      service.uploadAndSetImage(1, file, NEW_CREDIT),
+    ).rejects.toThrow(ConflictException);
     expect(row).toMatchObject({ rip_image_url: 'autre', rip_credit: [] });
     expect(writes).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(uploads[0].path));
   });
 
-  it('une autre ligne déjà choisie : la base refuse, une seule écriture tentée', async () => {
-    const { service, row, hooks, writes } = setup(OLD);
+  it('envoi d’un fichier : adresse neuve et crédit fourni, jamais l’ancien fichier', async () => {
+    const { service, row, uploads } = setup(OLD);
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(1);
+    await service.uploadAndSetImage(1, file, CREDIT);
+    now.mockReturnValue(2);
+    await service.uploadAndSetImage(1, file, NEW_CREDIT);
+    now.mockRestore();
+    expect(uploads).toEqual([
+      { path: 'articles/gammes-produits/r1/cardan-1.webp', upsert: false },
+      { path: 'articles/gammes-produits/r1/cardan-2.webp', upsert: false },
+    ]);
+    expect(row.rip_image_url).toContain('cardan-2.webp');
+    expect(row.rip_credit).toEqual(NEW_CREDIT);
+  });
+
+  it.each(['uploadError', 'writeError'] as const)(
+    '%s : l’erreur remonte, l’ancienne photo garde son auteur',
+    async (panne) => {
+      const { service, row, hooks } = setup(OLD);
+      hooks[panne] = { message: 'panne' };
+      await expect(
+        service.uploadAndSetImage(1, file, NEW_CREDIT),
+      ).rejects.toMatchObject({ message: 'panne' });
+      expect(row).toMatchObject({ rip_image_url: OLD, rip_credit: CREDIT });
+    },
+  );
+});
+
+describe('Bouton « Activer »', () => {
+  it('la photo affichée : choisie, sans réécrire adresse ni crédit', async () => {
+    const { service, row, writes } = setup(OLD, CREDIT, false);
+    await service.selectImage(1, OLD);
+    expect(row).toMatchObject({
+      rip_image_url: OLD,
+      rip_credit: CREDIT,
+      rip_selected: true,
+    });
+    expect(writes[0]).not.toHaveProperty('rip_image_url');
+    expect(writes[0]).not.toHaveProperty('rip_credit');
+  });
+
+  it('adresse périmée à l’écran : conflit, la nouvelle photo garde tout', async () => {
+    const { service, row, writes } = setup(NEW, NEW_CREDIT, false);
+    const before = { ...row };
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(row).toEqual(before);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('photo changée juste avant l’écriture : conflit, rien d’écrasé', async () => {
+    const { service, row, hooks } = setup(OLD, CREDIT, false);
+    hooks.beforeWrite = () => Object.assign(row, { rip_image_url: NEW });
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(row).toMatchObject({ rip_image_url: NEW, rip_selected: false });
+  });
+
+  it('crédit inconnu : refus, rien d’écrit', async () => {
+    const { service, writes } = setup(OLD, null, false);
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(writes).toHaveLength(0);
+  });
+
+  it('une autre photo déjà choisie : conflit, une seule écriture tentée', async () => {
+    const { service, row, hooks, writes } = setup(OLD, CREDIT, false);
     const before = { ...row };
     hooks.writeError = {
       code: '23505',
       message: 'uq_r1_selected_per_page_slot',
     };
-    await expect(service.setImageUrl(1, NEW)).resolves.toEqual({
-      success: false,
-      error: 'uq_r1_selected_per_page_slot',
-    });
+    await expect(service.selectImage(1, OLD)).rejects.toThrow(
+      ConflictException,
+    );
     expect(row).toEqual(before);
     expect(writes).toHaveLength(1);
   });
 
-  it('envoi d’un fichier : adresse neuve, jamais celle de la photo en place', async () => {
-    const { service, row, uploads } = setup(OLD);
-    const now = jest.spyOn(Date, 'now');
-    now.mockReturnValue(1);
-    const first = await service.uploadAndSetImage(1, file);
-    row.rip_credit = CREDIT; // auteur de cette photo, renseigné ensuite
-    now.mockReturnValue(2);
-    const second = await service.uploadAndSetImage(1, file);
-    now.mockRestore();
-    expect(first).toMatchObject({ success: true });
-    expect(second).toMatchObject({ success: true });
-    expect(uploads.map((u) => u.path)).toEqual([
-      'articles/gammes-produits/r1/cardan-1.webp',
-      'articles/gammes-produits/r1/cardan-2.webp',
-    ]);
-    expect(uploads.every((u) => u.upsert === false)).toBe(true);
-    expect(row.rip_image_url).toContain('cardan-2.webp');
-    expect(row.rip_credit).toBeNull();
+  it('photo introuvable', async () => {
+    const { service } = setup(OLD);
+    await expect(service.selectImage(9, OLD)).rejects.toThrow(
+      NotFoundException,
+    );
   });
+});
 
-  it.each(['uploadError', 'writeError'] as const)(
-    '%s : l’ancienne photo garde son auteur',
-    async (panne) => {
-      const { service, row, hooks } = setup(OLD);
-      hooks[panne] = { message: 'panne' };
-      await expect(service.uploadAndSetImage(1, file)).resolves.toMatchObject({
-        success: false,
-        error: 'panne',
-      });
-      expect(row).toMatchObject({ rip_image_url: OLD, rip_credit: CREDIT });
-    },
-  );
+describe('Envoi depuis l’administration', () => {
+  it('lit le crédit du formulaire, refuse un JSON illisible', async () => {
+    const { service, row } = setup(OLD);
+    const controller = new AdminR1ImagePromptsController(service);
+    await expect(
+      controller.uploadImage('1', file, { credit: '{' }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(controller.uploadImage('1', file, {})).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(row.rip_image_url).toBe(OLD);
+    await controller.uploadImage('1', file, {
+      credit: JSON.stringify(NEW_CREDIT),
+    });
+    expect(row.rip_credit).toEqual(NEW_CREDIT);
+  });
 });

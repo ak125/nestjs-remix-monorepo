@@ -16,6 +16,7 @@ import { SeoChainOrchestratorService } from '../../seo/services/chain/seo-chain-
 import { SeoFeatureFlagRegistry } from '../../seo/registries/seo-feature-flag.registry';
 import { buildPieceVehicleUrlRaw } from '../../../common/utils/url-builder.utils';
 import { stripHtmlForMeta } from '../../../utils/html-entities';
+import { readWithImageCredit } from '@common/utils/image-credit.util';
 // ⚠️ IMAGES: Utiliser image-urls.utils.ts - NE PAS définir de constantes locales
 import {
   buildGammeImageUrl,
@@ -323,16 +324,22 @@ export class GammeResponseBuilderService {
     let r1Images: NormalizeResult['images'] = {};
     try {
       const sbClient = this.buyingGuideService.getSupabaseClient();
-      const { data: allApproved, error: imagesError } = await sbClient
-        .from('__seo_r1_image_prompts')
-        .select<
-          string,
-          RawR1ImageRow
-        >('rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_credit, rip_selected, rip_updated_at')
-        .eq('rip_pg_id', pgIdNum)
-        .eq('rip_status', 'approved')
-        .not('rip_image_url', 'is', null)
-        .order('rip_updated_at', { ascending: false });
+      const { data: allApproved, error: imagesError } =
+        await readWithImageCredit(
+          (creditColumn) =>
+            sbClient
+              .from('__seo_r1_image_prompts')
+              .select<
+                string,
+                RawR1ImageRow
+              >(`rip_slot_id, rip_image_url, rip_alt_text, rip_caption, rip_aspect_ratio, rip_selected, rip_updated_at${creditColumn}`)
+              .eq('rip_pg_id', pgIdNum)
+              .eq('rip_status', 'approved')
+              .not('rip_image_url', 'is', null)
+              .order('rip_updated_at', { ascending: false }),
+          `R1 pg_id=${pgIdNum}`,
+          this.logger,
+        );
       if (imagesError) throw new Error(imagesError.message);
 
       const normalized = normalizeR1Images(allApproved ?? [], {

@@ -48,34 +48,42 @@ async function lire(
 
 // Filtre à huile (7) et une autre gamme.
 describe.each([7, 8])('photos des conseils, gamme %s', (pgId) => {
-  it('colonne rip_credit absente : aucune photo sans crédit connu', async () => {
-    const { images, alertes } = await lire(pgId, () => ({
-      data: null,
-      error: {
-        code: '42703',
-        message: 'column __seo_r3_image_prompts.rip_credit does not exist',
-      },
-    }));
-    expect(images).toEqual([]);
-    expect(alertes).toContain('lecture impossible');
+  it('colonne rip_credit absente : photo servie sans crédit, incident au journal', async () => {
+    const { images, lectures, erreurs } = await lire(pgId, (colonnes) =>
+      colonnes.includes('rip_credit')
+        ? {
+            data: null,
+            error: {
+              code: '42703',
+              message:
+                'column __seo_r3_image_prompts.rip_credit does not exist',
+            },
+          }
+        : { data: [photo], error: null },
+    );
+    expect(images).toMatchObject([{ src: photo.rip_image_url, credits: [] }]);
+    expect(lectures).toHaveLength(2);
+    expect(erreurs).toContain('colonne rip_credit absente');
   });
 
   it.each([
-    ['non renseigné', null, [], true],
-    ['absent de la ligne', undefined, [], true],
-    ['personne à citer', [], [[]], false],
-    ['rempli', [CREDIT], [[CREDIT]], false],
-  ])('crédit %s', async (_cas, rip_credit, servis, signale) => {
-    const { images, lectures, alertes, erreurs } = await lire(pgId, () => ({
-      data: [{ ...photo, rip_credit }],
-      error: null,
-    }));
-    expect(images.map(({ credits }) => credits)).toEqual(servis);
-    expect(lectures).toHaveLength(1);
-    expect(lectures[0]).toContain('rip_credit');
-    expect(alertes.includes('crédit non renseigné')).toBe(signale);
-    expect(erreurs).toBe('');
-  });
+    ['non renseigné', null, 0, true],
+    ['personne à citer', [], 0, false],
+    ['rempli', [CREDIT], 1, false],
+  ])(
+    'crédit %s : photo servie, une lecture',
+    async (_cas, rip_credit, nombre, signale) => {
+      const { images, lectures, alertes, erreurs } = await lire(pgId, () => ({
+        data: [{ ...photo, rip_credit }],
+        error: null,
+      }));
+      expect(images).toHaveLength(1);
+      expect(images[0].credits).toHaveLength(nombre);
+      expect(lectures).toHaveLength(1);
+      expect(alertes.includes('crédit non renseigné')).toBe(signale);
+      expect(erreurs).toBe('');
+    },
+  );
 
   it('crédit incomplet : photo non servie', async () => {
     const { images } = await lire(pgId, () => ({

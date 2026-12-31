@@ -2,8 +2,19 @@
  * B4 — Consultation et curation manuelle des images R1 existantes.
  * Les colonnes historiques restent lisibles. Aucune génération depuis le RAG.
  */
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  imageChange,
+  parseImageCredits,
+} from '@common/utils/image-credit.util';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
+
+const CHANGED = 'Photo changée entre-temps : rechargez la page';
 
 @Injectable()
 export class R1ImagePromptService extends SupabaseBaseService {
@@ -30,37 +41,47 @@ export class R1ImagePromptService extends SupabaseBaseService {
   }
 
   /**
-   * Pose une photo : approuvée et affichée, dans une seule écriture.
-   * Une ligne par gamme et emplacement : rien d'autre à désélectionner. Si une autre
-   * ligne était déjà choisie, l'index uq_r1_selected_per_page_slot refuserait
-   * l'écriture, sans rien changer.
+   * Pose une photo avec son crédit : une seule écriture, refusée si la photo a changé
+   * ou si le crédit n'est pas connu. Une autre ligne déjà choisie pour l'emplacement :
+   * l'index uq_r1_selected_per_page_slot refuse, sans rien changer.
    */
-  async setImageUrl(id: number, imageUrl: string) {
-    const { data: prompt } = await this.supabase
-      .from('__seo_r1_image_prompts')
-      .select('rip_image_url')
-      .eq('rip_id', id)
-      .single();
-
-    if (!prompt) return { success: false, error: 'Prompt not found' };
-    return this.replaceImage(id, prompt.rip_image_url, imageUrl);
+  async setImageUrl(id: number, imageUrl: string, credit?: unknown) {
+    const seen = await this.readImage(id);
+    return this.writeImage(
+      id,
+      seen.rip_image_url,
+      imageChange(seen, imageUrl, credit),
+    );
   }
 
-  /**
-   * Remplace `seenUrl`, l'adresse que l'appelant a vue ; si elle a changé depuis, rien
-   * n'est écrit. Autre photo : crédit vidé dans la même écriture (NULL = à renseigner,
-   * photo non servie d'ici là) ; la même adresse le garde.
-   */
-  private async replaceImage(
+  /** Active la photo que l'écran montre, sans réécrire son adresse ni son crédit. */
+  async selectImage(id: number, expectedUrl: string) {
+    const seen = await this.readImage(id);
+    if (seen.rip_image_url !== expectedUrl)
+      throw new ConflictException(CHANGED);
+    return this.writeImage(id, expectedUrl, imageChange(seen, expectedUrl));
+  }
+
+  private async readImage(id: number) {
+    const { data, error } = await this.supabase
+      .from('__seo_r1_image_prompts')
+      .select('rip_pg_alias, rip_slot_id, rip_image_url, rip_credit')
+      .eq('rip_id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new NotFoundException(`Photo R1 introuvable: ${id}`);
+    return data;
+  }
+
+  private async writeImage(
     id: number,
     seenUrl: string | null,
-    imageUrl: string,
+    change: ReturnType<typeof imageChange>,
   ) {
     const { data, error } = await this.supabase
       .from('__seo_r1_image_prompts')
       .update({
-        rip_image_url: imageUrl,
-        rip_credit: seenUrl === imageUrl ? undefined : null,
+        ...change,
         rip_status: 'approved',
         rip_selected: true,
         rip_updated_at: new Date().toISOString(),
@@ -70,23 +91,27 @@ export class R1ImagePromptService extends SupabaseBaseService {
       .select('rip_id')
       .maybeSingle();
 
-    if (error) return { success: false, error: error.message };
-    if (!data) return { success: false, error: 'Photo changée entre-temps' };
+    if (error?.code === '23505') {
+      throw new ConflictException(
+        'Une autre photo est déjà choisie pour cet emplacement',
+      );
+    }
+    if (error) throw error;
+    if (!data) throw new ConflictException(CHANGED);
     return { success: true, selected: true };
   }
 
   /**
-   * Envoie un fichier, puis le pose à la place de la photo vue avant l'envoi : une photo
-   * posée par quelqu'un d'autre pendant l'envoi n'est pas écrasée.
+   * Envoie un fichier, puis le pose à la place de la photo vue avant l'envoi. Sans
+   * crédit, rien n'est envoyé.
    */
-  async uploadAndSetImage(ripId: number, file: Express.Multer.File) {
-    const { data: prompt } = await this.supabase
-      .from('__seo_r1_image_prompts')
-      .select('rip_pg_alias, rip_slot_id, rip_image_url')
-      .eq('rip_id', ripId)
-      .single();
-
-    if (!prompt) return { success: false, error: 'Prompt not found' };
+  async uploadAndSetImage(
+    ripId: number,
+    file: Express.Multer.File,
+    credit: unknown,
+  ) {
+    const rip_credit = parseImageCredits(credit);
+    const prompt = await this.readImage(ripId);
 
     // Storage path: {alias}-{date}.webp for HERO, {alias}-{n}-{date}.webp for others.
     // Une adresse neuve à chaque envoi : l'ancienne photo garde son fichier et son
@@ -102,33 +127,25 @@ export class R1ImagePromptService extends SupabaseBaseService {
       slotSuffix[prompt.rip_slot_id] ?? `-${prompt.rip_slot_id.toLowerCase()}`;
     const path = `articles/gammes-produits/r1/${prompt.rip_pg_alias}${suffix}-${Date.now()}.webp`;
 
-    // Upload to Supabase Storage
-    const { error: uploadError } = await this.supabase.storage
-      .from('uploads')
-      .upload(path, file.buffer, {
-        contentType: file.mimetype,
-        upsert: false,
+    const bucket = this.supabase.storage.from('uploads');
+    const { error: uploadError } = await bucket.upload(path, file.buffer, {
+      contentType: file.mimetype,
+      upsert: false,
+    });
+    if (uploadError) throw uploadError;
+
+    const imageUrl = bucket.getPublicUrl(path).data.publicUrl;
+    try {
+      const result = await this.writeImage(ripId, prompt.rip_image_url, {
+        rip_image_url: imageUrl,
+        rip_credit,
       });
-
-    if (uploadError) return { success: false, error: uploadError.message };
-
-    // Get public URL
-    const { data: urlData } = this.supabase.storage
-      .from('uploads')
-      .getPublicUrl(path);
-
-    const imageUrl = urlData.publicUrl;
-
-    const result = await this.replaceImage(
-      ripId,
-      prompt.rip_image_url,
-      imageUrl,
-    );
-    if (!result.success) {
+      return { ...result, imageUrl };
+    } catch (error) {
       this.logger.warn(
-        `[R1-IMG] rip_id=${ripId}: fichier envoyé mais non rattaché, ${path} (${result.error})`,
+        `[R1-IMG] rip_id=${ripId}: fichier envoyé mais non rattaché, ${path}`,
       );
+      throw error;
     }
-    return { ...result, imageUrl };
   }
 }
