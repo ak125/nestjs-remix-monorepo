@@ -12,7 +12,6 @@ import {
   LinkInjectionResult,
 } from '../../seo/internal-linking.service';
 import { SEO_LINK_LIMITS } from '../../../config/seo-link-limits.config';
-import { GENERIC_PHRASES } from '../../../config/conseil-pack.constants';
 import { restoreAccents } from '../../../config/fr-accent-map';
 import {
   humanizeProvenance,
@@ -264,7 +263,7 @@ export class BlogSeoService {
       )
       .map((s) => ({
         ...s,
-        content: restoreAccents(this.cleanWeakPhrases(s.content)),
+        content: restoreAccents(s.content),
         title: restoreAccents(this.normalizeTitle(s.title)),
       }));
     return this.deduplicateSections(cleaned);
@@ -303,17 +302,6 @@ export class BlogSeoService {
       seen.add(fp);
       return true;
     });
-  }
-
-  /** Supprime les phrases faibles / anti-E-E-A-T du HTML */
-  private cleanWeakPhrases(html: string): string {
-    let cleaned = html;
-    for (const pattern of GENERIC_PHRASES) {
-      cleaned = cleaned.replace(pattern, '');
-    }
-    // Nettoyer les <p></p> vides résultants
-    cleaned = cleaned.replace(/<p>\s*<\/p>/gi, '');
-    return cleaned;
   }
 
   /** Normalise les titres (trim, collapse whitespace, remove trailing colon) */

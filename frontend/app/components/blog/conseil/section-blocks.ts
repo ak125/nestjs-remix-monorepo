@@ -432,8 +432,7 @@ export function prepareSections<T extends R3Section>(sections: readonly T[]) {
     })
     .filter(
       ({ sectionType, html }) =>
-        plainText(html) &&
-        (sectionType !== "S7" || parsePartGroups(html).groups.length),
+        plainText(html) && (sectionType !== "S7" || hasPartContent(html)),
     )
     .map((section, index) => ({
       ...section,
@@ -510,6 +509,8 @@ export interface PartLine extends PartItem {
 }
 
 export interface PartGroups {
+  /** Consigne de sécurité écrite pour cette pièce, à montrer avant la liste. */
+  warning?: string;
   groups: { before: string; parts: PartLine[] }[];
   after: string;
 }
@@ -530,6 +531,32 @@ function splitName(line: string): [name: string, rest: string] | null {
     }
   }
   return null;
+}
+
+/** Réponse de modèle, la même sur toutes les pièces : elle ne dit rien de celle-ci. */
+const TEMPLATE_ANSWER = /^cela dépend de la gravité du dysfonctionnement/i;
+
+/**
+ * Réponse à « Peut-on rouler avec … défaillant ? » dans un bloc de questions de
+ * modèle, quand elle a été réécrite pour cette pièce. Le reste du bloc est
+ * générique et n'est pas montré.
+ */
+function drivingWarning(html: string): string | undefined {
+  if (!/schema\.org\/FAQPage/i.test(html)) return undefined;
+  for (const [, question, answer] of html.matchAll(
+    /<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<div\b[^>]*>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi,
+  )) {
+    if (
+      !/^peut-on rouler avec .+ défaillante?s?\s*\?$/i.test(plainName(question))
+    )
+      continue;
+    const text = plainText(answer).trim();
+    // L'article du modèle ne s'accorde pas avec la pièce : question sans son nom.
+    return text && !TEMPLATE_ANSWER.test(text) && isBalanced(answer)
+      ? `<p><strong>Peut-on rouler en cas de défaillance ?</strong> ${dropDeadLinks(answer.trim())}</p>`
+      : undefined;
+  }
+  return undefined;
 }
 
 /** Retire les blocs de questions génériques rangés par erreur avec les pièces. */
@@ -646,11 +673,17 @@ function partsByDash(html: string): PartGroups {
   };
 }
 
+function hasPartContent(html: string) {
+  const { warning, groups } = parsePartGroups(html);
+  return Boolean(warning || groups.length);
+}
+
 /**
  * Pièces à contrôler, avec l'explication de chacune et le texte qui les entoure.
  * Une forme inconnue ne donne que les noms des pièces liées.
  */
 export function parsePartGroups(html: string): PartGroups {
+  const warning = drivingWarning(html);
   const source = dropFaqBlocks(html)
     .replace(/<hr\b[^>]*>/gi, "")
     // Lien posé deux fois sur le même nom.
@@ -675,6 +708,7 @@ export function parsePartGroups(html: string): PartGroups {
     texts?.every(isBalanced)
   )
     return {
+      ...(warning && { warning }),
       groups: read.groups.map(({ before, parts }) => ({
         before: dropDeadLinks(before.trim()),
         parts: uniqueParts(parts),
@@ -682,7 +716,11 @@ export function parsePartGroups(html: string): PartGroups {
       after: dropDeadLinks(read.after.trim()),
     };
   const parts = parseParts(source);
-  return { groups: parts.length ? [{ before: "", parts }] : [], after: "" };
+  return {
+    ...(warning && { warning }),
+    groups: parts.length ? [{ before: "", parts }] : [],
+    after: "",
+  };
 }
 
 /** Une pièce citée deux fois sans autre explication n'apparaît qu'une fois. */
