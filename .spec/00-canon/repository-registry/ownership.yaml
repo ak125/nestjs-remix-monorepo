@@ -4655,6 +4655,117 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Pages conseils R3 : consignes de sécurité corrigées (31 déc. 2026). Couvre .sql + .down.sql.
+  - glob: backend/supabase/migrations/20261231_seo_r3_accumulateur_de_pression_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_balais_d_essuie_glace_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_bras_de_suspension_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_cable_de_frein_a_main_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_capteur_abs_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_colonne_de_direction_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_condenseur_de_climatisation_lecture_entiere*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_contacteur_de_feux_stop_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_disque_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_emetteur_d_embrayage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_etrier_de_frein_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_galet_enrouleur_de_courroie_d_accessoire_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_kit_de_distribution_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_machoires_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_hydraulique_systeme_de_freinage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_d_arbre_a_cames_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_poulie_vilebrequin_reprise_groupe_8*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_radiateur_de_chauffage_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_rotule_de_suspension_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_servo_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_tambour_de_frein_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_temoin_d_usure_lecture_aveugle*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
