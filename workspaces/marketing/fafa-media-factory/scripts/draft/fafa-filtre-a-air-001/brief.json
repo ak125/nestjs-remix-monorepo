@@ -1,0 +1,46 @@
+{
+  "video_id": "fafa-filtre-a-air-001",
+  "format": "sequences-courtes",
+  "mode": "SHORT",
+  "vertical": "MOTEUR",
+  "gamme": "filtre-a-air",
+  "platforms": ["youtube_shorts"],
+  "target_duration_sec": 28,
+  "template": "SequencesCourtes",
+  "url_cible": "https://www.automecanik.com/pieces/filtre-a-air-8.html",
+  "inspiration_pattern_id": null,
+  "created_at": "2026-12-31T06:40:00Z",
+  "status": "DRAFT_ONLY",
+  "youtube": {
+    "question": "Filtre à air du moteur ou de l'habitacle : lequel choisir ?",
+    "provenance": {
+      "type": "suggestion_google",
+      "reference": "docs/gammes/filtre-a-air/01-questions.md, C242 (« comment changer le filtre à air de l'habitacle », gamme 424). Déduction : le nom est partagé par deux pièces. Aucune demande de comparaison relevée.",
+      "date": "2026-11-23",
+      "mesuree": false
+    },
+    "public": "Automobiliste qui cherche un filtre à air sans savoir que deux pièces portent un nom proche",
+    "promesse": "Savoir lequel des deux filtres chercher",
+    "titre": "Filtre à air : moteur ou habitacle ?",
+    "miniature": "Deux filtres sur fond clair, une flèche vers un moteur dessiné, une autre vers un habitacle dessiné",
+    "demonstration": "Chaque filtre va vers sa place : le boîtier d'air du moteur ou l'habitacle",
+    "preuves_a_filmer": [
+      "Un filtre à air de moteur et un filtre d'habitacle, chacun identifié par sa référence avant la prise de vue",
+      "Le choix du véhicule sur la page de la gamme, sans référence présentée comme compatible"
+    ],
+    "plan": [
+      "0 à 3 s : les deux filtres côte à côte, texte « Lequel va au moteur ? »",
+      "3 à 8 s : signature de Fafa ; les deux places dessinées apparaissent, les filtres ne bougent pas encore",
+      "8 à 16 s : chaque filtre rejoint sa place, un mot chacun : moteur, habitacle",
+      "16 à 23 s : le véhicule à indiquer avant de choisir, avec la limite « la forme ne suffit pas »",
+      "23 à 28 s : une seule action, la page du filtre à air"
+    ],
+    "sous_titres": "Incrustés, lisibles sans le son, relus à la main",
+    "description": "Le filtre à air du moteur et le filtre d'habitacle sont deux pièces différentes. Indiquez votre véhicule avant de choisir.",
+    "cta": { "type": "profil", "texte": "Voir la page du filtre à air" },
+    "reutilisation": {
+      "video_id": null,
+      "motif": "Aucun brief de cette gamme dans scripts/draft au 31 décembre 2026. Conception indépendante, aucun pattern extrait."
+    }
+  }
+}

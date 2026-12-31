@@ -1,0 +1,17 @@
+{
+  "slug": "filtre-a-carburant",
+  "pg_id": 9,
+  "debut_utc": "2026-12-22T15:48:06Z",
+  "fin_utc": "2026-12-22T16:24:06Z",
+  "sources": 12,
+  "editeurs": 6,
+  "faits_retenus": 61,
+  "faits_a_confirmer": 44,
+  "faits_ecartes": 24,
+  "unite_des_faits": "ancres de la carte de couverture (retenus, à confirmer) ; affirmations de la fiche promue, des captures et des pages servies (écartés)",
+  "mots_fiche": 4203,
+  "score": 0.9,
+  "pr_wiki": 158,
+  "pr_raw": 95,
+  "note": "mesures de la version du 2026-12-22, avant réécriture de la fiche"
+}

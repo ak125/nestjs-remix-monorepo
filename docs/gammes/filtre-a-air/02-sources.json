@@ -1,0 +1,336 @@
+[
+ {
+  "id": "S1",
+  "url": "https://www.delphiautoparts.com/resource-center/article/protect-your-maf-sensor-with-a-clean-air-filter",
+  "title": "Delphi Technologies — Protéger le débitmètre d''air (MAF) par un filtre à air propre",
+  "publisher": "Delphi",
+  "domain": "delphiautoparts.com",
+  "group": "Delphi",
+  "type": "équipementier",
+  "retrieved_at": "2026-10-21",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/delphiautoparts-com-wl-filtre-a-air-delphi-maf-20261022-7dcb9723.md",
+  "raw_sha256": "sha256:00e8b895ce2f192c631b2620e0c258eb8ebb626116388b9637f790b931079e0d",
+  "catalogue_slug": "delphi_filtre_air_debitmetre_20261022",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-retient-impuretes",
+     "filtre-air-amont-debitmetre",
+     "filtre-air-protege-moteur",
+     "filtre-air-protege-debitmetre",
+     "filtre-air-debitmetre-dosage",
+     "filtre-air-colmatage-effets",
+     "filtre-air-controle-visuel",
+     "filtre-air-perte-puissance",
+     "filtre-air-signes-delphi-seul",
+     "filtre-air-qualite-debitmetre",
+     "filtre-air-filtres-huiles"
+    ],
+    "text": "sous « Symptoms of a dirty filter », « A visual"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S2",
+  "url": "https://www.hella.com/techworld/en/car-parts/filters/air-filters/",
+  "title": "HELLA TECH WORLD — Filtres à air (page de gamme)",
+  "publisher": "HELLA",
+  "domain": "hella.com",
+  "group": "HELLA",
+  "type": "équipementier",
+  "retrieved_at": "2026-10-21",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/hella-com-wl-filtre-a-air-hella-20261022-67bfbd42.md",
+  "raw_sha256": "sha256:08ae8ce52750d10f3d8ff1a7ce42251d6bbb6203ea8d46a23d913f9227728669",
+  "catalogue_slug": "hella_techworld_filtres_air_gamme_20261022",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-retient-impuretes-hella",
+     "filtre-air-amont-debitmetre-hella",
+     "filtre-air-impuretes-pieces-internes-hella",
+     "filtre-air-colmatage-debit",
+     "filtre-air-poussiere-colmatage",
+     "filtre-air-perte-puissance-hella"
+    ],
+    "text": "voir les notes de l'entrée du catalogue et les ancres de la carte de couverture"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S3",
+  "url": "https://workshop-heroes.mahle.com/en/article/turbochargers-lose-power",
+  "title": "MAHLE Aftermarket — Pourquoi un turbocompresseur perd de la puissance",
+  "publisher": "MAHLE",
+  "domain": "workshop-heroes.mahle.com",
+  "group": "MAHLE",
+  "type": "équipementier",
+  "retrieved_at": "2026-10-21",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/workshop-heroes-mahle-com-wl-filtre-a-air-mahle-turbo-202610-2c6bceb4.md",
+  "raw_sha256": "sha256:2c31e83dc90db805841b51f74d5249389eed95f13bdbf00bef4f6f6d0f7548f6",
+  "catalogue_slug": "mahle_turbo_perte_puissance_20261022",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-turbo-pression"
+    ],
+    "text": "« A clogged air filter will also prevent a"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S4",
+  "url": "https://www.garrettmotion.com/turbo-replacement/turbo-diagnostics/",
+  "title": "Garrett Motion — Diagnostic d''un turbocompresseur avant remplacement",
+  "publisher": "Garrett",
+  "domain": "garrettmotion.com",
+  "group": "Garrett Motion",
+  "type": "équipementier",
+  "retrieved_at": "2026-10-21",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/garrettmotion-com-wl-filtre-a-air-garrett-turbo-20261022-66489c27.md",
+  "raw_sha256": "sha256:18149bcc337dc670a516e25de5aea6ef89db6bc004542ccba2b60ab4086240a3",
+  "catalogue_slug": "garrett_diagnostic_turbo_20261022",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-turbo-causes-possibles",
+     "filtre-air-turbo-garrett-causes"
+    ],
+    "text": "« A lack of power, noisy performance or excessive"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S5",
+  "url": "https://filtron.eu/fr/insights/filter-guide/clean-or-replace-car-air-filter.html",
+  "title": "Filtron — Nettoyer ou remplacer le filtre à air",
+  "publisher": "Filtron",
+  "domain": "filtron.eu",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/filtron-eu-wl-filtre-a-air-filtron-nettoyer-20261115-6cd1da29.md",
+  "raw_sha256": "sha256:5ec930b41df4abe79a451ee3eff19707b305c63d05fba542ade1f5b90ba95a8c",
+  "catalogue_slug": "filtron_nettoyer_remplacer_filtre_air_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-impuretes-pieces-internes",
+     "filtre-air-echeances-constructeur-filtron",
+     "filtre-air-nettoyage-filtron",
+     "filtre-air-media-multicouche"
+    ],
+    "text": "« Le nettoyage du filtre avec de l'air n'améliore pas, mais au contraire diminue sa capacité de filtration. Seul le remplacement périodique du filtre par un filtre neuf […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S6",
+  "url": "https://www.user-manual.renault.com/fr/chapitre-2-la-conduite/conseils-entretien-et-antipollution",
+  "title": "Renault Master 3 phase 1 — notice : conseils entretien et antipollution",
+  "publisher": "Renault",
+  "domain": "user-manual.renault.com",
+  "group": "Renault",
+  "type": "constructeur",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/user-manual-renault-com-wl-filtre-a-air-renault-notice-antip-a5204810.md",
+  "raw_sha256": "sha256:7f9782281b8800504ee577f5885ca3432eca2d8ffbc2be0f01313609ff3d378f",
+  "catalogue_slug": "renault_master3_conseils_entretien_antipollution_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-cartouche-encrassee-rendement"
+    ],
+    "text": "voir les notes de l'entrée du catalogue et les ancres de la carte de couverture"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S7",
+  "url": "https://www.user-manual.renault.com/fr/chapitre4-entretien/niveaux-filtres",
+  "title": "Renault Clio 5 phase 1 — notice : niveaux, filtres",
+  "publisher": "Renault",
+  "domain": "user-manual.renault.com",
+  "group": "Renault",
+  "type": "constructeur",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/user-manual-renault-com-wl-filtre-a-air-renault-notice-filtr-02aebf07.md",
+  "raw_sha256": "sha256:e8d1142018e75e730b775d2f908d2faf7aa7aa0ba77fcd84e21219a98a6f25cc",
+  "catalogue_slug": "renault_clio5p1_niveaux_filtres_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-echeances-constructeur",
+     "filtre-air-precaution-contact-clio5",
+     "filtre-air-precaution-motoventilateur-clio5"
+    ],
+    "text": "« Le remplacement des éléments filtrants (filtre à air, filtre habitacle, filtre à gazole…) est prévu dans les opérations d'entretien de votre véhicule. Périodicité de […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S8",
+  "url": "https://www.nissan.fr/etre-proprietaire-d-une-nissan/manuels-utilisation/manuels/iom/xtrail/0t33/e0/2024/filtre-air-1.shtml",
+  "title": "Nissan X-Trail 2024 — notice : filtre à air",
+  "publisher": "Nissan",
+  "domain": "nissan.fr",
+  "group": "Nissan",
+  "type": "constructeur",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/nissan-fr-wl-filtre-a-air-notice-nissan-xtrail-20261222-198e61cc.md",
+  "raw_sha256": "sha256:aa4381f33d4d1f35d244928f177de8f303649e6c8f8d253f6baaaa5ca7760101",
+  "catalogue_slug": "nissan_xtrail2024_filtre_air_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-cartouche-papier-sec",
+     "filtre-air-pare-etincelles",
+     "filtre-air-nettoyage-nissan-xtrail",
+     "filtre-air-precaution-sans-filtre-xtrail",
+     "filtre-air-precaution-carburant-papillon-xtrail"
+    ],
+    "text": "« L'élément du filtre de type à papier sec peut être nettoyé et réutilisé. Remplacez le filtre à air en fonction du programme d'entretien indiqué dans le carnet […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S9",
+  "url": "https://www.nissan.fr/etre-proprietaire-d-une-nissan/manuels-utilisation/manuels/iom/qashqaiepower/hj12/e0/2024/elment-de-filtre-en-papier-sec-1.shtml",
+  "title": "Nissan Qashqai e-POWER 2024 — notice : élément de filtre en papier sec",
+  "publisher": "Nissan",
+  "domain": "nissan.fr",
+  "group": "Nissan",
+  "type": "constructeur",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/nissan-fr-wl-filtre-a-air-notice-nissan-qashqai-20261222-1c79d6fb.md",
+  "raw_sha256": "sha256:d923769b38e60665cc66dcbf2aa54a7c84271c5d91c6949e7c68ebb081f13dcb",
+  "catalogue_slug": "nissan_qashqai_epower2024_filtre_air_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-controle-visuel-qashqai",
+     "filtre-air-nettoyage-nissan-qashqai",
+     "filtre-air-depose-qashqai"
+    ],
+    "text": "« Avant d'ouvrir le couvercle du filtre à air, débranchez le conduit d'admission d'air de l'ensemble de filtre à air. » ; « Vérifiez si la cartouche de filtre (A) est […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S10",
+  "url": "https://ownersmanual.kia.com/full_webhelp/MQ4KH/2022/fr_FR/topics/chapter8_11_1.html",
+  "title": "Kia Sorento 2022 — notice : remplacement du filtre à air",
+  "publisher": "Kia",
+  "domain": "ownersmanual.kia.com",
+  "group": "Kia",
+  "type": "constructeur",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/ownersmanual-kia-com-wl-filtre-a-air-notice-kia-sorento-remp-0bf8912a.md",
+  "raw_sha256": "sha256:344d75c30749a4524242e58e0d050a8c4e60e75950d3e440bb49f390e3451d6f",
+  "catalogue_slug": "kia_sorento2022_remplacement_filtre_air_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-conditions-poussiereuses-kia",
+     "filtre-air-nettoyage-kia",
+     "filtre-air-precaution-sans-filtre-kia",
+     "filtre-air-precaution-poussiere-admission-kia",
+     "filtre-air-precaution-piece-origine-kia",
+     "filtre-air-depose-kia",
+     "filtre-air-faq-sans-filtre-kia"
+    ],
+    "text": "« Remplacer le filtre selon le calendrier d'entretien. » ; « Si le véhicule fonctionne dans des conditions extrêmement poussiéreuses et sablonneuses, remplacez l'élément […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S11",
+  "url": "https://www.mann-filter.com/en/parts/air-filter.html",
+  "title": "MANN-FILTER — page de gamme des filtres à air moteur",
+  "publisher": "MANN-FILTER",
+  "domain": "mann-filter.com",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/mann-filter-com-wl-filtre-a-air-gamme-mann-20261222-c7817823.md",
+  "raw_sha256": "sha256:9ee1e10d0a4161cc1191dc9e01aaa0642fe2c515b4852b4fe24a4e16d895701f",
+  "catalogue_slug": "mann_filter_filtre_air_gamme_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-protege-debitmetre-mann",
+     "filtre-air-argument-mann"
+    ],
+    "text": "« Contaminated engine air upsets the internal balance, leaving dirt and deposits on engine parts. This can impair the function of electronic components, cause ignition […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S12",
+  "url": "https://fr.wikipedia.org/wiki/Filtre_%C3%A0_air",
+  "title": "\"Wikipedia FR — Filtre à air\"",
+  "publisher": "Wikipédia",
+  "domain": "fr.wikipedia.org",
+  "group": "Wikipédia",
+  "type": "encyclopédie collaborative (corroboration seule)",
+  "retrieved_at": "2026-10-10",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-air/fr-wikipedia-org-wl-filtre-a-air-wikipedia-fr-b9306737.md",
+  "raw_sha256": "sha256:cceaf6c9c03dfb9e86c50e868f37d9dd7351243c041f8b6d7a634ad7cbbb6573",
+  "catalogue_slug": "wikipedia_fr_filtre_a_air",
+  "catalogue_statut": "active",
+  "passages": [
+   {
+    "claims": [
+     "filtre-air-cartouche-papier-wikipedia"
+    ],
+    "text": "le filtre à air est constitué d'une ou de plusieurs"
+   }
+  ],
+  "license_status": "unknown"
+ }
+]

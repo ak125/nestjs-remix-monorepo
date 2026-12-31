@@ -1,0 +1,12 @@
+{
+ "slug": "filtre-a-huile",
+ "pg_id": 7,
+ "debut_utc": "2026-12-11T07:56:24.183Z",
+ "fin_utc": "2026-12-11T08:05:10.675Z",
+ "sources": 19,
+ "sources_consultees": 23,
+ "groupes_independants": 11,
+ "faits_retenus": 19,
+ "faits_a_confirmer": 16,
+ "faits_ecartes": 6
+}

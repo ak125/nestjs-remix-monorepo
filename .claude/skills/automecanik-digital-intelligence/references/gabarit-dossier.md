@@ -1,8 +1,20 @@
 # Gabarit du dossier de gamme
 
-Dossier hors dépôt : `/home/deploy/mandats/<mandat>/<slug>/`. Repris du dossier éditorial du
-filtre à huile (`docs/audits/editorial-filtre-huile-20261030/AUDIT.md` : textes, choix,
-références analysées, faits encore à admettre, liens).
+Emplacement unique et permanent : `docs/gammes/<slug>/` dans le monorepo, quel que soit le
+mandat : un dossier par gamme, jamais un dossier par mandat. Il s'écrit par PR en brouillon. Règles
+de tenue et d'avancement : `docs/gammes/README.md` ; tableau : `docs/gammes/SUIVI.md`. Le dossier
+du mandat sur DEV ne garde que les journaux, les captures brutes et les preuves internes. Repris
+du dossier éditorial du filtre à huile (`docs/audits/editorial-filtre-huile-20261030/AUDIT.md` :
+textes, choix, références analysées, faits encore à admettre, liens).
+
+Règles du dossier :
+
+- Les faits admis restent dans le WIKI : le dossier cite la fiche et sa version (chemin, commit),
+  il ne les recopie pas. Les fichiers 02 et 03 sont le travail de preuve qui mène à la proposition.
+- Dépôt public : aucun identifiant de session, aucun chemin du serveur, aucune mesure interne non
+  publiable. Les mesures restent sur DEV ; le dossier les cite par empreinte (SHA-256) et date.
+- Les fichiers 04, 08 et 10 ont une partie « R1 » et une partie « R3 ».
+- R0 (accueil) n'entre dans aucun dossier de gamme : `docs/pages/r0-accueil/`.
 
 | Fichier | Contenu |
 |---|---|
@@ -16,11 +28,23 @@ références analysées, faits encore à admettre, liens).
 | `08-medias.md` | images et vidéos étudiées, fichiers, auteurs et licences. Le choix par emplacement s'écrit dans le bloc `json medias` de `00-existant.md` |
 | `qualification-11.md` | faits de sécurité et valeurs chiffrées pour le 11, sources et passages |
 | `mesures.json` | début, fin, nombre de sources, faits retenus, faits à confirmer, faits écartés |
+| `07-mots-cles.md` | CSV Ads de RAW (`sources/seo-keywords/`), expressions et suggestions Google de RAW (`sources/seo-keywords/expressions/<pg_id>/`), V-Level de la gamme ; chacun avec chemin, commit et date, sans recopier les chiffres |
+| `08-medias.md` | vidéo et images (décision 43) : emplacement, version, état de chaque pièce |
+| `09-reseaux.md` | déclinaisons sociales : emplacement, version, état de publication |
+| `10-maquettes.md` | une ligne par page R1 et R3 : choix validés par Marwane avec date, PR qui porte le code, captures ; la PR fait foi, la maquette n'est pas recopiée |
 
 ## Vidéos étudiées, dans `08-medias.md`
 
 Vidéos : titre, chaîne, URL, langue, vues et date du relevé, licence, niveau d'observation réel
-(vue entière, extraits, images fixes, sous-titres seuls, inaccessible).
+(vue entière, extraits, images fixes, sous-titres seuls, inaccessible). Signaler toute analyse déléguée.
+
+Pour la [sélection](gamme.md#sélection-des-vidéos-de-référence), compléter la même entrée par identifiant de vidéo.
+Noter publication, plateforme, format, question, origine commune éventuelle et source du compteur.
+Rattacher le contexte de recherche au groupe. Ajouter le rang observé, les éventuels écarts mesurés
+avec leurs bases de comparaison, le motif de sélection ou de rejet et la limite de lecture.
+Une donnée manquante reste inconnue. Lier le repère ci-dessous au lieu de le recopier. À la reprise,
+conserver choix, exclusions, dernière observation et prochain manque sans doubler la ligne.
+Pour une conception, ajouter les deux angles et la décision selon [la scène](gamme.md#de-la-référence-à-notre-scène).
 
 | Vidéo | Moment | Type (question / geste / erreur) | Ce qui est montré, avec nos mots | Bloc R1 ou R3 | Fiche WIKI (couvert : champ / à sourcer / écarté : motif) |
 |---|---|---|---|---|---|

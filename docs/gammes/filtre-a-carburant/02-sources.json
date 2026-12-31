@@ -1,0 +1,407 @@
+[
+ {
+  "id": "S1",
+  "url": "https://www.delphiautoparts.com/fra/fr/toolbox/filtres-carburant-obstrues-sur-les-systemes-common-rail",
+  "title": "Delphi — Filtres à carburant obstrués sur les systèmes Common Rail",
+  "publisher": "Delphi",
+  "domain": "delphiautoparts.com",
+  "group": "Delphi",
+  "type": "équipementier",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/delphiautoparts-com-wl-filtre-a-carburant-delphi-common-rail-827c5aac.md",
+  "raw_sha256": "sha256:494fee488ec64938f642a3af6f894bc6cde1af6891d114882e047dd2ffd1470b",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "delphi_filtre_carburant_common_rail_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-emplacement-common-rail",
+     "filtre-carburant-common-rail-filtration-superieure",
+     "filtre-carburant-colmatage-mecanisme-common-rail",
+     "filtre-carburant-signe-manque-puissance-delphi-cr",
+     "filtre-carburant-signe-calage-delphi",
+     "filtre-carburant-signes-delphi-seul",
+     "filtre-carburant-controle-atelier-delphi",
+     "filtre-carburant-qualite-filtre-origine-delphi",
+     "filtre-carburant-pratique-proprete-delphi",
+     "filtre-carburant-qualite-origine-securite-circuit"
+    ],
+    "text": "Les systèmes d'injection Common Rail requièrent un niveau supérieur de filtration pour garantir la longévité de leurs composants. | Lorsque le filtre commence à […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S2",
+  "url": "https://www.delphiautoparts.com/fr-fr/masters-of-motion/tutoriels/article/comment-remplacer-votre-filtre-%C3%A0-carburant",
+  "title": "Delphi — Comment remplacer votre filtre à carburant",
+  "publisher": "Delphi",
+  "domain": "delphiautoparts.com",
+  "group": "Delphi",
+  "type": "équipementier",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/delphiautoparts-com-wl-filtre-a-carburant-delphi-remplacemen-10616d4f.md",
+  "raw_sha256": "sha256:7378bd98b762c7e4a2ce2d3a49e9ad726670dd441892dc488ae0e16479cbc8f2",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "delphi_remplacer_filtre_carburant_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-salete-performances-moteur",
+     "filtre-carburant-colmatage-restreint-passage-delphi",
+     "filtre-carburant-signe-manque-puissance-delphi",
+     "filtre-carburant-signe-demarrage-delphi",
+     "filtre-carburant-echeance-programme-entretien-delphi",
+     "filtre-carburant-intervention-professionnel-delphi",
+     "filtre-carburant-pratique-pre-remplissage-delphi",
+     "filtre-carburant-faq-soi-meme-delphi"
+    ],
+    "text": "Le filtre à carburant maintient le flux de carburant dans le moteur du véhicule exempt de contaminants. | Si le filtre obstrue le flux de carburant, le moteur peut même ne […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S3",
+  "url": "https://filtron.eu/fr/insights/filter-guide/when-to-replace-fuel-filter.html",
+  "title": "Filtron — Quand remplacer le filtre à carburant (hiver)",
+  "publisher": "Filtron",
+  "domain": "filtron.eu",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/filtron-eu-wl-filtre-a-carburant-filtron-hiver-20261115-607df51b.md",
+  "raw_sha256": "sha256:8a61c710d5d7d6177db2c69db591d56c644591b423228a9902dd277a7c3058ce",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "filtron_filtre_carburant_hiver_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-retient-impuretes",
+     "filtre-carburant-separe-eau-diesel",
+     "filtre-carburant-separation-eau-importante",
+     "filtre-carburant-eau-decanteur",
+     "filtre-carburant-capteur-eau",
+     "filtre-carburant-eau-condensation-reservoir",
+     "filtre-carburant-froid-gel-paraffine",
+     "filtre-carburant-choix-decanteur-capteur",
+     "filtre-carburant-hiver-remplacer-vider-decanteur",
+     "filtre-carburant-eau-vidange-manuelle-filtron",
+     "filtre-carburant-faq-hiver-filtron"
+    ],
+    "text": "Dans le cas des filtres à carburant de moteur diesel, la séparation de l'eau est également importante. | Avant l'hiver, le décanteur doit être vidé, car l'eau qu'il […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S4",
+  "url": "https://filtron.eu/en/insights/filter-guide/water-separating-in-fuel-filter.html",
+  "title": "Filtron — Séparation de l'eau dans le filtre à carburant",
+  "publisher": "Filtron",
+  "domain": "filtron.eu",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/filtron-eu-wl-filtre-a-carburant-filtron-separation-eau-2026-acbf7618.md",
+  "raw_sha256": "sha256:c249382d901a552ac37c4164550be9730d2344521bb724bacb2fb3bead6a1c61",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "filtron_separation_eau_filtre_carburant_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-separation-eau-systemes-recents"
+    ],
+    "text": "efficient separation of water particles from diesel fuel"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S5",
+  "url": "https://filtron.eu/en/about-us/tips-for-mechanics/filtr-paliwa-a-biokomponenty",
+  "title": "Filtron — Filtre à carburant et biocomposants",
+  "publisher": "Filtron",
+  "domain": "filtron.eu",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/filtron-eu-wl-filtre-a-carburant-filtron-biocomposants-20261-634f10f3.md",
+  "raw_sha256": "sha256:99909d7b5b7d6dc214afa2d4d5fe4a04d388b4bb43375331b306400175d94c94",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "filtron_filtre_carburant_biocomposants_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-biocomposants-materiaux",
+     "filtre-carburant-choix-biocomposants",
+     "filtre-carburant-qualite-biocomposants-filtron"
+    ],
+    "text": "Fuel of this type has a much-more-aggressive effect on certain materials and can react with them. | it is very important that automotive parts which come into contact with […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S6",
+  "url": "https://www.hella.com/techworld/en/car-parts/filters/fuel-filters/",
+  "title": "HELLA TECH WORLD — page de gamme des filtres à carburant",
+  "publisher": "HELLA",
+  "domain": "hella.com",
+  "group": "HELLA",
+  "type": "équipementier",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/hella-com-wl-filtre-a-carburant-hella-gamme-20261222-40e802be.md",
+  "raw_sha256": "sha256:27c6ef7c88540310d3ff75301aca2eee6d5fa0d598d8ff5ee73d974adaec48b1",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "hella_techworld_filtres_carburant_gamme_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-emplacement-circuit",
+     "filtre-carburant-retient-impuretes-hella",
+     "filtre-carburant-diesel-et-essence",
+     "filtre-carburant-impuretes-injecteurs-combustion",
+     "filtre-carburant-risque-carburant-non-filtre",
+     "filtre-carburant-trajet-carburant-filtre",
+     "filtre-carburant-tenue-hautes-pressions-hella",
+     "filtre-carburant-colmatage-progressif",
+     "filtre-carburant-colmatage-restreint-passage",
+     "filtre-carburant-signe-manque-puissance-hella",
+     "filtre-carburant-signe-demarrage-hella",
+     "filtre-carburant-signe-hesitations-hella",
+     "filtre-carburant-echeance-programme-entretien-hella",
+     "filtre-carburant-remplacement-soulage-pompe",
+     "filtre-carburant-qualite-hautes-pressions-hella"
+    ],
+    "text": "HELLA offers high-quality fuel filters for both diesel and petrol engines | A clogged filter can restrict fuel flow, leading to reduced power, engine hesitation, or […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S7",
+  "url": "https://www.mann-filter.com/en/parts/fuel-filter.html",
+  "title": "MANN-FILTER — page de gamme des filtres à carburant",
+  "publisher": "MANN-FILTER",
+  "domain": "mann-filter.com",
+  "group": "MANN+HUMMEL (Filtron, MANN-FILTER)",
+  "type": "équipementier",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/mann-filter-com-wl-filtre-a-carburant-mann-gamme-20261222-6bda87d5.md",
+  "raw_sha256": "sha256:7b7e25875bd4ce59a954741ecaf4653d7ed0c05bb607fa51a3b22c4de38a0296",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "mann_filter_filtre_carburant_gamme_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-filtres-simples-ou-separateurs",
+     "filtre-carburant-impuretes-corrosion-composants",
+     "filtre-carburant-usure-injection-sans-remplacement",
+     "filtre-carburant-signe-manque-puissance-mann",
+     "filtre-carburant-signe-demarrage-mann",
+     "filtre-carburant-signe-hesitations-mann",
+     "filtre-carburant-signes-mann-seul",
+     "filtre-carburant-choix-manuel-vehicule",
+     "filtre-carburant-formes-de-filtre",
+     "filtre-carburant-choix-separation-eau",
+     "filtre-carburant-echeance-programme-entretien-mann",
+     "filtre-carburant-qualite-haute-mann"
+    ],
+    "text": "Consult your machine or engine's instruction manual to find out when to change your filter, and to make sure you get the right replacement. | This filter combines the […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S8",
+  "url": "https://ownersmanual.kia.com/full_webhelp/CD/2021/fr_FR/topics/chapter8_13_1.html",
+  "title": "Kia Ceed 2021 — notice : vidange de l'eau du filtre à carburant (diesel)",
+  "publisher": "Kia",
+  "domain": "ownersmanual.kia.com",
+  "group": "Kia",
+  "type": "constructeur",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/ownersmanual-kia-com-wl-filtre-a-carburant-notice-kia-ceed-2-97afe79b.md",
+  "raw_sha256": "sha256:003119dc1fa9105945974b21d144be9149ac18f1e864e4a13a2d06b4655be73d",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "kia_ceed2021_vidange_eau_filtre_carburant_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-separe-eau-diesel-kia",
+     "filtre-carburant-separation-eau-notice-kia",
+     "filtre-carburant-eau-au-fond-du-filtre",
+     "filtre-carburant-temoin-eau-kia",
+     "filtre-carburant-temoin-eau-conduite-kia",
+     "filtre-carburant-eau-non-vidangee-degats",
+     "filtre-carburant-intervention-atelier-kia",
+     "filtre-carburant-faq-temoin-eau-kia"
+    ],
+    "text": "Le filtre à carburant du moteur diesel joue un rôle important de séparation d'eau du carburant. Il accumule l'eau au fond du filtre. | Si ce témoin d'avertissement […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S9",
+  "url": "https://ownersmanual.kia.com/full_webhelp/CD/2021/fr_FR/topics/chapter8_13_2.html",
+  "title": "Kia Ceed 2021 — notice : remplacement de la cartouche de filtre à carburant",
+  "publisher": "Kia",
+  "domain": "ownersmanual.kia.com",
+  "group": "Kia",
+  "type": "constructeur",
+  "retrieved_at": "2026-12-22",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/ownersmanual-kia-com-wl-filtre-a-carburant-notice-kia-ceed-r-712d9555.md",
+  "raw_sha256": "sha256:1b35639ecad1d1d8cd7f414c89a43272baa2d0bf417b29e56fe5f963f4751049",
+  "raw_etat": "PR RAW n° 99 (remplace la n° 95) (brouillon, non fusionnée)",
+  "catalogue_slug": "kia_ceed2021_remplacement_filtre_carburant_20261222",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-qualite-pieces-atelier-kia",
+     "filtre-carburant-qualite-pieces-atelier-kia-marques"
+    ],
+    "text": "Lors du remplacement de la cartouche de filtre à carburant, utiliser des pièces de rechange provenant d'un atelier professionnel."
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S10",
+  "url": "https://www.user-manual.renault.com/en/content/x61/section-1-getting-know-your-vehicle/fuel-tank-13",
+  "title": "Renault Kangoo 2 phase 2 — notice : réservoir de carburant",
+  "publisher": "Renault",
+  "domain": "user-manual.renault.com",
+  "group": "Renault",
+  "type": "constructeur",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/user-manual-renault-com-wl-filtre-a-carburant-renault-notice-48436346.md",
+  "raw_sha256": "sha256:b4add7a8b3e2307882d1cb6a7995559c4275e8143eaa94a9b13915c2655c670f",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "renault_kangoo2p2_reservoir_carburant_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-odeur-carburant-conduite-renault",
+     "filtre-carburant-intervention-reseau-renault",
+     "filtre-carburant-securite-projections-carburant",
+     "filtre-carburant-securite-moteur-chaud-ventilateur",
+     "filtre-carburant-securite-aucune-modification-circuit",
+     "filtre-carburant-securite-odeur-persistante",
+     "filtre-carburant-securite-essence-dans-gazole",
+     "filtre-carburant-securite-eau-reservoir",
+     "filtre-carburant-securite-additif-approuve",
+     "filtre-carburant-reamorcage-panne-seche",
+     "filtre-carburant-reamorcage-poire",
+     "filtre-carburant-reamorcage-sans-poire",
+     "filtre-carburant-faq-panne-seche-renault"
+    ],
+    "text": "After a breakdown caused by completely running out of fuel, the system must be reprimed before the engine is restarted | The peripheral components (alternator, starter […]"
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S11",
+  "url": "https://www.user-manual.renault.com/en/content/xfk/getting-know-your-vehicle/trip-computer/operating-fault-messages",
+  "title": "Renault Kangoo (2024) — notice : messages d'anomalie de fonctionnement",
+  "publisher": "Renault",
+  "domain": "user-manual.renault.com",
+  "group": "Renault",
+  "type": "constructeur",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-carburant/user-manual-renault-com-wl-filtre-a-carburant-renault-notice-7ed46e83.md",
+  "raw_sha256": "sha256:5a62d2be5b756d233c83ee8c0ba6cabd0b9df97f8710f457e599a99336b61681",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "renault_kangoo2024_messages_anomalie_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-message-eau-renault",
+     "filtre-carburant-message-eau-conduite-renault",
+     "filtre-carburant-eau-message-renault-conduite",
+     "filtre-carburant-faq-temoin-eau-renault"
+    ],
+    "text": "Indicates the presence of water in the diesel filter; contact an approved Dealer as soon as possible."
+   }
+  ],
+  "license_status": "unknown"
+ },
+ {
+  "id": "S12",
+  "url": "https://workshop-heroes.mahle.com/en/article/stay-clean-at-all-times",
+  "title": "MAHLE Aftermarket — Changer le filtre à carburant : la propreté avant tout",
+  "publisher": "MAHLE",
+  "domain": "workshop-heroes.mahle.com",
+  "group": "MAHLE",
+  "type": "équipementier",
+  "retrieved_at": "2026-11-15",
+  "robots": "non lu par la session ; page obtenue par le runner du circuit RAW (auto-capture-runner.py) ou déjà archivée sur RAW main",
+  "allowlist": "allow",
+  "raw_archive": "sources/auto-captures/filtre-a-huile/workshop-heroes-mahle-com-wl-filtre-a-huile-atelier-mahle-20-9ed17df4.md",
+  "raw_sha256": "sha256:46847b8c74f12773861befe4af9de85a17a40cf38717cef007484ec3ebc66bb9",
+  "raw_etat": "RAW main",
+  "catalogue_slug": "mahle_changer_filtre_carburant_proprete_20261115",
+  "catalogue_statut": "to_capture",
+  "passages": [
+   {
+    "claims": [
+     "filtre-carburant-diesel-et-essence-mahle",
+     "filtre-carburant-common-rail-sensible-air-salete",
+     "filtre-carburant-choix-comparer-ancien-neuf",
+     "filtre-carburant-formes-de-filtre-mahle",
+     "filtre-carburant-securite-lunettes-gants",
+     "filtre-carburant-securite-pression-residuelle",
+     "filtre-carburant-pratique-proprete-mahle",
+     "filtre-carburant-pratique-pre-remplissage-mahle",
+     "filtre-carburant-pratique-pinces-conduite",
+     "filtre-carburant-pratique-bouchons-conduites",
+     "filtre-carburant-pratique-vidanger-boitier",
+     "filtre-carburant-pratique-joints-neufs",
+     "filtre-carburant-pratique-joints-non-vrilles",
+     "filtre-carburant-pratique-conduites-non-pliees",
+     "filtre-carburant-pratique-purge-demarreur",
+     "filtre-carburant-pratique-essai-etancheite",
+     "filtre-carburant-pratique-carburant-usage",
+     "filtre-carburant-faq-purge-demarreur-mahle"
+    ],
+    "text": "Safety first: protective glasses and gloves are mandatory. | often there is residual pressure in the system, which should be eliminated | Regardless of whether it is a […]"
+   }
+  ],
+  "license_status": "unknown"
+ }
+]

@@ -781,6 +781,21 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: medium
     risk: low
+  # PR mandat JT — dossiers de gamme et index des pages communes (documentation seule).
+  # docs/gammes/** : dossier permanent par gamme et tableau de suivi (département 06) ; même
+  # attribution que le dossier éditorial voisin docs/audits/editorial-*/** (D5, @ak125/content-team).
+  # docs/pages/** : index de l'existant d'une page commune (R0 accueil), même nature.
+  # Domaine, owner et risque proposés : arbitrage de l'owner.
+  - glob: 'docs/gammes/**'
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: medium
+    risk: low
+  - glob: 'docs/pages/**'
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: medium
+    risk: low
   - glob: backend/src/modules/mcp-validation/services/mcp-query-diagnostic.test.ts
     domain: D4
     owner: '@ak125/vehicle-team'
