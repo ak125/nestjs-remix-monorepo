@@ -274,7 +274,7 @@ cmd_alert() {
 
 # ------------------------------------------------------------------------------
 # Étapes, dans l'ordre du parcours (frontend/tests/purchase-probe/purchase-path.probe.ts).
-STEPS_JSON='["accueil","vehicule","gamme","produit","ajout_panier","panier","commande","paiement","nettoyage"]'
+STEPS_JSON='["accueil","vehicule","gamme","produit","ajout_panier","panier","commande","paiement","telephone","nettoyage"]'
 
 cmd_report() {
   local current="${1:-}" out="${2:-}"
