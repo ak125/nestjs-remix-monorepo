@@ -5470,6 +5470,12 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # R1 plaquettes de frein, retour à l'image d'origine (Fafa, 31 déc. 2026, 21:11 UTC)
+  - glob: backend/supabase/migrations/20261231_seo_r1_plaquette_de_frein_image_origine*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
