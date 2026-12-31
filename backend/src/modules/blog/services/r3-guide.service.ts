@@ -547,6 +547,7 @@ export class R3GuideService {
           aspectRatio: img.aspectRatio,
           // Seule la première photo de la page n'est pas retardée.
           loading: type === 'S1' && !heroImg ? 'eager' : 'lazy',
+          ...(img.step && { step: img.step }),
         }),
       );
       if (!image) continue;

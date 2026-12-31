@@ -57,6 +57,17 @@ export function mountingCard(section: GammeConseil, choice?: MountingChoice) {
   return { ...card, image, moreImages };
 }
 
+/** Texte des étapes à l'écran : celui du montage affiché, sinon toute la section. */
+export function shownSteps(html: string, choice?: MountingChoice) {
+  const mountings = parseMountings(html)?.mountings;
+  if (!mountings) return html;
+  const shown = shownMounting(
+    mountings.map(({ name }) => name),
+    choice,
+  );
+  return mountings.find(({ name }) => name === shown)?.html ?? html;
+}
+
 export function ByMounting({
   html,
   choice,

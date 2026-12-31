@@ -1,4 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { SupabaseBaseService } from '@database/services/supabase-base.service';
 
 /**
@@ -13,8 +18,9 @@ import { SupabaseBaseService } from '@database/services/supabase-base.service';
  *
  * What remains is curation over human-owned rows: list / export (read-only, incl. the
  * historical generated columns) + the promote-only writers approvePrompt (status →
- * approved) and setImageUrl (image url). No write here sets the status to pending or
- * touches the selection flag, so an approved image cannot be reset.
+ * approved) and setImageUrl (image url, clearing the step number of a replaced photo).
+ * No write here sets the status to pending or touches the selection flag, so an
+ * approved image cannot be reset.
  *
  * Historical rows, schema, grants and RLS are untouched (no migration, no REVOKE —
  * revoke_safe=false: the shared service_role serves these preserved curation writers).
@@ -80,15 +86,34 @@ export class R3ImagePromptService extends SupabaseBaseService {
     return data;
   }
 
+  /**
+   * Une autre photo ne montre pas forcément la même étape : son numéro est vidé
+   * dans la même écriture ; la même adresse le garde (`undefined` n'est pas envoyé).
+   * Rien n'est écrit si l'adresse a changé depuis la lecture. Une erreur n'est jamais
+   * rejouée avec l'adresse seule : l'ancien numéro resterait sur la nouvelle photo.
+   */
   async setImageUrl(id: number, imageUrl: string) {
+    const { data: seen, error: readError } = await this.supabase
+      .from('__seo_r3_image_prompts')
+      .select('rip_image_url')
+      .eq('rip_id', id)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!seen) throw new NotFoundException(`Photo R3 introuvable: ${id}`);
+
+    const url: string | null = seen.rip_image_url;
+    const step = url === imageUrl ? undefined : null;
     const { data, error } = await this.supabase
       .from('__seo_r3_image_prompts')
-      .update({ rip_image_url: imageUrl })
+      .update({ rip_image_url: imageUrl, rip_step: step })
       .eq('rip_id', id)
+      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data)
+      throw new ConflictException(`Photo R3 ${id} changée entre-temps`);
     return data;
   }
 
