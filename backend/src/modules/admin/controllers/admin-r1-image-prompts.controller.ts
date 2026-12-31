@@ -40,44 +40,55 @@ export class AdminR1ImagePromptsController {
 
   /**
    * PATCH /api/admin/r1-image-prompts/:id/set-image-url
-   * Set image URL after upload
+   * Set image URL after upload, with its credit (liste d'auteurs, vide = personne à citer)
    */
   @Patch(':id/set-image-url')
   async setImageUrl(
     @Param('id') id: string,
-    @Body() body: { imageUrl: string; forceSelect?: boolean },
+    @Body() body: { imageUrl: string; credit?: unknown },
   ) {
-    return this.imagePromptService.setImageUrl(Number(id), body.imageUrl, {
-      forceSelect: body.forceSelect,
-    });
+    return this.imagePromptService.setImageUrl(
+      Number(id),
+      body.imageUrl,
+      body.credit,
+    );
+  }
+
+  /**
+   * PATCH /api/admin/r1-image-prompts/:id/select
+   * Active la photo affichée à l'écran ; 409 si elle a changé depuis
+   */
+  @Patch(':id/select')
+  async selectImage(
+    @Param('id') id: string,
+    @Body() body: { expectedImageUrl: string },
+  ) {
+    return this.imagePromptService.selectImage(
+      Number(id),
+      body.expectedImageUrl,
+    );
   }
 
   /**
    * POST /api/admin/r1-image-prompts/:id/upload
    * Upload image file → Supabase Storage → set URL on prompt
-   * - Slot vide → visible immédiatement
-   * - Slot occupé → approved mais pas selected (sauf forceSelect=true)
+   * `credit` : liste d'auteurs en JSON ; sans elle, refus avant tout envoi
    */
   @Post(':id/upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { forceSelect?: string },
+    @Body() body: { credit?: string },
   ) {
     if (!file) throw new BadRequestException('No file provided');
 
-    const ripId = Number(id);
-    const forceSelect =
-      body?.forceSelect === 'true' || body?.forceSelect === '1';
-    const result = await this.imagePromptService.uploadAndSetImage(
-      ripId,
-      file,
-      { forceSelect },
-    );
-    if (!result.success) {
-      throw new BadRequestException(result.error);
+    let credit: unknown;
+    try {
+      credit = JSON.parse(body?.credit ?? 'null');
+    } catch {
+      throw new BadRequestException('credit : JSON illisible');
     }
-    return result;
+    return this.imagePromptService.uploadAndSetImage(Number(id), file, credit);
   }
 }
