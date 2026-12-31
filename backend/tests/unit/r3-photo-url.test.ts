@@ -1,0 +1,142 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { R3ImagePromptService } from '../../src/modules/admin/services/r3-image-prompt.service';
+import { RagImageManagementService } from '../../src/modules/rag-proxy/services/rag-image-management.service';
+
+type Row = {
+  rip_id: number;
+  rip_pg_alias: string;
+  rip_slot_id: string;
+  rip_image_url: string | null;
+  rip_status: string;
+  rip_step: number | null;
+};
+
+/** Table en mémoire : applique les filtres et n'écrit que les clés envoyées en JSON. */
+function table(rows: Row[]) {
+  const sent: object[] = [];
+  const hooks: { beforeWrite?: () => void; writeError?: object } = {};
+  const from = () => {
+    const filters: [string, unknown][] = [];
+    let patch: object | undefined;
+    const query = {
+      select: () => query,
+      update: (value: object) => {
+        patch = JSON.parse(JSON.stringify(value));
+        return query;
+      },
+      eq: (key: string, value: unknown) => (filters.push([key, value]), query),
+      filter: (key: string, op: string, value: unknown) => {
+        // PostgREST : `is` pour null, `eq` pour une adresse.
+        expect(op).toBe(value === null ? 'is' : 'eq');
+        filters.push([key, value]);
+        return query;
+      },
+      maybeSingle: async () => {
+        if (patch) {
+          sent.push(patch);
+          hooks.beforeWrite?.();
+          if (hooks.writeError) return { data: null, error: hooks.writeError };
+        }
+        const row = rows.find((r) =>
+          filters.every(([k, v]) => r[k as keyof Row] === v),
+        );
+        if (row && patch) Object.assign(row, patch);
+        return { data: row ? { ...row } : null, error: null };
+      },
+    };
+    return query;
+  };
+  return { client: { from }, sent, hooks };
+}
+
+const OLD = 'https://exemple.test/ancienne.webp';
+const NEW = 'https://exemple.test/nouvelle.webp';
+const SLOT = 'S4D_SCHEMA_IMAGE';
+const rowsWith = (url: string | null, step: number | null): Row[] =>
+  [1, 2].map((id) => ({
+    rip_id: id,
+    rip_pg_alias: id === 1 ? 'cardan' : 'demarreur',
+    rip_slot_id: SLOT,
+    rip_image_url: url,
+    rip_status: 'pending',
+    rip_step: step,
+  }));
+
+const ways = [
+  {
+    name: 'setImageUrl',
+    status: 'pending',
+    run: (client: object, url: string, found = true) => {
+      const service = Object.create(R3ImagePromptService.prototype);
+      Object.assign(service, { supabase: client });
+      return service.setImageUrl(found ? 1 : 9, url);
+    },
+  },
+  {
+    name: 'assignToR3Slot',
+    status: 'approved',
+    run: (client: object, url: string, found = true) => {
+      const service = Object.create(RagImageManagementService.prototype);
+      Object.assign(service, { supabase: client, logger: { log: jest.fn() } });
+      return service.assignToR3Slot(url, found ? 'cardan' : 'absent', SLOT);
+    },
+  },
+];
+
+describe.each(ways)('$name : adresse et numéro d’étape', ({ run, status }) => {
+  it.each([
+    ['photo remplacée', OLD, 7, NEW, null],
+    ['photo remplacée, sans numéro', OLD, null, NEW, null],
+    ['première photo', null, 7, NEW, null],
+    ['même photo', OLD, 7, OLD, 7],
+  ])('%s', async (_, before, step, url, expected) => {
+    const rows = rowsWith(before, step);
+    const other = { ...rows[1] };
+    const { client, sent } = table(rows);
+    await run(client, url);
+    expect(rows[0]).toMatchObject({
+      rip_image_url: url,
+      rip_step: expected,
+      rip_status: status,
+    });
+    expect(rows[1]).toEqual(other);
+    expect(sent).toHaveLength(1); // adresse et numéro dans la même écriture
+  });
+
+  it('photo changée entre la lecture et l’écriture : conflit, rien d’écrasé', async () => {
+    const rows = rowsWith(OLD, 7);
+    const { client, sent, hooks } = table(rows);
+    hooks.beforeWrite = () =>
+      Object.assign(rows[0], { rip_image_url: 'autre', rip_step: 3 });
+    await expect(run(client, NEW)).rejects.toThrow(ConflictException);
+    expect(rows[0]).toMatchObject({ rip_image_url: 'autre', rip_step: 3 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('colonne absente : l’erreur remonte, l’adresse seule n’est jamais écrite', async () => {
+    const rows = rowsWith(OLD, 7);
+    const { client, sent, hooks } = table(rows);
+    const error = { code: 'PGRST204', message: "'rip_step' column not found" };
+    hooks.writeError = error;
+    await expect(run(client, NEW)).rejects.toBe(error);
+    expect(rows[0].rip_image_url).toBe(OLD);
+    expect(sent).toEqual([expect.objectContaining({ rip_step: null })]);
+  });
+
+  it('photo introuvable', async () => {
+    const { client, sent } = table(rowsWith(OLD, 7));
+    await expect(run(client, NEW, false)).rejects.toThrow(NotFoundException);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+it('emplacement inconnu refusé avant toute écriture', async () => {
+  const service = Object.create(RagImageManagementService.prototype);
+  await expect(service.assignToR3Slot(NEW, 'cardan', 'X')).rejects.toThrow(
+    BadRequestException,
+  );
+});

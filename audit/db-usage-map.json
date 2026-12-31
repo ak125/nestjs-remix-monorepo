@@ -16142,7 +16142,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 67,
+      "line": 68,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16150,7 +16150,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/rag-proxy/services/rag-image-management.service.ts",
-      "line": 82,
+      "line": 83,
       "receiver": "this.supabase.storage"
     }
   ],
