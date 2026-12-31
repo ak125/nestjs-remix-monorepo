@@ -12,7 +12,7 @@ export const renderRequestSchema = z
     vertical: z.string().min(1, 'vertical is required'),
     templateId: z.string().nullish().default(null),
     composition: z.string().trim().min(1),
-    compositionProps: z.record(z.unknown()).nullish().default(null), // P8
+    compositionProps: z.record(z.string(), z.unknown()).nullish().default(null), // P8
     outputFormat: z.enum(['mp4', 'webm']).default('mp4'),
     resolution: z
       .object({
@@ -78,7 +78,8 @@ export const renderRequestSchema = z
       fail('Invalid short profile');
     const parsed = shortProps.safeParse(r.compositionProps);
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) ctx.addIssue(issue);
+      for (const { message, path } of parsed.error.issues)
+        ctx.addIssue({ code: 'custom', message, path: [...path] });
     } else if (
       r.durationSecs != null &&
       Math.round(r.durationSecs * 30) !== Math.round(parsed.data.sequences.at(-1)!.endSec * 30)
