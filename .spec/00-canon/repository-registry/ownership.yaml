@@ -5412,6 +5412,27 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Dernières consignes de sécurité du 31 décembre 2026 : pages de freinage, galet enrouleur, joint de boîte
+  - glob: backend/supabase/migrations/20261231_seo_r3_pompe_a_vide_de_freinage_securite_audit_32*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_repartiteur_de_frein_securite_audit_32_v2*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_r3_vis_de_disque_securite_audit_32_v2*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_reponses_securite_joint_de_boite_vitesse*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
