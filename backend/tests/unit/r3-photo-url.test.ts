@@ -229,10 +229,13 @@ describe('Approbation R3', () => {
     return { row: rows[0], sent, hooks, run: () => service.approvePrompt(1) };
   };
 
-  it.each([null, [{ auteur: 'Auteur' }]])(
+  it.each<Partial<Row>>([
+    { rip_credit: null },
+    { rip_credit: [{ auteur: 'Auteur' }] },
+  ])(
     'photo en attente sans crédit valable (%j) : refus, rien d’écrit',
-    async (rip_credit) => {
-      const { sent, run } = approve({ rip_credit });
+    async (more) => {
+      const { sent, run } = approve(more);
       await expect(run()).rejects.toThrow(BadRequestException);
       expect(sent).toHaveLength(0);
     },
