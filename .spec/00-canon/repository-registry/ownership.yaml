@@ -4968,6 +4968,17 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Fiche démarreur, galet enrouleur et bobine d'allumage, 31 décembre 2026
+  - glob: backend/supabase/migrations/20261231_seo_r3_bobine_d_allumage_symptomes*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_reference_demarreur_odeur_brule*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
