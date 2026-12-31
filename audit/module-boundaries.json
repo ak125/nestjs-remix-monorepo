@@ -104,7 +104,7 @@
         "backend/src/modules/blog/utils"
       ],
       "files_count": 44,
-      "loc_total": 16786,
+      "loc_total": 16845,
       "has_barrel": false
     },
     "bot-guard": {
@@ -344,7 +344,7 @@
         "frontend/app/utils/seo"
       ],
       "files_count": 611,
-      "loc_total": 119649,
+      "loc_total": 119706,
       "has_barrel": true
     },
     "gamme-rest": {
@@ -977,8 +977,8 @@
         "services/remotion-renderer/test",
         "tests/registry"
       ],
-      "files_count": 579,
-      "loc_total": 124786,
+      "files_count": 580,
+      "loc_total": 124888,
       "has_barrel": true
     },
     "upload": {

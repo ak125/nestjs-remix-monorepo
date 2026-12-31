@@ -1449,6 +1449,9 @@ describe('R3GuideService — liens vers les pages R4 redirigées (mandat ER)', (
     const one = await premiere([a]);
     expect(one?.image?.src).toBe('/a.webp');
     expect(one).not.toHaveProperty('moreImages');
+    // Le numéro d'étape accompagne sa photo ; sans numéro, rien n'est ajouté.
+    expect(one?.image).not.toHaveProperty('step');
+    expect((await premiere([{ ...a, step: 7 }]))?.image?.step).toBe(7);
     const three = await premiere([a, b, c]);
     expect(three?.image?.src).toBe('/a.webp');
     expect(three?.page.hasImageCredits).toBe(true);

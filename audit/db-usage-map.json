@@ -11292,7 +11292,7 @@
     },
     {
       "file": "backend/src/modules/blog/services/blog-seo.service.ts",
-      "line": 157,
+      "line": 159,
       "form": "OBJ.KEY",
       "resolved_table": null,
       "refusal": "import-outside-scanned-corpus"
