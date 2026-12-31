@@ -34,6 +34,9 @@ export class R1ImagePromptService extends SupabaseBaseService {
    * - Auto-approve always
    * - Auto-select only if no other approved+selected image with URL exists on same slot
    * - forceSelect=true → atomic swap (deselect old, select new)
+   * - Autre photo : crédit vidé dans la même écriture (NULL = à renseigner), sinon
+   *   elle s'afficherait avec l'auteur de l'ancienne ; la même adresse le garde.
+   *   Rien n'est écrit si l'adresse a changé depuis la lecture.
    */
   async setImageUrl(
     id: number,
@@ -42,7 +45,7 @@ export class R1ImagePromptService extends SupabaseBaseService {
   ) {
     const { data: prompt } = await this.supabase
       .from('__seo_r1_image_prompts')
-      .select('rip_pg_id, rip_slot_id')
+      .select('rip_pg_id, rip_slot_id, rip_image_url')
       .eq('rip_id', id)
       .single();
 
@@ -76,16 +79,24 @@ export class R1ImagePromptService extends SupabaseBaseService {
         .neq('rip_id', id);
     }
 
-    const { error } = await this.supabase
+    const url: string | null = prompt.rip_image_url;
+    const { data, error } = await this.supabase
       .from('__seo_r1_image_prompts')
       .update({
         rip_image_url: imageUrl,
+        rip_credit: url === imageUrl ? undefined : null,
         rip_status: 'approved',
         rip_selected: shouldSelect,
         rip_updated_at: new Date().toISOString(),
       })
-      .eq('rip_id', id);
+      .eq('rip_id', id)
+      .filter('rip_image_url', url === null ? 'is' : 'eq', url)
+      .select('rip_id')
+      .maybeSingle();
 
+    if (!error && !data) {
+      return { success: false, error: 'Photo changée entre-temps' };
+    }
     return { success: !error, error: error?.message, selected: shouldSelect };
   }
 
@@ -108,7 +119,9 @@ export class R1ImagePromptService extends SupabaseBaseService {
 
     if (!prompt) return { success: false, error: 'Prompt not found' };
 
-    // Storage path: {alias}.webp for HERO, {alias}-{n}.webp for others
+    // Storage path: {alias}-{date}.webp for HERO, {alias}-{n}-{date}.webp for others.
+    // Une adresse neuve à chaque envoi : l'ancienne photo garde son fichier et son
+    // auteur jusqu'à l'écriture en base.
     const slotSuffix: Record<string, string> = {
       HERO: '',
       TYPES: '-2',
@@ -118,14 +131,14 @@ export class R1ImagePromptService extends SupabaseBaseService {
     };
     const suffix =
       slotSuffix[prompt.rip_slot_id] ?? `-${prompt.rip_slot_id.toLowerCase()}`;
-    const path = `articles/gammes-produits/r1/${prompt.rip_pg_alias}${suffix}.webp`;
+    const path = `articles/gammes-produits/r1/${prompt.rip_pg_alias}${suffix}-${Date.now()}.webp`;
 
     // Upload to Supabase Storage
     const { error: uploadError } = await this.supabase.storage
       .from('uploads')
       .upload(path, file.buffer, {
         contentType: file.mimetype,
-        upsert: true,
+        upsert: false,
       });
 
     if (uploadError) return { success: false, error: uploadError.message };

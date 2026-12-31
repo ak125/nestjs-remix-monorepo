@@ -13,6 +13,7 @@ type Row = {
   rip_image_url: string | null;
   rip_status: string;
   rip_step: number | null;
+  rip_credit: object[] | null;
 };
 
 /** Table en mémoire : applique les filtres et n'écrit que les clés envoyées en JSON. */
@@ -55,6 +56,15 @@ function table(rows: Row[]) {
 
 const OLD = 'https://exemple.test/ancienne.webp';
 const NEW = 'https://exemple.test/nouvelle.webp';
+const CREDIT = [
+  {
+    auteur: 'Auteur ancien',
+    source: 'https://exemple.test/video',
+    licence: 'CC BY',
+    lien_licence: 'https://exemple.test/licence',
+    retouchee: true,
+  },
+];
 const SLOT = 'S4D_SCHEMA_IMAGE';
 const rowsWith = (url: string | null, step: number | null): Row[] =>
   [1, 2].map((id) => ({
@@ -64,6 +74,7 @@ const rowsWith = (url: string | null, step: number | null): Row[] =>
     rip_image_url: url,
     rip_status: 'pending',
     rip_step: step,
+    rip_credit: CREDIT,
   }));
 
 const ways = [
@@ -87,52 +98,69 @@ const ways = [
   },
 ];
 
-describe.each(ways)('$name : adresse et numéro d’étape', ({ run, status }) => {
-  it.each([
-    ['photo remplacée', OLD, 7, NEW, null],
-    ['photo remplacée, sans numéro', OLD, null, NEW, null],
-    ['première photo', null, 7, NEW, null],
-    ['même photo', OLD, 7, OLD, 7],
-  ])('%s', async (_, before, step, url, expected) => {
-    const rows = rowsWith(before, step);
-    const other = { ...rows[1] };
-    const { client, sent } = table(rows);
-    await run(client, url);
-    expect(rows[0]).toMatchObject({
-      rip_image_url: url,
-      rip_step: expected,
-      rip_status: status,
+describe.each(ways)(
+  '$name : adresse, numéro d’étape et crédit',
+  ({ run, status }) => {
+    it.each([
+      ['photo remplacée', OLD, 7, NEW, null],
+      ['photo remplacée, sans numéro', OLD, null, NEW, null],
+      ['première photo', null, 7, NEW, null],
+      ['même photo', OLD, 7, OLD, 7],
+    ])('%s', async (_, before, step, url, expected) => {
+      const rows = rowsWith(before, step);
+      const other = { ...rows[1] };
+      const { client, sent } = table(rows);
+      await run(client, url);
+      expect(rows[0]).toMatchObject({
+        rip_image_url: url,
+        rip_step: expected,
+        rip_credit: url === before ? CREDIT : null,
+        rip_status: status,
+      });
+      expect(rows[1]).toEqual(other);
+      expect(sent).toHaveLength(1); // adresse, numéro et crédit dans la même écriture
     });
-    expect(rows[1]).toEqual(other);
-    expect(sent).toHaveLength(1); // adresse et numéro dans la même écriture
-  });
 
-  it('photo changée entre la lecture et l’écriture : conflit, rien d’écrasé', async () => {
-    const rows = rowsWith(OLD, 7);
-    const { client, sent, hooks } = table(rows);
-    hooks.beforeWrite = () =>
-      Object.assign(rows[0], { rip_image_url: 'autre', rip_step: 3 });
-    await expect(run(client, NEW)).rejects.toThrow(ConflictException);
-    expect(rows[0]).toMatchObject({ rip_image_url: 'autre', rip_step: 3 });
-    expect(sent).toHaveLength(1);
-  });
+    it('photo changée entre la lecture et l’écriture : conflit, rien d’écrasé', async () => {
+      const rows = rowsWith(OLD, 7);
+      const { client, sent, hooks } = table(rows);
+      hooks.beforeWrite = () =>
+        Object.assign(rows[0], {
+          rip_image_url: 'autre',
+          rip_step: 3,
+          rip_credit: [],
+        });
+      await expect(run(client, NEW)).rejects.toThrow(ConflictException);
+      expect(rows[0]).toMatchObject({
+        rip_image_url: 'autre',
+        rip_step: 3,
+        rip_credit: [],
+      });
+      expect(sent).toHaveLength(1);
+    });
 
-  it('colonne absente : l’erreur remonte, l’adresse seule n’est jamais écrite', async () => {
-    const rows = rowsWith(OLD, 7);
-    const { client, sent, hooks } = table(rows);
-    const error = { code: 'PGRST204', message: "'rip_step' column not found" };
-    hooks.writeError = error;
-    await expect(run(client, NEW)).rejects.toBe(error);
-    expect(rows[0].rip_image_url).toBe(OLD);
-    expect(sent).toEqual([expect.objectContaining({ rip_step: null })]);
-  });
+    it('colonne absente : l’erreur remonte, l’adresse seule n’est jamais écrite', async () => {
+      const rows = rowsWith(OLD, 7);
+      const { client, sent, hooks } = table(rows);
+      const error = {
+        code: 'PGRST204',
+        message: "'rip_step' column not found",
+      };
+      hooks.writeError = error;
+      await expect(run(client, NEW)).rejects.toBe(error);
+      expect(rows[0]).toMatchObject({ rip_image_url: OLD, rip_credit: CREDIT });
+      expect(sent).toEqual([
+        expect.objectContaining({ rip_step: null, rip_credit: null }),
+      ]);
+    });
 
-  it('photo introuvable', async () => {
-    const { client, sent } = table(rowsWith(OLD, 7));
-    await expect(run(client, NEW, false)).rejects.toThrow(NotFoundException);
-    expect(sent).toHaveLength(0);
-  });
-});
+    it('photo introuvable', async () => {
+      const { client, sent } = table(rowsWith(OLD, 7));
+      await expect(run(client, NEW, false)).rejects.toThrow(NotFoundException);
+      expect(sent).toHaveLength(0);
+    });
+  },
+);
 
 it.each([{ rip_pg_alias: 'demarreur' }, { rip_slot_id: 'HERO_IMAGE' }])(
   'assignToR3Slot, ligne déplacée entre la lecture et l’écriture (%o) : conflit, rien d’écrit',

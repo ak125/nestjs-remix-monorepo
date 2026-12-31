@@ -16094,7 +16094,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 124,
+      "line": 137,
       "receiver": "this.supabase.storage"
     },
     {
@@ -16102,7 +16102,7 @@
       "method": "from",
       "reason": "supabase-storage-bucket",
       "file": "backend/src/modules/admin/services/r1-image-prompt.service.ts",
-      "line": 134,
+      "line": 147,
       "receiver": "this.supabase.storage"
     },
     {
