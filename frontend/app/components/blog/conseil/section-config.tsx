@@ -11,6 +11,8 @@ export interface GammeConseilImage {
   caption?: string;
   aspectRatio: "16:9" | "4:3";
   loading: "eager" | "lazy";
+  /** Étape montrée (dépose, repose), comptée à partir de 1 ; absent = sous le texte. */
+  step?: number;
 }
 
 export interface GammeConseil {
