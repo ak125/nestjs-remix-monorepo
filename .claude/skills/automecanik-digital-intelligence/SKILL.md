@@ -24,7 +24,7 @@ allowed-tools: Read Grep Glob Bash WebSearch WebFetch Write Edit
 tags: [seo, content, gamme, editorial, research, collection, evidence, raw, two-domains, media]
 argument-hint: "<mission> [<slug> <pg_id>]"
 metadata:
-  version: "2.13"
+  version: "2.14"
   spec: agentskills.io/specification v1
 ---
 
@@ -183,6 +183,9 @@ Skills et documents réutilisés, jamais recopiés : `.claude/prompts/_shared/ed
 collecteur (`automecanik-raw/_scripts/collecteur.py`, P51).
 
 ## 8. Version
+
+2.14 (2026-12-31) — R1 et R3 : relevé google.fr et Google Images obligatoire (references/collecte.md),
+choix d'image écrit par emplacement, ligne « Images et Google » à la remise (references/pages-r.md).
 
 2.13 (2026-12-31) — Relecture indépendante partagée entre Codex et un Claude neuf selon P52.
 

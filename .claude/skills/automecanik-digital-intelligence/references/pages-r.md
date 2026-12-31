@@ -30,7 +30,7 @@ par sujet, jamais un dossier par mandat, un seul rédacteur à la fois.
 | Moment | Geste |
 |---|---|
 | Avant de commencer | Lire tout le dossier et les PR qu'il cite. S'il manque, vérifier les PR ouvertes avant de le créer. |
-| À l'ouverture | `00-existant.md`, `01-questions.md`, `04-contenu.md`, `10-maquettes.md`. Les autres fichiers du gabarit s'ouvrent quand leur matière existe, jamais vides. |
+| À l'ouverture | `00-existant.md`, `01-questions.md`, `04-contenu.md`, `10-maquettes.md` ; pour R1 et R3, `00-existant.md` porte dès le début une décision par emplacement d'image (bloc `json medias`). Les autres fichiers du gabarit s'ouvrent quand leur matière existe, jamais vides. |
 | Pendant | Chaque recherche, vidéo, image ou texte va dans son fichier du gabarit, pas dans un rapport à part. |
 | À la fin | Mettre à jour `00-existant.md` : date, ce qui sert, ce qui manque, prochaine étape. Pour une gamme, mettre aussi à jour sa ligne de `docs/gammes/SUIVI.md`. |
 | Après une mise en ligne | Relire la page servie et noter la date et l'écart. Une PR fusionnée ne prouve pas une page servie. |
@@ -183,12 +183,39 @@ plusieurs outils, dont des outils extérieurs.
 | 1. Juste | question du client | skill `content-audit`, avec `01-questions.md` : la question principale a sa réponse |
 | 1. Juste | doublons entre pages | `seo-gamme-audit` pour une gamme ; `r8-diversity-check` pour R8 |
 | 2. Technique | adresse, titres, liens, données structurées | la page rendue, comparée au contrat de son rôle (`packages/seo-role-contracts/`) |
+| 1. Juste | images et google.fr, pour R1 et R3 | « Images et relevé Google », ci-dessous |
 | 2. Technique | images | droits absents ou sujet faux |
 | 2. Technique | rendu | captures à 390 et 1440 px : aucune fonction perdue |
 | 2. Technique | achat | sonde `purchase-path-probe.yml` |
 
 La vitesse, l'accessibilité et les résultats dans Google n'arrêtent pas une page : l'écart se note,
 se corrige et se remesure.
+
+### Images et relevé Google
+
+Une page R1 ou R3 n'est prête qu'avec ses images de bloc ([medias.md](medias.md) §7) et le relevé des
+meilleurs résultats ([collecte.md](collecte.md)) (Marwane, 2026-12-31). Cela vaut quelle que soit
+l'origine du travail : gamme nouvelle, texte refait, ou page reprise après une correction. Pour un titre
+ou une description Google seuls, le relevé suffit. Le contrôle, depuis la racine :
+
+`node .claude/skills/automecanik-digital-intelligence/scripts/verifier-medias.mjs --remise R3 <dossier>`
+(ajouter `--titre` pour un titre ou une description seuls)
+
+Il lit le bloc `json medias` de `00-existant.md` et `mesures.json`, et rend une ligne à recopier en tête
+de `06-remise.md` et du message de remise. Il échoue si un emplacement n'a ni image ni raison écrite, si
+la page n'a aucune image, ou si le relevé manque ou date de plus de 90 jours. Il vérifie que le travail
+est noté, pas que l'image est bonne ni que la preuve écrite est vraie : la vraie page se regarde toujours.
+
+Si aucune photo convenable n'existe, ou si google.fr est bloqué, le dire à Marwane avec ce qui a été
+cherché. Il choisit d'attendre ou de publier sans. Sa réponse se note à côté de la ligne, qui garde le
+manque : aucun quota ne justifie une mauvaise image.
+
+Seule exception, le passage dangereux peut être corrigé sans attendre les images de bloc ni le relevé
+google.fr. Toutes les protections de P52 et du skill restent applicables, dont la qualification du 11
+et la relecture de Codex. L’accord de Marwane reste nécessaire pour le passage corrigé.
+
+La remise indique « Correction urgente », précise séparément l’état des images et du relevé google.fr
+et garde les manques ouverts. La correction seule ne rend pas la page prête.
 
 ### Mesurer avec plusieurs outils
 
@@ -244,6 +271,7 @@ pas de dossier, l'écart part au 07 et au 10. Le dépôt est public : aucune mes
 - [ ] Chaque fait a sa source, ou « à confirmer ».
 - [ ] Le texte répond à la question de cette page, pas à celle d'une page voisine.
 - [ ] Rien n'est repris d'une autre marque ou d'une motorisation sœur.
+- [ ] R1 et R3 : ligne « Images et Google » recopiée dans la remise, sans manque ou avec la réponse de Marwane.
 - [ ] Texte en français, images vérifiées, contrôles qui arrêtent une page tous passés.
 - [ ] Mesures d'avant notées, avec l'outil et la date, pour comparer après la mise en ligne.
 - [ ] Relecture et circuit du §4 du skill faits ; le 07, le 10 et le 11 ont reçu leur part.
