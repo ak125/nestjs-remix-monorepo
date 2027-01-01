@@ -53,7 +53,7 @@ describe("crédit des photos", () => {
         video("Deux", "b"),
       ]),
     ).toBe(
-      "Photos retouchées. Images de vidéos YouTube (CC BY) : Un ; Deux. Trois (CC BY-SA 4.0), publiée sous la même licence.",
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY) : Un ; Deux. Trois (CC BY-SA 4.0), publiée sous la même licence.",
     );
     expect(href("Un")).toBe("https://www.youtube.com/watch?v=a");
     expect(href("Deux")).toBe("https://www.youtube.com/watch?v=b");
@@ -71,6 +71,98 @@ describe("crédit des photos", () => {
       "Photos retouchées. Un, sources 1, 2 (CC BY-SA 4.0), publiées sous la même licence.",
     );
   });
+
+  it("titre connu : le titre porte le lien, un lien par vidéo", () => {
+    expect(
+      text([
+        video("Un", "a", { titre: "Changer un démarreur" }),
+        video("Un", "b", { titre: "Tester un démarreur" }),
+        video("Un", "a", { titre: "Changer un démarreur" }),
+        video("Deux", "c", { titre: "Démonter un pignon" }),
+      ]),
+    ).toBe(
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY) : Un, « Changer un démarreur », « Tester un démarreur » ; Deux, « Démonter un pignon ».",
+    );
+    expect(href("Changer un démarreur")).toBe(
+      "https://www.youtube.com/watch?v=a",
+    );
+    expect(href("Tester un démarreur")).toBe(
+      "https://www.youtube.com/watch?v=b",
+    );
+    expect(screen.queryByRole("link", { name: "Un" })).toBeNull();
+  });
+
+  it("un titre sur deux : la source sans titre garde son lien", () => {
+    expect(text([photo("Un", "1", { titre: "Titre" }), photo("Un", "2")])).toBe(
+      "Photos retouchées. Un, « Titre », source 1 (CC BY 4.0).",
+    );
+    expect(href("Un, source 1")).toBe("https://exemple.test/2");
+  });
+
+  it("version de licence non précisée : dite, avec un lien d'information", () => {
+    expect(
+      text([
+        video("Chaîne", "a", {
+          titre: "Titre exact",
+          licence: "CC BY — version non précisée sur la vidéo",
+          lien_licence: "https://www.youtube.com/t/creative_commons",
+        }),
+        photo("Deux"),
+      ]),
+    ).toBe(
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY — version non précisée sur la vidéo) : Chaîne, « Titre exact ». Deux (CC BY 4.0).",
+    );
+    const info = screen.getByRole("link", { name: /version non précisée/ });
+    expect(info.getAttribute("href")).toBe(
+      "https://www.youtube.com/t/creative_commons",
+    );
+    expect(info.getAttribute("rel")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "CC BY 4.0" }).getAttribute("rel"),
+    ).toBe("license");
+  });
+
+  it("dit où sert chaque source, avec les surtitres de la page", () => {
+    expect(
+      text([
+        video("Un", "a", {
+          titre: "Titre",
+          emplacements: [
+            { page: "conseils", section: "S3" },
+            { page: "conseils", section: "HERO" },
+            { page: "conseils", section: "S4_DEPOSE" },
+            { page: "conseils", section: "S4_REPOSE" },
+            { page: "conseils", section: "S4_REPOSE" },
+            { page: "gamme", section: "TYPES" },
+          ],
+        }),
+        video("Deux", "b", {
+          emplacements: [
+            { page: "conseils", section: "S1", legende: "Plaquette arrière." },
+          ],
+        }),
+        // Emplacement que la page n'affiche pas : rien d'inventé.
+        photo("Trois", "3", {
+          emplacements: [{ page: "gamme", section: "PRICE" }],
+        }),
+      ]),
+    ).toBe(
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY) : Un, « Titre » (page gamme : photo des types ; guide : image d'ouverture, Choix de la pièce, démontage, remontage) ; Deux (guide : Avant de commencer « Plaquette arrière »). Trois (CC BY 4.0).",
+    );
+  });
+
+  it.each(["HERO_PRODUCT", "HERO_EDITORIAL"])(
+    "%s : ouverture de la page gamme",
+    (section) => {
+      expect(
+        text([
+          photo("Un", "1", { emplacements: [{ page: "gamme", section }] }),
+        ]),
+      ).toBe(
+        "Photos retouchées. Un (page gamme : image d'ouverture) (CC BY 4.0).",
+      );
+    },
+  );
 
   it("sépare deux versions de la licence partagée", () => {
     const v3 = {
@@ -108,8 +200,8 @@ describe("crédit des photos", () => {
         line.textContent?.replace(/\u{a0}/gu, " "),
       ),
     ).toEqual([
-      "Photos retouchées. Images de vidéos YouTube (CC BY) : Un.",
-      "Photos sans retouche. Images de vidéos YouTube (CC BY) : Un. Deux (CC BY 4.0).",
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY) : Un.",
+      "Photos sans retouche. Extraits vidéo sans retouche, YouTube (CC BY) : Un. Deux (CC BY 4.0).",
     ]);
   });
 });
@@ -176,7 +268,7 @@ describe("section « Crédits photos » des mentions légales", () => {
     expect(container.querySelector("#credits-photos-8")).not.toBeNull();
   });
 
-  it("dit d'abord que les photos sont retouchées, sans aval des auteurs", () => {
+  it("explique les retouches sans les prêter à toutes les images, sans aval des auteurs", () => {
     const { container } = render(
       <PhotoCreditsSection
         gammes={[{ pgId: 7, gamme: "Filtre à huile", credits: [shared("Un")] }]}
@@ -185,7 +277,7 @@ describe("section « Crédits photos » des mentions légales", () => {
     expect(
       container.querySelector("h2 + p")?.textContent?.replace(/\s+/gu, " "),
     ).toBe(
-      "Les photos de nos guides et de nos pages gamme viennent des auteurs cités ci-dessous. Elles ont été retouchées : recadrage, lumière, détourage, marques et textes effacés. Leurs auteurs n'ont pas validé ces retouches et ne recommandent pas AutoMecanik.",
+      "Les crédits ci-dessous indiquent les sources des images et, quand il est identifié, leur emplacement dans la page ou le guide. La mention « retouchée » peut désigner un recadrage, un ajustement de la lumière, un détourage ou la suppression de marques ou de textes. Citer une source ne signifie pas que son auteur approuve les retouches ou recommande AutoMecanik.",
     );
   });
 
@@ -214,7 +306,7 @@ describe("section « Crédits photos » des mentions légales", () => {
         .querySelector("#credits-photos-7 p")
         ?.textContent?.replace(/\u{a0}/gu, " "),
     ).toBe(
-      "Photos retouchées. Images de vidéos YouTube (CC BY) : Deux. Un (domaine public).",
+      "Photos retouchées. Extraits vidéo retouchés, YouTube (CC BY) : Deux. Un (domaine public).",
     );
     expect(href("domaine public")).toBe(fichier);
   });
