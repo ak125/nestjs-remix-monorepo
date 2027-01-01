@@ -5496,6 +5496,22 @@ entries:
     owner: '@ak125/content-team'
     sourceConfidence: high
     risk: low
+  # Crédits des photos de vidéos (31 déc.) : titre et licence exacts
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_demarreur*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_filtre_a_huile*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
+  - glob: backend/supabase/migrations/20261231_seo_images_credits_plaquette_de_frein*.sql
+    domain: D5
+    owner: '@ak125/content-team'
+    sourceConfidence: high
+    risk: low
   # Pages conseils et textes R1 : tableaux « Diagnostic rapide » et défauts de forme
   # (mandat OI). Contenu éditorial.
   - glob: backend/supabase/migrations/20261227_seo_r3_diagnostic_lignes_fausses_mandat_oi.sql
