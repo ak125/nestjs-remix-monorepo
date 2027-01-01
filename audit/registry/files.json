@@ -50300,7 +50300,7 @@
         "~/lib/utils"
       ],
       "kind": "config",
-      "loc": 267,
+      "loc": 273,
       "owner": "__unassigned__",
       "path": "frontend/app/components/blog/BlogPiecesAutoNavigation.tsx",
       "risk": "low",
@@ -52129,7 +52129,7 @@
         "~/types/r1-images.types"
       ],
       "kind": "config",
-      "loc": 150,
+      "loc": 160,
       "owner": "__unassigned__",
       "path": "frontend/app/components/content/SectionImage.tsx",
       "risk": "low",
@@ -53706,7 +53706,7 @@
         "~/components/content/SectionImage"
       ],
       "kind": "config",
-      "loc": 157,
+      "loc": 158,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideCard.tsx",
       "risk": "low",
@@ -53898,7 +53898,7 @@
         "~/components/seo/HtmlContent"
       ],
       "kind": "config",
-      "loc": 164,
+      "loc": 165,
       "owner": "__unassigned__",
       "path": "frontend/app/components/guide/GuideSteps.tsx",
       "risk": "low",
@@ -57849,7 +57849,7 @@
         "~/utils/image-optimizer"
       ],
       "kind": "config",
-      "loc": 381,
+      "loc": 406,
       "owner": "__unassigned__",
       "path": "frontend/app/components/ui/ResponsiveImage.tsx",
       "risk": "low",
@@ -71316,6 +71316,25 @@
         "depcruise"
       ],
       "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 44,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/blog-navigation-anchor-offset.test.tsx",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
       "id": "frontend/tests/unit/bottom-nav-places.test.tsx",
       "importedBy": [],
       "imports": [],
@@ -75199,6 +75218,25 @@
       "loc": 383,
       "owner": "__unassigned__",
       "path": "frontend/tests/unit/section-config-summary-sentence.test.ts",
+      "risk": "low",
+      "runtime": false,
+      "schemaVersion": "1.0.0",
+      "sourceConfidence": "medium",
+      "status": "UNKNOWN"
+    },
+    {
+      "deletePolicy": "FREE",
+      "derivedFrom": [
+        "depcruise"
+      ],
+      "domain": "UNKNOWN",
+      "id": "frontend/tests/unit/section-image-reserved-space.test.tsx",
+      "importedBy": [],
+      "imports": [],
+      "kind": "test",
+      "loc": 46,
+      "owner": "__unassigned__",
+      "path": "frontend/tests/unit/section-image-reserved-space.test.tsx",
       "risk": "low",
       "runtime": false,
       "schemaVersion": "1.0.0",

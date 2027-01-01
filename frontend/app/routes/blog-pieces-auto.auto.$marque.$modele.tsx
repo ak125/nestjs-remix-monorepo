@@ -475,7 +475,7 @@ export default function BlogPiecesAutoMarqueModele() {
 
       {/* Filters Section - Ultra compact */}
       {totalTypes > 3 && (
-        <section className="sticky top-0 z-40 bg-white/98 backdrop-blur-lg shadow-sm border-b border-gray-200 py-2">
+        <section className="lg:sticky lg:top-0 lg:z-40 bg-white/98 backdrop-blur-lg shadow-sm border-b border-gray-200 py-2">
           <div className="container mx-auto px-4">
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
