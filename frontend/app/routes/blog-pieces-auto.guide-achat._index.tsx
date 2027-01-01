@@ -1083,7 +1083,7 @@ export default function BlogGuidesIndex() {
       {/* ========== RECHERCHE + NAVIGATION FAMILLES ========== */}
       <section
         id="familles"
-        className="py-6 bg-white border-b border-gray-100 sticky top-0 z-10 md:static md:z-auto"
+        className="py-6 bg-white border-b border-gray-100"
       >
         <div className="container mx-auto px-4">
           <div className="max-w-5xl mx-auto">
