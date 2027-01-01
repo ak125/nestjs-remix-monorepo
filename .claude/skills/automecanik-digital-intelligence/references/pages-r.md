@@ -188,8 +188,9 @@ plusieurs outils, dont des outils extérieurs.
 | 2. Technique | rendu | captures à 390 et 1440 px : aucune fonction perdue |
 | 2. Technique | achat | sonde `purchase-path-probe.yml` |
 
-La vitesse, l'accessibilité et les résultats dans Google n'arrêtent pas une page : l'écart se note,
-se corrige et se remesure.
+L'accessibilité et les résultats dans Google n'arrêtent pas une page : l'écart se note, se corrige et se
+remesure. La vitesse l'arrête quand la page ralentit de plus de 5 %, deux séries de mesures à l'appui
+(Marwane, 2026-12-31, 20:14 UTC).
 
 ### Images et relevé Google
 
@@ -210,8 +211,17 @@ Si aucune photo convenable n'existe, ou si google.fr est bloqué, le dire à Mar
 cherché. Il choisit d'attendre ou de publier sans. Sa réponse se note à côté de la ligne, qui garde le
 manque : aucun quota ne justifie une mauvaise image.
 
-Seule exception, le passage dangereux peut être corrigé sans attendre les images de bloc ni le relevé
-google.fr. Toutes les protections de P52 et du skill restent applicables, dont la qualification du 11
+Avant de montrer une page à Marwane, quelqu'un qui ne l'a pas faite regarde la page d'aujourd'hui et la
+nouvelle côte à côte, à 390 et 1440 px. Pour chaque image et chaque bloc changé : est-ce mieux que ce qui
+est en ligne ? Un seul « non », ou un manque sans explication : la page est renvoyée, pas montrée. Un manque
+expliqué se montre, nommé dans la question. La remise dit qui a regardé.
+
+Corriger une page ne doit rien abîmer d'autre (Marwane, 2026-12-31, 20:04 UTC) : comparer la page entière
+avant et après, images et vitesse comprises, et revenir en arrière si elle s'est dégradée. Sauf un passage
+dangereux corrigé : le texte corrigé reste, on répare le reste.
+
+Seule exception, le passage dangereux peut être corrigé sans attendre les images de bloc, le relevé
+google.fr, le second regard sur les images ni la mesure de vitesse. Toutes les protections de P52 et du skill restent applicables, dont la qualification du 11
 et la relecture de Codex. L’accord de Marwane reste nécessaire pour le passage corrigé.
 
 La remise indique « Correction urgente », précise séparément l’état des images et du relevé google.fr
